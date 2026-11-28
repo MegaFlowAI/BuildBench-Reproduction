@@ -116,6 +116,18 @@ class VerdictTests(unittest.TestCase):
         self.ref.write_text("checking for suffix of object files... configure: error: in `/tmp/build/libgcc':\n")
         self.assertEqual(compare.clean_lines(self.ref), ["configure: error: in `/tmp/build/libgcc':"])
 
+    def test_idle_timeout_requires_the_same_last_command(self):
+        self.ref.write_text("a\nb\nc\nE: Build killed with signal TERM after 150 minutes of inactivity\n")
+        replay = self.root / "replay.log"
+        replay.write_text("dpkg-buildpackage: info: host architecture arm64\n[ 100s] a\n[ 100s] b\n[ 100s] c\n")
+        result = {"status": "timeout", "timed_out": True, "duration_seconds": 14400,
+                  "target_arch": "aarch64", "build_exit_code": -13}
+        verdict = compare.compare_idle_timeout(self.ref, replay, result, 1, {})
+        self.assertEqual(verdict["category"], "historical_failure_reproduced")
+        self.assertTrue(verdict["timeout_policy_differs"])
+        replay.write_text(replay.read_text().replace("[ 100s] c", "[ 100s] other"))
+        self.assertEqual(compare.compare_idle_timeout(self.ref, replay, result, 1, {})["category"], "timeout")
+
 
 class InputTests(unittest.TestCase):
     def test_binary_arch_build_omits_independent_dependencies(self):
@@ -239,6 +251,37 @@ class InputTests(unittest.TestCase):
             config = next((runtime / "config").glob("*buildconfig")).read_text()
             self.assertIn("Substitute: dsc:build_cmd rm -f /usr/bin/wget && dpkg-buildpackage", config)
             self.assertEqual(pilot.read_json(settings)["omitted_nonhistorical_fallback"]["package"], "wget")
+
+    def test_retry_conditions_are_in_effective_manifest(self):
+        cid = "launchpad-oracular-amd64-arm64-qtcontacts-sqlite-40ab5e5a848d"
+        original = pilot.case_path(cid)
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            case, runtime = root / "case", root / "runtime"
+            (case / "logs").mkdir(parents=True)
+            (runtime / "input").mkdir(parents=True)
+            (case / "logs/target-failure.log").write_bytes(pilot.reference_bytes(original / "logs/target-failure.log.gz"))
+            shutil.copyfile(original / "manifest.json", case / "manifest.json")
+            shutil.copytree(original / "config", runtime / "config")
+            prepare_frozen_runtime.prepare(case, runtime, root / "settings.json")
+            self.assertEqual(pilot.read_json(runtime / "manifest.json")["reproduction_conditions"]["attempts"], 5)
+
+    def test_mlmmj_test_fixture_patch_is_recorded(self):
+        cid = "launchpad-questing-amd64-arm64-mlmmj-67f08081ad07"
+        original = pilot.case_path(cid)
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            case, runtime = root / "case", root / "runtime"
+            (case / "logs").mkdir(parents=True)
+            (runtime / "input").mkdir(parents=True)
+            (case / "logs/target-failure.log").write_bytes(pilot.reference_bytes(original / "logs/target-failure.log.gz"))
+            shutil.copyfile(original / "manifest.json", case / "manifest.json")
+            shutil.copytree(original / "config", runtime / "config")
+            settings = root / "settings.json"
+            prepare_frozen_runtime.prepare(case, runtime, settings)
+            config = next((runtime / "config").glob("*buildconfig")).read_text()
+            self.assertIn("ATF_TC_BODY(mod_get_addr_type, tc)", config)
+            self.assertIn("initialize ml.dir", pilot.read_json(settings)["runtime_source_patch"])
 
 
 if __name__ == "__main__":

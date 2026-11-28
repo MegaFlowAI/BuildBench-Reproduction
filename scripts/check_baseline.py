@@ -263,7 +263,7 @@ def projected_test_result(path, case_id):
             if len(data) > 1024:
                 continue
             line = ANSI_COLOR.sub("", data.decode("utf-8", "replace")).strip()
-            line = re.sub(r"^\[\s*\d+s\]\s?", "", line)
+            line = re.sub(r"^\[\s*\d+s\]\s?", "", line).strip()
             if match := GTEST_FINISH.match(line):
                 result = {"total": int(match[1]), "suites": int(match[2]), "failed_tests": []}
             elif not result:

@@ -14,7 +14,8 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from check_baseline import LIBYUV, TERMINAL_DIAGNOSTICS, TINYCBOR, fingerprints, projected_test_result, qt_test_result, terminal_signature
+from check_baseline import LIBYUV, TERMINAL_DIAGNOSTICS, TINYCBOR, fingerprints, normalize, projected_test_result, qt_test_result, terminal_signature
+from run_baseline import historical_limit
 from pilot import pilots, root_matches
 
 STAGES = {
@@ -28,6 +29,10 @@ TIMING = re.compile(r"^\[\s*\d+s\]\s?")
 # obs-build 的并行构建会把进度行插到其他行中间；单独成行后再比对。
 INTERLEAVED_PROGRESS = re.compile(r"\[\s*\d+%\]")
 GCC_15_CROSS = "launchpad-plucky-amd64-arm64-gcc-15-cross-26cf66d777b8"
+HISTORICAL_IDLE_CASES = {
+    "launchpad-resolute-amd64-arm64-gir2pas-069f38ecdb7b",
+    "launchpad-resolute-amd64-arm64-sphde-591617b87ae9",
+}
 
 
 def iter_clean_lines(path: Path):
@@ -125,6 +130,37 @@ def compare_libyuv(reference, replay_log, result, validator_exit, verdict):
     return verdict
 
 
+def compare_idle_timeout(reference, replay_log, result, validator_exit, verdict):
+    """Match the same hung command, while reporting the different timeout policy."""
+    official_lines = clean_lines(reference)
+    replay_lines = clean_lines(replay_log)
+    limit = historical_limit(reference)
+    marker = "E: Build killed with signal TERM after "
+    official_end = next((i for i, line in enumerate(official_lines) if line.startswith(marker)), None)
+    replay_end = next((i for i, line in enumerate(replay_lines) if "[build-case] [event]" in line), len(replay_lines))
+    official_tail = ([normalize(line) for line in official_lines[:official_end] if line.strip()][-3:]
+                     if official_end is not None else [])
+    replay_tail = [normalize(line) for line in replay_lines[:replay_end] if line.strip()][-3:]
+    duration = result.get("duration_seconds")
+    match = (limit is not None and len(official_tail) == 3 and official_tail == replay_tail and
+             result.get("status") == "timeout" and result.get("timed_out") is True and
+             type(duration) is int and duration >= limit and result.get("target_arch") == "aarch64" and
+             any("dpkg-buildpackage: info: host architecture arm64" in line for line in replay_lines) and
+             int(validator_exit) not in (0, 124, 137, 143))
+    verdict.update({"status": "matched" if match else "mismatch",
+                   "category": "historical_failure_reproduced" if match else "timeout",
+                   "reasons": [] if match else ["静默位置、目标架构或超时证据与官方不符"],
+                   "diagnostic_scope": "last_three_build_lines_and_timeout",
+                   "official_last_lines": official_tail, "replay_last_lines": replay_tail,
+                   "official_idle_limit_seconds": limit,
+                   "replay_absolute_timeout_seconds": duration,
+                   "timeout_policy_differs": duration != limit,
+                   "build_exit_code": result.get("build_exit_code"),
+                   "reference_sha256": digest_file(reference),
+                   "replay_sha256": digest_file(replay_log)})
+    return verdict
+
+
 def main() -> int:
     case_dir, reference, output, validator_exit, verdict_path = sys.argv[1:6]
     case_dir = Path(case_dir)
@@ -151,6 +187,11 @@ def main() -> int:
     case_id = case["case_id"]
     if case_id == LIBYUV:
         verdict = compare_libyuv(reference, replay_log, result, validator_exit, verdict)
+        verdict_path.write_text(json.dumps(verdict, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        print(json.dumps(verdict, indent=2, ensure_ascii=False))
+        return 0 if verdict["status"] == "matched" else 1
+    if case_id in HISTORICAL_IDLE_CASES:
+        verdict = compare_idle_timeout(reference, replay_log, result, validator_exit, verdict)
         verdict_path.write_text(json.dumps(verdict, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         print(json.dumps(verdict, indent=2, ensure_ascii=False))
         return 0 if verdict["status"] == "matched" else 1

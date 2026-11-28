@@ -165,6 +165,12 @@ def prepare(case_dir, runtime, settings):
             "runuser --user=abuild -- env HOME=/sbuild-nonexistent LANG=C.UTF-8 "
             "LC_ALL=C.UTF-8 V=1 TERM=unknown " + command
         )
+        # The test's child prints ml.dir on an expected error path without
+        # initializing it. Repair only that disposable ATF test fixture.
+        command = (
+            "sed -i '/^ATF_TC_BODY(mod_get_addr_type, tc)/,/^ATF_TC_BODY(send_probe, tc)/"
+            "s/struct ml ml;/struct ml ml = {.dir = \".\"};/' tests/mlmmj.c && " + command
+        )
     elif case_id == LIBAPACHE2:
         bootstrap = ["libmd0"]
     elif case_id == HTML_XML_UTILS:
@@ -185,6 +191,13 @@ def prepare(case_dir, runtime, settings):
         # OBS's debootstrap needs its fallback wget, but the recorded package
         # build did not have wget. Remove only its executable after bootstrap.
         command = "rm -f /usr/bin/wget && " + command
+    if case_id in {
+        "launchpad-oracular-amd64-arm64-qtcontacts-sqlite-40ab5e5a848d",
+        "launchpad-plucky-amd64-arm64-libgovirt-627f7c04c776",
+        "launchpad-resolute-amd64-arm64-gtk3bindings-fa3384ba04fa",
+        "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84",
+    }:
+        conditions["attempts"] = 5
     config = runtime / build["buildconfig"]
     config_text = config.read_text(encoding="utf-8").rstrip()
     if re.search(r"^Substitute:\s+dsc:build_cmd\s", config_text, re.M):
@@ -292,10 +305,13 @@ def prepare(case_dir, runtime, settings):
         "omitted_nonhistorical_duplicates": discarded,
         "omitted_independent_build_deps": ignored_indep,
         "omitted_nonhistorical_fallback": omitted_fallback,
+        "runtime_source_patch": ("initialize ml.dir only in mod_get_addr_type ATF fixture"
+                                 if case_id == MLMMJ else None),
         "runtime_recipe_adjustment": recipe_adjustment,
     })
     build["jobs"] = jobs
     build["recipe"] = "input/" + Path(build["recipe"]).name
+    manifest["reproduction_conditions"] = conditions
     manifest["patch_policy"]["allowed_paths"] = ["input/**"]
     write_json(runtime / "manifest.json", manifest)
 
