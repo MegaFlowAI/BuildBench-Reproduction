@@ -220,7 +220,7 @@ class InputTests(unittest.TestCase):
             self.assertIn("gnu-coreutils", result["bootstrap_preinstall"])
             self.assertEqual(pilot.read_json(runtime / "config/dependency-lock.json"), before)
 
-    def test_sdpa_removes_only_nonhistorical_wget(self):
+    def test_sdpa_hides_bootstrap_wget_only_during_package_build(self):
         cid = "launchpad-resolute-amd64-arm64-sdpa-be248a545b17"
         original = pilot.case_path(cid)
         with tempfile.TemporaryDirectory() as temp:
@@ -235,8 +235,9 @@ class InputTests(unittest.TestCase):
             prepare_frozen_runtime.prepare(case, runtime, settings)
             changed = pilot.read_json(runtime / "config/dependency-lock.json")
             recorded = pilot.read_json(original / "config/dependency-lock.json")
-            self.assertEqual(changed["dependency_count"], recorded["dependency_count"] - 1)
-            self.assertFalse(any(item["package"] == "wget" for item in changed["dependencies"]))
+            self.assertEqual(changed, recorded)
+            config = next((runtime / "config").glob("*buildconfig")).read_text()
+            self.assertIn("Substitute: dsc:build_cmd rm -f /usr/bin/wget && dpkg-buildpackage", config)
             self.assertEqual(pilot.read_json(settings)["omitted_nonhistorical_fallback"]["package"], "wget")
 
 

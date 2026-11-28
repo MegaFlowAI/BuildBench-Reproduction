@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Record host, input provenance, every attempt and a compact reproducibility report."""
 import argparse
+import gzip
 import json
 import os
 import platform
@@ -31,7 +32,11 @@ def collect(case_id, work, bundle):
         for name in ("build.log", "build-result.json", "build-diagnostics.json", "build-events.jsonl"):
             path = directory / name
             if path.is_file():
-                shutil.copyfile(path, target / name)
+                if name == "build.log" and case_id == "launchpad-oracular-amd64-arm64-libyuv-91738d032815":
+                    with path.open("rb") as source, gzip.open(target / "build.log.gz", "wb", compresslevel=1) as archive:
+                        shutil.copyfileobj(source, archive, 8 * 1024 * 1024)
+                else:
+                    shutil.copyfile(path, target / name)
     root = case_path(case_id)
     for name in ("case.json", "asset.json"):
         shutil.copyfile(root / name, dest / name)
@@ -87,4 +92,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

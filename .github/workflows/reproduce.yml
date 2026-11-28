@@ -1,5 +1,5 @@
 name: 原始构建与补丁验证
-run-name: 原始构建与补丁验证 / ${{ inputs.selection || (github.ref_name == 'codex/isa-100-20261128' && 'repair-7' || 'pilot') }}
+run-name: 原始构建与补丁验证 / ${{ inputs.selection || (github.ref_name == 'codex/isa-100-20261128' && 'repair-8' || 'pilot') }}
 on:
   push:
     branches: [codex/isa-pilot-20261126, codex/isa-100-20261128]
@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
       - id: cases
         env:
-          SELECTION: ${{ inputs.selection || (github.ref_name == 'codex/isa-100-20261128' && 'repair-7' || 'pilot') }}
+          SELECTION: ${{ inputs.selection || (github.ref_name == 'codex/isa-100-20261128' && 'repair-8' || 'pilot') }}
           PATCH_PR: ${{ inputs.patch_pr }}
         run: |
           set -euo pipefail
@@ -113,7 +113,11 @@ jobs:
             latest=$(ls -t "$WORK"/result-baseline-*/build-output/build.log 2>/dev/null | head -1 || true)
           fi
           if [[ -n "$latest" ]]; then
-            cp "$latest" "$WORK/logs/build.log"
+            if [[ "$CASE_ID" == launchpad-oracular-amd64-arm64-libyuv-91738d032815 ]]; then
+              gzip -1 -c "$latest" > "$WORK/logs/build.log.gz"
+            else
+              cp "$latest" "$WORK/logs/build.log"
+            fi
           fi
       - uses: actions/upload-artifact@v4
         if: always()

@@ -14,7 +14,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from check_baseline import TERMINAL_DIAGNOSTICS, TINYCBOR, fingerprints, qt_test_result, terminal_signature
+from check_baseline import LIBYUV, TERMINAL_DIAGNOSTICS, TINYCBOR, fingerprints, projected_test_result, qt_test_result, terminal_signature
 from pilot import pilots, root_matches
 
 STAGES = {
@@ -90,6 +90,41 @@ def digest_file(path: Path, *, decompress=False) -> str:
     return h.hexdigest()
 
 
+def compare_libyuv(reference, replay_log, result, validator_exit, verdict):
+    """Use the complete GoogleTest outcome without materializing multi-GB logs."""
+    official = projected_test_result(reference, LIBYUV)
+    actual = projected_test_result(replay_log, LIBYUV)
+    with replay_log.open("rb") as log:
+        head = log.read(32 * 1024 * 1024)
+        log.seek(max(0, replay_log.stat().st_size - 4 * 1024 * 1024))
+        tail = log.read()
+    stages = {
+        "build_started": b"dpkg-buildpackage: info: source package " in head,
+        "host_arm64": b"dpkg-buildpackage: info: host architecture arm64" in head,
+        "build_failed": b"dpkg-buildpackage: error:" in tail,
+    }
+    package_failed = (result.get("status") == "failed" and
+                      type(result.get("build_exit_code")) is int and
+                      result["build_exit_code"] != 0 and
+                      not result.get("timed_out", False) and all(stages.values()))
+    reasons = []
+    if not package_failed:
+        reasons.append("重放没有完整进入 ARM64 包构建并失败")
+    if not official or official != actual:
+        reasons.append("GoogleTest 总数、失败测试名单或构建退出链与官方不同")
+    if int(validator_exit) in (0, 124, 137, 143):
+        reasons.append("validator 成功或被超时/信号终止")
+    verdict.update({"status": "matched" if not reasons else "mismatch",
+                   "category": "historical_failure_reproduced" if not reasons else "diagnostic_mismatch",
+                   "reasons": reasons, "diagnostic_scope": "complete_gtest_summary",
+                   "test_summary": {"official": official, "replay": actual},
+                   "stages": stages, "package_failed": package_failed,
+                   "build_exit_code": result.get("build_exit_code"),
+                   "reference_sha256": digest_file(reference),
+                   "replay_sha256": digest_file(replay_log)})
+    return verdict
+
+
 def main() -> int:
     case_dir, reference, output, validator_exit, verdict_path = sys.argv[1:6]
     case_dir = Path(case_dir)
@@ -114,6 +149,11 @@ def main() -> int:
     result = json.loads(result_file.read_text(encoding="utf-8"))
     case = json.loads((case_dir / "case.json").read_text(encoding="utf-8"))
     case_id = case["case_id"]
+    if case_id == LIBYUV:
+        verdict = compare_libyuv(reference, replay_log, result, validator_exit, verdict)
+        verdict_path.write_text(json.dumps(verdict, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        print(json.dumps(verdict, indent=2, ensure_ascii=False))
+        return 0 if verdict["status"] == "matched" else 1
     large = reference.stat().st_size > 5_000_000 or replay_log.stat().st_size > 100_000_000
     # Both inputs use identical normalization, including compressed Git references.
     reference_cleaned = output / "reference.log.normalized"

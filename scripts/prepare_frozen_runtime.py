@@ -120,23 +120,6 @@ def select_historical_versions(runtime, lock_path, build, versions):
     return sorted(set(discarded))
 
 
-def omit_nonhistorical_wget(runtime, lock_path, build):
-    """The frozen resolver's fallback wget was absent in SDPA's official chroot."""
-    lock = read_json(lock_path)
-    wget = [item for item in lock["dependencies"] if item["package"] == "wget"]
-    if len(wget) != 1 or wget[0].get("role") != "bootstrap_fallback":
-        raise ValueError("Expected one nonhistorical fallback wget")
-    item = wget[0]
-    directory = next(runtime / name for name in build["dependency_dirs"]
-                     if name.rsplit("-", 1)[1] == item["arch"])
-    (directory / item["filename"]).unlink(missing_ok=True)
-    lock["dependencies"] = [dep for dep in lock["dependencies"] if dep is not item]
-    lock["dependency_count"] = len(lock["dependencies"])
-    write_json(lock_path, lock)
-    return {"package": "wget", "version": item["version"],
-            "reason": "official SDPA build fails because wget is absent; frozen resolver added a fallback"}
-
-
 def cowsql_command(runtime, command):
     helper = runtime / "input/buildbench-runtime"
     with helper.open("x", encoding="utf-8") as script:
@@ -198,6 +181,10 @@ def prepare(case_dir, runtime, settings):
             "/sys/devices/system/cpu/cpu0/cache && " + command
         )
         conditions.update({"mask_cpu_cache": True})
+    elif case_id == SDPA:
+        # OBS's debootstrap needs its fallback wget, but the recorded package
+        # build did not have wget. Remove only its executable after bootstrap.
+        command = "rm -f /usr/bin/wget && " + command
     config = runtime / build["buildconfig"]
     config_text = config.read_text(encoding="utf-8").rstrip()
     if re.search(r"^Substitute:\s+dsc:build_cmd\s", config_text, re.M):
@@ -219,7 +206,13 @@ def prepare(case_dir, runtime, settings):
     }
     omitted_fallback = None
     if case_id == SDPA:
-        omitted_fallback = omit_nonhistorical_wget(runtime, runtime / build["dependency_lock"], build)
+        wget = [item for item in read_json(runtime / build["dependency_lock"])["dependencies"]
+                if item["package"] == "wget"]
+        if len(wget) != 1 or wget[0].get("role") != "bootstrap_fallback":
+            raise ValueError("Expected one nonhistorical fallback wget")
+        omitted_fallback = {"package": "wget", "version": wget[0]["version"],
+                            "phase": "package_build",
+                            "reason": "debootstrap requires fallback wget, official package build did not have it"}
     lock_packages = {item["package"] for item in read_json(runtime / build["dependency_lock"])["dependencies"]}
     # Ubuntu's transition package contains links to a provider, not /bin/true.
     # Old debootstrap only extracts its fixed required list and omits that provider.

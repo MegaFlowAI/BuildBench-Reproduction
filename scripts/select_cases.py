@@ -51,6 +51,18 @@ elif selection == "repair-7":
         "launchpad-jammy-amd64-arm64-libmbim-32c606c4686e",
         "launchpad-resolute-amd64-arm64-sdpa-be248a545b17",
     }]
+elif selection == "repair-8":
+    ids = [case for case in CASES if case in {
+        "launchpad-oracular-amd64-arm64-libyuv-91738d032815",
+        "launchpad-oracular-amd64-arm64-ocaml-eb69da357af5",
+        "launchpad-resolute-amd64-arm64-sdpa-be248a545b17",
+        "launchpad-questing-amd64-arm64-mlmmj-67f08081ad07",
+        "launchpad-resolute-amd64-arm64-gtk3bindings-fa3384ba04fa",
+        "launchpad-oracular-amd64-arm64-qtcontacts-sqlite-40ab5e5a848d",
+        "launchpad-plucky-amd64-arm64-libgovirt-627f7c04c776",
+        "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84",
+        "launchpad-resolute-amd64-arm64-xsimd-d8f9ebb3c889",
+    }]
 else:
     ids = [item.strip() for item in selection.split(",") if item.strip()]
 if not ids:
