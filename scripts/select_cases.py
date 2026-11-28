@@ -72,6 +72,8 @@ elif selection == "repair-9":
         "launchpad-resolute-amd64-arm64-gtk3bindings-fa3384ba04fa",
         "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84",
     }]
+elif selection == "repair-10":
+    ids = ["launchpad-questing-amd64-arm64-mlmmj-67f08081ad07"]
 else:
     ids = [item.strip() for item in selection.split(",") if item.strip()]
 if not ids:

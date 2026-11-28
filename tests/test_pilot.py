@@ -281,7 +281,8 @@ class InputTests(unittest.TestCase):
             settings = root / "settings.json"
             prepare_frozen_runtime.prepare(case, runtime, settings)
             config = next((runtime / "config").glob("*buildconfig")).read_text()
-            self.assertIn("ATF_TC_BODY(mod_get_addr_type, tc)", config)
+            self.assertIn("Substitute: dsc:build_cmd /usr/src/packages/SOURCES/buildbench-runtime", config)
+            self.assertIn("ATF_TC_BODY(mod_get_addr_type, tc)", (runtime / "input/buildbench-runtime").read_text())
             self.assertIn("initialize ml.dir", pilot.read_json(settings)["runtime_source_patch"])
 
 

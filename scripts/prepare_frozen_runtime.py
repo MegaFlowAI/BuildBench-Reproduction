@@ -144,6 +144,21 @@ def cowsql_command(runtime, command):
     return "/usr/src/packages/SOURCES/buildbench-runtime"
 
 
+def mlmmj_command(runtime, command):
+    helper = runtime / "input/buildbench-runtime"
+    with helper.open("x", encoding="utf-8") as script:
+        script.write(
+            "#!/bin/sh\nset -eu\n"
+            "sed -i '/^ATF_TC_BODY(mod_get_addr_type, tc)/,/^ATF_TC_BODY(send_probe, tc)/"
+            "s/struct ml ml;/struct ml ml = {.dir = \".\"};/' tests/mlmmj.c\n"
+            "chown --reference=/usr/src/packages/BUILD /usr/src/packages\n"
+            "exec runuser --user=abuild -- env HOME=/sbuild-nonexistent LANG=C.UTF-8 "
+            "LC_ALL=C.UTF-8 V=1 TERM=unknown " + command + "\n"
+        )
+    helper.chmod(0o755)
+    return "/usr/src/packages/SOURCES/buildbench-runtime"
+
+
 def prepare(case_dir, runtime, settings):
     manifest = read_json(case_dir / "manifest.json")
     case_id = manifest["case_id"]
@@ -160,17 +175,10 @@ def prepare(case_dir, runtime, settings):
     if case_id == MLMMJ:
         bootstrap = ["libmd0", "libbsd0", "libpcre2-8-0"]
         build_engine = "none"
-        command = (
-            "chown --reference=/usr/src/packages/BUILD /usr/src/packages && "
-            "runuser --user=abuild -- env HOME=/sbuild-nonexistent LANG=C.UTF-8 "
-            "LC_ALL=C.UTF-8 V=1 TERM=unknown " + command
-        )
         # The test's child prints ml.dir on an expected error path without
-        # initializing it. Repair only that disposable ATF test fixture.
-        command = (
-            "sed -i '/^ATF_TC_BODY(mod_get_addr_type, tc)/,/^ATF_TC_BODY(send_probe, tc)/"
-            "s/struct ml ml;/struct ml ml = {.dir = \".\"};/' tests/mlmmj.c && " + command
-        )
+        # initializing it. Keep shell metacharacters in a disposable helper,
+        # not OBS's Substitute directive parser.
+        command = mlmmj_command(runtime, command)
     elif case_id == LIBAPACHE2:
         bootstrap = ["libmd0"]
     elif case_id == HTML_XML_UTILS:
