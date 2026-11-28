@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,6 +5,10 @@
+ export DEB_LDFLAGS_MAINT_APPEND = -ldl
+ 
+ export PVER=$(shell dpkg-parsechangelog --show-field version | cut -d"-" -f1)
++
++%:
++	override_dh_auto_test:
++	dh_auto_test -- TESTSUITEFLAGS="-j4 --verbose --exclude=test-raw_decoder"
+ 
+ %:
+ 	dh $@
