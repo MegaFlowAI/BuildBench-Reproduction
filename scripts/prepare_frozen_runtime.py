@@ -23,7 +23,9 @@ ARCH_ONLY_RECIPE_CASES = {
     "launchpad-noble-amd64-arm64-haskell-copilot-c99-1fb879daa3b8",
     "launchpad-oracular-amd64-arm64-python-msgspec-6f918d331f35",
     "launchpad-questing-amd64-arm64-kdsoap-95149c86d1d7",
+    "launchpad-jammy-amd64-arm64-libmbim-32c606c4686e",
 }
+SDPA = "launchpad-resolute-amd64-arm64-sdpa-be248a545b17"
 BUILD_COMMAND = re.compile(
     rb"Command: dpkg-buildpackage (?P<sanitize>--sanitize-env )?-us -uc "
     rb"-m(?P<maintainer>Launchpad Build Daemon <buildd@[a-z0-9-]+(?:\.buildd)?>) "
@@ -118,6 +120,23 @@ def select_historical_versions(runtime, lock_path, build, versions):
     return sorted(set(discarded))
 
 
+def omit_nonhistorical_wget(runtime, lock_path, build):
+    """The frozen resolver's fallback wget was absent in SDPA's official chroot."""
+    lock = read_json(lock_path)
+    wget = [item for item in lock["dependencies"] if item["package"] == "wget"]
+    if len(wget) != 1 or wget[0].get("role") != "bootstrap_fallback":
+        raise ValueError("Expected one nonhistorical fallback wget")
+    item = wget[0]
+    directory = next(runtime / name for name in build["dependency_dirs"]
+                     if name.rsplit("-", 1)[1] == item["arch"])
+    (directory / item["filename"]).unlink(missing_ok=True)
+    lock["dependencies"] = [dep for dep in lock["dependencies"] if dep is not item]
+    lock["dependency_count"] = len(lock["dependencies"])
+    write_json(lock_path, lock)
+    return {"package": "wget", "version": item["version"],
+            "reason": "official SDPA build fails because wget is absent; frozen resolver added a fallback"}
+
+
 def cowsql_command(runtime, command):
     helper = runtime / "input/buildbench-runtime"
     with helper.open("x", encoding="utf-8") as script:
@@ -198,6 +217,9 @@ def prepare(case_dir, runtime, settings):
         "pkg-config": "pkgconf",
         "pkgconf": "pkg-config",
     }
+    omitted_fallback = None
+    if case_id == SDPA:
+        omitted_fallback = omit_nonhistorical_wget(runtime, runtime / build["dependency_lock"], build)
     lock_packages = {item["package"] for item in read_json(runtime / build["dependency_lock"])["dependencies"]}
     # Ubuntu's transition package contains links to a provider, not /bin/true.
     # Old debootstrap only extracts its fixed required list and omits that provider.
@@ -276,6 +298,7 @@ def prepare(case_dir, runtime, settings):
         "reproduction_conditions": conditions,
         "omitted_nonhistorical_duplicates": discarded,
         "omitted_independent_build_deps": ignored_indep,
+        "omitted_nonhistorical_fallback": omitted_fallback,
         "runtime_recipe_adjustment": recipe_adjustment,
     })
     build["jobs"] = jobs

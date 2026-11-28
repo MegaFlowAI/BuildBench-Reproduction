@@ -46,6 +46,11 @@ elif selection == "repair-6":
         "launchpad-questing-amd64-arm64-rocm-llvm-8e2801d0c140",
         "launchpad-questing-amd64-arm64-xmbmon-ad2ecb4e1183",
     }]
+elif selection == "repair-7":
+    ids = [case for case in CASES if case in {
+        "launchpad-jammy-amd64-arm64-libmbim-32c606c4686e",
+        "launchpad-resolute-amd64-arm64-sdpa-be248a545b17",
+    }]
 else:
     ids = [item.strip() for item in selection.split(",") if item.strip()]
 if not ids:
