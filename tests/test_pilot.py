@@ -252,7 +252,7 @@ class InputTests(unittest.TestCase):
             self.assertIn("Substitute: dsc:build_cmd rm -f /usr/bin/wget && dpkg-buildpackage", config)
             self.assertEqual(pilot.read_json(settings)["omitted_nonhistorical_fallback"]["package"], "wget")
 
-    def test_retry_conditions_are_in_effective_manifest(self):
+    def test_retry_conditions_are_in_runtime_settings(self):
         cid = "launchpad-oracular-amd64-arm64-qtcontacts-sqlite-40ab5e5a848d"
         original = pilot.case_path(cid)
         with tempfile.TemporaryDirectory() as temp:
@@ -263,8 +263,9 @@ class InputTests(unittest.TestCase):
             (case / "logs/target-failure.log").write_bytes(pilot.reference_bytes(original / "logs/target-failure.log.gz"))
             shutil.copyfile(original / "manifest.json", case / "manifest.json")
             shutil.copytree(original / "config", runtime / "config")
-            prepare_frozen_runtime.prepare(case, runtime, root / "settings.json")
-            self.assertEqual(pilot.read_json(runtime / "manifest.json")["reproduction_conditions"]["attempts"], 5)
+            settings = root / "settings.json"
+            prepare_frozen_runtime.prepare(case, runtime, settings)
+            self.assertEqual(pilot.read_json(settings)["reproduction_conditions"]["attempts"], 5)
 
     def test_mlmmj_test_fixture_patch_is_recorded(self):
         cid = "launchpad-questing-amd64-arm64-mlmmj-67f08081ad07"

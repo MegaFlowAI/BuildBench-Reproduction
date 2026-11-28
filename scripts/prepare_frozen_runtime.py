@@ -311,7 +311,6 @@ def prepare(case_dir, runtime, settings):
     })
     build["jobs"] = jobs
     build["recipe"] = "input/" + Path(build["recipe"]).name
-    manifest["reproduction_conditions"] = conditions
     manifest["patch_policy"]["allowed_paths"] = ["input/**"]
     write_json(runtime / "manifest.json", manifest)
 
