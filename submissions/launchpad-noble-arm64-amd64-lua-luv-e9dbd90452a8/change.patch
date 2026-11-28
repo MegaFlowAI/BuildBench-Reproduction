@@ -1,0 +1,24 @@
+--- a/tests/test-thread.lua
++++ b/tests/test-thread.lua
+@@ -156,6 +156,11 @@
+   end, "1.45.0")
+ 
+   test("getpriority, setpriority", function(_, p, _, uv)
++    -- libuv's thread priority API is only implemented on Linux; skip elsewhere
++    if uv.os_uname().sysname ~= "Linux" then
++      print("skipping, thread priority is only supported on Linux")
++      return
++    end
+     assert(type(uv.constants.THREAD_PRIORITY_HIGHEST)=='number')
+     assert(type(uv.constants.THREAD_PRIORITY_ABOVE_NORMAL)=='number')
+     assert(type(uv.constants.THREAD_PRIORITY_NORMAL)=='number')
+@@ -167,6 +172,9 @@
+       local self = _uv.thread_self()
+       local priority = assert(self:getpriority())
+       print('priority in thread', priority)
++      -- Keep the thread alive while the main thread queries/sets its priority;
++      -- otherwise libuv may operate on an already-exited pthread and crash.
++      _uv.sleep(100)
+     end)
+ 
+     local priority = assert(thread:getpriority())
