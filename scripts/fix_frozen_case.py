@@ -17,10 +17,11 @@ NEED_SUITES = {"kinetic", "lunar", "mantic", "noble", "oracular", "plucky", "que
 # 个别 case 的 buildconfig Preinstall 在 resolute 上会因 coreutils 多实现冲突而 debootstrap 失败
 # （rust-coreutils / gnu-coreutils / coreutils-from-uutils 同时被展开安装，chroot 里 /bin/true 丢失）。
 BUILDCONFIG_OVERRIDES = {
-    "launchpad-resolute-amd64-arm64-simavr-a0f28da42cb8": [
-        "Ignore: rust-coreutils coreutils-from-uutils",
-        "Prefer: coreutils:gnu-coreutils",
-    ],
+    # 不再追加 Ignore/Prefer（obs-build 对 coreutils 多实现不生效）
+}
+# 个别 case 的 buildconfig 需要把某个包名替换成指定实现（避免 preinstallexpand 展开多个 provider）。
+BUILDCONFIG_TOKEN_REPLACEMENTS = {
+    "launchpad-resolute-amd64-arm64-simavr-a0f28da42cb8": [(r"\bcoreutils\b", "gnu-coreutils")],
 }
 
 
@@ -60,6 +61,16 @@ def main() -> int:
             buildconfig.write_text(config_text.rstrip() + "\n" + "\n".join(added) + "\n")
             config_text = buildconfig.read_text()
             print(f"applied buildconfig overrides: {added}")
+    replacements = BUILDCONFIG_TOKEN_REPLACEMENTS.get(case["case_id"], [])
+    if replacements:
+        import re
+        new_text = config_text
+        for pattern, repl in replacements:
+            new_text = re.sub(pattern, repl, new_text)
+        if new_text != config_text:
+            buildconfig.write_text(new_text)
+            config_text = new_text
+            print(f"applied buildconfig token replacements: {replacements}")
     if series not in NEED_SUITES or "buildengine: debootstrap" not in config_text:
         print(f"no usr-is-merged fix needed: series={series}")
         return 0
