@@ -21,7 +21,8 @@ NEED_SUITES = {"kinetic", "lunar", "mantic", "noble", "oracular", "plucky", "que
 # debootstrap 会全部展开安装并互相覆盖，导致 chroot 缺 /bin/true。这里删除两个非默认实现，
 # 并同步 dependency-lock.json（否则 dependency_preflight 会报 missing dependency）。
 CONFLICTING_COREUTILS = {
-    "launchpad-resolute-amd64-arm64-simavr-a0f28da42cb8": ("rust-coreutils", "coreutils-from-uutils"),
+    # resolute 的 build-essential 明确依赖 coreutils-from-uutils，因此保留它，删掉 gnu/rust 两个替代实现。
+    "launchpad-resolute-amd64-arm64-simavr-a0f28da42cb8": ("rust-coreutils", "gnu-coreutils"),
 }
 
 BUILDCONFIG_OVERRIDES = {
