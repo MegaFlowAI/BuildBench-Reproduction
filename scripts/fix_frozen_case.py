@@ -18,14 +18,14 @@ SHIM_CASES = {
 }
 
 
-def make_essential_shim(directory: Path) -> Path:
+def make_essential_shim(out_dir: Path, search_dirs) -> Path:
     """构造最小 shim 包：提供可用的 /bin/true 和 /bin/rm。
 
     resolute 依赖池里 coreutils 有多个实现（gnu/rust/uutils），debootstrap 同时展开后
     /bin/true、/bin/rm 会互相覆盖或变成指向不存在目标的 wrapper。这里从 gnu-coreutils
     deb 里提取真实二进制，作为 Preinstall 列表最后一项注入，保证最终落地的是可执行文件。
     """
-    build = Path(tempfile.mkdtemp(dir=directory))
+    build = Path(tempfile.mkdtemp(dir=out_dir))
     control = build / "DEBIAN" / "control"
     control.parent.mkdir(parents=True)
     control.write_text(
@@ -37,10 +37,10 @@ def make_essential_shim(directory: Path) -> Path:
         "Maintainer: BuildBench local shim <root@localhost>\n"
         "Description: working /bin/true and /bin/rm for resolute debootstrap\n"
     )
-    gnu = sorted(directory.glob("gnu-coreutils_*.deb"))
+    gnu = sorted(deb for search in search_dirs for deb in search.glob("gnu-coreutils_*.deb"))
     if not gnu:
-        raise SystemExit("gnu-coreutils deb not found in dependency dir")
-    extract = Path(tempfile.mkdtemp(dir=directory))
+        raise SystemExit("gnu-coreutils deb not found in dependency dirs")
+    extract = Path(tempfile.mkdtemp(dir=out_dir))
     subprocess.run(["dpkg-deb", "-x", str(gnu[0]), str(extract)], check=True, capture_output=True)
     for name in ("true", "rm"):
         candidates = [extract / "usr/bin" / name, extract / "bin" / name]
@@ -52,7 +52,7 @@ def make_essential_shim(directory: Path) -> Path:
         shutil.copyfile(source, target)
         target.chmod(0o755)
     shutil.rmtree(extract, ignore_errors=True)
-    deb = directory / "buildbench-essential-shim_1.0_all.deb"
+    deb = out_dir / "buildbench-essential-shim_1.0_all.deb"
     subprocess.run(["dpkg-deb", "--build", str(build), str(deb)], check=True, capture_output=True)
     shutil.rmtree(build)
     return deb
@@ -74,7 +74,7 @@ def main() -> int:
                         if name.endswith("-all")), None)
         if all_dir is None:
             raise SystemExit("no *-all dependency directory for shim")
-        shim = make_essential_shim(all_dir)
+        shim = make_essential_shim(all_dir, [case_dir / name for name in build["dependency_dirs"]])
         digest = hashlib.sha256(shim.read_bytes()).hexdigest()
         if not any(entry["package"] == shim_package for entry in lock["dependencies"]):
             lock["dependencies"].append({
