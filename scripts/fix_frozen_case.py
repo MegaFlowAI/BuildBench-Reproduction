@@ -20,14 +20,14 @@ NEED_SUITES = {"kinetic", "lunar", "mantic", "noble", "oracular", "plucky", "que
 # resolute 依赖池同时有 rust-coreutils / gnu-coreutils / coreutils-from-uutils / coreutils，
 # debootstrap 会全部展开安装并互相覆盖，导致 chroot 缺 /bin/true。这里删除两个非默认实现，
 # 并同步 dependency-lock.json（否则 dependency_preflight 会报 missing dependency）。
-CONFLICTING_COREUTILS = {
-    # resolute 的 build-essential -> coreutils-from-uutils -> rust-coreutils，保留这条链，
-    # 只删除与其冲突的 gnu-coreutils 实现（否则 debootstrap 同时安装两套 coreutils 会互相覆盖）。
-    "launchpad-resolute-amd64-arm64-simavr-a0f28da42cb8": ("gnu-coreutils",),
-}
+CONFLICTING_COREUTILS = {}
+
 
 BUILDCONFIG_OVERRIDES = {
-    # 不再追加 Ignore/Prefer（obs-build 对 coreutils 多实现不生效）
+    "launchpad-resolute-amd64-arm64-simavr-a0f28da42cb8": [
+        "Ignore: rust-coreutils coreutils-from-uutils",
+        "Prefer: coreutils:gnu-coreutils",
+    ],
 }
 # 个别 case 的 buildconfig 需要把某个包名替换成指定实现（避免 preinstallexpand 展开多个 provider）。
 BUILDCONFIG_TOKEN_REPLACEMENTS = {}
