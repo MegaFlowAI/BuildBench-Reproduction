@@ -16,13 +16,19 @@ from pathlib import Path
 NEED_SUITES = {"kinetic", "lunar", "mantic", "noble", "oracular", "plucky", "questing", "resolute"}
 # 个别 case 的 buildconfig Preinstall 在 resolute 上会因 coreutils 多实现冲突而 debootstrap 失败
 # （rust-coreutils / gnu-coreutils / coreutils-from-uutils 同时被展开安装，chroot 里 /bin/true 丢失）。
+
+# resolute 依赖池同时有 rust-coreutils / gnu-coreutils / coreutils-from-uutils / coreutils，
+# debootstrap 会全部展开安装并互相覆盖，导致 chroot 缺 /bin/true。这里删除两个非默认实现，
+# 并同步 dependency-lock.json（否则 dependency_preflight 会报 missing dependency）。
+CONFLICTING_COREUTILS = {
+    "launchpad-resolute-amd64-arm64-simavr-a0f28da42cb8": ("rust-coreutils", "coreutils-from-uutils"),
+}
+
 BUILDCONFIG_OVERRIDES = {
     # 不再追加 Ignore/Prefer（obs-build 对 coreutils 多实现不生效）
 }
 # 个别 case 的 buildconfig 需要把某个包名替换成指定实现（避免 preinstallexpand 展开多个 provider）。
-BUILDCONFIG_TOKEN_REPLACEMENTS = {
-    "launchpad-resolute-amd64-arm64-simavr-a0f28da42cb8": [(r"\bcoreutils\b", "gnu-coreutils")],
-}
+BUILDCONFIG_TOKEN_REPLACEMENTS = {}
 
 
 def make_stub(directory: Path) -> Path:
@@ -54,6 +60,22 @@ def main() -> int:
     build = manifest["build"]
     buildconfig = case_dir / build["buildconfig"]
     config_text = buildconfig.read_text()
+    conflicting = CONFLICTING_COREUTILS.get(case["case_id"])
+    if conflicting:
+        lock_path = case_dir / build["dependency_lock"]
+        lock = json.loads(lock_path.read_text())
+        removed = []
+        for package in conflicting:
+            for dep_name in build["dependency_dirs"]:
+                for deb in (case_dir / dep_name).glob(package + "_*.deb"):
+                    deb.unlink()
+                    removed.append(deb.name)
+        kept = [entry for entry in lock["dependencies"] if entry["package"] not in conflicting]
+        if len(kept) != len(lock["dependencies"]):
+            lock["dependencies"] = kept
+            lock["dependency_count"] = len(kept)
+            lock_path.write_text(json.dumps(lock, indent=2, sort_keys=True) + "\n")
+        print(f"removed conflicting coreutils debs: {removed}")
     overrides = BUILDCONFIG_OVERRIDES.get(case["case_id"], [])
     if overrides:
         added = [line for line in overrides if line not in config_text]
