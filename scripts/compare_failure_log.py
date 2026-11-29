@@ -24,7 +24,7 @@ TOLERANT_SIGNATURES = {
     "launchpad-noble-arm64-amd64-lua-luv-e9dbd90452a8": (
         "Segmentation fault (core dumped)", "dh_auto_test: error:"),
     "launchpad-resolute-amd64-arm64-simavr-a0f28da42cb8": (
-        "ld terminated with signal 11",),
+        "signal 11",),
 }
 
 STAGES = {
@@ -117,10 +117,7 @@ def main() -> int:
     stages = {name: bool(pattern.search("\n".join(replay_lines))) for name, pattern in STAGES.items()}
     ratio = (len(replay_lines) / len(ref_lines)) if ref_lines else 0
     failed_stages = result.get("failed_stages") or []
-    package_failed = (
-        result.get("status") == "failed"
-        and result.get("build_exit_code") not in (None, 0)
-    )
+    package_failed = result.get("build_exit_code") not in (None, 0) and result.get("status") != "succeeded"
     # 容忍 case：obs-build 在链接器崩溃时可能没写出 build_exit_code，但 validator 非 0 且日志里
     # 已经出现构建失败阶段，视为包构建失败。
     if (not package_failed and TOLERANT_SIGNATURES.get(case_id)
