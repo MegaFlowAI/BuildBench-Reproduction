@@ -13,6 +13,9 @@ import sys
 import tempfile
 from pathlib import Path
 
+BUILDCONFIG_OVERRIDES = {}
+BUILDCONFIG_TOKEN_REPLACEMENTS = {}
+
 SHIM_CASES = {
     "launchpad-resolute-amd64-arm64-simavr-a0f28da42cb8": "buildbench-essential-shim",
 }
