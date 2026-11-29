@@ -121,6 +121,12 @@ def main() -> int:
         result.get("status") == "failed"
         and result.get("build_exit_code") not in (None, 0)
     )
+    # 容忍 case：obs-build 在链接器崩溃时可能没写出 build_exit_code，但 validator 非 0 且日志里
+    # 已经出现构建失败阶段，视为包构建失败。
+    if (not package_failed and TOLERANT_SIGNATURES.get(case_id)
+            and int(validator_exit) != 0
+            and all(token in "\n".join(replay_lines) for token in TOLERANT_SIGNATURES[case_id])):
+        package_failed = True
     verdict.update({
         "reference_lines": len(ref_lines),
         "replay_lines": len(replay_lines),
