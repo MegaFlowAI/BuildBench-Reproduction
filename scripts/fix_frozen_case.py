@@ -19,6 +19,12 @@ SHIM_CASES = {
 
 
 def make_essential_shim(directory: Path) -> Path:
+    """构造最小 shim 包：提供可用的 /bin/true 和 /bin/rm。
+
+    resolute 依赖池里 coreutils 有多个实现（gnu/rust/uutils），debootstrap 同时展开后
+    /bin/true、/bin/rm 会互相覆盖或变成指向不存在目标的 wrapper。这里从 gnu-coreutils
+    deb 里提取真实二进制，作为 Preinstall 列表最后一项注入，保证最终落地的是可执行文件。
+    """
     build = Path(tempfile.mkdtemp(dir=directory))
     control = build / "DEBIAN" / "control"
     control.parent.mkdir(parents=True)
@@ -29,58 +35,27 @@ def make_essential_shim(directory: Path) -> Path:
         "Priority: optional\n"
         "Architecture: all\n"
         "Maintainer: BuildBench local shim <root@localhost>\n"
-        "Description: minimal /bin/true and /bin/rm for debootstrap chroot sanity\n"
+        "Description: working /bin/true and /bin/rm for resolute debootstrap\n"
     )
-    for name, body in (("true", "#!/bin/sh\nexit 0\n"), ("rm", "#!/bin/sh\nexec /bin/rm.real \"$@\"\n")):
+    gnu = sorted(directory.glob("gnu-coreutils_*.deb"))
+    if not gnu:
+        raise SystemExit("gnu-coreutils deb not found in dependency dir")
+    extract = Path(tempfile.mkdtemp(dir=directory))
+    subprocess.run(["dpkg-deb", "-x", str(gnu[0]), str(extract)], check=True, capture_output=True)
+    for name in ("true", "rm"):
+        candidates = [extract / "usr/bin" / name, extract / "bin" / name]
+        source = next((c for c in candidates if c.exists()), None)
+        if source is None:
+            raise SystemExit(f"{name} not found in gnu-coreutils deb")
         target = build / "bin" / name
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(body)
+        shutil.copyfile(source, target)
         target.chmod(0o755)
+    shutil.rmtree(extract, ignore_errors=True)
     deb = directory / "buildbench-essential-shim_1.0_all.deb"
     subprocess.run(["dpkg-deb", "--build", str(build), str(deb)], check=True, capture_output=True)
     shutil.rmtree(build)
     return deb
-
-
-NEED_SUITES = {"kinetic", "lunar", "mantic", "noble", "oracular", "plucky", "questing", "resolute"}
-# 个别 case 的 buildconfig Preinstall 在 resolute 上会因 coreutils 多实现冲突而 debootstrap 失败
-# （rust-coreutils / gnu-coreutils / coreutils-from-uutils 同时被展开安装，chroot 里 /bin/true 丢失）。
-
-# resolute 依赖池同时有 rust-coreutils / gnu-coreutils / coreutils-from-uutils / coreutils，
-# debootstrap 会全部展开安装并互相覆盖，导致 chroot 缺 /bin/true。这里删除两个非默认实现，
-# 并同步 dependency-lock.json（否则 dependency_preflight 会报 missing dependency）。
-CONFLICTING_COREUTILS = {}
-
-
-BUILDCONFIG_OVERRIDES = {
-    "launchpad-resolute-amd64-arm64-simavr-a0f28da42cb8": [
-        "Ignore: rust-coreutils coreutils-from-uutils",
-        "Prefer: coreutils:gnu-coreutils",
-    ],
-}
-# 个别 case 的 buildconfig 需要把某个包名替换成指定实现（避免 preinstallexpand 展开多个 provider）。
-BUILDCONFIG_TOKEN_REPLACEMENTS = {}
-
-
-def make_stub(directory: Path) -> Path:
-    build = Path(tempfile.mkdtemp(dir=directory))
-    control = build / "DEBIAN" / "control"
-    control.parent.mkdir(parents=True)
-    control.write_text(
-        "Package: usr-is-merged\n"
-        "Version: 36ubuntu1\n"
-        "Section: oldlibs\n"
-        "Priority: optional\n"
-        "Architecture: all\n"
-        "Depends: base-files (>= 12)\n"
-        "Maintainer: BuildBench local metapackage <root@localhost>\n"
-        "Description: empty metapackage marking merged-/usr transition (local stub)\n"
-    )
-    target = directory / "usr-is-merged_36ubuntu1_all.deb"
-    subprocess.run(["dpkg-deb", "--build", str(build), str(target)], check=True,
-                   capture_output=True)
-    shutil.rmtree(build)
-    return target
 
 
 def main() -> int:
@@ -109,11 +84,12 @@ def main() -> int:
             lock["dependency_count"] = len(lock["dependencies"])
             lock_path.write_text(json.dumps(lock, indent=2, sort_keys=True) + "\n")
         lines = config_text.splitlines()
+        last_preinstall = None
         for index, line in enumerate(lines):
             if line.startswith("Preinstall:") and shim_package not in line:
-                if "base-files" in line:
-                    lines[index] = line.rstrip() + " " + shim_package
-                    break
+                last_preinstall = index
+        if last_preinstall is not None:
+            lines[last_preinstall] = lines[last_preinstall].rstrip() + " " + shim_package
         buildconfig.write_text("\n".join(lines) + "\n")
         config_text = buildconfig.read_text()
         print(f"injected essential shim {shim_package} into Preinstall")
