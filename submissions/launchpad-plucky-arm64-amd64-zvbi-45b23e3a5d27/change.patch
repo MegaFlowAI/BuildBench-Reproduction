@@ -1,0 +1,11 @@
+--- a/src/io-sim.c
++++ b/src/io-sim.c
+@@ -891,7 +891,7 @@
+ {
+ 	unsigned int n_scan_lines;
+ 	unsigned int samples_per_line;
+-	vbi_sampling_par sp8;
++	vbi_sampling_par sp8 = {0};
+ 	unsigned int size;
+ 	uint8_t *buf;
+ 	uint8_t *s;
