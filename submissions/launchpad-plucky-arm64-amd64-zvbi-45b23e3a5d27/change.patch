@@ -1,0 +1,11 @@
+--- a/test/test-raw_decoder.cc
++++ b/test/test-raw_decoder.cc
+@@ -111,7 +111,7 @@
+ 			sliced_rand_lines (s_start, s_start + s_lines, s,
+ 					   b->service, b->first, b->last);
+ 
+-			s += b->last - b->first + 1;
++			/* s is already advanced by sliced_rand_lines() */
+ 		}
+ 
+ 		++b;
