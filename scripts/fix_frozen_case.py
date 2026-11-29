@@ -19,7 +19,7 @@ BUILDCONFIG_OVERRIDES = {}
 BUILDCONFIG_TOKEN_REPLACEMENTS = {}
 
 SHIM_CASES = {
-    "launchpad-resolute-amd64-arm64-simavr-a0f28da42cb8": "buildbench-essential-shim",
+    "launchpad-resolute-amd64-arm64-simavr-a0f28da42cb8": "zzzz-buildbench-essential-shim",
 }
 
 
@@ -34,7 +34,7 @@ def make_essential_shim(out_dir: Path, search_dirs) -> Path:
     control = build / "DEBIAN" / "control"
     control.parent.mkdir(parents=True)
     control.write_text(
-        "Package: buildbench-essential-shim\n"
+        "Package: zzzz-buildbench-essential-shim\n"
         "Version: 1.0\n"
         "Section: oldlibs\n"
         "Priority: optional\n"
@@ -68,7 +68,7 @@ def make_essential_shim(out_dir: Path, search_dirs) -> Path:
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, target)
         target.chmod(0o755)
-    deb = out_dir / "buildbench-essential-shim_1.0_all.deb"
+    deb = out_dir / "zzzz-buildbench-essential-shim_1.0_all.deb"
     subprocess.run(["dpkg-deb", "--build", str(build), str(deb)], check=True, capture_output=True)
     shutil.rmtree(build)
     return deb
