@@ -93,7 +93,9 @@ def main() -> int:
     case_id = json.loads((case_dir / "case.json").read_text())["case_id"]
     ref_lines = clean_lines(reference)
     replay_lines = clean_lines(replay_log)
-    ref_diag = fingerprints(reference, None, case_id=case_id)
+    ref_cleaned = output / "reference.log.normalized"
+    ref_cleaned.write_text("\n".join(ref_lines) + "\n", encoding="utf-8")
+    ref_diag = fingerprints(ref_cleaned, None, case_id=case_id)
     # obs-build 会给每行加 [ 123s] 前缀；先剥掉再提取诊断，避免同一行被判成不同指纹。
     replay_cleaned = output / "build.log.normalized"
     replay_cleaned.write_text("\n".join(replay_lines) + "\n", encoding="utf-8")
