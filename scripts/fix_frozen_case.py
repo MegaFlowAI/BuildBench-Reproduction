@@ -22,11 +22,6 @@ BUILDCONFIG_OVERRIDES = {
         "Prefer: coreutils:gnu-coreutils",
     ],
 }
-# resolute 依赖池里同时存在多个 coreutils 实现，debootstrap 同时安装会互相覆盖导致 chroot 缺 /bin/true；
-# 对受影响 case 直接从依赖目录移除这两个变体，保留 gnu-coreutils。
-REMOVE_DEPENDENCY_PREFIXES = {
-    "launchpad-resolute-amd64-arm64-simavr-a0f28da42cb8": ("rust-coreutils_", "coreutils-from-uutils_"),
-}
 
 
 def make_stub(directory: Path) -> Path:
@@ -65,15 +60,6 @@ def main() -> int:
             buildconfig.write_text(config_text.rstrip() + "\n" + "\n".join(added) + "\n")
             config_text = buildconfig.read_text()
             print(f"applied buildconfig overrides: {added}")
-    removed = []
-    for prefix in REMOVE_DEPENDENCY_PREFIXES.get(case["case_id"], ()):
-        for dep_name in build["dependency_dirs"]:
-            dep_dir = case_dir / dep_name
-            for deb in dep_dir.glob(prefix + "*.deb"):
-                deb.unlink()
-                removed.append(deb.name)
-    if removed:
-        print(f"removed conflicting dependency debs: {removed}")
     if series not in NEED_SUITES or "buildengine: debootstrap" not in config_text:
         print(f"no usr-is-merged fix needed: series={series}")
         return 0
