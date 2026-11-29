@@ -13,6 +13,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+NEED_SUITES = {"kinetic", "lunar", "mantic", "noble", "oracular", "plucky", "questing", "resolute"}
+
 BUILDCONFIG_OVERRIDES = {}
 BUILDCONFIG_TOKEN_REPLACEMENTS = {}
 
