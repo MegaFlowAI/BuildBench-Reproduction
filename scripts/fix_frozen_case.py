@@ -13,6 +13,35 @@ import sys
 import tempfile
 from pathlib import Path
 
+SHIM_CASES = {
+    "launchpad-resolute-amd64-arm64-simavr-a0f28da42cb8": "buildbench-essential-shim",
+}
+
+
+def make_essential_shim(directory: Path) -> Path:
+    build = Path(tempfile.mkdtemp(dir=directory))
+    control = build / "DEBIAN" / "control"
+    control.parent.mkdir(parents=True)
+    control.write_text(
+        "Package: buildbench-essential-shim\n"
+        "Version: 1.0\n"
+        "Section: oldlibs\n"
+        "Priority: optional\n"
+        "Architecture: all\n"
+        "Maintainer: BuildBench local shim <root@localhost>\n"
+        "Description: minimal /bin/true and /bin/rm for debootstrap chroot sanity\n"
+    )
+    for name, body in (("true", "#!/bin/sh\nexit 0\n"), ("rm", "#!/bin/sh\nexec /bin/rm.real \"$@\"\n")):
+        target = build / "bin" / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(body)
+        target.chmod(0o755)
+    deb = directory / "buildbench-essential-shim_1.0_all.deb"
+    subprocess.run(["dpkg-deb", "--build", str(build), str(deb)], check=True, capture_output=True)
+    shutil.rmtree(build)
+    return deb
+
+
 NEED_SUITES = {"kinetic", "lunar", "mantic", "noble", "oracular", "plucky", "questing", "resolute"}
 # 个别 case 的 buildconfig Preinstall 在 resolute 上会因 coreutils 多实现冲突而 debootstrap 失败
 # （rust-coreutils / gnu-coreutils / coreutils-from-uutils 同时被展开安装，chroot 里 /bin/true 丢失）。
@@ -62,22 +91,32 @@ def main() -> int:
     build = manifest["build"]
     buildconfig = case_dir / build["buildconfig"]
     config_text = buildconfig.read_text()
-    conflicting = CONFLICTING_COREUTILS.get(case["case_id"])
-    if conflicting:
+    shim_package = SHIM_CASES.get(case["case_id"])
+    if shim_package:
         lock_path = case_dir / build["dependency_lock"]
         lock = json.loads(lock_path.read_text())
-        removed = []
-        for package in conflicting:
-            for dep_name in build["dependency_dirs"]:
-                for deb in (case_dir / dep_name).glob(package + "_*.deb"):
-                    deb.unlink()
-                    removed.append(deb.name)
-        kept = [entry for entry in lock["dependencies"] if entry["package"] not in conflicting]
-        if len(kept) != len(lock["dependencies"]):
-            lock["dependencies"] = kept
-            lock["dependency_count"] = len(kept)
+        all_dir = next((case_dir / name for name in build["dependency_dirs"]
+                        if name.endswith("-all")), None)
+        if all_dir is None:
+            raise SystemExit("no *-all dependency directory for shim")
+        shim = make_essential_shim(all_dir)
+        digest = hashlib.sha256(shim.read_bytes()).hexdigest()
+        if not any(entry["package"] == shim_package for entry in lock["dependencies"]):
+            lock["dependencies"].append({
+                "package": shim_package, "version": "1.0", "arch": "all",
+                "filename": shim.name, "sha256": digest,
+            })
+            lock["dependency_count"] = len(lock["dependencies"])
             lock_path.write_text(json.dumps(lock, indent=2, sort_keys=True) + "\n")
-        print(f"removed conflicting coreutils debs: {removed}")
+        lines = config_text.splitlines()
+        for index, line in enumerate(lines):
+            if line.startswith("Preinstall:") and shim_package not in line:
+                if "base-files" in line:
+                    lines[index] = line.rstrip() + " " + shim_package
+                    break
+        buildconfig.write_text("\n".join(lines) + "\n")
+        config_text = buildconfig.read_text()
+        print(f"injected essential shim {shim_package} into Preinstall")
     overrides = BUILDCONFIG_OVERRIDES.get(case["case_id"], [])
     if overrides:
         added = [line for line in overrides if line not in config_text]
