@@ -1,0 +1,17 @@
+--- a/test/test-raw_decoder.cc
++++ b/test/test-raw_decoder.cc
+@@ -412,6 +412,14 @@
+ 
+ 	in_lines = create_raw (&raw, &in, sp, b, pixel_mask, raw_flags);
+ 
++	/* The low-pass bit slicer can read up to 16 samples beyond the
++	   last scan line.  Pad the raw image by one scan line so the
++	   decoder does not read past the allocation. */
++	raw = realloc (raw, ((unsigned int) sp->count[0]
++			     + (unsigned int) sp->count[1] + 1)
++		       * sp->bytes_per_line);
++	assert (NULL != raw);
++
+ 	if (verbose)
+ 		dump_hex (raw + 120, 12);
+ 
