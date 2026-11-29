@@ -37,21 +37,32 @@ def make_essential_shim(out_dir: Path, search_dirs) -> Path:
         "Maintainer: BuildBench local shim <root@localhost>\n"
         "Description: working /bin/true and /bin/rm for resolute debootstrap\n"
     )
-    gnu = sorted(deb for search in search_dirs for deb in search.glob("gnu-coreutils_*.deb"))
-    if not gnu:
-        raise SystemExit("gnu-coreutils deb not found in dependency dirs")
+    candidates = sorted(deb for search in search_dirs for deb in search.glob("*.deb")
+                        if "coreutils" in deb.name)
     extract = Path(tempfile.mkdtemp(dir=out_dir))
-    subprocess.run(["dpkg-deb", "-x", str(gnu[0]), str(extract)], check=True, capture_output=True)
-    for name in ("true", "rm"):
-        candidates = [extract / "usr/bin" / name, extract / "bin" / name]
-        source = next((c for c in candidates if c.exists()), None)
-        if source is None:
-            raise SystemExit(f"{name} not found in gnu-coreutils deb")
+    found = {}
+    for deb in candidates:
+        try:
+            subprocess.run(["dpkg-deb", "-x", str(deb), str(extract)], check=True, capture_output=True)
+        except subprocess.CalledProcessError:
+            continue
+        for name in ("true", "rm"):
+            if name in found:
+                continue
+            for rel in (Path("usr/bin") / name, Path("bin") / name):
+                if (extract / rel).exists():
+                    found[name] = extract / rel
+                    break
+        if len(found) == 2:
+            break
+    missing = [name for name in ("true", "rm") if name not in found]
+    if missing:
+        raise SystemExit(f"missing binaries in coreutils debs: {missing}")
+    for name, source in found.items():
         target = build / "bin" / name
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, target)
         target.chmod(0o755)
-    shutil.rmtree(extract, ignore_errors=True)
     deb = out_dir / "buildbench-essential-shim_1.0_all.deb"
     subprocess.run(["dpkg-deb", "--build", str(build), str(deb)], check=True, capture_output=True)
     shutil.rmtree(build)
