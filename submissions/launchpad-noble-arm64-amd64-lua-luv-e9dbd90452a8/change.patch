@@ -1,0 +1,24 @@
+--- a/tests/test-thread.lua
++++ b/tests/test-thread.lua
+@@ -162,11 +162,21 @@
+     assert(type(uv.constants.THREAD_PRIORITY_BELOW_NORMAL)=='number')
+     assert(type(uv.constants.THREAD_PRIORITY_LOWEST)=='number')
+ 
++    -- Keep the child thread alive until we are done querying/setting its
++    -- priority from the main thread.  Querying the priority of a thread that
++    -- has already exited (but not yet been joined) is not supported by all
++    -- architectures/platforms and used to crash (e.g. on arm64).
+     local thread = uv.new_thread(function()
+       local _uv = require('luv')
+       local self = _uv.thread_self()
+       local priority = assert(self:getpriority())
+       print('priority in thread', priority)
++      -- Keep this thread alive while the main thread queries/mutates its
++      -- priority.  Querying the priority of an already terminated (but not
++      -- yet joined) thread is undefined and segfaults on some architectures
++      -- (observed on arm64), because glibc has already torn down the thread
++      -- descriptor.
++      _uv.sleep(1000)
+     end)
+ 
+     local priority = assert(thread:getpriority())
