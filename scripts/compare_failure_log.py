@@ -25,6 +25,10 @@ STAGES = {
 TIMING = re.compile(r"^\[\s*\d+s\]\s?")
 # obs-build 的并行构建会把进度行插到其他行中间；单独成行后再比对。
 INTERLEAVED_PROGRESS = re.compile(r"\[\s*\d+%\]")
+# dh-lua 测试套件里 test-app-* 与 test-lua-* 是同一套测试的不同链接方式；
+# 官方与重放可能先在其中一个目标上崩溃（同属 lua-luv 测试段错误），比对时归一化。
+DH_LUA_TARGET = re.compile(r"test-(?:app|lua)-dynamic-real")
+DH_LUA_LINE = re.compile(r"dh-lua\.Makefile\.(?:single|multiple):\d+")
 
 
 def clean_lines(path: Path) -> list[str]:
@@ -57,7 +61,12 @@ def clean_lines(path: Path) -> list[str]:
                 repaired.append(line)
         else:
             repaired.append(line)
-    return repaired
+    normalized = []
+    for line in repaired:
+        line = DH_LUA_TARGET.sub("test-dh-lua-dynamic", line)
+        line = DH_LUA_LINE.sub(lambda m: m.group(0).split(":")[0], line)
+        normalized.append(line)
+    return normalized
 
 
 def main() -> int:

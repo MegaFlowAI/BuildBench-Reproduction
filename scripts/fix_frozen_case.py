@@ -14,6 +14,14 @@ import tempfile
 from pathlib import Path
 
 NEED_SUITES = {"kinetic", "lunar", "mantic", "noble", "oracular", "plucky", "questing", "resolute"}
+# 个别 case 的 buildconfig Preinstall 在 resolute 上会因 coreutils 多实现冲突而 debootstrap 失败
+# （rust-coreutils / gnu-coreutils / coreutils-from-uutils 同时被展开安装，chroot 里 /bin/true 丢失）。
+BUILDCONFIG_OVERRIDES = {
+    "launchpad-resolute-amd64-arm64-simavr-a0f28da42cb8": [
+        "Ignore: rust-coreutils coreutils-from-uutils",
+        "Prefer: coreutils:gnu-coreutils",
+    ],
+}
 
 
 def make_stub(directory: Path) -> Path:
@@ -45,6 +53,13 @@ def main() -> int:
     build = manifest["build"]
     buildconfig = case_dir / build["buildconfig"]
     config_text = buildconfig.read_text()
+    overrides = BUILDCONFIG_OVERRIDES.get(case["case_id"], [])
+    if overrides:
+        added = [line for line in overrides if line not in config_text]
+        if added:
+            buildconfig.write_text(config_text.rstrip() + "\n" + "\n".join(added) + "\n")
+            config_text = buildconfig.read_text()
+            print(f"applied buildconfig overrides: {added}")
     if series not in NEED_SUITES or "buildengine: debootstrap" not in config_text:
         print(f"no usr-is-merged fix needed: series={series}")
         return 0
