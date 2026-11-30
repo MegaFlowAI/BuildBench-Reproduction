@@ -1,0 +1,26 @@
+diff --git a/transport/internet/headers/http/linkedreadRequest.go b/transport/internet/headers/http/linkedreadRequest.go
+index a677609..c01aef9 100644
+--- a/transport/internet/headers/http/linkedreadRequest.go
++++ b/transport/internet/headers/http/linkedreadRequest.go
+@@ -3,9 +3,16 @@ package http
+ import (
+ 	"bufio"
+ 	"net/http"
+-
+-	_ "unsafe" // required to use //go:linkname
+ )
+ 
+-//go:linkname readRequest net/http.readRequest
+-func readRequest(b *bufio.Reader, deleteHostHeader bool) (req *http.Request, err error)
++// readRequest parses a single HTTP request from the given reader.
++//
++// This used to be a //go:linkname alias of the internal net/http.readRequest
++// function. Linking against unexported symbols is not ABI safe: with Go 1.17
++// (register ABI) the generated call returns a garbage error interface on some
++// architectures such as arm64, which results in a nil pointer dereference as
++// soon as the returned error is used. The exported http.ReadRequest performs
++// exactly the same parsing, so simply delegate to it.
++func readRequest(b *bufio.Reader, deleteHostHeader bool) (req *http.Request, err error) {
++	return http.ReadRequest(b)
++}
+\ No newline at end of file
