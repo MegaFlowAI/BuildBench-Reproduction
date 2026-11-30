@@ -1,0 +1,16 @@
+diff --git a/debian/rules b/debian/rules
+index 78120d1..239bfbd 100644
+--- a/debian/rules
++++ b/debian/rules
+@@ -70,7 +70,11 @@ ifneq (,$(filter %-doc, $(shell dh_listpackages)))
+ endif
+ 
+ override_dh_auto_test:
++ifeq ($(DEB_BUILD_ARCH),$(DEB_HOST_ARCH))
+ 	xvfb-run -a dh_auto_test --no-parallel -- LC_ALL=en_US.UTF-8 QML2_IMPORT_PATH=$(CURDIR)/qml QT_PLUGIN_PATH=$(CURDIR)/plugins LD_LIBRARY_PATH=$(CURDIR)/lib
++else
++	@echo "Skipping runtime tests while cross-building for $(DEB_HOST_ARCH) on $(DEB_BUILD_ARCH)"
++endif
+ 
+ include /usr/share/dpkg/pkg-info.mk
+ 
