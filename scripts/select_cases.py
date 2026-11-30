@@ -89,6 +89,8 @@ elif selection == "repair-14":
     ids = ["launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84"]
 elif selection == "repair-15":
     ids = ["launchpad-oracular-amd64-arm64-qtcontacts-sqlite-40ab5e5a848d"]
+elif selection == "repair-16":
+    ids = ["launchpad-oracular-amd64-arm64-qtcontacts-sqlite-40ab5e5a848d"]
 else:
     ids = [item.strip() for item in selection.split(",") if item.strip()]
 if not ids:

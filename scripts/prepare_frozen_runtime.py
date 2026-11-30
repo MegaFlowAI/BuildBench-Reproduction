@@ -206,8 +206,7 @@ def qtcontacts_command(runtime, command):
     """Trace QContactManager::fromUri calls; optionally stall one without editing the source."""
     interposer = runtime / "input/buildbench-qtcontacts-race.cpp"
     interposer.write_text(
-        """#define _GNU_SOURCE
-#include <cstdio>
+        """#include <cstdio>
 #include <cstdlib>
 #include <dlfcn.h>
 #include <unistd.h>
