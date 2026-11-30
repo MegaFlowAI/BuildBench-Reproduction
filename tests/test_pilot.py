@@ -116,6 +116,14 @@ class VerdictTests(unittest.TestCase):
         self.ref.write_text("checking for suffix of object files... configure: error: in `/tmp/build/libgcc':\n")
         self.assertEqual(compare.clean_lines(self.ref), ["configure: error: in `/tmp/build/libgcc':"])
 
+    def test_gtk3bindings_parallel_location_is_normalized(self):
+        official = {"42) Error: Compilation raised exception internally": 1,
+                    "Fatal: I/O error: File not found": 1}
+        replay = {"glib2.pas(12744) Error: Compilation raised exception internally": 1,
+                  "Fatal: I/O error: File not found": 1}
+        self.assertEqual(compare.canonicalize_gtk3bindings(official),
+                         compare.canonicalize_gtk3bindings(replay))
+
     def test_idle_timeout_requires_the_same_last_command(self):
         self.ref.write_text("a\nb\nc\nE: Build killed with signal TERM after 150 minutes of inactivity\n")
         replay = self.root / "replay.log"
@@ -266,6 +274,7 @@ class InputTests(unittest.TestCase):
             settings = root / "settings.json"
             prepare_frozen_runtime.prepare(case, runtime, settings)
             self.assertEqual(pilot.read_json(settings)["reproduction_conditions"]["attempts"], 5)
+            self.assertEqual(pilot.read_json(settings)["reproduction_conditions"]["cpus"], 1)
 
     def test_mlmmj_test_fixture_patch_is_recorded(self):
         cid = "launchpad-questing-amd64-arm64-mlmmj-67f08081ad07"

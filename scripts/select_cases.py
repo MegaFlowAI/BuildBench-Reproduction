@@ -74,6 +74,13 @@ elif selection == "repair-9":
     }]
 elif selection == "repair-10":
     ids = ["launchpad-questing-amd64-arm64-mlmmj-67f08081ad07"]
+elif selection == "repair-11":
+    ids = [case for case in CASES if case in {
+        "launchpad-oracular-amd64-arm64-qtcontacts-sqlite-40ab5e5a848d",
+        "launchpad-plucky-amd64-arm64-libgovirt-627f7c04c776",
+        "launchpad-resolute-amd64-arm64-gtk3bindings-fa3384ba04fa",
+        "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84",
+    }]
 else:
     ids = [item.strip() for item in selection.split(",") if item.strip()]
 if not ids:

@@ -205,7 +205,15 @@ def prepare(case_dir, runtime, settings):
         "launchpad-resolute-amd64-arm64-gtk3bindings-fa3384ba04fa",
         "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84",
     }:
-        conditions["attempts"] = 5
+        conditions["attempts"] = max(int(conditions.get("attempts", 1)), 5)
+    if case_id in {
+        "launchpad-oracular-amd64-arm64-qtcontacts-sqlite-40ab5e5a848d",
+        "launchpad-plucky-amd64-arm64-libgovirt-627f7c04c776",
+        "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84",
+    }:
+        # Preserve recorded -j while emulating a single-CPU historical worker;
+        # all three official failures are sensitive to parallel scheduling.
+        conditions["cpus"] = 1
     config = runtime / build["buildconfig"]
     config_text = config.read_text(encoding="utf-8").rstrip()
     if re.search(r"^Substitute:\s+dsc:build_cmd\s", config_text, re.M):

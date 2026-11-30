@@ -33,6 +33,16 @@ HISTORICAL_IDLE_CASES = {
     "launchpad-resolute-amd64-arm64-gir2pas-069f38ecdb7b",
     "launchpad-resolute-amd64-arm64-sphde-591617b87ae9",
 }
+GTK3BINDINGS = "launchpad-resolute-amd64-arm64-gtk3bindings-fa3384ba04fa"
+
+
+def canonicalize_gtk3bindings(diagnostics):
+    result = Counter()
+    for message, count in diagnostics.items():
+        if message.endswith("Error: Compilation raised exception internally"):
+            message = "Error: Compilation raised exception internally"
+        result[message] += count
+    return result
 
 
 def iter_clean_lines(path: Path):
@@ -211,6 +221,10 @@ def main() -> int:
         replay_cleaned.write_text("\n".join(replay_lines) + "\n", encoding="utf-8")
     ref_diag = fingerprints(reference_cleaned, None, case_id=case_id)
     replay_diag = fingerprints(replay_cleaned, None, case_id=case_id)
+    if case_id == GTK3BINDINGS:
+        ref_diag = canonicalize_gtk3bindings(ref_diag)
+        replay_diag = canonicalize_gtk3bindings(replay_diag)
+        verdict["diagnostic_normalization"] = "parallel FreePascal output location omitted"
     if case_id == TINYCBOR:
         historical_tests = qt_test_result(reference_cleaned)
         actual_tests = qt_test_result(replay_cleaned)
