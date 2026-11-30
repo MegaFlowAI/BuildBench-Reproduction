@@ -317,6 +317,26 @@ class InputTests(unittest.TestCase):
             self.assertEqual(effective["reproduction_conditions"]["attempts"], 1)
             self.assertIn("listener/client race", effective["runtime_scheduler_perturbation"])
 
+    def test_html_lto_race_accepts_both_corruption_outcomes(self):
+        official = [
+            "gcc -flto=auto -o cexport cexport.o -lcurl",
+            "lto1: internal compiler error: resolution sub id 0x1 not in object file",
+            "gcc -flto=auto -o cexport cexport.o -lcurl",
+            "lto-wrapper: fatal error: gcc returned 1 exit status",
+        ]
+        replay = [
+            "gcc -flto=auto -o cexport cexport.o -lcurl",
+            "gcc -flto=auto -o cexport cexport.o -lcurl",
+            "/bin/ld: /tmp/x.ltrans.o:(.debug_info+0x30): undefined reference to `cexport.c.1234'",
+            "collect2: error: ld returned 1 exit status",
+        ]
+        historical = compare.html_lto_race_signature(official)
+        actual = compare.html_lto_race_signature(replay)
+        self.assertTrue(historical["matched"])
+        self.assertEqual(historical["outcome"], "lto_resolution_corruption")
+        self.assertTrue(actual["matched"])
+        self.assertEqual(actual["outcome"], "lto_debug_info_corruption")
+
 
 if __name__ == "__main__":
     unittest.main()

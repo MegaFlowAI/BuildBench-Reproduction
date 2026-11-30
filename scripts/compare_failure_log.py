@@ -34,6 +34,7 @@ HISTORICAL_IDLE_CASES = {
     "launchpad-resolute-amd64-arm64-sphde-591617b87ae9",
 }
 GTK3BINDINGS = "launchpad-resolute-amd64-arm64-gtk3bindings-fa3384ba04fa"
+HTML_XML_UTILS = "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84"
 
 
 def canonicalize_gtk3bindings(diagnostics):
@@ -43,6 +44,27 @@ def canonicalize_gtk3bindings(diagnostics):
             message = "Error: Compilation raised exception internally"
         result[message] += count
     return result
+
+
+def html_lto_race_signature(lines):
+    """Identify both observed outcomes of concurrent links writing one LTO output."""
+    concurrent_links = sum(" -o cexport cexport.o " in line and "-flto" in line for line in lines)
+    resolution_corruption = (
+        any("lto1: internal compiler error: resolution sub id " in line and
+            " not in object file" in line for line in lines)
+        and any("lto-wrapper: fatal error:" in line for line in lines)
+    )
+    debug_info_corruption = (
+        any(".debug_info" in line and "undefined reference to `cexport.c." in line
+            for line in lines)
+        and any("collect2: error: ld returned 1 exit status" in line for line in lines)
+    )
+    return {
+        "matched": concurrent_links >= 2 and (resolution_corruption or debug_info_corruption),
+        "concurrent_cexport_links": concurrent_links,
+        "outcome": ("lto_resolution_corruption" if resolution_corruption else
+                    "lto_debug_info_corruption" if debug_info_corruption else None),
+    }
 
 
 def iter_clean_lines(path: Path):
@@ -225,6 +247,22 @@ def main() -> int:
         ref_diag = canonicalize_gtk3bindings(ref_diag)
         replay_diag = canonicalize_gtk3bindings(replay_diag)
         verdict["diagnostic_normalization"] = "parallel FreePascal output location omitted"
+    if case_id == HTML_XML_UTILS:
+        historical_race = html_lto_race_signature(ref_lines or [])
+        actual_race = html_lto_race_signature(replay_lines or [])
+        verdict["concurrent_lto_race"] = {
+            "matched": historical_race["matched"] and actual_race["matched"],
+            "historical": historical_race,
+            "actual": actual_race,
+        }
+        if verdict["concurrent_lto_race"]["matched"]:
+            # GCC can expose the same shared-output corruption either while
+            # reading LTO resolution records or while resolving debug info.
+            # Keep the two concrete outcomes in the verdict; equate only the
+            # root-cause token used by the generic diagnostic checks below.
+            ref_diag = Counter(["concurrent cexport LTO output corruption"])
+            replay_diag = Counter(["concurrent cexport LTO output corruption"])
+            verdict["diagnostic_scope"] = "same_concurrent_lto_output_corruption"
     if case_id == TINYCBOR:
         historical_tests = qt_test_result(reference_cleaned)
         actual_tests = qt_test_result(replay_cleaned)
@@ -361,3 +399,4 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
