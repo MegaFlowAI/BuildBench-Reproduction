@@ -1,0 +1,13 @@
+diff --git a/tests/auto/qcontactmanager/tst_qcontactmanager.cpp b/tests/auto/qcontactmanager/tst_qcontactmanager.cpp
+index 8bf95c6..593a19f 100644
+--- a/tests/auto/qcontactmanager/tst_qcontactmanager.cpp
++++ b/tests/auto/qcontactmanager/tst_qcontactmanager.cpp
+@@ -2536,7 +2536,7 @@ void tst_QContactManager::signalEmission()
+     remSigCount -= 1;
+     arg = args.first().value<QList<QContactId> >();
+     while (spyCR.count()) {
+-        arg.append(spyCM.takeFirst().first().value<QList<QContactId> >());
++        arg.append(spyCR.takeFirst().first().value<QList<QContactId> >());
+     }
+     remSigCount = spyCR.count();
+     QVERIFY(arg.contains(cid));
