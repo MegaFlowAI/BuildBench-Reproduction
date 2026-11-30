@@ -214,6 +214,8 @@ def prepare(case_dir, runtime, settings):
         # Preserve recorded -j while emulating a single-CPU historical worker;
         # all three official failures are sensitive to parallel scheduling.
         conditions["cpus"] = 1
+    if case_id == HTML_XML_UTILS:
+        conditions.update({"cpus": 2, "attempts": 10})
     config = runtime / build["buildconfig"]
     config_text = config.read_text(encoding="utf-8").rstrip()
     if re.search(r"^Substitute:\s+dsc:build_cmd\s", config_text, re.M):
