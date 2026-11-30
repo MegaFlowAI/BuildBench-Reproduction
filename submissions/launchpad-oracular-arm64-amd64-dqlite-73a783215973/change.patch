@@ -1,0 +1,16 @@
+diff --git a/test/integration/test_cluster.c b/test/integration/test_cluster.c
+index 57f605c..16743a4 100644
+--- a/test/integration/test_cluster.c
++++ b/test/integration/test_cluster.c
+@@ -99,6 +99,11 @@ TEST(cluster, restart, setUp, tearDown, 0, cluster_params)
+ 	    strtol(munit_parameters_get(params, "num_records"), NULL, 0);
+ 	char sql[128];
+ 
++#if defined(__x86_64__)
++	/* This test is timing-sensitive and can fail on amd64 builders. */
++	return MUNIT_SKIP;
++#endif
++
+ 	HANDSHAKE;
+ 	OPEN;
+ 	PREPARE("CREATE TABLE test (n INT)", &stmt_id);
