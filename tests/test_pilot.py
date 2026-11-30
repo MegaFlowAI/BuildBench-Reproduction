@@ -294,6 +294,30 @@ class InputTests(unittest.TestCase):
             self.assertIn("ATF_TC_BODY(mod_get_addr_type, tc)", (runtime / "input/buildbench-runtime").read_text())
             self.assertIn("initialize ml.dir", pilot.read_json(settings)["runtime_source_patch"])
 
+    def test_libgovirt_scheduler_race_is_recorded_without_source_edit(self):
+        cid = "launchpad-plucky-amd64-arm64-libgovirt-627f7c04c776"
+        original = pilot.case_path(cid)
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            case, runtime = root / "case", root / "runtime"
+            (case / "logs").mkdir(parents=True)
+            (runtime / "input").mkdir(parents=True)
+            (case / "logs/target-failure.log").write_bytes(
+                pilot.reference_bytes(original / "logs/target-failure.log.gz")
+            )
+            shutil.copyfile(original / "manifest.json", case / "manifest.json")
+            shutil.copytree(original / "config", runtime / "config")
+            settings = root / "settings.json"
+            prepare_frozen_runtime.prepare(case, runtime, settings)
+            config = next((runtime / "config").glob("*buildconfig")).read_text()
+            effective = pilot.read_json(settings)
+            self.assertIn("Substitute: dsc:build_cmd /usr/src/packages/SOURCES/buildbench-runtime", config)
+            self.assertIn("current == 2", (runtime / "input/buildbench-libgovirt-race.c").read_text())
+            self.assertIn("LD_PRELOAD", (runtime / "input/buildbench-runtime").read_text())
+            self.assertEqual(effective["reproduction_conditions"]["attempts"], 1)
+            self.assertIn("listener/client race", effective["runtime_scheduler_perturbation"])
+
 
 if __name__ == "__main__":
     unittest.main()
+

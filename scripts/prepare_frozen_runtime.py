@@ -13,6 +13,7 @@ from pilot import case_path, pilots
 
 MLMMJ = "launchpad-questing-amd64-arm64-mlmmj-67f08081ad07"
 HTML_XML_UTILS = "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84"
+LIBGOVIRT = "launchpad-plucky-amd64-arm64-libgovirt-627f7c04c776"
 COWSQL = "launchpad-noble-arm64-amd64-cowsql-cfbcbf2fa889"
 DNSCAP = "launchpad-resolute-arm64-amd64-dnscap-1198fcbd04b6"
 LIBMAUS2 = "launchpad-oracular-amd64-arm64-libmaus2-12ed4994dfc2"
@@ -159,6 +160,46 @@ def mlmmj_command(runtime, command):
     return "/usr/src/packages/SOURCES/buildbench-runtime"
 
 
+def libgovirt_command(runtime, command):
+    """Recreate the recorded listener/client scheduling race without editing the source."""
+    interposer = runtime / "input/buildbench-libgovirt-race.c"
+    interposer.write_text(
+        """#define _GNU_SOURCE
+#include <dlfcn.h>
+#include <unistd.h>
+
+typedef int (*listen_local_fn)(void *, unsigned int, unsigned int, void **);
+
+int soup_server_listen_local(void *server, unsigned int port,
+                             unsigned int options, void **error)
+{
+    static listen_local_fn real_listen;
+    static unsigned int call_count;
+    unsigned int current = __sync_add_and_fetch(&call_count, 1);
+
+    if (!real_listen)
+        real_listen = (listen_local_fn)dlsym(RTLD_NEXT, "soup_server_listen_local");
+    /* test-http owns call 1; the official failure is test-list-vms, call 2. */
+    if (current == 2)
+        usleep(100000);
+    return real_listen(server, port, options, error);
+}
+""",
+        encoding="utf-8",
+    )
+    helper = runtime / "input/buildbench-runtime"
+    with helper.open("x", encoding="utf-8") as script:
+        script.write(
+            "#!/bin/sh\nset -eu\n"
+            "cc -shared -fPIC -O2 -Wall -Werror "
+            "-o /tmp/buildbench-libgovirt-race.so "
+            "/usr/src/packages/SOURCES/buildbench-libgovirt-race.c -ldl\n"
+            "exec env LD_PRELOAD=/tmp/buildbench-libgovirt-race.so " + command + "\n"
+        )
+    helper.chmod(0o755)
+    return "/usr/src/packages/SOURCES/buildbench-runtime"
+
+
 def prepare(case_dir, runtime, settings):
     manifest = read_json(case_dir / "manifest.json")
     case_id = manifest["case_id"]
@@ -184,6 +225,9 @@ def prepare(case_dir, runtime, settings):
     elif case_id == HTML_XML_UTILS:
         bootstrap = ["coreutils-from-uutils", "rust-coreutils"]
         build_engine = "none"
+    elif case_id == LIBGOVIRT:
+        command = libgovirt_command(runtime, command)
+        conditions.update({"attempts": 1, "cpus": 1})
     elif case_id == COWSQL:
         command = cowsql_command(runtime, command)
         conditions.update({"build_user": "abuild", "nofile": 112})
@@ -201,14 +245,13 @@ def prepare(case_dir, runtime, settings):
         command = "rm -f /usr/bin/wget && " + command
     if case_id in {
         "launchpad-oracular-amd64-arm64-qtcontacts-sqlite-40ab5e5a848d",
-        "launchpad-plucky-amd64-arm64-libgovirt-627f7c04c776",
         "launchpad-resolute-amd64-arm64-gtk3bindings-fa3384ba04fa",
         "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84",
     }:
         conditions["attempts"] = max(int(conditions.get("attempts", 1)), 5)
     if case_id in {
         "launchpad-oracular-amd64-arm64-qtcontacts-sqlite-40ab5e5a848d",
-        "launchpad-plucky-amd64-arm64-libgovirt-627f7c04c776",
+        LIBGOVIRT,
         "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84",
     }:
         # Preserve recorded -j while emulating a single-CPU historical worker;
@@ -325,6 +368,11 @@ def prepare(case_dir, runtime, settings):
         "omitted_nonhistorical_fallback": omitted_fallback,
         "runtime_source_patch": ("initialize ml.dir only in mod_get_addr_type ATF fixture"
                                  if case_id == MLMMJ else None),
+        "runtime_scheduler_perturbation": (
+            "LD_PRELOAD delays the second soup_server_listen_local call by 100 ms; "
+            "this deterministically exposes the listener/client race recorded by Launchpad"
+            if case_id == LIBGOVIRT else None
+        ),
         "runtime_recipe_adjustment": recipe_adjustment,
     })
     build["jobs"] = jobs
@@ -335,3 +383,4 @@ def prepare(case_dir, runtime, settings):
 
 if __name__ == "__main__":
     prepare(*map(Path, sys.argv[1:]))
+
