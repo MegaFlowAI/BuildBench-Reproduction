@@ -1,0 +1,15 @@
+diff --git a/debian/rules b/debian/rules
+index 4153e98..f6c8095 100644
+--- a/debian/rules
++++ b/debian/rules
+@@ -7,7 +7,9 @@ include /usr/share/dpkg/buildflags.mk
+ 
+ SPHINXOPTS := -E -N
+ DPKG_EXPORT_BUILDFLAGS = 1
+-export DEB_BUILD_MAINT_OPTIONS = hardening=+all
++# GCC 14's LTO miscompiles tagged-union decoding in msgspec 0.18.6,
++# causing both supported Python versions to abort in the test suite.
++export DEB_BUILD_MAINT_OPTIONS = hardening=+all optimize=-lto
+ 
+ 
+ export PYBUILD_NAME=msgspec
