@@ -1,0 +1,29 @@
+diff --git a/test/lib/runner.h b/test/lib/runner.h
+index 52db3ab..a72e143 100644
+--- a/test/lib/runner.h
++++ b/test/lib/runner.h
+@@ -4,6 +4,7 @@
+ #define TEST_RUNNER_H
+ 
+ #include <signal.h>
++#include <sys/resource.h>
+ 
+ #include "munit.h"
+ 
+@@ -29,6 +30,16 @@ extern int _main_suites_n;
+ 	int main(int argc, char *argv[MUNIT_ARRAY_PARAM(argc)])            \
+ 	{                                                                  \
+ 		signal(SIGPIPE, SIG_IGN);                                  \
++		/* Raise the soft limit on open file descriptors to the    \
++		 * hard limit: integration tests run several full cowsql   \
++		 * nodes in one process and can otherwise hit EMFILE. */   \
++		{                                                          \
++			struct rlimit nofile;                              \
++			if (getrlimit(RLIMIT_NOFILE, &nofile) == 0) {      \
++				nofile.rlim_cur = nofile.rlim_max;         \
++				setrlimit(RLIMIT_NOFILE, &nofile);         \
++			}                                                  \
++		}                                                          \
+ 		cowsqlTracingMaybeEnable(true);                            \
+ 		MunitSuite suite = {(char *)"", NULL, _main_suites, 1, 0}; \
+ 		return munit_suite_main(&suite, (void *)NAME, argc, argv); \
