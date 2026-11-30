@@ -1,0 +1,33 @@
+diff --git a/src/metadata.cpp b/src/metadata.cpp
+index 216c7d7..af6886d 100644
+--- a/src/metadata.cpp
++++ b/src/metadata.cpp
+@@ -210,9 +210,25 @@ Metadata::Errors Metadata::checkSimpleConstraints() const
+         oss << name << " must contain at most " << rmr.maxLength << " characters";
+         errors.push_back(oss.str());
+       }
+-      if ( !rmr.regex.empty() && !matchRegex(rmr.regex, value) ) {
+-        const std::string regex = escapeNonPrintableChars(rmr.regex);
+-        errors.push_back(name + " doesn't match regex: " + regex);
++      if ( !rmr.regex.empty() ) {
++        // Running std::regex_match() with the PNG regexp on a large binary
++        // value (a real favicon is several KiB) makes libstdc++'s recursive
++        // regex engine overflow the stack (SIGSEGV). The PNG regexp
++        // "^<PNG signature>(.|\s|\0)+" is equivalent to checking that the
++        // value starts with the PNG signature followed by at least one byte,
++        // so perform that check directly instead of using std::regex.
++        bool matches = false;
++        if ( rmr.regex == PNG_REGEXP ) {
++          const std::string PNG_SIGNATURE("\x89PNG\r\n\x1a\n", 8);
++          matches = value.size() > PNG_SIGNATURE.size()
++                 && value.compare(0, PNG_SIGNATURE.size(), PNG_SIGNATURE) == 0;
++        } else {
++          matches = matchRegex(rmr.regex, value);
++        }
++        if ( !matches ) {
++          const std::string regex = escapeNonPrintableChars(rmr.regex);
++          errors.push_back(name + " doesn't match regex: " + regex);
++        }
+       }
+     } catch ( const std::out_of_range& ) {
+       // ignore non-reserved metadata
