@@ -260,7 +260,7 @@ class InputTests(unittest.TestCase):
             self.assertIn("Substitute: dsc:build_cmd rm -f /usr/bin/wget && dpkg-buildpackage", config)
             self.assertEqual(pilot.read_json(settings)["omitted_nonhistorical_fallback"]["package"], "wget")
 
-    def test_retry_conditions_are_in_runtime_settings(self):
+    def test_qtcontacts_runtime_probe_is_recorded(self):
         cid = "launchpad-oracular-amd64-arm64-qtcontacts-sqlite-40ab5e5a848d"
         original = pilot.case_path(cid)
         with tempfile.TemporaryDirectory() as temp:
@@ -273,8 +273,11 @@ class InputTests(unittest.TestCase):
             shutil.copytree(original / "config", runtime / "config")
             settings = root / "settings.json"
             prepare_frozen_runtime.prepare(case, runtime, settings)
-            self.assertEqual(pilot.read_json(settings)["reproduction_conditions"]["attempts"], 5)
-            self.assertEqual(pilot.read_json(settings)["reproduction_conditions"]["cpus"], 1)
+            effective = pilot.read_json(settings)
+            self.assertEqual(effective["reproduction_conditions"]["attempts"], 1)
+            self.assertEqual(effective["runtime_scheduler_probe"]["delay_call"], 0)
+            self.assertIn("fromUri call", (runtime / "input/buildbench-qtcontacts-race.cpp").read_text())
+            self.assertIn("LD_PRELOAD", (runtime / "input/buildbench-runtime").read_text())
 
     def test_mlmmj_test_fixture_patch_is_recorded(self):
         cid = "launchpad-questing-amd64-arm64-mlmmj-67f08081ad07"

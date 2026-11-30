@@ -14,6 +14,8 @@ from pilot import case_path, pilots
 MLMMJ = "launchpad-questing-amd64-arm64-mlmmj-67f08081ad07"
 HTML_XML_UTILS = "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84"
 LIBGOVIRT = "launchpad-plucky-amd64-arm64-libgovirt-627f7c04c776"
+QTCONTACTS = "launchpad-oracular-amd64-arm64-qtcontacts-sqlite-40ab5e5a848d"
+QTCONTACTS_DELAY_CALL = 0  # probe first; replace with the observed signalEmission call number
 COWSQL = "launchpad-noble-arm64-amd64-cowsql-cfbcbf2fa889"
 DNSCAP = "launchpad-resolute-arm64-amd64-dnscap-1198fcbd04b6"
 LIBMAUS2 = "launchpad-oracular-amd64-arm64-libmaus2-12ed4994dfc2"
@@ -200,6 +202,53 @@ int soup_server_listen_local(void *server, unsigned int port,
     return "/usr/src/packages/SOURCES/buildbench-runtime"
 
 
+def qtcontacts_command(runtime, command):
+    """Trace QContactManager::fromUri calls; optionally stall one without editing the source."""
+    interposer = runtime / "input/buildbench-qtcontacts-race.cpp"
+    interposer.write_text(
+        """#define _GNU_SOURCE
+#include <cstdio>
+#include <cstdlib>
+#include <dlfcn.h>
+#include <unistd.h>
+
+using from_uri_fn = void *(*)(const void *, void *);
+extern "C" void *buildbench_from_uri(const void *, void *)
+    __asm__("_ZN15QContactManager7fromUriERK7QStringP7QObject");
+
+extern "C" void *buildbench_from_uri(const void *uri, void *parent)
+{
+    static from_uri_fn real_from_uri;
+    static unsigned int call_count;
+    if (!real_from_uri)
+        real_from_uri = reinterpret_cast<from_uri_fn>(
+            dlsym(RTLD_NEXT, "_ZN15QContactManager7fromUriERK7QStringP7QObject"));
+    if (!real_from_uri)
+        _exit(127);
+    unsigned int current = __sync_add_and_fetch(&call_count, 1);
+    void *result = real_from_uri(uri, parent);
+    std::fprintf(stderr, "[buildbench-qtcontacts] fromUri call %u complete\\n", current);
+    std::fflush(stderr);
+    if (current == BUILDBENCH_DELAY_CALL)
+        sleep(310);
+    return result;
+}
+""".replace("BUILDBENCH_DELAY_CALL", str(QTCONTACTS_DELAY_CALL)),
+        encoding="utf-8",
+    )
+    helper = runtime / "input/buildbench-runtime"
+    with helper.open("x", encoding="utf-8") as script:
+        script.write(
+            "#!/bin/sh\nset -eu\n"
+            "c++ -shared -fPIC -O2 -Wall -Werror "
+            "-o /tmp/buildbench-qtcontacts-race.so "
+            "/usr/src/packages/SOURCES/buildbench-qtcontacts-race.cpp -ldl\n"
+            "exec env LD_PRELOAD=/tmp/buildbench-qtcontacts-race.so " + command + "\n"
+        )
+    helper.chmod(0o755)
+    return "/usr/src/packages/SOURCES/buildbench-runtime"
+
+
 def prepare(case_dir, runtime, settings):
     manifest = read_json(case_dir / "manifest.json")
     case_id = manifest["case_id"]
@@ -228,6 +277,9 @@ def prepare(case_dir, runtime, settings):
     elif case_id == LIBGOVIRT:
         command = libgovirt_command(runtime, command)
         conditions.update({"attempts": 1, "cpus": 1})
+    elif case_id == QTCONTACTS:
+        command = qtcontacts_command(runtime, command)
+        conditions.update({"attempts": 1})
     elif case_id == COWSQL:
         command = cowsql_command(runtime, command)
         conditions.update({"build_user": "abuild", "nofile": 112})
@@ -244,13 +296,11 @@ def prepare(case_dir, runtime, settings):
         # build did not have wget. Remove only its executable after bootstrap.
         command = "rm -f /usr/bin/wget && " + command
     if case_id in {
-        "launchpad-oracular-amd64-arm64-qtcontacts-sqlite-40ab5e5a848d",
         "launchpad-resolute-amd64-arm64-gtk3bindings-fa3384ba04fa",
         "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84",
     }:
         conditions["attempts"] = max(int(conditions.get("attempts", 1)), 5)
     if case_id in {
-        "launchpad-oracular-amd64-arm64-qtcontacts-sqlite-40ab5e5a848d",
         LIBGOVIRT,
         "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84",
     }:
@@ -372,6 +422,11 @@ def prepare(case_dir, runtime, settings):
             "LD_PRELOAD delays the second soup_server_listen_local call by 100 ms; "
             "this deterministically exposes the listener/client race recorded by Launchpad"
             if case_id == LIBGOVIRT else None
+        ),
+        "runtime_scheduler_probe": (
+            {"symbol": "QContactManager::fromUri", "delay_call": QTCONTACTS_DELAY_CALL,
+             "delay_seconds": 310 if QTCONTACTS_DELAY_CALL else 0}
+            if case_id == QTCONTACTS else None
         ),
         "runtime_recipe_adjustment": recipe_adjustment,
     })
