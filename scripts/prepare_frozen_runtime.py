@@ -213,7 +213,7 @@ def qtcontacts_command(runtime, command):
 
 using from_uri_fn = void *(*)(const void *, void *);
 extern "C" void *buildbench_from_uri(const void *, void *)
-    __asm__("_ZN15QContactManager7fromUriERK7QStringP7QObject");
+    __asm__("_ZN10QtContacts15QContactManager7fromUriERK7QStringP7QObject");
 
 extern "C" void *buildbench_from_uri(const void *uri, void *parent)
 {
@@ -221,7 +221,7 @@ extern "C" void *buildbench_from_uri(const void *uri, void *parent)
     static unsigned int call_count;
     if (!real_from_uri)
         real_from_uri = reinterpret_cast<from_uri_fn>(
-            dlsym(RTLD_NEXT, "_ZN15QContactManager7fromUriERK7QStringP7QObject"));
+            dlsym(RTLD_NEXT, "_ZN10QtContacts15QContactManager7fromUriERK7QStringP7QObject"));
     if (!real_from_uri)
         _exit(127);
     unsigned int current = __sync_add_and_fetch(&call_count, 1);
