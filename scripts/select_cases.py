@@ -101,6 +101,12 @@ elif selection == "supplement-amd64-3":
         "launchpad-resolute-arm64-amd64-pybigwig-56ac842288ce",
         "launchpad-noble-arm64-amd64-lua-luv-e9dbd90452a8",
     }]
+elif selection == "supplement-amd64-repair-1":
+    ids = [case for case in CASES if case in {
+        "launchpad-noble-arm64-amd64-python-intbitset-0ede6db7f446",
+        "launchpad-resolute-arm64-amd64-pybigwig-56ac842288ce",
+        "launchpad-noble-arm64-amd64-lua-luv-e9dbd90452a8",
+    }]
 else:
     ids = [item.strip() for item in selection.split(",") if item.strip()]
 if not ids:

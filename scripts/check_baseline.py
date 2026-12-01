@@ -136,7 +136,8 @@ def normalize(line):
     # Debian's /bin -> /usr/bin merged layout differs across the recorded and
     # replayed chroots; both names invoke the same linker/compiler binary.
     line = (line.replace("/usr/bin/ld:", "/bin/ld:")
-                .replace("/usr/bin/aarch64-linux-gnu-g++-15", "/bin/aarch64-linux-gnu-g++-15"))
+                .replace("/usr/bin/aarch64-linux-gnu-g++-15", "/bin/aarch64-linux-gnu-g++-15")
+                .replace("/usr/bin/x86_64-linux-gnu-gcc", "/bin/x86_64-linux-gnu-gcc"))
     line = (line.replace("/work/source", "<source>")
                 .replace("/<<PKGBUILDDIR>>", "<source>")
                 .replace("/usr/src/packages/BUILD", "<source>")
@@ -399,3 +400,4 @@ def main():
 
 if __name__ == "__main__":
     sys.exit(main())
+

@@ -111,6 +111,10 @@ class VerdictTests(unittest.TestCase):
         replay.write_text("[ 1557s] /bin/ld: final link failed: bad value\n")
         self.assertEqual(check_baseline.terminal_signature(self.ref, pattern),
                          check_baseline.terminal_signature(replay, pattern))
+        self.assertEqual(
+            check_baseline.normalize("error: command '/usr/bin/x86_64-linux-gnu-gcc' failed with exit code 1"),
+            check_baseline.normalize("error: command '/bin/x86_64-linux-gnu-gcc' failed with exit code 1"),
+        )
 
     def test_interleaved_configure_error_is_separated(self):
         self.ref.write_text("checking for suffix of object files... configure: error: in `/tmp/build/libgcc':\n")
@@ -260,6 +264,39 @@ class InputTests(unittest.TestCase):
             self.assertIn("Substitute: dsc:build_cmd rm -f /usr/bin/wget && dpkg-buildpackage", config)
             self.assertEqual(pilot.read_json(settings)["omitted_nonhistorical_fallback"]["package"], "wget")
 
+    def test_python_intbitset_omits_nonhistorical_wget_fallback(self):
+        cid = "launchpad-noble-arm64-amd64-python-intbitset-0ede6db7f446"
+        original = pilot.case_path(cid)
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            case, runtime = root / "case", root / "runtime"
+            (case / "logs").mkdir(parents=True)
+            (runtime / "input").mkdir(parents=True)
+            (case / "logs/target-failure.log").write_bytes(
+                pilot.reference_bytes(original / "logs/target-failure.log.gz")
+            )
+            shutil.copyfile(original / "manifest.json", case / "manifest.json")
+            shutil.copytree(original / "config", runtime / "config")
+            manifest = pilot.read_json(original / "manifest.json")
+            for name in manifest["build"]["dependency_dirs"]:
+                source = original / name
+                target = runtime / name
+                target.mkdir(parents=True)
+                lock = pilot.read_json(original / "config/dependency-lock.json")
+                arch = name.rsplit("-", 1)[1]
+                for item in lock["dependencies"]:
+                    if item["arch"] == arch:
+                        (target / item["filename"]).touch()
+            settings = root / "settings.json"
+            prepare_frozen_runtime.prepare(case, runtime, settings)
+            effective = pilot.read_json(settings)
+            lock = pilot.read_json(runtime / "config/dependency-lock.json")
+            config = next((runtime / "config").glob("*buildconfig")).read_text()
+            self.assertEqual(effective["build_engine_override"], "none")
+            self.assertNotIn("wget", {item["package"] for item in lock["dependencies"]})
+            self.assertEqual(effective["omitted_nonhistorical_fallback"]["package"], "wget")
+            self.assertIn("buildengine: none", config)
+
     def test_qtcontacts_runtime_probe_is_recorded(self):
         cid = "launchpad-oracular-amd64-arm64-qtcontacts-sqlite-40ab5e5a848d"
         original = pilot.case_path(cid)
@@ -280,6 +317,24 @@ class InputTests(unittest.TestCase):
                           effective["runtime_scheduler_perturbation"])
             self.assertIn("fromUri call", (runtime / "input/buildbench-qtcontacts-race.cpp").read_text())
             self.assertIn("LD_PRELOAD", (runtime / "input/buildbench-runtime").read_text())
+
+    def test_lua_luv_flaky_failure_gets_ten_attempts(self):
+        cid = "launchpad-noble-arm64-amd64-lua-luv-e9dbd90452a8"
+        original = pilot.case_path(cid)
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            case, runtime = root / "case", root / "runtime"
+            (case / "logs").mkdir(parents=True)
+            (runtime / "input").mkdir(parents=True)
+            (case / "logs/target-failure.log").write_bytes(
+                pilot.reference_bytes(original / "logs/target-failure.log.gz")
+            )
+            shutil.copyfile(original / "manifest.json", case / "manifest.json")
+            shutil.copytree(original / "config", runtime / "config")
+            settings = root / "settings.json"
+            prepare_frozen_runtime.prepare(case, runtime, settings)
+            effective = pilot.read_json(settings)
+            self.assertEqual(effective["reproduction_conditions"]["attempts"], 10)
 
     def test_mlmmj_test_fixture_patch_is_recorded(self):
         cid = "launchpad-questing-amd64-arm64-mlmmj-67f08081ad07"

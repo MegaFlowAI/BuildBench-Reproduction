@@ -16,6 +16,8 @@ HTML_XML_UTILS = "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84"
 LIBGOVIRT = "launchpad-plucky-amd64-arm64-libgovirt-627f7c04c776"
 QTCONTACTS = "launchpad-oracular-amd64-arm64-qtcontacts-sqlite-40ab5e5a848d"
 QTCONTACTS_DELAY_CALL = 48  # third fromUri in signalEmission, after the official six warnings
+PYTHON_INTBITSET = "launchpad-noble-arm64-amd64-python-intbitset-0ede6db7f446"
+LUA_LUV = "launchpad-noble-arm64-amd64-lua-luv-e9dbd90452a8"
 COWSQL = "launchpad-noble-arm64-amd64-cowsql-cfbcbf2fa889"
 DNSCAP = "launchpad-resolute-arm64-amd64-dnscap-1198fcbd04b6"
 LIBMAUS2 = "launchpad-oracular-amd64-arm64-libmaus2-12ed4994dfc2"
@@ -279,6 +281,17 @@ def prepare(case_dir, runtime, settings):
     elif case_id == QTCONTACTS:
         command = qtcontacts_command(runtime, command)
         conditions.update({"attempts": 1})
+    elif case_id == PYTHON_INTBITSET:
+        # The exporter-added wget came from a newer Noble update and depends
+        # on libssl3t64, while the recorded build used libssl3.  It is not a
+        # source build dependency; use OBS's local native bootstrap instead.
+        build_engine = "none"
+    elif case_id == LUA_LUV:
+        # The recorded app-dynamic failure is a flaky thread/handle lifetime
+        # race: two local attempts passed and the third aborted at the same
+        # test where Launchpad received SIGSEGV.  Preserve the environment and
+        # give the unmodified test enough runs to reproduce the recorded 139.
+        conditions["attempts"] = max(int(conditions.get("attempts", 1)), 10)
     elif case_id == COWSQL:
         command = cowsql_command(runtime, command)
         conditions.update({"build_user": "abuild", "nofile": 112})
@@ -336,6 +349,22 @@ def prepare(case_dir, runtime, settings):
         omitted_fallback = {"package": "wget", "version": wget[0]["version"],
                             "phase": "package_build",
                             "reason": "debootstrap requires fallback wget, official package build did not have it"}
+    elif case_id == PYTHON_INTBITSET:
+        lock_path = runtime / build["dependency_lock"]
+        lock = read_json(lock_path)
+        wget = [item for item in lock["dependencies"]
+                if item["package"] == "wget" and item.get("role") == "bootstrap_fallback"]
+        if len(wget) != 1:
+            raise ValueError("Expected one nonhistorical fallback wget")
+        directories = {name.rsplit("-", 1)[1]: runtime / name for name in build["dependency_dirs"]}
+        (directories[wget[0]["arch"]] / wget[0]["filename"]).unlink()
+        lock["dependencies"] = [item for item in lock["dependencies"] if item is not wget[0]]
+        lock["dependency_count"] = len(lock["dependencies"])
+        write_json(lock_path, lock)
+        omitted_fallback = {
+            "package": "wget", "version": wget[0]["version"], "phase": "chroot_bootstrap",
+            "reason": "exporter fallback requires nonhistorical libssl3t64; native local bootstrap does not need wget",
+        }
     lock_packages = {item["package"] for item in read_json(runtime / build["dependency_lock"])["dependencies"]}
     # Ubuntu's transition package contains links to a provider, not /bin/true.
     # Old debootstrap only extracts its fixed required list and omits that provider.
