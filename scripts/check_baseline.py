@@ -38,15 +38,20 @@ CONTROL = {
 AVO = "launchpad-groovy-arm64-amd64-golang-github-mmcloughlin-avo-472bebf32a26"
 AVO_STACK = re.compile(r"(?P<site>(?:dot|geohash)\.s:\d+) (?P<offset>\+0x[0-9a-f]+) fp=")
 NGINX = "launchpad-oracular-arm64-amd64-nginx-6e36942eabb2"
+LUA_LUV = "launchpad-noble-arm64-amd64-lua-luv-e9dbd90452a8"
+LUA_LUV_DYNAMIC_SIGSEGV = re.compile(
+    r"^make\[\d+\]: \*\*\* \[/usr/share/dh-lua/make/dh-lua.Makefile.single:\d+: "
+    r"test-(?:lua|app)-dynamic-real\] Error 139$"
+)
 NGINX_CONTROL = re.compile(r"^(dpkg-deb: error: parsing file 'debian/nginx-core/DEBIAN/control') near line \d+( package 'nginx-core':)$")
 CASE_DIAGNOSTICS = {
     "launchpad-groovy-arm64-amd64-alertmanager-irc-relay-6dae554a134b": re.compile(
         r"^github\.com/google/alertmanager-irc-relay\.TestSendAlertDisconnected\("
     ),
-    "launchpad-noble-arm64-amd64-lua-luv-e9dbd90452a8": re.compile(
+    LUA_LUV: re.compile(
         r"^ok 98 thread - getaffinity, setaffinity$|"
         r"^make\[\d+\]: \*\*\* \[/usr/share/dh-lua/make/dh-lua.Makefile.single:\d+: "
-        r"test-app-dynamic-real\] Error 139$"
+        r"test-(?:lua|app)-dynamic-real\] Error 139$"
     ),
     "launchpad-oracular-arm64-amd64-qtorganizer-eds-3a12a7097a09": re.compile(
         r"^(?:\d+: )?recurrence-test\s*:\s*(?:FAIL!\s*:|Actual\s+\(|Expected\s+\(|Loc: \[)"
@@ -197,6 +202,11 @@ def fingerprints(path, start, *, case_id=None):
                 found[f"{stack['site']} {stack['offset']}"] += 1
             elif case_id == AVO and line.startswith("FAIL\tgithub.com/mmcloughlin/avo/examples/"):
                 found[" ".join(line.split()[:2])] += 1
+            elif case_id == LUA_LUV and LUA_LUV_DYNAMIC_SIGSEGV.fullmatch(line):
+                # Both dh-lua dynamic frontends execute the same luv thread
+                # suite. The recorded race can land in either wrapper; keep
+                # the signal and suite invariant while ignoring that wrapper.
+                found["lua-luv dynamic frontend failed with Error 139"] += 1
             elif case_diagnostics and case_diagnostics.search(line):
                 found[normalize(line)] += 1
             elif case_id == "launchpad-resolute-arm64-amd64-dnscap-1198fcbd04b6" and AUTOMAKE_SUMMARY.fullmatch(line):

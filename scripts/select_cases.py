@@ -107,6 +107,8 @@ elif selection == "supplement-amd64-repair-1":
         "launchpad-resolute-arm64-amd64-pybigwig-56ac842288ce",
         "launchpad-noble-arm64-amd64-lua-luv-e9dbd90452a8",
     }]
+elif selection == "supplement-amd64-lua-final":
+    ids = ["launchpad-noble-arm64-amd64-lua-luv-e9dbd90452a8"]
 else:
     ids = [item.strip() for item in selection.split(",") if item.strip()]
 if not ids:

@@ -116,6 +116,26 @@ class VerdictTests(unittest.TestCase):
             check_baseline.normalize("error: command '/bin/x86_64-linux-gnu-gcc' failed with exit code 1"),
         )
 
+    def test_lua_luv_dynamic_frontends_share_the_same_sigsegv_signature(self):
+        cid = "launchpad-noble-arm64-amd64-lua-luv-e9dbd90452a8"
+        official = self.root / "lua-luv-official.log"
+        replay = self.root / "lua-luv-replay.log"
+        prefix = "ok 98 thread - getaffinity, setaffinity\nSegmentation fault (core dumped)\n"
+        official.write_text(
+            prefix + "make[2]: *** [/usr/share/dh-lua/make/dh-lua.Makefile.single:343: "
+            "test-app-dynamic-real] Error 139\n",
+            encoding="utf-8",
+        )
+        replay.write_text(
+            prefix + "make[2]: *** [/usr/share/dh-lua/make/dh-lua.Makefile.single:317: "
+            "test-lua-dynamic-real] Error 139\n",
+            encoding="utf-8",
+        )
+        expected = check_baseline.fingerprints(official, None, case_id=cid)
+        actual = check_baseline.fingerprints(replay, None, case_id=cid)
+        self.assertEqual(expected, actual)
+        self.assertIn("lua-luv dynamic frontend failed with Error 139", actual)
+
     def test_interleaved_configure_error_is_separated(self):
         self.ref.write_text("checking for suffix of object files... configure: error: in `/tmp/build/libgcc':\n")
         self.assertEqual(compare.clean_lines(self.ref), ["configure: error: in `/tmp/build/libgcc':"])
