@@ -15,7 +15,7 @@ MLMMJ = "launchpad-questing-amd64-arm64-mlmmj-67f08081ad07"
 HTML_XML_UTILS = "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84"
 LIBGOVIRT = "launchpad-plucky-amd64-arm64-libgovirt-627f7c04c776"
 QTCONTACTS = "launchpad-oracular-amd64-arm64-qtcontacts-sqlite-40ab5e5a848d"
-QTCONTACTS_DELAY_CALL = 0  # probe first; replace with the observed signalEmission call number
+QTCONTACTS_DELAY_CALL = 48  # third fromUri in signalEmission, after the official six warnings
 COWSQL = "launchpad-noble-arm64-amd64-cowsql-cfbcbf2fa889"
 DNSCAP = "launchpad-resolute-arm64-amd64-dnscap-1198fcbd04b6"
 LIBMAUS2 = "launchpad-oracular-amd64-arm64-libmaus2-12ed4994dfc2"
@@ -225,11 +225,11 @@ extern "C" void *buildbench_from_uri(const void *uri, void *parent)
     if (!real_from_uri)
         _exit(127);
     unsigned int current = __sync_add_and_fetch(&call_count, 1);
+    if (current == BUILDBENCH_DELAY_CALL)
+        sleep(310);
     void *result = real_from_uri(uri, parent);
     std::fprintf(stderr, "[buildbench-qtcontacts] fromUri call %u complete\\n", current);
     std::fflush(stderr);
-    if (current == BUILDBENCH_DELAY_CALL)
-        sleep(310);
     return result;
 }
 """.replace("BUILDBENCH_DELAY_CALL", str(QTCONTACTS_DELAY_CALL)),
@@ -420,11 +420,16 @@ def prepare(case_dir, runtime, settings):
         "runtime_scheduler_perturbation": (
             "LD_PRELOAD delays the second soup_server_listen_local call by 100 ms; "
             "this deterministically exposes the listener/client race recorded by Launchpad"
-            if case_id == LIBGOVIRT else None
+            if case_id == LIBGOVIRT else
+            "LD_PRELOAD stalls before the 48th QContactManager::fromUri call for 310 seconds; "
+            "the call is the third manager construction in signalEmission, immediately after "
+            "the six warnings that precede the recorded QtTest timeout"
+            if case_id == QTCONTACTS and QTCONTACTS_DELAY_CALL else None
         ),
         "runtime_scheduler_probe": (
             {"symbol": "QContactManager::fromUri", "delay_call": QTCONTACTS_DELAY_CALL,
-             "delay_seconds": 310 if QTCONTACTS_DELAY_CALL else 0}
+             "delay_seconds": 310 if QTCONTACTS_DELAY_CALL else 0,
+             "observed_signal_emission_calls": [46, 47, 48]}
             if case_id == QTCONTACTS else None
         ),
         "runtime_recipe_adjustment": recipe_adjustment,

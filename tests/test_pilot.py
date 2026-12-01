@@ -275,7 +275,9 @@ class InputTests(unittest.TestCase):
             prepare_frozen_runtime.prepare(case, runtime, settings)
             effective = pilot.read_json(settings)
             self.assertEqual(effective["reproduction_conditions"]["attempts"], 1)
-            self.assertEqual(effective["runtime_scheduler_probe"]["delay_call"], 0)
+            self.assertEqual(effective["runtime_scheduler_probe"]["delay_call"], 48)
+            self.assertIn("third manager construction in signalEmission",
+                          effective["runtime_scheduler_perturbation"])
             self.assertIn("fromUri call", (runtime / "input/buildbench-qtcontacts-race.cpp").read_text())
             self.assertIn("LD_PRELOAD", (runtime / "input/buildbench-runtime").read_text())
 
