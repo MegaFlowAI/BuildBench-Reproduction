@@ -1,5 +1,5 @@
 name: 原始构建与补丁验证
-run-name: 原始构建与补丁验证 / ${{ inputs.selection || (github.ref_name == 'codex/isa-100-20261128' && 'supplement-amd64-lua-final' || 'pilot') }}
+run-name: 原始构建与补丁验证 / ${{ inputs.selection || (github.ref_name == 'codex/isa-100-20261128' && 'stability-7' || 'pilot') }} / round ${{ github.run_attempt }}
 on:
   push:
     branches: [codex/isa-pilot-20261126, codex/isa-100-20261128]
@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       selection:
-        description: "填 pilot 运行 10 个试点，填 arm64 运行 100 个 ARM64 目标任务，或填写英文逗号分隔的 case ID。"
+        description: "填 pilot 运行 10 个试点，填 arm64 运行 100 个 ARM64 目标任务，填 stability-7 运行 7 个稳定性案例，或填写英文逗号分隔的 case ID。"
         required: true
         default: pilot
       patch_pr:
@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
       - id: cases
         env:
-          SELECTION: ${{ inputs.selection || (github.ref_name == 'codex/isa-100-20261128' && 'supplement-amd64-lua-final' || 'pilot') }}
+          SELECTION: ${{ inputs.selection || (github.ref_name == 'codex/isa-100-20261128' && 'stability-7' || 'pilot') }}
           PATCH_PR: ${{ inputs.patch_pr }}
         run: |
           set -euo pipefail
@@ -95,7 +95,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: evidence-${{ matrix.case }}
+          name: evidence-${{ matrix.case }}-attempt-${{ github.run_attempt }}
           path: ${{ runner.temp }}/buildbench-work/evidence/
           if-no-files-found: error
           retention-days: 30
@@ -122,7 +122,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: build-log-${{ matrix.case }}
+          name: build-log-${{ matrix.case }}-attempt-${{ github.run_attempt }}
           path: ${{ runner.temp }}/buildbench-work/logs/
           if-no-files-found: warn
           retention-days: 7
@@ -137,7 +137,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          pattern: evidence-*
+          pattern: evidence-*-attempt-${{ github.run_attempt }}
           path: evidence
       - name: 汇总全部任务（缺少证据不能算通过）
         env:
@@ -151,7 +151,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: reproduction-summary
+          name: reproduction-summary-attempt-${{ github.run_attempt }}
           path: results/
           retention-days: 30
 
