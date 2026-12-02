@@ -1,0 +1,286 @@
+{
+  "case_id": "launchpad-noble-arm64-amd64-receptor-8f326a503236",
+  "adjudication_method": "offline_rejudged_ci_artifact",
+  "diagnostic_scope": "exact_failed_go_tests_packages_and_TestCreatePing_assertions",
+  "official_failure_signature": {
+    "failed_tests": {
+      "TestCreatePing": 1,
+      "TestCreatePing/SubscribeUnreachable_Error": 1,
+      "TestCreatePing/CreatePing_Success": 1,
+      "TestCreatePing/ReadFrom_Error": 1,
+      "TestCreatePing/Timeout_Error": 1
+    },
+    "failed_packages": {
+      "github.com/ansible/receptor/pkg/netceptor": 1
+    },
+    "ping_assertions": {
+      "ping_test.go:53: Expected error: test, got: netceptor shutdown": 1,
+      "ping_test.go:59: Expected remote to be :, got:": 1,
+      "ping_test.go:53: Expected error: ReadFrom error, got: <nil>": 1,
+      "ping_test.go:53: Expected error: timeout, got: <nil>": 1
+    }
+  },
+  "attempts": [
+    {
+      "attempt": 1,
+      "original_ci_verdict_file": "baseline-verdict-1.json",
+      "original_ci_verdict": {
+        "case_id": "launchpad-noble-arm64-amd64-receptor-8f326a503236",
+        "validator_exit": 1,
+        "status": "mismatch",
+        "reference_lines": 12733,
+        "replay_lines": 10867,
+        "line_ratio": 0.853,
+        "reference_diagnostics": 20,
+        "replay_diagnostics": 20,
+        "missing_diagnostics": {
+          "test ERROR 2024/01/07 11:12:26 HTTP server error: Test Error": 1,
+          "ERROR 2024/01/07 11:12:25 TLS handshake error: tls: either ServerName or InsecureSkipVerify must be specified in the tls.Config. Closing socket.": 1,
+          "test ERROR 2024/01/07 11:12:27 RVF failed to get ReceptorNames: asn1: syntax error: sequence truncated": 1,
+          "ERROR 2024/01/07 11:12:48 Backend receiving error remote error: tls: bad certificate": 1,
+          "ERROR 2024/01/07 11:12:43 Backend error: node1: rejected connection with node node2 because it connected using a node ID we are already connected to": 1,
+          "ERROR 2024/01/07 11:12:43 Backend error: remote node rejected the connection": 1,
+          "ERROR 2024/01/07 11:12:43 Backend error: node2: rejected connection with node node1 because we disagree about the connection cost": 1,
+          "2024/01/07 11:12:49 http: TLS handshake error from 127.0.0.1:57636: remote error: tls: bad certificate": 1,
+          "ERROR 2024/01/07 11:12:51 Backend receiving error remote error: tls: bad certificate": 1,
+          "tls_test.go:151: ERROR 2024/01/07 11:12:51 Backend receiving error remote error: tls: bad certificate": 1,
+          "2024/01/07 11:12:52 http: TLS handshake error from 127.0.0.1:34750: remote error: tls: bad certificate": 1,
+          "2024/01/07 11:12:53 http: TLS handshake error from 127.0.0.1:38706: remote error: tls: bad certificate": 1
+        },
+        "extra_diagnostics": 12,
+        "stages": {
+          "chroot_or_root": true,
+          "dependency_install": true,
+          "source_unpack": true,
+          "build_started": true,
+          "build_failed": true
+        },
+        "package_failed": true,
+        "build_exit_code": 1,
+        "failed_stages": [
+          "package_build"
+        ],
+        "replay_sha256": "4d4e162df2f96f88b9a5eff6b945babcf0d5a120466c72141673c7805c358241",
+        "reference_sha256": "097f142c5da282dc29c69a3a5272faa9e234e5d95b7dbbbaa7f1beb2118d01a2",
+        "unexpected_diagnostics": {
+          "ERROR 2026/12/02 20:18:44 TLS handshake error: tls: either ServerName or InsecureSkipVerify must be specified in the tls.Config. Closing socket.": 1,
+          "test ERROR 2026/12/02 20:18:46 RVF failed to get ReceptorNames: asn1: syntax error: sequence truncated": 1,
+          "ERROR 2026/12/02 20:19:24 Backend error: node1: rejected connection with node node2 because it connected using a node ID we are already connected to": 1,
+          "ERROR 2026/12/02 20:19:24 Backend error: remote node rejected the connection": 1,
+          "ERROR 2026/12/02 20:19:25 Backend error: node2: rejected connection with node node1 because we disagree about the connection cost": 1,
+          "ERROR 2026/12/02 20:19:25 Backend error: node1: rejected connection with node node2 because we disagree about the connection cost": 1,
+          "ERROR 2026/12/02 20:19:37 Backend receiving error remote error: tls: bad certificate": 1,
+          "2026/12/02 20:19:40 http: TLS handshake error from 127.0.0.1:40332: remote error: tls: bad certificate": 1,
+          "ERROR 2026/12/02 20:19:41 Backend receiving error remote error: tls: bad certificate": 1,
+          "ERROR 2026/12/02 20:19:43 Backend receiving error remote error: tls: bad certificate": 1,
+          "2026/12/02 20:19:45 http: TLS handshake error from 127.0.0.1:36814: remote error: tls: bad certificate": 1,
+          "2026/12/02 20:19:48 http: TLS handshake error from 127.0.0.1:52640: remote error: tls: bad certificate": 1
+        },
+        "category": "diagnostic_mismatch",
+        "reasons": [
+          "�ٷ���־���� 12 ��ʧ��������ط���ȱʧ",
+          "���ֹٷ���־�����ʧ����ϣ���Ҫ�Ų黷������"
+        ]
+      },
+      "reference_sha256": "097f142c5da282dc29c69a3a5272faa9e234e5d95b7dbbbaa7f1beb2118d01a2",
+      "environment_aligned": true,
+      "build_evidence_valid": true,
+      "failure_signature": {
+        "failed_tests": {
+          "TestCreatePing": 1,
+          "TestCreatePing/SubscribeUnreachable_Error": 1,
+          "TestCreatePing/CreatePing_Success": 1,
+          "TestCreatePing/ReadFrom_Error": 1,
+          "TestCreatePing/Timeout_Error": 1
+        },
+        "failed_packages": {
+          "github.com/ansible/receptor/pkg/netceptor": 1
+        },
+        "ping_assertions": {
+          "ping_test.go:53: Expected error: test, got: netceptor shutdown": 1,
+          "ping_test.go:59: Expected remote to be :, got:": 1,
+          "ping_test.go:53: Expected error: ReadFrom error, got: <nil>": 1,
+          "ping_test.go:53: Expected error: timeout, got: <nil>": 1
+        }
+      },
+      "matched": true
+    },
+    {
+      "attempt": 2,
+      "original_ci_verdict_file": "baseline-verdict-2.json",
+      "original_ci_verdict": {
+        "case_id": "launchpad-noble-arm64-amd64-receptor-8f326a503236",
+        "validator_exit": 1,
+        "status": "mismatch",
+        "reference_lines": 12733,
+        "replay_lines": 10867,
+        "line_ratio": 0.853,
+        "reference_diagnostics": 20,
+        "replay_diagnostics": 20,
+        "missing_diagnostics": {
+          "test ERROR 2024/01/07 11:12:26 HTTP server error: Test Error": 1,
+          "ERROR 2024/01/07 11:12:25 TLS handshake error: tls: either ServerName or InsecureSkipVerify must be specified in the tls.Config. Closing socket.": 1,
+          "test ERROR 2024/01/07 11:12:27 RVF failed to get ReceptorNames: asn1: syntax error: sequence truncated": 1,
+          "ERROR 2024/01/07 11:12:48 Backend receiving error remote error: tls: bad certificate": 1,
+          "ERROR 2024/01/07 11:12:43 Backend error: node1: rejected connection with node node2 because it connected using a node ID we are already connected to": 1,
+          "ERROR 2024/01/07 11:12:43 Backend error: remote node rejected the connection": 1,
+          "ERROR 2024/01/07 11:12:43 Backend error: node2: rejected connection with node node1 because we disagree about the connection cost": 1,
+          "2024/01/07 11:12:49 http: TLS handshake error from 127.0.0.1:57636: remote error: tls: bad certificate": 1,
+          "ERROR 2024/01/07 11:12:51 Backend receiving error remote error: tls: bad certificate": 1,
+          "tls_test.go:151: ERROR 2024/01/07 11:12:51 Backend receiving error remote error: tls: bad certificate": 1,
+          "2024/01/07 11:12:52 http: TLS handshake error from 127.0.0.1:34750: remote error: tls: bad certificate": 1,
+          "2024/01/07 11:12:53 http: TLS handshake error from 127.0.0.1:38706: remote error: tls: bad certificate": 1
+        },
+        "extra_diagnostics": 12,
+        "stages": {
+          "chroot_or_root": true,
+          "dependency_install": true,
+          "source_unpack": true,
+          "build_started": true,
+          "build_failed": true
+        },
+        "package_failed": true,
+        "build_exit_code": 1,
+        "failed_stages": [
+          "package_build"
+        ],
+        "replay_sha256": "14d86a492a16133223ff51e5f891c003a5d8b2b18beaebe6ace866e184a0307b",
+        "reference_sha256": "097f142c5da282dc29c69a3a5272faa9e234e5d95b7dbbbaa7f1beb2118d01a2",
+        "unexpected_diagnostics": {
+          "ERROR 2026/12/02 20:22:19 TLS handshake error: tls: either ServerName or InsecureSkipVerify must be specified in the tls.Config. Closing socket.": 1,
+          "test ERROR 2026/12/02 20:22:20 RVF failed to get ReceptorNames: asn1: syntax error: sequence truncated": 1,
+          "ERROR 2026/12/02 20:23:01 Backend error: node1: rejected connection with node node2 because it connected using a node ID we are already connected to": 1,
+          "ERROR 2026/12/02 20:23:01 Backend error: remote node rejected the connection": 1,
+          "ERROR 2026/12/02 20:23:01 Backend error: node2: rejected connection with node node1 because we disagree about the connection cost": 1,
+          "ERROR 2026/12/02 20:23:01 Backend error: node1: rejected connection with node node2 because we disagree about the connection cost": 1,
+          "ERROR 2026/12/02 20:23:13 Backend receiving error remote error: tls: bad certificate": 1,
+          "2026/12/02 20:23:16 http: TLS handshake error from 127.0.0.1:37376: remote error: tls: bad certificate": 1,
+          "ERROR 2026/12/02 20:23:17 Backend receiving error remote error: tls: bad certificate": 1,
+          "ERROR 2026/12/02 20:23:19 Backend receiving error remote error: tls: bad certificate": 1,
+          "2026/12/02 20:23:21 http: TLS handshake error from 127.0.0.1:36702: remote error: tls: bad certificate": 1,
+          "2026/12/02 20:23:24 http: TLS handshake error from 127.0.0.1:38108: remote error: tls: bad certificate": 1
+        },
+        "category": "diagnostic_mismatch",
+        "reasons": [
+          "�ٷ���־���� 12 ��ʧ��������ط���ȱʧ",
+          "���ֹٷ���־�����ʧ����ϣ���Ҫ�Ų黷������"
+        ]
+      },
+      "reference_sha256": "097f142c5da282dc29c69a3a5272faa9e234e5d95b7dbbbaa7f1beb2118d01a2",
+      "environment_aligned": true,
+      "build_evidence_valid": true,
+      "failure_signature": {
+        "failed_tests": {
+          "TestCreatePing": 1,
+          "TestCreatePing/SubscribeUnreachable_Error": 1,
+          "TestCreatePing/CreatePing_Success": 1,
+          "TestCreatePing/ReadFrom_Error": 1,
+          "TestCreatePing/Timeout_Error": 1
+        },
+        "failed_packages": {
+          "github.com/ansible/receptor/pkg/netceptor": 1
+        },
+        "ping_assertions": {
+          "ping_test.go:53: Expected error: test, got: netceptor shutdown": 1,
+          "ping_test.go:59: Expected remote to be :, got:": 1,
+          "ping_test.go:53: Expected error: ReadFrom error, got: <nil>": 1,
+          "ping_test.go:53: Expected error: timeout, got: <nil>": 1
+        }
+      },
+      "matched": true
+    },
+    {
+      "attempt": 3,
+      "original_ci_verdict_file": "baseline-verdict-3.json",
+      "original_ci_verdict": {
+        "case_id": "launchpad-noble-arm64-amd64-receptor-8f326a503236",
+        "validator_exit": 1,
+        "status": "mismatch",
+        "reference_lines": 12733,
+        "replay_lines": 10844,
+        "line_ratio": 0.852,
+        "reference_diagnostics": 20,
+        "replay_diagnostics": 20,
+        "missing_diagnostics": {
+          "test ERROR 2024/01/07 11:12:26 HTTP server error: Test Error": 1,
+          "ERROR 2024/01/07 11:12:25 TLS handshake error: tls: either ServerName or InsecureSkipVerify must be specified in the tls.Config. Closing socket.": 1,
+          "test ERROR 2024/01/07 11:12:27 RVF failed to get ReceptorNames: asn1: syntax error: sequence truncated": 1,
+          "ERROR 2024/01/07 11:12:48 Backend receiving error remote error: tls: bad certificate": 1,
+          "ERROR 2024/01/07 11:12:43 Backend error: node1: rejected connection with node node2 because it connected using a node ID we are already connected to": 1,
+          "ERROR 2024/01/07 11:12:43 Backend error: remote node rejected the connection": 1,
+          "ERROR 2024/01/07 11:12:43 Backend error: node2: rejected connection with node node1 because we disagree about the connection cost": 1,
+          "2024/01/07 11:12:49 http: TLS handshake error from 127.0.0.1:57636: remote error: tls: bad certificate": 1,
+          "ERROR 2024/01/07 11:12:51 Backend receiving error remote error: tls: bad certificate": 1,
+          "tls_test.go:151: ERROR 2024/01/07 11:12:51 Backend receiving error remote error: tls: bad certificate": 1,
+          "2024/01/07 11:12:52 http: TLS handshake error from 127.0.0.1:34750: remote error: tls: bad certificate": 1,
+          "2024/01/07 11:12:53 http: TLS handshake error from 127.0.0.1:38706: remote error: tls: bad certificate": 1
+        },
+        "extra_diagnostics": 12,
+        "stages": {
+          "chroot_or_root": true,
+          "dependency_install": true,
+          "source_unpack": true,
+          "build_started": true,
+          "build_failed": true
+        },
+        "package_failed": true,
+        "build_exit_code": 1,
+        "failed_stages": [
+          "package_build"
+        ],
+        "replay_sha256": "0467083e5da4958027eafb872bc8d8aae5a7fca733e5844e094881984e50f4c2",
+        "reference_sha256": "097f142c5da282dc29c69a3a5272faa9e234e5d95b7dbbbaa7f1beb2118d01a2",
+        "unexpected_diagnostics": {
+          "ERROR 2026/12/02 20:25:54 TLS handshake error: tls: either ServerName or InsecureSkipVerify must be specified in the tls.Config. Closing socket.": 1,
+          "test ERROR 2026/12/02 20:25:55 RVF failed to get ReceptorNames: asn1: syntax error: sequence truncated": 1,
+          "ERROR 2026/12/02 20:26:36 Backend error: node1: rejected connection with node node2 because it connected using a node ID we are already connected to": 1,
+          "ERROR 2026/12/02 20:26:36 Backend error: remote node rejected the connection": 1,
+          "ERROR 2026/12/02 20:26:36 Backend error: node2: rejected connection with node node1 because we disagree about the connection cost": 1,
+          "ERROR 2026/12/02 20:26:36 Backend error: node1: rejected connection with node node2 because we disagree about the connection cost": 1,
+          "ERROR 2026/12/02 20:26:48 Backend receiving error remote error: tls: bad certificate": 1,
+          "2026/12/02 20:26:51 http: TLS handshake error from 127.0.0.1:54070: remote error: tls: bad certificate": 1,
+          "ERROR 2026/12/02 20:26:52 Backend receiving error remote error: tls: bad certificate": 1,
+          "ERROR 2026/12/02 20:26:53 Backend receiving error remote error: tls: bad certificate": 1,
+          "2026/12/02 20:26:55 http: TLS handshake error from 127.0.0.1:51100: remote error: tls: bad certificate": 1,
+          "2026/12/02 20:26:58 http: TLS handshake error from 127.0.0.1:44528: remote error: tls: bad certificate": 1
+        },
+        "category": "diagnostic_mismatch",
+        "reasons": [
+          "�ٷ���־���� 12 ��ʧ��������ط���ȱʧ",
+          "���ֹٷ���־�����ʧ����ϣ���Ҫ�Ų黷������"
+        ]
+      },
+      "reference_sha256": "097f142c5da282dc29c69a3a5272faa9e234e5d95b7dbbbaa7f1beb2118d01a2",
+      "environment_aligned": true,
+      "build_evidence_valid": true,
+      "failure_signature": {
+        "failed_tests": {
+          "TestCreatePing": 1,
+          "TestCreatePing/SubscribeUnreachable_Error": 1,
+          "TestCreatePing/CreatePing_Success": 1,
+          "TestCreatePing/ReadFrom_Error": 1,
+          "TestCreatePing/Timeout_Error": 1
+        },
+        "failed_packages": {
+          "github.com/ansible/receptor/pkg/netceptor": 1
+        },
+        "ping_assertions": {
+          "ping_test.go:53: Expected error: test, got: netceptor shutdown": 1,
+          "ping_test.go:59: Expected remote to be :, got:": 1,
+          "ping_test.go:53: Expected error: ReadFrom error, got: <nil>": 1,
+          "ping_test.go:53: Expected error: timeout, got: <nil>": 1
+        }
+      },
+      "matched": true
+    }
+  ],
+  "matched_attempts": [
+    1,
+    2,
+    3
+  ],
+  "note": "The source, tests and dependency lock are unchanged. The original CI verdicts remain mismatches because they compare timestamped, nonfatal logs from other passing network tests. This rejudgment does not establish ISA causality.",
+  "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46961362610",
+  "commit": "3a33b27b56e3af8c5d0809c9d8c11a1c62bd7956"
+}
+

@@ -1,10 +1,10 @@
 {
   "scope": "97 remaining amd64 targets",
   "baseline_run_id": 46811928366,
-  "as_of_utc": "2026-12-02T12:07:00+00:00",
+  "as_of_utc": "2026-12-02T20:31:46+00:00",
   "counts": {
-    "historical_failure_reproduced": 81,
-    "diagnostic_mismatch": 7,
+    "historical_failure_reproduced": 82,
+    "diagnostic_mismatch": 6,
     "unexpected_success": 9
   },
   "interpretation": "historical_failure_reproduced means the official failure diagnostics matched; ISA causality requires separate proof",
@@ -572,17 +572,16 @@
     },
     {
       "case_id": "launchpad-noble-arm64-amd64-receptor-8f326a503236",
-      "category": "diagnostic_mismatch",
-      "status": "mismatch",
-      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46830911128",
-      "commit": "40e0dc1939a6eefa70a90bae576adb1a3659e07f",
-      "reasons": [
-        "官方日志里有 20 条失败诊断在重放中缺失",
-        "出现官方日志以外的失败诊断，需要排查环境干扰"
-      ],
-      "wall_seconds": 260.64,
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46961362610",
+      "commit": "3a33b27b56e3af8c5d0809c9d8c11a1c62bd7956",
+      "reasons": [],
+      "wall_seconds": 220,
       "reference_sha256": "097f142c5da282dc29c69a3a5272faa9e234e5d95b7dbbbaa7f1beb2118d01a2",
-      "replay_sha256": "4ee40044c766be4246ac69aeb40009f9f7502e0f17db2e0628ceaf4fe4c77515"
+      "replay_sha256": "4d4e162df2f96f88b9a5eff6b945babcf0d5a120466c72141673c7805c358241",
+      "adjudication_method": "offline_rejudged_ci_artifact",
+      "comparison_report": "reports/amd64-97-receptor-rejudge.json"
     },
     {
       "case_id": "launchpad-noble-arm64-amd64-rocm-device-libs-7e5a4c1f9492",
