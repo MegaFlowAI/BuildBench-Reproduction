@@ -1,12 +1,12 @@
 {
   "schema_version": "buildbench.reproduction.200-audit.v1",
-  "as_of_utc": "2026-12-02T10:49:09.988304+00:00",
+  "as_of_utc": "2026-12-02T11:10:56.574030+00:00",
   "total": 200,
   "counts": {
-    "ci_strict_match": 178,
+    "ci_strict_match": 179,
     "same_root_or_hang_with_evidence": 3,
     "offline_strict_rejudgment": 2,
-    "no_official_failure_match": 17
+    "no_official_failure_match": 16
   },
   "interpretation": "Strict means recorded failure matched under the case comparator; the three weaker ARM64 cases have the same root race or hang position but a different diagnostic or timeout policy. None of these tiers alone proves ARM/x86 ISA causality.",
   "cases": [
@@ -43,15 +43,10 @@
     },
     {
       "case_id": "launchpad-focal-arm64-amd64-libinsane-d2cacbf5f310",
-      "evidence_tier": "no_official_failure_match",
+      "evidence_tier": "ci_strict_match",
       "source_report": "amd64-97-status.json",
-      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46811928366",
-      "reason": [
-        "重放没有在包构建阶段失败（基线不会失败）",
-        "validator 成功或被超时/信号终止，不是完整的预期失败",
-        "官方日志里有 1 条失败诊断在重放中缺失",
-        "重放日志缺少阶段: build_failed"
-      ]
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46865123261",
+      "reason": []
     },
     {
       "case_id": "launchpad-focal-arm64-amd64-pyfftw-f9b533c96808",
@@ -699,13 +694,9 @@
       "case_id": "launchpad-noble-arm64-amd64-zim-tools-435516320f16",
       "evidence_tier": "no_official_failure_match",
       "source_report": "amd64-97-status.json",
-      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46816021754",
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46865123261",
       "reason": [
-        "重放没有在包构建阶段失败（基线不会失败）",
-        "validator 成功或被超时/信号终止，不是完整的预期失败",
-        "官方日志里有 2 条失败诊断在重放中缺失",
-        "重放日志缺少阶段: build_failed",
-        "出现官方日志以外的失败诊断，需要排查环境干扰"
+        "单 CPU 配额下五次完整构建均通过，官方 zimcheck-test SIGSEGV 未复现；Fail: 0 是成功汇总"
       ]
     },
     {
