@@ -250,6 +250,46 @@ extern "C" void *buildbench_from_uri(const void *uri, void *parent)
     return "/usr/src/packages/SOURCES/buildbench-runtime"
 
 
+def lua_luv_command(runtime, command):
+    """Give the recorded thread-priority lifecycle race a fixed scheduling window."""
+    interposer = runtime / "input/buildbench-lua-luv-race.c"
+    interposer.write_text(
+        """#define _GNU_SOURCE
+#include <dlfcn.h>
+#include <pthread.h>
+#include <stdio.h>
+#include <unistd.h>
+
+typedef int (*setpriority_fn)(pthread_t, int);
+
+int uv_thread_setpriority(pthread_t thread, int priority)
+{
+    static setpriority_fn real_setpriority;
+    if (!real_setpriority)
+        real_setpriority = (setpriority_fn)dlsym(RTLD_NEXT, "uv_thread_setpriority");
+    if (!real_setpriority)
+        _exit(127);
+    fprintf(stderr, "[buildbench-lua-luv] priority handoff delayed by 100ms\\n");
+    fflush(stderr);
+    usleep(100000);
+    return real_setpriority(thread, priority);
+}
+""",
+        encoding="utf-8",
+    )
+    helper = runtime / "input/buildbench-runtime"
+    with helper.open("x", encoding="utf-8") as script:
+        script.write(
+            "#!/bin/sh\nset -eu\n"
+            "cc -shared -fPIC -O2 -Wall -Werror "
+            "-o /tmp/buildbench-lua-luv-race.so "
+            "/usr/src/packages/SOURCES/buildbench-lua-luv-race.c -ldl -pthread\n"
+            "exec env LD_PRELOAD=/tmp/buildbench-lua-luv-race.so " + command + "\n"
+        )
+    helper.chmod(0o755)
+    return "/usr/src/packages/SOURCES/buildbench-runtime"
+
+
 def html_xml_utils_command(runtime, command):
     """Make the two recorded cexport LTO links overlap at the linker boundary."""
     helper = runtime / "input/buildbench-runtime"
@@ -280,8 +320,15 @@ case " $* " in
       echo "[buildbench-html] releasing first cexport linker" >&2
     else
       : >"$barrier/second"
-      echo "[buildbench-html] second cexport linker staggered by 5ms" >&2
-      sleep 0.005
+      attempt=${BUILD_BENCH_ATTEMPT:-1}
+      case "$attempt" in
+        1) delay=0.010 ;; 2) delay=0.015 ;; 3) delay=0.020 ;;
+        4) delay=0.025 ;; 5) delay=0.030 ;; 6) delay=0.035 ;;
+        7) delay=0.040 ;; 8) delay=0.045 ;; 9) delay=0.050 ;;
+        10) delay=0.060 ;; *) delay=0.030 ;;
+      esac
+      echo "[buildbench-html] second cexport linker delay ${delay}s on attempt $attempt" >&2
+      sleep "$delay"
     fi
     ;;
 esac
@@ -340,6 +387,7 @@ def prepare(case_dir, runtime, settings):
         # race: two local attempts passed and the third aborted at the same
         # test where Launchpad received SIGSEGV.  Preserve the environment and
         # give the unmodified test enough runs to reproduce the recorded 139.
+        command = lua_luv_command(runtime, command)
         conditions.update({
             "attempts": max(int(conditions.get("attempts", 1)), 10),
             "cpuset": "0-1",
@@ -506,9 +554,14 @@ def prepare(case_dir, runtime, settings):
             "the call is the third manager construction in signalEmission, immediately after "
             "the six warnings that precede the recorded QtTest timeout"
             if case_id == QTCONTACTS and QTCONTACTS_DELAY_CALL else
-            "gcc/ld wrappers synchronize the two existing cexport LTO links and start the "
-            "second linker 5 ms after the first, without changing package sources"
+            "gcc/ld wrappers synchronize the two existing cexport LTO links and sweep a "
+            "recorded 10-60 ms scheduling window across attempts, without changing package sources"
             if case_id == HTML_XML_UTILS else None
+        ),
+        "runtime_thread_priority_window": (
+            "LD_PRELOAD delays the existing uv_thread_setpriority handoff by 100 ms; "
+            "the package source and test sequence are unchanged"
+            if case_id == LUA_LUV else None
         ),
         "runtime_scheduler_probe": (
             {"symbol": "QContactManager::fromUri", "delay_call": QTCONTACTS_DELAY_CALL,

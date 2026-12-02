@@ -356,6 +356,11 @@ class InputTests(unittest.TestCase):
             effective = pilot.read_json(settings)
             self.assertEqual(effective["reproduction_conditions"]["attempts"], 10)
             self.assertEqual(effective["reproduction_conditions"]["cpuset"], "0-1")
+            interposer = (runtime / "input/buildbench-lua-luv-race.c").read_text()
+            self.assertIn("uv_thread_setpriority", interposer)
+            self.assertIn("usleep(100000)", interposer)
+            self.assertIn("test sequence are unchanged",
+                          effective["runtime_thread_priority_window"])
 
     def test_html_lto_links_are_synchronized_without_source_edit(self):
         cid = "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84"
@@ -375,10 +380,19 @@ class InputTests(unittest.TestCase):
             helper = (runtime / "input/buildbench-runtime").read_text()
             effective = pilot.read_json(settings)
             self.assertIn("first cexport linker waiting for peer", helper)
-            self.assertIn("second cexport linker staggered by 5ms", helper)
+            self.assertIn("BUILD_BENCH_ATTEMPT", helper)
+            self.assertIn("delay=0.010", helper)
+            self.assertIn("delay=0.060", helper)
             self.assertIn("-B/tmp/buildbench-html-tools/", helper)
             self.assertIn("without changing package sources",
                           effective["runtime_scheduler_perturbation"])
+
+    def test_frozen_runner_exports_attempt_number(self):
+        runner = (Path(__file__).resolve().parents[1] / "scripts/run_frozen_case.sh").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn('attempt_number=${label#baseline-}', runner)
+        self.assertIn('-e BUILD_BENCH_ATTEMPT="$attempt_number"', runner)
 
     def test_mlmmj_test_fixture_patch_is_recorded(self):
         cid = "launchpad-questing-amd64-arm64-mlmmj-67f08081ad07"

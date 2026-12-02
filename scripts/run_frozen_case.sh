@@ -14,6 +14,10 @@ reference="$case_dir/logs/target-failure.log"
 run_validator() {
     local root=$1
     local label=$2
+    local attempt_number=${label#baseline-}
+    if [[ ! "$attempt_number" =~ ^[1-9][0-9]*$ ]]; then
+        attempt_number=0
+    fi
     local result_root
     result_root=$(mktemp -d "$workspace/result-${label}-XXXXXXXX")
     local output="$result_root/build-output"
@@ -64,6 +68,7 @@ run_validator() {
     set +e
     "${timeout_args[@]}" docker run --name "$container_name" --rm --network none --privileged "${docker_args[@]}" \
         -e HOME=/tmp -e TMPDIR=/tmp \
+        -e BUILD_BENCH_ATTEMPT="$attempt_number" \
         -e BUILD_CASE_ISOLATED_WORKER=1 -e BUILD_CASE_VM_TYPE=chroot \
         --mount "type=bind,src=$runtime_case,dst=$runtime_case,readonly" \
         --mount "type=bind,src=$result_root,dst=$result_root" \
