@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""按官方日志记录的静默时限监控原始构建。"""
+"""���ٷ���־��¼�ľ�Ĭʱ�޼��ԭʼ������"""
 import json
 import mmap
 import os
@@ -48,7 +48,7 @@ def mirror_log(path):
                     sys.stdout.buffer.write(chunk)
                     sys.stdout.buffer.flush()
                 elif finished.wait(0.25):
-                    # 最后一次读取覆盖进程退出和 EOF 之间写入的内容。
+                    # ���һ�ζ�ȡ���ǽ����˳��� EOF ֮��д������ݡ�
                     chunk = log.read(65536)
                     if not chunk:
                         return
@@ -77,11 +77,17 @@ def main():
         if limit is None:
             return process.wait()
         last_write = time.monotonic()
+        last_heartbeat = last_write
         previous = 0
         while process.poll() is None:
             time.sleep(2)
             size = Path(logfile).stat().st_size
             now = time.monotonic()
+            if now - last_heartbeat >= 300:
+                # Keep the Actions runner alive; this goes to the CI console,
+                # not to the package log used for historical idle detection.
+                print(f"[buildbench] monitoring build; log_bytes={size}", flush=True)
+                last_heartbeat = now
             if size != previous:
                 previous, last_write = size, now
             elif now - last_write >= limit:

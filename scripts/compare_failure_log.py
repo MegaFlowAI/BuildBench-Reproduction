@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""比较重新生成的失败日志与官方 target-failure.log。
+"""�Ƚ��������ɵ�ʧ����־��ٷ� target-failure.log��
 
-官方日志包含 Launchpad buildd/sbuild 包装层，重放日志是 obs-build + dpkg-buildpackage，
-因此不要求逐字节一致；判定标准：
-  - 重新构建必须真的进入包构建并失败（package_build 阶段失败、退出码非 0）；
-  - 官方日志里可提取的失败诊断必须全部出现在重放日志中（允许重放多出诊断）；
-  - 重放日志必须包含关键构建阶段，且行数达到官方日志的至少 15%（防止只跑了半截）。
+�ٷ���־���� Launchpad buildd/sbuild ��װ�㣬�ط���־�� obs-build + dpkg-buildpackage��
+��˲�Ҫ�����ֽ�һ�£��ж���׼��
+  - ���¹���������Ľ����������ʧ�ܣ�package_build �׶�ʧ�ܡ��˳���� 0����
+  - �ٷ���־�����ȡ��ʧ����ϱ���ȫ���������ط���־�У������طŶ����ϣ���
+  - �ط���־��������ؼ������׶Σ��������ﵽ�ٷ���־������ 15%����ֹֻ���˰�أ���
 """
 import json
 import hashlib
@@ -26,7 +26,7 @@ STAGES = {
     "build_failed": re.compile(r"dpkg-buildpackage: error:|failed \"build "),
 }
 TIMING = re.compile(r"^\[\s*\d+s\]\s?")
-# obs-build 的并行构建会把进度行插到其他行中间；单独成行后再比对。
+# obs-build �Ĳ��й�����ѽ����в嵽�������м䣻�������к��ٱȶԡ�
 INTERLEAVED_PROGRESS = re.compile(r"\[\s*\d+%\]")
 GCC_15_CROSS = "launchpad-plucky-amd64-arm64-gcc-15-cross-26cf66d777b8"
 GDB_MINGW_JAMMY = "launchpad-jammy-arm64-amd64-gdb-mingw-w64-e3599e72fa05"
@@ -37,6 +37,7 @@ LIBGNOMECANVASMM = "launchpad-focal-arm64-amd64-libgnomecanvasmm2-6-4f638ef38203
 HISTORICAL_IDLE_CASES = {
     "launchpad-resolute-amd64-arm64-gir2pas-069f38ecdb7b",
     "launchpad-resolute-amd64-arm64-sphde-591617b87ae9",
+    "launchpad-noble-arm64-amd64-msolve-931635f4ebc2",
 }
 GTK3BINDINGS = "launchpad-resolute-amd64-arm64-gtk3bindings-fa3384ba04fa"
 HTML_XML_UTILS = "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84"
@@ -217,11 +218,11 @@ def compare_libyuv(reference, replay_log, result, validator_exit, verdict):
                       not result.get("timed_out", False) and all(stages.values()))
     reasons = []
     if not package_failed:
-        reasons.append("重放没有完整进入 ARM64 包构建并失败")
+        reasons.append("�ط�û���������� ARM64 ��������ʧ��")
     if not official or official != actual:
-        reasons.append("GoogleTest 总数、失败测试名单或构建退出链与官方不同")
+        reasons.append("GoogleTest ������ʧ�ܲ��������򹹽��˳�����ٷ���ͬ")
     if int(validator_exit) in (0, 124, 137, 143):
-        reasons.append("validator 成功或被超时/信号终止")
+        reasons.append("validator �ɹ��򱻳�ʱ/�ź���ֹ")
     verdict.update({"status": "matched" if not reasons else "mismatch",
                    "category": "historical_failure_reproduced" if not reasons else "diagnostic_mismatch",
                    "reasons": reasons, "diagnostic_scope": "complete_gtest_summary",
@@ -245,14 +246,17 @@ def compare_idle_timeout(reference, replay_log, result, validator_exit, verdict)
                      if official_end is not None else [])
     replay_tail = [normalize(line) for line in replay_lines[:replay_end] if line.strip()][-3:]
     duration = result.get("duration_seconds")
+    target_arch = result.get("target_arch")
+    expected_arch = {"aarch64": "arm64", "x86_64": "amd64"}.get(target_arch)
     match = (limit is not None and len(official_tail) == 3 and official_tail == replay_tail and
              result.get("status") == "timeout" and result.get("timed_out") is True and
-             type(duration) is int and duration >= limit and result.get("target_arch") == "aarch64" and
-             any("dpkg-buildpackage: info: host architecture arm64" in line for line in replay_lines) and
+             type(duration) is int and duration >= limit and expected_arch is not None and
+             any(f"dpkg-buildpackage: info: host architecture {expected_arch}" in line
+                 for line in replay_lines) and
              int(validator_exit) not in (0, 124, 137, 143))
     verdict.update({"status": "matched" if match else "mismatch",
                    "category": "historical_failure_reproduced" if match else "timeout",
-                   "reasons": [] if match else ["静默位置、目标架构或超时证据与官方不符"],
+                   "reasons": [] if match else ["��Ĭλ�á�Ŀ��ܹ���ʱ֤����ٷ�����"],
                    "diagnostic_scope": "last_three_build_lines_and_timeout",
                    "official_last_lines": official_tail, "replay_last_lines": replay_tail,
                    "official_idle_limit_seconds": limit,
@@ -470,28 +474,28 @@ def main() -> int:
     })
 
     if not package_failed:
-        reasons.append("重放没有在包构建阶段失败（基线不会失败）")
+        reasons.append("�ط�û���ڰ������׶�ʧ�ܣ����߲���ʧ�ܣ�")
     if not ref_diag:
-        reasons.append("官方诊断为空，不能以空集合匹配判定复现成功")
+        reasons.append("�ٷ����Ϊ�գ������Կռ���ƥ���ж����ֳɹ�")
     if int(validator_exit) in (0, 124, 137, 143) or result.get("timed_out"):
-        reasons.append("validator 成功或被超时/信号终止，不是完整的预期失败")
+        reasons.append("validator �ɹ��򱻳�ʱ/�ź���ֹ������������Ԥ��ʧ��")
     if missing:
-        reasons.append(f"官方日志里有 {sum(missing.values())} 条失败诊断在重放中缺失")
+        reasons.append(f"�ٷ���־���� {sum(missing.values())} ��ʧ��������ط���ȱʧ")
     if case_id == LUA_LUV and not verdict["thread_priority_failure_chain"]["matched"]:
-        reasons.append("线程优先级测试的官方失败顺序未重现")
+        reasons.append("�߳����ȼ����ԵĹٷ�ʧ��˳��δ����")
     if not all(stages.values()):
         missing_stages = [name for name, present in stages.items() if not present]
-        reasons.append("重放日志缺少阶段: " + ", ".join(missing_stages))
+        reasons.append("�ط���־ȱ�ٽ׶�: " + ", ".join(missing_stages))
     if ratio < 0.15:
-        reasons.append(f"重放日志只有官方日志的 {ratio:.0%} 行，疑似未完整执行")
+        reasons.append(f"�ط���־ֻ�йٷ���־�� {ratio:.0%} �У�����δ����ִ��")
     # A historical match is not valid when replay added failures absent from the
     # official log, even for cases without a hand-audited ISA root signature.
     unexpected = {key: value for key, value in replay_diag.items() if key not in ref_diag}
     verdict["unexpected_diagnostics"] = unexpected
     if unexpected:
-        reasons.append("出现官方日志以外的失败诊断，需要排查环境干扰")
+        reasons.append("���ֹٷ���־�����ʧ����ϣ���Ҫ�Ų黷������")
     if result.get("target_arch") != expected or not host_arch_line:
-        reasons.append("构建结果或实际包构建架构与目标不符")
+        reasons.append("���������ʵ�ʰ������ܹ���Ŀ�겻��")
     spec = pilots().get(case_id)
     if spec:
         if replay_lines is None:
@@ -506,7 +510,7 @@ def main() -> int:
         verdict["root_cause"] = spec["root_cause"]
         verdict["root_signature_matches"] = matches
         if not all(matches):
-            reasons.append("缺少试点的架构根因诊断")
+            reasons.append("ȱ���Ե�ļܹ��������")
     verdict["status"] = "matched" if not reasons else "mismatch"
     verdict["category"] = ("isa_failure_reproduced" if spec else "historical_failure_reproduced") if not reasons else (
         "infrastructure" if not stages["build_started"] or result.get("status") in {"unresolvable", "infrastructure_error"}

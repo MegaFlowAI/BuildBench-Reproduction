@@ -219,6 +219,15 @@ class VerdictTests(unittest.TestCase):
         replay.write_text(replay.read_text().replace("[ 100s] c", "[ 100s] other"))
         self.assertEqual(compare.compare_idle_timeout(self.ref, replay, result, 1, {})["category"], "timeout")
 
+    def test_idle_timeout_accepts_amd64_architecture(self):
+        self.ref.write_text("a\nb\nc\nE: Build killed with signal TERM after 150 minutes of inactivity\n")
+        replay = self.root / "replay-amd64.log"
+        replay.write_text("dpkg-buildpackage: info: host architecture amd64\na\nb\nc\n")
+        result = {"status": "timeout", "timed_out": True, "duration_seconds": 9000,
+                  "target_arch": "x86_64", "build_exit_code": -13}
+        verdict = compare.compare_idle_timeout(self.ref, replay, result, 1, {})
+        self.assertEqual(verdict["category"], "historical_failure_reproduced")
+
 
 class InputTests(unittest.TestCase):
     def test_go_cpu_emulator_is_staged_inside_the_chroot_command(self):
