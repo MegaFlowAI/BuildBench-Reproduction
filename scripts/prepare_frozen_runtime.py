@@ -22,6 +22,7 @@ COWSQL = "launchpad-noble-arm64-amd64-cowsql-cfbcbf2fa889"
 DNSCAP = "launchpad-resolute-arm64-amd64-dnscap-1198fcbd04b6"
 QTORGANIZER_EDS = "launchpad-oracular-arm64-amd64-qtorganizer-eds-3a12a7097a09"
 JELLYFISH = "launchpad-noble-arm64-amd64-jellyfish-8dcccdb01571"
+V2RAY_CORE = "launchpad-hirsute-arm64-amd64-golang-v2ray-core-3202fdcc8203"
 LIBMAUS2 = "launchpad-oracular-amd64-arm64-libmaus2-12ed4994dfc2"
 LIBAPACHE2 = "launchpad-oracular-amd64-arm64-libapache2-mod-auth-openidc-c9b2ba1cd30f"
 GEIS = "launchpad-plucky-arm64-amd64-geis-fd1a3919010f"
@@ -566,6 +567,11 @@ def prepare(case_dir, runtime, settings):
         # checking HashCounter::add. Preserve its seed behavior and source,
         # and collect independent outcomes instead of injecting a failure.
         conditions["attempts"] = 5
+    if case_id == V2RAY_CORE:
+        # The original CommanderStats and DialV2Ray failures did not recur in
+        # the default worker profile. Probe the catalogued Go scheduler width
+        # while preserving the frozen source and package versions.
+        conditions.update(historical["variants"]["two-go-threads"])
     if case_id in {
         LIBGOVIRT,
         "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84",
