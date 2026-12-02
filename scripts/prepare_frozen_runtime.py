@@ -30,6 +30,7 @@ CONTAINERS_STORAGE = "launchpad-resolute-arm64-amd64-golang-github-containers-st
 EZTRACE = "launchpad-noble-arm64-amd64-eztrace-6704f0f70e95"
 FENICS = "launchpad-mantic-arm64-amd64-fenics-dolfinx-d7bc0ff9f8a5"
 PYTHON_APT = "launchpad-plucky-arm64-amd64-python-apt-f8750ff50ddf"
+RECEPTOR = "launchpad-noble-arm64-amd64-receptor-8f326a503236"
 PYFFTW = "launchpad-focal-arm64-amd64-pyfftw-f9b533c96808"
 GROOVY_PYTHON_CASES = {
     ALERTMANAGER,
@@ -529,6 +530,11 @@ def prepare(case_dir, runtime, settings):
         # OBS's debootstrap needs its fallback wget, but the recorded package
         # build did not have wget. Remove only its executable after bootstrap.
         command = "rm -f /usr/bin/wget && " + command
+    if case_id == RECEPTOR:
+        # OBS root can bind ports that the original buildd user could not,
+        # producing an unrelated WebsocketListener test failure.
+        command = unprivileged_build_command(runtime, command)
+        conditions["build_user"] = "abuild"
     if case_id in {
         "launchpad-resolute-amd64-arm64-gtk3bindings-fa3384ba04fa",
         "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84",
