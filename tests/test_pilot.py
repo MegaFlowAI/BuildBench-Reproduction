@@ -222,6 +222,18 @@ class InputTests(unittest.TestCase):
             self.assertIn("GOFLAGS=-exec=/tmp/buildbench-go-test", script)
             self.assertIn("-cpu max,-fma,-bmi2", script)
 
+    def test_biopython_cpu_emulation_wraps_only_recorded_blast_commands(self):
+        with tempfile.TemporaryDirectory() as temp:
+            runtime = Path(temp)
+            (runtime / "input").mkdir()
+            (runtime / "input/buildbench-qemu-x86_64").write_bytes(b"emulator fixture")
+            command = prepare_frozen_runtime.biopython_blast_command(runtime, "dpkg-buildpackage -b")
+            script = (runtime / "input/buildbench-runtime").read_text(encoding="utf-8")
+            self.assertEqual(command, "/usr/src/packages/SOURCES/buildbench-runtime")
+            self.assertIn("for tool in blastn blastp tblastn", script)
+            self.assertIn("-cpu qemu64", script)
+            self.assertIn('"\\$@"', script)
+
     def test_binary_arch_build_omits_independent_dependencies(self):
         cid = "launchpad-jammy-amd64-arm64-python-hug-c0ae7695bec4"
         dsc = next((pilot.case_path(cid) / "source/input").glob("*.dsc"))

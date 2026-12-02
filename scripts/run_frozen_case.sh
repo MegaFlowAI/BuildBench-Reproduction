@@ -31,10 +31,15 @@ run_validator() {
     done
     local recorded_go_test_runtime
     recorded_go_test_runtime=$(jq -r --arg id "$(basename "$root")" '.[$id].env.go_test_runtime // empty' cases.json)
-    if [[ "$recorded_go_test_runtime" == qemu10-no-fma-bmi2 ]]; then
+    local biopython_case=launchpad-focal-arm64-amd64-python-biopython-46662840e6ac
+    if [[ "$recorded_go_test_runtime" == qemu10-no-fma-bmi2 || "$(basename "$root")" == "$biopython_case" ]]; then
         if [[ ! -x "$workspace/go-test-runtime/qemu-x86_64" ]]; then
+            local cpu_model=max,-fma,-bmi2
+            if [[ "$(basename "$root")" == "$biopython_case" ]]; then
+                cpu_model=qemu64
+            fi
             bash scripts/prepare_go_test_runtime.sh "$workspace/go-test-runtime" \
-                "$workspace/go-test-runtime.txt" >&2
+                "$workspace/go-test-runtime.txt" "$cpu_model" >&2
         fi
         cp "$workspace/go-test-runtime/qemu-x86_64" "$runtime_case/input/buildbench-qemu-x86_64"
     elif [[ -n "$recorded_go_test_runtime" ]]; then

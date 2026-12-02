@@ -24,6 +24,7 @@ LIBMAUS2 = "launchpad-oracular-amd64-arm64-libmaus2-12ed4994dfc2"
 LIBAPACHE2 = "launchpad-oracular-amd64-arm64-libapache2-mod-auth-openidc-c9b2ba1cd30f"
 GEIS = "launchpad-plucky-arm64-amd64-geis-fd1a3919010f"
 ALERTMANAGER = "launchpad-groovy-arm64-amd64-alertmanager-irc-relay-6dae554a134b"
+BIOPYTHON = "launchpad-focal-arm64-amd64-python-biopython-46662840e6ac"
 GROOVY_PYTHON_CASES = {
     ALERTMANAGER,
     "launchpad-groovy-arm64-amd64-golang-github-mmcloughlin-avo-472bebf32a26",
@@ -347,6 +348,31 @@ def go_test_command(runtime, command):
     return "/usr/src/packages/SOURCES/buildbench-runtime"
 
 
+def biopython_blast_command(runtime, command):
+    """Run the three recorded BLAST tools with a CPU lacking newer x86 flags."""
+    emulator = runtime / "input/buildbench-qemu-x86_64"
+    if not emulator.is_file():
+        raise ValueError("BLAST CPU emulator missing from disposable input")
+    helper = runtime / "input/buildbench-runtime"
+    with helper.open("x", encoding="utf-8") as script:
+        script.write(
+            "#!/bin/sh\nset -eu\n"
+            "cp /usr/src/packages/SOURCES/buildbench-qemu-x86_64 /tmp/buildbench-qemu-x86_64\n"
+            "chmod 755 /tmp/buildbench-qemu-x86_64\n"
+            "for tool in blastn blastp tblastn; do\n"
+            "  mv \"/usr/bin/$tool\" \"/usr/bin/$tool.buildbench-real\"\n"
+            "  cat > \"/usr/bin/$tool\" <<EOF\n"
+            "#!/bin/sh\n"
+            "exec /tmp/buildbench-qemu-x86_64 -cpu qemu64 /usr/bin/$tool.buildbench-real \"\\$@\"\n"
+            "EOF\n"
+            "  chmod 755 \"/usr/bin/$tool\"\n"
+            "done\n"
+            "exec " + command + "\n"
+        )
+    helper.chmod(0o755)
+    return "/usr/src/packages/SOURCES/buildbench-runtime"
+
+
 def html_xml_utils_command(runtime, command):
     """Make the two recorded cexport LTO links overlap at the linker boundary."""
     helper = runtime / "input/buildbench-runtime"
@@ -443,6 +469,8 @@ def prepare(case_dir, runtime, settings):
         build_engine = "none"
     elif conditions.get("go_test_runtime") == "qemu10-no-fma-bmi2":
         command = go_test_command(runtime, command)
+    elif case_id == BIOPYTHON:
+        command = biopython_blast_command(runtime, command)
     elif case_id == LUA_LUV:
         # The recorded app-dynamic failure is a flaky thread/handle lifetime
         # race: two local attempts passed and the third aborted at the same
@@ -659,6 +687,12 @@ def prepare(case_dir, runtime, settings):
             "LD_PRELOAD delays the existing uv_thread_setpriority handoff by 100 ms; "
             "the package source and test sequence are unchanged"
             if case_id == LUA_LUV else None
+        ),
+        "runtime_cpu_emulation": (
+            "QEMU 10.0.13 qemu64 executes only blastn, blastp and tblastn in the disposable chroot"
+            if case_id == BIOPYTHON else
+            "QEMU 10.0.13 max,-fma,-bmi2 executes Go test binaries in the disposable chroot"
+            if conditions.get("go_test_runtime") == "qemu10-no-fma-bmi2" else None
         ),
         "runtime_scheduler_probe": (
             {"symbol": "QContactManager::fromUri", "delay_call": QTCONTACTS_DELAY_CALL,
