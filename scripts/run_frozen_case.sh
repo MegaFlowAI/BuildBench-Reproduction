@@ -76,6 +76,10 @@ run_validator() {
     if (( ${#vars[@]} )); then
         docker_args+=("${vars[@]}")
     fi
+    mapfile -t sysctls < <(jq -r '.reproduction_conditions.sysctls // {} | to_entries[] | ["--sysctl", (.key + "=" + (.value | tostring))] | .[]' "$workspace/runtime-settings.json")
+    if (( ${#sysctls[@]} )); then
+        docker_args+=("${sysctls[@]}")
+    fi
     if [[ -n "$timeout_seconds" ]]; then
         timeout_args=(timeout --signal=TERM --kill-after=30 "${timeout_seconds}s")
     fi
@@ -176,3 +180,4 @@ if [[ -z "$patch_file" ]]; then
     echo "baseline matched (historical failure reproduced); job status follows build result: exit ${baseline_build_exit}"
     exit "$baseline_build_exit"
 fi
+

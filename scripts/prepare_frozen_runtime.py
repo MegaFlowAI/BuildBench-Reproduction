@@ -562,10 +562,16 @@ def prepare(case_dir, runtime, settings):
         # build did not have wget. Remove only its executable after bootstrap.
         command = "rm -f /usr/bin/wget && " + command
     if case_id == RECEPTOR:
-        # OBS root can bind ports that the original buildd user could not,
-        # producing an unrelated WebsocketListener test failure.
+        # The original listener test expects a non-root bind to port 80 to be
+        # denied. Docker's default network namespace permits that bind even
+        # for abuild, so restore the historical privileged-port threshold.
         command = unprivileged_build_command(runtime, command)
-        conditions.update({"build_user": "abuild", "vars": {"GOMAXPROCS": "1"}, "attempts": 3})
+        conditions.update({
+            "build_user": "abuild",
+            "vars": {"GOMAXPROCS": "1"},
+            "sysctls": {"net.ipv4.ip_unprivileged_port_start": 1024},
+            "attempts": 3,
+        })
     if case_id in {
         "launchpad-resolute-amd64-arm64-gtk3bindings-fa3384ba04fa",
         "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84",
