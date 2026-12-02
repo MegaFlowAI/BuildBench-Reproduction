@@ -375,7 +375,7 @@ class InputTests(unittest.TestCase):
             helper = (runtime / "input/buildbench-runtime").read_text()
             effective = pilot.read_json(settings)
             self.assertIn("first cexport linker waiting for peer", helper)
-            self.assertIn("second cexport linker staggered by 50ms", helper)
+            self.assertIn("second cexport linker staggered by 5ms", helper)
             self.assertIn("-B/tmp/buildbench-html-tools/", helper)
             self.assertIn("without changing package sources",
                           effective["runtime_scheduler_perturbation"])
@@ -444,4 +444,3 @@ class InputTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-

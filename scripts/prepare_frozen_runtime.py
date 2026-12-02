@@ -280,8 +280,8 @@ case " $* " in
       echo "[buildbench-html] releasing first cexport linker" >&2
     else
       : >"$barrier/second"
-      echo "[buildbench-html] second cexport linker staggered by 50ms" >&2
-      sleep 0.05
+      echo "[buildbench-html] second cexport linker staggered by 5ms" >&2
+      sleep 0.005
     fi
     ;;
 esac
@@ -507,7 +507,7 @@ def prepare(case_dir, runtime, settings):
             "the six warnings that precede the recorded QtTest timeout"
             if case_id == QTCONTACTS and QTCONTACTS_DELAY_CALL else
             "gcc/ld wrappers synchronize the two existing cexport LTO links and start the "
-            "second linker 50 ms after the first, without changing package sources"
+            "second linker 5 ms after the first, without changing package sources"
             if case_id == HTML_XML_UTILS else None
         ),
         "runtime_scheduler_probe": (
@@ -526,4 +526,3 @@ def prepare(case_dir, runtime, settings):
 
 if __name__ == "__main__":
     prepare(*map(Path, sys.argv[1:]))
-
