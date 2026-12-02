@@ -1,11 +1,11 @@
 {
   "scope": "97 remaining amd64 targets",
   "baseline_run_id": 46811928366,
-  "as_of_utc": "2026-12-02T11:09:53+00:00",
+  "as_of_utc": "2026-12-02T12:07:00+00:00",
   "counts": {
     "historical_failure_reproduced": 81,
-    "diagnostic_mismatch": 6,
-    "unexpected_success": 10
+    "diagnostic_mismatch": 7,
+    "unexpected_success": 9
   },
   "interpretation": "historical_failure_reproduced means the official failure diagnostics matched; ISA causality requires separate proof",
   "cases": [
@@ -632,19 +632,16 @@
     },
     {
       "case_id": "launchpad-oracular-arm64-amd64-dqlite-73a783215973",
-      "category": "unexpected_success",
+      "category": "diagnostic_mismatch",
       "status": "mismatch",
-      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46811928366",
-      "commit": "3ab7ad1def58650dc09bd2bdf33527cc98e3a7f0",
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46869016313",
+      "commit": "9f1de76faa30f309229c859465e2b8371d79cf66",
       "reasons": [
-        "重放没有在包构建阶段失败（基线不会失败）",
-        "validator 成功或被超时/信号终止，不是完整的预期失败",
-        "官方日志里有 6 条失败诊断在重放中缺失",
-        "重放日志缺少阶段: build_failed"
+        "单 CPU 第 2 次重放出现全部官方 integration-test 诊断，但额外出现 unit-test 和 raft-uv-unit-test 失败；严格判定仍不匹配"
       ],
-      "wall_seconds": 506.7,
+      "wall_seconds": 340,
       "reference_sha256": "9e04ec04794ec8a23a364acea60666f5769db97a3c29798c300a23da3ce12379",
-      "replay_sha256": "ee9f36516aec72f598ad8be587a35330d60c0056e92994de62acac9e9c782c3a"
+      "replay_sha256": "390740faed10dd764905f69655910a76dad3c81556e2ff12f4ba1a839a10ef04"
     },
     {
       "case_id": "launchpad-oracular-arm64-amd64-gnome-shell-c7d8316b3552",

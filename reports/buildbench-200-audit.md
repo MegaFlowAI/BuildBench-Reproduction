@@ -13,3 +13,5 @@
 
 ARM64 的三项证据层级见 [`arm64-100-status.md`](arm64-100-status.md)。amd64 的其余 97 项及本轮排查见 [`amd64-97-status.json`](amd64-97-status.json) 和 [`amd64-97-findings.md`](amd64-97-findings.md)。
 
+追加对照：`dqlite` 在单 CPU 的五次构建中有一次出现全部官方断言，但同时多出两个测试失败；双 CPU 五次均成功。`eztrace` 的单 CPU 三次和原 CPU 配置五次均未消除诊断差异。因此这两项仍未计入严格匹配，统计没有变化。
+

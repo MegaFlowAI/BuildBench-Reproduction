@@ -1,6 +1,6 @@
 {
   "schema_version": "buildbench.reproduction.200-audit.v1",
-  "as_of_utc": "2026-12-02T11:10:56.574030+00:00",
+  "as_of_utc": "2026-12-02T12:08:34.950172+00:00",
   "total": 200,
   "counts": {
     "ci_strict_match": 179,
@@ -794,12 +794,9 @@
       "case_id": "launchpad-oracular-arm64-amd64-dqlite-73a783215973",
       "evidence_tier": "no_official_failure_match",
       "source_report": "amd64-97-status.json",
-      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46811928366",
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46869016313",
       "reason": [
-        "重放没有在包构建阶段失败（基线不会失败）",
-        "validator 成功或被超时/信号终止，不是完整的预期失败",
-        "官方日志里有 6 条失败诊断在重放中缺失",
-        "重放日志缺少阶段: build_failed"
+        "单 CPU 第 2 次重放出现全部官方 integration-test 诊断，但额外出现 unit-test 和 raft-uv-unit-test 失败；严格判定仍不匹配"
       ]
     },
     {
