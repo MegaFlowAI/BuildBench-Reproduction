@@ -60,6 +60,40 @@ class VerdictTests(unittest.TestCase):
         self.lines.append("other.c:2: fatal error: missing_environment.h: No such file or directory")
         self.assertEqual(self.run_verdict()["category"], "diagnostic_mismatch")
 
+    def test_dqlite_same_assertion_in_wrong_subtest_is_rejected(self):
+        self.cid = compare.DQLITE
+        (self.case / "case.json").write_text(json.dumps({
+            "case_id": self.cid, "platform": {"target_arch": "x86_64"}}))
+        assertion = "Error: test/lib/server.c:66: assertion failed: rv == 0 (1 == 0)"
+        self.ref.write_text("\n".join([
+            "FAIL: integration-test", "cluster/restart",
+            "num_records=993, disk_mode=0 [ ERROR ]", assertion,
+        ]) + "\n", encoding="utf-8")
+        self.lines = ["Using BUILD_ROOT=/tmp/root", "installing gcc...",
+                      "dpkg-source: info: extracting dqlite",
+                      "dpkg-buildpackage: info: source package dqlite",
+                      "dpkg-buildpackage: info: host architecture amd64",
+                      "FAIL: integration-test", "client/execSql",
+                      "disk_mode=0 [ ERROR ]", assertion,
+                      "dpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2",
+                      '[build-case] [event] {"event":"stage","stage":"package_build","state":"failed"}']
+        verdict = self.run_verdict()
+        self.assertEqual(verdict["status"], "mismatch")
+        self.assertFalse(verdict["dqlite_failure_sites"]["matched"])
+        self.assertEqual(verdict["dqlite_failure_sites"]["historical"][0]["test"],
+                         "cluster/restart")
+        self.assertEqual(verdict["dqlite_failure_sites"]["replay"][0]["test"],
+                         "client/execSql")
+
+        self.lines[self.lines.index("client/execSql")] = "cluster/restart"
+        self.lines[self.lines.index("disk_mode=0 [ ERROR ]")] = (
+            "num_records=256, disk_mode=1 [ ERROR ]")
+        verdict = self.run_verdict()
+        self.assertEqual(verdict["status"], "mismatch")
+        self.assertFalse(verdict["dqlite_failure_sites"]["matched"])
+        self.assertEqual(verdict["dqlite_failure_sites"]["replay"][0]["parameters"],
+                         "num_records=256, disk_mode=1")
+
     def test_missing_architecture_error_rejected(self):
         self.lines.remove(self.diagnostic)
         self.assertEqual(self.run_verdict()["status"], "mismatch")

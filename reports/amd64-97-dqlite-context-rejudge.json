@@ -1,0 +1,54 @@
+{
+  "case_id": "launchpad-oracular-arm64-amd64-dqlite-73a783215973",
+  "validator_exit": 1,
+  "status": "mismatch",
+  "dqlite_failure_sites": {
+    "historical": [
+      {
+        "test": "cluster/restart",
+        "parameters": "num_records=993, disk_mode=0"
+      }
+    ],
+    "replay": [
+      {
+        "test": "client/execSql",
+        "parameters": "disk_mode=0"
+      }
+    ],
+    "matched": false
+  },
+  "reference_lines": 2986,
+  "replay_lines": 3013,
+  "line_ratio": 1.009,
+  "reference_diagnostics": 7,
+  "replay_diagnostics": 17,
+  "missing_diagnostics": {},
+  "extra_diagnostics": 10,
+  "stages": {
+    "chroot_or_root": true,
+    "dependency_install": true,
+    "source_unpack": true,
+    "build_started": true,
+    "build_failed": true
+  },
+  "package_failed": true,
+  "build_exit_code": 1,
+  "failed_stages": [
+    "package_build"
+  ],
+  "replay_sha256": "390740faed10dd764905f69655910a76dad3c81556e2ff12f4ba1a839a10ef04",
+  "reference_sha256": "9e04ec04794ec8a23a364acea60666f5769db97a3c29798c300a23da3ce12379",
+  "unexpected_diagnostics": {
+    "FAIL: raft-uv-unit-test": 2,
+    "FAIL: unit-test": 2,
+    "Error: test/unit/test_conn.c:221: assertion failed: rv2 == 0 (18 == 0)": 1,
+    "FAIL unit-test (exit status: 1)": 1,
+    "Error: test/raft/unit/test_uv_writer.c:258: assertion failed: _rv == RAFT_TOOMANY (0 == 23)": 1,
+    "FAIL raft-uv-unit-test (exit status: 1)": 1
+  },
+  "category": "diagnostic_mismatch",
+  "reasons": [
+    "dqlite 断言未发生在官方的 Munit 子测试及参数组合",
+    "出现官方日志以外的失败诊断，需要排查环境干扰"
+  ]
+}

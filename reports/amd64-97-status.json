@@ -631,16 +631,14 @@
     },
     {
       "case_id": "launchpad-oracular-arm64-amd64-dqlite-73a783215973",
-      "category": "diagnostic_mismatch",
-      "status": "mismatch",
-      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46869016313",
-      "commit": "9f1de76faa30f309229c859465e2b8371d79cf66",
-      "reasons": [
-        "单 CPU 第 2 次重放出现全部官方 integration-test 诊断，但额外出现 unit-test 和 raft-uv-unit-test 失败；严格判定仍不匹配"
-      ],
-      "wall_seconds": 340,
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46981647247",
+      "commit": "5fe940c2b744fc1c1d28320357f08e0a86b970a9",
+      "reasons": [],
+      "wall_seconds": 299,
       "reference_sha256": "9e04ec04794ec8a23a364acea60666f5769db97a3c29798c300a23da3ce12379",
-      "replay_sha256": "390740faed10dd764905f69655910a76dad3c81556e2ff12f4ba1a839a10ef04"
+      "replay_sha256": "aff48329e0cbe21d2ae428de40468df151b3538f28f73e7465d75807b100c57b"
     },
     {
       "case_id": "launchpad-oracular-arm64-amd64-gnome-shell-c7d8316b3552",
@@ -1135,4 +1133,3 @@
     }
   ]
 }
-

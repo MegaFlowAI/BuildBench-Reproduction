@@ -1,6 +1,6 @@
 # 原 16 项未严格复现案例的原因与处理结果
 
-截至 2026-12-03（Asia/Shanghai），`cases.json` 的 200 项全部至少完成一次目标架构 Actions 构建。179 项由 CI 严格匹配、3 项对原始 CI 证据离线严格重判、3 项有同根因或挂起位置的较弱证据；原来的 16 项中，`receptor` 已通过限定失败测试的离线严格重判，仍有 15 项没有匹配。这里的“匹配”仅指官方故障诊断一致，不代表已证明 ARM/x86 指令集是原因。原始逐项状态见 [amd64-97-status.json](amd64-97-status.json)，历次修复和重试见 [amd64-97-findings.md](amd64-97-findings.md)。
+截至 2026-12-03（Asia/Shanghai），`cases.json` 的 200 项全部至少完成一次目标架构 Actions 构建。180 项由 CI 严格匹配、3 项对原始 CI 证据离线严格重判、3 项有同根因或挂起位置的较弱证据；原来的 16 项中，`receptor` 与 `dqlite` 已分别通过离线重判和新一轮 CI 严格匹配，仍有 14 项没有匹配。这里的“匹配”仅指官方故障诊断一致，不代表已证明 ARM/x86 指令集是原因。原始逐项状态见 [amd64-97-status.json](amd64-97-status.json)，历次修复和重试见 [amd64-97-findings.md](amd64-97-findings.md)。
 
 | 案例 | 官方故障 | 当前复现差异与依据 | 处理判断 |
 | --- | --- | --- | --- |
@@ -15,7 +15,7 @@
 | `jellyfish` | 随机化 Perl SWIG `HashCounter` 断言失败 | 保留原始随机测试的五次重放均通过。 | 可增加有上限的独立重试，不能注入断言失败。 |
 | `msolve` | 150 分钟无输出后被官方构建器终止 | 完整重放约四分钟成功。 | 这是官方构建时限症状；人为挂起无法证明迁移兼容性。 |
 | `zim-tools` | `zimcheck-test` SIGSEGV | 单 CPU 五次重放都通过；按官方日志的 `MALLOC_PERTURB_=159` 在构建入口固定该值后，又五次通过。 | 崩溃尚无可稳定触发的输入或堆栈；不能把测试汇总里的 `Fail: 0` 当作故障。 |
-| `dqlite` | 集成测试写入 993 条记录后在 `test/lib/server.c:66` 断言 | 单 CPU 五次中的一次出现全部官方诊断，却额外失败两个单元测试；双 CPU 五次和追加非 root 五次均通过。 | 还可试有限的调度窗口以分离额外测试失败，但当前没有严格匹配。 |
+| `dqlite`（已匹配） | `cluster/restart` 的 `num_records=993, disk_mode=0` 在 `test/lib/server.c:66` 断言 | 先前单 CPU 的同文断言实际发生在 `client/execSql`，不是官方故障；单 CPU 加非 root 五次均通过。按官方日志固定 Munit 种子后，第 4 次在相同测试和参数组合失败，且没有额外失败诊断；前 3 次有两次通过、一次在 `num_records=256, disk_mode=1` 失败。 | [固定官方种子的 Actions 构建](https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46981647247)首次严格匹配，但仍不稳定，也尚未证明 ISA 是原因。 |
 | `gnome-shell` | 测试环境找不到 `wireplumber` | 重放环境具备该依赖，测试通过。 | 官方故障是缺依赖；刻意删依赖虽能制造同文报错，却违背“仅迁移兼容性”要求。 |
 | `python-pyppmd` | 150 分钟无输出后被官方构建器终止 | 重放正常完成。 | 与 `msolve` 同类，不能把人工超时算作 ISA 故障。 |
 | `qtorganizer-eds` | 异步 EDS recurrence 测试未收到添加事件 | 基线和三次单 CPU 重放均通过；追加非 root 三次中两次通过，一次提前在 `collections-test` 失败。 | 环境服务和时序可能影响测试；现无确定的 ISA 根因。 |
@@ -23,4 +23,4 @@
 
 可继续推进的是 **环境对齐与受控重试**，尤其是 `fenics-dolfinx`、`eztrace` 和 `dqlite`。对于缺失官方内部输入、外部超时、缺依赖或文件系统顺序等案例，现有证据与“错误只能由指令集迁移引起”的目标冲突。若要为全部 200 项作这种因果声明，需要官方补充原始资产、运行条件和 ISA 归因证据，或重新审核案例标签。
 
-追加对照（2026-12-03）：[六项非 root 构建用户实验](amd64-97-wave35-findings.md)共 23 次构建，没有严格匹配；[zim-tools 官方内存扰动值实验](amd64-97-wave36-findings.md)共 5 次构建，也没有重现 SIGSEGV。两组实验均保留原始源码和冻结依赖，200 项统计不变。
+追加对照（2026-12-03）：[六项非 root 构建用户实验](amd64-97-wave35-findings.md)共 23 次构建，没有严格匹配；[zim-tools 官方内存扰动值实验](amd64-97-wave36-findings.md)共 5 次构建，也没有重现 SIGSEGV。[`dqlite` 两组对照](amd64-97-wave37-38-findings.md)中，单 CPU 加非 root 五次均通过，固定官方 Munit 种子的第 4 次严格匹配。后者使从未匹配的项数降至 14。

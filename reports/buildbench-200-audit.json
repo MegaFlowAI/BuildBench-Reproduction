@@ -1,12 +1,12 @@
 {
   "schema_version": "buildbench.reproduction.200-audit.v1",
-  "as_of_utc": "2026-12-02T20:33:18.252093+00:00",
+  "as_of_utc": "2026-12-02T22:31:03.689377+00:00",
   "total": 200,
   "counts": {
-    "ci_strict_match": 179,
+    "ci_strict_match": 180,
     "same_root_or_hang_with_evidence": 3,
     "offline_strict_rejudgment": 3,
-    "no_official_failure_match": 15
+    "no_official_failure_match": 14
   },
   "interpretation": "Strict means recorded failure matched under the case comparator; the three weaker ARM64 cases have the same root race or hang position but a different diagnostic or timeout policy. None of these tiers alone proves ARM/x86 ISA causality.",
   "cases": [
@@ -789,12 +789,10 @@
     },
     {
       "case_id": "launchpad-oracular-arm64-amd64-dqlite-73a783215973",
-      "evidence_tier": "no_official_failure_match",
+      "evidence_tier": "ci_strict_match",
       "source_report": "amd64-97-status.json",
-      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46869016313",
-      "reason": [
-        "单 CPU 第 2 次重放出现全部官方 integration-test 诊断，但额外出现 unit-test 和 raft-uv-unit-test 失败；严格判定仍不匹配"
-      ]
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46981647247",
+      "reason": []
     },
     {
       "case_id": "launchpad-oracular-arm64-amd64-gnome-shell-c7d8316b3552",
@@ -1468,4 +1466,3 @@
     }
   ]
 }
-
