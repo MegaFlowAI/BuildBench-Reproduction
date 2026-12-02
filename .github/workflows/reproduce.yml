@@ -1,5 +1,5 @@
 name: ԭʼ�����벹����֤
-run-name: ԭʼ�����벹����֤ / ${{ inputs.selection || (github.ref_name == 'codex/isa-100-20261128' && 'amd64-repair-wave16' || 'pilot') }} / round ${{ github.run_attempt }}
+run-name: ԭʼ�����벹����֤ / ${{ inputs.selection || (github.ref_name == 'codex/isa-100-20261128' && 'amd64-repair-wave17' || 'pilot') }} / round ${{ github.run_attempt }}
 on:
   push:
     branches: [codex/isa-pilot-20261126, codex/isa-100-20261128]
@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
       - id: cases
         env:
-          SELECTION: ${{ inputs.selection || (github.ref_name == 'codex/isa-100-20261128' && 'amd64-repair-wave16' || 'pilot') }}
+          SELECTION: ${{ inputs.selection || (github.ref_name == 'codex/isa-100-20261128' && 'amd64-repair-wave17' || 'pilot') }}
           PATCH_PR: ${{ inputs.patch_pr }}
         run: |
           set -euo pipefail

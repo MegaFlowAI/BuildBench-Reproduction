@@ -29,6 +29,7 @@ OPENTELEMETRY_CPP = "launchpad-plucky-arm64-amd64-opentelemetry-cpp-f8f80a84f833
 CONTAINERS_STORAGE = "launchpad-resolute-arm64-amd64-golang-github-containers-storage-be92af2ba501"
 EZTRACE = "launchpad-noble-arm64-amd64-eztrace-6704f0f70e95"
 FENICS = "launchpad-mantic-arm64-amd64-fenics-dolfinx-d7bc0ff9f8a5"
+PYTHON_APT = "launchpad-plucky-arm64-amd64-python-apt-f8750ff50ddf"
 PYFFTW = "launchpad-focal-arm64-amd64-pyfftw-f9b533c96808"
 GROOVY_PYTHON_CASES = {
     ALERTMANAGER,
@@ -497,9 +498,10 @@ def prepare(case_dir, runtime, settings):
         # The frozen gRPC CMake export points to /include, which is absent in
         # the OBS chroot. Expose the existing headers at that recorded path.
         command = "ln -s /usr/include /include && " + command
-    elif case_id in {CONTAINERS_STORAGE, EZTRACE, FENICS}:
+    elif case_id in {CONTAINERS_STORAGE, EZTRACE, FENICS, PYTHON_APT}:
         # The shipped Go test skips TestStoreMultiList for a non-root build;
-        # OpenMPI tests in eztrace and fenics need the original buildd user.
+        # OpenMPI tests in eztrace and fenics need the original buildd user;
+        # python-apt's regression test must see the original file permissions.
         command = unprivileged_build_command(runtime, command)
         conditions["build_user"] = "abuild"
     elif case_id == LUA_LUV:
