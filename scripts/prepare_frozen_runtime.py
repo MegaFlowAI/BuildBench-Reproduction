@@ -26,6 +26,7 @@ GEIS = "launchpad-plucky-arm64-amd64-geis-fd1a3919010f"
 ALERTMANAGER = "launchpad-groovy-arm64-amd64-alertmanager-irc-relay-6dae554a134b"
 BIOPYTHON = "launchpad-focal-arm64-amd64-python-biopython-46662840e6ac"
 OPENTELEMETRY_CPP = "launchpad-plucky-arm64-amd64-opentelemetry-cpp-f8f80a84f833"
+CONTAINERS_STORAGE = "launchpad-resolute-arm64-amd64-golang-github-containers-storage-be92af2ba501"
 PYFFTW = "launchpad-focal-arm64-amd64-pyfftw-f9b533c96808"
 GROOVY_PYTHON_CASES = {
     ALERTMANAGER,
@@ -178,6 +179,28 @@ def cowsql_command(runtime, command):
                 "ulimit -n 112 && cd /usr/src/packages/BUILD && "
                 "env HOME=/sbuild-nonexistent LC_ALL=C.UTF-8 LANG=C.UTF-8 "
                 "V=1 TERM=unknown APT_CONFIG=/var/lib/sbuild/apt.conf " + command
+            ) + "\n"
+        )
+    helper.chmod(0o755)
+    return "/usr/src/packages/SOURCES/buildbench-runtime"
+
+
+def containers_storage_command(runtime, command):
+    """Run build tests as the historical unprivileged build user.
+
+    The shipped Debian test patch skips TestStoreMultiList when non-root. OBS
+    normally invokes the recipe as root, triggering a nil pointer panic before
+    the official dpkg-gencontrol failure can be reached.
+    """
+    helper = runtime / "input/buildbench-runtime"
+    with helper.open("x", encoding="utf-8") as script:
+        script.write(
+            "#!/bin/sh\nset -eu\n"
+            "chown -R abuild:abuild /usr/src/packages/BUILD\n"
+            "chown abuild:abuild /usr/src/packages\n"
+            "exec su -s /bin/sh abuild -c " + shlex.quote(
+                "cd /usr/src/packages/BUILD && "
+                "env HOME=/sbuild-nonexistent LC_ALL=C.UTF-8 LANG=C.UTF-8 " + command
             ) + "\n"
         )
     helper.chmod(0o755)
@@ -477,6 +500,9 @@ def prepare(case_dir, runtime, settings):
         # The frozen gRPC CMake export points to /include, which is absent in
         # the OBS chroot. Expose the existing headers at that recorded path.
         command = "ln -s /usr/include /include && " + command
+    elif case_id == CONTAINERS_STORAGE:
+        command = containers_storage_command(runtime, command)
+        conditions["build_user"] = "abuild"
     elif case_id == LUA_LUV:
         # The recorded app-dynamic failure is a flaky thread/handle lifetime
         # race: two local attempts passed and the third aborted at the same

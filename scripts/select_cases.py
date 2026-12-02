@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""根据逗号分隔的 case ID 列表生成 Actions 矩阵。"""
+"""���ݶ��ŷָ��� case ID �б����� Actions ����"""
 import json
 import sys
 from pathlib import Path
@@ -48,6 +48,8 @@ elif selection == "amd64-repair-wave12":
     ids = json.loads((ROOT / "reports/amd64-97-wave12.json").read_text(encoding="utf-8"))["case_ids"]
 elif selection == "amd64-repair-wave13":
     ids = json.loads((ROOT / "reports/amd64-97-wave13.json").read_text(encoding="utf-8"))["case_ids"]
+elif selection == "amd64-repair-wave14":
+    ids = json.loads((ROOT / "reports/amd64-97-wave14.json").read_text(encoding="utf-8"))["case_ids"]
 elif selection == "repair-1":
     ids = [case for case in CASES if case in {
         "launchpad-jammy-amd64-arm64-python-hug-c0ae7695bec4",
@@ -161,14 +163,14 @@ elif selection == "stability-race-2":
 else:
     ids = [item.strip() for item in selection.split(",") if item.strip()]
 if not ids:
-    raise SystemExit("selection 不能为空：请填一个或多个 case ID，用英文逗号分隔")
+    raise SystemExit("selection ����Ϊ�գ�����һ������ case ID����Ӣ�Ķ��ŷָ�")
 unknown = [item for item in ids if item not in CASES]
 if unknown:
-    raise SystemExit(f"未知 case ID: {unknown}")
+    raise SystemExit(f"δ֪ case ID: {unknown}")
 matrix = [
     {"case": case, "runner": RUNNERS[CASES[case]["architecture"]]}
     for case in dict.fromkeys(ids)
 ]
 if len(matrix) > 256:
-    raise SystemExit("矩阵超过 GitHub Actions 256 个 job 的上限")
+    raise SystemExit("���󳬹� GitHub Actions 256 �� job ������")
 print(json.dumps({"include": matrix}))
