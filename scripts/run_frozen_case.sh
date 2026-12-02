@@ -29,6 +29,18 @@ run_validator() {
     for dependency_dir in "$root"/dependencies/ubuntu-*; do
         cp -al "$dependency_dir" "$runtime_case/dependencies/"
     done
+    local recorded_go_test_runtime
+    recorded_go_test_runtime=$(jq -r --arg id "$(basename "$root")" '.[$id].env.go_test_runtime // empty' cases.json)
+    if [[ "$recorded_go_test_runtime" == qemu10-no-fma-bmi2 ]]; then
+        if [[ ! -x "$workspace/go-test-runtime/qemu-x86_64" ]]; then
+            bash scripts/prepare_go_test_runtime.sh "$workspace/go-test-runtime" \
+                "$workspace/go-test-runtime.txt" >&2
+        fi
+        cp "$workspace/go-test-runtime/qemu-x86_64" "$runtime_case/input/buildbench-qemu-x86_64"
+    elif [[ -n "$recorded_go_test_runtime" ]]; then
+        echo "Unsupported frozen Go test runtime: $recorded_go_test_runtime" >&2
+        return 1
+    fi
     python3 scripts/prepare_frozen_runtime.py "$root" "$runtime_case" "$workspace/runtime-settings.json"
     cp "$workspace/runtime-settings.json" "$workspace/runtime-settings-$label.json"
     cp "$runtime_case/manifest.json" "$workspace/effective-manifest-$label.json"
@@ -37,13 +49,12 @@ run_validator() {
 
     local -a docker_args=()
     local -a timeout_args=()
-    local cpus cpuset nofile memory timeout_seconds go_test_runtime
+    local cpus cpuset nofile memory timeout_seconds
     cpus=$(jq -r '.reproduction_conditions.cpus // empty' "$workspace/runtime-settings.json")
     cpuset=$(jq -r '.reproduction_conditions.cpuset // .reproduction_conditions.cpuset_cpus // empty' "$workspace/runtime-settings.json")
     nofile=$(jq -r '.reproduction_conditions.nofile // empty' "$workspace/runtime-settings.json")
     memory=$(jq -r '.reproduction_conditions.memory // empty' "$workspace/runtime-settings.json")
     timeout_seconds=$(jq -r '.reproduction_conditions.timeout // empty' "$workspace/runtime-settings.json")
-    go_test_runtime=$(jq -r '.reproduction_conditions.go_test_runtime // empty' "$workspace/runtime-settings.json")
     if [[ -n "$cpus" ]]; then
         docker_args+=(--cpus "$cpus")
     fi
@@ -62,18 +73,6 @@ run_validator() {
     fi
     if [[ -n "$timeout_seconds" ]]; then
         timeout_args=(timeout --signal=TERM --kill-after=30 "${timeout_seconds}s")
-    fi
-    if [[ "$go_test_runtime" == qemu10-no-fma-bmi2 ]]; then
-        test "$(jq -r '.build.architecture' "$runtime_case/manifest.json")" = x86_64
-        if [[ ! -x "$workspace/go-test-runtime/go-test" ]]; then
-            bash scripts/prepare_go_test_runtime.sh "$workspace/go-test-runtime" \
-                "$workspace/go-test-runtime.txt" >&2
-        fi
-        docker_args+=(--mount "type=bind,src=$workspace/go-test-runtime,dst=/buildbench-runtime,readonly")
-        docker_args+=(-e "GOFLAGS=-exec=/buildbench-runtime/go-test")
-    elif [[ -n "$go_test_runtime" ]]; then
-        echo "Unsupported frozen Go test runtime: $go_test_runtime" >&2
-        return 1
     fi
     local code=0
     local container_name="buildbench-$(basename "$result_root")"

@@ -210,6 +210,18 @@ class VerdictTests(unittest.TestCase):
 
 
 class InputTests(unittest.TestCase):
+    def test_go_cpu_emulator_is_staged_inside_the_chroot_command(self):
+        with tempfile.TemporaryDirectory() as temp:
+            runtime = Path(temp)
+            (runtime / "input").mkdir()
+            (runtime / "input/buildbench-qemu-x86_64").write_bytes(b"emulator fixture")
+            command = prepare_frozen_runtime.go_test_command(runtime, "dpkg-buildpackage -b")
+            script = (runtime / "input/buildbench-runtime").read_text(encoding="utf-8")
+            self.assertEqual(command, "/usr/src/packages/SOURCES/buildbench-runtime")
+            self.assertIn("cp /usr/src/packages/SOURCES/buildbench-qemu-x86_64", script)
+            self.assertIn("GOFLAGS=-exec=/tmp/buildbench-go-test", script)
+            self.assertIn("-cpu max,-fma,-bmi2", script)
+
     def test_binary_arch_build_omits_independent_dependencies(self):
         cid = "launchpad-jammy-amd64-arm64-python-hug-c0ae7695bec4"
         dsc = next((pilot.case_path(cid) / "source/input").glob("*.dsc"))

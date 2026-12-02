@@ -325,6 +325,28 @@ int uv_thread_setpriority(pthread_t thread, int priority)
     return "/usr/src/packages/SOURCES/buildbench-runtime"
 
 
+def go_test_command(runtime, command):
+    """Run recorded Go test binaries under the pinned x86 CPU emulator in chroot."""
+    emulator = runtime / "input/buildbench-qemu-x86_64"
+    if not emulator.is_file():
+        raise ValueError("Recorded Go test emulator missing from disposable input")
+    helper = runtime / "input/buildbench-runtime"
+    with helper.open("x", encoding="utf-8") as script:
+        script.write(
+            "#!/bin/sh\nset -eu\n"
+            "cp /usr/src/packages/SOURCES/buildbench-qemu-x86_64 /tmp/buildbench-qemu-x86_64\n"
+            "chmod 755 /tmp/buildbench-qemu-x86_64\n"
+            "cat > /tmp/buildbench-go-test <<'EOF'\n"
+            "#!/bin/sh\n"
+            "exec /tmp/buildbench-qemu-x86_64 -cpu max,-fma,-bmi2 \"$@\"\n"
+            "EOF\n"
+            "chmod 755 /tmp/buildbench-go-test\n"
+            "exec env GOFLAGS=-exec=/tmp/buildbench-go-test " + command + "\n"
+        )
+    helper.chmod(0o755)
+    return "/usr/src/packages/SOURCES/buildbench-runtime"
+
+
 def html_xml_utils_command(runtime, command):
     """Make the two recorded cexport LTO links overlap at the linker boundary."""
     helper = runtime / "input/buildbench-runtime"
@@ -419,6 +441,8 @@ def prepare(case_dir, runtime, settings):
         build_engine = "none"
     elif case_id in AMD64_NATIVE_BOOTSTRAP:
         build_engine = "none"
+    elif conditions.get("go_test_runtime") == "qemu10-no-fma-bmi2":
+        command = go_test_command(runtime, command)
     elif case_id == LUA_LUV:
         # The recorded app-dynamic failure is a flaky thread/handle lifetime
         # race: two local attempts passed and the third aborted at the same
