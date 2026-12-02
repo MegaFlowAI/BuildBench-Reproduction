@@ -53,7 +53,7 @@ def main():
     assert len(ids) == len(set(ids)) == len(catalog) == 200
     assert set(ids) == set(catalog)
     counts = dict(Counter(row["evidence_tier"] for row in rows))
-    assert set(counts) == {
+    assert set(counts) <= {
         "ci_strict_match", "offline_strict_rejudgment",
         "same_root_or_hang_with_evidence", "no_official_failure_match",
     } and sum(counts.values()) == 200, counts

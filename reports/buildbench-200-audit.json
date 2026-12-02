@@ -1,6 +1,6 @@
 {
   "schema_version": "buildbench.reproduction.200-audit.v1",
-  "as_of_utc": "2026-12-02T10:18:59.797649+00:00",
+  "as_of_utc": "2026-12-02T10:49:09.988304+00:00",
   "total": 200,
   "counts": {
     "ci_strict_match": 178,
@@ -97,12 +97,9 @@
       "case_id": "launchpad-hirsute-arm64-amd64-golang-v2ray-core-3202fdcc8203",
       "evidence_tier": "no_official_failure_match",
       "source_report": "amd64-97-status.json",
-      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46816021754",
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46861030293",
       "reason": [
-        "重放没有在包构建阶段失败（基线不会失败）",
-        "validator 成功或被超时/信号终止，不是完整的预期失败",
-        "官方日志里有 2 条失败诊断在重放中缺失",
-        "重放日志缺少阶段: build_failed"
+        "GOMAXPROCS=2 调度配置下三次完整构建均成功，官方两个 Go 测试失败没有出现"
       ]
     },
     {
@@ -625,12 +622,9 @@
       "case_id": "launchpad-noble-arm64-amd64-jellyfish-8dcccdb01571",
       "evidence_tier": "no_official_failure_match",
       "source_report": "amd64-97-status.json",
-      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46816021754",
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46860060345",
       "reason": [
-        "重放没有在包构建阶段失败（基线不会失败）",
-        "validator 成功或被超时/信号终止，不是完整的预期失败",
-        "官方日志里有 11 条失败诊断在重放中缺失",
-        "重放日志缺少阶段: build_failed"
+        "原始源码的 Perl SWIG 随机测试连续五次完整构建均通过，官方 HashCounter 断言未复现"
       ]
     },
     {

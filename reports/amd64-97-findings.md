@@ -1,6 +1,6 @@
 # Remaining 97 amd64 target cases: reproduction audit
 
-Snapshot: 2026-12-02 17:57 Asia/Shanghai. The full case-by-case machine-readable record is [`amd64-97-status.json`](amd64-97-status.json).
+Snapshot: 2026-12-02 18:48 Asia/Shanghai. The full case-by-case machine-readable record is [`amd64-97-status.json`](amd64-97-status.json).
 
 All 97 cases have completed at least one GitHub Actions build. At this snapshot, 80 have matched the recorded historical failure, 6 have a different failure diagnostic, and 11 succeeded where the official build failed. The `gcc-9-cross` and `libcrcutil` matches are **local rejudgments of immutable GitHub Actions artifacts** using narrowly scoped comparisons; the original CI verdicts and hashes are preserved in [`amd64-97-gcc9-rejudge.json`](amd64-97-gcc9-rejudge.json) and [`amd64-97-libcrcutil-rejudge.json`](amd64-97-libcrcutil-rejudge.json).
 
@@ -15,9 +15,9 @@ All 97 cases have completed at least one GitHub Actions build. At this snapshot,
 | `dnscap` | Official `anonmask/test3.sh` fails at `ln: Already exists`. Across 20 unmodified-source replay attempts in three worker profiles, ten failed in other plugins at the same symlink race and ten succeeded. None failed in the official test. This is a scheduling-sensitive test fault, not established ISA incompatibility. |
 | `qtpim-opensource-src` | Official `signalEmission` test times out after 300 seconds; replay has Qt/QML warnings and a different failure path. |
 | `alertmanager-irc-relay` | Official Go test times out at 10 minutes; three repaired replays completed successfully. |
-| `golang-v2ray-core` | Official `TestCommanderStats` and `TestDialV2Ray` fail; replay succeeds. |
+| `golang-v2ray-core` | Official `TestCommanderStats` and `TestDialV2Ray` fail. Three replays with the catalogued `GOMAXPROCS=2` scheduler profile all succeeded, as did the earlier ordinary-worker replays. |
 | `libinsane` | Official parallel build links a truncated object file; three replays succeed. |
-| `jellyfish` | Official Perl SWIG hash-counter assertions fail; replay succeeds. |
+| `jellyfish` | Official Perl SWIG hash-counter assertions fail. The source test randomizes 1000 mers and values; five further unchanged-source replays all succeeded. The recorded assertion is not established as ISA-caused. |
 | `msolve` | Official build is killed after 150 minutes of inactivity; a complete replay builds successfully in about 4 minutes. A previous runner shutdown supplied no build evidence. |
 | `zim-tools` | Official symlink test fails; replay succeeds. |
 | `dqlite` | Official integration test fails; replay succeeds. |

@@ -1,7 +1,7 @@
 {
   "scope": "97 remaining amd64 targets",
   "baseline_run_id": 46811928366,
-  "as_of_utc": "2026-12-02T09:57:10+00:00",
+  "as_of_utc": "2026-12-02T10:48:16+00:00",
   "counts": {
     "historical_failure_reproduced": 80,
     "diagnostic_mismatch": 6,
@@ -138,17 +138,14 @@
       "case_id": "launchpad-hirsute-arm64-amd64-golang-v2ray-core-3202fdcc8203",
       "category": "unexpected_success",
       "status": "mismatch",
-      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46816021754",
-      "commit": "86becc016613a347c6729224e09fa90abab0c198",
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46861030293",
+      "commit": "c107f2faa218258f9ace219e04956a607b2ebabf",
       "reasons": [
-        "重放没有在包构建阶段失败（基线不会失败）",
-        "validator 成功或被超时/信号终止，不是完整的预期失败",
-        "官方日志里有 2 条失败诊断在重放中缺失",
-        "重放日志缺少阶段: build_failed"
+        "GOMAXPROCS=2 调度配置下三次完整构建均成功，官方两个 Go 测试失败没有出现"
       ],
-      "wall_seconds": 910.93,
+      "wall_seconds": 919.45,
       "reference_sha256": "f79854cf244f3a95b75d5e72a713b0c9359edd7d4302fdfc9e2bb8cd9db3d9d3",
-      "replay_sha256": "fd0272baf1fe944c5364076c05e81910eb25fa04dd0efe012d524391469404a6"
+      "replay_sha256": "a9a17e96326530eae1a568628173c6c1995cd45a5e0c010defbede733574b6d1"
     },
     {
       "case_id": "launchpad-hirsute-arm64-amd64-python-pyaudio-7eb839e5dc46",
@@ -522,17 +519,14 @@
       "case_id": "launchpad-noble-arm64-amd64-jellyfish-8dcccdb01571",
       "category": "unexpected_success",
       "status": "mismatch",
-      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46816021754",
-      "commit": "86becc016613a347c6729224e09fa90abab0c198",
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46860060345",
+      "commit": "8c79e6f8008ee86f8d0234b996b8ffe9bc17bd65",
       "reasons": [
-        "重放没有在包构建阶段失败（基线不会失败）",
-        "validator 成功或被超时/信号终止，不是完整的预期失败",
-        "官方日志里有 11 条失败诊断在重放中缺失",
-        "重放日志缺少阶段: build_failed"
+        "原始源码的 Perl SWIG 随机测试连续五次完整构建均通过，官方 HashCounter 断言未复现"
       ],
-      "wall_seconds": 233.92,
+      "wall_seconds": 1526.84,
       "reference_sha256": "cfc5d8051c966a04bc819d8a5299298b6170d187e5886ef6b610e2a2885325bf",
-      "replay_sha256": "ce8086d1182c90036be0d5a614d121cc3a54074859709b8c7d1af5abb498978d"
+      "replay_sha256": "ab8a72b37b242e61b48a859c2ab6e59c716a86339a6e2907236dbe464786bbd6"
     },
     {
       "case_id": "launchpad-noble-arm64-amd64-libbpp-qt-32eb71858f9f",
