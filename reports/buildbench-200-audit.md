@@ -1,0 +1,15 @@
+# BuildBench 200 项复现证据审计
+
+数据范围：`cases.json` 中的全部 200 个唯一案例，逐项对照 [`buildbench-200-audit.json`](buildbench-200-audit.json)。各案例至少已完成一次目标架构 GitHub Actions 构建。
+
+| 证据级别 | 项数 | 说明 |
+| --- | ---: | --- |
+| Actions 严格匹配 | 178 | 构建到达官方失败，并由当次比较器判定匹配。 |
+| 原始 CI 证据离线严格重判 | 2 | `gcc-9-cross`、`libcrcutil`；保留原始日志及哈希。 |
+| 同一根因或挂起位置，但细节不同 | 3 | ARM64 的 `html-xml-utils`、`gir2pas`、`sphde`。 |
+| 从未匹配官方故障 | 17 | 全部在 amd64 方向；详见 [`amd64-97-findings.md`](amd64-97-findings.md)。 |
+
+因此，按“至少一次严格匹配”计，**20/200 尚未达标**；若把同一根因或挂起位置也计为较弱的复现证据，则仍有 **17/200 从未匹配**。这两种口径均不能证明故障由 ARM/x86 指令集迁移单独引起。
+
+ARM64 的三项证据层级见 [`arm64-100-status.md`](arm64-100-status.md)。amd64 的其余 97 项及本轮排查见 [`amd64-97-status.json`](amd64-97-status.json) 和 [`amd64-97-findings.md`](amd64-97-findings.md)。
+

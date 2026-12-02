@@ -21,6 +21,7 @@ LUA_LUV = "launchpad-noble-arm64-amd64-lua-luv-e9dbd90452a8"
 COWSQL = "launchpad-noble-arm64-amd64-cowsql-cfbcbf2fa889"
 DNSCAP = "launchpad-resolute-arm64-amd64-dnscap-1198fcbd04b6"
 QTORGANIZER_EDS = "launchpad-oracular-arm64-amd64-qtorganizer-eds-3a12a7097a09"
+JELLYFISH = "launchpad-noble-arm64-amd64-jellyfish-8dcccdb01571"
 LIBMAUS2 = "launchpad-oracular-amd64-arm64-libmaus2-12ed4994dfc2"
 LIBAPACHE2 = "launchpad-oracular-amd64-arm64-libapache2-mod-auth-openidc-c9b2ba1cd30f"
 GEIS = "launchpad-plucky-arm64-amd64-geis-fd1a3919010f"
@@ -560,6 +561,11 @@ def prepare(case_dir, runtime, settings):
         conditions["attempts"] = max(int(conditions.get("attempts", 1)), 5)
     if case_id == PYFFTW:
         conditions["attempts"] = max(int(conditions.get("attempts", 1)), 5)
+    if case_id == JELLYFISH:
+        # The shipped Perl SWIG test randomizes 1000 mers and values before
+        # checking HashCounter::add. Preserve its seed behavior and source,
+        # and collect independent outcomes instead of injecting a failure.
+        conditions["attempts"] = 5
     if case_id in {
         LIBGOVIRT,
         "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84",
