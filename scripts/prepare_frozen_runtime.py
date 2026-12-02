@@ -528,9 +528,10 @@ def prepare(case_dir, runtime, settings):
         conditions.update({"build_user": "abuild", "nofile": 112})
     elif case_id == DNSCAP:
         # The recorded failure is a race between the package's parallel
-        # symlink-creating shell tests.  Try the catalogued single-CPU worker
-        # profile while retaining the historical dpkg -j setting and sources.
-        conditions.update(historical["variants"]["single-cpu"])
+        # symlink-creating shell tests.  The catalogued single-CPU worker
+        # profile suppressed it; test the pinned-three profile while retaining
+        # the historical package parallelism and unmodified sources.
+        conditions.update(historical["variants"]["pinned-three"])
     elif case_id == LIBMAUS2:
         command = (
             "mount -t tmpfs -o ro,nosuid,nodev,noexec historical-cache-mask "

@@ -1,6 +1,6 @@
 # Remaining 97 amd64 target cases: reproduction audit
 
-Snapshot: 2026-12-02 17:07 Asia/Shanghai. The full case-by-case machine-readable record is [`amd64-97-status.json`](amd64-97-status.json).
+Snapshot: 2026-12-02 17:27 Asia/Shanghai. The full case-by-case machine-readable record is [`amd64-97-status.json`](amd64-97-status.json).
 
 All 97 cases have completed at least one GitHub Actions build. At this snapshot, 80 have matched the recorded historical failure, 6 have a different failure diagnostic, and 11 succeeded where the official build failed. The `gcc-9-cross` and `libcrcutil` matches are **local rejudgments of immutable GitHub Actions artifacts** using narrowly scoped comparisons; the original CI verdicts and hashes are preserved in [`amd64-97-gcc9-rejudge.json`](amd64-97-gcc9-rejudge.json) and [`amd64-97-libcrcutil-rejudge.json`](amd64-97-libcrcutil-rejudge.json).
 
@@ -10,9 +10,9 @@ All 97 cases have completed at least one GitHub Actions build. At this snapshot,
 | --- | --- |
 | `grub2-signed` | Official `cmp` found different EFI binaries after downloading from `ftpmaster.internal`; that internal asset is not in the case source input. Replay failure is different. |
 | `fenics-dolfinx` | Restoring the ordinary build user lets MPI tests pass, but replay later fails during Doxygen diagram generation; official build failed later in `fakeroot` with `semop(1): Invalid argument`. |
-| `eztrace` | Official MPI trace reports invalid OTF2 archive handles. The ordinary-user replay also encounters `ptrace` permission denial and two 1500-second MPI test timeouts; a runner-side ptrace policy repair is being tested. |
+| `eztrace` | A runner-side ptrace policy repair removed the permission denial and two 1500-second MPI test timeouts. All official MPI/OTF2 failure diagnostics now appear, but two replay attempts added 6 and 12 OTF2 trace-directory-exists diagnostics, so the strict verdict remains a mismatch. |
 | `receptor` | Official `TestCreatePing` fails; replay fails in a different websocket-listener test, even with an ordinary build user. |
-| `dnscap` | Official `test3.sh` fails; the replay fails `test4.sh` across repeated attempts. |
+| `dnscap` | Official `anonmask/test3.sh` fails at `ln: Already exists`. The single-CPU profile produced the same symlink race in other plugin tests three times and a successful build three times; the exact official test did not fail. A pinned-three-CPU profile is being tested. |
 | `qtpim-opensource-src` | Official `signalEmission` test times out after 300 seconds; replay has Qt/QML warnings and a different failure path. |
 | `alertmanager-irc-relay` | Official Go test times out at 10 minutes; three repaired replays completed successfully. |
 | `golang-v2ray-core` | Official `TestCommanderStats` and `TestDialV2Ray` fail; replay succeeds. |
@@ -26,4 +26,5 @@ All 97 cases have completed at least one GitHub Actions build. At this snapshot,
 | `qtorganizer-eds` | Official recurrence test fails; replay succeeds. |
 | `inetutils` | Official `libls.sh` fails; replay succeeds after build-environment repair. |
 
-The baseline run and the completed `eztrace` repair are available at [the baseline run](https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46811928366) and [the `eztrace` repair run](https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46829666384). The other mismatch and success findings are evidence of **nonmatching reproduction**, not counts that can be assumed to match later.
+The baseline run and the latest `eztrace` repair are available at [the baseline run](https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46811928366) and [the `eztrace` repair run](https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46848178059). The other mismatch and success findings are evidence of **nonmatching reproduction**, not counts that can be assumed to match later.
+
