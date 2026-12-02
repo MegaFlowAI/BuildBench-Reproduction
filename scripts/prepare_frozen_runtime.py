@@ -22,6 +22,23 @@ COWSQL = "launchpad-noble-arm64-amd64-cowsql-cfbcbf2fa889"
 DNSCAP = "launchpad-resolute-arm64-amd64-dnscap-1198fcbd04b6"
 LIBMAUS2 = "launchpad-oracular-amd64-arm64-libmaus2-12ed4994dfc2"
 LIBAPACHE2 = "launchpad-oracular-amd64-arm64-libapache2-mod-auth-openidc-c9b2ba1cd30f"
+GEIS = "launchpad-plucky-arm64-amd64-geis-fd1a3919010f"
+AMD64_NATIVE_BOOTSTRAP = {
+    # The recorded dependency pools lack a usable debootstrap wget: Hirsute
+    # has no wget, while the exported Noble wget requires newer t64 libraries.
+    # Two other Noble pools cannot configure Python 3.11 during debootstrap
+    # because the frozen pool has libssl3t64 but not libssl3. Questing jsonnet
+    # also leaves an incomplete debootstrap root after dependency recovery.
+    "launchpad-hirsute-arm64-amd64-golang-v2ray-core-3202fdcc8203",
+    "launchpad-noble-arm64-amd64-jellyfish-8dcccdb01571",
+    "launchpad-noble-arm64-amd64-msolve-931635f4ebc2",
+    "launchpad-noble-arm64-amd64-pynfft-ab05746a7dae",
+    "launchpad-noble-arm64-amd64-python-igraph-28f74e97d082",
+    "launchpad-noble-arm64-amd64-receptor-8f326a503236",
+    "launchpad-noble-arm64-amd64-rocm-device-libs-7e5a4c1f9492",
+    "launchpad-noble-arm64-amd64-zim-tools-435516320f16",
+    "launchpad-questing-arm64-amd64-jsonnet-81bc3ec2306c",
+}
 ARCH_ONLY_RECIPE_CASES = {
     "launchpad-jammy-amd64-arm64-python-hug-c0ae7695bec4",
     "launchpad-mantic-amd64-arm64-haskell-tldr-e08dd2db85e1",
@@ -385,6 +402,8 @@ def prepare(case_dir, runtime, settings):
         # on libssl3t64, while the recorded build used libssl3.  It is not a
         # source build dependency; use OBS's local native bootstrap instead.
         build_engine = "none"
+    elif case_id in AMD64_NATIVE_BOOTSTRAP:
+        build_engine = "none"
     elif case_id == LUA_LUV:
         # The recorded app-dynamic failure is a flaky thread/handle lifetime
         # race: two local attempts passed and the third aborted at the same
@@ -426,6 +445,10 @@ def prepare(case_dir, runtime, settings):
         conditions.update({"cpus": 2, "attempts": 10})
     config = runtime / build["buildconfig"]
     config_text = config.read_text(encoding="utf-8").rstrip()
+    if case_id == GEIS:
+        config_text, count = re.subn(r"^Ignore: pkgconf\n?", "", config_text, flags=re.M)
+        if count != 1:
+            raise ValueError("Expected the conflicting pkgconf Ignore directive")
     if re.search(r"^Substitute:\s+dsc:build_cmd\s", config_text, re.M):
         raise ValueError("Frozen config declares its own package build command")
     if build_engine:
@@ -472,7 +495,10 @@ def prepare(case_dir, runtime, settings):
     # Ubuntu's transition package contains links to a provider, not /bin/true.
     # Old debootstrap only extracts its fixed required list and omits that provider.
     # Keep OBS and the same historical packages; use OBS's native chroot bootstrap.
-    bootstrap_reason = None
+    bootstrap_reason = (
+        "debootstrap requires a missing or incompatible transitional package in the frozen pool"
+        if case_id in AMD64_NATIVE_BOOTSTRAP else None
+    )
     providers = (("coreutils-from-uutils", "rust-coreutils"),
                  ("coreutils-from-gnu", "gnu-coreutils"))
     provider = next((pair for pair in providers if set(pair) <= lock_packages), None)
@@ -573,6 +599,10 @@ def prepare(case_dir, runtime, settings):
             if case_id == QTCONTACTS else None
         ),
         "runtime_recipe_adjustment": recipe_adjustment,
+        "runtime_dependency_resolution_adjustment": (
+            "allow the frozen pkgconf provider to satisfy libdbus-1-dev and pkg-config"
+            if case_id == GEIS else None
+        ),
     })
     build["jobs"] = jobs
     build["recipe"] = "input/" + Path(build["recipe"]).name

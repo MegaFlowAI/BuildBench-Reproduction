@@ -1,5 +1,5 @@
 name: 原始构建与补丁验证
-run-name: 原始构建与补丁验证 / ${{ inputs.selection || (github.ref_name == 'codex/isa-100-20261128' && 'amd64-remaining-97' || 'pilot') }} / round ${{ github.run_attempt }}
+run-name: 原始构建与补丁验证 / ${{ inputs.selection || (github.ref_name == 'codex/isa-100-20261128' && 'amd64-repair-wave1' || 'pilot') }} / round ${{ github.run_attempt }}
 on:
   push:
     branches: [codex/isa-pilot-20261126, codex/isa-100-20261128]
@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       selection:
-        description: "填 pilot 运行 10 个试点，填 arm64 运行 100 个 ARM64 目标任务，填 stability-7 运行 7 个稳定性案例，或填写英文逗号分隔的 case ID。"
+        description: "填 pilot 运行 10 个试点，填 arm64 运行 100 个 ARM64 目标任务，填 amd64-remaining-97 运行 97 个待复现任务，或填写英文逗号分隔的 case ID。"
         required: true
         default: pilot
       patch_pr:
@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
       - id: cases
         env:
-          SELECTION: ${{ inputs.selection || (github.ref_name == 'codex/isa-100-20261128' && 'amd64-remaining-97' || 'pilot') }}
+          SELECTION: ${{ inputs.selection || (github.ref_name == 'codex/isa-100-20261128' && 'amd64-repair-wave1' || 'pilot') }}
           PATCH_PR: ${{ inputs.patch_pr }}
         run: |
           set -euo pipefail
@@ -55,6 +55,8 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: ${{ inputs.patch_pr != '' && '0' || '1' }}
+      - name: 恢复带版本冒号的官方源码文件
+        run: tar -xzf cases/source-epoch-files.tar.gz -C cases
       - name: 记录机器环境并校验官方输入
         env:
           BUNDLE: ${{ runner.temp }}/buildbench-bundle

@@ -331,6 +331,48 @@ class InputTests(unittest.TestCase):
             self.assertEqual(effective["omitted_nonhistorical_fallback"]["package"], "wget")
             self.assertIn("buildengine: none", config)
 
+    def test_amd64_wget_bootstrap_repair_preserves_frozen_lock(self):
+        for cid in sorted(prepare_frozen_runtime.AMD64_NATIVE_BOOTSTRAP):
+            with self.subTest(case=cid), tempfile.TemporaryDirectory() as temp:
+                original = pilot.case_path(cid)
+                root = Path(temp)
+                case, runtime = root / "case", root / "runtime"
+                (case / "logs").mkdir(parents=True)
+                (runtime / "input").mkdir(parents=True)
+                (case / "logs/target-failure.log").write_bytes(
+                    pilot.reference_bytes(original / "logs/target-failure.log.gz")
+                )
+                shutil.copyfile(original / "manifest.json", case / "manifest.json")
+                shutil.copytree(original / "config", runtime / "config")
+                original_lock = pilot.read_json(runtime / "config/dependency-lock.json")
+                settings = root / "settings.json"
+                prepare_frozen_runtime.prepare(case, runtime, settings)
+                effective = pilot.read_json(settings)
+                config = next((runtime / "config").glob("*buildconfig")).read_text()
+                self.assertEqual(effective["build_engine_override"], "none")
+                self.assertIn("buildengine: none", config)
+                self.assertEqual(pilot.read_json(runtime / "config/dependency-lock.json"), original_lock)
+
+    def test_geis_allows_frozen_pkgconf_provider(self):
+        cid = prepare_frozen_runtime.GEIS
+        original = pilot.case_path(cid)
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            case, runtime = root / "case", root / "runtime"
+            (case / "logs").mkdir(parents=True)
+            (runtime / "input").mkdir(parents=True)
+            (case / "logs/target-failure.log").write_bytes(
+                pilot.reference_bytes(original / "logs/target-failure.log.gz")
+            )
+            shutil.copyfile(original / "manifest.json", case / "manifest.json")
+            shutil.copytree(original / "config", runtime / "config")
+            original_lock = pilot.read_json(runtime / "config/dependency-lock.json")
+            prepare_frozen_runtime.prepare(case, runtime, root / "settings.json")
+            config = next((runtime / "config").glob("*buildconfig")).read_text()
+            self.assertNotIn("Ignore: pkgconf", config)
+            self.assertIn("Prefer: mawk libfreetype-dev perl perl-base pkgconf", config)
+            self.assertEqual(pilot.read_json(runtime / "config/dependency-lock.json"), original_lock)
+
     def test_qtcontacts_runtime_probe_is_recorded(self):
         cid = "launchpad-oracular-amd64-arm64-qtcontacts-sqlite-40ab5e5a848d"
         original = pilot.case_path(cid)

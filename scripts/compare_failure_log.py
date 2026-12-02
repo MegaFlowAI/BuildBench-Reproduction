@@ -29,6 +29,7 @@ TIMING = re.compile(r"^\[\s*\d+s\]\s?")
 # obs-build 的并行构建会把进度行插到其他行中间；单独成行后再比对。
 INTERLEAVED_PROGRESS = re.compile(r"\[\s*\d+%\]")
 GCC_15_CROSS = "launchpad-plucky-amd64-arm64-gcc-15-cross-26cf66d777b8"
+GDB_MINGW_JAMMY = "launchpad-jammy-arm64-amd64-gdb-mingw-w64-e3599e72fa05"
 HISTORICAL_IDLE_CASES = {
     "launchpad-resolute-amd64-arm64-gir2pas-069f38ecdb7b",
     "launchpad-resolute-amd64-arm64-sphde-591617b87ae9",
@@ -327,6 +328,7 @@ def main() -> int:
     deb_arch = {"aarch64": "arm64", "x86_64": "amd64"}[expected]
     host_arch_line = False
     package_start_line = False
+    package_error_line = False
     with replay_cleaned.open("r", encoding="utf-8") as replay:
         for line in replay:
             for name, pattern in STAGES.items():
@@ -335,6 +337,8 @@ def main() -> int:
             # OBS may print '----- building' before chroot setup.
             if "dpkg-buildpackage: info: source package " in line:
                 package_start_line = True
+            if "dpkg-buildpackage: error:" in line:
+                package_error_line = True
             if f"dpkg-buildpackage: info: host architecture {deb_arch}" in line:
                 host_arch_line = True
             if '[build-case] [event] ' in line:
@@ -363,6 +367,18 @@ def main() -> int:
             not result.get("timed_out", False)):
         package_failed = True
         verdict["backend_stage_correction"] = "linker relocation error misread as dependency resolution"
+    if (case_id == GDB_MINGW_JAMMY and
+            ref_diag == replay_diag == Counter({"configure: error: GMP is missing or unusable": 1}) and
+            result.get("status") == "unresolvable" and
+            stage_events == ["dependency_resolution"] and
+            result.get("build_exit_code") not in (None, 0) and
+            stages["build_started"] and package_error_line and
+            not result.get("timed_out", False)):
+        package_failed = True
+        verdict["backend_stage_correction"] = (
+            "source text mentioning unresolvable was misread as dependency resolution; "
+            "dpkg-buildpackage failed on the official GMP diagnostic"
+        )
     verdict.update({
         "reference_lines": ref_count,
         "replay_lines": replay_count,

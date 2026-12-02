@@ -178,6 +178,8 @@ def recover_missing_packages(case, case_root, work):
             continue
         # Public Release mirror holds the exact recorded Launchpad bytes.
         asset = {key: record[key] for key in ("file", "bytes", "sha256")}
+        if record.get("origin"):
+            asset["origin"] = record["origin"]
         downloaded = download(asset, work, record["file"])
         fields = subprocess.check_output(["dpkg-deb", "-f", downloaded, "Package", "Version", "Architecture"], text=True)
         expected = {"Package": record["package"], "Version": record["version"], "Architecture": record["architecture"]}
