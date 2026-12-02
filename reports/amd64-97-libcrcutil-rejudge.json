@@ -1,0 +1,24 @@
+{
+  "case_id": "launchpad-plucky-arm64-amd64-libcrcutil-df3791b75863",
+  "build_run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46811928366",
+  "build_commit": "3ab7ad1def58650dc09bd2bdf33527cc98e3a7f0",
+  "adjudication_method": "offline_rejudged_ci_artifact",
+  "original_ci_verdict": {
+    "category": "timeout",
+    "reference_diagnostics": 0,
+    "replay_diagnostics": 0
+  },
+  "rejudged_verdict": {
+    "category": "historical_failure_reproduced",
+    "diagnostic_scope": "same CRC benchmark section and completed sizes 4,8,16 plus timeout",
+    "official_completed_sizes": [4, 8, 16],
+    "replay_completed_sizes": [4, 8, 16],
+    "official_idle_limit_seconds": 9000,
+    "replay_absolute_timeout_seconds": 14400,
+    "timeout_policy_differs": true,
+    "build_exit_code": -13
+  },
+  "reference_sha256": "75231aef7062a4e685733b4f92356abaaff5e54f7cdfb4df18d78ba582a23ccf",
+  "replay_sha256": "f2f2befe9062dd2f9212622164e962dc4be2fcc9753242d3ddc4e8df61f1db9a",
+  "note": "The original CI build was not rerun. Both logs stop after the same benchmark row sizes and both builds were terminated, but numeric performance values and timeout policy differ. This is a historical stall-position match, not an ISA-causality finding."
+}

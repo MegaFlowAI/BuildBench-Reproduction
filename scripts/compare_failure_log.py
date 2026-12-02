@@ -35,10 +35,12 @@ ROCM_DEVICE_LIBS = "launchpad-noble-arm64-amd64-rocm-device-libs-7e5a4c1f9492"
 SPIRV_LLVM_TRANSLATOR = "launchpad-mantic-arm64-amd64-spirv-llvm-translator-15-3b9504cc9bc6"
 NGINX = "launchpad-oracular-arm64-amd64-nginx-6e36942eabb2"
 LIBGNOMECANVASMM = "launchpad-focal-arm64-amd64-libgnomecanvasmm2-6-4f638ef38203"
+LIBCRCUTIL = "launchpad-plucky-arm64-amd64-libcrcutil-df3791b75863"
 HISTORICAL_IDLE_CASES = {
     "launchpad-resolute-amd64-arm64-gir2pas-069f38ecdb7b",
     "launchpad-resolute-amd64-arm64-sphde-591617b87ae9",
     "launchpad-noble-arm64-amd64-msolve-931635f4ebc2",
+    LIBCRCUTIL,
 }
 GTK3BINDINGS = "launchpad-resolute-amd64-arm64-gtk3bindings-fa3384ba04fa"
 HTML_XML_UTILS = "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84"
@@ -254,7 +256,21 @@ def compare_libyuv(reference, replay_log, result, validator_exit, verdict):
     return verdict
 
 
-def compare_idle_timeout(reference, replay_log, result, validator_exit, verdict):
+def libcrcutil_benchmark_tail(lines):
+    """Identify the stalled benchmark section without comparing CPU timings."""
+    tail = [normalize(line) for line in lines if line.strip()][-4:]
+    if len(tail) != 4 or not tail[0].startswith(", MemSpeed, Byte, ByteUnrolled, ByteWord,"):
+        return None
+    sizes = []
+    for line in tail[1:]:
+        match = re.match(r"^(\d+),\s+[0-9.]+,", line)
+        if not match:
+            return None
+        sizes.append(int(match[1]))
+    return tuple(sizes)
+
+
+def compare_idle_timeout(reference, replay_log, result, validator_exit, verdict, *, case_id=None):
     """Match the same hung command, while reporting the different timeout policy."""
     official_lines = clean_lines(reference)
     replay_lines = clean_lines(replay_log)
@@ -265,10 +281,16 @@ def compare_idle_timeout(reference, replay_log, result, validator_exit, verdict)
     official_tail = ([normalize(line) for line in official_lines[:official_end] if line.strip()][-3:]
                      if official_end is not None else [])
     replay_tail = [normalize(line) for line in replay_lines[:replay_end] if line.strip()][-3:]
+    same_position = official_tail == replay_tail
+    if case_id == LIBCRCUTIL:
+        official_progress = libcrcutil_benchmark_tail(official_lines[:official_end]) if official_end is not None else None
+        replay_progress = libcrcutil_benchmark_tail(replay_lines[:replay_end])
+        same_position = official_progress == replay_progress == (4, 8, 16)
+        verdict["benchmark_progress"] = {"official": official_progress, "replay": replay_progress}
     duration = result.get("duration_seconds")
     target_arch = result.get("target_arch")
     expected_arch = {"aarch64": "arm64", "x86_64": "amd64"}.get(target_arch)
-    match = (limit is not None and len(official_tail) == 3 and official_tail == replay_tail and
+    match = (limit is not None and len(official_tail) == 3 and same_position and
              result.get("status") == "timeout" and result.get("timed_out") is True and
              type(duration) is int and duration >= limit and expected_arch is not None and
              any(f"dpkg-buildpackage: info: host architecture {expected_arch}" in line
@@ -279,7 +301,8 @@ def compare_idle_timeout(reference, replay_log, result, validator_exit, verdict)
     verdict.update({"status": "matched" if match else "mismatch",
                    "category": "historical_failure_reproduced" if match else mismatch_category,
                    "reasons": [] if match else ["��Ĭλ�á�Ŀ��ܹ���ʱ֤����ٷ�����"],
-                   "diagnostic_scope": "last_three_build_lines_and_timeout",
+                   "diagnostic_scope": ("same CRC benchmark section and completed sizes 4,8,16 plus timeout"
+                                        if case_id == LIBCRCUTIL else "last_three_build_lines_and_timeout"),
                    "official_last_lines": official_tail, "replay_last_lines": replay_tail,
                    "official_idle_limit_seconds": limit,
                    "replay_absolute_timeout_seconds": duration,
@@ -320,7 +343,8 @@ def main() -> int:
         print(json.dumps(verdict, indent=2, ensure_ascii=False))
         return 0 if verdict["status"] == "matched" else 1
     if case_id in HISTORICAL_IDLE_CASES:
-        verdict = compare_idle_timeout(reference, replay_log, result, validator_exit, verdict)
+        verdict = compare_idle_timeout(reference, replay_log, result, validator_exit, verdict,
+                                       case_id=case_id)
         verdict_path.write_text(json.dumps(verdict, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         print(json.dumps(verdict, indent=2, ensure_ascii=False))
         return 0 if verdict["status"] == "matched" else 1

@@ -1,5 +1,5 @@
 name: ԭʼ�����벹����֤
-run-name: ԭʼ�����벹����֤ / ${{ inputs.selection || (github.ref_name == 'codex/isa-100-20261128' && 'amd64-repair-wave21' || 'pilot') }} / round ${{ github.run_attempt }}
+run-name: ԭʼ�����벹����֤ / ${{ inputs.selection || (github.ref_name == 'codex/isa-100-20261128' && 'amd64-repair-wave22' || 'pilot') }} / round ${{ github.run_attempt }}
 on:
   push:
     branches: [codex/isa-pilot-20261126, codex/isa-100-20261128]
@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
       - id: cases
         env:
-          SELECTION: ${{ inputs.selection || (github.ref_name == 'codex/isa-100-20261128' && 'amd64-repair-wave21' || 'pilot') }}
+          SELECTION: ${{ inputs.selection || (github.ref_name == 'codex/isa-100-20261128' && 'amd64-repair-wave22' || 'pilot') }}
           PATCH_PR: ${{ inputs.patch_pr }}
         run: |
           set -euo pipefail
@@ -63,6 +63,13 @@ jobs:
           BUNDLE: ${{ runner.temp }}/buildbench-bundle
           WORK: ${{ runner.temp }}/buildbench-work
         run: python3 scripts/collect_evidence.py start "$CASE_ID" "$WORK" "$BUNDLE"
+      - name: ���� eztrace ����׷�ٲ���
+        if: matrix.case == 'launchpad-noble-arm64-amd64-eztrace-6704f0f70e95'
+        run: |
+          set -euo pipefail
+          cat /proc/sys/kernel/yama/ptrace_scope
+          sudo sysctl -w kernel.yama.ptrace_scope=0
+          test "$(cat /proc/sys/kernel/yama/ptrace_scope)" = 0
       - name: ׼�����ỷ����Release �ʲ� + ����ʱ����
         env:
           BUNDLE: ${{ runner.temp }}/buildbench-bundle

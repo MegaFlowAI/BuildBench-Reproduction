@@ -509,6 +509,10 @@ def prepare(case_dir, runtime, settings):
             before_su="rm -f /etc/apt/sources.list\n" if case_id == PYTHON_APT else "",
         )
         conditions["build_user"] = "abuild"
+        if case_id == EZTRACE:
+            # Avoid another two 1500-second CTest stalls if ptrace is still
+            # denied despite the runner-side Yama preflight.
+            conditions["timeout"] = 3600
     elif case_id == LUA_LUV:
         # The recorded app-dynamic failure is a flaky thread/handle lifetime
         # race: two local attempts passed and the third aborted at the same

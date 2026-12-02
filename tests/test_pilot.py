@@ -255,6 +255,23 @@ class VerdictTests(unittest.TestCase):
         verdict = compare.compare_idle_timeout(self.ref, replay, result, 0, {})
         self.assertEqual(verdict["category"], "unexpected_success")
 
+    def test_libcrcutil_idle_matches_progress_not_machine_benchmark_values(self):
+        header = ", MemSpeed, Byte, ByteUnrolled, ByteWord, Word, Blockword, Multiword,, BestTime, BestMethod"
+        self.ref.write_text(header + "\n4, 3.060, 5.819\n8, 1.325, 2.273\n16, 0.711, 1.200\n"
+                            "E: Build killed with signal TERM after 150 minutes of inactivity\n")
+        replay = self.root / "libcrcutil-replay.log"
+        replay.write_text("dpkg-buildpackage: info: host architecture amd64\n" + header +
+                          "\n4, 2.826, 5.048\n8, 1.333, 2.223\n16, 0.672, 1.933\n")
+        result = {"status": "timeout", "timed_out": True, "duration_seconds": 14400,
+                  "target_arch": "x86_64", "build_exit_code": -13}
+        verdict = compare.compare_idle_timeout(self.ref, replay, result, 1, {}, case_id=compare.LIBCRCUTIL)
+        self.assertEqual(verdict["category"], "historical_failure_reproduced")
+        self.assertEqual(verdict["benchmark_progress"], {"official": (4, 8, 16),
+                                                          "replay": (4, 8, 16)})
+        replay.write_text(replay.read_text().replace("16, 0.672", "32, 0.672"))
+        self.assertEqual(compare.compare_idle_timeout(self.ref, replay, result, 1, {},
+                                                       case_id=compare.LIBCRCUTIL)["category"], "timeout")
+
 
 class InputTests(unittest.TestCase):
     def test_go_cpu_emulator_is_staged_inside_the_chroot_command(self):

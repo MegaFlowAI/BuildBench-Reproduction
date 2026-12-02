@@ -1,12 +1,11 @@
 {
   "scope": "97 remaining amd64 targets",
   "baseline_run_id": 46811928366,
-  "as_of_utc": "2026-12-02T08:26:56.797227+00:00",
+  "as_of_utc": "2026-12-02T09:07:19.177177+00:00",
   "counts": {
-    "historical_failure_reproduced": 79,
+    "historical_failure_reproduced": 80,
     "diagnostic_mismatch": 6,
-    "unexpected_success": 11,
-    "pending": 1
+    "unexpected_success": 11
   },
   "interpretation": "historical_failure_reproduced means the official failure diagnostics matched; ISA causality requires separate proof",
   "cases": [
@@ -477,14 +476,15 @@
       "case_id": "launchpad-noble-arm64-amd64-eztrace-6704f0f70e95",
       "category": "diagnostic_mismatch",
       "status": "mismatch",
-      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46811928366",
-      "commit": "3ab7ad1def58650dc09bd2bdf33527cc98e3a7f0",
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46829666384",
+      "commit": "2e95fea4a752af6baeefa34b6968ef6ebe01de6a",
       "reasons": [
-        "�ٷ���־���� 48 ��ʧ��������ط���ȱʧ"
+        "�ٷ���־���� 36 ��ʧ��������ط���ȱʧ",
+        "���ֹٷ���־�����ʧ����ϣ���Ҫ�Ų黷������"
       ],
-      "wall_seconds": 194.66,
+      "wall_seconds": 6163.26,
       "reference_sha256": "298a3c7ecb129cda166edf040f511fab802e6ca66c31149fa27a07ac1f65e50d",
-      "replay_sha256": "8e19a4c9683e42a82255b3fb2ff671f815bf9ebdcdbd9909fd5e82c7c00e6560"
+      "replay_sha256": "11ee5ff6872dd16fee77730cfcf22d3ed2566c31b4a006cce066a8f7c58d3ec5"
     },
     {
       "case_id": "launchpad-noble-arm64-amd64-fmtlib-a8fe150dcb9e",
@@ -804,7 +804,16 @@
     },
     {
       "case_id": "launchpad-plucky-arm64-amd64-libcrcutil-df3791b75863",
-      "category": "pending"
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46811928366",
+      "commit": "3ab7ad1def58650dc09bd2bdf33527cc98e3a7f0",
+      "reasons": [],
+      "wall_seconds": 14420.04,
+      "reference_sha256": "75231aef7062a4e685733b4f92356abaaff5e54f7cdfb4df18d78ba582a23ccf",
+      "replay_sha256": "f2f2befe9062dd2f9212622164e962dc4be2fcc9753242d3ddc4e8df61f1db9a",
+      "adjudication_method": "offline_rejudged_ci_artifact",
+      "comparison_report": "reports/amd64-97-libcrcutil-rejudge.json"
     },
     {
       "case_id": "launchpad-plucky-arm64-amd64-libevtx-1ee53325da7e",
