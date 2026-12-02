@@ -44,6 +44,8 @@ elif selection == "amd64-repair-wave10":
     ids = json.loads((ROOT / "reports/amd64-97-wave10.json").read_text(encoding="utf-8"))["case_ids"]
 elif selection == "amd64-repair-wave11":
     ids = json.loads((ROOT / "reports/amd64-97-wave11.json").read_text(encoding="utf-8"))["case_ids"]
+elif selection == "amd64-repair-wave12":
+    ids = json.loads((ROOT / "reports/amd64-97-wave12.json").read_text(encoding="utf-8"))["case_ids"]
 elif selection == "repair-1":
     ids = [case for case in CASES if case in {
         "launchpad-jammy-amd64-arm64-python-hug-c0ae7695bec4",

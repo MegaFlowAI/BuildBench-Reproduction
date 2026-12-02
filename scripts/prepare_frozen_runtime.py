@@ -26,6 +26,7 @@ GEIS = "launchpad-plucky-arm64-amd64-geis-fd1a3919010f"
 ALERTMANAGER = "launchpad-groovy-arm64-amd64-alertmanager-irc-relay-6dae554a134b"
 BIOPYTHON = "launchpad-focal-arm64-amd64-python-biopython-46662840e6ac"
 OPENTELEMETRY_CPP = "launchpad-plucky-arm64-amd64-opentelemetry-cpp-f8f80a84f833"
+PYFFTW = "launchpad-focal-arm64-amd64-pyfftw-f9b533c96808"
 GROOVY_PYTHON_CASES = {
     ALERTMANAGER,
     "launchpad-groovy-arm64-amd64-golang-github-mmcloughlin-avo-472bebf32a26",
@@ -505,6 +506,8 @@ def prepare(case_dir, runtime, settings):
         "launchpad-resolute-amd64-arm64-gtk3bindings-fa3384ba04fa",
         "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84",
     }:
+        conditions["attempts"] = max(int(conditions.get("attempts", 1)), 5)
+    if case_id == PYFFTW:
         conditions["attempts"] = max(int(conditions.get("attempts", 1)), 5)
     if case_id in {
         LIBGOVIRT,
