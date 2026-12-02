@@ -20,6 +20,7 @@ PYTHON_INTBITSET = "launchpad-noble-arm64-amd64-python-intbitset-0ede6db7f446"
 LUA_LUV = "launchpad-noble-arm64-amd64-lua-luv-e9dbd90452a8"
 COWSQL = "launchpad-noble-arm64-amd64-cowsql-cfbcbf2fa889"
 DNSCAP = "launchpad-resolute-arm64-amd64-dnscap-1198fcbd04b6"
+QTORGANIZER_EDS = "launchpad-oracular-arm64-amd64-qtorganizer-eds-3a12a7097a09"
 LIBMAUS2 = "launchpad-oracular-amd64-arm64-libmaus2-12ed4994dfc2"
 LIBAPACHE2 = "launchpad-oracular-amd64-arm64-libapache2-mod-auth-openidc-c9b2ba1cd30f"
 GEIS = "launchpad-plucky-arm64-amd64-geis-fd1a3919010f"
@@ -532,6 +533,11 @@ def prepare(case_dir, runtime, settings):
         # profile suppressed it; test the pinned-three profile while retaining
         # the historical package parallelism and unmodified sources.
         conditions.update(historical["variants"]["pinned-three"])
+    elif case_id == QTORGANIZER_EDS:
+        # The official recurrence test loses an asynchronous EDS add event.
+        # Check the catalogued single-CPU worker profile without changing the
+        # test or the frozen package dependencies.
+        conditions.update(historical["variants"]["single-cpu"])
     elif case_id == LIBMAUS2:
         command = (
             "mount -t tmpfs -o ro,nosuid,nodev,noexec historical-cache-mask "

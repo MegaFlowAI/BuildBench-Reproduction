@@ -1,7 +1,7 @@
 {
   "scope": "97 remaining amd64 targets",
   "baseline_run_id": 46811928366,
-  "as_of_utc": "2026-12-02T09:27:09+00:00",
+  "as_of_utc": "2026-12-02T09:38:00+00:00",
   "counts": {
     "historical_failure_reproduced": 80,
     "diagnostic_mismatch": 6,
@@ -1002,12 +1002,15 @@
       "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46817213086",
       "commit": "3b1d88075134defed0cc28ba576324c62e70ee32",
       "reasons": [
-        "官方日志里有 4 条失败诊断在重放中缺失",
-        "出现官方日志以外的失败诊断，需要排查环境干扰"
+        "20 次原始源码重放中，10 次在其他插件的链接创建测试出现相同竞态，10 次成功；没有一次在官方 anonmask/test3.sh 失败"
       ],
       "wall_seconds": 792.95,
       "reference_sha256": "6c5871ec7a01fffe59036073ce4db3f3474083a9866b65054d273d94e1567dd6",
-      "replay_sha256": "5ed59d2ba6205b5c5f72a9c1bef3604d3483d79a1e7054ca708eb484e6100beb"
+      "replay_sha256": "5ed59d2ba6205b5c5f72a9c1bef3604d3483d79a1e7054ca708eb484e6100beb",
+      "followup_runs": [
+        "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46849452987",
+        "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46851383908"
+      ]
     },
     {
       "case_id": "launchpad-resolute-arm64-amd64-gdb-mingw-w64-3586e57f81c1",
