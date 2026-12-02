@@ -1,7 +1,7 @@
 {
   "scope": "97 remaining amd64 targets",
   "baseline_run_id": 46811928366,
-  "as_of_utc": "2026-12-02T07:44:38.468553+00:00",
+  "as_of_utc": "2026-12-02T08:26:56.797227+00:00",
   "counts": {
     "historical_failure_reproduced": 79,
     "diagnostic_mismatch": 6,
@@ -887,12 +887,12 @@
       "case_id": "launchpad-plucky-arm64-amd64-python-apt-f8750ff50ddf",
       "category": "historical_failure_reproduced",
       "status": "matched",
-      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46831657222",
-      "commit": "3902c41c220d387d419ddc68011ea5e71a74af2f",
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46835254432",
+      "commit": "a894b67c93a0d64d7d40032b0e6dd2455d977b14",
       "reasons": [],
-      "wall_seconds": 211.67,
+      "wall_seconds": 172.46,
       "reference_sha256": "4730eaf42791a8985b01df767e8d6a2063648783c9613b844ff9bbdae5f64be1",
-      "replay_sha256": "89aee7969593bb0ad732574b3dc2a5eee037e6910dd157300ddb4f2140826f51"
+      "replay_sha256": "c444bf10ca4f49976f2cd8137162ff8338fb2141cc2aa715830bc69e70231026"
     },
     {
       "case_id": "launchpad-plucky-arm64-amd64-python-msgspec-d5389be6261a",

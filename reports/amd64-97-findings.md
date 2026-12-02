@@ -1,6 +1,6 @@
 # Remaining 97 amd64 target cases: reproduction audit
 
-Snapshot: 2026-12-02 15:49 Asia/Shanghai. The full case-by-case machine-readable record is [`amd64-97-status.json`](amd64-97-status.json).
+Snapshot: 2026-12-02 16:27 Asia/Shanghai. The full case-by-case machine-readable record is [`amd64-97-status.json`](amd64-97-status.json).
 
 All 97 cases have been submitted to GitHub Actions. At this snapshot, 79 have matched the recorded historical failure, 6 have a different failure diagnostic, 11 succeeded where the official build failed, and 1 original build is still running. The `gcc-9-cross` match is a **local rejudgment of an immutable GitHub Actions artifact** using a narrowly scoped diagnostic normalization; its original CI verdict and hashes are preserved in [`amd64-97-gcc9-rejudge.json`](amd64-97-gcc9-rejudge.json).
 
@@ -28,4 +28,3 @@ All 97 cases have been submitted to GitHub Actions. At this snapshot, 79 have ma
 | `libcrcutil` | Official build is killed after 150 minutes of inactivity; the original GitHub Actions build is still running. |
 
 The active long build and the ongoing `eztrace` repair are linked from the case records or [the baseline run](https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46811928366) and [the `eztrace` repair run](https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46829666384). The other mismatch and success findings are evidence of **nonmatching reproduction**, not unresolved counts that can be assumed to match later.
-
