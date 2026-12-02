@@ -196,6 +196,17 @@ class VerdictTests(unittest.TestCase):
         self.assertIsNone(compare.nginx_invalid_version_signature(official,
                           replay | {"unrelated build error": 1}))
 
+    def test_missing_dot_scope_keeps_unrelated_diagnostics(self):
+        official = {"error: Problems running dot: exit code=127, command='dot', arguments='a.dot'": 1,
+                    "rm: missing operand": 1}
+        replay = {"sh: 1: error: Problems running dot: exit code=127, command='dot', arguments='b.dot'": 1,
+                  "error: Problems running dot: exit code=127, command='dot', arguments='c.dot'": 1,
+                  "rm: missing operand": 1}
+        self.assertEqual(compare.canonicalize_missing_dot(official),
+                         compare.canonicalize_missing_dot(replay))
+        self.assertNotEqual(compare.canonicalize_missing_dot(official),
+                            compare.canonicalize_missing_dot(replay | {"new error": 1}))
+
     def test_idle_timeout_requires_the_same_last_command(self):
         self.ref.write_text("a\nb\nc\nE: Build killed with signal TERM after 150 minutes of inactivity\n")
         replay = self.root / "replay.log"

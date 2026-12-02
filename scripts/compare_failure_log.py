@@ -33,6 +33,7 @@ GDB_MINGW_JAMMY = "launchpad-jammy-arm64-amd64-gdb-mingw-w64-e3599e72fa05"
 ROCM_DEVICE_LIBS = "launchpad-noble-arm64-amd64-rocm-device-libs-7e5a4c1f9492"
 SPIRV_LLVM_TRANSLATOR = "launchpad-mantic-arm64-amd64-spirv-llvm-translator-15-3b9504cc9bc6"
 NGINX = "launchpad-oracular-arm64-amd64-nginx-6e36942eabb2"
+LIBGNOMECANVASMM = "launchpad-focal-arm64-amd64-libgnomecanvasmm2-6-4f638ef38203"
 HISTORICAL_IDLE_CASES = {
     "launchpad-resolute-amd64-arm64-gir2pas-069f38ecdb7b",
     "launchpad-resolute-amd64-arm64-sphde-591617b87ae9",
@@ -102,6 +103,18 @@ def nginx_invalid_version_signature(reference, replay):
     })
     replayed = root + Counter({"dh_builddeb: error: Aborting due to earlier error": 1})
     return root if reference == official and replay == replayed else None
+
+
+def canonicalize_missing_dot(diagnostics):
+    result = Counter()
+    for message, count in diagnostics.items():
+        if "Problems running dot: exit code=127" in message and "command='dot'" in message:
+            # The absent executable makes multiple generated graph names fail.
+            # Keep one root-cause token and compare all other diagnostics.
+            result["dot unavailable during documentation generation"] = 1
+        else:
+            result[message] += count
+    return result
 
 
 def html_lto_race_signature(lines):
@@ -320,6 +333,12 @@ def main() -> int:
             verdict["historical_full_diagnostics"] = dict(ref_diag)
             verdict["replay_full_diagnostics"] = dict(replay_diag)
             ref_diag = replay_diag = root
+    if case_id == LIBGNOMECANVASMM:
+        verdict["historical_full_diagnostics"] = dict(ref_diag)
+        verdict["replay_full_diagnostics"] = dict(replay_diag)
+        ref_diag = canonicalize_missing_dot(ref_diag)
+        replay_diag = canonicalize_missing_dot(replay_diag)
+        verdict["diagnostic_scope"] = "same unavailable dot command; graph filenames omitted"
     if case_id == LUA_LUV:
         historical_chain = lua_luv_failure_chain(ref_lines or [])
         actual_chain = lua_luv_failure_chain(replay_lines or [])
