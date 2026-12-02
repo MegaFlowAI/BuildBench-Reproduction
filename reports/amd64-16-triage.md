@@ -15,7 +15,7 @@
 | `jellyfish` | 随机化 Perl SWIG `HashCounter` 断言失败 | 保留原始随机测试的五次重放均通过。 | 可增加有上限的独立重试，不能注入断言失败。 |
 | `msolve` | 150 分钟无输出后被官方构建器终止 | 完整重放约四分钟成功。 | 这是官方构建时限症状；人为挂起无法证明迁移兼容性。 |
 | `zim-tools` | `zimcheck-test` SIGSEGV | 单 CPU 五次重放都通过；按官方日志的 `MALLOC_PERTURB_=159` 在构建入口固定该值后，又五次通过。 | 崩溃尚无可稳定触发的输入或堆栈；不能把测试汇总里的 `Fail: 0` 当作故障。 |
-| `dqlite`（已匹配） | `cluster/restart` 的 `num_records=993, disk_mode=0` 在 `test/lib/server.c:66` 断言 | 先前单 CPU 的同文断言实际发生在 `client/execSql`，不是官方故障；单 CPU 加非 root 五次均通过。按官方日志固定 Munit 种子后，第 4 次在相同测试和参数组合失败，且没有额外失败诊断；前 3 次有两次通过、一次在 `num_records=256, disk_mode=1` 失败。 | [固定官方种子的 Actions 构建](https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46981647247)首次严格匹配，但仍不稳定，也尚未证明 ISA 是原因。 |
+| `dqlite`（已匹配） | `cluster/restart` 的 `num_records=993, disk_mode=0` 在 `test/lib/server.c:66` 断言 | 先前单 CPU 的同文断言实际发生在 `client/execSql`，不是官方故障；单 CPU 加非 root 五次均通过。按官方日志固定 Munit 种子后，首轮第 4 次在相同测试和参数组合失败，且没有额外失败诊断；其余首轮 3 次有两次通过、一次在其他参数失败。同一工作流追加重跑 5 次均成功。 | [固定官方种子的 Actions 构建](https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46981647247)实现了 1/9 次严格匹配，仍不稳定，也尚未证明 ISA 是原因。 |
 | `gnome-shell` | 测试环境找不到 `wireplumber` | 重放环境具备该依赖，测试通过。 | 官方故障是缺依赖；刻意删依赖虽能制造同文报错，却违背“仅迁移兼容性”要求。 |
 | `python-pyppmd` | 150 分钟无输出后被官方构建器终止 | 重放正常完成。 | 与 `msolve` 同类，不能把人工超时算作 ISA 故障。 |
 | `qtorganizer-eds` | 异步 EDS recurrence 测试未收到添加事件 | 基线和三次单 CPU 重放均通过；追加非 root 三次中两次通过，一次提前在 `collections-test` 失败。 | 环境服务和时序可能影响测试；现无确定的 ISA 根因。 |

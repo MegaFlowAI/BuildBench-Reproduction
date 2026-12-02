@@ -13,7 +13,7 @@
 
 ARM64 的三项证据层级见 [`arm64-100-status.md`](arm64-100-status.md)。amd64 的其余 97 项及本轮排查见 [`amd64-97-status.json`](amd64-97-status.json) 和 [`amd64-97-findings.md`](amd64-97-findings.md)。
 
-追加对照：`dqlite` 在早期单 CPU 构建中出现过相同断言文字，但失败在 `client/execSql`，且多出两个失败测试；那次不能计为匹配。比较器已增加 Munit 子测试及参数校验。之后单 CPU 加非 root 的五次均成功；按官方日志固定 Munit 种子后，第 4 次在官方 `cluster/restart` 的 `num_records=993, disk_mode=0` 严格匹配，且没有额外失败诊断。[完整对照](amd64-97-wave37-38-findings.md)说明该失败仍有随机性。`eztrace` 的单 CPU 三次和原 CPU 配置五次仍未消除诊断差异。
+追加对照：`dqlite` 在早期单 CPU 构建中出现过相同断言文字，但失败在 `client/execSql`，且多出两个失败测试；那次不能计为匹配。比较器已增加 Munit 子测试及参数校验。之后单 CPU 加非 root 的五次均成功；按官方日志固定 Munit 种子后，九次中的一次在官方 `cluster/restart` 的 `num_records=993, disk_mode=0` 严格匹配，且没有额外失败诊断。[完整对照](amd64-97-wave37-38-findings.md)说明该失败仍有随机性。`eztrace` 的单 CPU 三次和原 CPU 配置五次仍未消除诊断差异。
 
 最新对照：`fenics-dolfinx` 限制可见 CPU 后仍先在 Doxygen PDF 图生成处失败，且 `fakeroot` 的信号量诊断与官方不同。`receptor` 在 `GOMAXPROCS=1` 与普通用户端口权限对齐后，三次构建都出现与官方相同的 `TestCreatePing` 失败测试和断言，且没有额外失败的 Go 测试；[限定失败测试的离线重判](amd64-97-receptor-rejudge.json)保留原 CI 的不匹配判定和日志哈希。这些证据仍不能证明 ISA 因果。
 
