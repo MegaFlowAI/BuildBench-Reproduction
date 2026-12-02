@@ -189,12 +189,13 @@ def cowsql_command(runtime, command):
     return "/usr/src/packages/SOURCES/buildbench-runtime"
 
 
-def unprivileged_build_command(runtime, command):
+def unprivileged_build_command(runtime, command, *, before_su=""):
     """Run a historical non-root build in OBS's normally root-owned source tree."""
     helper = runtime / "input/buildbench-runtime"
     with helper.open("x", encoding="utf-8") as script:
         script.write(
             "#!/bin/sh\nset -eu\n"
+            + before_su +
             "chown -R abuild:abuild /usr/src/packages/BUILD\n"
             "chown abuild:abuild /usr/src/packages\n"
             "exec su -s /bin/sh abuild -c " + shlex.quote(
@@ -503,7 +504,10 @@ def prepare(case_dir, runtime, settings):
         # The shipped Go test skips TestStoreMultiList for a non-root build;
         # OpenMPI tests in eztrace and fenics need the original buildd user;
         # python-apt's regression test must see the original file permissions.
-        command = unprivileged_build_command(runtime, command)
+        command = unprivileged_build_command(
+            runtime, command,
+            before_su="rm -f /etc/apt/sources.list\n" if case_id == PYTHON_APT else "",
+        )
         conditions["build_user"] = "abuild"
     elif case_id == LUA_LUV:
         # The recorded app-dynamic failure is a flaky thread/handle lifetime
