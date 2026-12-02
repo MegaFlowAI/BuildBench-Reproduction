@@ -598,6 +598,10 @@ def prepare(case_dir, runtime, settings):
         # zim-tools' parallel test run crashed in zimcheck. A one-CPU quota
         # changes scheduling without replacing the source or tests.
         conditions.update({"cpus": 1, "attempts": 5, "timeout": 3600})
+    if case_id == ZIM_TOOLS:
+        # The historical meson log records this value for the SIGSEGV test.
+        # Pin the recorded allocator perturbation without changing the test.
+        command = "env MALLOC_PERTURB_=159 " + command
     if case_id == DQLITE:
         # A one-CPU replay hit the official integration-test server assertion,
         # but also failed two unrelated unit suites. Probe a two-CPU quota to
