@@ -17,3 +17,4 @@ ARM64 的三项证据层级见 [`arm64-100-status.md`](arm64-100-status.md)。am
 
 最新对照：`fenics-dolfinx` 限制可见 CPU 后仍先在 Doxygen PDF 图生成处失败，且 `fakeroot` 的信号量诊断与官方不同。`receptor` 在 `GOMAXPROCS=1` 与普通用户端口权限对齐后，三次构建都出现与官方相同的 `TestCreatePing` 失败测试和断言，且没有额外失败的 Go 测试；[限定失败测试的离线重判](amd64-97-receptor-rejudge.json)保留原 CI 的不匹配判定和日志哈希。这些证据仍不能证明 ISA 因果。
 
+2026-12-03 的进一步对照：[六项非 root 用户实验](amd64-97-wave35-findings.md) 23 次构建、[zim-tools 官方 `MALLOC_PERTURB_` 值实验](amd64-97-wave36-findings.md) 5 次构建，均未增加严格匹配项。因此仍为 **179 项 Actions 严格匹配、3 项离线严格重判、3 项较弱证据、15 项从未匹配**。
