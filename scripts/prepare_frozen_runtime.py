@@ -213,6 +213,29 @@ def unprivileged_build_command(runtime, command, *, before_su=""):
     return "/usr/src/packages/SOURCES/buildbench-runtime"
 
 
+def dqlite_recorded_seed_command(runtime, command):
+    """Run the original tests with the Munit seed recorded in the target log."""
+    compiler = runtime / "input/buildbench-dqlite-log-compiler"
+    compiler.write_text(
+        "#!/bin/sh\nset -eu\n"
+        "case \"${1##*/}\" in\n"
+        "  integration-test) exec \"$@\" --seed 3680394044 ;;\n"
+        "  *) exec \"$@\" ;;\n"
+        "esac\n",
+        encoding="utf-8",
+    )
+    compiler.chmod(0o755)
+    helper = runtime / "input/buildbench-runtime"
+    helper.write_text(
+        "#!/bin/sh\nset -eu\n"
+        "export MAKEFLAGS=LOG_COMPILER=/usr/src/packages/SOURCES/buildbench-dqlite-log-compiler\n"
+        "exec " + command + "\n",
+        encoding="utf-8",
+    )
+    helper.chmod(0o755)
+    return "/usr/src/packages/SOURCES/buildbench-runtime"
+
+
 def mlmmj_command(runtime, command):
     helper = runtime / "input/buildbench-runtime"
     with helper.open("x", encoding="utf-8") as script:
@@ -595,10 +618,10 @@ def prepare(case_dir, runtime, settings):
         # changes scheduling without replacing the source or tests.
         conditions.update({"cpus": 1, "attempts": 5, "timeout": 3600})
     if case_id == DQLITE:
-        # A one-CPU replay hit the official integration-test server assertion,
-        # but also failed two unrelated unit suites. Probe a two-CPU quota to
-        # reduce that contention while preserving the source, tests and deps.
-        conditions.update({"cpus": 2, "attempts": 5, "timeout": 3600})
+        # Munit randomized the historical integration run. Hold its recorded
+        # seed fixed while keeping the original source, test, and packages.
+        command = dqlite_recorded_seed_command(runtime, command)
+        conditions.update({"cpus": 1, "attempts": 5, "timeout": 3600})
     if case_id in {
         LIBGOVIRT,
         "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84",
