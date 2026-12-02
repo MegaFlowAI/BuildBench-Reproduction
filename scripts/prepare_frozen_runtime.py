@@ -27,6 +27,7 @@ ALERTMANAGER = "launchpad-groovy-arm64-amd64-alertmanager-irc-relay-6dae554a134b
 BIOPYTHON = "launchpad-focal-arm64-amd64-python-biopython-46662840e6ac"
 OPENTELEMETRY_CPP = "launchpad-plucky-arm64-amd64-opentelemetry-cpp-f8f80a84f833"
 CONTAINERS_STORAGE = "launchpad-resolute-arm64-amd64-golang-github-containers-storage-be92af2ba501"
+EZTRACE = "launchpad-noble-arm64-amd64-eztrace-6704f0f70e95"
 PYFFTW = "launchpad-focal-arm64-amd64-pyfftw-f9b533c96808"
 GROOVY_PYTHON_CASES = {
     ALERTMANAGER,
@@ -185,13 +186,8 @@ def cowsql_command(runtime, command):
     return "/usr/src/packages/SOURCES/buildbench-runtime"
 
 
-def containers_storage_command(runtime, command):
-    """Run build tests as the historical unprivileged build user.
-
-    The shipped Debian test patch skips TestStoreMultiList when non-root. OBS
-    normally invokes the recipe as root, triggering a nil pointer panic before
-    the official dpkg-gencontrol failure can be reached.
-    """
+def unprivileged_build_command(runtime, command):
+    """Run a historical non-root build in OBS's normally root-owned source tree."""
     helper = runtime / "input/buildbench-runtime"
     with helper.open("x", encoding="utf-8") as script:
         script.write(
@@ -500,8 +496,10 @@ def prepare(case_dir, runtime, settings):
         # The frozen gRPC CMake export points to /include, which is absent in
         # the OBS chroot. Expose the existing headers at that recorded path.
         command = "ln -s /usr/include /include && " + command
-    elif case_id == CONTAINERS_STORAGE:
-        command = containers_storage_command(runtime, command)
+    elif case_id in {CONTAINERS_STORAGE, EZTRACE}:
+        # The shipped Go test skips TestStoreMultiList for a non-root build;
+        # OpenMPI rejects eztrace's test launcher when it runs as root.
+        command = unprivileged_build_command(runtime, command)
         conditions["build_user"] = "abuild"
     elif case_id == LUA_LUV:
         # The recorded app-dynamic failure is a flaky thread/handle lifetime
