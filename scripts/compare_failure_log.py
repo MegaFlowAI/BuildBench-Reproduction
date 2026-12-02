@@ -14,7 +14,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from check_baseline import LIBYUV, TERMINAL_DIAGNOSTICS, TINYCBOR, fingerprints, normalize, projected_test_result, qt_test_result, terminal_signature
+from check_baseline import LIBYUV, LUA_LUV, LUA_LUV_DYNAMIC_SIGSEGV, TERMINAL_DIAGNOSTICS, TINYCBOR, fingerprints, normalize, projected_test_result, qt_test_result, terminal_signature
 from run_baseline import historical_limit
 from pilot import pilots, root_matches
 
@@ -35,6 +35,23 @@ HISTORICAL_IDLE_CASES = {
 }
 GTK3BINDINGS = "launchpad-resolute-amd64-arm64-gtk3bindings-fa3384ba04fa"
 HTML_XML_UTILS = "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84"
+
+
+def lua_luv_failure_chain(lines):
+    """Check the failing frontend's ordered test progress and signal."""
+    markers = (
+        lambda line: line == "ok 98 thread - getaffinity, setaffinity",
+        lambda line: line.startswith("default priority\t0"),
+        lambda line: line == "Segmentation fault (core dumped)",
+        lambda line: LUA_LUV_DYNAMIC_SIGSEGV.fullmatch(line) is not None,
+    )
+    index = 0
+    for line in lines:
+        if markers[index](line.strip()):
+            index += 1
+            if index == len(markers):
+                return True
+    return False
 
 
 def canonicalize_gtk3bindings(diagnostics):
@@ -247,6 +264,19 @@ def main() -> int:
         ref_diag = canonicalize_gtk3bindings(ref_diag)
         replay_diag = canonicalize_gtk3bindings(replay_diag)
         verdict["diagnostic_normalization"] = "parallel FreePascal output location omitted"
+    if case_id == LUA_LUV:
+        historical_chain = lua_luv_failure_chain(ref_lines or [])
+        actual_chain = lua_luv_failure_chain(replay_lines or [])
+        verdict["thread_priority_failure_chain"] = {
+            "historical": historical_chain,
+            "actual": actual_chain,
+            "matched": historical_chain and actual_chain,
+            "historical_full_diagnostics": dict(ref_diag),
+            "replay_full_diagnostics": dict(replay_diag),
+        }
+        if historical_chain and actual_chain and not (replay_diag - ref_diag):
+            ref_diag = replay_diag = Counter(["lua-luv ordered thread-priority failure"])
+            verdict["diagnostic_scope"] = "ordered_failing_frontend_after_affinity_test"
     if case_id == HTML_XML_UTILS:
         historical_race = html_lto_race_signature(ref_lines or [])
         actual_race = html_lto_race_signature(replay_lines or [])
@@ -357,6 +387,8 @@ def main() -> int:
         reasons.append("validator 成功或被超时/信号终止，不是完整的预期失败")
     if missing:
         reasons.append(f"官方日志里有 {sum(missing.values())} 条失败诊断在重放中缺失")
+    if case_id == LUA_LUV and not verdict["thread_priority_failure_chain"]["matched"]:
+        reasons.append("线程优先级测试的官方失败顺序未重现")
     if not all(stages.values()):
         missing_stages = [name for name, present in stages.items() if not present]
         reasons.append("重放日志缺少阶段: " + ", ".join(missing_stages))
@@ -399,4 +431,3 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-

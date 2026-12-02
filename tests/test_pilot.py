@@ -136,6 +136,20 @@ class VerdictTests(unittest.TestCase):
         self.assertEqual(expected, actual)
         self.assertIn("lua-luv dynamic frontend failed with Error 139", actual)
 
+    def test_lua_luv_parallel_progress_does_not_change_failing_chain(self):
+        ordered = [
+            "ok 98 thread - getaffinity, setaffinity",
+            "default priority\t0",
+            "Segmentation fault (core dumped)",
+            "make[2]: *** [/usr/share/dh-lua/make/dh-lua.Makefile.single:317: test-lua-dynamic-real] Error 139",
+        ]
+        self.assertTrue(compare.lua_luv_failure_chain(ordered))
+        self.assertTrue(compare.lua_luv_failure_chain(
+            [ordered[0], "Uncaught Error: Error: thread arg not support type 'table' at 1", *ordered]
+        ))
+        self.assertFalse(compare.lua_luv_failure_chain(ordered[:-1]))
+        self.assertFalse(compare.lua_luv_failure_chain([ordered[2], ordered[0], ordered[1], ordered[3]]))
+
     def test_interleaved_configure_error_is_separated(self):
         self.ref.write_text("checking for suffix of object files... configure: error: in `/tmp/build/libgcc':\n")
         self.assertEqual(compare.clean_lines(self.ref), ["configure: error: in `/tmp/build/libgcc':"])
