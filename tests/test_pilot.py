@@ -173,6 +173,29 @@ class VerdictTests(unittest.TestCase):
         self.assertNotEqual(compare.canonicalize_rocm_compiler_probe({official: 1}),
                             compare.canonicalize_rocm_compiler_probe({unrelated: 1}))
 
+    def test_spirv_lit_order_preserves_failing_test_name(self):
+        official = {"FAIL: LLVM_SPIRV :: GroupAndSubgroupInstructions.spvasm (174 of 643)": 1}
+        replay = {"FAIL: LLVM_SPIRV :: GroupAndSubgroupInstructions.spvasm (176 of 643)": 1}
+        other = {"FAIL: LLVM_SPIRV :: different.spvasm (176 of 643)": 1}
+        self.assertEqual(compare.canonicalize_spirv_test_order(official),
+                         compare.canonicalize_spirv_test_order(replay))
+        self.assertNotEqual(compare.canonicalize_spirv_test_order(official),
+                            compare.canonicalize_spirv_test_order(other))
+
+    def test_nginx_scope_requires_exact_root_and_expected_wrapper_errors(self):
+        root = {
+            "dpkg-deb: error: parsing file 'debian/nginx-core/DEBIAN/control' package 'nginx-core':": 1,
+            "'Depends' field, reference to 'libnginx-mod-http-geoip2': version '=': version number does not start with digit": 1,
+        }
+        official = root | {
+            "dh_builddeb.pkgbinarymangler: error: Aborting due to earlier error": 1,
+            "dpkg-genbuildinfo: error: cannot fstat file ../nginx-core_1.26.0-1ubuntu1_all.deb: No such file or directory": 1,
+        }
+        replay = root | {"dh_builddeb: error: Aborting due to earlier error": 1}
+        self.assertEqual(compare.nginx_invalid_version_signature(official, replay), root)
+        self.assertIsNone(compare.nginx_invalid_version_signature(official,
+                          replay | {"unrelated build error": 1}))
+
     def test_idle_timeout_requires_the_same_last_command(self):
         self.ref.write_text("a\nb\nc\nE: Build killed with signal TERM after 150 minutes of inactivity\n")
         replay = self.root / "replay.log"

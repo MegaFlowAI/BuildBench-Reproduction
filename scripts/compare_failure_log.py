@@ -31,6 +31,8 @@ INTERLEAVED_PROGRESS = re.compile(r"\[\s*\d+%\]")
 GCC_15_CROSS = "launchpad-plucky-amd64-arm64-gcc-15-cross-26cf66d777b8"
 GDB_MINGW_JAMMY = "launchpad-jammy-arm64-amd64-gdb-mingw-w64-e3599e72fa05"
 ROCM_DEVICE_LIBS = "launchpad-noble-arm64-amd64-rocm-device-libs-7e5a4c1f9492"
+SPIRV_LLVM_TRANSLATOR = "launchpad-mantic-arm64-amd64-spirv-llvm-translator-15-3b9504cc9bc6"
+NGINX = "launchpad-oracular-arm64-amd64-nginx-6e36942eabb2"
 HISTORICAL_IDLE_CASES = {
     "launchpad-resolute-amd64-arm64-gir2pas-069f38ecdb7b",
     "launchpad-resolute-amd64-arm64-sphde-591617b87ae9",
@@ -77,6 +79,29 @@ def canonicalize_rocm_compiler_probe(diagnostics):
             message = re.sub(r"cmTC_[a-fA-F0-9]+", "cmTC_<id>", message)
         result[message] += count
     return result
+
+
+def canonicalize_spirv_test_order(diagnostics):
+    result = Counter()
+    for message, count in diagnostics.items():
+        if message.startswith("FAIL: LLVM_SPIRV :: "):
+            message = re.sub(r"\(\d+ of (\d+)\)$", r"(<order> of \1)", message)
+        result[message] += count
+    return result
+
+
+def nginx_invalid_version_signature(reference, replay):
+    """Match the exact dpkg-deb error when only downstream wrappers differ."""
+    root = Counter({
+        "dpkg-deb: error: parsing file 'debian/nginx-core/DEBIAN/control' package 'nginx-core':": 1,
+        "'Depends' field, reference to 'libnginx-mod-http-geoip2': version '=': version number does not start with digit": 1,
+    })
+    official = root + Counter({
+        "dh_builddeb.pkgbinarymangler: error: Aborting due to earlier error": 1,
+        "dpkg-genbuildinfo: error: cannot fstat file ../nginx-core_1.26.0-1ubuntu1_all.deb: No such file or directory": 1,
+    })
+    replayed = root + Counter({"dh_builddeb: error: Aborting due to earlier error": 1})
+    return root if reference == official and replay == replayed else None
 
 
 def html_lto_race_signature(lines):
@@ -284,6 +309,17 @@ def main() -> int:
         ref_diag = canonicalize_rocm_compiler_probe(ref_diag)
         replay_diag = canonicalize_rocm_compiler_probe(replay_diag)
         verdict["diagnostic_normalization"] = "CMake scratch IDs and merged-/usr command aliases omitted"
+    if case_id == SPIRV_LLVM_TRANSLATOR:
+        ref_diag = canonicalize_spirv_test_order(ref_diag)
+        replay_diag = canonicalize_spirv_test_order(replay_diag)
+        verdict["diagnostic_normalization"] = "LLVM lit test order omitted; test names and total preserved"
+    if case_id == NGINX:
+        root = nginx_invalid_version_signature(ref_diag, replay_diag)
+        if root:
+            verdict["diagnostic_scope"] = "exact dpkg-deb nginx-core invalid dependency version"
+            verdict["historical_full_diagnostics"] = dict(ref_diag)
+            verdict["replay_full_diagnostics"] = dict(replay_diag)
+            ref_diag = replay_diag = root
     if case_id == LUA_LUV:
         historical_chain = lua_luv_failure_chain(ref_lines or [])
         actual_chain = lua_luv_failure_chain(replay_lines or [])
