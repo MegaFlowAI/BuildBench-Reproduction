@@ -355,6 +355,30 @@ class InputTests(unittest.TestCase):
             prepare_frozen_runtime.prepare(case, runtime, settings)
             effective = pilot.read_json(settings)
             self.assertEqual(effective["reproduction_conditions"]["attempts"], 10)
+            self.assertEqual(effective["reproduction_conditions"]["cpuset"], "0-1")
+
+    def test_html_lto_links_are_synchronized_without_source_edit(self):
+        cid = "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84"
+        original = pilot.case_path(cid)
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            case, runtime = root / "case", root / "runtime"
+            (case / "logs").mkdir(parents=True)
+            (runtime / "input").mkdir(parents=True)
+            (case / "logs/target-failure.log").write_bytes(
+                pilot.reference_bytes(original / "logs/target-failure.log.gz")
+            )
+            shutil.copyfile(original / "manifest.json", case / "manifest.json")
+            shutil.copytree(original / "config", runtime / "config")
+            settings = root / "settings.json"
+            prepare_frozen_runtime.prepare(case, runtime, settings)
+            helper = (runtime / "input/buildbench-runtime").read_text()
+            effective = pilot.read_json(settings)
+            self.assertIn("first cexport linker waiting for peer", helper)
+            self.assertIn("second cexport linker staggered by 50ms", helper)
+            self.assertIn("-B/tmp/buildbench-html-tools/", helper)
+            self.assertIn("without changing package sources",
+                          effective["runtime_scheduler_perturbation"])
 
     def test_mlmmj_test_fixture_patch_is_recorded(self):
         cid = "launchpad-questing-amd64-arm64-mlmmj-67f08081ad07"

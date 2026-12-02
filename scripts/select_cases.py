@@ -119,6 +119,11 @@ elif selection == "stability-7":
         "launchpad-noble-arm64-amd64-lua-luv-e9dbd90452a8",
         "launchpad-resolute-amd64-arm64-simavr-a0f28da42cb8",
     }]
+elif selection == "stability-race-2":
+    ids = [case for case in CASES if case in {
+        "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84",
+        "launchpad-noble-arm64-amd64-lua-luv-e9dbd90452a8",
+    }]
 else:
     ids = [item.strip() for item in selection.split(",") if item.strip()]
 if not ids:

@@ -250,6 +250,54 @@ extern "C" void *buildbench_from_uri(const void *uri, void *parent)
     return "/usr/src/packages/SOURCES/buildbench-runtime"
 
 
+def html_xml_utils_command(runtime, command):
+    """Make the two recorded cexport LTO links overlap at the linker boundary."""
+    helper = runtime / "input/buildbench-runtime"
+    with helper.open("x", encoding="utf-8") as script:
+        script.write(
+            """#!/bin/sh
+set -eu
+tools=/tmp/buildbench-html-tools
+barrier=/tmp/buildbench-cexport-link
+mkdir -p "$tools" "$barrier"
+cat >"$tools/gcc" <<'EOF'
+#!/bin/sh
+exec /usr/bin/gcc -B/tmp/buildbench-html-tools/ "$@"
+EOF
+cat >"$tools/ld" <<'EOF'
+#!/bin/sh
+set -eu
+case " $* " in
+  *" -o cexport "*)
+    barrier=/tmp/buildbench-cexport-link
+    if (set -C; : >"$barrier/first") 2>/dev/null; then
+      echo "[buildbench-html] first cexport linker waiting for peer" >&2
+      count=0
+      while [ ! -e "$barrier/second" ] && [ "$count" -lt 1000 ]; do
+        sleep 0.01
+        count=$((count + 1))
+      done
+      echo "[buildbench-html] releasing first cexport linker" >&2
+    else
+      : >"$barrier/second"
+      echo "[buildbench-html] second cexport linker staggered by 50ms" >&2
+      sleep 0.05
+    fi
+    ;;
+esac
+case "${0##*/}" in
+  aarch64-linux-gnu-ld) exec /usr/bin/aarch64-linux-gnu-ld "$@" ;;
+  *) exec /usr/bin/ld "$@" ;;
+esac
+EOF
+chmod 755 "$tools/gcc" "$tools/ld"
+ln -sf ld "$tools/aarch64-linux-gnu-ld"
+exec env PATH="$tools:$PATH" """ + command + "\n"
+        )
+    helper.chmod(0o755)
+    return "/usr/src/packages/SOURCES/buildbench-runtime"
+
+
 def prepare(case_dir, runtime, settings):
     manifest = read_json(case_dir / "manifest.json")
     case_id = manifest["case_id"]
@@ -275,6 +323,7 @@ def prepare(case_dir, runtime, settings):
     elif case_id == HTML_XML_UTILS:
         bootstrap = ["coreutils-from-uutils", "rust-coreutils"]
         build_engine = "none"
+        command = html_xml_utils_command(runtime, command)
     elif case_id == LIBGOVIRT:
         command = libgovirt_command(runtime, command)
         conditions.update({"attempts": 1, "cpus": 1})
@@ -291,7 +340,10 @@ def prepare(case_dir, runtime, settings):
         # race: two local attempts passed and the third aborted at the same
         # test where Launchpad received SIGSEGV.  Preserve the environment and
         # give the unmodified test enough runs to reproduce the recorded 139.
-        conditions["attempts"] = max(int(conditions.get("attempts", 1)), 10)
+        conditions.update({
+            "attempts": max(int(conditions.get("attempts", 1)), 10),
+            "cpuset": "0-1",
+        })
     elif case_id == COWSQL:
         command = cowsql_command(runtime, command)
         conditions.update({"build_user": "abuild", "nofile": 112})
@@ -453,7 +505,10 @@ def prepare(case_dir, runtime, settings):
             "LD_PRELOAD stalls before the 48th QContactManager::fromUri call for 310 seconds; "
             "the call is the third manager construction in signalEmission, immediately after "
             "the six warnings that precede the recorded QtTest timeout"
-            if case_id == QTCONTACTS and QTCONTACTS_DELAY_CALL else None
+            if case_id == QTCONTACTS and QTCONTACTS_DELAY_CALL else
+            "gcc/ld wrappers synchronize the two existing cexport LTO links and start the "
+            "second linker 50 ms after the first, without changing package sources"
+            if case_id == HTML_XML_UTILS else None
         ),
         "runtime_scheduler_probe": (
             {"symbol": "QContactManager::fromUri", "delay_call": QTCONTACTS_DELAY_CALL,
