@@ -595,10 +595,12 @@ def prepare(case_dir, runtime, settings):
         # changes scheduling without replacing the source or tests.
         conditions.update({"cpus": 1, "attempts": 5, "timeout": 3600})
     if case_id == DQLITE:
-        # A one-CPU replay hit the official integration-test server assertion,
-        # but also failed two unrelated unit suites. Probe a two-CPU quota to
-        # reduce that contention while preserving the source, tests and deps.
-        conditions.update({"cpus": 2, "attempts": 5, "timeout": 3600})
+        # The one-CPU profile reached the official integration assertion once,
+        # while the earlier non-root two-CPU profile passed. Combine only
+        # these two observed conditions, retaining source, tests and deps.
+        command = unprivileged_build_command(runtime, command)
+        conditions.update({"build_user": "abuild", "cpus": 1,
+                           "attempts": 5, "timeout": 3600})
     if case_id in {
         LIBGOVIRT,
         "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84",
