@@ -521,6 +521,12 @@ def prepare(case_dir, runtime, settings):
             # profile amplified the unrelated OTF2 trace-directory errors;
             # use the original worker profile for further independent runs.
             conditions.update({"timeout": 3600, "attempts": 5})
+        elif case_id == FENICS:
+            # The replay passes MPI tests but Graphviz/Doxygen generates an
+            # invalid PDF before the historical fakeroot stage. Limit the
+            # visible CPUs to reduce diagram-worker concurrency without
+            # changing the source, tests, dependency lock, or package flags.
+            conditions.update({"cpuset": "0-1", "attempts": 1, "timeout": 3600})
     elif case_id == LUA_LUV:
         # The recorded app-dynamic failure is a flaky thread/handle lifetime
         # race: two local attempts passed and the third aborted at the same
@@ -559,7 +565,7 @@ def prepare(case_dir, runtime, settings):
         # OBS root can bind ports that the original buildd user could not,
         # producing an unrelated WebsocketListener test failure.
         command = unprivileged_build_command(runtime, command)
-        conditions["build_user"] = "abuild"
+        conditions.update({"build_user": "abuild", "vars": {"GOMAXPROCS": "1"}, "attempts": 3})
     if case_id in {
         "launchpad-resolute-amd64-arm64-gtk3bindings-fa3384ba04fa",
         "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84",
