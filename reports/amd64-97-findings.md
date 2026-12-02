@@ -1,6 +1,6 @@
 # Remaining 97 amd64 target cases: reproduction audit
 
-Snapshot: 2026-12-02 17:38 Asia/Shanghai. The full case-by-case machine-readable record is [`amd64-97-status.json`](amd64-97-status.json).
+Snapshot: 2026-12-02 17:57 Asia/Shanghai. The full case-by-case machine-readable record is [`amd64-97-status.json`](amd64-97-status.json).
 
 All 97 cases have completed at least one GitHub Actions build. At this snapshot, 80 have matched the recorded historical failure, 6 have a different failure diagnostic, and 11 succeeded where the official build failed. The `gcc-9-cross` and `libcrcutil` matches are **local rejudgments of immutable GitHub Actions artifacts** using narrowly scoped comparisons; the original CI verdicts and hashes are preserved in [`amd64-97-gcc9-rejudge.json`](amd64-97-gcc9-rejudge.json) and [`amd64-97-libcrcutil-rejudge.json`](amd64-97-libcrcutil-rejudge.json).
 
@@ -23,7 +23,7 @@ All 97 cases have completed at least one GitHub Actions build. At this snapshot,
 | `dqlite` | Official integration test fails; replay succeeds. |
 | `gnome-shell` | Official test cannot find `wireplumber`; replay succeeds. |
 | `python-pyppmd` | Official build is killed after 150 minutes of inactivity; replay succeeds. |
-| `qtorganizer-eds` | Official recurrence test loses an asynchronous EDS add event; baseline replay succeeds. A catalogued single-CPU worker profile is being tested without changing source or dependencies. |
+| `qtorganizer-eds` | Official recurrence test loses an asynchronous EDS add event. The baseline replay and three complete single-CPU replays run this test successfully; the official assertion was not reproduced. |
 | `inetutils` | Official `libls.sh` fails; replay succeeds after build-environment repair. |
 
 The baseline run and the latest `eztrace` repair are available at [the baseline run](https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46811928366) and [the `eztrace` repair run](https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46848178059). The other mismatch and success findings are evidence of **nonmatching reproduction**, not counts that can be assumed to match later.
