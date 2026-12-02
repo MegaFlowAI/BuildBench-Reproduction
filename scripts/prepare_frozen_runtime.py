@@ -21,6 +21,7 @@ LUA_LUV = "launchpad-noble-arm64-amd64-lua-luv-e9dbd90452a8"
 COWSQL = "launchpad-noble-arm64-amd64-cowsql-cfbcbf2fa889"
 DNSCAP = "launchpad-resolute-arm64-amd64-dnscap-1198fcbd04b6"
 QTORGANIZER_EDS = "launchpad-oracular-arm64-amd64-qtorganizer-eds-3a12a7097a09"
+QTPIM = "launchpad-oracular-arm64-amd64-qtpim-opensource-src-2b5c2f205d2b"
 JELLYFISH = "launchpad-noble-arm64-amd64-jellyfish-8dcccdb01571"
 V2RAY_CORE = "launchpad-hirsute-arm64-amd64-golang-v2ray-core-3202fdcc8203"
 LIBINSANE = "launchpad-focal-arm64-amd64-libinsane-d2cacbf5f310"
@@ -30,6 +31,9 @@ LIBMAUS2 = "launchpad-oracular-amd64-arm64-libmaus2-12ed4994dfc2"
 LIBAPACHE2 = "launchpad-oracular-amd64-arm64-libapache2-mod-auth-openidc-c9b2ba1cd30f"
 GEIS = "launchpad-plucky-arm64-amd64-geis-fd1a3919010f"
 ALERTMANAGER = "launchpad-groovy-arm64-amd64-alertmanager-irc-relay-6dae554a134b"
+UNPRIVILEGED_REPLAY_PROBES = {
+    ALERTMANAGER, V2RAY_CORE, DQLITE, DNSCAP, QTORGANIZER_EDS, QTPIM,
+}
 BIOPYTHON = "launchpad-focal-arm64-amd64-python-biopython-46662840e6ac"
 OPENTELEMETRY_CPP = "launchpad-plucky-arm64-amd64-opentelemetry-cpp-f8f80a84f833"
 CONTAINERS_STORAGE = "launchpad-resolute-arm64-amd64-golang-github-containers-storage-be92af2ba501"
@@ -599,6 +603,11 @@ def prepare(case_dir, runtime, settings):
         # but also failed two unrelated unit suites. Probe a two-CPU quota to
         # reduce that contention while preserving the source, tests and deps.
         conditions.update({"cpus": 2, "attempts": 5, "timeout": 3600})
+    if case_id in UNPRIVILEGED_REPLAY_PROBES:
+        # The historical Launchpad package build ran as buildd. Probe that
+        # user boundary in OBS while keeping the source and package flags.
+        command = unprivileged_build_command(runtime, command)
+        conditions["build_user"] = "abuild"
     if case_id in {
         LIBGOVIRT,
         "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84",
@@ -814,4 +823,3 @@ def prepare(case_dir, runtime, settings):
 
 if __name__ == "__main__":
     prepare(*map(Path, sys.argv[1:]))
-

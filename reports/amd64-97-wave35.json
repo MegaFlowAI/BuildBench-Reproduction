@@ -1,0 +1,11 @@
+{
+  "case_ids": [
+    "launchpad-groovy-arm64-amd64-alertmanager-irc-relay-6dae554a134b",
+    "launchpad-hirsute-arm64-amd64-golang-v2ray-core-3202fdcc8203",
+    "launchpad-oracular-arm64-amd64-dqlite-73a783215973",
+    "launchpad-oracular-arm64-amd64-qtorganizer-eds-3a12a7097a09",
+    "launchpad-oracular-arm64-amd64-qtpim-opensource-src-2b5c2f205d2b",
+    "launchpad-resolute-arm64-amd64-dnscap-1198fcbd04b6"
+  ],
+  "purpose": "Control for the historical non-root buildd user in six unmatched cases. Keep the frozen source, dependencies, package build command and existing CPU profiles unchanged; compare every resulting failure with the original log."
+}

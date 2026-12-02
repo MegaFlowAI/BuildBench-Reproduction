@@ -90,6 +90,8 @@ elif selection == "amd64-repair-wave33":
     ids = json.loads((ROOT / "reports/amd64-97-wave33.json").read_text(encoding="utf-8"))["case_ids"]
 elif selection == "amd64-repair-wave34":
     ids = json.loads((ROOT / "reports/amd64-97-wave34.json").read_text(encoding="utf-8"))["case_ids"]
+elif selection == "amd64-repair-wave35":
+    ids = json.loads((ROOT / "reports/amd64-97-wave35.json").read_text(encoding="utf-8"))["case_ids"]
 elif selection == "repair-1":
     ids = [case for case in CASES if case in {
         "launchpad-jammy-amd64-arm64-python-hug-c0ae7695bec4",
@@ -214,4 +216,3 @@ matrix = [
 if len(matrix) > 256:
     raise SystemExit("矩阵超过 GitHub Actions 256 个 job 的上限")
 print(json.dumps({"include": matrix}))
-

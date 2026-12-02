@@ -1,8 +1,8 @@
 name: 原始构建与补丁验证
-run-name: 原始构建与补丁验证 / ${{ inputs.selection || (github.ref_name == 'codex/isa-100-20261128' && 'amd64-repair-wave34' || 'pilot') }} / round ${{ github.run_attempt }}
+run-name: 原始构建与补丁验证 / ${{ inputs.selection || (github.ref_name == 'codex/isa-unmatched-user-20261203' && 'amd64-repair-wave35' || github.ref_name == 'codex/isa-100-20261128' && 'amd64-repair-wave34' || 'pilot') }} / round ${{ github.run_attempt }}
 on:
   push:
-    branches: [codex/isa-pilot-20261126, codex/isa-100-20261128]
+    branches: [codex/isa-pilot-20261126, codex/isa-100-20261128, codex/isa-unmatched-user-20261203]
     paths: ['.github/workflows/reproduce.yml', 'scripts/**', 'pilots/**', 'tests/**']
   workflow_dispatch:
     inputs:
@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
       - id: cases
         env:
-          SELECTION: ${{ inputs.selection || (github.ref_name == 'codex/isa-100-20261128' && 'amd64-repair-wave34' || 'pilot') }}
+          SELECTION: ${{ inputs.selection || (github.ref_name == 'codex/isa-unmatched-user-20261203' && 'amd64-repair-wave35' || github.ref_name == 'codex/isa-100-20261128' && 'amd64-repair-wave34' || 'pilot') }}
           PATCH_PR: ${{ inputs.patch_pr }}
         run: |
           set -euo pipefail
@@ -164,4 +164,3 @@ jobs:
           name: reproduction-summary-attempt-${{ github.run_attempt }}
           path: results/
           retention-days: 30
-
