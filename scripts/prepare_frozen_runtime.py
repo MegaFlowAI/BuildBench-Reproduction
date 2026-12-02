@@ -25,6 +25,7 @@ LIBAPACHE2 = "launchpad-oracular-amd64-arm64-libapache2-mod-auth-openidc-c9b2ba1
 GEIS = "launchpad-plucky-arm64-amd64-geis-fd1a3919010f"
 ALERTMANAGER = "launchpad-groovy-arm64-amd64-alertmanager-irc-relay-6dae554a134b"
 BIOPYTHON = "launchpad-focal-arm64-amd64-python-biopython-46662840e6ac"
+OPENTELEMETRY_CPP = "launchpad-plucky-arm64-amd64-opentelemetry-cpp-f8f80a84f833"
 GROOVY_PYTHON_CASES = {
     ALERTMANAGER,
     "launchpad-groovy-arm64-amd64-golang-github-mmcloughlin-avo-472bebf32a26",
@@ -471,6 +472,10 @@ def prepare(case_dir, runtime, settings):
         command = go_test_command(runtime, command)
     elif case_id == BIOPYTHON:
         command = biopython_blast_command(runtime, command)
+    elif case_id == OPENTELEMETRY_CPP:
+        # The frozen gRPC CMake export points to /include, which is absent in
+        # the OBS chroot. Expose the existing headers at that recorded path.
+        command = "ln -s /usr/include /include && " + command
     elif case_id == LUA_LUV:
         # The recorded app-dynamic failure is a flaky thread/handle lifetime
         # race: two local attempts passed and the third aborted at the same
@@ -703,7 +708,9 @@ def prepare(case_dir, runtime, settings):
         "runtime_recipe_adjustment": recipe_adjustment,
         "runtime_dependency_resolution_adjustment": (
             "allow the frozen pkgconf provider to satisfy libdbus-1-dev and pkg-config"
-            if case_id == GEIS else None
+            if case_id == GEIS else
+            "expose /usr/include at /include for frozen gRPC's imported CMake target"
+            if case_id == OPENTELEMETRY_CPP else None
         ),
     })
     build["jobs"] = jobs
