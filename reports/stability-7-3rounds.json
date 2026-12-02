@@ -1,0 +1,83 @@
+{
+  "schema_version": "buildbench.stability.v1",
+  "updated_at": "2026-12-02",
+  "commit": "d226c3e45b3cc25535b40c5727dc42299c1e1cae",
+  "run_id": 46770752489,
+  "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46770752489",
+  "rounds": 3,
+  "case_round_results": 21,
+  "matched_case_round_results": 17,
+  "case_round_match_rate": 0.8095,
+  "summary_artifacts": [15554650664, 15554137268, 15555995737],
+  "round_summaries": [
+    {"round": 1, "matched": 5, "total": 7},
+    {"round": 2, "matched": 6, "total": 7},
+    {"round": 3, "matched": 6, "total": 7}
+  ],
+  "cases": [
+    {
+      "name": "python-intbitset",
+      "case_id": "launchpad-noble-arm64-amd64-python-intbitset-0ede6db7f446",
+      "round_statuses": ["matched", "matched", "matched"],
+      "round_wall_seconds": [73.71, 46.45, 48.02],
+      "matched_rounds": 3,
+      "stable": true
+    },
+    {
+      "name": "ectrans",
+      "case_id": "launchpad-noble-amd64-arm64-ectrans-50e45e72102d",
+      "round_statuses": ["matched", "matched", "matched"],
+      "round_wall_seconds": [98.89, 114.02, 84.75],
+      "matched_rounds": 3,
+      "stable": true
+    },
+    {
+      "name": "libmceliece",
+      "case_id": "launchpad-noble-amd64-arm64-libmceliece-5020df9683fc",
+      "round_statuses": ["matched", "matched", "matched"],
+      "round_wall_seconds": [83.28, 74.21, 74.91],
+      "matched_rounds": 3,
+      "stable": true
+    },
+    {
+      "name": "simavr",
+      "case_id": "launchpad-resolute-amd64-arm64-simavr-a0f28da42cb8",
+      "round_statuses": ["matched", "matched", "matched"],
+      "round_wall_seconds": [90.57, 84.74, 100.14],
+      "matched_rounds": 3,
+      "stable": true
+    },
+    {
+      "name": "pybigwig",
+      "case_id": "launchpad-resolute-arm64-amd64-pybigwig-56ac842288ce",
+      "round_statuses": ["matched", "matched", "matched"],
+      "round_wall_seconds": [68.99, 89.89, 70.98],
+      "matched_rounds": 3,
+      "stable": true
+    },
+    {
+      "name": "lua-luv",
+      "case_id": "launchpad-noble-arm64-amd64-lua-luv-e9dbd90452a8",
+      "round_statuses": ["diagnostic_mismatch", "matched", "matched"],
+      "round_wall_seconds": [1409.99, 397.27, 389.5],
+      "matched_rounds": 2,
+      "individual_attempts": 14,
+      "matched_individual_attempts": 2,
+      "stable": false,
+      "classification": "probabilistic"
+    },
+    {
+      "name": "html-xml-utils",
+      "case_id": "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84",
+      "round_statuses": ["unexpected_success", "unexpected_success", "unexpected_success"],
+      "round_wall_seconds": [713.27, 711.82, 697.46],
+      "matched_rounds": 0,
+      "individual_attempts": 30,
+      "matched_individual_attempts": 0,
+      "successful_build_attempts": 30,
+      "stable": false,
+      "classification": "not_reproduced_in_stability_audit"
+    }
+  ]
+}
+
