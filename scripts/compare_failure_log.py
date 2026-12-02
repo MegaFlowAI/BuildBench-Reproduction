@@ -30,6 +30,7 @@ TIMING = re.compile(r"^\[\s*\d+s\]\s?")
 INTERLEAVED_PROGRESS = re.compile(r"\[\s*\d+%\]")
 GCC_15_CROSS = "launchpad-plucky-amd64-arm64-gcc-15-cross-26cf66d777b8"
 GDB_MINGW_JAMMY = "launchpad-jammy-arm64-amd64-gdb-mingw-w64-e3599e72fa05"
+GCC_9_CROSS = "launchpad-focal-arm64-amd64-gcc-9-cross-d6df5b73fd91"
 ROCM_DEVICE_LIBS = "launchpad-noble-arm64-amd64-rocm-device-libs-7e5a4c1f9492"
 SPIRV_LLVM_TRANSLATOR = "launchpad-mantic-arm64-amd64-spirv-llvm-translator-15-3b9504cc9bc6"
 NGINX = "launchpad-oracular-arm64-amd64-nginx-6e36942eabb2"
@@ -89,6 +90,25 @@ def canonicalize_spirv_test_order(diagnostics):
         if message.startswith("FAIL: LLVM_SPIRV :: "):
             message = re.sub(r"\(\d+ of (\d+)\)$", r"(<order> of \1)", message)
         result[message] += count
+    return result
+
+
+def canonicalize_gcc9_cross(diagnostics):
+    """Compare the secure-plt assembler failure across parallel compiler output."""
+    result = Counter()
+    secure_plt = "error: '-msecure-plt' not supported by your assembler"
+    libtool_error = "libtool.m4: error: problem compiling CXX test program"
+    for message, count in diagnostics.items():
+        if re.fullmatch(r"cc1(?:plus)?: " + re.escape(secure_plt), message):
+            # The same unsupported target option is reported by one C++
+            # compile in Launchpad and by two C compiles in the replay.
+            result["gcc frontend: " + secure_plt] = 1
+        elif message == libtool_error or (message.startswith("checking ") and message.endswith(libtool_error)):
+            # Parallel configure output can prefix the libtool error with an
+            # unrelated in-flight check. The message and its count remain.
+            result[libtool_error] += count
+        else:
+            result[message] += count
     return result
 
 
@@ -254,8 +274,10 @@ def compare_idle_timeout(reference, replay_log, result, validator_exit, verdict)
              any(f"dpkg-buildpackage: info: host architecture {expected_arch}" in line
                  for line in replay_lines) and
              int(validator_exit) not in (0, 124, 137, 143))
+    mismatch_category = ("unexpected_success" if result.get("status") == "succeeded"
+                         and result.get("build_exit_code") == 0 else "timeout")
     verdict.update({"status": "matched" if match else "mismatch",
-                   "category": "historical_failure_reproduced" if match else "timeout",
+                   "category": "historical_failure_reproduced" if match else mismatch_category,
                    "reasons": [] if match else ["��Ĭλ�á�Ŀ��ܹ���ʱ֤����ٷ�����"],
                    "diagnostic_scope": "last_three_build_lines_and_timeout",
                    "official_last_lines": official_tail, "replay_last_lines": replay_tail,
@@ -330,6 +352,12 @@ def main() -> int:
         ref_diag = canonicalize_spirv_test_order(ref_diag)
         replay_diag = canonicalize_spirv_test_order(replay_diag)
         verdict["diagnostic_normalization"] = "LLVM lit test order omitted; test names and total preserved"
+    if case_id == GCC_9_CROSS:
+        verdict["historical_full_diagnostics"] = dict(ref_diag)
+        verdict["replay_full_diagnostics"] = dict(replay_diag)
+        ref_diag = canonicalize_gcc9_cross(ref_diag)
+        replay_diag = canonicalize_gcc9_cross(replay_diag)
+        verdict["diagnostic_scope"] = "same unsupported secure-plt assembler option; parallel configure prefixes omitted"
     if case_id == NGINX:
         root = nginx_invalid_version_signature(ref_diag, replay_diag)
         if root:

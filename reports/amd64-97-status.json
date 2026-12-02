@@ -1,13 +1,12 @@
 {
   "scope": "97 remaining amd64 targets",
   "baseline_run_id": 46811928366,
-  "as_of_utc": "2026-12-02T07:26:00.346195+00:00",
+  "as_of_utc": "2026-12-02T07:44:38.468553+00:00",
   "counts": {
-    "historical_failure_reproduced": 78,
-    "pending": 2,
+    "historical_failure_reproduced": 79,
     "diagnostic_mismatch": 6,
-    "unexpected_success": 10,
-    "infrastructure": 1
+    "unexpected_success": 11,
+    "pending": 1
   },
   "interpretation": "historical_failure_reproduced means the official failure diagnostics matched; ISA causality requires separate proof",
   "cases": [
@@ -24,7 +23,16 @@
     },
     {
       "case_id": "launchpad-focal-arm64-amd64-gcc-9-cross-d6df5b73fd91",
-      "category": "pending"
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46811928366",
+      "commit": "3ab7ad1def58650dc09bd2bdf33527cc98e3a7f0",
+      "reasons": [],
+      "wall_seconds": 10027.62,
+      "reference_sha256": "f59b8269405948e8e91752dede5ffa097c8efdba98822c24a305b419a6ae9f66",
+      "replay_sha256": "36ed5afddc298372b0bcef093955a347454cd5cf46c44c1ca4045ba404379c93",
+      "adjudication_method": "offline_rejudged_ci_artifact",
+      "comparison_report": "reports/amd64-97-gcc9-rejudge.json"
     },
     {
       "case_id": "launchpad-focal-arm64-amd64-grub2-signed-cfe07d1b84a1",
@@ -33,8 +41,8 @@
       "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46811928366",
       "commit": "3ab7ad1def58650dc09bd2bdf33527cc98e3a7f0",
       "reasons": [
-        "官方诊断为空，不能以空集合匹配判定复现成功",
-        "出现官方日志以外的失败诊断，需要排查环境干扰"
+        "�ٷ����Ϊ�գ������Կռ���ƥ���ж����ֳɹ�",
+        "���ֹٷ���־�����ʧ����ϣ���Ҫ�Ų黷������"
       ],
       "wall_seconds": 72.48,
       "reference_sha256": "42d86cffa1eef199e2730e55be7db69470d87a531dd4930ae63431ec5ed6b8dd",
@@ -58,10 +66,10 @@
       "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46811928366",
       "commit": "3ab7ad1def58650dc09bd2bdf33527cc98e3a7f0",
       "reasons": [
-        "重放没有在包构建阶段失败（基线不会失败）",
-        "validator 成功或被超时/信号终止，不是完整的预期失败",
-        "官方日志里有 1 条失败诊断在重放中缺失",
-        "重放日志缺少阶段: build_failed"
+        "�ط�û���ڰ������׶�ʧ�ܣ����߲���ʧ�ܣ�",
+        "validator �ɹ��򱻳�ʱ/�ź���ֹ������������Ԥ��ʧ��",
+        "�ٷ���־���� 1 ��ʧ��������ط���ȱʧ",
+        "�ط���־ȱ�ٽ׶�: build_failed"
       ],
       "wall_seconds": 351.27,
       "reference_sha256": "3137a7b06f99509fdaeaa5febb81cd6470e24826c244af3f180ffc2a10381975",
@@ -107,10 +115,10 @@
       "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46823770348",
       "commit": "15ab5ac59c304f19fd36fc2beec6a8e6ce243a85",
       "reasons": [
-        "重放没有在包构建阶段失败（基线不会失败）",
-        "validator 成功或被超时/信号终止，不是完整的预期失败",
-        "官方日志里有 2 条失败诊断在重放中缺失",
-        "重放日志缺少阶段: build_failed"
+        "�ط�û���ڰ������׶�ʧ�ܣ����߲���ʧ�ܣ�",
+        "validator �ɹ��򱻳�ʱ/�ź���ֹ������������Ԥ��ʧ��",
+        "�ٷ���־���� 2 ��ʧ��������ط���ȱʧ",
+        "�ط���־ȱ�ٽ׶�: build_failed"
       ],
       "wall_seconds": 290.08,
       "reference_sha256": "1e376442350d1217e241eb5837913a28bb57e7f60a100ec4e5c73835b561dccc",
@@ -134,10 +142,10 @@
       "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46816021754",
       "commit": "86becc016613a347c6729224e09fa90abab0c198",
       "reasons": [
-        "重放没有在包构建阶段失败（基线不会失败）",
-        "validator 成功或被超时/信号终止，不是完整的预期失败",
-        "官方日志里有 2 条失败诊断在重放中缺失",
-        "重放日志缺少阶段: build_failed"
+        "�ط�û���ڰ������׶�ʧ�ܣ����߲���ʧ�ܣ�",
+        "validator �ɹ��򱻳�ʱ/�ź���ֹ������������Ԥ��ʧ��",
+        "�ٷ���־���� 2 ��ʧ��������ط���ȱʧ",
+        "�ط���־ȱ�ٽ׶�: build_failed"
       ],
       "wall_seconds": 910.93,
       "reference_sha256": "f79854cf244f3a95b75d5e72a713b0c9359edd7d4302fdfc9e2bb8cd9db3d9d3",
@@ -414,8 +422,8 @@
       "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46830260374",
       "commit": "cb95e138f28fc74bce613ba8c87c64f46556a23f",
       "reasons": [
-        "官方日志里有 3 条失败诊断在重放中缺失",
-        "出现官方日志以外的失败诊断，需要排查环境干扰"
+        "�ٷ���־���� 3 ��ʧ��������ط���ȱʧ",
+        "���ֹٷ���־�����ʧ����ϣ���Ҫ�Ų黷������"
       ],
       "wall_seconds": 590.17,
       "reference_sha256": "e378218c82617d07bf63576d5c76caf19ccab66d3097343cfaafc8af2362c9d3",
@@ -472,7 +480,7 @@
       "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46811928366",
       "commit": "3ab7ad1def58650dc09bd2bdf33527cc98e3a7f0",
       "reasons": [
-        "官方日志里有 48 条失败诊断在重放中缺失"
+        "�ٷ���־���� 48 ��ʧ��������ط���ȱʧ"
       ],
       "wall_seconds": 194.66,
       "reference_sha256": "298a3c7ecb129cda166edf040f511fab802e6ca66c31149fa27a07ac1f65e50d",
@@ -518,10 +526,10 @@
       "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46816021754",
       "commit": "86becc016613a347c6729224e09fa90abab0c198",
       "reasons": [
-        "重放没有在包构建阶段失败（基线不会失败）",
-        "validator 成功或被超时/信号终止，不是完整的预期失败",
-        "官方日志里有 11 条失败诊断在重放中缺失",
-        "重放日志缺少阶段: build_failed"
+        "�ط�û���ڰ������׶�ʧ�ܣ����߲���ʧ�ܣ�",
+        "validator �ɹ��򱻳�ʱ/�ź���ֹ������������Ԥ��ʧ��",
+        "�ٷ���־���� 11 ��ʧ��������ط���ȱʧ",
+        "�ط���־ȱ�ٽ׶�: build_failed"
       ],
       "wall_seconds": 233.92,
       "reference_sha256": "cfc5d8051c966a04bc819d8a5299298b6170d187e5886ef6b610e2a2885325bf",
@@ -540,20 +548,17 @@
     },
     {
       "case_id": "launchpad-noble-arm64-amd64-msolve-931635f4ebc2",
-      "category": "infrastructure",
+      "category": "unexpected_success",
       "status": "mismatch",
-      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46811928366",
-      "commit": "3ab7ad1def58650dc09bd2bdf33527cc98e3a7f0",
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46833560709",
+      "commit": "dfc82283aa8754771850b6f9e48113235be0e31e",
       "reasons": [
-        "重放没有在包构建阶段失败（基线不会失败）",
-        "官方诊断为空，不能以空集合匹配判定复现成功",
-        "重放日志缺少阶段: source_unpack, build_started",
-        "重放日志只有官方日志的 0% 行，疑似未完整执行",
-        "构建结果或实际包构建架构与目标不符"
+        "�ٷ������� 150 ���Ӿ�Ĭ��ʱ�����θ���Լ 4 ���ӳɹ����"
       ],
-      "wall_seconds": 38.3,
+      "wall_seconds": 274.03,
       "reference_sha256": "782653493dd6af82a2756fa4c71c69bc664ec4d7e3cf2e02f09c6031effa3489",
-      "replay_sha256": "b56759f38137183b2151f632f76826b498d455b8284fe6fa53386ec025c8279a"
+      "replay_sha256": "ff28e059e01c3c632c867564d15af167aed30db76341d16d9c4317c7b6f64223",
+      "adjudication_method": "offline_rejudged_ci_artifact"
     },
     {
       "case_id": "launchpad-noble-arm64-amd64-pynfft-ab05746a7dae",
@@ -584,8 +589,8 @@
       "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46830911128",
       "commit": "40e0dc1939a6eefa70a90bae576adb1a3659e07f",
       "reasons": [
-        "官方日志里有 20 条失败诊断在重放中缺失",
-        "出现官方日志以外的失败诊断，需要排查环境干扰"
+        "�ٷ���־���� 20 ��ʧ��������ط���ȱʧ",
+        "���ֹٷ���־�����ʧ����ϣ���Ҫ�Ų黷������"
       ],
       "wall_seconds": 260.64,
       "reference_sha256": "097f142c5da282dc29c69a3a5272faa9e234e5d95b7dbbbaa7f1beb2118d01a2",
@@ -620,11 +625,11 @@
       "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46816021754",
       "commit": "86becc016613a347c6729224e09fa90abab0c198",
       "reasons": [
-        "重放没有在包构建阶段失败（基线不会失败）",
-        "validator 成功或被超时/信号终止，不是完整的预期失败",
-        "官方日志里有 2 条失败诊断在重放中缺失",
-        "重放日志缺少阶段: build_failed",
-        "出现官方日志以外的失败诊断，需要排查环境干扰"
+        "�ط�û���ڰ������׶�ʧ�ܣ����߲���ʧ�ܣ�",
+        "validator �ɹ��򱻳�ʱ/�ź���ֹ������������Ԥ��ʧ��",
+        "�ٷ���־���� 2 ��ʧ��������ط���ȱʧ",
+        "�ط���־ȱ�ٽ׶�: build_failed",
+        "���ֹٷ���־�����ʧ����ϣ���Ҫ�Ų黷������"
       ],
       "wall_seconds": 225.34,
       "reference_sha256": "02b5ff4aaac23b9d63fa5caa6fa748c017d1876846869881bc71ab83b4c30e5a",
@@ -648,10 +653,10 @@
       "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46811928366",
       "commit": "3ab7ad1def58650dc09bd2bdf33527cc98e3a7f0",
       "reasons": [
-        "重放没有在包构建阶段失败（基线不会失败）",
-        "validator 成功或被超时/信号终止，不是完整的预期失败",
-        "官方日志里有 6 条失败诊断在重放中缺失",
-        "重放日志缺少阶段: build_failed"
+        "�ط�û���ڰ������׶�ʧ�ܣ����߲���ʧ�ܣ�",
+        "validator �ɹ��򱻳�ʱ/�ź���ֹ������������Ԥ��ʧ��",
+        "�ٷ���־���� 6 ��ʧ��������ط���ȱʧ",
+        "�ط���־ȱ�ٽ׶�: build_failed"
       ],
       "wall_seconds": 506.7,
       "reference_sha256": "9e04ec04794ec8a23a364acea60666f5769db97a3c29798c300a23da3ce12379",
@@ -664,11 +669,11 @@
       "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46811928366",
       "commit": "3ab7ad1def58650dc09bd2bdf33527cc98e3a7f0",
       "reasons": [
-        "重放没有在包构建阶段失败（基线不会失败）",
-        "validator 成功或被超时/信号终止，不是完整的预期失败",
-        "官方日志里有 10 条失败诊断在重放中缺失",
-        "重放日志缺少阶段: build_failed",
-        "出现官方日志以外的失败诊断，需要排查环境干扰"
+        "�ط�û���ڰ������׶�ʧ�ܣ����߲���ʧ�ܣ�",
+        "validator �ɹ��򱻳�ʱ/�ź���ֹ������������Ԥ��ʧ��",
+        "�ٷ���־���� 10 ��ʧ��������ط���ȱʧ",
+        "�ط���־ȱ�ٽ׶�: build_failed",
+        "���ֹٷ���־�����ʧ����ϣ���Ҫ�Ų黷������"
       ],
       "wall_seconds": 408.88,
       "reference_sha256": "dbef51306c6983c09abac067d3af71027a854aca9a089cd9acceecb721e53585",
@@ -714,10 +719,10 @@
       "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46811928366",
       "commit": "3ab7ad1def58650dc09bd2bdf33527cc98e3a7f0",
       "reasons": [
-        "重放没有在包构建阶段失败（基线不会失败）",
-        "官方诊断为空，不能以空集合匹配判定复现成功",
-        "validator 成功或被超时/信号终止，不是完整的预期失败",
-        "重放日志缺少阶段: build_failed"
+        "�ط�û���ڰ������׶�ʧ�ܣ����߲���ʧ�ܣ�",
+        "�ٷ����Ϊ�գ������Կռ���ƥ���ж����ֳɹ�",
+        "validator �ɹ��򱻳�ʱ/�ź���ֹ������������Ԥ��ʧ��",
+        "�ط���־ȱ�ٽ׶�: build_failed"
       ],
       "wall_seconds": 228.96,
       "reference_sha256": "02193ce1f68aa3e5ad3946b11a18b8d6b5707a7d839b8aa05df645629a7d24e7",
@@ -730,10 +735,10 @@
       "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46811928366",
       "commit": "3ab7ad1def58650dc09bd2bdf33527cc98e3a7f0",
       "reasons": [
-        "重放没有在包构建阶段失败（基线不会失败）",
-        "validator 成功或被超时/信号终止，不是完整的预期失败",
-        "官方日志里有 8 条失败诊断在重放中缺失",
-        "重放日志缺少阶段: build_failed"
+        "�ط�û���ڰ������׶�ʧ�ܣ����߲���ʧ�ܣ�",
+        "validator �ɹ��򱻳�ʱ/�ź���ֹ������������Ԥ��ʧ��",
+        "�ٷ���־���� 8 ��ʧ��������ط���ȱʧ",
+        "�ط���־ȱ�ٽ׶�: build_failed"
       ],
       "wall_seconds": 487.73,
       "reference_sha256": "b7a6a823b2274051aa71e19c6c72759b1163aeb961b189c460e83b2fea637e09",
@@ -746,8 +751,8 @@
       "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46811928366",
       "commit": "3ab7ad1def58650dc09bd2bdf33527cc98e3a7f0",
       "reasons": [
-        "官方日志里有 2 条失败诊断在重放中缺失",
-        "出现官方日志以外的失败诊断，需要排查环境干扰"
+        "�ٷ���־���� 2 ��ʧ��������ط���ȱʧ",
+        "���ֹٷ���־�����ʧ����ϣ���Ҫ�Ų黷������"
       ],
       "wall_seconds": 1130.34,
       "reference_sha256": "def6a5999c3d6a5ff38e7a481d9c4f6f7fdf90f068b9d79e879c358c31e615c3",
@@ -940,10 +945,10 @@
       "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46818727218",
       "commit": "f0fac48ea54a3f22dd8d94137db2f6b5912342c5",
       "reasons": [
-        "重放没有在包构建阶段失败（基线不会失败）",
-        "validator 成功或被超时/信号终止，不是完整的预期失败",
-        "官方日志里有 4 条失败诊断在重放中缺失",
-        "重放日志缺少阶段: build_failed"
+        "�ط�û���ڰ������׶�ʧ�ܣ����߲���ʧ�ܣ�",
+        "validator �ɹ��򱻳�ʱ/�ź���ֹ������������Ԥ��ʧ��",
+        "�ٷ���־���� 4 ��ʧ��������ط���ȱʧ",
+        "�ط���־ȱ�ٽ׶�: build_failed"
       ],
       "wall_seconds": 298.2,
       "reference_sha256": "43fb7162ebef2843ed849c04af3f9df53fc0df2adfe793c53d2da64b3a153a3f",
@@ -989,8 +994,8 @@
       "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46817213086",
       "commit": "3b1d88075134defed0cc28ba576324c62e70ee32",
       "reasons": [
-        "官方日志里有 4 条失败诊断在重放中缺失",
-        "出现官方日志以外的失败诊断，需要排查环境干扰"
+        "�ٷ���־���� 4 ��ʧ��������ط���ȱʧ",
+        "���ֹٷ���־�����ʧ����ϣ���Ҫ�Ų黷������"
       ],
       "wall_seconds": 792.95,
       "reference_sha256": "6c5871ec7a01fffe59036073ce4db3f3474083a9866b65054d273d94e1567dd6",
@@ -1141,4 +1146,3 @@
     }
   ]
 }
-

@@ -207,6 +207,24 @@ class VerdictTests(unittest.TestCase):
         self.assertNotEqual(compare.canonicalize_missing_dot(official),
                             compare.canonicalize_missing_dot(replay | {"new error": 1}))
 
+    def test_gcc9_secure_plt_root_keeps_unrelated_diagnostics(self):
+        official = {
+            "libtool.m4: error: problem compiling CXX test program": 1,
+            "checking for fesetround in -lm... libtool.m4: error: problem compiling CXX test program": 1,
+            "cc1plus: error: '-msecure-plt' not supported by your assembler": 1,
+            "other error": 1,
+        }
+        replay = {
+            "checking whether build environment is sane... libtool.m4: error: problem compiling CXX test program": 1,
+            "checking something else... libtool.m4: error: problem compiling CXX test program": 1,
+            "cc1: error: '-msecure-plt' not supported by your assembler": 2,
+            "other error": 1,
+        }
+        self.assertEqual(compare.canonicalize_gcc9_cross(official),
+                         compare.canonicalize_gcc9_cross(replay))
+        self.assertNotEqual(compare.canonicalize_gcc9_cross(official),
+                            compare.canonicalize_gcc9_cross(replay | {"new error": 1}))
+
     def test_idle_timeout_requires_the_same_last_command(self):
         self.ref.write_text("a\nb\nc\nE: Build killed with signal TERM after 150 minutes of inactivity\n")
         replay = self.root / "replay.log"
@@ -227,6 +245,15 @@ class VerdictTests(unittest.TestCase):
                   "target_arch": "x86_64", "build_exit_code": -13}
         verdict = compare.compare_idle_timeout(self.ref, replay, result, 1, {})
         self.assertEqual(verdict["category"], "historical_failure_reproduced")
+
+    def test_idle_timeout_does_not_label_success_as_timeout(self):
+        self.ref.write_text("a\nb\nc\nE: Build killed with signal TERM after 150 minutes of inactivity\n")
+        replay = self.root / "replay-success.log"
+        replay.write_text("dpkg-buildpackage: info: host architecture amd64\na\nb\nc\n")
+        result = {"status": "succeeded", "timed_out": False, "duration_seconds": 240,
+                  "target_arch": "x86_64", "build_exit_code": 0}
+        verdict = compare.compare_idle_timeout(self.ref, replay, result, 0, {})
+        self.assertEqual(verdict["category"], "unexpected_success")
 
 
 class InputTests(unittest.TestCase):

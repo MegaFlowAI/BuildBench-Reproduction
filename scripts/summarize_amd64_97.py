@@ -28,7 +28,8 @@ def summarize(rows):
     if unknown:
         raise ValueError(f"Verdicts outside the 97-case scope: {sorted(unknown)}")
     fields = ("case_id", "category", "status", "run_url", "commit", "reasons",
-              "wall_seconds", "reference_sha256", "replay_sha256")
+              "wall_seconds", "reference_sha256", "replay_sha256",
+              "adjudication_method", "comparison_report")
     cases = [{key: row.get(key) for key in fields if key in row}
              if (row := latest.get(case)) else {"case_id": case, "category": "pending"}
              for case in ids]
