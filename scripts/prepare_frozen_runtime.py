@@ -519,7 +519,7 @@ def prepare(case_dir, runtime, settings):
     providers = (("coreutils-from-uutils", "rust-coreutils"),
                  ("coreutils-from-gnu", "gnu-coreutils"))
     provider = next((pair for pair in providers if set(pair) <= lock_packages), None)
-    if historical["architecture"] == "arm64" and provider and build_engine is None:
+    if provider and build_engine is None:
         for package in provider:
             if package not in bootstrap:
                 bootstrap.append(package)
