@@ -14,6 +14,14 @@ if selection in {"pilot", "isa-10"}:
     ids = list(pilots())
 elif selection in {"arm64", "x86_64-to-aarch64"}:
     ids = [case for case, details in CASES.items() if details["architecture"] == "arm64"]
+elif selection == "amd64-remaining-97":
+    already_reproduced = {
+        "launchpad-noble-arm64-amd64-python-intbitset-0ede6db7f446",
+        "launchpad-resolute-arm64-amd64-pybigwig-56ac842288ce",
+        "launchpad-noble-arm64-amd64-lua-luv-e9dbd90452a8",
+    }
+    ids = [case for case, details in CASES.items()
+           if details["architecture"] == "amd64" and case not in already_reproduced]
 elif selection == "repair-1":
     ids = [case for case in CASES if case in {
         "launchpad-jammy-amd64-arm64-python-hug-c0ae7695bec4",
