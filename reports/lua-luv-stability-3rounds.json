@@ -1,0 +1,14 @@
+{
+  "case_id": "launchpad-noble-arm64-amd64-lua-luv-e9dbd90452a8",
+  "run_id": 46801090762,
+  "commit": "e10e5b4fdac7bbb471f4799131b50e7ee8784e5d",
+  "rounds": [
+    {"attempt": 1, "matched_on_baseline": 2, "status": "matched", "category": "historical_failure_reproduced", "wall_seconds": 223.6, "evidence_artifact_id": 15565714153, "extra_diagnostics": 0},
+    {"attempt": 2, "matched_on_baseline": 4, "status": "matched", "category": "historical_failure_reproduced", "wall_seconds": 397.76, "evidence_artifact_id": 15567670636, "extra_diagnostics": 0},
+    {"attempt": 3, "matched_on_baseline": 1, "status": "matched", "category": "historical_failure_reproduced", "wall_seconds": 125.35, "evidence_artifact_id": 15568390713, "extra_diagnostics": 0}
+  ],
+  "matched_rounds": 3,
+  "round_count": 3,
+  "single_attempt_guaranteed": false,
+  "offline_recheck_of_previous_run": {"run_id": 46791408405, "matching_attempts": 6, "attempts": 10}
+}
