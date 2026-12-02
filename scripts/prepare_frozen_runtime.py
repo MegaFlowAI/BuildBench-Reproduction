@@ -23,6 +23,19 @@ DNSCAP = "launchpad-resolute-arm64-amd64-dnscap-1198fcbd04b6"
 LIBMAUS2 = "launchpad-oracular-amd64-arm64-libmaus2-12ed4994dfc2"
 LIBAPACHE2 = "launchpad-oracular-amd64-arm64-libapache2-mod-auth-openidc-c9b2ba1cd30f"
 GEIS = "launchpad-plucky-arm64-amd64-geis-fd1a3919010f"
+GROOVY_PYTHON_CASES = {
+    "launchpad-groovy-arm64-amd64-alertmanager-irc-relay-6dae554a134b",
+    "launchpad-groovy-arm64-amd64-golang-github-mmcloughlin-avo-472bebf32a26",
+}
+GROOVY_PYTHON_VERSIONS = {
+    "python3": "3.8.2-0ubuntu2",
+    "python3-minimal": "3.8.2-0ubuntu2",
+    "libpython3-stdlib": "3.8.2-0ubuntu2",
+    "python3.8": "3.8.2-1ubuntu1",
+    "python3.8-minimal": "3.8.2-1ubuntu1",
+    "libpython3.8-stdlib": "3.8.2-1ubuntu1",
+    "libpython3.8-minimal": "3.8.2-1ubuntu1",
+}
 AMD64_NATIVE_BOOTSTRAP = {
     # The recorded dependency pools lack a usable debootstrap wget: Hirsute
     # has no wget, while the exported Noble wget requires newer t64 libraries.
@@ -574,8 +587,14 @@ def prepare(case_dir, runtime, settings):
         overrides.append("Preinstall: " + " ".join(bootstrap))
         overrides.append("ExpandFlags: preinstallexpand")
     config.write_text("\n".join([*overrides, config_text, ""]), encoding="utf-8")
+    pinned_versions = dict(historical["packages"])
+    if case_id in GROOVY_PYTHON_CASES:
+        # The frozen pool mixes pre-release Groovy's Python 3.8.2 and a
+        # later 3.8.6 stack requiring libc 2.32, while this pool has 2.31.
+        # Retain the coherent 3.8.2 set found in the adjacent Focal lock.
+        pinned_versions.update(GROOVY_PYTHON_VERSIONS)
     discarded = select_historical_versions(
-        runtime, runtime / build["dependency_lock"], build, historical["packages"],
+        runtime, runtime / build["dependency_lock"], build, pinned_versions,
     )
     write_json(settings, {
         "frozen_jobs": build["jobs"],

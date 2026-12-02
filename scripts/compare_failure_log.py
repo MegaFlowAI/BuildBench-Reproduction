@@ -30,6 +30,7 @@ TIMING = re.compile(r"^\[\s*\d+s\]\s?")
 INTERLEAVED_PROGRESS = re.compile(r"\[\s*\d+%\]")
 GCC_15_CROSS = "launchpad-plucky-amd64-arm64-gcc-15-cross-26cf66d777b8"
 GDB_MINGW_JAMMY = "launchpad-jammy-arm64-amd64-gdb-mingw-w64-e3599e72fa05"
+ROCM_DEVICE_LIBS = "launchpad-noble-arm64-amd64-rocm-device-libs-7e5a4c1f9492"
 HISTORICAL_IDLE_CASES = {
     "launchpad-resolute-amd64-arm64-gir2pas-069f38ecdb7b",
     "launchpad-resolute-amd64-arm64-sphde-591617b87ae9",
@@ -60,6 +61,20 @@ def canonicalize_gtk3bindings(diagnostics):
     for message, count in diagnostics.items():
         if message.endswith("Error: Compilation raised exception internally"):
             message = "Error: Compilation raised exception internally"
+        result[message] += count
+    return result
+
+
+def canonicalize_rocm_compiler_probe(diagnostics):
+    """Ignore CMake's scratch IDs and merged-/usr command aliases, not errors."""
+    result = Counter()
+    for message, count in diagnostics.items():
+        if (message.startswith("CMake Error at /usr/share/cmake-3.28/Modules/CMakeTestCCompiler.cmake:67")
+                and "cc: error: unrecognized command-line option '-fno-cf-protection'" in message):
+            message = re.sub(r"/(?:usr/)?bin/(cc|gmake)\b",
+                             lambda match: "/usr/bin/" + match.group(1), message)
+            message = re.sub(r"TryCompile-[A-Za-z0-9]+", "TryCompile-<id>", message)
+            message = re.sub(r"cmTC_[a-fA-F0-9]+", "cmTC_<id>", message)
         result[message] += count
     return result
 
@@ -265,6 +280,10 @@ def main() -> int:
         ref_diag = canonicalize_gtk3bindings(ref_diag)
         replay_diag = canonicalize_gtk3bindings(replay_diag)
         verdict["diagnostic_normalization"] = "parallel FreePascal output location omitted"
+    if case_id == ROCM_DEVICE_LIBS:
+        ref_diag = canonicalize_rocm_compiler_probe(ref_diag)
+        replay_diag = canonicalize_rocm_compiler_probe(replay_diag)
+        verdict["diagnostic_normalization"] = "CMake scratch IDs and merged-/usr command aliases omitted"
     if case_id == LUA_LUV:
         historical_chain = lua_luv_failure_chain(ref_lines or [])
         actual_chain = lua_luv_failure_chain(replay_lines or [])

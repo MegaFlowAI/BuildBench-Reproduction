@@ -162,6 +162,17 @@ class VerdictTests(unittest.TestCase):
         self.assertEqual(compare.canonicalize_gtk3bindings(official),
                          compare.canonicalize_gtk3bindings(replay))
 
+    def test_rocm_cmake_probe_ignores_only_scratch_paths_and_command_aliases(self):
+        prefix = "CMake Error at /usr/share/cmake-3.28/Modules/CMakeTestCCompiler.cmake:67 (message): "
+        suffix = "cc: error: unrecognized command-line option '-fno-cf-protection'"
+        official = prefix + "/usr/bin/cc TryCompile-6EsjEG /usr/bin/gmake cmTC_d26f3 " + suffix
+        replay = prefix + "/bin/cc TryCompile-1s5IhG /bin/gmake cmTC_c8561 " + suffix
+        self.assertEqual(compare.canonicalize_rocm_compiler_probe({official: 1}),
+                         compare.canonicalize_rocm_compiler_probe({replay: 1}))
+        unrelated = replay.replace("'-fno-cf-protection'", "'-march=armv9-a'")
+        self.assertNotEqual(compare.canonicalize_rocm_compiler_probe({official: 1}),
+                            compare.canonicalize_rocm_compiler_probe({unrelated: 1}))
+
     def test_idle_timeout_requires_the_same_last_command(self):
         self.ref.write_text("a\nb\nc\nE: Build killed with signal TERM after 150 minutes of inactivity\n")
         replay = self.root / "replay.log"
