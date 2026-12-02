@@ -265,8 +265,11 @@ typedef int (*setpriority_fn)(pthread_t, int);
 int uv_thread_setpriority(pthread_t thread, int priority)
 {
     static setpriority_fn real_setpriority;
-    if (!real_setpriority)
-        real_setpriority = (setpriority_fn)dlsym(RTLD_NEXT, "uv_thread_setpriority");
+    static void *libuv;
+    if (!libuv)
+        libuv = dlopen("libuv.so.1", RTLD_NOW | RTLD_LOCAL);
+    if (!real_setpriority && libuv)
+        real_setpriority = (setpriority_fn)dlsym(libuv, "uv_thread_setpriority");
     if (!real_setpriority)
         _exit(127);
     fprintf(stderr, "[buildbench-lua-luv] priority handoff delayed by 100ms\\n");

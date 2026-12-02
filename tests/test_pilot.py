@@ -358,6 +358,7 @@ class InputTests(unittest.TestCase):
             self.assertEqual(effective["reproduction_conditions"]["cpuset"], "0-1")
             interposer = (runtime / "input/buildbench-lua-luv-race.c").read_text()
             self.assertIn("uv_thread_setpriority", interposer)
+            self.assertIn('dlopen("libuv.so.1"', interposer)
             self.assertIn("usleep(100000)", interposer)
             self.assertIn("test sequence are unchanged",
                           effective["runtime_thread_priority_window"])
