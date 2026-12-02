@@ -367,11 +367,17 @@ class InputTests(unittest.TestCase):
             shutil.copyfile(original / "manifest.json", case / "manifest.json")
             shutil.copytree(original / "config", runtime / "config")
             original_lock = pilot.read_json(runtime / "config/dependency-lock.json")
+            old = next(item for item in original_lock["dependencies"] if item["package"] == "pkg-config")
+            old_dir = runtime / f"dependencies/ubuntu-plucky-{old['arch']}"
+            old_dir.mkdir(parents=True)
+            (old_dir / old["filename"]).touch()
             prepare_frozen_runtime.prepare(case, runtime, root / "settings.json")
             config = next((runtime / "config").glob("*buildconfig")).read_text()
             self.assertNotIn("Ignore: pkgconf", config)
             self.assertIn("Prefer: mawk libfreetype-dev perl perl-base pkgconf", config)
-            self.assertEqual(pilot.read_json(runtime / "config/dependency-lock.json"), original_lock)
+            self.assertNotIn(old, pilot.read_json(runtime / "config/dependency-lock.json")["dependencies"])
+            self.assertFalse((old_dir / old["filename"]).exists())
+            self.assertEqual(pilot.read_json(original / "config/dependency-lock.json"), original_lock)
 
     def test_qtcontacts_runtime_probe_is_recorded(self):
         cid = "launchpad-oracular-amd64-arm64-qtcontacts-sqlite-40ab5e5a848d"

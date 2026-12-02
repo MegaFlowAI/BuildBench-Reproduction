@@ -467,6 +467,7 @@ def prepare(case_dir, runtime, settings):
         "pkgconf": "pkg-config",
     }
     omitted_fallback = None
+    omitted_conflicting_provider = None
     if case_id == SDPA:
         wget = [item for item in read_json(runtime / build["dependency_lock"])["dependencies"]
                 if item["package"] == "wget"]
@@ -490,6 +491,22 @@ def prepare(case_dir, runtime, settings):
         omitted_fallback = {
             "package": "wget", "version": wget[0]["version"], "phase": "chroot_bootstrap",
             "reason": "exporter fallback requires nonhistorical libssl3t64; native local bootstrap does not need wget",
+        }
+    if case_id == GEIS:
+        lock_path = runtime / build["dependency_lock"]
+        lock = read_json(lock_path)
+        old = [item for item in lock["dependencies"] if item["package"] == "pkg-config"]
+        if len(old) != 1 or not any(item["package"] == "pkgconf" for item in lock["dependencies"]):
+            raise ValueError("Expected frozen pkgconf and one obsolete pkg-config provider")
+        directory = next(runtime / name for name in build["dependency_dirs"]
+                         if name.endswith("-" + old[0]["arch"]))
+        (directory / old[0]["filename"]).unlink()
+        lock["dependencies"] = [item for item in lock["dependencies"] if item is not old[0]]
+        lock["dependency_count"] = len(lock["dependencies"])
+        write_json(lock_path, lock)
+        omitted_conflicting_provider = {
+            "package": "pkg-config", "version": old[0]["version"],
+            "reason": "official build installed pkgconf 1.8.1-4; obsolete pkg-config conflicts with it",
         }
     lock_packages = {item["package"] for item in read_json(runtime / build["dependency_lock"])["dependencies"]}
     # Ubuntu's transition package contains links to a provider, not /bin/true.
@@ -573,6 +590,7 @@ def prepare(case_dir, runtime, settings):
         "omitted_nonhistorical_duplicates": discarded,
         "omitted_independent_build_deps": ignored_indep,
         "omitted_nonhistorical_fallback": omitted_fallback,
+        "omitted_conflicting_provider": omitted_conflicting_provider,
         "runtime_source_patch": ("initialize ml.dir only in mod_get_addr_type ATF fixture"
                                  if case_id == MLMMJ else None),
         "runtime_scheduler_perturbation": (
