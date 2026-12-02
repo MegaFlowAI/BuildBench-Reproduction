@@ -517,11 +517,10 @@ def prepare(case_dir, runtime, settings):
         conditions["build_user"] = "abuild"
         if case_id == EZTRACE:
             # Avoid another two 1500-second CTest stalls if ptrace is still
-            # denied despite the runner-side Yama preflight. The prior replay
-            # reached every historical diagnostic but also hit an OTF2 trace
-            # directory race between MPI ranks; probe a one-CPU worker while
-            # preserving the package tests and build parallelism.
-            conditions.update({"timeout": 3600, "cpus": 1, "attempts": 3})
+            # denied despite the runner-side Yama preflight. The one-CPU
+            # profile amplified the unrelated OTF2 trace-directory errors;
+            # use the original worker profile for further independent runs.
+            conditions.update({"timeout": 3600, "attempts": 5})
     elif case_id == LUA_LUV:
         # The recorded app-dynamic failure is a flaky thread/handle lifetime
         # race: two local attempts passed and the third aborted at the same
