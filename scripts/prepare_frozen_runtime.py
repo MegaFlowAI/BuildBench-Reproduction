@@ -527,7 +527,10 @@ def prepare(case_dir, runtime, settings):
         command = cowsql_command(runtime, command)
         conditions.update({"build_user": "abuild", "nofile": 112})
     elif case_id == DNSCAP:
-        conditions.update({"cpus": 3})
+        # The recorded failure is a race between the package's parallel
+        # symlink-creating shell tests.  Try the catalogued single-CPU worker
+        # profile while retaining the historical dpkg -j setting and sources.
+        conditions.update(historical["variants"]["single-cpu"])
     elif case_id == LIBMAUS2:
         command = (
             "mount -t tmpfs -o ro,nosuid,nodev,noexec historical-cache-mask "
@@ -765,3 +768,4 @@ def prepare(case_dir, runtime, settings):
 
 if __name__ == "__main__":
     prepare(*map(Path, sys.argv[1:]))
+
