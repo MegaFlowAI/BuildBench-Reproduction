@@ -2,6 +2,7 @@
 set -euo pipefail
 
 case_dir=$(realpath "$1")
+mkdir -p "$2"
 workspace=$(realpath "$2")
 runtime_image=$3
 patch_file=${4:-}
@@ -13,6 +14,10 @@ reference="$case_dir/logs/target-failure.log"
 run_validator() {
     local root=$1
     local label=$2
+    local attempt_number=${label#baseline-}
+    if [[ ! "$attempt_number" =~ ^[1-9][0-9]*$ ]]; then
+        attempt_number=0
+    fi
     local result_root
     result_root=$(mktemp -d "$workspace/result-${label}-XXXXXXXX")
     local output="$result_root/build-output"
@@ -24,7 +29,28 @@ run_validator() {
     for dependency_dir in "$root"/dependencies/ubuntu-*; do
         cp -al "$dependency_dir" "$runtime_case/dependencies/"
     done
+    local recorded_go_test_runtime
+    recorded_go_test_runtime=$(jq -r --arg id "$(basename "$root")" '.[$id].env.go_test_runtime // empty' cases.json)
+    local biopython_case=launchpad-focal-arm64-amd64-python-biopython-46662840e6ac
+    if [[ "$recorded_go_test_runtime" == qemu10-no-fma-bmi2 || "$(basename "$root")" == "$biopython_case" ]]; then
+        if [[ ! -x "$workspace/go-test-runtime/qemu-x86_64" ]]; then
+            local cpu_model=max,-fma,-bmi2
+            if [[ "$(basename "$root")" == "$biopython_case" ]]; then
+                cpu_model=qemu64
+            fi
+            bash scripts/prepare_go_test_runtime.sh "$workspace/go-test-runtime" \
+                "$workspace/go-test-runtime.txt" "$cpu_model" >&2
+        fi
+        cp "$workspace/go-test-runtime/qemu-x86_64" "$runtime_case/input/buildbench-qemu-x86_64"
+    elif [[ -n "$recorded_go_test_runtime" ]]; then
+        echo "Unsupported frozen Go test runtime: $recorded_go_test_runtime" >&2
+        return 1
+    fi
     python3 scripts/prepare_frozen_runtime.py "$root" "$runtime_case" "$workspace/runtime-settings.json"
+    cp "$workspace/runtime-settings.json" "$workspace/runtime-settings-$label.json"
+    cp "$runtime_case/manifest.json" "$workspace/effective-manifest-$label.json"
+    cp "$runtime_case/config/dependency-lock.json" "$workspace/effective-lock-$label.json"
+    cp "$runtime_case"/config/*buildconfig "$workspace/effective-buildconfig-$label.txt"
 
     local -a docker_args=()
     local -a timeout_args=()
@@ -50,13 +76,20 @@ run_validator() {
     if (( ${#vars[@]} )); then
         docker_args+=("${vars[@]}")
     fi
+    mapfile -t sysctls < <(jq -r '.reproduction_conditions.sysctls // {} | to_entries[] | ["--sysctl", (.key + "=" + (.value | tostring))] | .[]' "$workspace/runtime-settings.json")
+    if (( ${#sysctls[@]} )); then
+        docker_args+=("${sysctls[@]}")
+    fi
     if [[ -n "$timeout_seconds" ]]; then
         timeout_args=(timeout --signal=TERM --kill-after=30 "${timeout_seconds}s")
     fi
     local code=0
+    local container_name="buildbench-$(basename "$result_root")"
+    local started=$SECONDS
     set +e
-    "${timeout_args[@]}" docker run --rm --network none --privileged "${docker_args[@]}" \
+    "${timeout_args[@]}" docker run --name "$container_name" --rm --network none --privileged "${docker_args[@]}" \
         -e HOME=/tmp -e TMPDIR=/tmp \
+        -e BUILD_BENCH_ATTEMPT="$attempt_number" \
         -e BUILD_CASE_ISOLATED_WORKER=1 -e BUILD_CASE_VM_TYPE=chroot \
         --mount "type=bind,src=$runtime_case,dst=$runtime_case,readonly" \
         --mount "type=bind,src=$result_root,dst=$result_root" \
@@ -64,6 +97,8 @@ run_validator() {
         2>&1 | tee "$workspace/validator-$label.log" >&2
     code=${PIPESTATUS[0]}
     set -e
+    docker rm -f "$container_name" >/dev/null 2>&1 || true
+    printf '{"elapsed_seconds":%s,"validator_exit":%s}\n' "$((SECONDS-started))" "$code" > "$workspace/timing-$label.json"
     printf '%s\n' "$code" > "$workspace/validator-$label.exit"
     printf '%s\n' "$result_root" > "$workspace/result-root-$label.txt"
     if [[ -d "$output" ]]; then
@@ -119,7 +154,7 @@ result_file = output / "build-result.json"
 if not result_file.is_file():
     raise SystemExit("patched build produced no build-result.json")
 result = json.loads(result_file.read_text())
-if result.get("status") not in ("succeeded", "completed") or result.get("build_exit_code") != 0:
+if result.get("status") != "succeeded" or result.get("build_exit_code") != 0:
     raise SystemExit(f"patched build did not succeed: {result.get('status')} exit={result.get('build_exit_code')}")
 artifacts = result.get("artifacts") or []
 binary = [item for item in artifacts if item.get("kind") == "binary"]
@@ -145,3 +180,4 @@ if [[ -z "$patch_file" ]]; then
     echo "baseline matched (historical failure reproduced); job status follows build result: exit ${baseline_build_exit}"
     exit "$baseline_build_exit"
 fi
+

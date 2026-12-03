@@ -4,19 +4,220 @@ import json
 import sys
 from pathlib import Path
 
-CASES = json.loads(Path("cases.json").read_text())
+from pilot import ROOT, pilots
+
+CASES = json.loads((ROOT / "cases.json").read_text(encoding="utf-8"))
 RUNNERS = {"arm64": "ubuntu-24.04-arm", "amd64": "ubuntu-24.04"}
 
-selection = sys.argv[1].strip()
-ids = [item.strip() for item in selection.split(",") if item.strip()]
+selection = sys.argv[1].strip() if len(sys.argv) > 1 else ""
+if selection in {"all", "all-200"}:
+    ids = list(CASES)
+elif selection in {"pilot", "isa-10"}:
+    ids = list(pilots())
+elif selection in {"arm64", "x86_64-to-aarch64"}:
+    ids = [case for case, details in CASES.items() if details["architecture"] == "arm64"]
+elif selection == "amd64-remaining-97":
+    already_reproduced = {
+        "launchpad-noble-arm64-amd64-python-intbitset-0ede6db7f446",
+        "launchpad-resolute-arm64-amd64-pybigwig-56ac842288ce",
+        "launchpad-noble-arm64-amd64-lua-luv-e9dbd90452a8",
+    }
+    ids = [case for case, details in CASES.items()
+           if details["architecture"] == "amd64" and case not in already_reproduced]
+elif selection == "amd64-repair-wave1":
+    ids = json.loads((ROOT / "reports/amd64-97-wave1.json").read_text(encoding="utf-8"))["case_ids"]
+elif selection == "amd64-repair-wave2":
+    ids = json.loads((ROOT / "reports/amd64-97-wave2.json").read_text(encoding="utf-8"))["case_ids"]
+elif selection == "amd64-repair-wave3":
+    ids = json.loads((ROOT / "reports/amd64-97-wave3.json").read_text(encoding="utf-8"))["case_ids"]
+elif selection == "amd64-repair-wave4":
+    ids = json.loads((ROOT / "reports/amd64-97-wave4.json").read_text(encoding="utf-8"))["case_ids"]
+elif selection == "amd64-repair-wave5":
+    ids = json.loads((ROOT / "reports/amd64-97-wave5.json").read_text(encoding="utf-8"))["case_ids"]
+elif selection == "amd64-repair-wave6":
+    ids = json.loads((ROOT / "reports/amd64-97-wave6.json").read_text(encoding="utf-8"))["case_ids"]
+elif selection == "amd64-repair-wave7":
+    ids = json.loads((ROOT / "reports/amd64-97-wave7.json").read_text(encoding="utf-8"))["case_ids"]
+elif selection == "amd64-repair-wave8":
+    ids = json.loads((ROOT / "reports/amd64-97-wave8.json").read_text(encoding="utf-8"))["case_ids"]
+elif selection == "amd64-repair-wave9":
+    ids = json.loads((ROOT / "reports/amd64-97-wave9.json").read_text(encoding="utf-8"))["case_ids"]
+elif selection == "amd64-repair-wave10":
+    ids = json.loads((ROOT / "reports/amd64-97-wave10.json").read_text(encoding="utf-8"))["case_ids"]
+elif selection == "amd64-repair-wave11":
+    ids = json.loads((ROOT / "reports/amd64-97-wave11.json").read_text(encoding="utf-8"))["case_ids"]
+elif selection == "amd64-repair-wave12":
+    ids = json.loads((ROOT / "reports/amd64-97-wave12.json").read_text(encoding="utf-8"))["case_ids"]
+elif selection == "amd64-repair-wave13":
+    ids = json.loads((ROOT / "reports/amd64-97-wave13.json").read_text(encoding="utf-8"))["case_ids"]
+elif selection == "amd64-repair-wave14":
+    ids = json.loads((ROOT / "reports/amd64-97-wave14.json").read_text(encoding="utf-8"))["case_ids"]
+elif selection == "amd64-repair-wave15":
+    ids = json.loads((ROOT / "reports/amd64-97-wave15.json").read_text(encoding="utf-8"))["case_ids"]
+elif selection == "amd64-repair-wave16":
+    ids = json.loads((ROOT / "reports/amd64-97-wave16.json").read_text(encoding="utf-8"))["case_ids"]
+elif selection == "amd64-repair-wave17":
+    ids = json.loads((ROOT / "reports/amd64-97-wave17.json").read_text(encoding="utf-8"))["case_ids"]
+elif selection == "amd64-repair-wave18":
+    ids = json.loads((ROOT / "reports/amd64-97-wave18.json").read_text(encoding="utf-8"))["case_ids"]
+elif selection == "amd64-repair-wave19":
+    ids = json.loads((ROOT / "reports/amd64-97-wave19.json").read_text(encoding="utf-8"))["case_ids"]
+elif selection == "amd64-repair-wave20":
+    ids = json.loads((ROOT / "reports/amd64-97-wave20.json").read_text(encoding="utf-8"))["case_ids"]
+elif selection == "amd64-repair-wave21":
+    ids = json.loads((ROOT / "reports/amd64-97-wave21.json").read_text(encoding="utf-8"))["case_ids"]
+elif selection == "amd64-repair-wave22":
+    ids = json.loads((ROOT / "reports/amd64-97-wave22.json").read_text(encoding="utf-8"))["case_ids"]
+elif selection == "amd64-repair-wave23":
+    ids = json.loads((ROOT / "reports/amd64-97-wave23.json").read_text(encoding="utf-8"))["case_ids"]
+elif selection == "amd64-repair-wave24":
+    ids = json.loads((ROOT / "reports/amd64-97-wave24.json").read_text(encoding="utf-8"))["case_ids"]
+elif selection == "amd64-repair-wave25":
+    ids = json.loads((ROOT / "reports/amd64-97-wave25.json").read_text(encoding="utf-8"))["case_ids"]
+elif selection == "amd64-repair-wave26":
+    ids = json.loads((ROOT / "reports/amd64-97-wave26.json").read_text(encoding="utf-8"))["case_ids"]
+elif selection == "amd64-repair-wave27":
+    ids = json.loads((ROOT / "reports/amd64-97-wave27.json").read_text(encoding="utf-8"))["case_ids"]
+elif selection == "amd64-repair-wave28":
+    ids = json.loads((ROOT / "reports/amd64-97-wave28.json").read_text(encoding="utf-8"))["case_ids"]
+elif selection == "amd64-repair-wave29":
+    ids = json.loads((ROOT / "reports/amd64-97-wave29.json").read_text(encoding="utf-8"))["case_ids"]
+elif selection == "amd64-repair-wave30":
+    ids = json.loads((ROOT / "reports/amd64-97-wave30.json").read_text(encoding="utf-8"))["case_ids"]
+elif selection == "amd64-repair-wave31":
+    ids = json.loads((ROOT / "reports/amd64-97-wave31.json").read_text(encoding="utf-8"))["case_ids"]
+elif selection == "amd64-repair-wave32":
+    ids = json.loads((ROOT / "reports/amd64-97-wave32.json").read_text(encoding="utf-8"))["case_ids"]
+elif selection == "amd64-repair-wave33":
+    ids = json.loads((ROOT / "reports/amd64-97-wave33.json").read_text(encoding="utf-8"))["case_ids"]
+elif selection == "amd64-repair-wave34":
+    ids = json.loads((ROOT / "reports/amd64-97-wave34.json").read_text(encoding="utf-8"))["case_ids"]
+elif selection == "amd64-repair-wave37":
+    ids = json.loads((ROOT / "reports/amd64-97-wave37.json").read_text(encoding="utf-8"))["case_ids"]
+elif selection == "amd64-repair-wave38":
+    ids = json.loads((ROOT / "reports/amd64-97-wave38.json").read_text(encoding="utf-8"))["case_ids"]
+elif selection == "repair-1":
+    ids = [case for case in CASES if case in {
+        "launchpad-jammy-amd64-arm64-python-hug-c0ae7695bec4",
+        "launchpad-jammy-amd64-arm64-libqalculate-150db9c6c990",
+        "launchpad-noble-amd64-arm64-ectrans-50e45e72102d",
+        "launchpad-noble-amd64-arm64-ecmwflibs-d611bdd10253",
+    }]
+elif selection == "repair-2":
+    ids = ["launchpad-jammy-amd64-arm64-python-hug-c0ae7695bec4"]
+elif selection == "repair-3":
+    ids = ["launchpad-jammy-amd64-arm64-python-hug-c0ae7695bec4"]
+elif selection == "repair-4":
+    ids = [case for case in CASES if case in {
+        "launchpad-mantic-amd64-arm64-haskell-tldr-e08dd2db85e1",
+        "launchpad-noble-amd64-arm64-haskell-copilot-c99-1fb879daa3b8",
+        "launchpad-oracular-amd64-arm64-python-msgspec-6f918d331f35",
+        "launchpad-questing-amd64-arm64-kdsoap-95149c86d1d7",
+    }]
+elif selection == "repair-5":
+    ids = [case for case in CASES if case in {
+        "launchpad-oracular-amd64-arm64-lxqt-qtplugin-de887d7c53b9",
+        "launchpad-plucky-amd64-arm64-tinycbor-835bc0b749b6",
+        "launchpad-plucky-amd64-arm64-gcc-15-cross-26cf66d777b8",
+        "launchpad-questing-amd64-arm64-ktorrent-ee287a61e3d5",
+        "launchpad-resolute-amd64-arm64-libelas-8f3152c7b0d2",
+        "launchpad-resolute-amd64-arm64-gcc-mingw-w64-b0ed8efd1dee",
+    }]
+elif selection == "repair-6":
+    ids = [case for case in CASES if case in {
+        "launchpad-questing-amd64-arm64-rocm-llvm-8e2801d0c140",
+        "launchpad-questing-amd64-arm64-xmbmon-ad2ecb4e1183",
+    }]
+elif selection == "repair-7":
+    ids = [case for case in CASES if case in {
+        "launchpad-jammy-amd64-arm64-libmbim-32c606c4686e",
+        "launchpad-resolute-amd64-arm64-sdpa-be248a545b17",
+    }]
+elif selection == "repair-8":
+    ids = [case for case in CASES if case in {
+        "launchpad-oracular-amd64-arm64-libyuv-91738d032815",
+        "launchpad-oracular-amd64-arm64-ocaml-eb69da357af5",
+        "launchpad-resolute-amd64-arm64-sdpa-be248a545b17",
+        "launchpad-questing-amd64-arm64-mlmmj-67f08081ad07",
+        "launchpad-resolute-amd64-arm64-gtk3bindings-fa3384ba04fa",
+        "launchpad-oracular-amd64-arm64-qtcontacts-sqlite-40ab5e5a848d",
+        "launchpad-plucky-amd64-arm64-libgovirt-627f7c04c776",
+        "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84",
+        "launchpad-resolute-amd64-arm64-xsimd-d8f9ebb3c889",
+    }]
+elif selection == "repair-9":
+    ids = [case for case in CASES if case in {
+        "launchpad-oracular-amd64-arm64-libyuv-91738d032815",
+        "launchpad-oracular-amd64-arm64-qtcontacts-sqlite-40ab5e5a848d",
+        "launchpad-plucky-amd64-arm64-libgovirt-627f7c04c776",
+        "launchpad-questing-amd64-arm64-mlmmj-67f08081ad07",
+        "launchpad-resolute-amd64-arm64-gtk3bindings-fa3384ba04fa",
+        "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84",
+    }]
+elif selection == "repair-10":
+    ids = ["launchpad-questing-amd64-arm64-mlmmj-67f08081ad07"]
+elif selection == "repair-11":
+    ids = [case for case in CASES if case in {
+        "launchpad-oracular-amd64-arm64-qtcontacts-sqlite-40ab5e5a848d",
+        "launchpad-plucky-amd64-arm64-libgovirt-627f7c04c776",
+        "launchpad-resolute-amd64-arm64-gtk3bindings-fa3384ba04fa",
+        "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84",
+    }]
+elif selection == "repair-12":
+    ids = ["launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84"]
+elif selection == "repair-13":
+    ids = ["launchpad-plucky-amd64-arm64-libgovirt-627f7c04c776"]
+elif selection == "repair-14":
+    ids = ["launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84"]
+elif selection == "repair-15":
+    ids = ["launchpad-oracular-amd64-arm64-qtcontacts-sqlite-40ab5e5a848d"]
+elif selection == "repair-16":
+    ids = ["launchpad-oracular-amd64-arm64-qtcontacts-sqlite-40ab5e5a848d"]
+elif selection == "repair-17":
+    ids = ["launchpad-oracular-amd64-arm64-qtcontacts-sqlite-40ab5e5a848d"]
+elif selection == "repair-18":
+    ids = ["launchpad-oracular-amd64-arm64-qtcontacts-sqlite-40ab5e5a848d"]
+elif selection == "supplement-amd64-3":
+    ids = [case for case in CASES if case in {
+        "launchpad-noble-arm64-amd64-python-intbitset-0ede6db7f446",
+        "launchpad-resolute-arm64-amd64-pybigwig-56ac842288ce",
+        "launchpad-noble-arm64-amd64-lua-luv-e9dbd90452a8",
+    }]
+elif selection == "supplement-amd64-repair-1":
+    ids = [case for case in CASES if case in {
+        "launchpad-noble-arm64-amd64-python-intbitset-0ede6db7f446",
+        "launchpad-resolute-arm64-amd64-pybigwig-56ac842288ce",
+        "launchpad-noble-arm64-amd64-lua-luv-e9dbd90452a8",
+    }]
+elif selection == "supplement-amd64-lua-final":
+    ids = ["launchpad-noble-arm64-amd64-lua-luv-e9dbd90452a8"]
+elif selection == "stability-7":
+    ids = [case for case in CASES if case in {
+        "launchpad-noble-arm64-amd64-python-intbitset-0ede6db7f446",
+        "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84",
+        "launchpad-resolute-arm64-amd64-pybigwig-56ac842288ce",
+        "launchpad-noble-amd64-arm64-ectrans-50e45e72102d",
+        "launchpad-noble-amd64-arm64-libmceliece-5020df9683fc",
+        "launchpad-noble-arm64-amd64-lua-luv-e9dbd90452a8",
+        "launchpad-resolute-amd64-arm64-simavr-a0f28da42cb8",
+    }]
+elif selection == "stability-race-2":
+    ids = [case for case in CASES if case in {
+        "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84",
+        "launchpad-noble-arm64-amd64-lua-luv-e9dbd90452a8",
+    }]
+else:
+    ids = [item.strip() for item in selection.split(",") if item.strip()]
 if not ids:
     raise SystemExit("selection 不能为空：请填一个或多个 case ID，用英文逗号分隔")
 unknown = [item for item in ids if item not in CASES]
 if unknown:
     raise SystemExit(f"未知 case ID: {unknown}")
-unique_ids = list(dict.fromkeys(ids))
 matrix = [
     {"case": case, "runner": RUNNERS[CASES[case]["architecture"]]}
-    for case in unique_ids
+    for case in dict.fromkeys(ids)
 ]
+if len(matrix) > 256:
+    raise SystemExit("矩阵超过 GitHub Actions 256 个 job 的上限")
 print(json.dumps({"include": matrix}))
+
