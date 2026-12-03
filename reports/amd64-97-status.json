@@ -410,15 +410,16 @@
       "case_id": "launchpad-mantic-arm64-amd64-fenics-dolfinx-d7bc0ff9f8a5",
       "category": "diagnostic_mismatch",
       "status": "mismatch",
-      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46830260374",
-      "commit": "cb95e138f28fc74bce613ba8c87c64f46556a23f",
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46957329556",
+      "commit": "16cb4dce247015cc70351807ad83bd36de8e48c5",
       "reasons": [
-        "官方日志里有 3 条失败诊断在重放中缺失",
-        "出现官方日志以外的失败诊断，需要排查环境干扰"
+        "官方与重放都在同一张 Doxygen PDF 图的边界框错误处失败；fakeroot 收尾诊断和依赖安装提示不同，全量诊断仍不严格匹配"
       ],
-      "wall_seconds": 590.17,
+      "adjudication_method": "offline_same_root_review",
+      "adjudication_report": "amd64-97-fenics-root-audit.md",
+      "wall_seconds": 647,
       "reference_sha256": "e378218c82617d07bf63576d5c76caf19ccab66d3097343cfaafc8af2362c9d3",
-      "replay_sha256": "0a21d0237d9fce892916db54a24ff152e5447bf2f6ffcbc760dce3d3ab57bc41"
+      "replay_sha256": "6435de9a026a97d6c6f1dbdc942fb8726be4d65e6f5f3807bd0e94361f1a377b"
     },
     {
       "case_id": "launchpad-mantic-arm64-amd64-liboqs-afb1a3ad816c",
