@@ -187,6 +187,14 @@ def recover_missing_packages(case, case_root, work):
             raise ValueError("Recovered historical package identity mismatch")
         directory = next(case_root / name for name in build["dependency_dirs"]
                          if name.endswith("-" + record["architecture"]))
+        if record.get("replace"):
+            retained = []
+            for item in lock["dependencies"]:
+                if item["package"] == record["package"] and item["arch"] == record["architecture"]:
+                    (directory / item["filename"]).unlink(missing_ok=True)
+                else:
+                    retained.append(item)
+            lock["dependencies"] = retained
         shutil.copyfile(downloaded, directory / record["file"])
         lock["dependencies"].append({"package": record["package"], "version": record["version"],
                                      "arch": record["architecture"], "filename": record["file"],
