@@ -1,6 +1,9 @@
 name: 原始构建与补丁验证
 run-name: 原始构建与补丁验证 / ${{ inputs.selection || 'all-200' }} / round ${{ github.run_attempt }}
 on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/reproduce.yml', 'scripts/**', 'pilots/**', 'tests/**']
   workflow_dispatch:
     inputs:
       selection:

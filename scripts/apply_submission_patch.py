@@ -6,7 +6,6 @@ validator 的 --patch 面向 case 目录布局（source/input/** 是 dsc/orig/de
 再让 validator 用修补后的 source/input 正常构建（日志仍走完整 obs-build 流程）。
 """
 import json
-import os
 import shutil
 import subprocess
 import sys
@@ -17,12 +16,9 @@ STRIP_LEVELS = ("1", "2", "0", "3", "4")
 
 
 def copy_tree(source: Path, target: Path) -> None:
-    def link(src, dst):
-        try:
-            os.link(src, dst)
-        except OSError:
-            shutil.copy2(src, dst)
-    shutil.copytree(source, target, symlinks=True, copy_function=link)
+    # pristine 与 patched 源码树必须完全隔离；硬链接会让生成 diff 时的
+    # pristine 快照跟着 source_dir 一起变化，导致补丁被错误地判定为空。
+    shutil.copytree(source, target, symlinks=True, copy_function=shutil.copy2)
 
 
 def run(cmd, cwd, check=True):

@@ -18,6 +18,37 @@ def write(path, value):
     path.write_text(json.dumps(value, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
+def patch_verdict(work):
+    """Classify the optional patched build from its explicit result evidence."""
+    result_path = work / "patched-result.json"
+    exit_path = work / "validator-patched.exit"
+    if not result_path.exists() and not exit_path.exists():
+        return None
+    result = read_json(result_path) if result_path.exists() else {}
+    try:
+        validator_exit = int(exit_path.read_text(encoding="utf-8").strip())
+    except (FileNotFoundError, ValueError):
+        validator_exit = None
+    binary_packages = result.get("binary_packages") or []
+    success = (validator_exit == 0 and result.get("status") == "success"
+               and bool(binary_packages))
+    reasons = []
+    if validator_exit != 0:
+        reasons.append(f"patched validator exit={validator_exit}")
+    if result.get("status") != "success":
+        reasons.append(f"patched build status={result.get('status', 'missing')}")
+    if not binary_packages:
+        reasons.append("patched build produced no target binary package")
+    return {
+        "mode": "patch",
+        "category": "patch_succeeded" if success else "patch_failed",
+        "status": "matched" if success else "mismatch",
+        "reasons": reasons,
+        "validator_exit": validator_exit,
+        "result": result,
+    }
+
+
 def collect(case_id, work, bundle):
     dest = work / "evidence"
     dest.mkdir(exist_ok=True)
@@ -43,16 +74,22 @@ def collect(case_id, work, bundle):
     shutil.copyfile(root / "logs/target-failure.log.gz", dest / "target-failure.log.gz")
     verdict_path = work / "baseline-verdict.json"
     verdict = read_json(verdict_path) if verdict_path.exists() else {}
+    patched = patch_verdict(work)
     host = read_json(work / "host.json") if (work / "host.json").exists() else {}
     timings = {p.stem: read_json(p) for p in work.glob("timing-*.json")}
-    report = {"case_id": case_id, "category": verdict.get("category", "infrastructure"),
-              "status": verdict.get("status", "build_evidence_missing"),
-              "reasons": verdict.get("reasons", ["No baseline verdict; inspect preparation/validator logs"]),
+    report = {"case_id": case_id,
+              "mode": patched["mode"] if patched else "baseline",
+              "category": patched["category"] if patched else verdict.get("category", "infrastructure"),
+              "status": patched["status"] if patched else verdict.get("status", "build_evidence_missing"),
+              "reasons": patched["reasons"] if patched else verdict.get("reasons", ["No baseline verdict; inspect preparation/validator logs"]),
               "wall_seconds": round(time.time() - host["started_unix"], 2) if host else None,
               "timings": timings, "run_url": host.get("run_url"), "commit": host.get("commit"),
               "build_exit_code": verdict.get("build_exit_code"),
               "reference_sha256": verdict.get("reference_sha256"),
               "replay_sha256": verdict.get("replay_sha256")}
+    if patched:
+        report["patched_result"] = patched["result"]
+        report["patched_validator_exit"] = patched["validator_exit"]
     write(dest / "report.json", report)
     hashes = {str(p.relative_to(dest)).replace("\\", "/"): digest(p)
               for p in dest.rglob("*") if p.is_file() and p.name != "evidence-sha256.json"}

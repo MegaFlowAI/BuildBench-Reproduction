@@ -16,7 +16,11 @@ def main():
     reports = {r["case_id"]: r for p in args.evidence.rglob("report.json") for r in [read_json(p)]}
     rows = [reports.get(item["case"], {"case_id": item["case"], "category": "evidence_missing", "wall_seconds": None})
             for item in json.loads(args.matrix)["include"]]
-    matched = sum(r["category"] in {"isa_failure_reproduced", "historical_failure_reproduced"} for r in rows)
+    matched = sum(
+        r["category"] in {"isa_failure_reproduced", "historical_failure_reproduced"}
+        or (r.get("mode") == "patch" and r["category"] == "patch_succeeded")
+        for r in rows
+    )
     args.output.mkdir(parents=True, exist_ok=True)
     (args.output / "results.json").write_text(json.dumps({"matched": matched, "total": len(rows), "cases": rows}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     lines = [f"复现匹配 {matched}/{len(rows)}。构建失败是预期，是否复现以此表和逐例证据为准。", "",
