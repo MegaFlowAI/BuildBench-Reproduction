@@ -40,7 +40,6 @@ RECEPTOR = "launchpad-noble-arm64-amd64-receptor-8f326a503236"
 PYFFTW = "launchpad-focal-arm64-amd64-pyfftw-f9b533c96808"
 GROOVY_PYTHON_CASES = {
     ALERTMANAGER,
-    "launchpad-groovy-arm64-amd64-golang-github-mmcloughlin-avo-472bebf32a26",
 }
 GROOVY_PYTHON_VERSIONS = {
     "python3": "3.8.2-0ubuntu2",
