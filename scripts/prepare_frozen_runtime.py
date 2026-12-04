@@ -46,8 +46,12 @@ GROOVY_PYTHON_VERSIONS = {
     "python3": "3.8.2-0ubuntu2",
     "python3-minimal": "3.8.2-0ubuntu2",
     "libpython3-stdlib": "3.8.2-0ubuntu2",
+    "python3.8": "3.8.6-1",
+    "python3.8-minimal": "3.8.6-1",
+    "libpython3.8-stdlib": "3.8.6-1",
+    "libpython3.8-minimal": "3.8.6-1",
 }
-ALERTMANAGER_PYTHON_VERSION = "3.8.5-1~20.04.2"
+ALERTMANAGER_PYTHON_VERSION = "3.8.6-1"
 AMD64_NATIVE_BOOTSTRAP = {
     # The recorded dependency pools lack a usable debootstrap wget: Hirsute
     # has no wget, while the exported Noble wget requires newer t64 libraries.
@@ -762,13 +766,9 @@ def prepare(case_dir, runtime, settings):
     if case_id in GROOVY_PYTHON_CASES:
         # The frozen pool mixes pre-release Groovy's Python 3.8.2 and a
         # later 3.8.6 stack requiring libc 2.32, while this pool has 2.31.
-        # Retain the coherent 3.8.2 set found in the adjacent Focal lock.
+        # Retain the default 3.8.2 package and a libc6-dev-compatible 3.8.6
+        # interpreter stack from the frozen pool.
         pinned_versions.update(GROOVY_PYTHON_VERSIONS)
-        if case_id == ALERTMANAGER:
-            # Its newer libc6-dev explicitly Breaks python3.8 << 3.8.2-1+b1.
-            # The archived 3.8.5 set keeps the 2.31 ABI and clears that Breaks.
-            pinned_versions.update({name: ALERTMANAGER_PYTHON_VERSION for name in (
-                "python3.8", "python3.8-minimal", "libpython3.8-stdlib", "libpython3.8-minimal")})
     discarded = select_historical_versions(
         runtime, runtime / build["dependency_lock"], build, pinned_versions,
     )
