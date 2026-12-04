@@ -173,9 +173,15 @@ def recover_missing_packages(case, case_root, work):
     for record in records:
         if case not in record["cases"]:
             continue
-        if any(item["package"] == record["package"] and item["version"] == record["version"]
-               and item["arch"] == record["architecture"] for item in lock["dependencies"]):
-            continue
+        existing = next((item for item in lock["dependencies"]
+                         if item["package"] == record["package"]
+                         and item["version"] == record["version"]
+                         and item["arch"] == record["architecture"]), None)
+        if existing:
+            directory = next(case_root / name for name in build["dependency_dirs"]
+                             if name.endswith("-" + record["architecture"]))
+            if (directory / existing["filename"]).is_file():
+                continue
         # Public Release mirror holds the exact recorded Launchpad bytes.
         asset = {key: record[key] for key in ("file", "bytes", "sha256")}
         if record.get("origin"):
@@ -196,9 +202,13 @@ def recover_missing_packages(case, case_root, work):
                     retained.append(item)
             lock["dependencies"] = retained
         shutil.copyfile(downloaded, directory / record["file"])
-        lock["dependencies"].append({"package": record["package"], "version": record["version"],
-                                     "arch": record["architecture"], "filename": record["file"],
-                                     "sha256": record["sha256"]})
+        if existing:
+            existing["filename"] = record["file"]
+            existing["sha256"] = record["sha256"]
+        else:
+            lock["dependencies"].append({"package": record["package"], "version": record["version"],
+                                         "arch": record["architecture"], "filename": record["file"],
+                                         "sha256": record["sha256"]})
         applied.append(record)
     lock["dependency_count"] = len(lock["dependencies"])
     lock_path.write_text(json.dumps(lock, indent=2, sort_keys=True) + "\n", encoding="utf-8")
