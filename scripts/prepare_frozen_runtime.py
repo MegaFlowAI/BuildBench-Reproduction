@@ -46,10 +46,6 @@ GROOVY_PYTHON_VERSIONS = {
     "python3": "3.8.2-0ubuntu2",
     "python3-minimal": "3.8.2-0ubuntu2",
     "libpython3-stdlib": "3.8.2-0ubuntu2",
-    "python3.8": "3.8.2-1ubuntu1",
-    "python3.8-minimal": "3.8.2-1ubuntu1",
-    "libpython3.8-stdlib": "3.8.2-1ubuntu1",
-    "libpython3.8-minimal": "3.8.2-1ubuntu1",
 }
 ALERTMANAGER_PYTHON_VERSION = "3.8.5-1~20.04.2"
 AMD64_NATIVE_BOOTSTRAP = {
