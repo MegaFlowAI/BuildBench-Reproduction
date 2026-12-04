@@ -66,6 +66,7 @@ AMD64_NATIVE_BOOTSTRAP = {
     "launchpad-noble-arm64-amd64-rocm-device-libs-7e5a4c1f9492",
     "launchpad-noble-arm64-amd64-zim-tools-435516320f16",
     "launchpad-questing-arm64-amd64-jsonnet-81bc3ec2306c",
+    "launchpad-groovy-arm64-amd64-golang-github-mmcloughlin-avo-472bebf32a26",
 }
 ARCH_ONLY_RECIPE_CASES = {
     "launchpad-jammy-amd64-arm64-python-hug-c0ae7695bec4",
