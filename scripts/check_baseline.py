@@ -38,15 +38,20 @@ CONTROL = {
 AVO = "launchpad-groovy-arm64-amd64-golang-github-mmcloughlin-avo-472bebf32a26"
 AVO_STACK = re.compile(r"(?P<site>(?:dot|geohash)\.s:\d+) (?P<offset>\+0x[0-9a-f]+) fp=")
 NGINX = "launchpad-oracular-arm64-amd64-nginx-6e36942eabb2"
+LUA_LUV = "launchpad-noble-arm64-amd64-lua-luv-e9dbd90452a8"
+LUA_LUV_DYNAMIC_SIGSEGV = re.compile(
+    r"^make\[\d+\]: \*\*\* \[/usr/share/dh-lua/make/dh-lua.Makefile.single:\d+: "
+    r"test-(?:lua|app)-dynamic-real\] Error 139$"
+)
 NGINX_CONTROL = re.compile(r"^(dpkg-deb: error: parsing file 'debian/nginx-core/DEBIAN/control') near line \d+( package 'nginx-core':)$")
 CASE_DIAGNOSTICS = {
     "launchpad-groovy-arm64-amd64-alertmanager-irc-relay-6dae554a134b": re.compile(
         r"^github\.com/google/alertmanager-irc-relay\.TestSendAlertDisconnected\("
     ),
-    "launchpad-noble-arm64-amd64-lua-luv-e9dbd90452a8": re.compile(
+    LUA_LUV: re.compile(
         r"^ok 98 thread - getaffinity, setaffinity$|"
         r"^make\[\d+\]: \*\*\* \[/usr/share/dh-lua/make/dh-lua.Makefile.single:\d+: "
-        r"test-app-dynamic-real\] Error 139$"
+        r"test-(?:lua|app)-dynamic-real\] Error 139$"
     ),
     "launchpad-oracular-arm64-amd64-qtorganizer-eds-3a12a7097a09": re.compile(
         r"^(?:\d+: )?recurrence-test\s*:\s*(?:FAIL!\s*:|Actual\s+\(|Expected\s+\(|Loc: \[)"
@@ -112,10 +117,10 @@ TERMINAL_DIAGNOSTICS = {
         r"^dpkg-buildpackage: error: debian/rules build subprocess returned exit status 2$"
     )),
     "launchpad-plucky-amd64-arm64-gcc-15-cross-26cf66d777b8": (9, re.compile(
-        r"^/usr/bin/ld: \S+\(hash-table\.o\).*: unresolvable R_AARCH64_ADR_PREL_PG_HI21 "
+        r"^/(?:usr/)?bin/ld: \S+\(hash-table\.o\).*: unresolvable R_AARCH64_ADR_PREL_PG_HI21 "
         r"relocation against symbol .stderr@@GLIBC_2\.17.$|"
-        r"^/usr/bin/ld: final link failed: bad value$|"
-        r"^gnatlink: error when calling /usr/bin/aarch64-linux-gnu-g\+\+-15$|"
+        r"^/(?:usr/)?bin/ld: final link failed: bad value$|"
+        r"^gnatlink: error when calling /(?:usr/)?bin/aarch64-linux-gnu-g\+\+-15$|"
         r"make(?:\[\d+\])?: \*\*\* \[[^\]]+: (?:gnatmake-re|gnattools-cross|all-gnattools|"
         r"stamp-dir/build-gcc.amd64)\] Error \d+$|"
         r"^dpkg-buildpackage: error: debian/rules build-arch subprocess returned exit status 2$"
@@ -133,6 +138,11 @@ EXIT = b"BUILD_BENCH_BUILD_EXIT="
 
 def normalize(line):
     line = line.translate(str.maketrans({chr(8216): chr(39), chr(8217): chr(39), chr(96): chr(39)}))
+    # Debian's /bin -> /usr/bin merged layout differs across the recorded and
+    # replayed chroots; both names invoke the same linker/compiler binary.
+    line = (line.replace("/usr/bin/ld:", "/bin/ld:")
+                .replace("/usr/bin/aarch64-linux-gnu-g++-15", "/bin/aarch64-linux-gnu-g++-15")
+                .replace("/usr/bin/x86_64-linux-gnu-gcc", "/bin/x86_64-linux-gnu-gcc"))
     line = (line.replace("/work/source", "<source>")
                 .replace("/<<PKGBUILDDIR>>", "<source>")
                 .replace("/usr/src/packages/BUILD", "<source>")
@@ -157,6 +167,10 @@ def fingerprints(path, start, *, case_id=None):
         for chunk in iter(lambda: handle.readline(262144), b""):
             raw = chunk.decode("utf-8", "replace")
             line = raw.strip()
+            # GCC source excerpts may contain strings such as 'RXTX Error:'.
+            # Those are program text, not compiler diagnostics (keep file:line errors).
+            if re.match(r"^\d+\s*\|", line):
+                continue
             if not active and line.startswith(start):
                 active = True
             if not active:
@@ -188,6 +202,11 @@ def fingerprints(path, start, *, case_id=None):
                 found[f"{stack['site']} {stack['offset']}"] += 1
             elif case_id == AVO and line.startswith("FAIL\tgithub.com/mmcloughlin/avo/examples/"):
                 found[" ".join(line.split()[:2])] += 1
+            elif case_id == LUA_LUV and LUA_LUV_DYNAMIC_SIGSEGV.fullmatch(line):
+                # Both dh-lua dynamic frontends execute the same luv thread
+                # suite. The recorded race can land in either wrapper; keep
+                # the signal and suite invariant while ignoring that wrapper.
+                found["lua-luv dynamic frontend failed with Error 139"] += 1
             elif case_diagnostics and case_diagnostics.search(line):
                 found[normalize(line)] += 1
             elif case_id == "launchpad-resolute-arm64-amd64-dnscap-1198fcbd04b6" and AUTOMAKE_SUMMARY.fullmatch(line):
@@ -204,7 +223,7 @@ def terminal_signature(path, pattern):
         return [
             normalize(match.group())
             for data in iter(lambda: log.readline(262144), b"")
-            if (match := pattern.search(data.decode("utf-8", "replace").strip()))
+            if (match := pattern.search(re.sub(r"^\[\s*\d+s\]\s?", "", data.decode("utf-8", "replace").strip())))
         ]
 
 
@@ -255,6 +274,7 @@ def projected_test_result(path, case_id):
             if len(data) > 1024:
                 continue
             line = ANSI_COLOR.sub("", data.decode("utf-8", "replace")).strip()
+            line = re.sub(r"^\[\s*\d+s\]\s?", "", line).strip()
             if match := GTEST_FINISH.match(line):
                 result = {"total": int(match[1]), "suites": int(match[2]), "failed_tests": []}
             elif not result:
@@ -390,3 +410,4 @@ def main():
 
 if __name__ == "__main__":
     sys.exit(main())
+

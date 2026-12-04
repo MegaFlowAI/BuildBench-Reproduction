@@ -74,6 +74,27 @@ def make_essential_shim(out_dir: Path, search_dirs) -> Path:
     return deb
 
 
+def make_stub(directory: Path) -> Path:
+    build = Path(tempfile.mkdtemp(dir=directory))
+    control = build / "DEBIAN" / "control"
+    control.parent.mkdir(parents=True)
+    control.write_text(
+        "Package: usr-is-merged\n"
+        "Version: 36ubuntu1\n"
+        "Section: oldlibs\n"
+        "Priority: optional\n"
+        "Architecture: all\n"
+        "Depends: base-files (>= 12)\n"
+        "Maintainer: BuildBench local metapackage <root@localhost>\n"
+        "Description: empty metapackage marking merged-/usr transition (local stub)\n"
+    )
+    target = directory / "usr-is-merged_36ubuntu1_all.deb"
+    subprocess.run(["dpkg-deb", "--build", str(build), str(target)], check=True,
+                   capture_output=True)
+    shutil.rmtree(build)
+    return target
+
+
 def main() -> int:
     case_dir = Path(sys.argv[1]).resolve()
     case = json.loads((case_dir / "case.json").read_text())
