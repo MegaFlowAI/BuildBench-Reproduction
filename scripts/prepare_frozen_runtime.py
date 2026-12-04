@@ -564,9 +564,9 @@ def prepare(case_dir, runtime, settings):
         conditions.update({"build_user": "abuild", "nofile": 112})
     elif case_id == ALERTMANAGER:
         # The historical Go test deadlocks in TestSendAlertDisconnected on
-        # the recorded two-thread worker profile; keep the source unchanged
-        # and reproduce the scheduler width through the container environment.
-        conditions.update(historical["variants"]["two-go-threads"])
+        # the single-CPU worker profile; keep the source unchanged and
+        # reproduce the scheduler width through the container environment.
+        conditions.update(historical["variants"]["single-cpu"])
     elif case_id == DNSCAP:
         # The recorded failure is a race between the package's parallel
         # symlink-creating shell tests.  The catalogued single-CPU worker
