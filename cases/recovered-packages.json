@@ -90,30 +90,58 @@
   },
   {
     "package": "python3.8",
-    "version": "3.8.6-1",
+    "version": "3.8.5-1~20.04.2",
     "architecture": "amd64",
-    "file": "python3.8_3.8.6-1_amd64.deb",
-    "origin": "https://launchpad.net/ubuntu/+archive/primary/+files/python3.8_3.8.6-1_amd64.deb",
+    "file": "python3.8_3.8.5-1~20.04.2_amd64.deb",
+    "origin": "https://launchpad.net/ubuntu/+archive/primary/+files/python3.8_3.8.5-1~20.04.2_amd64.deb",
     "cases": [
       "launchpad-groovy-arm64-amd64-alertmanager-irc-relay-6dae554a134b",
       "launchpad-groovy-arm64-amd64-golang-github-mmcloughlin-avo-472bebf32a26"
     ],
-    "bytes": 375576,
-    "sha256": "bc57d72ea638a22aa1d850fec44918f7b54ca975137df2251391ac08593cd99e",
+    "bytes": 373360,
+    "sha256": "5c3362252fbcca6b70d5b774abd49666aed5e6714b808909a2a23294b1ef1b8f",
     "replace": true
   },
   {
     "package": "python3.8-minimal",
-    "version": "3.8.6-1",
+    "version": "3.8.5-1~20.04.2",
     "architecture": "amd64",
-    "file": "python3.8-minimal_3.8.6-1_amd64.deb",
-    "origin": "https://launchpad.net/ubuntu/+archive/primary/+files/python3.8-minimal_3.8.6-1_amd64.deb",
+    "file": "python3.8-minimal_3.8.5-1~20.04.2_amd64.deb",
+    "origin": "https://launchpad.net/ubuntu/+archive/primary/+files/python3.8-minimal_3.8.5-1~20.04.2_amd64.deb",
     "cases": [
       "launchpad-groovy-arm64-amd64-alertmanager-irc-relay-6dae554a134b",
       "launchpad-groovy-arm64-amd64-golang-github-mmcloughlin-avo-472bebf32a26"
     ],
-    "bytes": 1821248,
-    "sha256": "057d9ef806e9fae7ec8e431a71b3f3f5311ced54baeb249df20dcfcb8f33c65b",
+    "bytes": 1898732,
+    "sha256": "5b605b152a550b1344a61d603db40509d2de546004a8bc2b572c7368d05bff74",
+    "replace": true
+  },
+  {
+    "package": "libpython3.8-stdlib",
+    "version": "3.8.5-1~20.04.2",
+    "architecture": "amd64",
+    "file": "libpython3.8-stdlib_3.8.5-1~20.04.2_amd64.deb",
+    "origin": "https://launchpad.net/ubuntu/+archive/primary/+files/libpython3.8-stdlib_3.8.5-1~20.04.2_amd64.deb",
+    "cases": [
+      "launchpad-groovy-arm64-amd64-alertmanager-irc-relay-6dae554a134b",
+      "launchpad-groovy-arm64-amd64-golang-github-mmcloughlin-avo-472bebf32a26"
+    ],
+    "bytes": 1670528,
+    "sha256": "dfc8954c5d59dd92522cdc744ce1344ae1e17a29bd126dcf186fef853046a8ed",
+    "replace": true
+  },
+  {
+    "package": "libpython3.8-minimal",
+    "version": "3.8.5-1~20.04.2",
+    "architecture": "amd64",
+    "file": "libpython3.8-minimal_3.8.5-1~20.04.2_amd64.deb",
+    "origin": "https://launchpad.net/ubuntu/+archive/primary/+files/libpython3.8-minimal_3.8.5-1~20.04.2_amd64.deb",
+    "cases": [
+      "launchpad-groovy-arm64-amd64-alertmanager-irc-relay-6dae554a134b",
+      "launchpad-groovy-arm64-amd64-golang-github-mmcloughlin-avo-472bebf32a26"
+    ],
+    "bytes": 714700,
+    "sha256": "bcab45d998f84cee917973a79d2c8688a9fcdeb1dc5c6444f787a05d87507932",
     "replace": true
   }
 ]
