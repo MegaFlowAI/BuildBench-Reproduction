@@ -567,6 +567,11 @@ def prepare(case_dir, runtime, settings):
         # the single-CPU worker profile; keep the source unchanged and
         # reproduce the scheduler width through the container environment.
         conditions.update(historical["variants"]["single-cpu"])
+        conditions["attempts"] = 10
+    elif case_id == "launchpad-groovy-arm64-amd64-golang-github-mmcloughlin-avo-472bebf32a26":
+        # The dot/geohash failures are scheduler-sensitive Go tests; keep the
+        # frozen QEMU CPU profile and probe a single visible worker repeatedly.
+        conditions.update({"cpus": 1, "attempts": 5})
     elif case_id == DNSCAP:
         # The recorded failure is a race between the package's parallel
         # symlink-creating shell tests.  The catalogued single-CPU worker
