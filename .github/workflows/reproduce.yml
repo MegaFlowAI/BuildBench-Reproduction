@@ -1,5 +1,5 @@
 name: 原始构建与补丁验证
-run-name: 原始构建与补丁验证 / ${{ inputs.selection || 'all-200' }} / round ${{ github.run_attempt }}
+run-name: 原始构建与补丁验证 / ${{ inputs.selection || 'all-200' }} / patch_pr=${{ inputs.patch_pr || '无' }} / round ${{ github.run_attempt }}
 on:
   push:
     branches: [main]
