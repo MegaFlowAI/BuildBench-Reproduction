@@ -381,7 +381,8 @@ class InputTests(unittest.TestCase):
             prepare_frozen_runtime.prepare(case, runtime, settings)
 
             conditions = pilot.read_json(settings)["reproduction_conditions"]
-            self.assertEqual(conditions["cpus"], 1)
+            self.assertEqual(conditions["cpuset"], "0-1")
+            self.assertNotIn("cpus", conditions)
             self.assertEqual(conditions["attempts"], 10)
 
     def test_gloo_cuda_restores_recorded_path(self):

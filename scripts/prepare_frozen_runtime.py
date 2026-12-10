@@ -614,9 +614,9 @@ def prepare(case_dir, runtime, settings):
         conditions.update(historical["variants"]["pinned-three"])
     elif case_id == QTORGANIZER_EDS:
         # The official recurrence test loses an asynchronous EDS add event.
-        # Repeat the catalogued single-CPU profile so the scheduling race can
-        # recur without changing the test or frozen package dependencies.
-        conditions.update(historical["variants"]["single-cpu"])
+        # The single-CPU profile passed all ten attempts on Actions. Use the
+        # recorded two-CPU affinity profile for the next scheduling trial.
+        conditions.update(historical["variants"]["two-cpu-affinity"])
         conditions["attempts"] = max(int(conditions.get("attempts", 1)), 10)
     elif case_id == LIBMAUS2:
         command = (
