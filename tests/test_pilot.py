@@ -749,6 +749,16 @@ class InputTests(unittest.TestCase):
         self.assertTrue(actual["matched"])
         self.assertEqual(actual["outcome"], "lto_debug_info_corruption")
 
+    def test_html_lto_race_accepts_same_binary_replacement_failure(self):
+        replay = [
+            "gcc -flto=auto -o cexport cexport.o -lcurl",
+            "gcc -flto=auto -o cexport cexport.o -lcurl",
+            "/bin/bash: line 1: ./cexport: Text file busy",
+        ]
+        signature = compare.html_lto_race_signature(replay)
+        self.assertTrue(signature["matched"])
+        self.assertEqual(signature["outcome"], "cexport_executed_during_link")
+
 class HistoricalTimeoutPreparationTests(unittest.TestCase):
     def test_frozen_build_event_starts_historical_idle_monitor(self):
         with tempfile.TemporaryDirectory() as temp:

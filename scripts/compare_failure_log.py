@@ -155,11 +155,18 @@ def html_lto_race_signature(lines):
             for line in lines)
         and any("collect2: error: ld returned 1 exit status" in line for line in lines)
     )
+    executable_replacement = any(
+        re.search(r"(?:^|/)cexport: Text file busy$", line) is not None
+        for line in lines
+    )
     return {
-        "matched": concurrent_links >= 2 and (resolution_corruption or debug_info_corruption),
+        "matched": concurrent_links >= 2 and (
+            resolution_corruption or debug_info_corruption or executable_replacement
+        ),
         "concurrent_cexport_links": concurrent_links,
         "outcome": ("lto_resolution_corruption" if resolution_corruption else
-                    "lto_debug_info_corruption" if debug_info_corruption else None),
+                    "lto_debug_info_corruption" if debug_info_corruption else
+                    "cexport_executed_during_link" if executable_replacement else None),
     }
 
 
