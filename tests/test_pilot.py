@@ -782,6 +782,62 @@ class InputTests(unittest.TestCase):
         self.assertTrue(actual["matched"])
         self.assertEqual(actual["outcome"], "lto_debug_info_corruption")
 
+    def test_grub_cmp_signature_normalizes_byte_and_char_wording(self):
+        official = [
+            "cmp current/grubx64.efi /usr/lib/grub/x86_64-efi/monolithic/grubx64.efi",
+            "current/grubx64.efi /usr/lib/grub/x86_64-efi/monolithic/grubx64.efi differ: byte 162, line 2",
+            "make[1]: *** [Makefile:27: check] Error 1",
+            "dh_auto_test: error: make -j1 check returned exit code 2",
+            "make: *** [debian/rules:16: build] Error 25",
+            "dpkg-buildpackage: error: debian/rules build subprocess returned exit status 2",
+        ]
+        replay = [
+            "cmp current/grubx64.efi /usr/lib/grub/x86_64-efi/monolithic/grubx64.efi",
+            "current/grubx64.efi /usr/lib/grub/x86_64-efi/monolithic/grubx64.efi differ: char 162, line 2",
+            "make[1]: *** [Makefile:27: check] Error 1",
+            "dh_auto_test: error: make -j1 check returned exit code 2",
+            "make: *** [debian/rules:16: build] Error 25",
+            "dpkg-buildpackage: error: debian/rules build subprocess returned exit status 2",
+        ]
+
+        historical = compare.grub2_signed_failure_signature(official)
+        actual = compare.grub2_signed_failure_signature(replay)
+
+        self.assertEqual(historical, actual)
+        self.assertEqual(historical["difference_byte"], 162)
+        self.assertEqual(historical["difference_line"], 2)
+        self.assertTrue(historical["complete_exit_chain"])
+
+    def test_grub_cmp_signature_rejects_different_byte_or_incomplete_exit_chain(self):
+        official = [
+            "cmp current/grubx64.efi /usr/lib/grub/x86_64-efi/monolithic/grubx64.efi",
+            "current/grubx64.efi /usr/lib/grub/x86_64-efi/monolithic/grubx64.efi differ: byte 162, line 2",
+            "make[1]: *** [Makefile:27: check] Error 1",
+            "dh_auto_test: error: make -j1 check returned exit code 2",
+            "make: *** [debian/rules:16: build] Error 25",
+            "dpkg-buildpackage: error: debian/rules build subprocess returned exit status 2",
+        ]
+        wrong_byte = [line.replace("byte 162", "byte 163") for line in official]
+        incomplete = official[:-1]
+
+        self.assertNotEqual(
+            compare.grub2_signed_failure_signature(official),
+            compare.grub2_signed_failure_signature(wrong_byte),
+        )
+        self.assertFalse(compare.grub2_signed_failure_signature(incomplete)["complete_exit_chain"])
+
+    def test_grub_cmp_signature_requires_the_comparison_before_its_exit_chain(self):
+        misplaced = [
+            "current/grubx64.efi /usr/lib/grub/x86_64-efi/monolithic/grubx64.efi differ: byte 162, line 2",
+            "make[1]: *** [Makefile:27: check] Error 1",
+            "dh_auto_test: error: make -j1 check returned exit code 2",
+            "make: *** [debian/rules:16: build] Error 25",
+            "dpkg-buildpackage: error: debian/rules build subprocess returned exit status 2",
+            "cmp current/grubx64.efi /usr/lib/grub/x86_64-efi/monolithic/grubx64.efi",
+        ]
+
+        self.assertFalse(compare.grub2_signed_failure_signature(misplaced)["complete_exit_chain"])
+
 class HistoricalTimeoutPreparationTests(unittest.TestCase):
     def test_frozen_build_event_starts_historical_idle_monitor(self):
         with tempfile.TemporaryDirectory() as temp:

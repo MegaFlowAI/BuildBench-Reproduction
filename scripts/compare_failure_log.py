@@ -46,6 +46,7 @@ HISTORICAL_IDLE_CASES = {
 GTK3BINDINGS = "launchpad-resolute-amd64-arm64-gtk3bindings-fa3384ba04fa"
 HTML_XML_UTILS = "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84"
 DQLITE = "launchpad-oracular-arm64-amd64-dqlite-73a783215973"
+GRUB2_SIGNED = "launchpad-focal-arm64-amd64-grub2-signed-cfe07d1b84a1"
 
 
 def lua_luv_failure_chain(lines):
@@ -160,6 +161,42 @@ def html_lto_race_signature(lines):
         "concurrent_cexport_links": concurrent_links,
         "outcome": ("lto_resolution_corruption" if resolution_corruption else
                     "lto_debug_info_corruption" if debug_info_corruption else None),
+    }
+
+
+def grub2_signed_failure_signature(lines):
+    """Compare GRUB's byte mismatch and the complete Debian test failure chain."""
+    cmp_command = "cmp current/grubx64.efi /usr/lib/grub/x86_64-efi/monolithic/grubx64.efi"
+    difference = re.compile(
+        r"^current/grubx64\.efi /usr/lib/grub/x86_64-efi/monolithic/grubx64\.efi "
+        r"differ: (?:byte|char) (?P<byte>\d+), line (?P<line>\d+)$"
+    )
+    exit_chain = (
+        "make[1]: *** [Makefile:27: check] Error 1",
+        "dh_auto_test: error: make -j1 check returned exit code 2",
+        "make: *** [debian/rules:16: build] Error 25",
+        "dpkg-buildpackage: error: debian/rules build subprocess returned exit status 2",
+    )
+    command_seen = False
+    difference_byte = difference_line = None
+    chain_index = 0
+    for raw in lines:
+        line = raw.strip()
+        if not command_seen:
+            command_seen = line == cmp_command
+        elif difference_byte is None:
+            if match := difference.fullmatch(line):
+                difference_byte = int(match["byte"])
+                difference_line = int(match["line"])
+        elif line == exit_chain[chain_index]:
+            chain_index += 1
+            if chain_index == len(exit_chain):
+                break
+    return {
+        "cmp_command": command_seen,
+        "difference_byte": difference_byte,
+        "difference_line": difference_line,
+        "complete_exit_chain": chain_index == len(exit_chain),
     }
 
 
@@ -452,6 +489,28 @@ def main() -> int:
             ref_diag = Counter(["concurrent cexport LTO output corruption"])
             replay_diag = Counter(["concurrent cexport LTO output corruption"])
             verdict["diagnostic_scope"] = "same_concurrent_lto_output_corruption"
+    if case_id == GRUB2_SIGNED:
+        with reference_cleaned.open(encoding="utf-8") as log:
+            historical_grub = grub2_signed_failure_signature(log)
+        with replay_cleaned.open(encoding="utf-8") as log:
+            actual_grub = grub2_signed_failure_signature(log)
+        grub_match = historical_grub["complete_exit_chain"] and historical_grub == actual_grub
+        verdict["grub2_signed_failure_signature"] = {
+            "matched": grub_match,
+            "historical": historical_grub,
+            "replay": actual_grub,
+        }
+        if historical_grub["complete_exit_chain"]:
+            token = (
+                "grubx64.efi differs from installed monolithic image at byte "
+                f"{historical_grub['difference_byte']}, line {historical_grub['difference_line']}"
+            )
+            ref_diag[token] += 1
+            if grub_match:
+                replay_diag[token] += 1
+            verdict["diagnostic_scope"] = "exact_grub_uefi_byte_difference_and_debian_exit_chain"
+        if not grub_match:
+            reasons.append("GRUB EFI 文件的差异位置或包构建退出链与官方不符")
     if case_id == TINYCBOR:
         historical_tests = qt_test_result(reference_cleaned)
         actual_tests = qt_test_result(replay_cleaned)
