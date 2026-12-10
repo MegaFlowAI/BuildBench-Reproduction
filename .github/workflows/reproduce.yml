@@ -61,6 +61,10 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: ${{ inputs.patch_pr != '' && '0' || '1' }}
+      - uses: actions/setup-python@v6
+        if: inputs.runner_ubuntu == '22.04'
+        with:
+          python-version: '3.12'
       - name: 恢复带版本冒号的官方源码文件
         run: tar -xzf cases/source-epoch-files.tar.gz -C cases
       - name: 记录机器环境并校验官方输入
