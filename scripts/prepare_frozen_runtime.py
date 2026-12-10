@@ -588,9 +588,10 @@ def prepare(case_dir, runtime, settings):
         conditions.update(historical["variants"]["pinned-three"])
     elif case_id == QTORGANIZER_EDS:
         # The official recurrence test loses an asynchronous EDS add event.
-        # Check the catalogued single-CPU worker profile without changing the
-        # test or the frozen package dependencies.
+        # Repeat the catalogued single-CPU profile so the scheduling race can
+        # recur without changing the test or frozen package dependencies.
         conditions.update(historical["variants"]["single-cpu"])
+        conditions["attempts"] = max(int(conditions.get("attempts", 1)), 10)
     elif case_id == LIBMAUS2:
         command = (
             "mount -t tmpfs -o ro,nosuid,nodev,noexec historical-cache-mask "

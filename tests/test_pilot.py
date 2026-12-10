@@ -338,6 +338,27 @@ class VerdictTests(unittest.TestCase):
 
 
 class InputTests(unittest.TestCase):
+    def test_qtorganizer_recurrence_race_retries_independently(self):
+        cid = "launchpad-oracular-arm64-amd64-qtorganizer-eds-3a12a7097a09"
+        original = pilot.case_path(cid)
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            case, runtime = root / "case", root / "runtime"
+            (case / "logs").mkdir(parents=True)
+            (runtime / "input").mkdir(parents=True)
+            (case / "logs/target-failure.log").write_bytes(
+                pilot.reference_bytes(original / "logs/target-failure.log.gz")
+            )
+            shutil.copyfile(original / "manifest.json", case / "manifest.json")
+            shutil.copytree(original / "config", runtime / "config")
+            settings = root / "settings.json"
+
+            prepare_frozen_runtime.prepare(case, runtime, settings)
+
+            conditions = pilot.read_json(settings)["reproduction_conditions"]
+            self.assertEqual(conditions["cpus"], 1)
+            self.assertEqual(conditions["attempts"], 10)
+
     def test_gloo_cuda_restores_recorded_path(self):
         cid = "launchpad-mantic-amd64-arm64-gloo-cuda-4c238c853c4d"
         original = pilot.case_path(cid)
