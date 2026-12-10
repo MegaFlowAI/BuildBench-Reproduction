@@ -75,25 +75,32 @@ def download(record, work, file_name):
     destination = work / file_name
     url = record.get("origin", f"{RELEASE}/{file_name}")
     temporary = work / (file_name + ".partial")
-    for attempt in range(5):
+    for attempt, delay in enumerate((0, 5, 10, 20, 40), start=1):
+        if delay:
+            time.sleep(delay)
         temporary.unlink(missing_ok=True)
-        subprocess.run([
-            "curl", "--fail", "--location", "--silent", "--show-error",
-            "--retry", "4", "--retry-all-errors", "--connect-timeout", "30",
-            "--max-time", "1800", "--output", temporary, url,
-        ], check=True)
-        if temporary.stat().st_size == record["bytes"] and sha256(temporary) == record["sha256"]:
+        try:
+            subprocess.run([
+                "curl", "--fail", "--location", "--silent", "--show-error",
+                "--connect-timeout", "30", "--max-time", "1800", "--output", temporary, url,
+            ], check=True)
+        except subprocess.CalledProcessError as error:
+            print(f"Download attempt {attempt}/5 for {file_name} failed: curl exit {error.returncode}", flush=True)
+            temporary.unlink(missing_ok=True)
+            continue
+        size = temporary.stat().st_size
+        digest = sha256(temporary)
+        if size == record["bytes"] and digest == record["sha256"]:
             temporary.replace(destination)
             print(f"Verified {file_name}", flush=True)
             return destination
         print(
-            f"Checksum retry for {file_name}: got {temporary.stat().st_size} bytes "
-            f"{sha256(temporary)} expected {record['bytes']} bytes {record['sha256']}",
+            f"Checksum attempt {attempt}/5 for {file_name}: got {size} bytes "
+            f"{digest} expected {record['bytes']} bytes {record['sha256']}",
             flush=True,
         )
-        if attempt < 4:
-            time.sleep(2 * (attempt + 1))
-    raise ValueError(f"Asset checksum mismatch after retries: {file_name}")
+    temporary.unlink(missing_ok=True)
+    raise ValueError(f"Could not download and verify asset after 5 attempts: {file_name}")
 
 
 def apply_repairs(case, case_root, work):
