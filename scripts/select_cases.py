@@ -11,10 +11,12 @@ RUNNERS = {
     "24.04": {"arm64": "ubuntu-24.04-arm", "amd64": "ubuntu-24.04"},
     "22.04": {"arm64": "ubuntu-22.04-arm", "amd64": "ubuntu-22.04"},
 }
+# xsimd 在 Ubuntu 22.04 ARM64 两次复跑均匹配全部 98 条诊断。
+CASE_RUNNER_UBUNTU = {"launchpad-resolute-amd64-arm64-xsimd-d8f9ebb3c889": "22.04"}
 
 selection = sys.argv[1].strip() if len(sys.argv) > 1 else ""
-runner_ubuntu = sys.argv[2] if len(sys.argv) > 2 else "24.04"
-if runner_ubuntu not in RUNNERS:
+runner_ubuntu = sys.argv[2] if len(sys.argv) > 2 else "auto"
+if runner_ubuntu != "auto" and runner_ubuntu not in RUNNERS:
     raise SystemExit(f"不支持的 Ubuntu runner 版本: {runner_ubuntu}")
 if selection in {"all", "all-200"}:
     ids = list(CASES)
@@ -219,10 +221,10 @@ if not ids:
 unknown = [item for item in ids if item not in CASES]
 if unknown:
     raise SystemExit(f"未知 case ID: {unknown}")
-matrix = [
-    {"case": case, "runner": RUNNERS[runner_ubuntu][CASES[case]["architecture"]]}
-    for case in dict.fromkeys(ids)
-]
+matrix = []
+for case in dict.fromkeys(ids):
+    ubuntu = CASE_RUNNER_UBUNTU.get(case, "24.04") if runner_ubuntu == "auto" else runner_ubuntu
+    matrix.append({"case": case, "runner": RUNNERS[ubuntu][CASES[case]["architecture"]]})
 if len(matrix) > 256:
     raise SystemExit("矩阵超过 GitHub Actions 256 个 job 的上限")
 print(json.dumps({"include": matrix}))

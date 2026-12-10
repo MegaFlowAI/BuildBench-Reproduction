@@ -1,5 +1,5 @@
 name: 原始构建与补丁验证
-run-name: 原始构建与补丁验证 / ${{ inputs.selection || 'all-200' }} / patch_pr=${{ inputs.patch_pr || '无' }} / Ubuntu ${{ inputs.runner_ubuntu || '24.04' }} / round ${{ github.run_attempt }}
+run-name: 原始构建与补丁验证 / ${{ inputs.selection || 'all-200' }} / patch_pr=${{ inputs.patch_pr || '无' }} / Ubuntu ${{ inputs.runner_ubuntu || 'auto' }} / round ${{ github.run_attempt }}
 on:
   push:
     branches: [main]
@@ -15,10 +15,10 @@ on:
         type: string
         required: false
       runner_ubuntu:
-        description: "构建 runner 的 Ubuntu 版本。用例仍按目标架构选择原生 runner。"
+        description: "auto 按用例选择已验证的 Ubuntu 版本，或手动指定版本对照。runner 使用目标架构。"
         type: choice
-        default: '24.04'
-        options: ['24.04', '22.04']
+        default: auto
+        options: ['auto', '24.04', '22.04']
 permissions:
   contents: read
 jobs:
@@ -34,7 +34,7 @@ jobs:
         env:
           SELECTION: ${{ inputs.selection || 'all-200' }}
           PATCH_PR: ${{ inputs.patch_pr }}
-          RUNNER_UBUNTU: ${{ inputs.runner_ubuntu || '24.04' }}
+          RUNNER_UBUNTU: ${{ inputs.runner_ubuntu || 'auto' }}
         run: |
           set -euo pipefail
           python3 -m unittest discover -s tests -v
@@ -62,7 +62,7 @@ jobs:
           persist-credentials: false
           fetch-depth: ${{ inputs.patch_pr != '' && '0' || '1' }}
       - uses: actions/setup-python@v6
-        if: inputs.runner_ubuntu == '22.04'
+        if: startsWith(matrix.runner, 'ubuntu-22.04')
         with:
           python-version: '3.12'
       - name: 恢复带版本冒号的官方源码文件

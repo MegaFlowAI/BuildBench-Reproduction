@@ -4,6 +4,7 @@ import io
 import json
 from pathlib import Path
 import shutil
+import subprocess
 import sys
 import tarfile
 import tempfile
@@ -373,6 +374,23 @@ class VerdictTests(unittest.TestCase):
 
 
 class InputTests(unittest.TestCase):
+    def test_runner_default_preserves_architecture_and_allows_explicit_comparison(self):
+        xsimd = "launchpad-resolute-amd64-arm64-xsimd-d8f9ebb3c889"
+        inetutils = "launchpad-questing-arm64-amd64-inetutils-4a8b233bde7d"
+        for selection, version, expected in (
+            ("all-200", "auto", {xsimd: "ubuntu-22.04-arm", inetutils: "ubuntu-24.04"}),
+            (f"{xsimd},{inetutils}", "24.04", {xsimd: "ubuntu-24.04-arm", inetutils: "ubuntu-24.04"}),
+            (f"{xsimd},{inetutils}", "22.04", {xsimd: "ubuntu-22.04-arm", inetutils: "ubuntu-22.04"}),
+        ):
+            with self.subTest(selection=selection, version=version):
+                matrix = json.loads(subprocess.check_output([
+                    sys.executable, str(pilot.ROOT / "scripts/select_cases.py"), selection, version,
+                ]))["include"]
+                runners = {row["case"]: row["runner"] for row in matrix}
+                self.assertEqual({case: runners[case] for case in expected}, expected)
+                if selection == "all-200":
+                    self.assertEqual(len(runners), 200)
+
     def test_grub2_signed_uses_frozen_runtime_assets(self):
         cid = "launchpad-focal-arm64-amd64-grub2-signed-cfe07d1b84a1"
         original = pilot.case_path(cid)
