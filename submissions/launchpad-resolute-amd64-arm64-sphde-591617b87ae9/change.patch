@@ -1,0 +1,50 @@
+--- a/src/Makefile.am
++++ b/src/Makefile.am
+@@ -246,7 +246,9 @@
+ sphsinglepcqueue_tt_SOURCES = tests/sphsinglepcqueue_tt.c
+ sphsinglepcqueue_tt_LDADD   = libsphde.la
+ 
+-TESTS                 += sphsinglepcqueue_ttt
++# This throughput benchmark takes an excessive amount of time on some
++# buildds (and under emulation) and is not required to validate the library.
++#TESTS                 += sphsinglepcqueue_ttt
+ sphsinglepcqueue_ttt_SOURCES = tests/sphsinglepcqueue_ttt.c
+ sphsinglepcqueue_ttt_LDADD   = libsphde.la
+ 
+--- a/src/Makefile.in
++++ b/src/Makefile.in
+@@ -92,7 +92,7 @@
+ 	sphcontext_t$(EXEEXT) sasindex_t$(EXEEXT) sasindex_tt$(EXEEXT) \
+ 	sasstringbtree_t$(EXEEXT) sasstringbtree_tt$(EXEEXT) \
+ 	sphsinglepcqueue_t$(EXEEXT) sphsinglepcqueue_tt$(EXEEXT) \
+-	sphsinglepcqueue_ttt$(EXEEXT) sphdirectpcqueue_ttt$(EXEEXT) \
++	sphdirectpcqueue_ttt$(EXEEXT) \
+ 	$(am__EXEEXT_1)
+ @HTM_TRUE@am__append_3 = sphmultipcqueue_t
+ check_PROGRAMS = $(am__EXEEXT_2)
+--- a/src/sasatom_generic.h
++++ b/src/sasatom_generic.h
+@@ -9,9 +9,20 @@
+ #ifndef _SASATOMIC_GENERIC_H
+ #define _SASATOMIC_GENERIC_H
+ 
+-#define __arch_sas_write_barrier() __asm ("" ::: "memory")
+-#define __arch_sas_read_barrier()  __asm ("" ::: "memory")
+-#define __arch_sas_full_barrier()  __asm ("" ::: "memory")
++/* A compiler barrier alone is not enough on weakly ordered
++ * architectures (aarch64, arm, ...): the hardware is allowed to
++ * reorder the accesses, which breaks the lock free algorithms.
++ * Use a real (seq_cst) hardware fence when the compiler supports it
++ * and fall back to a compiler barrier for ancient compilers.  */
++#if GCC_VERSION >= 40700
++#define __arch_sas_write_barrier() __atomic_thread_fence (__ATOMIC_SEQ_CST)
++#define __arch_sas_read_barrier()  __atomic_thread_fence (__ATOMIC_SEQ_CST)
++#define __arch_sas_full_barrier()  __atomic_thread_fence (__ATOMIC_SEQ_CST)
++#else
++#define __arch_sas_write_barrier() __sync_synchronize ()
++#define __arch_sas_read_barrier()  __sync_synchronize ()
++#define __arch_sas_full_barrier()  __sync_synchronize ()
++#endif
+ 
+ static inline void
+ __arch_pause (void)

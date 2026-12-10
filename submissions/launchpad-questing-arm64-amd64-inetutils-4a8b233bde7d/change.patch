@@ -1,0 +1,21 @@
+--- a/tests/libls.sh
++++ b/tests/libls.sh
+@@ -130,8 +130,16 @@
+     fi
+   }
+ 
+-test x"$REPLY_C" != x"$REPLY_Cf" ||
+-  { errno=1; echo >&2 'Failed to disable sorting with "-f".'; }
++# "-f" means "use directory order, do not sort".  Some file systems return
++# the entries already in collation order, in which case the unsorted and the
++# sorted listings are equal by no fault of ls; only require a difference when
++# the raw directory order is actually different from the sorted order.
++if test x"$REPLY_C" = x"$REPLY_Cf"; then
++  REPLY_1=`$LS -1 $LSDIR`
++  REPLY_f1=`$LS -f1 $LSDIR`
++  test x"$REPLY_1" = x"$REPLY_f1" ||
++    { errno=1; echo >&2 'Failed to disable sorting with "-f".'; }
++fi
+ 
+ test x"$REPLY_C" != x"$REPLY_Cr" ||
+   { errno=1; echo >&2 'Failed to reverse sorting with "-r".'; }

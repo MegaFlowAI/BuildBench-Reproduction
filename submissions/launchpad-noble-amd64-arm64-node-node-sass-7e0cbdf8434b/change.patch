@@ -1,0 +1,25 @@
+--- a/lib/extensions.js
++++ b/lib/extensions.js
+@@ -43,7 +43,21 @@
+     case 'ia32': return '32-bit';
+     case 'x86': return '32-bit';
+     case 'x64': return '64-bit';
+-    default: return arch || process.arch;
++    case 'arm': return 'arm';
++    case 'arm64': return 'arm64';
++    case 'aarch64': return 'aarch64';
++    case 'ppc': return 'ppc';
++    case 'ppc64': return 'ppc64';
++    case 'ppc64le': return 'ppc64le';
++    case 's390': return 's390';
++    case 's390x': return 's390x';
++    case 'mips': return 'mips';
++    case 'mipsel': return 'mipsel';
++    case 'mips64': return 'mips64';
++    case 'mips64el': return 'mips64el';
++    case 'riscv64': return 'riscv64';
++    case 'loong64': return 'loong64';
++    default: return false;
+   }
+ }
+ 

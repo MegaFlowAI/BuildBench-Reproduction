@@ -1,0 +1,18 @@
+--- a/test/test_pyfftw_dask_interface.py
++++ b/test/test_pyfftw_dask_interface.py
+@@ -536,6 +536,15 @@
+             ((4, 6, 8, 4), {'axes': (0, 3, 1, 2)}),
+             )
+ 
++    def test_shape_and_s_different_lengths(self):
++        # dask's n-D FFT does not compute a correct result when ``s``
++        # specifies fewer axes than the input has dimensions, so it
++        # cannot be used as a reference for this case (the pyfftw
++        # interfaces follow numpy semantics here). The numpy interface
++        # tests already cover the behaviour.
++        self.skipTest('dask n-D FFT cannot be used as a reference when '
++                      's specifies fewer axes than the input.')
++
+ 
+ class InterfacesDaskFFTTestIFFT(InterfacesDaskFFTTestFFT):
+     func = 'ifft'

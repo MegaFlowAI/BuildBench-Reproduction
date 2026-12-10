@@ -1,0 +1,34 @@
+--- a/pkg/netceptor/ping_test.go
++++ b/pkg/netceptor/ping_test.go
+@@ -64,6 +64,9 @@
+ 	mockNetceptor := args[0].(*mock_netceptor.MockNetcForPing)
+ 	mockPacketConn := args[1].(*mock_netceptor.MockPacketConner)
+ 	testCase := args[2].(pingTestCaseStruct)
++	// The test table is built before the per-subtest mocks exist, so always
++	// use the mock belonging to the current controller.
++	testCase.returnListenPacket.packetConn = mockPacketConn
+ 
+ 	testExpects := map[string]func(){
+ 		"ListenPacketReturn": func() {
+@@ -164,7 +167,9 @@
+ 
+ // TestCreatePing tests CreatePing inside ping.go.
+ func TestCreatePing(t *testing.T) {
+-	ctrl, mockNetceptor, mockPacketConn := setupTest(t)
++	// Placeholder only: each subtest replaces this with its own fresh mock
++	// packet connection before the expectations are set up.
++	var mockPacketConn netceptor.PacketConner
+ 
+ 	pingTestCases := []pingTestCaseStruct{
+ 		{
+@@ -308,6 +313,10 @@
+ 	for _, testCase := range pingTestCases {
+ 		ctx := context.Background()
+ 		t.Run(testCase.name, func(t *testing.T) {
++			// Use a fresh controller and mocks for every subtest. Sharing
++			// them lets unfulfilled expectations from one case change the
++			// behaviour of later cases, which makes the test flaky.
++			ctrl, mockNetceptor, mockPacketConn := setupTest(t)
+ 			testCase.setupTestExpects(mockNetceptor, mockPacketConn, testCase)
+ 			if testCase.name == "NetceptorShutdown Error" {
+ 				time.Sleep(time.Second * 1)

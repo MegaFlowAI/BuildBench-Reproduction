@@ -1,0 +1,10 @@
+--- a/debian/control
++++ b/debian/control
+@@ -40,6 +40,7 @@
+                libmaxminddb-dev,
+                libphonon4qt6-dev,
+                libphonon4qt6experimental-dev,
++               libssl-dev (>= 3.0.0~),
+                libtag-dev,
+                pkgconf,
+                qt6-5compat-dev (>= 6.5.0~),

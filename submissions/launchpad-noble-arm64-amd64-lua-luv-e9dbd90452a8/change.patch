@@ -1,0 +1,15 @@
+--- a/tests/test-thread.lua
++++ b/tests/test-thread.lua
+@@ -167,6 +167,12 @@
+       local self = _uv.thread_self()
+       local priority = assert(self:getpriority())
+       print('priority in thread', priority)
++      -- Keep the thread alive until the main thread has finished
++      -- querying/mutating this thread's priority.  Otherwise the
++      -- handle may already refer to a terminated thread, and using it
++      -- (e.g. pthread_getschedparam) is undefined behaviour and can
++      -- segfault on some architectures.
++      _uv.sleep(500)
+     end)
+ 
+     local priority = assert(thread:getpriority())

@@ -1,0 +1,25 @@
+--- a/LDAP.cabal
++++ b/LDAP.cabal
+@@ -44,7 +44,7 @@
+   Extra-Libraries: ldap, lber
+ 
+ 
+-  GHC-Options: -O2
++  GHC-Options: -O2 -fPIC
+   if os(openbsd)
+     CC-Options: -DLDAP_X_PROXY_AUTHZ_FAILURE=LDAP_PROXY_AUTHZ_FAILURE
+   else
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,4 +1,11 @@
+ #!/usr/bin/make -f
++
++# GHC's dynamic objects cannot be linked with the LTO flags that Ubuntu
++# enables by default (dpkg-buildflags --get LDFLAGS returns
++# "-flto=auto -ffat-lto-objects").  haskell-devscripts forwards those
++# flags to GHC's linker, which makes ld.gold reject R_X86_64_PC32
++# relocations in the shared library on amd64.  Disable LTO here.
++export DEB_BUILD_MAINT_OPTIONS = optimize=-lto
+ 
+ # Standard way of building Haskell libraries .
+ include /usr/share/cdbs/1/rules/debhelper.mk

@@ -1,0 +1,27 @@
+--- a/Makefile
++++ b/Makefile
+@@ -13,6 +13,15 @@
+ EFI_NAME := aa64
+ endif
+ 
++# Version of the grub-efi-*-bin package we are building against.  The signed
++# binaries published in dists/.../uefi/.../current may be older than that
++# (for example when building against a version that has only reached
++# -proposed), in which case the check below would compare mismatched builds.
++# Fetch the versioned directory matching the installed package instead, and
++# only fall back to "current" if the package is somehow not installed.
++GRUB2_EFI_VERSION := $(shell dpkg-query -W -f='$${Version}' grub-efi-$(DEB_HOST_ARCH)-bin 2>/dev/null)
++GRUB2_EFI_VERSION := $(if $(GRUB2_EFI_VERSION),$(GRUB2_EFI_VERSION),current)
++
+ SIGNED := \
+ 	current/grub$(EFI_NAME).efi.signed \
+ 	current/gcd$(EFI_NAME).efi.signed \
+@@ -21,7 +30,7 @@
+ all: $(SIGNED)
+ 
+ $(SIGNED):
+-	./download-signed grub2-common current grub2 uefi
++	./download-signed grub2-common $(GRUB2_EFI_VERSION) grub2 uefi
+ 
+ check:
+ 	cmp current/grub$(EFI_NAME).efi /usr/lib/grub/$(PLATFORM)/monolithic/grub$(EFI_NAME).efi

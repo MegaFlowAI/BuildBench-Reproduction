@@ -1,0 +1,30 @@
+--- a/ext/xxHash/xxh_x86dispatch.c
++++ b/ext/xxHash/xxh_x86dispatch.c
+@@ -48,12 +48,18 @@
+  * @{
+  */
+ 
++#if !(defined(__x86_64__) || defined(__i386__) || defined(_M_IX86) || defined(_M_X64))
++/*
++ * xxh_x86dispatch.c is an optional x86/x86_64-only add-on.  On any other
++ * target architecture it must not contribute code; compile it as an empty
++ * translation unit so that builds which list every .c file in the tree
++ * still succeed.  The portable implementations in xxhash.c provide the
++ * complete public API there.
++ */
++#else /* defined(__x86_64__) || defined(__i386__) || ... */
++
+ #if defined (__cplusplus)
+ extern "C" {
+-#endif
+-
+-#if !(defined(__x86_64__) || defined(__i386__) || defined(_M_IX86) || defined(_M_X64))
+-#  error "Dispatching is currently only supported on x86 and x86_64."
+ #endif
+ 
+ /*!
+@@ -768,3 +774,4 @@
+ }
+ #endif
+ /*! @} */
++#endif /* defined(__x86_64__) || defined(__i386__) || ... */

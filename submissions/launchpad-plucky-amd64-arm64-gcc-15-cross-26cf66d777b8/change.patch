@@ -1,0 +1,20 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -390,8 +390,15 @@
+ 	ln -s /usr/bin/gcc-$(GCC_VER) bin/gcc
+ 	ln -s /usr/bin/g++-$(GCC_VER) bin/g++
+ 	ln -s /usr/bin/gnatbind-$(GCC_VER) bin/gnatbind
+-	ln -s /usr/bin/gnatmake-$(GCC_VER) bin/gnatmake
+-	ln -s /usr/bin/gnatlink-$(GCC_VER) bin/gnatlink
++# The Ada host tools (gnatmake/gnatbind/gnatlink) are linked from the
++# non-PIC libcommon-target.a, while the system compiler defaults to PIE
++# (e.g. on Ubuntu).  Force a non-PIE link for these tools.
++	printf '#!/bin/sh\nexec /usr/bin/gnatmake-$(GCC_VER) "$$@" -largs -no-pie\n' \
++	  > bin/gnatmake
++	chmod +x bin/gnatmake
++	printf '#!/bin/sh\nexec /usr/bin/gnatlink-$(GCC_VER) "$$@" -largs -no-pie\n' \
++	  > bin/gnatlink
++	chmod +x bin/gnatlink
+ 	ln -s /usr/bin/gnatls-$(GCC_VER) bin/gnatls
+ 	mkdir -p gcc
+ 	set -ex; \

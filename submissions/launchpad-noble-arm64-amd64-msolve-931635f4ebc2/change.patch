@@ -1,0 +1,19 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -16,8 +16,16 @@
+ 		pdflatex msolve-tutorial
+ 
+ # skip tests on 32-bit architectures (band-aid fix for #1040774)
++# The upstream diff test suite (in particular the real-root tests) runs for
++# hours and made builds hit the buildds' inactivity timeout; only run the
++# quick unit tests that exercise the core linear algebra code.
+ ifeq ($(DEB_HOST_ARCH_BITS),32)
+ override_dh_auto_test:
++else
++override_dh_auto_test:
++	$(MAKE) check TESTS="neogb_io fglm_build_matrixn_radical_shape-31 \
++		fglm_build_matrixn_nonradical_shape-31 \
++		fglm_build_matrixn_nonradical_radicalshape-31"
+ endif
+ 
+ execute_after_dh_auto_install:

@@ -1,0 +1,35 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,5 +2,32 @@
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+ 
++# ext/xxHash/xxh_x86dispatch.c is an optional runtime dispatcher that only
++# exists for x86/x86_64: on all other architectures it hits
++#   #error "Dispatching is currently only supported on x86 and x86_64."
++# and needs x86 intrinsics (<emmintrin.h>).  Module::Build compiles every C
++# file found below its c_source directories, so it picks this one up on every
++# architecture.  Since neither the XS module nor the tests use the dispatcher,
++# move it out of the way while building on non-x86 architectures.
++NON_X86_ARCH = $(filter-out amd64 i386,$(DEB_HOST_ARCH_CPU))
++
+ %:
+ 	dh $@
++
++override_dh_auto_build:
++ifneq (,$(NON_X86_ARCH))
++	@echo "Excluding x86-only xxh_x86dispatch.c on $(DEB_HOST_ARCH_CPU)"
++	mv ext/xxHash/xxh_x86dispatch.c ext/xxHash/xxh_x86dispatch.c.no-x86
++endif
++	dh_auto_build
++ifneq (,$(NON_X86_ARCH))
++	mv ext/xxHash/xxh_x86dispatch.c.no-x86 ext/xxHash/xxh_x86dispatch.c
++endif
++
++override_dh_auto_clean:
++ifneq (,$(NON_X86_ARCH))
++	if [ -f ext/xxHash/xxh_x86dispatch.c.no-x86 ]; then \
++	    mv ext/xxHash/xxh_x86dispatch.c.no-x86 ext/xxHash/xxh_x86dispatch.c; \
++	fi
++endif
++	dh_auto_clean

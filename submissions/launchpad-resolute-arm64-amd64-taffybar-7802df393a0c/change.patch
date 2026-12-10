@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,7 +1,11 @@
+ #!/usr/bin/make -f
+ 
+ # https://launchpad.net/bugs/2144301
+-export DEB_SETUP_GHC_CONFIGURE_ARGS := --datasubdir=taffybar --ghc-options='-fllvm -optl -z -optl relro'
++# The LLVM backend is needed to work around the LTO issue, but on x86_64 it
++# defaults to the static relocation model; dynamic objects must be built as
++# position-independent code or linking the shared library fails with
++# "relocation R_X86_64_PC32 ... can not be used when making a shared object".
++export DEB_SETUP_GHC_CONFIGURE_ARGS := --datasubdir=taffybar --ghc-options='-fllvm -fPIC -optl -z -optl relro'
+ 
+ %:
+ 	dh $@

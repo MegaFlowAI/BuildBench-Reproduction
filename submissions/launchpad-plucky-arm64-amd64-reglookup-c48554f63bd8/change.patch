@@ -1,0 +1,13 @@
+--- a/SConstruct
++++ b/SConstruct
+@@ -12,7 +12,9 @@
+ cflags += ' -DREGFI_VERSION=\'"%s"\' ' % REGFI_VERSION
+ cflags += os.environ.get('CFLAGS','-fPIE -pie -fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2')
+ 
+-linkflags = "-fPIE -pie " + os.environ.get('LDFLAGS','-z relro -z now')
++# Use -fPIC rather than -fPIE here so that LTO generates position-independent
++# code for the shared library as well as for the executables.
++linkflags = "-fPIC " + os.environ.get('LDFLAGS','-z relro -z now')
+ 
+ lib_src = ['lib/regfi.c',
+            'lib/winsec.c',

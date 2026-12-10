@@ -1,0 +1,32 @@
+--- a/meson.build
++++ b/meson.build
+@@ -1,8 +1,28 @@
+ project('obs-time-source', 'c', version : '0.2',
+ 	default_options : ['buildtype=release', 'warning_level=3'])
+ 
++pkg_config = find_program('pkg-config')
++
++# Some libobs packages export unexpanded CMake generator expressions in their
++# pkg-config Cflags (for example "$<$<COMPILE_LANGUAGE:C>:...>", left over
++# from the SIMD/OpenMP configuration used when libobs was built).  They are
++# not valid compiler arguments and make the build fail with "linker input file
++# not found", so query pkg-config directly and filter them out.
++libobs_cflags = run_command(pkg_config, '--cflags', 'libobs',
++	check : true).stdout().strip().split()
++libobs_libs = run_command(pkg_config, '--libs', 'libobs',
++	check : true).stdout().strip().split()
++
++sanitized_libobs_cflags = []
++foreach flag : libobs_cflags
++	if flag != '' and not flag.startswith('$<')
++		sanitized_libobs_cflags += flag
++	endif
++endforeach
++
+ deps = [
+-	dependency('libobs'),
++	declare_dependency(compile_args : sanitized_libobs_cflags,
++		link_args : libobs_libs),
+ 	dependency('pangocairo'),
+ ]
+ 

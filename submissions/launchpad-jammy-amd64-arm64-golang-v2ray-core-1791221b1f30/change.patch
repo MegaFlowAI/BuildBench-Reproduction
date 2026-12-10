@@ -1,0 +1,28 @@
+--- a/transport/internet/headers/http/linkedreadRequest.go
++++ b/transport/internet/headers/http/linkedreadRequest.go
+@@ -2,10 +2,21 @@
+ 
+ import (
+ 	"bufio"
+-	"net/http"
+ 
+-	_ "unsafe" // required to use //go:linkname
++	nethttp "net/http"
+ )
+ 
+-//go:linkname readRequest net/http.readRequest
+-func readRequest(b *bufio.Reader, deleteHostHeader bool) (req *http.Request, err error)
++// readRequest parses an HTTP request from b. It replaces the previous
++// //go:linkname based access to net/http.readRequest, whose signature changed
++// in Go 1.17 (the deleteHostHeader argument was removed), which resulted in
++// undefined behavior and crashes on some architectures.
++func readRequest(b *bufio.Reader, deleteHostHeader bool) (req *nethttp.Request, err error) {
++	req, err = nethttp.ReadRequest(b)
++	if err != nil {
++		return nil, err
++	}
++	if deleteHostHeader {
++		req.Header.Del("Host")
++	}
++	return req, nil
++}

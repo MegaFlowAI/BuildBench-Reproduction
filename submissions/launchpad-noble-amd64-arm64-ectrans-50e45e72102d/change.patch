@@ -1,0 +1,44 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -17,6 +17,41 @@
+ ### Find (optional) dependencies 
+ 
+ ecbuild_find_package( NAME fiat REQUIRED )
++
++# Debian's fiat CMake package records its Fortran module directory as an
++# absolute path embedding the compiler name (e.g.
++# .../fortran/<triplet>-gfortran-13/fiat). When the compiler used to build
++# the fiat package is named differently from the one used here, that path
++# does not exist and CMake rejects the imported target. Drop stale entries
++# and fall back to the Fortran module directories that do exist.
++if( TARGET fiat )
++  get_target_property( _fiat_include_dirs fiat INTERFACE_INCLUDE_DIRECTORIES )
++  if( _fiat_include_dirs )
++    set( _fiat_valid_include_dirs "" )
++    set( _fiat_dropped_dir FALSE )
++    foreach( _fiat_dir ${_fiat_include_dirs} )
++      if( "${_fiat_dir}" MATCHES "\\$<" OR EXISTS "${_fiat_dir}" )
++        list( APPEND _fiat_valid_include_dirs "${_fiat_dir}" )
++      else()
++        set( _fiat_dropped_dir TRUE )
++        message( STATUS "fiat: ignoring non-existent include directory ${_fiat_dir}" )
++      endif()
++    endforeach()
++    if( _fiat_dropped_dir )
++      # Find where the installed fiat Fortran modules really live.
++      file( GLOB _fiat_candidates
++            "/usr/lib/${CMAKE_LIBRARY_ARCHITECTURE}/fortran/*/fiat" )
++      foreach( _fiat_dir ${_fiat_candidates} )
++        if( IS_DIRECTORY "${_fiat_dir}" )
++          list( APPEND _fiat_valid_include_dirs "${_fiat_dir}" )
++        endif()
++      endforeach()
++      list( REMOVE_DUPLICATES _fiat_valid_include_dirs )
++    endif()
++    set_property( TARGET fiat PROPERTY INTERFACE_INCLUDE_DIRECTORIES
++                  "${_fiat_valid_include_dirs}" )
++  endif()
++endif()
+ 
+ ecbuild_add_option( FEATURE MPI 
+                     DESCRIPTION "Support for MPI distributed memory parallelism"

@@ -1,0 +1,32 @@
+--- a/Makefile.am
++++ b/Makefile.am
+@@ -131,10 +131,11 @@
+ SUFFIX =		.c:sC .l:sC .y:sC .e:h .h:h
+ SUFFIXES =		.1 .e .html
+ 
+-$(EXPORTS): $(cexport_SOURCES)
++# cexport must be built exactly once, before any .e file is generated.
++# (A recursive "$(MAKE) cexport" inside the .c.e rule races in parallel builds.)
++$(EXPORTS): cexport
+ 
+ .c.e:
+-	$(MAKE) cexport
+ 	$(top_builddir)/cexport -I. -I$(srcdir) $(CPPFLAGS) -c "@CPP@" <$< >$@
+ 
+ .1.html:
+--- a/Makefile.in
++++ b/Makefile.in
+@@ -2896,10 +2896,11 @@
+ .PRECIOUS: Makefile
+ 
+ 
+-$(EXPORTS): $(cexport_SOURCES)
++# cexport must be built exactly once, before any .e file is generated.
++# (A recursive "$(MAKE) cexport" inside the .c.e rule races in parallel builds.)
++$(EXPORTS): cexport
+ 
+ .c.e:
+-	$(MAKE) cexport
+ 	$(top_builddir)/cexport -I. -I$(srcdir) $(CPPFLAGS) -c "@CPP@" <$< >$@
+ 
+ .1.html:

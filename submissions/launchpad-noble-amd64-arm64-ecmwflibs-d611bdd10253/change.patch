@@ -1,0 +1,30 @@
+--- a/setup.py
++++ b/setup.py
+@@ -30,7 +30,12 @@
+ 
+ libdir = os.path.realpath("/usr/lib")
+ incdir = os.path.realpath("/usr/include")
+-libs = ["eccodes", "MagPlus"]
++# Only link against ecCodes.  Linking Magics here pulls in libodccore,
++# which in the Ubuntu archive references eckit C++11-ABI symbols that the
++# installed libeckit does not provide, making the extension unloadable at
++# import time.  Magics is still discovered at runtime by find(), and its
++# version is taken from magics_config.h, so it does not need to be linked.
++libs = ["eccodes"]
+ 
+ 
+ # https://docs.python.org/3/distutils/apiref.html
+--- a/ecmwflibs/_ecmwflibs.cc
++++ b/ecmwflibs/_ecmwflibs.cc
+@@ -4,11 +4,8 @@
+ #include <eccodes.h>
+ #include <magics_config.h>
+ 
+-extern "C" const char* knowndrivers_();
+-
+ static PyObject* versions(PyObject *self, PyObject *args) {
+     long s = grib_get_api_version(); // Force linking
+-    auto p = knowndrivers_();
+ 
+ 
+     return Py_BuildValue("{s:s,s:s}",

@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,6 +5,10 @@
+ #export DH_VERBOSE = 1
+ 
+ export PYBUILD_NAME = torch-sparse
++# python3-torch (and therefore this package) is only available for the
++# default Python 3 version; restrict pybuild to it so that the setup.py
++# invocations do not run against an interpreter without PyTorch support.
++export PYBUILD_VERSIONS = $(shell py3versions -d)
+ 
+ %:
+ 	dh $@ --buildsystem=pybuild

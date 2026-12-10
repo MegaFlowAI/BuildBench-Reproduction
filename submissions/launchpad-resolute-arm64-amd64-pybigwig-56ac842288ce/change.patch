@@ -1,0 +1,24 @@
+--- a/setup.py
++++ b/setup.py
+@@ -56,12 +56,20 @@
+ except ImportError:
+     pass
+ 
++# Debian builds against the external libBigWig.  On some architectures the
++# static libBigWig.a is not compiled with -fPIC, so its objects contain
++# relocations against data symbols (e.g. stderr) that the linker would
++# otherwise reject when producing a shared object.  Allow the resulting text
++# relocations instead of failing the build.
++extra_link_args = ['-Wl,-z,notext']
++
+ module1 = Extension('pyBigWig',
+                     sources = srcs,
+                     libraries = libs,
+                     library_dirs = additional_libs, 
+                     define_macros = defines,
+-                    include_dirs = include_dirs)
++                    include_dirs = include_dirs,
++                    extra_link_args = extra_link_args)
+ 
+ setup(
+     ext_modules=[module1]

@@ -1,0 +1,17 @@
+--- a/test/lib/server.c
++++ b/test/lib/server.c
+@@ -16,6 +16,14 @@
+ 	munit_assert_int(*fd, !=, -1);
+ 	rv = connect(*fd, (struct sockaddr *)&addr,
+ 		     sizeof(sa_family_t) + strlen(address + 1) + 1);
++	if (rv != 0) {
++		/* The caller (the raft transport) does not own the
++		 * descriptor when connecting fails, so make sure we don't
++		 * leak it: otherwise repeated reconnection attempts exhaust
++		 * the process file descriptor limit. */
++		close(*fd);
++		*fd = -1;
++	}
+ 	return rv;
+ }
+ 

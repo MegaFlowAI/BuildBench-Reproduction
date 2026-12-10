@@ -1,0 +1,24 @@
+--- a/tree-monad.cabal
++++ b/tree-monad.cabal
+@@ -22,7 +22,7 @@
+   other-extensions:    Rank2Types
+   build-depends:       base >=4.13 && <4.16
+   default-language:    Haskell2010
+-  ghc-options:         -Wall
++  ghc-options:         -Wall -fPIC
+ 
+ source-repository head
+   type:     git
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,6 +3,10 @@
+ DEB_SETUP_BIN_NAME = debian/hlibrary.setup
+ DEB_CABAL_PACKAGE = tree-monad
+ DEB_DEFAULT_COMPILER = ghc
++# The dynamic objects must be position independent on x86_64, otherwise
++# linking the shared library fails with "requires dynamic R_X86_64_PC32
++# reloc ... recompile with -fPIC".
++DEB_GHC_EXTRA_OPTS = -fPIC
+ 
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk

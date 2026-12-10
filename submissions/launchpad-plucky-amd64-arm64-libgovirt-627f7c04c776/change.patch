@@ -1,0 +1,57 @@
+--- a/tests/mock-httpd.c
++++ b/tests/mock-httpd.c
+@@ -24,6 +24,10 @@
+ 
+     guint port;
+     gboolean disable_tls;
++
++    GMutex mutex;
++    GCond cond;
++    gboolean listening;
+ 
+     GHashTable *requests;
+ };
+@@ -144,6 +148,11 @@
+ 	}
+ 	g_slist_free (uris);
+ 
++	g_mutex_lock (&mock_httpd->mutex);
++	mock_httpd->listening = TRUE;
++	g_cond_signal (&mock_httpd->cond);
++	g_mutex_unlock (&mock_httpd->mutex);
++
+ 	g_debug ("\nWaiting for requests...\n");
+ 
+ 	g_main_loop_run (mock_httpd->loop);
+@@ -163,6 +172,8 @@
+ 	mock_httpd = g_new0 (GovirtMockHttpd, 1);
+ 
+ 	mock_httpd->port = port;
++	g_mutex_init (&mock_httpd->mutex);
++	g_cond_init (&mock_httpd->cond);
+ 	context = g_main_context_new ();
+ 	mock_httpd->loop = g_main_loop_new (context, TRUE);
+ 	g_main_context_unref (context);
+@@ -216,6 +227,14 @@
+ 
+ 	mock_httpd->thread = g_thread_new ("simple-soup-httpd",
+ 					   govirt_httpd_run, mock_httpd);
++
++	/* Wait until the server is actually listening so that clients
++	 * connecting right after this call do not race with the thread. */
++	g_mutex_lock (&mock_httpd->mutex);
++	while (!mock_httpd->listening) {
++		g_cond_wait (&mock_httpd->cond, &mock_httpd->mutex);
++	}
++	g_mutex_unlock (&mock_httpd->mutex);
+ }
+ 
+ 
+@@ -250,5 +269,7 @@
+ 	g_thread_join (mock_httpd->thread);
+ 	g_hash_table_unref (mock_httpd->requests);
+ 	g_main_loop_unref (mock_httpd->loop);
++	g_mutex_clear (&mock_httpd->mutex);
++	g_cond_clear (&mock_httpd->cond);
+ 	g_free (mock_httpd);
+ }

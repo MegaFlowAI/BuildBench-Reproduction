@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,4 +1,11 @@
+ #!/usr/bin/make -f
++
++# Ubuntu enables LTO by default.  haskell-devscripts passes all LDFLAGS to
++# GHC via -optl, and linking the dynamic Haskell objects with -flto makes
++# ld.gold reject the (position-independent) dyn objects with
++# "requires dynamic R_X86_64_PC32 reloc ... recompile with -fPIC".
++# Disable LTO for this package; it cannot be used to link GHC's objects.
++export DEB_LDFLAGS_MAINT_APPEND = -fno-lto
+ 
+ DEB_ENABLE_TESTS = yes
+ DEB_SETUP_BIN_NAME = debian/hlibrary.setup

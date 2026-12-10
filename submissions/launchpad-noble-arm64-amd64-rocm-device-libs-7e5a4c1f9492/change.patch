@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,5 +1,12 @@
+ #!/usr/bin/make -f
+ export DEB_BUILD_MAINT_OPTIONS = hardening=-all
++# Ubuntu enables control-flow protection by default in its compiler
++# configuration, so disabling hardening makes dpkg-buildflags emit
++# -fno-cf-protection.  That is not a valid GCC option on amd64 (GCC expects
++# -fcf-protection=none), so strip it; the package only builds LLVM bitcode
++# and a host helper tool, so no hardening is required.
++export DEB_CFLAGS_MAINT_STRIP = -fno-cf-protection
++export DEB_CXXFLAGS_MAINT_STRIP = -fno-cf-protection
+ 
+ ifneq ($(filter $(DEB_HOST_ARCH),armel mipsel powerpc),)
+ CMAKEFLAGS += -DCMAKE_CXX_STANDARD_LIBRARIES=-latomic

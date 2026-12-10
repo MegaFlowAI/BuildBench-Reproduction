@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,7 +1,12 @@
+ #!/usr/bin/make -f
+ 
+-export DEB_CFLAGS_MAINT_APPEND = -D_DEFAULT_SOURCE
+-export DEB_BUILD_MAINT_OPTIONS = hardening=+all optimize=+lto
++# Kissat relies on union/type-punning based watch representations.  Combined
++# with cross-translation-unit optimization (LTO) and strict aliasing at '-O3'
++# this gets miscompiled on some architectures (observed as a SIGSEGV of the
++# freshly built solver on x86_64), so build it without LTO and with strict
++# aliasing disabled.
++export DEB_CFLAGS_MAINT_APPEND = -D_DEFAULT_SOURCE -fno-strict-aliasing
++export DEB_BUILD_MAINT_OPTIONS = hardening=+all optimize=-lto
+ DPKG_EXPORT_BUILDFLAGS = 1
+ 
+ include /usr/share/dpkg/architecture.mk

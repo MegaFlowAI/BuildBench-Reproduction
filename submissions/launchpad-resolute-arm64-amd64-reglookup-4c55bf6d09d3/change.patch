@@ -1,0 +1,19 @@
+--- a/SConstruct
++++ b/SConstruct
+@@ -31,9 +31,15 @@
+ 
+ 
+ # Libraries
++#  A shared library must be linked as PIC.  In particular, when LTO is
++#  enabled, GCC honors the -fPIE/-pie options from the link command line
++#  during LTO code generation, which overrides the -fPIC used to compile
++#  the objects and makes the link fail with relocation errors.
++lib_linkflags = os.environ.get('LDFLAGS','-z relro -z now') + ' -fPIC'
+ libregfi_static = env.Library(lib_src)
+ libregfi = env.SharedLibrary(lib_src, LIBS=['m','pthread', 'talloc'], 
+-                             SHLIBVERSION=ABI_VERSION)
++                             SHLIBVERSION=ABI_VERSION,
++                             LINKFLAGS=lib_linkflags)
+ 
+ 
+ # Executables

@@ -1,0 +1,50 @@
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -40,25 +40,31 @@
+ )
+ 
+ 
+-# there is no standard way to get the plugin dir of Qt5 with cmake
+-# The best way is get_target_property(QT_PLUGINS_DIR Qt5::QGtk2ThemePlugin LOCATION).
+-# This directly returns the platformthemes dir. However, this does not work
+-# in some distros, such as ubuntu.
+-# Finally, I came up with a more reliable way by using qmake.
+-get_target_property(QT_QMAKE_EXECUTABLE Qt6::qmake IMPORTED_LOCATION)
+-if(NOT QT_QMAKE_EXECUTABLE)
+-    message(FATAL_ERROR "qmake is not found.")
++# Determine the Qt6 plugin directory.
++#
++# For native builds querying qmake is reliable.  During cross builds, however,
++# Qt6::qmake points to a host executable whose answer describes the build
++# machine, and it may not be runnable at all (e.g. when only the target Qt is
++# available).  In that case fall back to the multiarch location used by
++# Debian/Ubuntu's Qt 6 packages, which is derived from the install libdir.
++set(QT_PLUGINS_DIR "")
++if(NOT CMAKE_CROSSCOMPILING)
++    get_target_property(QT_QMAKE_EXECUTABLE Qt6::qmake IMPORTED_LOCATION)
++    if(QT_QMAKE_EXECUTABLE)
++        # "qmake -query QT_INSTALL_PLUGINS" gives the path of the plugins dir.
++        execute_process(COMMAND "${QT_QMAKE_EXECUTABLE}" -query QT_INSTALL_PLUGINS
++            OUTPUT_VARIABLE QT_PLUGINS_DIR
++            OUTPUT_STRIP_TRAILING_WHITESPACE
++            ERROR_QUIET
++        )
++    endif()
+ endif()
+ 
+-# execute the command "qmake -query QT_INSTALL_PLUGINS" to get the path of plugins dir.
+-execute_process(COMMAND ${QT_QMAKE_EXECUTABLE} -query QT_INSTALL_PLUGINS
+-    OUTPUT_VARIABLE QT_PLUGINS_DIR
+-    OUTPUT_STRIP_TRAILING_WHITESPACE
+-)
+-if(QT_PLUGINS_DIR)
++if(NOT QT_PLUGINS_DIR)
++    set(QT_PLUGINS_DIR "${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_LIBDIR}/qt6/plugins")
++    message(STATUS "Qt6 plugin directory (fallback):" "${QT_PLUGINS_DIR}")
++else()
+     message(STATUS "Qt6 plugin directory:" "${QT_PLUGINS_DIR}")
+-else()
+-    message(FATAL_ERROR "Qt6 plugin directory cannot be detected.")
+ endif()
+ 
+ install(TARGETS qtlxqt LIBRARY DESTINATION "${QT_PLUGINS_DIR}/platformthemes")

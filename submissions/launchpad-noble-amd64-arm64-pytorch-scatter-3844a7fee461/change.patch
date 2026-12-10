@@ -1,0 +1,19 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,6 +5,16 @@
+ #export DH_VERBOSE = 1
+ 
+ export PYBUILD_NAME = torch-scatter
++
++# setup.py imports torch unconditionally (also for "clean"), and python3-torch
++# is not necessarily available for every supported Python interpreter.  Only
++# run pybuild for the interpreters that can actually import torch, otherwise
++# the build fails with "Failed to load PyTorch C extensions".
++PYBUILD_SUPPORTED_VERSIONS := $(shell for v in $$(py3versions -r 2>/dev/null); do \
++	python$$v -c 'import torch' >/dev/null 2>&1 && echo $$v; done | tr '\n' ' ')
++ifneq ($(strip $(PYBUILD_SUPPORTED_VERSIONS)),)
++export PYBUILD_VERSIONS = $(PYBUILD_SUPPORTED_VERSIONS)
++endif
+ 
+ %:
+ 	dh $@ --buildsystem=pybuild

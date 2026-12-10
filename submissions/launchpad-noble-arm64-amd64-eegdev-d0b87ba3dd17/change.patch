@@ -1,0 +1,28 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,6 +3,8 @@
+ 
+ # Uncomment this to turn on verbose mode.
+ #export DH_VERBOSE=1
++
++DEB_HOST_ARCH ?= $(shell dpkg-architecture -qDEB_HOST_ARCH)
+ 
+ CONFFLAGS = --without-gtec --with-act2=check --with-xdf=check --with-tia
+ 
+@@ -12,7 +14,16 @@
+ 	export DEB_CFLAGS_MAINT_APPEND=-Wall -Wextra
+ endif
+ export DEB_LDFLAGS_MAINT_APPEND=-Wl,-Bsymbolic-functions
++# Disabling the cf-protection hardening feature makes dpkg-buildflags emit
++# -fno-cf-protection on x86, which is not accepted by all supported gcc
++# versions (it FTBFS with "unrecognized command-line option").  Keep the
++# feature enabled on the architectures where it exists so that the positive
++# -fcf-protection flag is used instead.
++ifneq (,$(filter amd64 i386,$(DEB_HOST_ARCH)))
++export DEB_BUILD_MAINT_OPTIONS=hardening=-all,+cf-protection,+format,+relro
++else
+ export DEB_BUILD_MAINT_OPTIONS=hardening=-all,+format,+relro
++endif
+ 
+ %:
+ 	dh  $@  --with movetousr

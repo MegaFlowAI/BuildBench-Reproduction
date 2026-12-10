@@ -1,0 +1,17 @@
+--- a/src/uapi/mod.rs
++++ b/src/uapi/mod.rs
+@@ -4,9 +4,13 @@
+ #[allow(non_camel_case_types)]
+ #[allow(non_snake_case)]
+ #[allow(non_upper_case_globals)]
+-#[cfg(target_arch = "x86_64")]
++#[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+ #[path = "landlock_x86_64.rs"]
+ mod landlock;
++
++// aarch64 is LP64 like x86_64, so the Linux UAPI types and structures share
++// the same layout and values; reuse the x86_64 bindings instead of keeping a
++// duplicate generated copy.
+ 
+ #[allow(dead_code)]
+ #[allow(non_camel_case_types)]

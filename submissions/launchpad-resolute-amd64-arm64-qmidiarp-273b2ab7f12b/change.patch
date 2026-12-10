@@ -1,0 +1,32 @@
+--- a/configure.ac
++++ b/configure.ac
+@@ -6,6 +6,7 @@
+ AC_CONFIG_SRCDIR([src/main.cpp])
+ AC_CONFIG_HEADERS(src/config.h)
+ AC_CONFIG_MACRO_DIR([m4])
++AC_CANONICAL_HOST
+ AM_INIT_AUTOMAKE([dist-bzip2])
+ AC_DEFINE(APP_NAME, "QMidiArp", [application name])
+ 
+@@ -290,12 +291,20 @@
+     AM_COND_IF([BUILD_LV2_UI_RTK],[
+ 
+         echo "Will build LV2 GL UIs"
++        case "$host_cpu" in
++            i?86|x86_64|amd64)
++                LV2_UI_RTK_ARCH_CFLAGS="-msse -msse2 -mfpmath=sse"
++                ;;
++            *)
++                LV2_UI_RTK_ARCH_CFLAGS=""
++                ;;
++        esac
+         LV2_UI_RTK_LIBS="-lX11 $CAIRO_LIBS $PANGOCAIRO_LIBS $PANGO_LIBS $GLU_LIBS $GL_LIBS"
+         LV2_UI_RTK_LDFLAGS="-shared -Wl,-Bstatic -Wl,-Bdynamic -Wl,--as-needed -pthread"
+         
+         LV2_UI_RTK_CFLAGS="-g -Wall -Wno-unused-function -DHAVE_LV2_1_8 -I. $GLU_CFLAGS \
+         -pthread -DHAVE_IDLE_IFACE -I. -g -Wall -Wno-unused-function -DHAVE_LV2_1_8 $LV2_CFLAGS \
+-        -msse -msse2 -mfpmath=sse -ffast-math -fomit-frame-pointer -O3 -fno-finite-math-only \
++        $LV2_UI_RTK_ARCH_CFLAGS -ffast-math -fomit-frame-pointer -O3 -fno-finite-math-only \
+         -DNDEBUG -DVERSION=\\\"0.0.0\\\" -fPIC -fvisibility=hidden $CAIRO_CFLAGS $PANGO_CFLAGS \
+         -DUSE_GUI_THREAD -pthread -DUINQHACK=\\\"168162529512469\\\" "
+         

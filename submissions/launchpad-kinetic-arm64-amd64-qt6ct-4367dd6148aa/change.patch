@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -6,9 +6,11 @@
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+ 
+ 
+-# Extra hardening flags with cmake
+-export DEB_CXXFLAGS_MAINT_APPEND = -fpie
+-export DEB_LDFLAGS_MAINT_APPEND  = -z relro -pie -fPIE
++# Note: do not force -fPIE/-pie through the global linker flags here.
++# Ubuntu's GCC is PIE-by-default for executables, while the plugin modules
++# are shared objects and must be built as PIC.  Adding -fPIE at link time
++# breaks LTO builds of the shared modules on x86_64 with R_X86_64_PC32
++# relocations ("recompile with -fPIC").
+ 
+ 
+ # Move plugins for cross builds

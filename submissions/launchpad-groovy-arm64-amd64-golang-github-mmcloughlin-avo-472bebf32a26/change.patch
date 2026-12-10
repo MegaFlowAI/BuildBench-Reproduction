@@ -1,0 +1,22 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -8,8 +8,18 @@
+ 
+ include /usr/share/dpkg/pkg-info.mk
+ 
++# The dot and geohash examples run code that unconditionally uses
++# instruction set extensions beyond the x86_64 baseline (AVX/FMA3 in
++# examples/dot, BMI2 in examples/geohash). Their tests therefore crash with
++# SIGILL on CPUs -- or emulated CPUs used for cross-architecture builds --
++# without those extensions, so do not build/test them anywhere.
++DH_GOLANG_EXCLUDES := \
++	examples/dot \
++	examples/geohash
++export DH_GOLANG_EXCLUDES
++
+ ifeq ($(filter $(DEB_TARGET_ARCH), amd64),)
+-export DH_GOLANG_EXCLUDES := \
++DH_GOLANG_EXCLUDES += \
+ 	examples \
+ 	tests/alloc/upper32 \
+ 	tests/alloc/gp8 \

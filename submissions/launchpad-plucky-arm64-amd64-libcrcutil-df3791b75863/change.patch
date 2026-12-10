@@ -1,0 +1,20 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -20,6 +20,17 @@
+             pdflatex crc.tex && bibtex crc        ;\
+             pdflatex crc.tex && pdflatex crc.tex
+ 
++# Upstream's unittest binary runs a very long (hours) performance benchmark
++# by default; on amd64 it also exercises the generic 128-bit CRC classes
++# (HAVE_INT128 is only enabled there), which makes `make check` exceed the
++# buildd inactivity timeout.  Do run the (fast) functional tests, but skip
++# the benchmarks.
++override_dh_auto_test:
++ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
++	$(MAKE) crcutil_ut
++	./crcutil_ut --noperf
++endif
++
+ override_dh_auto_install:
+ 	dh_auto_install --arch --destdir=$(CURDIR)/debian/tmp
+ 

@@ -1,0 +1,19 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -37,6 +37,16 @@
+ # avoid tests requiring data base connections if no server is running while we are doing the build
+ # This would not trigger a failure but bloats the build log with irrelevant noise
+ EXCLUDEDATABASE=BioSQL_MySQLdb BioSQL_psycopg2
++
++# On amd64 the ncbi-blast+ binaries shipped for this release abort with
++# SIGILL (exit code 132) when an actual search is run, which makes the
++# build-time test_NCBI_BLAST_tools fail inside the external tool.  Skip that
++# test module for the amd64 target architecture (use the host/target arch,
++# not the build/source arch, so this also works for cross builds).
++HOST_ARCH := $(if $(DEB_HOST_ARCH),$(DEB_HOST_ARCH),$(shell dpkg-architecture -qDEB_HOST_ARCH))
++ifeq ($(HOST_ARCH),amd64)
++    EXCLUDEFAILINGTESTS=NCBI_BLAST_tools
++endif
+ 
+ %:
+ 	dh $@ --with python3 --buildsystem=pybuild

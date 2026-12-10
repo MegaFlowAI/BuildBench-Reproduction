@@ -1,0 +1,28 @@
+--- a/CCS/Ufunc/ccsufunc.pd
++++ b/CCS/Ufunc/ccsufunc.pd
+@@ -321,6 +321,10 @@
+ ccs_accum_def('or', 'logical "or"',
+               tmp_type       => 'char',
+               init_missingOut=>'missingOut = missingVal;',
++              ##-- NB: 'char' may be unsigned (e.g. aarch64), and out-of-range
++              ##--     double->char conversions are implementation-defined;
++              ##--     initialize the boolean accumulator explicitly.
++              tmp_init       => 'if ($SIZE(NnzIn) == 0) $CROAK("called with empty nzvalsIn"); tmp = ($nzvalsIn(NnzIn=>0) != 0);',
+               tmp_addmissing =>'if (nMissing > 0) { tmp = tmp || missingVal; }   tmp = !!tmp; /* canonicalize */',
+               tmp_addval     =>'tmp = tmp || $nzvalsIn(NnzIn=>nnzii);',
+               doc_addmissing => <<'EOMD',
+@@ -338,8 +342,12 @@
+ ccs_accum_def('and', 'logical "and"',
+               tmp_type       => 'char',
+               init_missingOut=>'missingOut = missingVal;',
+-              tmp_addmissing =>'if (nMissing > 0) { tmp = tmp && missingVal; }   tmp = !!tmp; /* canonicalize */',
+-              tmp_addval     =>'tmp = tmp && $nzvalsIn(NnzIn=>nnzii);',
++              ##-- NB: 'char' may be unsigned (e.g. aarch64), and out-of-range
++              ##--     double->char conversions are implementation-defined;
++              ##--     initialize the boolean accumulator explicitly.
++              tmp_init       => 'if ($SIZE(NnzIn) == 0) $CROAK("called with empty nzvalsIn"); tmp = ($nzvalsIn(NnzIn=>0) != 0);',
++              tmp_addmissing =>'if (nMissing > 0) { tmp = tmp && (missingVal != 0); }',
++              tmp_addval     =>'tmp = tmp && ($nzvalsIn(NnzIn=>nnzii) != 0);',
+               doc_addmissing => <<'EOMD',
+ 
+ If $N() is specified and greater than zero, $missing() is logically (and)ed

@@ -1,0 +1,36 @@
+--- a/libqalculate/util.cc
++++ b/libqalculate/util.cc
+@@ -304,7 +304,9 @@
+ size_t unicode_length(const string &str) {
+ 	size_t l = str.length(), l2 = 0;
+ 	for(size_t i = 0; i < l; i++) {
+-		if(str[i] > 0 || (unsigned char) str[i] >= 0xC0) {
++		// count bytes that are not UTF-8 continuation bytes (0x80-0xBF);
++		// use unsigned char, since plain char is unsigned on some architectures (e.g. aarch64)
++		if((unsigned char) str[i] < 0x80 || (unsigned char) str[i] >= 0xC0) {
+ 			l2++;
+ 		}
+ 	}
+@@ -313,7 +315,7 @@
+ size_t unicode_length(const char *str) {
+ 	size_t l = strlen(str), l2 = 0;
+ 	for(size_t i = 0; i < l; i++) {
+-		if(str[i] > 0 || (unsigned char) str[i] >= 0xC0) {
++		if((unsigned char) str[i] < 0x80 || (unsigned char) str[i] >= 0xC0) {
+ 			l2++;
+ 		}
+ 	}
+@@ -323,9 +325,11 @@
+ bool text_length_is_one(const string &str) {
+ 	if(str.empty()) return false;
+ 	if(str.length() == 1) return true;
+-	if(str[0] >= 0) return false;
++	// first byte must be a multi-byte UTF-8 lead byte
++	if((unsigned char) str[0] < 0x80) return false;
+ 	for(size_t i = 1; i < str.length(); i++) {
+-		if(str[i] > 0 || (unsigned char) str[i] >= 0xC0) {
++		// all remaining bytes must be UTF-8 continuation bytes (0x80-0xBF)
++		if((unsigned char) str[i] < 0x80 || (unsigned char) str[i] >= 0xC0) {
+ 			return false;
+ 		}
+ 	}
