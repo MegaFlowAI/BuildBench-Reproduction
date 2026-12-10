@@ -7,8 +7,10 @@ import re
 import shlex
 import shutil
 import sys
+import tarfile
 from pathlib import Path
 from pilot import case_path, pilots
+from run_baseline import historical_limit, historical_package_time
 
 
 MLMMJ = "launchpad-questing-amd64-arm64-mlmmj-67f08081ad07"
@@ -38,6 +40,8 @@ FENICS = "launchpad-mantic-arm64-amd64-fenics-dolfinx-d7bc0ff9f8a5"
 PYTHON_APT = "launchpad-plucky-arm64-amd64-python-apt-f8750ff50ddf"
 RECEPTOR = "launchpad-noble-arm64-amd64-receptor-8f326a503236"
 PYFFTW = "launchpad-focal-arm64-amd64-pyfftw-f9b533c96808"
+GLOO_CUDA = "launchpad-mantic-amd64-arm64-gloo-cuda-4c238c853c4d"
+GRUB2_SIGNED = "launchpad-focal-arm64-amd64-grub2-signed-cfe07d1b84a1"
 GROOVY_PYTHON_CASES = {
     ALERTMANAGER,
 }
@@ -337,6 +341,32 @@ extern "C" void *buildbench_from_uri(const void *uri, void *parent)
     return "/usr/src/packages/SOURCES/buildbench-runtime"
 
 
+def grub2_signed_command(case_dir, runtime, command):
+    source_assets = case_dir / "runtime-assets/grub2-signed"
+    if not (source_assets / "SHA256SUMS").is_file():
+        raise ValueError("Frozen focal GRUB UEFI signature assets are missing")
+    # OBS stages regular files from input into the package source directory.
+    with tarfile.open(runtime / "input/buildbench-grub2-uefi.tar.gz", "x:gz") as archive:
+        for asset in sorted(source_assets.rglob("*")):
+            if asset.is_file():
+                archive.add(asset, arcname=asset.relative_to(source_assets).as_posix())
+    download_helper = runtime / "input/buildbench-grub2-download"
+    shutil.copyfile(Path(__file__).resolve().parent / "download_frozen_grub_signatures.sh",
+                    download_helper)
+    download_helper.chmod(0o755)
+    helper = runtime / "input/buildbench-runtime"
+    with helper.open("x", encoding="utf-8") as script:
+        script.write(
+            "#!/bin/sh\nset -eu\n"
+            "cp /usr/src/packages/SOURCES/buildbench-grub2-download "
+            "/usr/src/packages/BUILD/download-signed\n"
+            "chmod 755 /usr/src/packages/BUILD/download-signed\n"
+            "exec " + command + "\n"
+        )
+    helper.chmod(0o755)
+    return "/usr/src/packages/SOURCES/buildbench-runtime"
+
+
 def lua_luv_command(runtime, command):
     """Give the recorded thread-priority lifecycle race a fixed scheduling window."""
     interposer = runtime / "input/buildbench-lua-luv-race.c"
@@ -519,6 +549,13 @@ def prepare(case_dir, runtime, settings):
         # on libssl3t64, while the recorded build used libssl3.  It is not a
         # source build dependency; use OBS's local native bootstrap instead.
         build_engine = "none"
+    elif case_id == GLOO_CUDA:
+        command = (
+            "env PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games "
+            + command
+        )
+    elif case_id == GRUB2_SIGNED:
+        command = grub2_signed_command(case_dir, runtime, command)
     elif case_id in AMD64_NATIVE_BOOTSTRAP:
         build_engine = "none"
     elif conditions.get("go_test_runtime") == "qemu10-no-fma-bmi2":
@@ -581,9 +618,10 @@ def prepare(case_dir, runtime, settings):
         conditions.update(historical["variants"]["pinned-three"])
     elif case_id == QTORGANIZER_EDS:
         # The official recurrence test loses an asynchronous EDS add event.
-        # Check the catalogued single-CPU worker profile without changing the
-        # test or the frozen package dependencies.
-        conditions.update(historical["variants"]["single-cpu"])
+        # The single-CPU profile passed all ten attempts on Actions. Use the
+        # recorded two-CPU affinity profile for the next scheduling trial.
+        conditions.update(historical["variants"]["two-cpu-affinity"])
+        conditions["attempts"] = max(int(conditions.get("attempts", 1)), 10)
     elif case_id == LIBMAUS2:
         command = (
             "mount -t tmpfs -o ro,nosuid,nodev,noexec historical-cache-mask "
@@ -641,6 +679,12 @@ def prepare(case_dir, runtime, settings):
         conditions["cpus"] = 1
     if case_id == HTML_XML_UTILS:
         conditions.update({"cpus": 2, "attempts": 10})
+    idle_limit = historical_limit(case_dir / "logs/target-failure.log")
+    package_time = historical_package_time(case_dir / "logs/target-failure.log")
+    if idle_limit is not None and package_time is not None:
+        # The validator timeout is a safety ceiling. The outer runner uses
+        # the recorded inactivity interval to decide the historical failure.
+        build["timeout_seconds"] = package_time + idle_limit + 600
     config = runtime / build["buildconfig"]
     config_text = config.read_text(encoding="utf-8").rstrip()
     if case_id == GEIS:
@@ -833,6 +877,10 @@ def prepare(case_dir, runtime, settings):
             if case_id == GEIS else
             "expose /usr/include at /include for frozen gRPC's imported CMake target"
             if case_id == OPENTELEMETRY_CPP else None
+        ),
+        "runtime_build_assets": (
+            "frozen focal GRUB UEFI artifacts verified against SHA256SUMS"
+            if case_id == GRUB2_SIGNED else None
         ),
     })
     build["jobs"] = jobs

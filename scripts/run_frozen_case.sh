@@ -55,11 +55,17 @@ run_validator() {
     local -a docker_args=()
     local -a timeout_args=()
     local cpus cpuset nofile memory timeout_seconds
+    local idle_limit
     cpus=$(jq -r '.reproduction_conditions.cpus // empty' "$workspace/runtime-settings.json")
     cpuset=$(jq -r '.reproduction_conditions.cpuset // .reproduction_conditions.cpuset_cpus // empty' "$workspace/runtime-settings.json")
     nofile=$(jq -r '.reproduction_conditions.nofile // empty' "$workspace/runtime-settings.json")
     memory=$(jq -r '.reproduction_conditions.memory // empty' "$workspace/runtime-settings.json")
     timeout_seconds=$(jq -r '.reproduction_conditions.timeout // empty' "$workspace/runtime-settings.json")
+    idle_limit=$(python3 scripts/run_baseline.py --historical-limit "$reference")
+    if [[ -n "$idle_limit" ]]; then
+        timeout_seconds=$(jq -r '.build.timeout_seconds' "$runtime_case/manifest.json")
+        timeout_seconds=$((timeout_seconds + 600))
+    fi
     if [[ -n "$cpus" ]]; then
         docker_args+=(--cpus "$cpus")
     fi
@@ -85,17 +91,55 @@ run_validator() {
     fi
     local code=0
     local container_name="buildbench-$(basename "$result_root")"
+    local idle_timeout_file="$workspace/idle-timeout-$label.json"
+    local validator_log="$workspace/validator-$label.log"
     local started=$SECONDS
-    set +e
-    "${timeout_args[@]}" docker run --name "$container_name" --rm --network none --privileged "${docker_args[@]}" \
+    local -a docker_command=(
+        docker run --name "$container_name" --rm --network none --privileged "${docker_args[@]}" \
         -e HOME=/tmp -e TMPDIR=/tmp \
         -e BUILD_BENCH_ATTEMPT="$attempt_number" \
         -e BUILD_CASE_ISOLATED_WORKER=1 -e BUILD_CASE_VM_TYPE=chroot \
         --mount "type=bind,src=$runtime_case,dst=$runtime_case,readonly" \
         --mount "type=bind,src=$result_root,dst=$result_root" \
-        "$runtime_image" --input "$runtime_case" --output "$output" \
-        2>&1 | tee "$workspace/validator-$label.log" >&2
-    code=${PIPESTATUS[0]}
+        "$runtime_image" --input "$runtime_case" --output "$output"
+    )
+    set +e
+    if [[ -n "$idle_limit" ]]; then
+        BUILDBENCH_LIVE_LOGS=1 \
+        BUILDBENCH_MONITOR_LOG="$output/build.log" \
+        BUILDBENCH_START_MARKER="$output/build-events.jsonl" \
+        python3 scripts/run_baseline.py "$reference" \
+            "$validator_log" "$idle_timeout_file" "$container_name" \
+            "${timeout_args[@]}" "${docker_command[@]}"
+        code=$?
+        if [[ -f "$idle_timeout_file" ]]; then
+            python3 - "$output" "$runtime_case/manifest.json" "$idle_timeout_file" "$((SECONDS-started))" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+output = Path(sys.argv[1])
+manifest = json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))
+idle = json.loads(Path(sys.argv[3]).read_text(encoding="utf-8"))
+duration = int(sys.argv[4])
+(output / "build-result.json").write_text(json.dumps({
+    "schema_version": "1.0",
+    "case_id": manifest["case_id"],
+    "status": "timeout",
+    "build_exit_code": -13,
+    "target_arch": manifest["build"]["architecture"],
+    "timed_out": True,
+    "duration_seconds": duration,
+    "idle_timeout_evidence": {**idle, "triggered": True},
+    "artifacts": [],
+    "message": "build stopped after the historical inactivity interval",
+}, indent=2) + "\n", encoding="utf-8")
+PY
+        fi
+    else
+        "${timeout_args[@]}" "${docker_command[@]}" 2>&1 | tee "$validator_log" >&2
+        code=${PIPESTATUS[0]}
+    fi
     set -e
     docker rm -f "$container_name" >/dev/null 2>&1 || true
     printf '{"elapsed_seconds":%s,"validator_exit":%s}\n' "$((SECONDS-started))" "$code" > "$workspace/timing-$label.json"

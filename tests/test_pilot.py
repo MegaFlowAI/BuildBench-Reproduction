@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import shutil
 import sys
+import tarfile
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -14,6 +15,7 @@ import compare_failure_log as compare
 import check_baseline
 import pilot
 import prepare_frozen_runtime
+import run_baseline
 
 
 class VerdictTests(unittest.TestCase):
@@ -255,7 +257,8 @@ class VerdictTests(unittest.TestCase):
         replay = self.root / "replay.log"
         replay.write_text("dpkg-buildpackage: info: host architecture arm64\n[ 100s] a\n[ 100s] b\n[ 100s] c\n")
         result = {"status": "timeout", "timed_out": True, "duration_seconds": 14400,
-                  "target_arch": "aarch64", "build_exit_code": -13}
+                  "target_arch": "aarch64", "build_exit_code": -13,
+                  "idle_timeout_evidence": {"triggered": True, "seconds_without_output": 9000}}
         verdict = compare.compare_idle_timeout(self.ref, replay, result, 1, {})
         self.assertEqual(verdict["category"], "historical_failure_reproduced")
         self.assertTrue(verdict["timeout_policy_differs"])
@@ -267,7 +270,8 @@ class VerdictTests(unittest.TestCase):
         replay = self.root / "replay-amd64.log"
         replay.write_text("dpkg-buildpackage: info: host architecture amd64\na\nb\nc\n")
         result = {"status": "timeout", "timed_out": True, "duration_seconds": 9000,
-                  "target_arch": "x86_64", "build_exit_code": -13}
+                  "target_arch": "x86_64", "build_exit_code": -13,
+                  "idle_timeout_evidence": {"triggered": True, "seconds_without_output": 9000}}
         verdict = compare.compare_idle_timeout(self.ref, replay, result, 1, {})
         self.assertEqual(verdict["category"], "historical_failure_reproduced")
 
@@ -288,7 +292,8 @@ class VerdictTests(unittest.TestCase):
         replay.write_text("dpkg-buildpackage: info: host architecture amd64\n" + header +
                           "\n4, 2.826, 5.048\n8, 1.333, 2.223\n16, 0.672, 1.933\n")
         result = {"status": "timeout", "timed_out": True, "duration_seconds": 14400,
-                  "target_arch": "x86_64", "build_exit_code": -13}
+                  "target_arch": "x86_64", "build_exit_code": -13,
+                  "idle_timeout_evidence": {"triggered": True, "seconds_without_output": 9000}}
         verdict = compare.compare_idle_timeout(self.ref, replay, result, 1, {}, case_id=compare.LIBCRCUTIL)
         self.assertEqual(verdict["category"], "historical_failure_reproduced")
         self.assertEqual(verdict["benchmark_progress"], {"official": (4, 8, 16),
@@ -297,8 +302,117 @@ class VerdictTests(unittest.TestCase):
         self.assertEqual(compare.compare_idle_timeout(self.ref, replay, result, 1, {},
                                                        case_id=compare.LIBCRCUTIL)["category"], "timeout")
 
+    def test_idle_timeout_requires_monitor_evidence(self):
+        self.ref.write_text("a\nb\nc\nE: Build killed with signal TERM after 150 minutes of inactivity\n")
+        replay = self.root / "replay.log"
+        replay.write_text("dpkg-buildpackage: info: host architecture amd64\na\nb\nc\n")
+        result = {"status": "timeout", "timed_out": True, "duration_seconds": 9000,
+                  "target_arch": "x86_64", "build_exit_code": -13}
+        verdict = compare.compare_idle_timeout(self.ref, replay, result, 1, {})
+        self.assertEqual(verdict["status"], "mismatch")
+
+    def test_pyppmd_historical_idle_timeout_matches(self):
+        self.cid = "launchpad-oracular-arm64-amd64-python-pyppmd-2779251761a8"
+        (self.case / "case.json").write_text(json.dumps({
+            "case_id": self.cid, "platform": {"target_arch": "x86_64"}}), encoding="utf-8")
+        self.ref.write_text("\n".join([
+            "PASS: test_a", "PASS: test_b", "PASS: test_c",
+            "E: Build killed with signal TERM after 150 minutes of inactivity",
+        ]) + "\n", encoding="utf-8")
+        self.lines = [
+            "dpkg-buildpackage: info: host architecture amd64",
+            "PASS: test_a", "PASS: test_b", "PASS: test_c",
+            '[build-case] [event] {"event":"stage","stage":"timeout","state":"failed"}',
+        ]
+        self.result = {
+            "status": "timeout", "build_exit_code": -13, "target_arch": "x86_64",
+            "timed_out": True, "duration_seconds": 9000,
+            "idle_timeout_evidence": {"triggered": True, "seconds_without_output": 9000},
+        }
+        verdict = self.run_verdict()
+        self.assertEqual(verdict["category"], "historical_failure_reproduced")
+        self.result = {"status": "succeeded", "build_exit_code": 0,
+                       "target_arch": "x86_64", "timed_out": False,
+                       "duration_seconds": 9001}
+        verdict = self.run_verdict(code=0)
+        self.assertEqual(verdict["category"], "unexpected_success")
+
 
 class InputTests(unittest.TestCase):
+    def test_grub2_signed_uses_frozen_runtime_assets(self):
+        cid = "launchpad-focal-arm64-amd64-grub2-signed-cfe07d1b84a1"
+        original = pilot.case_path(cid)
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            case, runtime = root / "case", root / "runtime"
+            (case / "logs").mkdir(parents=True)
+            (runtime / "input").mkdir(parents=True)
+            (case / "logs/target-failure.log").write_bytes(
+                pilot.reference_bytes(original / "logs/target-failure.log.gz")
+            )
+            shutil.copyfile(original / "manifest.json", case / "manifest.json")
+            shutil.copytree(original / "config", runtime / "config")
+            assets = case / "runtime-assets/grub2-signed"
+            assets.mkdir(parents=True)
+            (assets / "SHA256SUMS").write_text("fixture checksum\n", encoding="utf-8")
+            (assets / "control").mkdir()
+            (assets / "control/uefi.crt").write_bytes(b"fixture certificate")
+
+            prepare_frozen_runtime.prepare(case, runtime, root / "settings.json")
+
+            command = next((runtime / "config").glob("*buildconfig")).read_text()
+            helper = (runtime / "input/buildbench-runtime").read_text()
+            self.assertTrue((runtime / "input/buildbench-grub2-download").is_file())
+            with tarfile.open(runtime / "input/buildbench-grub2-uefi.tar.gz") as archive:
+                self.assertEqual(set(archive.getnames()), {"SHA256SUMS", "control/uefi.crt"})
+            self.assertIn("/usr/src/packages/SOURCES/buildbench-grub2-download ", helper)
+            self.assertIn("/usr/src/packages/BUILD/download-signed", helper)
+            self.assertIn("frozen focal GRUB UEFI artifacts", pilot.read_json(root / "settings.json")["runtime_build_assets"])
+            self.assertIn("Substitute: dsc:build_cmd /usr/src/packages/SOURCES/buildbench-runtime", command)
+
+    def test_qtorganizer_recurrence_race_retries_independently(self):
+        cid = "launchpad-oracular-arm64-amd64-qtorganizer-eds-3a12a7097a09"
+        original = pilot.case_path(cid)
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            case, runtime = root / "case", root / "runtime"
+            (case / "logs").mkdir(parents=True)
+            (runtime / "input").mkdir(parents=True)
+            (case / "logs/target-failure.log").write_bytes(
+                pilot.reference_bytes(original / "logs/target-failure.log.gz")
+            )
+            shutil.copyfile(original / "manifest.json", case / "manifest.json")
+            shutil.copytree(original / "config", runtime / "config")
+            settings = root / "settings.json"
+
+            prepare_frozen_runtime.prepare(case, runtime, settings)
+
+            conditions = pilot.read_json(settings)["reproduction_conditions"]
+            self.assertEqual(conditions["cpuset"], "0-1")
+            self.assertNotIn("cpus", conditions)
+            self.assertEqual(conditions["attempts"], 10)
+
+    def test_gloo_cuda_restores_recorded_path(self):
+        cid = "launchpad-mantic-amd64-arm64-gloo-cuda-4c238c853c4d"
+        original = pilot.case_path(cid)
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            case, runtime = root / "case", root / "runtime"
+            (case / "logs").mkdir(parents=True)
+            (runtime / "input").mkdir(parents=True)
+            (case / "logs/target-failure.log").write_bytes(
+                pilot.reference_bytes(original / "logs/target-failure.log.gz")
+            )
+            shutil.copyfile(original / "manifest.json", case / "manifest.json")
+            shutil.copytree(original / "config", runtime / "config")
+            prepare_frozen_runtime.prepare(case, runtime, root / "settings.json")
+            config = next((runtime / "config").glob("*buildconfig")).read_text()
+            self.assertIn(
+                "Substitute: dsc:build_cmd env "
+                "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games "
+                "dpkg-buildpackage", config,
+            )
+
     def test_go_cpu_emulator_is_staged_inside_the_chroot_command(self):
         with tempfile.TemporaryDirectory() as temp:
             runtime = Path(temp)
@@ -667,6 +781,45 @@ class InputTests(unittest.TestCase):
         self.assertEqual(historical["outcome"], "lto_resolution_corruption")
         self.assertTrue(actual["matched"])
         self.assertEqual(actual["outcome"], "lto_debug_info_corruption")
+
+class HistoricalTimeoutPreparationTests(unittest.TestCase):
+    def test_frozen_build_event_starts_historical_idle_monitor(self):
+        with tempfile.TemporaryDirectory() as temp:
+            log = Path(temp) / "validator.log"
+            log.write_text(
+                '[build-case] [event] {"event":"stage","stage":"build","state":"started"}\n',
+                encoding="utf-8",
+            )
+            self.assertTrue(run_baseline.build_started(log))
+            log.write_text("validator setup complete\n", encoding="utf-8")
+            self.assertFalse(run_baseline.build_started(log))
+
+    def test_historical_idle_cases_extend_validator_timeout_safety_budget(self):
+        case_ids = [
+            ("launchpad-noble-arm64-amd64-msolve-931635f4ebc2", 18866),
+            ("launchpad-plucky-arm64-amd64-libcrcutil-df3791b75863", 20200),
+            ("launchpad-oracular-arm64-amd64-python-pyppmd-2779251761a8", 18627),
+            ("launchpad-resolute-amd64-arm64-sphde-591617b87ae9", 18845),
+            ("launchpad-resolute-amd64-arm64-gir2pas-069f38ecdb7b", 18697),
+        ]
+        for case_id, expected_timeout in case_ids:
+            with self.subTest(case=case_id), tempfile.TemporaryDirectory() as temp:
+                original = pilot.case_path(case_id)
+                root = Path(temp)
+                case, runtime = root / "case", root / "runtime"
+                (case / "logs").mkdir(parents=True)
+                (runtime / "input").mkdir(parents=True)
+                (case / "logs/target-failure.log").write_bytes(
+                    pilot.reference_bytes(original / "logs/target-failure.log.gz")
+                )
+                shutil.copyfile(original / "manifest.json", case / "manifest.json")
+                shutil.copytree(original / "config", runtime / "config")
+                settings = root / "settings.json"
+
+                prepare_frozen_runtime.prepare(case, runtime, settings)
+
+                effective_manifest = pilot.read_json(runtime / "manifest.json")
+                self.assertEqual(effective_manifest["build"]["timeout_seconds"], expected_timeout)
 
 
 if __name__ == "__main__":

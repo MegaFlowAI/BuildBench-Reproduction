@@ -11,6 +11,7 @@ import time
 from pathlib import Path
 
 from pilot import ROOT, audit, case_path, digest, pilots, read_json
+import rejudge_receptor
 
 
 def write(path, value):
@@ -49,6 +50,25 @@ def patch_verdict(work):
     }
 
 
+def receptor_rejudgement(case_id, evidence, verdict):
+    if case_id != rejudge_receptor.CASE_ID:
+        return verdict, None
+    try:
+        adjudication = rejudge_receptor.rejudge(evidence)
+    except (OSError, ValueError, KeyError) as error:
+        adjudication = {"status": "unavailable", "reason": str(error)}
+    write(evidence / "receptor-rejudgement.json", adjudication)
+    if adjudication.get("matched_attempts"):
+        verdict = {
+            **verdict,
+            "status": "matched",
+            "category": "historical_failure_reproduced",
+            "reasons": [],
+            "adjudication_method": "exact_receptor_failure_signature",
+        }
+    return verdict, adjudication
+
+
 def collect(case_id, work, bundle):
     dest = work / "evidence"
     dest.mkdir(exist_ok=True)
@@ -75,6 +95,9 @@ def collect(case_id, work, bundle):
     verdict_path = work / "baseline-verdict.json"
     verdict = read_json(verdict_path) if verdict_path.exists() else {}
     patched = patch_verdict(work)
+    receptor_adjudication = None
+    if not patched:
+        verdict, receptor_adjudication = receptor_rejudgement(case_id, dest, verdict)
     host = read_json(work / "host.json") if (work / "host.json").exists() else {}
     timings = {p.stem: read_json(p) for p in work.glob("timing-*.json")}
     report = {"case_id": case_id,
@@ -90,6 +113,8 @@ def collect(case_id, work, bundle):
     if patched:
         report["patched_result"] = patched["result"]
         report["patched_validator_exit"] = patched["validator_exit"]
+    if receptor_adjudication:
+        report["adjudication_method"] = verdict.get("adjudication_method")
     write(dest / "report.json", report)
     hashes = {str(p.relative_to(dest)).replace("\\", "/"): digest(p)
               for p in dest.rglob("*") if p.is_file() and p.name != "evidence-sha256.json"}

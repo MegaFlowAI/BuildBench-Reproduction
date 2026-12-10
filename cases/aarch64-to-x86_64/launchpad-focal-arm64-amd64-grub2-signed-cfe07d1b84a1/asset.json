@@ -1,5 +1,13 @@
 {
   "bytes": 102611654,
   "file": "launchpad-focal-arm64-amd64-grub2-signed-cfe07d1b84a1.tar.zst",
-  "sha256": "746639a9bbdb0f807a25daa6e7436e8d3b47f33a2e1198402b50b7061e95a823"
+  "sha256": "746639a9bbdb0f807a25daa6e7436e8d3b47f33a2e1198402b50b7061e95a823",
+  "runtime_assets": [
+    {
+      "bytes": 3106853,
+      "file": "grub2-focal-uefi-2.04-1ubuntu44.2.tar.gz",
+      "sha256": "604978dffb50feedfe063bf39807a41d2bc9a7cbb6d7260b69d69671b7fe7e65",
+      "target": "grub2-signed"
+    }
+  ]
 }
