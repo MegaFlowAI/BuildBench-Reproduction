@@ -62,6 +62,31 @@ class VerdictTests(unittest.TestCase):
         self.lines.append("other.c:2: fatal error: missing_environment.h: No such file or directory")
         self.assertEqual(self.run_verdict()["category"], "diagnostic_mismatch")
 
+    def test_inetutils_requires_the_original_libls_assertion(self):
+        case_id = "launchpad-questing-arm64-amd64-inetutils-4a8b233bde7d"
+        (self.case / "case.json").write_text(json.dumps({
+            "case_id": case_id, "platform": {"target_arch": "x86_64"}}))
+        assertion = 'Failed to disable sorting with "-f".'
+        self.ref.write_text(
+            f'FAIL: libls.sh\n+ echo {assertion}\n{assertion}\nFAIL libls.sh (exit status: 1)\n',
+            encoding="utf-8",
+        )
+        self.result["target_arch"] = "x86_64"
+        self.lines = ["Using BUILD_ROOT=/tmp/root", "installing gcc...",
+                      "dpkg-source: info: extracting inetutils",
+                      "dpkg-buildpackage: info: source package inetutils",
+                      "dpkg-buildpackage: info: host architecture amd64",
+                      "FAIL: libls.sh", 'Failed to reverse sorting with "-r".',
+                      "FAIL libls.sh (exit status: 1)",
+                      "dpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2"]
+        with self.subTest("different libls assertion"):
+            verdict = self.run_verdict()
+            self.assertEqual(verdict["missing_diagnostics"], {assertion: 1})
+            self.assertEqual(verdict["unexpected_diagnostics"], {'Failed to reverse sorting with "-r".': 1})
+        self.lines[6] = assertion
+        with self.subTest("historical libls assertion"):
+            self.assertEqual(self.run_verdict()["category"], "historical_failure_reproduced")
+
     def test_dqlite_same_assertion_in_wrong_subtest_is_rejected(self):
         self.cid = compare.DQLITE
         (self.case / "case.json").write_text(json.dumps({

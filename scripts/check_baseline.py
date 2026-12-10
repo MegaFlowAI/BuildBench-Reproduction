@@ -59,6 +59,9 @@ CASE_DIAGNOSTICS = {
     "launchpad-resolute-arm64-amd64-python-pyinstrument-b6735db865a5": re.compile(
         r"^FAILED test/test_stack_sampler\.py::\S+ - .+$"
     ),
+    "launchpad-questing-arm64-amd64-inetutils-4a8b233bde7d": re.compile(
+        r'^Failed to .+ with "-[^"]+"\.$'
+    ),
     "launchpad-jammy-arm64-amd64-tmpreaper-8c42ffb8e477": re.compile(
         r"^You forgot to fix the VERSION in configure\.ac!$|"
         r"^make: \*\*\* \[debian/rules:\d+: build-stamp\] Error 1$|"
