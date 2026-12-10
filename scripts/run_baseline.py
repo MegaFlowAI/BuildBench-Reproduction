@@ -12,6 +12,7 @@ from pathlib import Path
 from threading import Event, Thread
 
 TIMEOUT = re.compile(r"^E: Build killed with signal TERM after (\d+) minutes of inactivity")
+PACKAGE_TIME = re.compile(rb"^Package-Time: (\d+)$", re.M)
 
 
 def historical_limit(reference):
@@ -30,6 +31,15 @@ def historical_limit(reference):
             if match := TIMEOUT.match(log.readline().decode("utf-8", "replace")):
                 return int(match[1]) * 60
     return None
+
+
+def historical_package_time(reference):
+    with Path(reference).open("rb") as handle:
+        if handle.seek(0, 2) == 0:
+            return None
+        with mmap.mmap(handle.fileno(), 0, access=mmap.ACCESS_READ) as log:
+            match = PACKAGE_TIME.search(log)
+            return int(match[1]) if match else None
 
 
 @contextmanager

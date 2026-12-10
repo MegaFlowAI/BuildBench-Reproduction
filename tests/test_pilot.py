@@ -297,6 +297,26 @@ class VerdictTests(unittest.TestCase):
         self.assertEqual(compare.compare_idle_timeout(self.ref, replay, result, 1, {},
                                                        case_id=compare.LIBCRCUTIL)["category"], "timeout")
 
+    def test_pyppmd_historical_idle_timeout_matches(self):
+        self.cid = "launchpad-oracular-arm64-amd64-python-pyppmd-2779251761a8"
+        (self.case / "case.json").write_text(json.dumps({
+            "case_id": self.cid, "platform": {"target_arch": "x86_64"}}), encoding="utf-8")
+        self.ref.write_text("\n".join([
+            "PASS: test_a", "PASS: test_b", "PASS: test_c",
+            "E: Build killed with signal TERM after 150 minutes of inactivity",
+        ]) + "\n", encoding="utf-8")
+        self.lines = [
+            "dpkg-buildpackage: info: host architecture amd64",
+            "PASS: test_a", "PASS: test_b", "PASS: test_c",
+            '[build-case] [event] {"event":"stage","stage":"timeout","state":"failed"}',
+        ]
+        self.result = {
+            "status": "timeout", "build_exit_code": -13, "target_arch": "x86_64",
+            "timed_out": True, "duration_seconds": 9000,
+        }
+        verdict = self.run_verdict()
+        self.assertEqual(verdict["category"], "historical_failure_reproduced")
+
 
 class InputTests(unittest.TestCase):
     def test_go_cpu_emulator_is_staged_inside_the_chroot_command(self):
@@ -667,6 +687,34 @@ class InputTests(unittest.TestCase):
         self.assertEqual(historical["outcome"], "lto_resolution_corruption")
         self.assertTrue(actual["matched"])
         self.assertEqual(actual["outcome"], "lto_debug_info_corruption")
+
+class HistoricalTimeoutPreparationTests(unittest.TestCase):
+    def test_replay_timeout_matches_official_idle_limit(self):
+        case_ids = [
+            ("launchpad-noble-arm64-amd64-msolve-931635f4ebc2", 9266),
+            ("launchpad-plucky-arm64-amd64-libcrcutil-df3791b75863", 10600),
+            ("launchpad-oracular-arm64-amd64-python-pyppmd-2779251761a8", 9027),
+            ("launchpad-resolute-amd64-arm64-sphde-591617b87ae9", 9245),
+            ("launchpad-resolute-amd64-arm64-gir2pas-069f38ecdb7b", 9097),
+        ]
+        for case_id, expected_timeout in case_ids:
+            with self.subTest(case=case_id), tempfile.TemporaryDirectory() as temp:
+                original = pilot.case_path(case_id)
+                root = Path(temp)
+                case, runtime = root / "case", root / "runtime"
+                (case / "logs").mkdir(parents=True)
+                (runtime / "input").mkdir(parents=True)
+                (case / "logs/target-failure.log").write_bytes(
+                    pilot.reference_bytes(original / "logs/target-failure.log.gz")
+                )
+                shutil.copyfile(original / "manifest.json", case / "manifest.json")
+                shutil.copytree(original / "config", runtime / "config")
+                settings = root / "settings.json"
+
+                prepare_frozen_runtime.prepare(case, runtime, settings)
+
+                effective_manifest = pilot.read_json(runtime / "manifest.json")
+                self.assertEqual(effective_manifest["build"]["timeout_seconds"], expected_timeout)
 
 
 if __name__ == "__main__":

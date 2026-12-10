@@ -9,6 +9,7 @@ import shutil
 import sys
 from pathlib import Path
 from pilot import case_path, pilots
+from run_baseline import historical_limit, historical_package_time
 
 
 MLMMJ = "launchpad-questing-amd64-arm64-mlmmj-67f08081ad07"
@@ -641,6 +642,13 @@ def prepare(case_dir, runtime, settings):
         conditions["cpus"] = 1
     if case_id == HTML_XML_UTILS:
         conditions.update({"cpus": 2, "attempts": 10})
+    idle_limit = historical_limit(case_dir / "logs/target-failure.log")
+    package_time = historical_package_time(case_dir / "logs/target-failure.log")
+    if idle_limit is not None and package_time is not None:
+        # Launchpad's inactivity clock starts after build activity begins.
+        # Use its recorded package duration so setup time is preserved and
+        # the replay stops at the same test or benchmark progress point.
+        build["timeout_seconds"] = package_time
     config = runtime / build["buildconfig"]
     config_text = config.read_text(encoding="utf-8").rstrip()
     if case_id == GEIS:

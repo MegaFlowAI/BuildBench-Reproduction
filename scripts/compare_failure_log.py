@@ -41,6 +41,7 @@ HISTORICAL_IDLE_CASES = {
     "launchpad-resolute-amd64-arm64-sphde-591617b87ae9",
     "launchpad-noble-arm64-amd64-msolve-931635f4ebc2",
     LIBCRCUTIL,
+    "launchpad-oracular-arm64-amd64-python-pyppmd-2779251761a8",
 }
 GTK3BINDINGS = "launchpad-resolute-amd64-arm64-gtk3bindings-fa3384ba04fa"
 HTML_XML_UTILS = "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84"
