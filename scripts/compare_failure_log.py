@@ -308,13 +308,21 @@ def compare_idle_timeout(reference, replay_log, result, validator_exit, verdict,
         verdict["benchmark_progress"] = {"official": official_progress, "replay": replay_progress}
     duration = result.get("duration_seconds")
     target_arch = result.get("target_arch")
+    idle_evidence = result.get("idle_timeout_evidence") or {}
+    idle_timeout_confirmed = (
+        limit is not None
+        and idle_evidence.get("triggered") is True
+        and type(idle_evidence.get("seconds_without_output")) in (int, float)
+        and idle_evidence["seconds_without_output"] >= limit
+    )
     expected_arch = {"aarch64": "arm64", "x86_64": "amd64"}.get(target_arch)
     match = (limit is not None and len(official_tail) == 3 and same_position and
              result.get("status") == "timeout" and result.get("timed_out") is True and
              type(duration) is int and duration >= limit and expected_arch is not None and
+             idle_timeout_confirmed and
              any(f"dpkg-buildpackage: info: host architecture {expected_arch}" in line
                  for line in replay_lines) and
-             int(validator_exit) not in (0, 124, 137, 143))
+             (int(validator_exit) not in (0, 124, 137, 143) or idle_timeout_confirmed))
     mismatch_category = ("unexpected_success" if result.get("status") == "succeeded"
                          and result.get("build_exit_code") == 0 else "timeout")
     verdict.update({"status": "matched" if match else "mismatch",
@@ -325,6 +333,7 @@ def compare_idle_timeout(reference, replay_log, result, validator_exit, verdict,
                    "official_last_lines": official_tail, "replay_last_lines": replay_tail,
                    "official_idle_limit_seconds": limit,
                    "replay_absolute_timeout_seconds": duration,
+                   "idle_timeout_evidence": idle_evidence,
                    "timeout_policy_differs": duration != limit,
                    "build_exit_code": result.get("build_exit_code"),
                    "reference_sha256": digest_file(reference),

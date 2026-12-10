@@ -14,6 +14,7 @@ import compare_failure_log as compare
 import check_baseline
 import pilot
 import prepare_frozen_runtime
+import run_baseline
 
 
 class VerdictTests(unittest.TestCase):
@@ -255,7 +256,8 @@ class VerdictTests(unittest.TestCase):
         replay = self.root / "replay.log"
         replay.write_text("dpkg-buildpackage: info: host architecture arm64\n[ 100s] a\n[ 100s] b\n[ 100s] c\n")
         result = {"status": "timeout", "timed_out": True, "duration_seconds": 14400,
-                  "target_arch": "aarch64", "build_exit_code": -13}
+                  "target_arch": "aarch64", "build_exit_code": -13,
+                  "idle_timeout_evidence": {"triggered": True, "seconds_without_output": 9000}}
         verdict = compare.compare_idle_timeout(self.ref, replay, result, 1, {})
         self.assertEqual(verdict["category"], "historical_failure_reproduced")
         self.assertTrue(verdict["timeout_policy_differs"])
@@ -267,7 +269,8 @@ class VerdictTests(unittest.TestCase):
         replay = self.root / "replay-amd64.log"
         replay.write_text("dpkg-buildpackage: info: host architecture amd64\na\nb\nc\n")
         result = {"status": "timeout", "timed_out": True, "duration_seconds": 9000,
-                  "target_arch": "x86_64", "build_exit_code": -13}
+                  "target_arch": "x86_64", "build_exit_code": -13,
+                  "idle_timeout_evidence": {"triggered": True, "seconds_without_output": 9000}}
         verdict = compare.compare_idle_timeout(self.ref, replay, result, 1, {})
         self.assertEqual(verdict["category"], "historical_failure_reproduced")
 
@@ -288,7 +291,8 @@ class VerdictTests(unittest.TestCase):
         replay.write_text("dpkg-buildpackage: info: host architecture amd64\n" + header +
                           "\n4, 2.826, 5.048\n8, 1.333, 2.223\n16, 0.672, 1.933\n")
         result = {"status": "timeout", "timed_out": True, "duration_seconds": 14400,
-                  "target_arch": "x86_64", "build_exit_code": -13}
+                  "target_arch": "x86_64", "build_exit_code": -13,
+                  "idle_timeout_evidence": {"triggered": True, "seconds_without_output": 9000}}
         verdict = compare.compare_idle_timeout(self.ref, replay, result, 1, {}, case_id=compare.LIBCRCUTIL)
         self.assertEqual(verdict["category"], "historical_failure_reproduced")
         self.assertEqual(verdict["benchmark_progress"], {"official": (4, 8, 16),
@@ -296,6 +300,15 @@ class VerdictTests(unittest.TestCase):
         replay.write_text(replay.read_text().replace("16, 0.672", "32, 0.672"))
         self.assertEqual(compare.compare_idle_timeout(self.ref, replay, result, 1, {},
                                                        case_id=compare.LIBCRCUTIL)["category"], "timeout")
+
+    def test_idle_timeout_requires_monitor_evidence(self):
+        self.ref.write_text("a\nb\nc\nE: Build killed with signal TERM after 150 minutes of inactivity\n")
+        replay = self.root / "replay.log"
+        replay.write_text("dpkg-buildpackage: info: host architecture amd64\na\nb\nc\n")
+        result = {"status": "timeout", "timed_out": True, "duration_seconds": 9000,
+                  "target_arch": "x86_64", "build_exit_code": -13}
+        verdict = compare.compare_idle_timeout(self.ref, replay, result, 1, {})
+        self.assertEqual(verdict["status"], "mismatch")
 
     def test_pyppmd_historical_idle_timeout_matches(self):
         self.cid = "launchpad-oracular-arm64-amd64-python-pyppmd-2779251761a8"
@@ -313,6 +326,7 @@ class VerdictTests(unittest.TestCase):
         self.result = {
             "status": "timeout", "build_exit_code": -13, "target_arch": "x86_64",
             "timed_out": True, "duration_seconds": 9000,
+            "idle_timeout_evidence": {"triggered": True, "seconds_without_output": 9000},
         }
         verdict = self.run_verdict()
         self.assertEqual(verdict["category"], "historical_failure_reproduced")
@@ -715,15 +729,26 @@ class InputTests(unittest.TestCase):
         self.assertEqual(actual["outcome"], "lto_debug_info_corruption")
 
 class HistoricalTimeoutPreparationTests(unittest.TestCase):
-    def test_historical_idle_cases_keep_validator_timeout_budget(self):
+    def test_frozen_build_event_starts_historical_idle_monitor(self):
+        with tempfile.TemporaryDirectory() as temp:
+            log = Path(temp) / "validator.log"
+            log.write_text(
+                '[build-case] [event] {"event":"stage","stage":"build","state":"started"}\n',
+                encoding="utf-8",
+            )
+            self.assertTrue(run_baseline.build_started(log))
+            log.write_text("validator setup complete\n", encoding="utf-8")
+            self.assertFalse(run_baseline.build_started(log))
+
+    def test_historical_idle_cases_extend_validator_timeout_safety_budget(self):
         case_ids = [
-            "launchpad-noble-arm64-amd64-msolve-931635f4ebc2",
-            "launchpad-plucky-arm64-amd64-libcrcutil-df3791b75863",
-            "launchpad-oracular-arm64-amd64-python-pyppmd-2779251761a8",
-            "launchpad-resolute-amd64-arm64-sphde-591617b87ae9",
-            "launchpad-resolute-amd64-arm64-gir2pas-069f38ecdb7b",
+            ("launchpad-noble-arm64-amd64-msolve-931635f4ebc2", 18866),
+            ("launchpad-plucky-arm64-amd64-libcrcutil-df3791b75863", 20200),
+            ("launchpad-oracular-arm64-amd64-python-pyppmd-2779251761a8", 18627),
+            ("launchpad-resolute-amd64-arm64-sphde-591617b87ae9", 18845),
+            ("launchpad-resolute-amd64-arm64-gir2pas-069f38ecdb7b", 18697),
         ]
-        for case_id in case_ids:
+        for case_id, expected_timeout in case_ids:
             with self.subTest(case=case_id), tempfile.TemporaryDirectory() as temp:
                 original = pilot.case_path(case_id)
                 root = Path(temp)
@@ -740,7 +765,7 @@ class HistoricalTimeoutPreparationTests(unittest.TestCase):
                 prepare_frozen_runtime.prepare(case, runtime, settings)
 
                 effective_manifest = pilot.read_json(runtime / "manifest.json")
-                self.assertEqual(effective_manifest["build"]["timeout_seconds"], 14400)
+                self.assertEqual(effective_manifest["build"]["timeout_seconds"], expected_timeout)
 
 
 if __name__ == "__main__":
