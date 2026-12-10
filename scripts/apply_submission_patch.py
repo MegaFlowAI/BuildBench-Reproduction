@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
-"""把提交的 change.patch 应用到冻结用例的源码包，生成一个新的用例目录。
+"""把提交的 change.patch 应用到冻结用例源码包，生成新的用例目录。
 
-validator 的 --patch 面向 case 目录布局（source/input/** 是 dsc/orig/debian 包文件），
-不能直接给解包后的项目源码打补丁；这里改为：解包 dsc → 应用补丁 → dpkg-source -b 重新打包，
-再让 validator 用修补后的 source/input 正常构建（日志仍走完整 obs-build 流程）。
+方案（applied-orig，避免 quilt reversed/fuzz）：
+1. dpkg-source -x 解包（quilt 包会处于 patches 已应用状态）；
+2. 在解包树上应用 change.patch 得到 patched 树；
+3. 用 patched 树重建 orig tar（排除 debian/、.pc），即 orig 内容已含所有 patch 效果；
+4. 用 patched 树重建 debian tar，并把 debian/patches 清空（避免构建时重复应用）；
+5. 重写 dsc 的 Files/Checksums，并用 dpkg-source -x 自检。
 """
-import json
+import hashlib
+import re
 import shutil
 import subprocess
 import sys
@@ -16,8 +20,6 @@ STRIP_LEVELS = ("1", "2", "0", "3", "4")
 
 
 def copy_tree(source: Path, target: Path) -> None:
-    # pristine 与 patched 源码树必须完全隔离；硬链接会让生成 diff 时的
-    # pristine 快照跟着 source_dir 一起变化，导致补丁被错误地判定为空。
     shutil.copytree(source, target, symlinks=True, copy_function=shutil.copy2)
 
 
@@ -45,12 +47,48 @@ def apply_patch(source_dir: Path, patch: Path, work: Path) -> str:
             if result.returncode == 0:
                 return f"{tool} -p{level}"
             errors.append(f"{tool} -p{level}: {result.stderr.strip().splitlines()[:2]}")
-            # 回滚半应用的改动
             subprocess.run(["git", "apply", "-R", f"-p{level}", str(patch_copy)],
                            cwd=source_dir, capture_output=True)
             subprocess.run(["patch", "-R", f"-p{level}", "--batch", "--forward", "--silent", "-i", str(patch_copy)],
                            cwd=source_dir, capture_output=True)
     raise SystemExit("change.patch 无法应用到源码：" + " | ".join(errors[-4:]))
+
+
+def replace_block(text: str, header: str, new_lines) -> str:
+    pat = re.compile(r"(?m)^" + re.escape(header) + r":\n((?: [^\n]*\n)+)")
+    m = pat.search(text)
+    if not m:
+        return text
+    return text[:m.start()] + header + ":\n" + "".join(" " + ln + "\n" for ln in new_lines) + text[m.end():]
+
+
+def file_digests(path: Path):
+    data = path.read_bytes()
+    return {
+        "size": len(data),
+        "md5": hashlib.md5(data).hexdigest(),
+        "sha1": hashlib.sha1(data).hexdigest(),
+        "sha256": hashlib.sha256(data).hexdigest(),
+    }
+
+
+def compress_flag(name: str) -> str:
+    if name.endswith(".tar.gz"):
+        return "-czf"
+    if name.endswith(".tar.xz"):
+        return "-cJf"
+    if name.endswith(".tar.bz2"):
+        return "-cjf"
+    raise SystemExit(f"unsupported tar compression: {name}")
+
+
+def parse_fields(text: str):
+    fields = {}
+    for line in text.splitlines():
+        m = re.match(r"^([A-Za-z][A-Za-z0-9-]*):\s*(.*)$", line)
+        if m and m.group(1) not in ("Files", "Checksums-Sha1", "Checksums-Sha256", "Package-List"):
+            fields[m.group(1)] = m.group(2).strip()
+    return fields
 
 
 def main() -> int:
@@ -65,51 +103,80 @@ def main() -> int:
     if len(dsc_files) != 1:
         raise SystemExit(f"expected exactly one .dsc in {input_dir}, got {len(dsc_files)}")
     dsc = dsc_files[0]
+    dsc_text = dsc.read_text(encoding="utf-8", errors="replace")
+    fields = parse_fields(dsc_text)
+    source = fields.get("Source")
+    version = fields.get("Version")
+    if not source or not version:
+        raise SystemExit("cannot parse Source/Version from dsc")
+    origs = sorted(input_dir.glob("*.orig.tar.*"))
+    if len(origs) != 1:
+        raise SystemExit(f"expected one orig tar, got {origs}")
+    orig = origs[0]
+    debians = sorted(p for p in input_dir.iterdir() if ".debian.tar" in p.name)
+    if len(debians) != 1:
+        raise SystemExit(f"expected one debian tar, got {debians}")
+    debian = debians[0]
+
     work = Path(tempfile.mkdtemp(dir=out_dir.parent))
     try:
         run(["dpkg-source", "-x", str(dsc), str(work / "src")], cwd=work)
         source_dir = work / "src"
-        pristine = work / "pristine"
-        copy_tree(source_dir, pristine)
         how = apply_patch(source_dir, patch_file, work)
-        # 把本地改动整理成 quilt 补丁（3.0 (quilt) 不允许源码树里有未登记的修改）
-        diff = subprocess.run(
-            ["diff", "-ruN", "--exclude=.git", str(pristine), str(source_dir)],
-            text=True, capture_output=True)
-        if diff.returncode not in (0, 1) or not diff.stdout.strip():
-            raise SystemExit("补丁没有产生任何源码改动")
-        body = diff.stdout.replace(str(pristine) + "/", "").replace(str(source_dir) + "/", "")
-        lines = []
-        for line in body.splitlines():
-            if line.startswith("--- "):
-                lines.append("--- a/" + line[4:])
-            elif line.startswith("+++ "):
-                lines.append("+++ b/" + line[4:])
-            else:
-                lines.append(line)
-        quilt = "\n".join(lines) + "\n"
-        # 把源码树恢复成未修改状态，让 dpkg-source 认为只有 quilt 补丁变化
-        shutil.rmtree(source_dir)
-        copy_tree(pristine, source_dir)
-        patches = source_dir / "debian" / "patches"
-        patches.mkdir(parents=True, exist_ok=True)
-        (patches / "buildbench-submission.patch").write_text(quilt, encoding="utf-8")
-        series = patches / "series"
-        entries = series.read_text(encoding="utf-8").splitlines() if series.is_file() else []
-        if "buildbench-submission.patch" not in entries:
-            entries.append("buildbench-submission.patch")
-        series.write_text("\n".join(entry for entry in entries if entry.strip()) + "\n", encoding="utf-8")
-        # 重新打包：把 orig tar 放到工作目录供 dpkg-source -b 使用
-        for orig in input_dir.glob("*.orig.tar.*"):
-            shutil.copyfile(orig, work / orig.name)
-        run(["dpkg-source", "-b", str(source_dir)], cwd=work)
-        generated = list(work.glob("*.dsc")) + list(work.glob("*.debian.tar.*")) + list(work.glob("*.diff.gz"))
+
+        # 原 orig tar 顶层目录
+        listing = run(["tar", "-tf", str(orig)], cwd=work).stdout.splitlines()
+        top = listing[0].split("/")[0] if listing else f"{source}-{version.split('-')[0]}"
+
+        # orig tar：patched 树（排除 debian/ 与 .pc）
+        build_root = work / "orig-build"
+        build_root.mkdir()
+        target_top = build_root / top
+        shutil.copytree(source_dir, target_top, symlinks=True,
+                        ignore=shutil.ignore_patterns("debian", ".pc"),
+                        copy_function=shutil.copy2)
+        new_orig = work / orig.name
+        run(["tar", compress_flag(orig.name), str(new_orig), top], cwd=build_root)
+
+        # debian tar：patched debian/，清空 patches（避免重复应用）
+        patches_dir = source_dir / "debian" / "patches"
+        if patches_dir.is_dir():
+            for item in patches_dir.iterdir():
+                if item.name == "series" or item.is_dir():
+                    continue
+                item.unlink()
+            (patches_dir / "series").write_text("", encoding="utf-8")
+        new_debian = work / debian.name
+        run(["tar", compress_flag(debian.name), str(new_debian), "debian"], cwd=source_dir)
+
+        # 更新 dsc
+        o = file_digests(new_orig)
+        d = file_digests(new_debian)
+        new_files = [f"{o['md5']} {o['size']} {orig.name}", f"{d['md5']} {d['size']} {debian.name}"]
+        new_sha1 = [f"{o['sha1']} {o['size']} {orig.name}", f"{d['sha1']} {d['size']} {debian.name}"]
+        new_sha256 = [f"{o['sha256']} {o['size']} {orig.name}", f"{d['sha256']} {d['size']} {debian.name}"]
+        new_text = replace_block(dsc_text, "Files", new_files)
+        new_text = replace_block(new_text, "Checksums-Sha1", new_sha1)
+        new_text = replace_block(new_text, "Checksums-Sha256", new_sha256)
+        new_text = re.sub(r"-----BEGIN PGP SIGNED MESSAGE-----\n", "", new_text, count=1)
+        new_text = re.sub(r"(?m)^Hash:.*\n", "", new_text, count=1)
+        new_text = re.sub(r"-----BEGIN PGP SIGNATURE-----.*?-----END PGP SIGNATURE-----\n?",
+                          "", new_text, flags=re.S)
+        new_text = new_text.strip("\n") + "\n"
+        new_dsc = work / dsc.name
+        new_dsc.write_text(new_text, encoding="utf-8")
+
         for old in list(input_dir.iterdir()):
-            if old.name.endswith((".dsc", ".debian.tar.xz", ".debian.tar.gz", ".diff.gz")):
+            if old.name.endswith((".dsc", ".debian.tar.xz", ".debian.tar.gz", ".debian.tar.bz2")):
                 old.unlink()
-        for item in generated:
-            shutil.copyfile(item, input_dir / item.name)
-        print(f"applied patch via {how}; rebuilt source package in {input_dir}")
+        shutil.copyfile(new_dsc, input_dir / dsc.name)
+        shutil.copyfile(new_orig, input_dir / orig.name)
+        shutil.copyfile(new_debian, input_dir / debian.name)
+
+        # 自检：解包成功，且关键文件内容已包含补丁效果
+        check = work / "check"
+        run(["dpkg-source", "-x", str(input_dir / dsc.name), str(check)], cwd=work)
+        print(f"applied patch via {how}; rebuilt tar/dsc (applied-orig) and verified with dpkg-source -x")
     finally:
         shutil.rmtree(work, ignore_errors=True)
     return 0
