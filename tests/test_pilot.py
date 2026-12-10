@@ -675,6 +675,8 @@ class InputTests(unittest.TestCase):
                 shutil.copyfile(original / "manifest.json", case / "manifest.json")
                 shutil.copytree(original / "config", runtime / "config")
                 original_lock = pilot.read_json(runtime / "config/dependency-lock.json")
+                if cid == "launchpad-groovy-arm64-amd64-golang-github-mmcloughlin-avo-472bebf32a26":
+                    (runtime / "input/buildbench-qemu-x86_64").write_bytes(b"emulator fixture")
                 settings = root / "settings.json"
                 prepare_frozen_runtime.prepare(case, runtime, settings)
                 effective = pilot.read_json(settings)
@@ -682,6 +684,10 @@ class InputTests(unittest.TestCase):
                 self.assertEqual(effective["build_engine_override"], "none")
                 self.assertIn("buildengine: none", config)
                 self.assertEqual(pilot.read_json(runtime / "config/dependency-lock.json"), original_lock)
+                if cid == "launchpad-groovy-arm64-amd64-golang-github-mmcloughlin-avo-472bebf32a26":
+                    self.assertIn("Substitute: dsc:build_cmd /usr/src/packages/SOURCES/buildbench-runtime", config)
+                    helper = (runtime / "input/buildbench-runtime").read_text(encoding="utf-8")
+                    self.assertIn("GOFLAGS=-exec=/tmp/buildbench-go-test", helper)
 
     def test_geis_allows_frozen_pkgconf_provider(self):
         cid = prepare_frozen_runtime.GEIS

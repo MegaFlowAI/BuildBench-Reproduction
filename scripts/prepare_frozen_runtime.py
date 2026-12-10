@@ -523,7 +523,7 @@ def prepare(case_dir, runtime, settings):
     flags, command_source = build_flags(case_dir / "logs/target-failure.log", historical["mode"])
     command = shlex.join(["dpkg-buildpackage", *flags])
     bootstrap = []
-    build_engine = None
+    build_engine = "none" if case_id in AMD64_NATIVE_BOOTSTRAP else None
     conditions = dict(historical.get("env") or {})
     if case_id == MLMMJ:
         bootstrap = ["libmd0", "libbsd0", "libpcre2-8-0"]
@@ -556,8 +556,6 @@ def prepare(case_dir, runtime, settings):
         )
     elif case_id == GRUB2_SIGNED:
         command = grub2_signed_command(case_dir, runtime, command)
-    elif case_id in AMD64_NATIVE_BOOTSTRAP:
-        build_engine = "none"
     elif conditions.get("go_test_runtime") == "qemu10-no-fma-bmi2":
         command = go_test_command(runtime, command)
     elif case_id == BIOPYTHON:
