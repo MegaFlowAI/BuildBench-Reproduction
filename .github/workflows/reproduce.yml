@@ -104,6 +104,21 @@ jobs:
             test -s "$patch"
             test "$(wc -c < "$patch")" -le 1048576
           fi
+          if [[ "$CASE_ID" == launchpad-questing-arm64-amd64-inetutils-4a8b233bde7d ]]; then
+            # 官方 libls.sh 的 -f 断言依赖 ext4 的目录遍历顺序。此种子重建了日志中的顺序。
+            fs=$(mktemp -d "$WORK/inetutils-fs.XXXXXXXX")
+            export BUILD_BENCH_TMP_MOUNT="$fs/tmp"
+            mkdir "$BUILD_BENCH_TMP_MOUNT"
+            truncate -s 4G "$fs/ext4.img"
+            mkfs.ext4 -q -F -b 4096 -O dir_index -E hash_seed=403c9c15-445b-422d-8297-92e4daa90aa7 "$fs/ext4.img"
+            sudo mount -o loop "$fs/ext4.img" "$BUILD_BENCH_TMP_MOUNT"
+            trap 'sudo umount "$BUILD_BENCH_TMP_MOUNT" && rm -f -- "$fs/ext4.img"' EXIT
+            sudo chmod 1777 "$BUILD_BENCH_TMP_MOUNT"
+            {
+              findmnt -no FSTYPE,OPTIONS --target "$BUILD_BENCH_TMP_MOUNT"
+              dumpe2fs -h "$fs/ext4.img" 2>/dev/null | grep -E '^(Block size|Default directory hash|Directory Hash Seed):'
+            } | tee "$WORK/validator-filesystem.log"
+          fi
           bash scripts/run_frozen_case.sh "$BUNDLE/$CASE_ID" "$WORK" "$(cat "$BUNDLE/runtime-image.txt")" "$patch"
       - name: 保存判定、原始日志、环境和耗时证据
         if: always()

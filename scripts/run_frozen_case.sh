@@ -86,6 +86,9 @@ run_validator() {
     if (( ${#sysctls[@]} )); then
         docker_args+=("${sysctls[@]}")
     fi
+    if [[ -n "${BUILD_BENCH_TMP_MOUNT:-}" ]]; then
+        docker_args+=(--mount "type=bind,src=$BUILD_BENCH_TMP_MOUNT,dst=/tmp")
+    fi
     if [[ -n "$timeout_seconds" ]]; then
         timeout_args=(timeout --signal=TERM --kill-after=30 "${timeout_seconds}s")
     fi
