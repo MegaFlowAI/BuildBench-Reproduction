@@ -88,6 +88,20 @@ class VerdictTests(unittest.TestCase):
         with self.subTest("historical libls assertion"):
             self.assertEqual(self.run_verdict()["category"], "historical_failure_reproduced")
 
+    def test_gnome_shell_preserves_the_named_meson_failure_and_glib_assertion(self):
+        case_id = "launchpad-oracular-arm64-amd64-gnome-shell-c7d8316b3552"
+        log = self.root / "gnome-shell.log"
+        log.write_text(
+            "13/15 gnome-shell:shell / closeWithActiveWindows FAIL 7.16s exit status 1\n"
+            "(gnome-shell:19523): GLib-CRITICAL **: 09:51:08.774: "
+            "g_hash_table_iter_next: assertion 'ri->version == ri->hash_table->version' failed\n",
+            encoding="utf-8",
+        )
+        self.assertEqual(check_baseline.fingerprints(log, None, case_id=case_id), {
+            "gnome-shell:shell / closeWithActiveWindows FAIL exit status 1": 1,
+            "GLib-CRITICAL: g_hash_table_iter_next: assertion 'ri->version == ri->hash_table->version' failed": 1,
+        })
+
     def test_dqlite_same_assertion_in_wrong_subtest_is_rejected(self):
         self.cid = compare.DQLITE
         (self.case / "case.json").write_text(json.dumps({
