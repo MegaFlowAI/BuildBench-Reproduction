@@ -316,6 +316,11 @@ class VerdictTests(unittest.TestCase):
         }
         verdict = self.run_verdict()
         self.assertEqual(verdict["category"], "historical_failure_reproduced")
+        self.result = {"status": "succeeded", "build_exit_code": 0,
+                       "target_arch": "x86_64", "timed_out": False,
+                       "duration_seconds": 9001}
+        verdict = self.run_verdict(code=0)
+        self.assertEqual(verdict["category"], "unexpected_success")
 
 
 class InputTests(unittest.TestCase):
@@ -710,15 +715,15 @@ class InputTests(unittest.TestCase):
         self.assertEqual(actual["outcome"], "lto_debug_info_corruption")
 
 class HistoricalTimeoutPreparationTests(unittest.TestCase):
-    def test_replay_timeout_matches_official_idle_limit(self):
+    def test_historical_idle_cases_keep_validator_timeout_budget(self):
         case_ids = [
-            ("launchpad-noble-arm64-amd64-msolve-931635f4ebc2", 9266),
-            ("launchpad-plucky-arm64-amd64-libcrcutil-df3791b75863", 10600),
-            ("launchpad-oracular-arm64-amd64-python-pyppmd-2779251761a8", 9027),
-            ("launchpad-resolute-amd64-arm64-sphde-591617b87ae9", 9245),
-            ("launchpad-resolute-amd64-arm64-gir2pas-069f38ecdb7b", 9097),
+            "launchpad-noble-arm64-amd64-msolve-931635f4ebc2",
+            "launchpad-plucky-arm64-amd64-libcrcutil-df3791b75863",
+            "launchpad-oracular-arm64-amd64-python-pyppmd-2779251761a8",
+            "launchpad-resolute-amd64-arm64-sphde-591617b87ae9",
+            "launchpad-resolute-amd64-arm64-gir2pas-069f38ecdb7b",
         ]
-        for case_id, expected_timeout in case_ids:
+        for case_id in case_ids:
             with self.subTest(case=case_id), tempfile.TemporaryDirectory() as temp:
                 original = pilot.case_path(case_id)
                 root = Path(temp)
@@ -735,7 +740,7 @@ class HistoricalTimeoutPreparationTests(unittest.TestCase):
                 prepare_frozen_runtime.prepare(case, runtime, settings)
 
                 effective_manifest = pilot.read_json(runtime / "manifest.json")
-                self.assertEqual(effective_manifest["build"]["timeout_seconds"], expected_timeout)
+                self.assertEqual(effective_manifest["build"]["timeout_seconds"], 14400)
 
 
 if __name__ == "__main__":

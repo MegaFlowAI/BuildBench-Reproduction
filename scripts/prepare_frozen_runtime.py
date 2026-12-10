@@ -9,7 +9,6 @@ import shutil
 import sys
 from pathlib import Path
 from pilot import case_path, pilots
-from run_baseline import historical_limit, historical_package_time
 
 
 MLMMJ = "launchpad-questing-amd64-arm64-mlmmj-67f08081ad07"
@@ -39,6 +38,7 @@ FENICS = "launchpad-mantic-arm64-amd64-fenics-dolfinx-d7bc0ff9f8a5"
 PYTHON_APT = "launchpad-plucky-arm64-amd64-python-apt-f8750ff50ddf"
 RECEPTOR = "launchpad-noble-arm64-amd64-receptor-8f326a503236"
 PYFFTW = "launchpad-focal-arm64-amd64-pyfftw-f9b533c96808"
+GLOO_CUDA = "launchpad-mantic-amd64-arm64-gloo-cuda-4c238c853c4d"
 GROOVY_PYTHON_CASES = {
     ALERTMANAGER,
 }
@@ -520,6 +520,11 @@ def prepare(case_dir, runtime, settings):
         # on libssl3t64, while the recorded build used libssl3.  It is not a
         # source build dependency; use OBS's local native bootstrap instead.
         build_engine = "none"
+    elif case_id == GLOO_CUDA:
+        command = (
+            "env PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games "
+            + command
+        )
     elif case_id in AMD64_NATIVE_BOOTSTRAP:
         build_engine = "none"
     elif conditions.get("go_test_runtime") == "qemu10-no-fma-bmi2":
@@ -642,13 +647,6 @@ def prepare(case_dir, runtime, settings):
         conditions["cpus"] = 1
     if case_id == HTML_XML_UTILS:
         conditions.update({"cpus": 2, "attempts": 10})
-    idle_limit = historical_limit(case_dir / "logs/target-failure.log")
-    package_time = historical_package_time(case_dir / "logs/target-failure.log")
-    if idle_limit is not None and package_time is not None:
-        # Launchpad's inactivity clock starts after build activity begins.
-        # Use its recorded package duration so setup time is preserved and
-        # the replay stops at the same test or benchmark progress point.
-        build["timeout_seconds"] = package_time
     config = runtime / build["buildconfig"]
     config_text = config.read_text(encoding="utf-8").rstrip()
     if case_id == GEIS:
