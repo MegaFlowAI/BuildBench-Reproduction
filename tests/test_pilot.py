@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import shutil
 import sys
+import tarfile
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -354,11 +355,17 @@ class InputTests(unittest.TestCase):
             assets = case / "runtime-assets/grub2-signed"
             assets.mkdir(parents=True)
             (assets / "SHA256SUMS").write_text("fixture checksum\n", encoding="utf-8")
+            (assets / "control").mkdir()
+            (assets / "control/uefi.crt").write_bytes(b"fixture certificate")
 
             prepare_frozen_runtime.prepare(case, runtime, root / "settings.json")
 
             command = next((runtime / "config").glob("*buildconfig")).read_text()
             helper = (runtime / "input/buildbench-runtime").read_text()
+            self.assertTrue((runtime / "input/buildbench-grub2-download").is_file())
+            with tarfile.open(runtime / "input/buildbench-grub2-uefi.tar.gz") as archive:
+                self.assertEqual(set(archive.getnames()), {"SHA256SUMS", "control/uefi.crt"})
+            self.assertIn("/usr/src/packages/SOURCES/buildbench-grub2-download ", helper)
             self.assertIn("/usr/src/packages/BUILD/download-signed", helper)
             self.assertIn("frozen focal GRUB UEFI artifacts", pilot.read_json(root / "settings.json")["runtime_build_assets"])
             self.assertIn("Substitute: dsc:build_cmd /usr/src/packages/SOURCES/buildbench-runtime", command)

@@ -7,6 +7,7 @@ import re
 import shlex
 import shutil
 import sys
+import tarfile
 from pathlib import Path
 from pilot import case_path, pilots
 from run_baseline import historical_limit, historical_package_time
@@ -344,9 +345,12 @@ def grub2_signed_command(case_dir, runtime, command):
     source_assets = case_dir / "runtime-assets/grub2-signed"
     if not (source_assets / "SHA256SUMS").is_file():
         raise ValueError("Frozen focal GRUB UEFI signature assets are missing")
-    runtime_assets = runtime / "input/buildbench-grub2-signed"
-    shutil.copytree(source_assets, runtime_assets)
-    download_helper = runtime_assets / "download-signed"
+    # OBS stages regular files from input into the package source directory.
+    with tarfile.open(runtime / "input/buildbench-grub2-uefi.tar.gz", "x:gz") as archive:
+        for asset in sorted(source_assets.rglob("*")):
+            if asset.is_file():
+                archive.add(asset, arcname=asset.relative_to(source_assets).as_posix())
+    download_helper = runtime / "input/buildbench-grub2-download"
     shutil.copyfile(Path(__file__).resolve().parent / "download_frozen_grub_signatures.sh",
                     download_helper)
     download_helper.chmod(0o755)
@@ -354,7 +358,7 @@ def grub2_signed_command(case_dir, runtime, command):
     with helper.open("x", encoding="utf-8") as script:
         script.write(
             "#!/bin/sh\nset -eu\n"
-            "cp /usr/src/packages/SOURCES/buildbench-grub2-signed/download-signed "
+            "cp /usr/src/packages/SOURCES/buildbench-grub2-download "
             "/usr/src/packages/BUILD/download-signed\n"
             "chmod 755 /usr/src/packages/BUILD/download-signed\n"
             "exec " + command + "\n"
