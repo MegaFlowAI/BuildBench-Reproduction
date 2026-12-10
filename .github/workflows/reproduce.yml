@@ -1,5 +1,5 @@
 name: 原始构建与补丁验证
-run-name: 原始构建与补丁验证 / ${{ inputs.selection || 'all-200' }} / patch_pr=${{ inputs.patch_pr || '无' }} / round ${{ github.run_attempt }}
+run-name: 原始构建与补丁验证 / ${{ inputs.selection || 'all-200' }} / patch_pr=${{ inputs.patch_pr || '无' }} / Ubuntu ${{ inputs.runner_ubuntu || '24.04' }} / round ${{ github.run_attempt }}
 on:
   push:
     branches: [main]
@@ -14,6 +14,11 @@ on:
         description: "可选：公开 PR 编号（只填数字，例如 12），要求上面的 selection 只填一个 case ID。"
         type: string
         required: false
+      runner_ubuntu:
+        description: "构建 runner 的 Ubuntu 版本。用例仍按目标架构选择原生 runner。"
+        type: choice
+        default: '24.04'
+        options: ['24.04', '22.04']
 permissions:
   contents: read
 jobs:
@@ -29,11 +34,12 @@ jobs:
         env:
           SELECTION: ${{ inputs.selection || 'all-200' }}
           PATCH_PR: ${{ inputs.patch_pr }}
+          RUNNER_UBUNTU: ${{ inputs.runner_ubuntu || '24.04' }}
         run: |
           set -euo pipefail
           python3 -m unittest discover -s tests -v
           bash -n scripts/run_frozen_case.sh scripts/prepare_go_test_runtime.sh
-          matrix=$(python3 scripts/select_cases.py "$SELECTION")
+          matrix=$(python3 scripts/select_cases.py "$SELECTION" "$RUNNER_UBUNTU")
           if [[ -n "$PATCH_PR" ]]; then
             [[ "$PATCH_PR" =~ ^[1-9][0-9]*$ ]]
           fi

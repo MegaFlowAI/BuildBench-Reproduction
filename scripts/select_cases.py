@@ -7,9 +7,15 @@ from pathlib import Path
 from pilot import ROOT, pilots
 
 CASES = json.loads((ROOT / "cases.json").read_text(encoding="utf-8"))
-RUNNERS = {"arm64": "ubuntu-24.04-arm", "amd64": "ubuntu-24.04"}
+RUNNERS = {
+    "24.04": {"arm64": "ubuntu-24.04-arm", "amd64": "ubuntu-24.04"},
+    "22.04": {"arm64": "ubuntu-22.04-arm", "amd64": "ubuntu-22.04"},
+}
 
 selection = sys.argv[1].strip() if len(sys.argv) > 1 else ""
+runner_ubuntu = sys.argv[2] if len(sys.argv) > 2 else "24.04"
+if runner_ubuntu not in RUNNERS:
+    raise SystemExit(f"不支持的 Ubuntu runner 版本: {runner_ubuntu}")
 if selection in {"all", "all-200"}:
     ids = list(CASES)
 elif selection in {"pilot", "isa-10"}:
@@ -214,7 +220,7 @@ unknown = [item for item in ids if item not in CASES]
 if unknown:
     raise SystemExit(f"未知 case ID: {unknown}")
 matrix = [
-    {"case": case, "runner": RUNNERS[CASES[case]["architecture"]]}
+    {"case": case, "runner": RUNNERS[runner_ubuntu][CASES[case]["architecture"]]}
     for case in dict.fromkeys(ids)
 ]
 if len(matrix) > 256:
