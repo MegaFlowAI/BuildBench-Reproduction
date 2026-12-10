@@ -143,6 +143,15 @@ class VerdictTests(unittest.TestCase):
             check_baseline.normalize("error: command '/bin/x86_64-linux-gnu-gcc' failed with exit code 1"),
         )
 
+    def test_libunwind_parallel_link_output_preserves_collect2_diagnostics(self):
+        case_id = "launchpad-plucky-amd64-arm64-libunwind-f18b55e03a91"
+        diagnostic = "collect2: error: ld returned 1 exit status"
+        other_error = "/bin/ld: error: cannot open linker script"
+        self.ref.write_text(f"{diagnostic}\n/bin/ld: {diagnostic}\n{other_error}\n", encoding="utf-8")
+
+        self.assertEqual(check_baseline.fingerprints(self.ref, None, case_id=case_id),
+                         {diagnostic: 2, other_error: 1})
+
     def test_lua_luv_dynamic_frontends_share_the_same_sigsegv_signature(self):
         cid = "launchpad-noble-arm64-amd64-lua-luv-e9dbd90452a8"
         official = self.root / "lua-luv-official.log"

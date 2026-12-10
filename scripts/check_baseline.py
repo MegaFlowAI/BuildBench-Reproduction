@@ -100,6 +100,8 @@ CASE_DIAGNOSTICS = {
     ),
 }
 BLIS = "launchpad-resolute-arm64-amd64-python-cython-blis-fedd35dc0412"
+LIBUNWIND = "launchpad-plucky-amd64-arm64-libunwind-f18b55e03a91"
+INTERLEAVED_COLLECT2 = re.compile(r"/(?:usr/)?bin/ld: (collect2: error: ld returned \d+ exit status)")
 TINYCBOR = "launchpad-plucky-amd64-arm64-tinycbor-835bc0b749b6"
 QT_TEST_RESULT = re.compile(
     r"^\*+ (?:Start|Finished) testing of |^(?:PASS|FAIL!|SKIP|XFAIL|XPASS|QFATAL)\s*:|"
@@ -207,6 +209,9 @@ def fingerprints(path, start, *, case_id=None):
                 # suite. The recorded race can land in either wrapper; keep
                 # the signal and suite invariant while ignoring that wrapper.
                 found["lua-luv dynamic frontend failed with Error 139"] += 1
+            elif case_id == LIBUNWIND and (collect2 := INTERLEAVED_COLLECT2.fullmatch(line)):
+                # 并行链接可能把另一条 ld 消息的前缀拼到 collect2 的报错前。
+                found[collect2[1]] += 1
             elif case_diagnostics and case_diagnostics.search(line):
                 found[normalize(line)] += 1
             elif case_id == "launchpad-resolute-arm64-amd64-dnscap-1198fcbd04b6" and AUTOMAKE_SUMMARY.fullmatch(line):
