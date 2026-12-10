@@ -4,9 +4,19 @@
   "sha256": "746639a9bbdb0f807a25daa6e7436e8d3b47f33a2e1198402b50b7061e95a823",
   "runtime_assets": [
     {
-      "bytes": 3106853,
-      "file": "grub2-focal-uefi-2.04-1ubuntu44.2.tar.gz",
-      "sha256": "604978dffb50feedfe063bf39807a41d2bc9a7cbb6d7260b69d69671b7fe7e65",
+      "bytes": 3135070,
+      "file": "grub2-focal-updates-uefi-2.04-1ubuntu44.tar.gz",
+      "sha256": "e0f26e07effe1800c66b3c2f8c70b2c6a198edef4e55f118b73d49940b8e7f77",
+      "source_packages": [
+        {
+          "url": "https://launchpadlibrarian.net/526212079/grub-efi-amd64-bin_2.04-1ubuntu44_amd64.deb",
+          "sha256": "bac2ab442d60b22e29b62a60823e5ed08df981dd838ba192e9fa47427ab3dd08"
+        },
+        {
+          "url": "https://launchpadlibrarian.net/528573636/grub-efi-amd64-signed_1.167+2.04-1ubuntu44_amd64.deb",
+          "sha256": "f4f9190a06de7c4b680eda1aaa00290eb702fb94159d45943d2d8dcdc085ebf8"
+        }
+      ],
       "target": "grub2-signed"
     }
   ]
