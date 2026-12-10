@@ -110,10 +110,26 @@ run_validator() {
         BUILDBENCH_START_MARKER="$output/build-events.jsonl" \
         python3 scripts/run_baseline.py "$reference" \
             "$validator_log" "$idle_timeout_file" "$container_name" \
-            "${timeout_args[@]}" "${docker_command[@]}"
+            "${timeout_args[@]}" "${docker_command[@]}" >&2
         code=$?
-        if [[ -f "$idle_timeout_file" ]]; then
-            python3 - "$output" "$runtime_case/manifest.json" "$idle_timeout_file" "$((SECONDS-started))" <<'PY'
+    else
+        "${timeout_args[@]}" "${docker_command[@]}" 2>&1 | tee "$validator_log" >&2
+        code=${PIPESTATUS[0]}
+    fi
+    set -e
+    docker rm -f "$container_name" >/dev/null 2>&1 || true
+    local elapsed=$((SECONDS-started))
+    printf '{"elapsed_seconds":%s,"validator_exit":%s}\n' "$elapsed" "$code" > "$workspace/timing-$label.json"
+    printf '%s\n' "$code" > "$workspace/validator-$label.exit"
+    printf '%s\n' "$result_root" > "$workspace/result-root-$label.txt"
+    if [[ -d "$output" ]]; then
+        docker run --rm --network none --entrypoint chown \
+            --mount "type=bind,src=$output,dst=/output" "$runtime_image" \
+            -R "$(id -u):$(id -g)" /output >&2
+    fi
+    if [[ -f "$idle_timeout_file" ]]; then
+        # 监控终止容器后，先恢复输出目录权限，再写入超时判定所需的结果。
+        python3 - "$output" "$runtime_case/manifest.json" "$idle_timeout_file" "$elapsed" <<'PY'
 import json
 import sys
 from pathlib import Path
@@ -135,20 +151,6 @@ duration = int(sys.argv[4])
     "message": "build stopped after the historical inactivity interval",
 }, indent=2) + "\n", encoding="utf-8")
 PY
-        fi
-    else
-        "${timeout_args[@]}" "${docker_command[@]}" 2>&1 | tee "$validator_log" >&2
-        code=${PIPESTATUS[0]}
-    fi
-    set -e
-    docker rm -f "$container_name" >/dev/null 2>&1 || true
-    printf '{"elapsed_seconds":%s,"validator_exit":%s}\n' "$((SECONDS-started))" "$code" > "$workspace/timing-$label.json"
-    printf '%s\n' "$code" > "$workspace/validator-$label.exit"
-    printf '%s\n' "$result_root" > "$workspace/result-root-$label.txt"
-    if [[ -d "$output" ]]; then
-        docker run --rm --network none --entrypoint chown \
-            --mount "type=bind,src=$output,dst=/output" "$runtime_image" \
-            -R "$(id -u):$(id -g)" /output
     fi
     printf '%s\n' "$output"
 }
