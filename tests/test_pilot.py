@@ -338,6 +338,31 @@ class VerdictTests(unittest.TestCase):
 
 
 class InputTests(unittest.TestCase):
+    def test_grub2_signed_uses_frozen_runtime_assets(self):
+        cid = "launchpad-focal-arm64-amd64-grub2-signed-cfe07d1b84a1"
+        original = pilot.case_path(cid)
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            case, runtime = root / "case", root / "runtime"
+            (case / "logs").mkdir(parents=True)
+            (runtime / "input").mkdir(parents=True)
+            (case / "logs/target-failure.log").write_bytes(
+                pilot.reference_bytes(original / "logs/target-failure.log.gz")
+            )
+            shutil.copyfile(original / "manifest.json", case / "manifest.json")
+            shutil.copytree(original / "config", runtime / "config")
+            assets = case / "runtime-assets/grub2-signed"
+            assets.mkdir(parents=True)
+            (assets / "SHA256SUMS").write_text("fixture checksum\n", encoding="utf-8")
+
+            prepare_frozen_runtime.prepare(case, runtime, root / "settings.json")
+
+            command = next((runtime / "config").glob("*buildconfig")).read_text()
+            helper = (runtime / "input/buildbench-runtime").read_text()
+            self.assertIn("/usr/src/packages/BUILD/download-signed", helper)
+            self.assertIn("frozen focal GRUB UEFI artifacts", pilot.read_json(root / "settings.json")["runtime_build_assets"])
+            self.assertIn("Substitute: dsc:build_cmd /usr/src/packages/SOURCES/buildbench-runtime", command)
+
     def test_qtorganizer_recurrence_race_retries_independently(self):
         cid = "launchpad-oracular-arm64-amd64-qtorganizer-eds-3a12a7097a09"
         original = pilot.case_path(cid)

@@ -8,8 +8,9 @@ import json
 import re
 import shutil
 import subprocess
+import tarfile
 import time
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from export_frozen_case import ARCHITECTURES, sha256
 
@@ -215,6 +216,37 @@ def recover_missing_packages(case, case_root, work):
     (work / "dependency-recoveries.json").write_text(json.dumps(applied, indent=2) + "\n", encoding="utf-8")
 
 
+def extract_runtime_assets(record, case_root, work):
+    target = record.get("target", "")
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", target):
+        raise ValueError("Invalid runtime asset target")
+    work.mkdir(parents=True, exist_ok=True)
+    archive = download(record, work, record["file"])
+    destination = case_root / "runtime-assets" / target
+    destination.mkdir(parents=True, exist_ok=True)
+    root = destination.resolve()
+    with tarfile.open(archive, "r:gz") as bundle:
+        for member in bundle:
+            relative = PurePosixPath(member.name)
+            if relative.is_absolute() or ".." in relative.parts or not relative.parts:
+                raise ValueError(f"Unsafe runtime asset path: {member.name}")
+            output = destination.joinpath(*relative.parts)
+            if not output.resolve().is_relative_to(root):
+                raise ValueError(f"Unsafe runtime asset path: {member.name}")
+            if member.isdir():
+                output.mkdir(parents=True, exist_ok=True)
+                continue
+            if not member.isfile():
+                raise ValueError(f"Unsupported runtime asset type: {member.name}")
+            output.parent.mkdir(parents=True, exist_ok=True)
+            source = bundle.extractfile(member)
+            if source is None:
+                raise ValueError(f"Runtime asset contents missing: {member.name}")
+            with source, output.open("wb") as target_file:
+                shutil.copyfileobj(source, target_file)
+    return destination
+
+
 def fetch_bundle(case, work):
     arch, metadata = frozen_cases()[case]
     work = work.resolve()
@@ -225,6 +257,8 @@ def fetch_bundle(case, work):
     for path in metadata.parent.rglob("*"):
         if path.is_file() and path != metadata:
             verify_metadata_file(path, case_root, metadata.parent)
+    for asset in json.loads(metadata.read_text()).get("runtime_assets", []):
+        extract_runtime_assets(asset, case_root, work)
     apply_repairs(case, case_root, work)
     recover_missing_packages(case, case_root, work)
     return arch, case_root

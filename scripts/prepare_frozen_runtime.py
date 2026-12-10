@@ -40,6 +40,7 @@ PYTHON_APT = "launchpad-plucky-arm64-amd64-python-apt-f8750ff50ddf"
 RECEPTOR = "launchpad-noble-arm64-amd64-receptor-8f326a503236"
 PYFFTW = "launchpad-focal-arm64-amd64-pyfftw-f9b533c96808"
 GLOO_CUDA = "launchpad-mantic-amd64-arm64-gloo-cuda-4c238c853c4d"
+GRUB2_SIGNED = "launchpad-focal-arm64-amd64-grub2-signed-cfe07d1b84a1"
 GROOVY_PYTHON_CASES = {
     ALERTMANAGER,
 }
@@ -339,6 +340,29 @@ extern "C" void *buildbench_from_uri(const void *uri, void *parent)
     return "/usr/src/packages/SOURCES/buildbench-runtime"
 
 
+def grub2_signed_command(case_dir, runtime, command):
+    source_assets = case_dir / "runtime-assets/grub2-signed"
+    if not (source_assets / "SHA256SUMS").is_file():
+        raise ValueError("Frozen focal GRUB UEFI signature assets are missing")
+    runtime_assets = runtime / "input/buildbench-grub2-signed"
+    shutil.copytree(source_assets, runtime_assets)
+    download_helper = runtime_assets / "download-signed"
+    shutil.copyfile(Path(__file__).resolve().parent / "download_frozen_grub_signatures.sh",
+                    download_helper)
+    download_helper.chmod(0o755)
+    helper = runtime / "input/buildbench-runtime"
+    with helper.open("x", encoding="utf-8") as script:
+        script.write(
+            "#!/bin/sh\nset -eu\n"
+            "cp /usr/src/packages/SOURCES/buildbench-grub2-signed/download-signed "
+            "/usr/src/packages/BUILD/download-signed\n"
+            "chmod 755 /usr/src/packages/BUILD/download-signed\n"
+            "exec " + command + "\n"
+        )
+    helper.chmod(0o755)
+    return "/usr/src/packages/SOURCES/buildbench-runtime"
+
+
 def lua_luv_command(runtime, command):
     """Give the recorded thread-priority lifecycle race a fixed scheduling window."""
     interposer = runtime / "input/buildbench-lua-luv-race.c"
@@ -526,6 +550,8 @@ def prepare(case_dir, runtime, settings):
             "env PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games "
             + command
         )
+    elif case_id == GRUB2_SIGNED:
+        command = grub2_signed_command(case_dir, runtime, command)
     elif case_id in AMD64_NATIVE_BOOTSTRAP:
         build_engine = "none"
     elif conditions.get("go_test_runtime") == "qemu10-no-fma-bmi2":
@@ -847,6 +873,10 @@ def prepare(case_dir, runtime, settings):
             if case_id == GEIS else
             "expose /usr/include at /include for frozen gRPC's imported CMake target"
             if case_id == OPENTELEMETRY_CPP else None
+        ),
+        "runtime_build_assets": (
+            "frozen focal GRUB UEFI artifacts verified against SHA256SUMS"
+            if case_id == GRUB2_SIGNED else None
         ),
     })
     build["jobs"] = jobs
