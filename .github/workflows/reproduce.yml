@@ -36,7 +36,6 @@ jobs:
           matrix=$(python3 scripts/select_cases.py "$SELECTION")
           if [[ -n "$PATCH_PR" ]]; then
             [[ "$PATCH_PR" =~ ^[1-9][0-9]*$ ]]
-            python3 -c 'import json,sys; m=json.loads(sys.argv[1]); sys.exit(0 if len(m["include"])==1 else 1)' "$matrix"
           fi
           printf 'matrix=%s\n' "$matrix" >> "$GITHUB_OUTPUT"
   build:
