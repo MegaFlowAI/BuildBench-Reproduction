@@ -319,6 +319,27 @@ class VerdictTests(unittest.TestCase):
 
 
 class InputTests(unittest.TestCase):
+    def test_gloo_cuda_restores_recorded_path(self):
+        cid = "launchpad-mantic-amd64-arm64-gloo-cuda-4c238c853c4d"
+        original = pilot.case_path(cid)
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            case, runtime = root / "case", root / "runtime"
+            (case / "logs").mkdir(parents=True)
+            (runtime / "input").mkdir(parents=True)
+            (case / "logs/target-failure.log").write_bytes(
+                pilot.reference_bytes(original / "logs/target-failure.log.gz")
+            )
+            shutil.copyfile(original / "manifest.json", case / "manifest.json")
+            shutil.copytree(original / "config", runtime / "config")
+            prepare_frozen_runtime.prepare(case, runtime, root / "settings.json")
+            config = next((runtime / "config").glob("*buildconfig")).read_text()
+            self.assertIn(
+                "Substitute: dsc:build_cmd env "
+                "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games "
+                "dpkg-buildpackage", config,
+            )
+
     def test_go_cpu_emulator_is_staged_inside_the_chroot_command(self):
         with tempfile.TemporaryDirectory() as temp:
             runtime = Path(temp)
