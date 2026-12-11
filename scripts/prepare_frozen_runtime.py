@@ -184,7 +184,7 @@ def select_historical_versions(runtime, lock_path, build, versions):
     return sorted(set(discarded))
 
 
-def cowsql_command(runtime, command):
+def cowsql_command(runtime, command, nofile):
     helper = runtime / "input/buildbench-runtime"
     with helper.open("x", encoding="utf-8") as script:
         script.write(
@@ -199,7 +199,7 @@ def cowsql_command(runtime, command):
             "EOF\n"
             "chown abuild /usr/src/packages\n"
             "exec su -s /bin/sh abuild -c " + shlex.quote(
-                "ulimit -n 112 && cd /usr/src/packages/BUILD && "
+                f"ulimit -n {nofile} && cd /usr/src/packages/BUILD && "
                 "env HOME=/sbuild-nonexistent LC_ALL=C.UTF-8 LANG=C.UTF-8 "
                 "V=1 TERM=unknown APT_CONFIG=/var/lib/sbuild/apt.conf " + command
             ) + "\n"
@@ -617,7 +617,6 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
             "cpuset": "0-1",
         })
     elif case_id == COWSQL:
-        command = cowsql_command(runtime, command)
         conditions.update({"build_user": "abuild", "nofile": 112})
     elif case_id == ALERTMANAGER:
         # The recorded single-CPU profile passed all ten replays. Probe the
@@ -707,6 +706,11 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
         if not isinstance(overrides, dict):
             raise ValueError(f"runtime profile must be an object: {runtime_profile}")
         conditions.update(overrides)
+    if case_id == COWSQL:
+        nofile = conditions.get("nofile")
+        if type(nofile) is not int or nofile < 1:
+            raise ValueError("cowsql nofile limit must be a positive integer")
+        command = cowsql_command(runtime, command, nofile)
     idle_limit = historical_limit(case_dir / "logs/target-failure.log")
     package_time = historical_package_time(case_dir / "logs/target-failure.log")
     if idle_limit is not None and package_time is not None:

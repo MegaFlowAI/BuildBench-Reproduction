@@ -66,6 +66,9 @@ class HistoricalTestRuntimeTests(unittest.TestCase):
             self.assertEqual(settings["runtime_profile"], "fd-96")
             self.assertEqual(settings["reproduction_conditions"]["nofile"], 96)
             self.assertEqual(settings["reproduction_conditions"]["attempts"], 2)
+            helper = (runtime / "input/buildbench-runtime").read_text(encoding="utf-8")
+            self.assertIn("ulimit -n 96", helper)
+            self.assertNotIn("ulimit -n 112", helper)
 
     def test_prepare_rejects_a_runtime_profile_missing_from_case_catalog(self):
         historical = {"jobs": 4, "mode": "-b", "packages": {}, "variants": {}}
