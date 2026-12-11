@@ -1,0 +1,8 @@
+--- a/dune
++++ b/dune
+@@ -1,4 +1,5 @@
+ (coq.theory
+  (name mathcomp.finmap)
+  (package coq-mathcomp-finmap)
++ (flags :standard -native-compiler no)
+  (synopsis "Finite sets, finite maps, finitely supported functions"))
