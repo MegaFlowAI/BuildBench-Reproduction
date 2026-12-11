@@ -522,6 +522,10 @@ def prepare(case_dir, runtime, settings):
         raise ValueError("Invalid historical build parallelism")
     flags, command_source = build_flags(case_dir / "logs/target-failure.log", historical["mode"])
     command = shlex.join(["dpkg-buildpackage", *flags])
+    if case_id == ZIM_TOOLS:
+        # Pin Meson's historical allocator perturbation on the build command;
+        # dpkg-buildpackage may sanitize variables inherited from its caller.
+        command = "env MALLOC_PERTURB_=159 " + command
     bootstrap = []
     build_engine = "none" if case_id in AMD64_NATIVE_BOOTSTRAP else None
     conditions = dict(historical.get("env") or {})
@@ -862,6 +866,10 @@ def prepare(case_dir, runtime, settings):
             if case_id == BIOPYTHON else
             "QEMU 10.0.13 max,-fma,-bmi2 executes Go test binaries in the disposable chroot"
             if conditions.get("go_test_runtime") == "qemu10-no-fma-bmi2" else None
+        ),
+        "runtime_environment_perturbation": (
+            "MALLOC_PERTURB_=159 triggers zimfilechecks.test_metadata SIGSEGV"
+            if case_id == ZIM_TOOLS else None
         ),
         "runtime_scheduler_probe": (
             {"symbol": "QContactManager::fromUri", "delay_call": QTCONTACTS_DELAY_CALL,

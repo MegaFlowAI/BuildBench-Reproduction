@@ -36,6 +36,10 @@ SPIRV_LLVM_TRANSLATOR = "launchpad-mantic-arm64-amd64-spirv-llvm-translator-15-3
 NGINX = "launchpad-oracular-arm64-amd64-nginx-6e36942eabb2"
 LIBGNOMECANVASMM = "launchpad-focal-arm64-amd64-libgnomecanvasmm2-6-4f638ef38203"
 LIBCRCUTIL = "launchpad-plucky-arm64-amd64-libcrcutil-df3791b75863"
+ZIM_TOOLS = "launchpad-noble-arm64-amd64-zim-tools-435516320f16"
+ZIM_TOOLS_TEST = re.compile(r"^\[\s*RUN\s+\]\s+zimfilechecks\.test_metadata$")
+ZIM_TOOLS_ALLOCATOR = re.compile(r"\bMALLOC_PERTURB_=159\b.*(?:^|/)zimcheck-test(?:\s|$)")
+ZIM_TOOLS_SIGSEGV = re.compile(r"(?:killed by signal 11 SIGSEGV|Segmentation fault(?: \(core dumped\))?)$")
 HISTORICAL_IDLE_CASES = {
     "launchpad-resolute-amd64-arm64-gir2pas-069f38ecdb7b",
     "launchpad-resolute-amd64-arm64-sphde-591617b87ae9",
@@ -64,6 +68,27 @@ def lua_luv_failure_chain(lines):
             if index == len(markers):
                 return True
     return False
+
+
+def zim_tools_failure_signature(lines):
+    """Require the allocator, failing gtest case and SIGSEGV in that order."""
+    command_index = test_index = signal_index = None
+    for index, raw in enumerate(lines):
+        line = normalize(raw.strip())
+        if command_index is None and ZIM_TOOLS_ALLOCATOR.search(line):
+            command_index = index
+        if test_index is None and ZIM_TOOLS_TEST.fullmatch(line):
+            test_index = index
+        if signal_index is None and ZIM_TOOLS_SIGSEGV.search(line):
+            signal_index = index
+    ordered = (command_index is not None and test_index is not None and signal_index is not None
+               and command_index < test_index < signal_index)
+    return {
+        "matched": ordered,
+        "allocator_command": lines[command_index].strip() if command_index is not None else None,
+        "failed_test": "zimfilechecks.test_metadata" if test_index is not None else None,
+        "signal": lines[signal_index].strip() if signal_index is not None else None,
+    }
 
 
 def canonicalize_gtk3bindings(diagnostics):
@@ -521,6 +546,21 @@ def main() -> int:
         if test_match:
             ref_diag = Counter(historical_tests["failures"] + historical_tests["totals"] + historical_tests["terminal"])
             replay_diag = Counter(actual_tests["failures"] + actual_tests["totals"] + actual_tests["terminal"])
+    zim_tools_reference = zim_tools_replay = None
+    if case_id == ZIM_TOOLS:
+        zim_tools_reference = zim_tools_failure_signature(ref_lines or [])
+        zim_tools_replay = zim_tools_failure_signature(replay_lines or [])
+        signature_match = zim_tools_reference["matched"] and zim_tools_replay["matched"]
+        verdict["zim_tools_failure_signature"] = {
+            "matched": signature_match,
+            "historical": zim_tools_reference,
+            "actual": zim_tools_replay,
+        }
+        if zim_tools_reference["matched"]:
+            token = "zimcheck-test zimfilechecks.test_metadata SIGSEGV with MALLOC_PERTURB_=159"
+            ref_diag = Counter([token])
+            replay_diag = Counter([token]) if zim_tools_replay["matched"] else Counter()
+            verdict["diagnostic_scope"] = "exact zimcheck metadata-test allocator SIGSEGV"
     if case_id == DQLITE:
         historical_sites = dqlite_failure_sites(reference_cleaned)
         replay_sites = dqlite_failure_sites(replay_cleaned)
@@ -630,6 +670,8 @@ def main() -> int:
         reasons.append(f"官方日志里有 {sum(missing.values())} 条失败诊断在重放中缺失")
     if case_id == DQLITE and not verdict["dqlite_failure_sites"]["matched"]:
         reasons.append("dqlite 断言未发生在官方的 Munit 子测试及参数组合")
+    if case_id == ZIM_TOOLS and not verdict["zim_tools_failure_signature"]["matched"]:
+        reasons.append("zimcheck 未以 MALLOC_PERTURB_=159 在 zimfilechecks.test_metadata 中触发 SIGSEGV")
     if case_id == LUA_LUV and not verdict["thread_priority_failure_chain"]["matched"]:
         reasons.append("线程优先级测试的官方失败顺序未重现")
     if not all(stages.values()):

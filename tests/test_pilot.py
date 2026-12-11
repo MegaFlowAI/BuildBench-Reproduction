@@ -102,6 +102,24 @@ class VerdictTests(unittest.TestCase):
             "GLib-CRITICAL: g_hash_table_iter_next: assertion 'ri->version == ri->hash_table->version' failed": 1,
         })
 
+    def test_zim_tools_requires_the_recorded_allocator_fault_in_metadata_test(self):
+        official = [
+            "command: MALLOC_PERTURB_=159 /build/test/zimcheck-test",
+            "[ RUN      ] zimfilechecks.test_metadata",
+            "[INFO] Checking metadata...",
+            "result: killed by signal 11 SIGSEGV",
+        ]
+        self.assertTrue(compare.zim_tools_failure_signature(official)["matched"])
+        wrong_test = official.copy()
+        wrong_test[1] = "[ RUN      ] zimfilechecks.test_checksum"
+        self.assertFalse(compare.zim_tools_failure_signature(wrong_test)["matched"])
+        wrong_perturb = official.copy()
+        wrong_perturb[0] = "command: MALLOC_PERTURB_=158 /build/test/zimcheck-test"
+        self.assertFalse(compare.zim_tools_failure_signature(wrong_perturb)["matched"])
+        success = official.copy()
+        success[-1] = "result: exit status 0"
+        self.assertFalse(compare.zim_tools_failure_signature(success)["matched"])
+
     def test_dqlite_same_assertion_in_wrong_subtest_is_rejected(self):
         self.cid = compare.DQLITE
         (self.case / "case.json").write_text(json.dumps({
@@ -388,6 +406,28 @@ class VerdictTests(unittest.TestCase):
 
 
 class InputTests(unittest.TestCase):
+    def test_zim_tools_pins_official_malloc_perturbation(self):
+        cid = "launchpad-noble-arm64-amd64-zim-tools-435516320f16"
+        original = pilot.case_path(cid)
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            case, runtime = root / "case", root / "runtime"
+            (case / "logs").mkdir(parents=True)
+            (runtime / "input").mkdir(parents=True)
+            (case / "logs/target-failure.log").write_bytes(
+                pilot.reference_bytes(original / "logs/target-failure.log.gz")
+            )
+            shutil.copyfile(original / "manifest.json", case / "manifest.json")
+            shutil.copytree(original / "config", runtime / "config")
+            settings = root / "settings.json"
+            prepare_frozen_runtime.prepare(case, runtime, settings)
+            config = next((runtime / "config").glob("*buildconfig")).read_text(encoding="utf-8")
+            self.assertIn("Substitute: dsc:build_cmd env MALLOC_PERTURB_=159 dpkg-buildpackage", config)
+            self.assertEqual(
+                pilot.read_json(settings)["runtime_environment_perturbation"],
+                "MALLOC_PERTURB_=159 triggers zimfilechecks.test_metadata SIGSEGV",
+            )
+
     def test_runner_default_preserves_architecture_and_allows_explicit_comparison(self):
         xsimd = "launchpad-resolute-amd64-arm64-xsimd-d8f9ebb3c889"
         inetutils = "launchpad-questing-arm64-amd64-inetutils-4a8b233bde7d"
