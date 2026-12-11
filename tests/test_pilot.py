@@ -427,12 +427,21 @@ class InputTests(unittest.TestCase):
                 pilot.read_json(settings)["runtime_environment_perturbation"],
                 "MALLOC_PERTURB_=159 triggers zimfilechecks.test_metadata SIGSEGV",
             )
+            self.assertEqual(
+                pilot.read_json(settings)["reproduction_conditions"]["vars"]["MALLOC_PERTURB_"],
+                "159",
+            )
 
     def test_runner_default_preserves_architecture_and_allows_explicit_comparison(self):
         xsimd = "launchpad-resolute-amd64-arm64-xsimd-d8f9ebb3c889"
         inetutils = "launchpad-questing-arm64-amd64-inetutils-4a8b233bde7d"
+        libinsane = "launchpad-focal-arm64-amd64-libinsane-d2cacbf5f310"
+        pyfftw = "launchpad-focal-arm64-amd64-pyfftw-f9b533c96808"
         for selection, version, expected in (
-            ("all-200", "auto", {xsimd: "ubuntu-22.04-arm", inetutils: "ubuntu-24.04"}),
+            ("all-200", "auto", {
+                xsimd: "ubuntu-22.04-arm", inetutils: "ubuntu-24.04",
+                libinsane: "ubuntu-22.04", pyfftw: "ubuntu-22.04",
+            }),
             (f"{xsimd},{inetutils}", "24.04", {xsimd: "ubuntu-24.04-arm", inetutils: "ubuntu-24.04"}),
             (f"{xsimd},{inetutils}", "22.04", {xsimd: "ubuntu-22.04-arm", inetutils: "ubuntu-22.04"}),
         ):
@@ -444,6 +453,73 @@ class InputTests(unittest.TestCase):
                 self.assertEqual({case: runners[case] for case in expected}, expected)
                 if selection == "all-200":
                     self.assertEqual(len(runners), 200)
+
+    def test_focal_race_cases_allow_more_independent_attempts(self):
+        for cid in (
+            "launchpad-focal-arm64-amd64-libinsane-d2cacbf5f310",
+            "launchpad-focal-arm64-amd64-pyfftw-f9b533c96808",
+        ):
+            with self.subTest(case=cid), tempfile.TemporaryDirectory() as temp:
+                root = Path(temp)
+                original = pilot.case_path(cid)
+                case, runtime = root / "case", root / "runtime"
+                (case / "logs").mkdir(parents=True)
+                (runtime / "input").mkdir(parents=True)
+                (case / "logs/target-failure.log").write_bytes(
+                    pilot.reference_bytes(original / "logs/target-failure.log.gz")
+                )
+                shutil.copyfile(original / "manifest.json", case / "manifest.json")
+                shutil.copytree(original / "config", runtime / "config")
+                settings = root / "settings.json"
+                with patch.object(prepare_frozen_runtime, "select_historical_versions", return_value=[]):
+                    prepare_frozen_runtime.prepare(case, runtime, settings)
+                conditions = pilot.read_json(settings)["reproduction_conditions"]
+                self.assertEqual(conditions["attempts"], 20)
+                if cid.endswith("libinsane-d2cacbf5f310"):
+                    self.assertEqual(conditions["cpus"], 1)
+
+    def test_go_scheduler_races_use_the_recorded_thread_width(self):
+        expectations = {
+            "launchpad-groovy-arm64-amd64-alertmanager-irc-relay-6dae554a134b": ("2", 10),
+            "launchpad-hirsute-arm64-amd64-golang-v2ray-core-3202fdcc8203": ("4", 10),
+        }
+        for cid, (threads, attempts) in expectations.items():
+            with self.subTest(case=cid), tempfile.TemporaryDirectory() as temp:
+                root = Path(temp)
+                original = pilot.case_path(cid)
+                case, runtime = root / "case", root / "runtime"
+                (case / "logs").mkdir(parents=True)
+                (runtime / "input").mkdir(parents=True)
+                (case / "logs/target-failure.log").write_bytes(
+                    pilot.reference_bytes(original / "logs/target-failure.log.gz")
+                )
+                shutil.copyfile(original / "manifest.json", case / "manifest.json")
+                shutil.copytree(original / "config", runtime / "config")
+                settings = root / "settings.json"
+                with patch.object(prepare_frozen_runtime, "select_historical_versions", return_value=[]):
+                    prepare_frozen_runtime.prepare(case, runtime, settings)
+                conditions = pilot.read_json(settings)["reproduction_conditions"]
+                self.assertEqual(conditions.get("vars", {}).get("GOMAXPROCS"), threads)
+                self.assertEqual(conditions["attempts"], attempts)
+
+    def test_dqlite_seed_wrapper_is_exported_as_log_compiler(self):
+        cid = "launchpad-oracular-arm64-amd64-dqlite-73a783215973"
+        original = pilot.case_path(cid)
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            case, runtime = root / "case", root / "runtime"
+            (case / "logs").mkdir(parents=True)
+            (runtime / "input").mkdir(parents=True)
+            (case / "logs/target-failure.log").write_bytes(
+                pilot.reference_bytes(original / "logs/target-failure.log.gz")
+            )
+            shutil.copyfile(original / "manifest.json", case / "manifest.json")
+            shutil.copytree(original / "config", runtime / "config")
+            settings = root / "settings.json"
+            prepare_frozen_runtime.prepare(case, runtime, settings)
+            helper = (runtime / "input/buildbench-runtime").read_text(encoding="utf-8")
+            self.assertIn("export LOG_COMPILER=/usr/src/packages/SOURCES/buildbench-dqlite-log-compiler", helper)
+            self.assertIn("--seed 3680394044", (runtime / "input/buildbench-dqlite-log-compiler").read_text())
 
     def test_grub2_signed_uses_frozen_runtime_assets(self):
         cid = "launchpad-focal-arm64-amd64-grub2-signed-cfe07d1b84a1"

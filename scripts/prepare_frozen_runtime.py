@@ -242,7 +242,7 @@ def dqlite_recorded_seed_command(runtime, command):
     helper = runtime / "input/buildbench-runtime"
     helper.write_text(
         "#!/bin/sh\nset -eu\n"
-        "export MAKEFLAGS=LOG_COMPILER=/usr/src/packages/SOURCES/buildbench-dqlite-log-compiler\n"
+        "export LOG_COMPILER=/usr/src/packages/SOURCES/buildbench-dqlite-log-compiler\n"
         "exec " + command + "\n",
         encoding="utf-8",
     )
@@ -618,10 +618,9 @@ def prepare(case_dir, runtime, settings):
         command = cowsql_command(runtime, command)
         conditions.update({"build_user": "abuild", "nofile": 112})
     elif case_id == ALERTMANAGER:
-        # The historical Go test deadlocks in TestSendAlertDisconnected on
-        # the single-CPU worker profile; keep the source unchanged and
-        # reproduce the scheduler width through the container environment.
-        conditions.update(historical["variants"]["single-cpu"])
+        # The recorded single-CPU profile passed all ten replays. Probe the
+        # catalogued two-Go-thread profile while preserving frozen inputs.
+        conditions.update(historical["variants"]["two-go-threads"])
         conditions["attempts"] = 10
     elif case_id == "launchpad-groovy-arm64-amd64-golang-github-mmcloughlin-avo-472bebf32a26":
         # The dot/geohash failures are scheduler-sensitive Go tests; keep the
@@ -666,22 +665,27 @@ def prepare(case_dir, runtime, settings):
     }:
         conditions["attempts"] = max(int(conditions.get("attempts", 1)), 5)
     if case_id == PYFFTW:
-        conditions["attempts"] = max(int(conditions.get("attempts", 1)), 5)
+        conditions["attempts"] = max(int(conditions.get("attempts", 1)), 20)
     if case_id == JELLYFISH:
         # The shipped Perl SWIG test randomizes 1000 mers and values before
         # checking HashCounter::add. Preserve its seed behavior and source,
         # and collect independent outcomes instead of injecting a failure.
         conditions["attempts"] = 5
     if case_id == V2RAY_CORE:
-        # The original CommanderStats and DialV2Ray failures did not recur in
-        # the default worker profile. Probe the catalogued Go scheduler width
-        # while preserving the frozen source and package versions.
+        # Two Go threads did not reproduce either recorded failure. Restore
+        # the original four-core Go scheduler width with the frozen inputs.
         conditions.update(historical["variants"]["two-go-threads"])
+        conditions.update({"vars": {"GOMAXPROCS": "4"}, "attempts": 10})
     if case_id in {LIBINSANE, ZIM_TOOLS}:
         # The official libinsane parallel link saw a partially written object;
         # zim-tools' parallel test run crashed in zimcheck. A one-CPU quota
         # changes scheduling without replacing the source or tests.
-        conditions.update({"cpus": 1, "attempts": 5, "timeout": 3600})
+        attempts = 20 if case_id == LIBINSANE else 5
+        conditions.update({"cpus": 1, "attempts": attempts, "timeout": 3600})
+        if case_id == ZIM_TOOLS:
+            # Keep the allocator perturbation in the validator container too;
+            # dpkg-buildpackage may sanitize variables from its command prefix.
+            conditions.setdefault("vars", {})["MALLOC_PERTURB_"] = "159"
     if case_id == DQLITE:
         # Munit randomized the historical integration run. Hold its recorded
         # seed fixed while keeping the original source, test, and packages.

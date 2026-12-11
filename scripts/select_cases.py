@@ -11,8 +11,12 @@ RUNNERS = {
     "24.04": {"arm64": "ubuntu-24.04-arm", "amd64": "ubuntu-24.04"},
     "22.04": {"arm64": "ubuntu-22.04-arm", "amd64": "ubuntu-22.04"},
 }
-# xsimd 在 Ubuntu 22.04 ARM64 两次复跑均匹配全部 98 条诊断。
-CASE_RUNNER_UBUNTU = {"launchpad-resolute-amd64-arm64-xsimd-d8f9ebb3c889": "22.04"}
+# 这些用例在 Ubuntu 22.04 的实测签名优于 Ubuntu 24.04。
+CASE_RUNNER_UBUNTU = {
+    "launchpad-resolute-amd64-arm64-xsimd-d8f9ebb3c889": "22.04",
+    "launchpad-focal-arm64-amd64-libinsane-d2cacbf5f310": "22.04",
+    "launchpad-focal-arm64-amd64-pyfftw-f9b533c96808": "22.04",
+}
 
 selection = sys.argv[1].strip() if len(sys.argv) > 1 else ""
 runner_ubuntu = sys.argv[2] if len(sys.argv) > 2 else "auto"
