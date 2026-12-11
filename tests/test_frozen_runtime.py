@@ -10,6 +10,107 @@ import prepare_frozen_runtime
 
 
 class HistoricalTestRuntimeTests(unittest.TestCase):
+    def test_prepare_applies_a_requested_catalogued_runtime_profile(self):
+        historical = {
+            "jobs": 4,
+            "mode": "-b",
+            "packages": {},
+            "variants": {"fd-96": {"nofile": 96, "attempts": 2}},
+        }
+        manifest = {
+            "case_id": prepare_frozen_runtime.COWSQL,
+            "build": {
+                "jobs": 2,
+                "mode": "-b",
+                "buildconfig": "config/buildconfig",
+                "dependency_lock": "config/dependency-lock.json",
+                "dependency_dirs": [],
+                "recipe": "input/cowsql.dsc",
+                "timeout_seconds": 60,
+            },
+            "patch_policy": {},
+        }
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            case_dir = root / "case"
+            runtime = root / "runtime"
+            (case_dir / "logs").mkdir(parents=True)
+            (case_dir / "logs/target-failure.log").write_text("", encoding="utf-8")
+            (runtime / "config").mkdir(parents=True)
+            (runtime / "input").mkdir()
+            (runtime / "config/buildconfig").write_text(
+                "buildengine: debootstrap\n", encoding="utf-8",
+            )
+            (runtime / "config/dependency-lock.json").write_text(
+                '{"dependencies": []}\n', encoding="utf-8",
+            )
+            settings_path = root / "runtime-settings.json"
+
+            def fake_read_json(path):
+                if Path(path).name == "manifest.json":
+                    return manifest
+                if Path(path).name == "cases.json":
+                    return {prepare_frozen_runtime.COWSQL: historical}
+                return {"dependencies": []}
+
+            with patch.object(prepare_frozen_runtime, "read_json", side_effect=fake_read_json), \
+                    patch.object(prepare_frozen_runtime, "build_flags", return_value=([], "test")), \
+                    patch.object(prepare_frozen_runtime, "select_historical_versions", return_value=[]), \
+                    patch.object(prepare_frozen_runtime, "historical_limit", return_value=None), \
+                    patch.object(prepare_frozen_runtime, "historical_package_time", return_value=None):
+                prepare_frozen_runtime.prepare(
+                    case_dir, runtime, settings_path, runtime_profile="fd-96",
+                )
+
+            settings = json.loads(settings_path.read_text(encoding="utf-8"))
+            self.assertEqual(settings["runtime_profile"], "fd-96")
+            self.assertEqual(settings["reproduction_conditions"]["nofile"], 96)
+            self.assertEqual(settings["reproduction_conditions"]["attempts"], 2)
+
+    def test_prepare_rejects_a_runtime_profile_missing_from_case_catalog(self):
+        historical = {"jobs": 4, "mode": "-b", "packages": {}, "variants": {}}
+        manifest = {
+            "case_id": prepare_frozen_runtime.COWSQL,
+            "build": {
+                "jobs": 2,
+                "mode": "-b",
+                "buildconfig": "config/buildconfig",
+                "dependency_lock": "config/dependency-lock.json",
+                "dependency_dirs": [],
+                "recipe": "input/cowsql.dsc",
+                "timeout_seconds": 60,
+            },
+            "patch_policy": {},
+        }
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            case_dir = root / "case"
+            runtime = root / "runtime"
+            (case_dir / "logs").mkdir(parents=True)
+            (case_dir / "logs/target-failure.log").write_text("", encoding="utf-8")
+            (runtime / "config").mkdir(parents=True)
+            (runtime / "input").mkdir()
+            (runtime / "config/buildconfig").write_text(
+                "buildengine: debootstrap\n", encoding="utf-8",
+            )
+            (runtime / "config/dependency-lock.json").write_text(
+                '{"dependencies": []}\n', encoding="utf-8",
+            )
+
+            def fake_read_json(path):
+                if Path(path).name == "manifest.json":
+                    return manifest
+                if Path(path).name == "cases.json":
+                    return {prepare_frozen_runtime.COWSQL: historical}
+                return {"dependencies": []}
+
+            with patch.object(prepare_frozen_runtime, "read_json", side_effect=fake_read_json):
+                with self.assertRaisesRegex(ValueError, "unknown runtime profile"):
+                    prepare_frozen_runtime.prepare(
+                        case_dir, runtime, root / "runtime-settings.json",
+                        runtime_profile="missing",
+                    )
+
     def test_prepare_applies_urwid_variant_to_frozen_build_command(self):
         historical = {
             "jobs": 4,

@@ -3,6 +3,7 @@
 
 import hashlib
 import json
+import os
 import re
 import shlex
 import shutil
@@ -520,11 +521,14 @@ exec env PATH="$tools:$PATH" """ + command + "\n"
     return "/usr/src/packages/SOURCES/buildbench-runtime"
 
 
-def prepare(case_dir, runtime, settings):
+def prepare(case_dir, runtime, settings, runtime_profile="auto"):
     manifest = read_json(case_dir / "manifest.json")
     case_id = manifest["case_id"]
     build = manifest["build"]
     historical = read_json(Path("cases.json"))[case_id]
+    variants = historical.get("variants") or {}
+    if runtime_profile != "auto" and runtime_profile not in variants:
+        raise ValueError(f"unknown runtime profile for {case_id}: {runtime_profile}")
     jobs = historical["jobs"]
     if type(jobs) is not int or jobs < 1:
         raise ValueError("Invalid historical build parallelism")
@@ -698,6 +702,11 @@ def prepare(case_dir, runtime, settings):
         conditions["cpus"] = 1
     if case_id == HTML_XML_UTILS:
         conditions.update({"cpus": 2, "attempts": 10})
+    if runtime_profile != "auto":
+        overrides = variants[runtime_profile]
+        if not isinstance(overrides, dict):
+            raise ValueError(f"runtime profile must be an object: {runtime_profile}")
+        conditions.update(overrides)
     idle_limit = historical_limit(case_dir / "logs/target-failure.log")
     package_time = historical_package_time(case_dir / "logs/target-failure.log")
     if idle_limit is not None and package_time is not None:
@@ -851,6 +860,7 @@ def prepare(case_dir, runtime, settings):
         "build_mode": historical["mode"],
         "build_command_source": command_source,
         "dpkg_buildpackage_arguments": flags,
+        "runtime_profile": runtime_profile,
         "bootstrap_preinstall": bootstrap,
         "build_engine_override": build_engine,
         "bootstrap_reason": bootstrap_reason,
@@ -914,5 +924,5 @@ def prepare(case_dir, runtime, settings):
 
 
 if __name__ == "__main__":
-    prepare(*map(Path, sys.argv[1:]))
+    prepare(*map(Path, sys.argv[1:4]), runtime_profile=os.environ.get("RUNTIME_PROFILE", "auto"))
 

@@ -83,6 +83,7 @@ git push origin patch/launchpad-kinetic-arm64-amd64-haskell-config-value-4e922fd
 
 - `selection` 填该 case ID（只填一个）；
 - `patch_pr` 填 PR 编号（只填数字）。
+- `runtime_profile` 默认填 `auto`。排查单个 case 时，可填该 case 在 `cases.json` 中记录的变体名称，例如 `fd-96`。命名变体必须与单个 case 一起使用，运行证据会记录最终选择的变体。
 
 也可以用 GitHub CLI：
 

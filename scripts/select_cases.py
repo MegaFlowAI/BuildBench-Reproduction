@@ -20,6 +20,7 @@ CASE_RUNNER_UBUNTU = {
 
 selection = sys.argv[1].strip() if len(sys.argv) > 1 else ""
 runner_ubuntu = sys.argv[2] if len(sys.argv) > 2 else "auto"
+runtime_profile = sys.argv[3].strip() if len(sys.argv) > 3 else "auto"
 if runner_ubuntu != "auto" and runner_ubuntu not in RUNNERS:
     raise SystemExit(f"不支持的 Ubuntu runner 版本: {runner_ubuntu}")
 if selection in {"all", "all-200"}:
@@ -225,8 +226,15 @@ if not ids:
 unknown = [item for item in ids if item not in CASES]
 if unknown:
     raise SystemExit(f"未知 case ID: {unknown}")
+selected_ids = list(dict.fromkeys(ids))
+if runtime_profile != "auto":
+    if len(selected_ids) != 1:
+        raise SystemExit("命名 runtime profile 每次只能用于一个 case")
+    variants = CASES[selected_ids[0]].get("variants") or {}
+    if runtime_profile not in variants:
+        raise SystemExit(f"case 没有名为 {runtime_profile!r} 的 runtime profile")
 matrix = []
-for case in dict.fromkeys(ids):
+for case in selected_ids:
     ubuntu = CASE_RUNNER_UBUNTU.get(case, "24.04") if runner_ubuntu == "auto" else runner_ubuntu
     matrix.append({"case": case, "runner": RUNNERS[ubuntu][CASES[case]["architecture"]]})
 if len(matrix) > 256:

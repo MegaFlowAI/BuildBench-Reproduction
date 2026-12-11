@@ -406,6 +406,20 @@ class VerdictTests(unittest.TestCase):
 
 
 class InputTests(unittest.TestCase):
+    def test_selector_accepts_a_catalogued_profile_for_one_case_only(self):
+        cowsql = "launchpad-noble-arm64-amd64-cowsql-cfbcbf2fa889"
+        command = [
+            sys.executable, str(pilot.ROOT / "scripts/select_cases.py"),
+            cowsql, "auto", "fd-96",
+        ]
+        valid = subprocess.run(command, capture_output=True, text=True)
+        self.assertEqual(valid.returncode, 0, valid.stderr)
+        self.assertEqual(len(json.loads(valid.stdout)["include"]), 1)
+
+        command[command.index(cowsql)] = "all-200"
+        invalid = subprocess.run(command, capture_output=True, text=True)
+        self.assertNotEqual(invalid.returncode, 0)
+
     def test_zim_tools_pins_official_malloc_perturbation(self):
         cid = "launchpad-noble-arm64-amd64-zim-tools-435516320f16"
         original = pilot.case_path(cid)
