@@ -1,0 +1,26 @@
+--- a/docs/doxygen/Makefile.am
++++ b/docs/doxygen/Makefile.am
+@@ -7,8 +7,8 @@
+ install-data-am:
+ 	mkdir -p $(DESTDIR)$(docdir)/html
+ 	$(INSTALL_DATA) html/*.html $(DESTDIR)$(docdir)/html/
+-	$(INSTALL_DATA) html/*.png $(DESTDIR)$(docdir)/html/
+-	$(INSTALL_DATA) html/*.css $(DESTDIR)$(docdir)/html/
++	-for png in html/*.png; do test -f "$$png" && $(INSTALL_DATA) "$$png" $(DESTDIR)$(docdir)/html/; done
++	-for css in html/*.css; do test -f "$$css" && $(INSTALL_DATA) "$$css" $(DESTDIR)$(docdir)/html/; done
+ 
+ uninstall-am:
+ 	-rm -rf $(DESTDIR)$(docdir)/html
+--- a/docs/doxygen/Makefile.in
++++ b/docs/doxygen/Makefile.in
+@@ -477,8 +477,8 @@
+ @WITH_LIBZMF_DOCS_TRUE@install-data-am:
+ @WITH_LIBZMF_DOCS_TRUE@	mkdir -p $(DESTDIR)$(docdir)/html
+ @WITH_LIBZMF_DOCS_TRUE@	$(INSTALL_DATA) html/*.html $(DESTDIR)$(docdir)/html/
+-@WITH_LIBZMF_DOCS_TRUE@	$(INSTALL_DATA) html/*.png $(DESTDIR)$(docdir)/html/
+-@WITH_LIBZMF_DOCS_TRUE@	$(INSTALL_DATA) html/*.css $(DESTDIR)$(docdir)/html/
++@WITH_LIBZMF_DOCS_TRUE@	-for png in html/*.png; do test -f "$$png" && $(INSTALL_DATA) "$$png" $(DESTDIR)$(docdir)/html/; done
++@WITH_LIBZMF_DOCS_TRUE@	-for css in html/*.css; do test -f "$$css" && $(INSTALL_DATA) "$$css" $(DESTDIR)$(docdir)/html/; done
+ 
+ @WITH_LIBZMF_DOCS_TRUE@uninstall-am:
+ @WITH_LIBZMF_DOCS_TRUE@	-rm -rf $(DESTDIR)$(docdir)/html

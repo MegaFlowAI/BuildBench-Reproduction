@@ -1,0 +1,20 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -33,7 +33,7 @@
+ 	DEB_CONFIGURE_EXTRA_FLAGS = --with-lapack="/usr/lib/$(DEB_HOST_MULTIARCH)/openblas-pthread/liblapack.a" --with-blas="/usr/lib/$(DEB_HOST_MULTIARCH)/openblas-pthread/libblas.a"
+ endif
+ 
+-MUMPS_LIBS="-ldmumps_seq -lsmumps_seq -lcmumps_seq -lzmumps_seq -lmumps_common_seq -lpord -lscotch -lesmumps -lgfortran -lquadmath"
++MUMPS_LIBS="-ldmumps_seq -lmumps_common_seq -lpord -lscotch -lesmumps -lgfortran -lquadmath"
+ # "/usr/lib/$(DEB_HOST_MULTIARCH)/libdmumps_seq.a /usr/lib/$(DEB_HOST_MULTIARCH)/libmumps_common_seq.a /usr/lib/$(DEB_HOST_MULTIARCH)/libmpiseq_seq.a /usr/lib/$(DEB_HOST_MULTIARCH)/libpord_seq.a -lscotch -lesmumps"
+ DEB_CONFIGURE_EXTRA_FLAGS += --with-mumps-libs=$(MUMPS_LIBS)
+ 
+@@ -60,7 +60,7 @@
+ 
+ override_dh_auto_configure:
+ 	autoreconf -fi
+-	dh_auto_configure -- $(DEB_CONFIGURE_EXTRA_FLAGS)
++	dh_auto_configure -- $(DEB_CONFIGURE_EXTRA_FLAGS) --with-mumps-include="-I/usr/include"
+ 
+ override_dh_auto_install:
+ 	# Default install

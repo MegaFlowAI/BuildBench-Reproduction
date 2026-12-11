@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -10,4 +10,9 @@
+ 	# seems that the means above do not work ... may be since configure is called later again.
+ 	# so just hack in the wanted SERVER_FLAG
+ 	sed -i 's/^\(MY_PKG_FLAGS.*\)$${SERVER_FLAG}/\1-DREQUIRED_SIMD=0/' configure
++	# SERVER defaults to 'noflags' which sets REQUIRED_SIMD=3; the sed above only
++	# replaces the ${SERVER_FLAG} reference, so the -DREQUIRED_SIMD=3 assignment
++	# itself must be neutralised as well, otherwise the SIMD runtime checks are
++	# compiled out and .onLoad fails on non-x86 architectures.
++	sed -i 's/^\(  SERVER_FLAG="-DREQUIRED_SIMD=3"\)$$/\1 -DREQUIRED_SIMD=0/' configure
+ endif

@@ -1,0 +1,74 @@
+--- a/include/MutableVertexPartition.h
++++ b/include/MutableVertexPartition.h
+@@ -63,14 +63,8 @@
+     size_t n_communities();
+ 
+     void move_node(size_t v,size_t new_comm);
+-    virtual double diff_move(size_t v, size_t new_comm)
+-    {
+-      throw Exception("Function not implemented. This should be implemented in a derived class, since the base class does not implement a specific method.");
+-    };
+-    virtual double quality()
+-    {
+-      throw Exception("Function not implemented. This should be implemented in a derived class, since the base class does not implement a specific method.");
+-    };
++    virtual double diff_move(size_t v, size_t new_comm);
++    virtual double quality();
+ 
+     inline Graph* get_graph() { return this->graph; };
+ 
+--- a/include/ResolutionParameterVertexPartition.h
++++ b/include/ResolutionParameterVertexPartition.h
+@@ -16,15 +16,8 @@
+ 
+     double resolution_parameter;
+ 
+-    virtual double quality()
+-    {
+-      return this->quality(this->resolution_parameter);
+-    };
+-
+-    virtual double quality(double resolution_parameter)
+-    {
+-      throw Exception("Function not implemented. This should be implemented in a derived class, since the base class does not implement a specific method.");
+-    };
++    virtual double quality();
++    virtual double quality(double resolution_parameter);
+ 
+   private:
+ 
+--- a/src/MutableVertexPartition.cpp
++++ b/src/MutableVertexPartition.cpp
+@@ -67,6 +67,16 @@
+     delete this->graph;
+ }
+ 
++double MutableVertexPartition::diff_move(size_t v, size_t new_comm)
++{
++  throw Exception("Function not implemented. This should be implemented in a derived class, since the base class does not implement a specific method.");
++}
++
++double MutableVertexPartition::quality()
++{
++  throw Exception("Function not implemented. This should be implemented in a derived class, since the base class does not implement a specific method.");
++}
++
+ void MutableVertexPartition::clean_mem()
+ {
+ 
+--- a/src/ResolutionParameterVertexPartition.cpp
++++ b/src/ResolutionParameterVertexPartition.cpp
+@@ -23,3 +23,13 @@
+ 
+ ResolutionParameterVertexPartition::~ResolutionParameterVertexPartition()
+ { }
++
++double ResolutionParameterVertexPartition::quality()
++{
++  return this->quality(this->resolution_parameter);
++}
++
++double ResolutionParameterVertexPartition::quality(double resolution_parameter)
++{
++  throw Exception("Function not implemented. This should be implemented in a derived class, since the base class does not implement a specific method.");
++}

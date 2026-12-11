@@ -1,0 +1,36 @@
+--- a/transport/internet/headers/http/http.go
++++ b/transport/internet/headers/http/http.go
+@@ -90,8 +90,12 @@
+ 			buffer.Clear()
+ 			copy(buffer.Extend(lenEnding), leftover)
+ 
+-			if _, err := readRequest(bufio.NewReader(bytes.NewReader(headerBuf.Bytes())), false); err != io.ErrUnexpectedEOF {
+-				return nil, err
++			// readRequest is linked to net/http.readRequest, whose signature and
++			// behavior differ between Go releases (e.g. it may return a nil
++			// request with a nil error on malformed input). Only treat a
++			// successful parse as a fatal error here.
++			if req, err := readRequest(bufio.NewReader(bytes.NewReader(headerBuf.Bytes())), false); err == nil && req != nil {
++				return nil, ErrHeaderMisMatch
+ 			}
+ 		}
+ 	}
+@@ -110,11 +114,14 @@
+ 	}
+ 
+ 	// Parse the request
+-	if req, err := readRequest(bufio.NewReader(bytes.NewReader(headerBuf.Bytes())), false); err != nil {
++	req, err := readRequest(bufio.NewReader(bytes.NewReader(headerBuf.Bytes())), false)
++	if err != nil {
+ 		return nil, err
+-	} else { // nolint: golint
+-		h.req = req
+-	}
++	}
++	if req == nil || req.URL == nil {
++		return nil, ErrHeaderMisMatch
++	}
++	h.req = req
+ 
+ 	// Check req
+ 	path := h.req.URL.Path

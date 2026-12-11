@@ -1,0 +1,28 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -15,6 +15,16 @@
+ # crossbuild
+ ifneq  ($(DEB_BUILD_GNU_TYPE),$(DEB_HOST_GNU_TYPE))
+ include /usr/share/dpkg/buildtools.mk
++endif
++
++# The upstream configure script probes whether the compiler supports ifunc
++# by compiling and inspecting an object file.  When cross-compiling, the
++# probe uses the host compiler (cc) and the host readelf, so it reports
++# ifunc support for the build architecture.  The resulting ifunc symbols
++# then break the target link (e.g. aarch64 ld.bfd assertion failure in
++# elfnn-aarch64.c).  Disable the ifunc probe when cross-compiling.
++ifneq ($(DEB_BUILD_ARCH),$(DEB_HOST_ARCH))
++CONFIGURE_IFUNC = --no-tryifunc
+ endif
+ 
+ %:
+@@ -44,7 +54,7 @@
+ 	(! command -v pandoc) || autogen/man
+ 	head -v $(shell find . -name lib1305.3)
+ endif
+-	./configure --host=$(ABINAME) --prefix=/usr $(DISABLE_VALGRIND)
++	./configure --host=$(ABINAME) --prefix=/usr $(DISABLE_VALGRIND) $(CONFIGURE_IFUNC)
+ 
+ override_dh_auto_clean:
+ 	rm -rf ./build

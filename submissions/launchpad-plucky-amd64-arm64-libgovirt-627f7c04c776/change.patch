@@ -1,0 +1,18 @@
+--- a/tests/mock-httpd.c
++++ b/tests/mock-httpd.c
+@@ -122,12 +122,12 @@
+ 					  NULL);
+ 		g_object_unref (cert);
+ 
+-		soup_server_listen_local (server, mock_httpd->port,
+-					  SOUP_SERVER_LISTEN_HTTPS, &error);
++		soup_server_listen_all (server, mock_httpd->port,
++					SOUP_SERVER_LISTEN_HTTPS, &error);
+ 	} else {
+ 		server = soup_server_new ("server-header", "simple-soup-httpd ",
+ 					  NULL);
+-		soup_server_listen_local (server, mock_httpd->port, 0, &error);
++		soup_server_listen_all (server, mock_httpd->port, 0, &error);
+ 	}
+ 	g_assert_no_error (error);
+ 

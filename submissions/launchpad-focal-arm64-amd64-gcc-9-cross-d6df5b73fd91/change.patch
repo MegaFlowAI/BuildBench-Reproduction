@@ -1,0 +1,10 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -416,6 +416,7 @@
+ 	    BACKPORT=false \
+ 	    WITHOUT_LANG="hppa64 jit nvptx" \
+ 	    $(if $(filter $(HOST_ARCH),$(CROSS_ARCH)),FORCE_CROSS_LAYOUT=yes WITH_BOOTSTRAP=off) \
++    $(if $(filter $(CROSS_ARCH),powerpc),WITH_ARCH=powerpc) \
+ 	    GCC_PORTS_BUILD=$(GCC_PORTS_BUILD) \
+ 	    dpkg-buildpackage $(if $(filter $(HOST_ARCH),$(CROSS_ARCH)),$(subst -b,-A,$(dbp_flag)),$(dbp_flag)) -uc -us -d; \
+ 	fi

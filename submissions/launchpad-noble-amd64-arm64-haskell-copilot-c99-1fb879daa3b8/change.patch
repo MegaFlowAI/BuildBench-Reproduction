@@ -1,0 +1,63 @@
+--- a/tests/Test/Copilot/Compile/C99.hs
++++ b/tests/Test/Copilot/Compile/C99.hs
+@@ -816,18 +816,52 @@
+ -- | C formatting string that can be used to print values of a given type.
+ formatC :: Typed a => Type a -> String
+ formatC Bool   = "%d"
+-formatC Int8   = "%d"
+-formatC Int16  = "%d"
+-formatC Int32  = "%d"
+-formatC Int64  = "%ld"
+-formatC Word8  = "%d"
+-formatC Word16 = "%d"
+-formatC Word32 = "%d"
+-formatC Word64 = "%ld"
++formatC Int8   = "%" ++ int8Format
++formatC Int16  = "%" ++ int16Format
++formatC Int32  = "%" ++ int32Format
++formatC Int64  = "%" ++ int64Format
++formatC Word8  = "%" ++ word8Format
++formatC Word16 = "%" ++ word16Format
++formatC Word32 = "%" ++ word32Format
++formatC Word64 = "%" ++ word64Format
+ formatC Float  = "%f"
+ formatC Double = "%lf"
+ formatC _      = error
+   "copilot-c99 (test): Printing of arrays and structs is not yet supported."
++
++-- | C conversion specifier for @int8_t@ values, using the @PRI*@ macros from
++-- @inttypes.h@ so that it is correct on every architecture (e.g. @int64_t@ is
++-- @long@ on 64-bit platforms but @long long@ on 32-bit ones).
++int8Format :: String
++int8Format = "PRId8"
++
++-- | C conversion specifier for @int16_t@ values.
++int16Format :: String
++int16Format = "PRId16"
++
++-- | C conversion specifier for @int32_t@ values.
++int32Format :: String
++int32Format = "PRId32"
++
++-- | C conversion specifier for @int64_t@ values.
++int64Format :: String
++int64Format = "PRId64"
++
++-- | C conversion specifier for @uint8_t@ values.
++word8Format :: String
++word8Format = "PRIu8"
++
++-- | C conversion specifier for @uint16_t@ values.
++word16Format :: String
++word16Format = "PRIu16"
++
++-- | C conversion specifier for @uint32_t@ values.
++word32Format :: String
++word32Format = "PRIu32"
++
++-- | C conversion specifier for @uint64_t@ values.
++word64Format :: String
++word64Format = "PRIu64"
+ 
+ -- | C type used to store values of a given type.
+ typeC :: Typed a => Type a -> String

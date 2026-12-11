@@ -1,0 +1,23 @@
+--- a/debian/python-pyaudio-doc.linktrees
++++ b/debian/python-pyaudio-doc.linktrees
+@@ -1,3 +1,5 @@
+-replace usr/share/javascript/jquery usr/share/doc/python-pyaudio-doc/docs/_static
+-replace usr/share/javascript/underscore usr/share/doc/python-pyaudio-doc/docs/_static
++replace usr/share/javascript/jquery/jquery.js usr/share/doc/python-pyaudio-doc/docs/_static/jquery.js
++replace usr/share/javascript/jquery/jquery.min.js usr/share/doc/python-pyaudio-doc/docs/_static/jquery.min.js
++replace usr/share/javascript/underscore/underscore.js usr/share/doc/python-pyaudio-doc/docs/_static/underscore.js
++replace usr/share/javascript/underscore/underscore.min.js usr/share/doc/python-pyaudio-doc/docs/_static/underscore.min.js
+ 
+--- a/debian/rules
++++ b/debian/rules
+@@ -13,7 +13,9 @@
+ 
+ override_dh_auto_build:
+ 	dh_auto_build
+-	PYTHONPATH=$(PYTHONPATH) make docs
++	# Build the docs against the extension built by pybuild (not a fresh
++	# in-tree build, which would use the host compiler during a cross build).
++	PYTHONPATH=$(PYTHONPATH) $(MAKE) docs
+ 
+ override_dh_auto_clean:
+ 	dh_auto_clean

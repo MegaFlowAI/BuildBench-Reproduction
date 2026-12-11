@@ -1,0 +1,34 @@
+--- a/include/arch-x86-64.h
++++ b/include/arch-x86-64.h
+@@ -17,6 +17,13 @@
+ #define SYSCALLS32 syscalls_i386
+ #define SYSCALLS64 syscalls_x86_64
+ 
++/*
++ * Note: we must not clobber %rbp here, as the compiler may be using it as a
++ * frame pointer (e.g. with -fno-omit-frame-pointer), in which case GCC rejects
++ * the asm with "bp cannot be used in 'asm' here".  Instead we load the 6th
++ * argument into %rbp inside the asm block, and save/restore the caller's %rbp
++ * value via the stack.
++ */
+ #define DO_32_SYSCALL \
+ 	__asm__ volatile ( \
+ 		"pushq %%rbp\n\t" \
+@@ -24,7 +31,7 @@
+ 		"pushq %%r9\n\t" \
+ 		"pushq %%r10\n\t" \
+ 		"pushq %%r11\n\t" \
+-		"movq %7, %%rbp\n\t" \
++		"movq %6, %%rbp\n\t" \
+ 		"int $0x80\n\t" \
+ 		"popq %%r11\n\t" \
+ 		"popq %%r10\n\t" \
+@@ -32,6 +39,6 @@
+ 		"popq %%r8\n\t" \
+ 		"popq %%rbp\n\t" \
+ 		: "=a" (__res) \
+-		: "0" (call),"b" ((long)(a1)),"c" ((long)(a2)),"d" ((long)(a3)), "S" ((long)(a4)),"D" ((long)(a5)), "g" ((long)(a6)) \
+-		: "%rbp" /* mark EBP reg as dirty */ \
++		: "0" (call),"b" ((long)(a1)),"c" ((long)(a2)),"d" ((long)(a3)), "S" ((long)(a4)),"D" ((long)(a5)), "r" ((long)(a6)) \
++		: "r8", "r9", "r10", "r11", "memory" \
+ 	);

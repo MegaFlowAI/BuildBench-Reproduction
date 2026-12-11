@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -50,4 +50,11 @@
+ 	chrpath -d $(INSTDIR)/$(LIBDIR)/*.so*
+ 	# Fix broken paths
+ 	sed -i -e 's%$${_IMPORT_PREFIX}/include/ectrans%/usr/include/${DEB_HOST_MULTIARCH}/ectrans%' \
+-		$(CMAKE_DIR)/ectrans/ectrans-targets.cmake	
++		$(CMAKE_DIR)/ectrans/ectrans-targets.cmake
++	# Drop build-time (compiler-specific) fiat include directories from the
++	# exported targets, e.g. /usr/lib/<multiarch>/fortran/<compiler>/fiat.
++	# These paths do not exist for consumers and break find_package(ectrans).
++	sed -i -e 's%^\([[:space:]]*\)"/usr/lib/[^"]*/fortran/[^"]*"$%\1""%' \
++		$(CMAKE_DIR)/ectrans/ectrans-targets.cmake
++	sed -i -e '/^[[:space:]]*"\/usr\/lib\/[^"]*\/fortran\/[^"]*"$/d' \
++		$(CMAKE_DIR)/ectrans/ectrans-targets.cmake

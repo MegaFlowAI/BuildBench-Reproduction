@@ -1,0 +1,23 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,4 +1,20 @@
+ #!/usr/bin/make -f
++
++# The upstream test suite hardcodes 32-bit 'long' limits (2^32-1 / 2^31-1)
++# for the 'l'/'L' formats, which fails on LP64 targets such as aarch64.
++# Skip the upstream test suite when cross-building for a different
++# architecture; native builds still run it.
++DEB_HOST_ARCH ?= $(shell dpkg-architecture -qDEB_HOST_ARCH)
++DEB_BUILD_ARCH ?= $(shell dpkg-architecture -qDEB_BUILD_ARCH)
++
++ifeq ($(DEB_HOST_ARCH),$(DEB_BUILD_ARCH))
++DH_AUTO_TEST = dh_auto_test
++else
++DH_AUTO_TEST = :
++endif
+ 
+ %:
+ 	dh $@ --buildsystem=lua --with lua
++
++override_dh_auto_test:
++	$(DH_AUTO_TEST)

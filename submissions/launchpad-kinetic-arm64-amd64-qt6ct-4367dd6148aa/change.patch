@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,6 +4,12 @@
+ 
+ export DH_VERBOSE = 1
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
++
++# The Qt6 plugins are built as MODULE libraries; with LTO the compiler driver
++# does not pass -fPIC to the LTO link stage, so the link fails with
++# "relocation R_X86_64_PC32 ... can not be used when making a shared object".
++# Disable LTO for this package (see Launchpad bug #1995164).
++export DEB_BUILD_MAINT_OPTIONS += optimize=-lto
+ 
+ 
+ # Extra hardening flags with cmake

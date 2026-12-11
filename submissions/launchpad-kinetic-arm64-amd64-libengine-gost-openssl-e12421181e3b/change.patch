@@ -1,0 +1,46 @@
+--- a/gost_prov_digest.c
++++ b/gost_prov_digest.c
+@@ -86,8 +86,10 @@
+     GOST_CTX *dst =
+         digest_newctx(src->provctx, src->descriptor, src->known_params);
+ 
+-    if (dst != NULL)
+-        EVP_MD_CTX_copy(dst->dctx, src->dctx);
++    if (dst != NULL && !EVP_MD_CTX_copy(dst->dctx, src->dctx)) {
++        digest_freectx(dst);
++        dst = NULL;
++    }
+     return dst;
+ }
+ 
+@@ -109,6 +111,8 @@
+ {
+     GOST_CTX *gctx = vgctx;
+ 
++    if (gctx == NULL)
++        return 0;
+     return EVP_DigestInit_ex(gctx->dctx, gctx->digest, gctx->provctx->e) > 0;
+ }
+ 
+@@ -116,6 +120,8 @@
+ {
+     GOST_CTX *gctx = vgctx;
+ 
++    if (gctx == NULL)
++        return 0;
+     return EVP_DigestUpdate(gctx->dctx, in, (int)inl) > 0;
+ }
+ 
+@@ -124,7 +130,11 @@
+ {
+     GOST_CTX *gctx = vgctx;
+     unsigned int int_outl = outl != NULL ? *outl : 0;
+-    int res = EVP_DigestFinal(gctx->dctx, out, &int_outl);
++    int res;
++
++    if (gctx == NULL)
++        return 0;
++    res = EVP_DigestFinal(gctx->dctx, out, &int_outl);
+ 
+     if (res > 0 && outl != NULL)
+         *outl = (size_t)int_outl;

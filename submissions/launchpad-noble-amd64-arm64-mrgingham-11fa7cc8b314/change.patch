@@ -1,0 +1,25 @@
+--- a/debian/control
++++ b/debian/control
+@@ -14,7 +14,8 @@
+  zsh,
+ # for mrgingham-rotate-corners (its tests)
+  vnlog (>= 1.33),
+- python3-numpy
++ python3-numpy,
++ python3-numpy-dev
+ Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+ XSBC-Original-Maintainer: Debian Science Maintainers <debian-science-maintainers@lists.alioth.debian.org>
+ Uploaders: Dima Kogan <dkogan@debian.org>
+--- a/debian/rules
++++ b/debian/rules
+@@ -23,7 +23,9 @@
+ 	export VERSION=$(shell echo $(DEB_VERSION) | sed "s/-.*//");	\
+ 	for v in `py3versions -s | sed s/python//g`; do			\
+ 	  rm -f *pywrap*.o;						\
+-	  PYTHON_VERSION_FOR_EXTENSIONS=$$v dh_auto_build;		\
++	  PYTHON_VERSION_FOR_EXTENSIONS=$$v				\
++	  PY_MRBUILD_CFLAGS="$$(dh_numpy3 -p python3-mrgingham)"	\
++	    dh_auto_build;						\
+ 	done
+ 
+ # Similarly, I install everything, looping through all the available python

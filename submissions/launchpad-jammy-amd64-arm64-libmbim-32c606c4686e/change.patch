@@ -1,0 +1,28 @@
+--- a/debian/changelog
++++ b/debian/changelog
+@@ -1,3 +1,11 @@
++libmbim (1.26.0-1~build2) jammy; urgency=medium
++
++  * Fix arch-only builds: gtk-doc-tools is only a Build-Depends-Indep
++    dependency, so run dh_autoreconf with --as-needed to avoid requiring
++    gtkdocize.
++
++ -- BuildBench Repair <buildbench@example.com>  Tue, 23 Nov 2021 10:00:00 +0100
++
+ libmbim (1.26.0-1~build1) jammy; urgency=medium
+ 
+   * Update to 1.26.0 based on the Debian vcs version
+--- a/debian/rules
++++ b/debian/rules
+@@ -12,6 +12,11 @@
+ configure_flags += --enable-gtk-doc --enable-gtk-doc-html
+ endif
+ 
++# gtk-doc-tools is only a Build-Depends-Indep dependency, so gtkdocize is not
++# available in arch-only builds; don't let autoreconf try to run it there.
++override_dh_autoreconf:
++	dh_autoreconf --as-needed
++
+ override_dh_auto_configure:
+ 	dh_auto_configure -- --enable-introspection=yes $(configure_flags)
+ 

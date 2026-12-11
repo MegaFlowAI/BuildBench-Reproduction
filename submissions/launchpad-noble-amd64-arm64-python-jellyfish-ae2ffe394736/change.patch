@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -25,7 +25,12 @@
+ override_dh_installdocs:
+ 	dh_installdocs -ppython-jellyfish-doc --doc-main-package=python3-jellyfish
+ 	dh_installdocs --remaining-packages
+-	mv debian/python-jellyfish-doc/usr/share/doc/python3-jellyfish/site debian/python-jellyfish-doc/usr/share/doc/python3-jellyfish/html
++	# Only the arch:any package is built for binary-arch, so the arch:all
++	# documentation package may not be present in the build directory.
++	if [ -d debian/python-jellyfish-doc/usr/share/doc/python3-jellyfish/site ]; then \
++		mv debian/python-jellyfish-doc/usr/share/doc/python3-jellyfish/site \
++		   debian/python-jellyfish-doc/usr/share/doc/python3-jellyfish/html; \
++	fi
+ endif
+ 
+ override_dh_installchangelogs:

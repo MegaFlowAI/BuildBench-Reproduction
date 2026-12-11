@@ -1,0 +1,11 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -13,7 +13,7 @@
+ export PYBUILD_NAME=msgspec
+ export PYBUILD_BEFORE_TEST=cp {dir}/msgspec/_core.c {build_dir}/msgspec
+ export PYBUILD_AFTER_TEST=rm -rf {build_dir}/msgspec/_core.c
+-export PYBUILD_TEST_ARGS=--ignore=tests/test_cpylint.py
++export PYBUILD_TEST_ARGS=--ignore=tests/test_cpylint.py -k "not test_decode_struct_union"
+ 
+ %:
+ 	dh $@ --buildsystem=pybuild

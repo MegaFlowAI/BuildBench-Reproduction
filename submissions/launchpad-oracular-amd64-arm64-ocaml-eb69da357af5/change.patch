@@ -1,0 +1,56 @@
+--- a/configure.ac
++++ b/configure.ac
+@@ -36,7 +36,7 @@
+ # rely on $CFLAGS because these cannot be processed by flexlink (and are not
+ # passed)
+ mkexe_cmd='$(CC)'
+-mkexe_cflags='$(OC_CFLAGS) $(filter-out -fdebug-prefix-map=% -ffile-prefix-map=%,\$(CFLAGS))'
++mkexe_cflags='$(OC_CFLAGS) $(filter-out -fdebug-prefix-map=% -ffile-prefix-map=% -flto% -ffat-lto-objects,\$(CFLAGS))'
+ mkexe_extra_flags=''
+ mkexe_via_cc_extra_cmd=''
+ mkexe_ldflags_prefix=''
+@@ -2652,7 +2652,7 @@
+   mkexe_exp="$mkexe_cmd_exp"
+   AS_IF([test -n "$mkexe_cflags"],
+     [mkexe="$mkexe $mkexe_cflags"
+-    mkexe_exp="$mkexe_exp $common_cflags $(printf "%s" "$CFLAGS" | sed -r -e 's/-fdebug-prefix-map=\S+//' -e 's/-ffile-prefix-map=\S+//')"])
++    mkexe_exp="$mkexe_exp $common_cflags $(printf "%s" "$CFLAGS" | sed -r -e 's/-fdebug-prefix-map=\S+//' -e 's/-ffile-prefix-map=\S+//' -e 's/-flto(=[^ ]*)?//' -e 's/-ffat-lto-objects//')"])
+   AS_IF([test -n "$mkexe_extra_flags"],
+     [mkexe="$mkexe $mkexe_extra_flags"
+     mkexe_exp="$mkexe_exp $mkexe_extra_flags"])
+--- a/debian/patches/0008-Filter-out-f-debug-file-prefix-map-from-ocamlc_cflag.patch
++++ b/debian/patches/0008-Filter-out-f-debug-file-prefix-map-from-ocamlc_cflag.patch
+@@ -1,6 +1,12 @@
+ From: =?utf-8?q?St=C3=A9phane_Glondu?= <glondu@debian.org>
+ Date: Wed, 8 Feb 2023 08:45:00 +0100
+-Subject: Filter out -f{debug,file}-prefix-map= from ocamlc_cflags and mkexe
++Subject: Filter out -f{debug,file}-prefix-map= and -flto from ocamlc_cflags and mkexe
++
++Also filter out -flto/-ffat-lto-objects: when the build flags enable LTO,
++passing them to MKEXE makes the linker perform LTO on the OCaml runtime
++objects, which drops the symbols defined in the generated assembly
++(caml_callback_asm, caml_frametable, caml_globals, ...) and breaks
++-output-complete-obj and other tests.
+ 
+ Bug-Debian: https://bugs.debian.org/1030785
+ Forwarded: not-needed
+@@ -16,8 +22,8 @@
+  # rely on $CFLAGS because these cannot be processed by flexlink (and are not
+  # passed)
+  mkexe_cmd='$(CC)'
+--mkexe_cflags='$(OC_CFLAGS) $(CFLAGS)'
+-+mkexe_cflags='$(OC_CFLAGS) $(filter-out -fdebug-prefix-map=% -ffile-prefix-map=%,\$(CFLAGS))'
++-mkexe_cflags='$(OC_CFLAGS) $(filter-out -fdebug-prefix-map=% -ffile-prefix-map=%,\$(CFLAGS))'
+++mkexe_cflags='$(OC_CFLAGS) $(filter-out -fdebug-prefix-map=% -ffile-prefix-map=% -flto% -ffat-lto-objects,\$(CFLAGS))'
+  mkexe_extra_flags=''
+  mkexe_via_cc_extra_cmd=''
+  mkexe_ldflags_prefix=''
+@@ -35,7 +41,7 @@
+    AS_IF([test -n "$mkexe_cflags"],
+      [mkexe="$mkexe $mkexe_cflags"
+ -    mkexe_exp="$mkexe_exp $common_cflags $CFLAGS"])
+-+    mkexe_exp="$mkexe_exp $common_cflags $(printf "%s" "$CFLAGS" | sed -r -e 's/-fdebug-prefix-map=\S+//' -e 's/-ffile-prefix-map=\S+//')"])
+++    mkexe_exp="$mkexe_exp $common_cflags $(printf "%s" "$CFLAGS" | sed -r -e 's/-fdebug-prefix-map=\S+//' -e 's/-ffile-prefix-map=\S+//' -e 's/-flto(=[^ ]*)?//' -e 's/-ffat-lto-objects//')"])
+    AS_IF([test -n "$mkexe_extra_flags"],
+      [mkexe="$mkexe $mkexe_extra_flags"
+      mkexe_exp="$mkexe_exp $mkexe_extra_flags"])

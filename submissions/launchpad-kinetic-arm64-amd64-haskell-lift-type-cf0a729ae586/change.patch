@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,5 +5,10 @@
+ DEB_CABAL_PACKAGE = lift-type
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# GHC does not support LTO: passing the distro LTO flags to the linker
++# breaks linking of the shared library (R_X86_64_PC32 relocations in
++# non-PIC objects).  Strip them from the flags used by the Haskell build.
++DEB_BUILD_MAINT_OPTIONS = optimize=-lto
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk

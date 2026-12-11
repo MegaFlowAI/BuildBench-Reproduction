@@ -1,0 +1,120 @@
+--- a/tests/evtx_test_tools_info_handle.c
++++ b/tests/evtx_test_tools_info_handle.c
+@@ -134,6 +134,8 @@
+ 		/* Test info_handle_initialize with malloc failing
+ 		 */
+ 		evtx_test_malloc_attempts_before_fail = test_number;
++
++		info_handle = NULL;
+ 
+ 		result = info_handle_initialize(
+ 		          &info_handle,
+@@ -176,6 +178,8 @@
+ 		/* Test info_handle_initialize with memset failing
+ 		 */
+ 		evtx_test_memset_attempts_before_fail = test_number;
++
++		info_handle = NULL;
+ 
+ 		result = info_handle_initialize(
+ 		          &info_handle,
+--- a/tests/evtx_test_tools_message_handle.c
++++ b/tests/evtx_test_tools_message_handle.c
+@@ -134,6 +134,8 @@
+ 		/* Test message_handle_initialize with malloc failing
+ 		 */
+ 		evtx_test_malloc_attempts_before_fail = test_number;
++
++		message_handle = NULL;
+ 
+ 		result = message_handle_initialize(
+ 		          &message_handle,
+@@ -176,6 +178,8 @@
+ 		/* Test message_handle_initialize with memset failing
+ 		 */
+ 		evtx_test_memset_attempts_before_fail = test_number;
++
++		message_handle = NULL;
+ 
+ 		result = message_handle_initialize(
+ 		          &message_handle,
+--- a/tests/evtx_test_tools_message_string.c
++++ b/tests/evtx_test_tools_message_string.c
+@@ -137,6 +137,8 @@
+ 		/* Test message_string_initialize with malloc failing
+ 		 */
+ 		evtx_test_malloc_attempts_before_fail = test_number;
++
++		message_string = NULL;
+ 
+ 		result = message_string_initialize(
+ 		          &message_string,
+@@ -180,6 +182,8 @@
+ 		/* Test message_string_initialize with memset failing
+ 		 */
+ 		evtx_test_memset_attempts_before_fail = test_number;
++
++		message_string = NULL;
+ 
+ 		result = message_string_initialize(
+ 		          &message_string,
+--- a/tests/evtx_test_tools_path_handle.c
++++ b/tests/evtx_test_tools_path_handle.c
+@@ -134,6 +134,8 @@
+ 		/* Test path_handle_initialize with malloc failing
+ 		 */
+ 		evtx_test_malloc_attempts_before_fail = test_number;
++
++		path_handle = NULL;
+ 
+ 		result = path_handle_initialize(
+ 		          &path_handle,
+@@ -176,6 +178,8 @@
+ 		/* Test path_handle_initialize with memset failing
+ 		 */
+ 		evtx_test_memset_attempts_before_fail = test_number;
++
++		path_handle = NULL;
+ 
+ 		result = path_handle_initialize(
+ 		          &path_handle,
+--- a/tests/evtx_test_tools_registry_file.c
++++ b/tests/evtx_test_tools_registry_file.c
+@@ -134,6 +134,8 @@
+ 		/* Test registry_file_initialize with malloc failing
+ 		 */
+ 		evtx_test_malloc_attempts_before_fail = test_number;
++
++		registry_file = NULL;
+ 
+ 		result = registry_file_initialize(
+ 		          &registry_file,
+@@ -176,6 +178,8 @@
+ 		/* Test registry_file_initialize with memset failing
+ 		 */
+ 		evtx_test_memset_attempts_before_fail = test_number;
++
++		registry_file = NULL;
+ 
+ 		result = registry_file_initialize(
+ 		          &registry_file,
+--- a/tests/evtx_test_tools_resource_file.c
++++ b/tests/evtx_test_tools_resource_file.c
+@@ -137,6 +137,8 @@
+ 		/* Test resource_file_initialize with malloc failing
+ 		 */
+ 		evtx_test_malloc_attempts_before_fail = test_number;
++
++		resource_file = NULL;
+ 
+ 		result = resource_file_initialize(
+ 		          &resource_file,
+@@ -180,6 +182,8 @@
+ 		/* Test resource_file_initialize with memset failing
+ 		 */
+ 		evtx_test_memset_attempts_before_fail = test_number;
++
++		resource_file = NULL;
+ 
+ 		result = resource_file_initialize(
+ 		          &resource_file,

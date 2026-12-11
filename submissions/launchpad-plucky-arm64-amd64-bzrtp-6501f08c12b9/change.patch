@@ -1,0 +1,67 @@
+--- a/src/packetParser.c
++++ b/src/packetParser.c
+@@ -355,24 +355,26 @@
+ 			return BZRTP_PARSER_ERROR_INVALIDMESSAGE;
+ 		}
+ 
+-		/* parse the variable length part: algorithms types */
+-		for (i=0; i<messageData->hc; i++) {
++		/* parse the variable length part: algorithms types
++		 * Note: the counts are already clamped to 7 (see MIN above), but keep the loops bounded by the
++		 * actual array sizes so the compiler can prove there is no out of bounds write */
++		for (i=0; i<MIN(messageData->hc, (uint8_t)(sizeof(messageData->supportedHash)/sizeof(messageData->supportedHash[0]))); i++) {
+ 			messageData->supportedHash[i] = bzrtp_cryptoAlgoTypeStringToInt(messageContent, ZRTP_HASH_TYPE);
+ 			messageContent +=4;
+ 		}
+-		for (i=0; i<messageData->cc; i++) {
++		for (i=0; i<MIN(messageData->cc, (uint8_t)(sizeof(messageData->supportedCipher)/sizeof(messageData->supportedCipher[0]))); i++) {
+ 			messageData->supportedCipher[i] = bzrtp_cryptoAlgoTypeStringToInt(messageContent, ZRTP_CIPHERBLOCK_TYPE);
+ 			messageContent +=4;
+ 		}
+-		for (i=0; i<messageData->ac; i++) {
++		for (i=0; i<MIN(messageData->ac, (uint8_t)(sizeof(messageData->supportedAuthTag)/sizeof(messageData->supportedAuthTag[0]))); i++) {
+ 			messageData->supportedAuthTag[i] = bzrtp_cryptoAlgoTypeStringToInt(messageContent, ZRTP_AUTHTAG_TYPE);
+ 			messageContent +=4;
+ 		}
+-		for (i=0; i<messageData->kc; i++) {
++		for (i=0; i<MIN(messageData->kc, (uint8_t)(sizeof(messageData->supportedKeyAgreement)/sizeof(messageData->supportedKeyAgreement[0]))); i++) {
+ 			messageData->supportedKeyAgreement[i] = bzrtp_cryptoAlgoTypeStringToInt(messageContent, ZRTP_KEYAGREEMENT_TYPE);
+ 			messageContent +=4;
+ 		}
+-		for (i=0; i<messageData->sc; i++) {
++		for (i=0; i<MIN(messageData->sc, (uint8_t)(sizeof(messageData->supportedSas)/sizeof(messageData->supportedSas[0]))); i++) {
+ 			messageData->supportedSas[i] = bzrtp_cryptoAlgoTypeStringToInt(messageContent, ZRTP_SAS_TYPE);
+ 			messageContent +=4;
+ 		}
+@@ -904,24 +906,25 @@
+ 		*messageString = (((messageData->kc)<<4)&0xF0) | ((messageData->sc)&0x0F) ;
+ 		messageString += 1;
+ 
+-		/* now set optionnal supported algorithms */
+-		for (i=0; i<messageData->hc; i++) {
++		/* now set optionnal supported algorithms
++		 * keep the loops bounded by the actual array sizes so the compiler can prove there is no out of bounds access */
++		for (i=0; i<MIN(messageData->hc, (uint8_t)(sizeof(messageData->supportedHash)/sizeof(messageData->supportedHash[0]))); i++) {
+ 			bzrtp_cryptoAlgoTypeIntToString(messageData->supportedHash[i], messageString);
+ 			messageString +=4;
+ 		}
+-		for (i=0; i<messageData->cc; i++) {
++		for (i=0; i<MIN(messageData->cc, (uint8_t)(sizeof(messageData->supportedCipher)/sizeof(messageData->supportedCipher[0]))); i++) {
+ 			bzrtp_cryptoAlgoTypeIntToString(messageData->supportedCipher[i], messageString);
+ 			messageString +=4;
+ 		}
+-		for (i=0; i<messageData->ac; i++) {
++		for (i=0; i<MIN(messageData->ac, (uint8_t)(sizeof(messageData->supportedAuthTag)/sizeof(messageData->supportedAuthTag[0]))); i++) {
+ 			bzrtp_cryptoAlgoTypeIntToString(messageData->supportedAuthTag[i], messageString);
+ 			messageString +=4;
+ 		}
+-		for (i=0; i<messageData->kc; i++) {
++		for (i=0; i<MIN(messageData->kc, (uint8_t)(sizeof(messageData->supportedKeyAgreement)/sizeof(messageData->supportedKeyAgreement[0]))); i++) {
+ 			bzrtp_cryptoAlgoTypeIntToString(messageData->supportedKeyAgreement[i], messageString);
+ 			messageString +=4;
+ 		}
+-		for (i=0; i<messageData->sc; i++) {
++		for (i=0; i<MIN(messageData->sc, (uint8_t)(sizeof(messageData->supportedSas)/sizeof(messageData->supportedSas[0]))); i++) {
+ 			bzrtp_cryptoAlgoTypeIntToString(messageData->supportedSas[i], messageString);
+ 			messageString +=4;
+ 		}

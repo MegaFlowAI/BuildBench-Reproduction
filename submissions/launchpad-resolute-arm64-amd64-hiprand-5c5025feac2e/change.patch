@@ -1,0 +1,12 @@
+--- a/docs/conf.py
++++ b/docs/conf.py
+@@ -43,6 +43,9 @@
+ # Debian, offline build
+ external_projects_remote_repository = ""
+ external_projects_remote_branch = ""
++# Debian, offline build: no remote version list available, so avoid
++# rocm_docs parsing an empty "latest_version" list (IndexError).
++latest_version = version_number
+ 
+ for sphinx_var in ROCmDocs.SPHINX_VARS:
+     globals()[sphinx_var] = getattr(docs_core, sphinx_var)

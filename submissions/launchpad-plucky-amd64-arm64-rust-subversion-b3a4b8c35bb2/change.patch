@@ -1,0 +1,711 @@
+--- a/src/client.rs
++++ b/src/client.rs
+@@ -21,7 +21,7 @@
+ extern "C" fn wrap_filter_callback(
+     baton: *mut std::ffi::c_void,
+     filtered: *mut crate::generated::svn_boolean_t,
+-    local_abspath: *const i8,
++    local_abspath: *const crate::c_char,
+     dirent: *const crate::generated::svn_io_dirent2_t,
+     _pool: *mut apr::apr_pool_t,
+ ) -> *mut svn_error_t {
+@@ -45,7 +45,7 @@
+ 
+ extern "C" fn wrap_status_func(
+     baton: *mut std::ffi::c_void,
+-    path: *const i8,
++    path: *const crate::c_char,
+     status: *const crate::generated::svn_client_status_t,
+     _pool: *mut apr::apr_pool_t,
+ ) -> *mut crate::generated::svn_error_t {
+@@ -64,7 +64,7 @@
+ 
+ extern "C" fn wrap_proplist_receiver2(
+     baton: *mut std::ffi::c_void,
+-    path: *const i8,
++    path: *const crate::c_char,
+     props: *mut apr::hash::apr_hash_t,
+     inherited_props: *mut apr::tables::apr_array_header_t,
+     scratch_pool: *mut apr::apr_pool_t,
+@@ -165,7 +165,7 @@
+ 
+ extern "C" fn wrap_info_receiver2(
+     baton: *mut std::ffi::c_void,
+-    abspath_or_url: *const i8,
++    abspath_or_url: *const crate::c_char,
+     info: *const crate::generated::svn_client_info2_t,
+     _scatch_pool: *mut apr::apr_pool_t,
+ ) -> *mut crate::generated::svn_error_t {
+@@ -561,14 +561,14 @@
+         });
+         let changelists = changelists.as_ref().map(|cl| {
+             cl.iter()
+-                .map(|cl| cl.as_ptr() as *const i8)
++                .map(|cl| cl.as_ptr() as *const crate::c_char)
+                 .collect::<apr::tables::ArrayHeader<_>>()
+         });
+ 
+         unsafe {
+             let receiver = Box::into_raw(Box::new(receiver));
+             let err = svn_client_proplist4(
+-                target.as_ptr() as *const i8,
++                target.as_ptr() as *const crate::c_char,
+                 &options.peg_revision.into(),
+                 &options.revision.into(),
+                 options.depth.into(),
+@@ -610,7 +610,7 @@
+             let commit_callback = Box::into_raw(Box::new(commit_callback));
+             let err = svn_client_import5(
+                 path.as_ptr(),
+-                url.as_ptr() as *const i8,
++                url.as_ptr() as *const crate::c_char,
+                 depth.into(),
+                 no_ignore.into(),
+                 no_autoprops.into(),
+@@ -642,7 +642,7 @@
+         unsafe {
+             let err = svn_client_export5(
+                 &mut revnum,
+-                from_path_or_url.as_ptr() as *const i8,
++                from_path_or_url.as_ptr() as *const crate::c_char,
+                 to_path.as_ptr(),
+                 &options.peg_revision.into(),
+                 &options.revision.into(),
+@@ -727,7 +727,7 @@
+             let err = svn_client_status6(
+                 &mut revnum,
+                 &mut *self.0,
+-                path.as_ptr() as *const i8,
++                path.as_ptr() as *const crate::c_char,
+                 &options.revision.into(),
+                 options.depth.into(),
+                 options.get_all.into(),
+@@ -868,7 +868,7 @@
+                 known_targets
+                     .into_iter()
+                     .map(|s| s.as_ptr())
+-                    .collect::<apr::tables::ArrayHeader<*const i8>>()
++                    .collect::<apr::tables::ArrayHeader<*const crate::c_char>>()
+                     .as_ptr(),
+                 &mut *self.0,
+                 keep_last_origpath_on_truepath_collision.into(),
+@@ -877,11 +877,11 @@
+         };
+         Error::from_raw(err)?;
+         let targets = unsafe {
+-            apr::tables::ArrayHeader::<*const i8>::from_raw_parts(&std::rc::Rc::new(pool), targets)
++            apr::tables::ArrayHeader::<*const crate::c_char>::from_raw_parts(&std::rc::Rc::new(pool), targets)
+         };
+         Ok(targets
+             .iter()
+-            .map(|s| unsafe { std::ffi::CStr::from_ptr(*s as *const i8) })
++            .map(|s| unsafe { std::ffi::CStr::from_ptr(*s as *const crate::c_char) })
+             .map(|s| s.to_str().unwrap().to_owned())
+             .collect::<Vec<_>>())
+     }
+@@ -1054,7 +1054,7 @@
+     ) -> Result<std::path::PathBuf, Error> {
+         let mut pool = std::rc::Rc::new(Pool::default());
+         let path = path.as_canonical_dirent(std::rc::Rc::get_mut(&mut pool).unwrap());
+-        let mut wc_root: *const i8 = std::ptr::null();
++        let mut wc_root: *const crate::c_char = std::ptr::null();
+         unsafe {
+             let err = crate::generated::svn_client_get_wc_root(
+                 &mut wc_root,
+@@ -1097,7 +1097,7 @@
+     pub fn url_from_path<'a>(&mut self, path: impl AsCanonicalUri<'a>) -> Result<String, Error> {
+         let mut pool = Pool::default();
+         let path = path.as_canonical_uri(&mut pool);
+-        let mut url: *const i8 = std::ptr::null();
++        let mut url: *const crate::c_char = std::ptr::null();
+         unsafe {
+             let err = crate::generated::svn_client_url_from_path2(
+                 &mut url,
+@@ -1114,8 +1114,8 @@
+     pub fn get_repos_root(&mut self, path_or_url: &str) -> Result<(String, String), Error> {
+         let pool = Pool::default();
+         let path_or_url = std::ffi::CString::new(path_or_url).unwrap();
+-        let mut repos_root: *const i8 = std::ptr::null();
+-        let mut repos_uuid: *const i8 = std::ptr::null();
++        let mut repos_root: *const crate::c_char = std::ptr::null();
++        let mut repos_uuid: *const crate::c_char = std::ptr::null();
+         unsafe {
+             let err = crate::generated::svn_client_get_repos_root(
+                 &mut repos_root,
+@@ -1410,7 +1410,7 @@
+ impl Conflict {
+     pub fn prop_get_description(&mut self) -> Result<String, Error> {
+         let pool = apr::pool::Pool::new();
+-        let mut description: *const i8 = std::ptr::null_mut();
++        let mut description: *const crate::c_char = std::ptr::null_mut();
+         let err = unsafe {
+             crate::generated::svn_client_conflict_prop_get_description(
+                 &mut description,
+--- a/src/delta.rs
++++ b/src/delta.rs
+@@ -72,7 +72,7 @@
+         let scratch_pool = self.1.pool().subpool();
+         let err = unsafe {
+             ((*(*self.0)).delete_entry.unwrap())(
+-                path.as_ptr() as *const i8,
++                path.as_ptr() as *const crate::c_char,
+                 revision.map_or(-1, |r| r.0),
+                 self.1.as_mut_ptr(),
+                 scratch_pool.as_mut_ptr(),
+@@ -92,10 +92,10 @@
+             let copyfrom_rev = copyfrom.map(|(_, r)| r.0).unwrap_or(-1);
+             let mut baton = std::ptr::null_mut();
+             let err = ((*(*self.0)).add_directory.unwrap())(
+-                path.as_ptr() as *const i8,
++                path.as_ptr() as *const crate::c_char,
+                 self.1.as_mut_ptr(),
+                 if let Some(copyfrom_path) = copyfrom_path {
+-                    copyfrom_path.as_ptr() as *const i8
++                    copyfrom_path.as_ptr() as *const crate::c_char
+                 } else {
+                     std::ptr::null()
+                 },
+@@ -117,7 +117,7 @@
+         let editor = apr::pool::PooledPtr::initialize(|p| unsafe {
+             let mut baton = std::ptr::null_mut();
+             let err = ((*(*self.0)).open_directory.unwrap())(
+-                path.as_ptr() as *const i8,
++                path.as_ptr() as *const crate::c_char,
+                 self.1.as_mut_ptr(),
+                 base_revision.map_or(-1, |r| r.0),
+                 p.as_mut_ptr(),
+@@ -135,7 +135,7 @@
+         let err = unsafe {
+             ((*(*self.0)).change_dir_prop.unwrap())(
+                 self.1.as_mut_ptr(),
+-                name.as_ptr() as *const i8,
++                name.as_ptr() as *const crate::c_char,
+                 value.as_ptr(),
+                 scratch_pool.as_mut_ptr(),
+             )
+@@ -157,7 +157,7 @@
+         let scratch_pool = self.1.pool().subpool();
+         let err = unsafe {
+             ((*(*self.0)).absent_directory.unwrap())(
+-                path.as_ptr() as *const i8,
++                path.as_ptr() as *const crate::c_char,
+                 self.1.as_mut_ptr(),
+                 scratch_pool.as_mut_ptr(),
+             )
+@@ -176,10 +176,10 @@
+             let copyfrom_rev = copyfrom.map(|(_, r)| r.0).unwrap_or(-1);
+             let mut baton = std::ptr::null_mut();
+             let err = ((*(*self.0)).add_file.unwrap())(
+-                path.as_ptr() as *const i8,
++                path.as_ptr() as *const crate::c_char,
+                 self.1.as_mut_ptr(),
+                 if let Some(copyfrom_path) = copyfrom_path {
+-                    copyfrom_path.as_ptr() as *const i8
++                    copyfrom_path.as_ptr() as *const crate::c_char
+                 } else {
+                     std::ptr::null()
+                 },
+@@ -201,7 +201,7 @@
+         let editor = apr::pool::PooledPtr::initialize(|p| unsafe {
+             let mut baton = std::ptr::null_mut();
+             let err = ((*(*self.0)).open_file.unwrap())(
+-                path.as_ptr() as *const i8,
++                path.as_ptr() as *const crate::c_char,
+                 self.1.as_mut_ptr(),
+                 base_revision.map(|r| r.into()).unwrap_or(0),
+                 p.as_mut_ptr(),
+@@ -217,7 +217,7 @@
+         let scratch_pool = self.1.pool().subpool();
+         let err = unsafe {
+             ((*(*self.0)).absent_file.unwrap())(
+-                path.as_ptr() as *const i8,
++                path.as_ptr() as *const crate::c_char,
+                 self.1.as_mut_ptr(),
+                 scratch_pool.as_mut_ptr(),
+             )
+@@ -251,7 +251,7 @@
+             ((*(*self.0)).apply_textdelta.unwrap())(
+                 self.1.as_mut_ptr(),
+                 if let Some(base_checksum) = base_checksum {
+-                    base_checksum.as_ptr() as *const i8
++                    base_checksum.as_ptr() as *const crate::c_char
+                 } else {
+                     std::ptr::null()
+                 },
+@@ -275,7 +275,7 @@
+         let err = unsafe {
+             ((*(*self.0)).change_file_prop.unwrap())(
+                 self.1.as_mut_ptr(),
+-                name.as_ptr() as *const i8,
++                name.as_ptr() as *const crate::c_char,
+                 value.as_ptr(),
+                 scratch_pool.as_mut_ptr(),
+             )
+@@ -290,7 +290,7 @@
+             ((*(*self.0)).close_file.unwrap())(
+                 self.1.as_mut_ptr(),
+                 if let Some(text_checksum) = text_checksum {
+-                    text_checksum.as_ptr() as *const i8
++                    text_checksum.as_ptr() as *const crate::c_char
+                 } else {
+                     std::ptr::null()
+                 },
+@@ -351,410 +351,34 @@
+     fn absent_file(&mut self, path: &str) -> Result<(), crate::Error>;
+ }
+ 
+-pub fn noop_window_handler(window: &mut TxDeltaWindow) -> Result<(), crate::Error> {
+-    let err = unsafe {
+-        crate::generated::svn_delta_noop_window_handler(window.as_mut_ptr(), std::ptr::null_mut())
+-    };
+-    crate::Error::from_raw(err)?;
+-    Ok(())
+-}
+-
+ pub trait FileEditor {
+     fn apply_textdelta(
+         &mut self,
+         base_checksum: Option<&str>,
+-    ) -> Result<Box<dyn for<'a> Fn(&'a mut TxDeltaWindow) -> Result<(), crate::Error>>, crate::Error>;
+-
+-    // TODO: fn apply_textdelta_stream(&mut self, base_checksum: Option<&str>) -> Result<&dyn TextDelta, crate::Error>;
++    ) -> Result<Box<dyn for<'b> Fn(&'b mut TxDeltaWindow) -> Result<(), crate::Error>>, crate::Error>;
+ 
+     fn change_prop(&mut self, name: &str, value: &[u8]) -> Result<(), crate::Error>;
+ 
+     fn close(&mut self, text_checksum: Option<&str>) -> Result<(), crate::Error>;
+ }
+ 
+-pub struct TxDeltaWindow(apr::pool::PooledPtr<crate::generated::svn_txdelta_window_t>);
+-unsafe impl Send for TxDeltaWindow {}
++pub struct TxDeltaWindow(pub(crate) *mut crate::generated::svn_txdelta_window_t);
+ 
+ impl TxDeltaWindow {
+-    pub fn as_ptr(&self) -> *const crate::generated::svn_txdelta_window_t {
+-        self.0.as_ptr()
+-    }
+-
+     pub fn as_mut_ptr(&mut self) -> *mut crate::generated::svn_txdelta_window_t {
+-        self.0.as_mut_ptr()
+-    }
+-
+-    pub fn new() -> Self {
+-        Self(apr::pool::PooledPtr::initialize(|p| Ok::<_, crate::Error>(p.calloc())).unwrap())
+-    }
+-
+-    pub fn sview_len(&self) -> apr::apr_size_t {
+-        self.0.sview_len
+-    }
+-
+-    pub fn tview_len(&self) -> apr::apr_size_t {
+-        self.0.tview_len
+-    }
+-
+-    pub fn sview_offset(&self) -> crate::FileSize {
+-        self.0.sview_offset
+-    }
+-
+-    pub fn compose(a: &Self, b: &Self) -> Self {
+-        Self(
+-            apr::pool::PooledPtr::initialize(|pool| unsafe {
+-                Ok::<_, crate::Error>(crate::generated::svn_txdelta_compose_windows(
+-                    a.0.as_ptr(),
+-                    b.0.as_ptr(),
+-                    pool.as_mut_ptr(),
+-                ))
+-            })
+-            .unwrap(),
+-        )
+-    }
+-
+-    pub fn apply_instructions(
+-        &mut self,
+-        source: &mut [u8],
+-        target: &mut Vec<u8>,
+-    ) -> Result<(), crate::Error> {
+-        unsafe {
+-            target.resize(self.tview_len(), 0);
+-            let mut tlen = target.len() as apr::apr_size_t;
++        self.0
++    }
++
++    pub fn apply_instructions(&mut self, source: &[u8], target: &mut [u8]) -> Result<(), crate::Error> {
++        let err = unsafe {
+             crate::generated::svn_txdelta_apply_instructions(
+-                self.0.as_mut_ptr(),
+-                source.as_ptr() as *mut i8,
+-                target.as_mut_ptr() as *mut i8,
+-                &mut tlen,
+-            );
+-        }
+-        Ok(())
+-    }
+-
+-    pub fn dup(&self) -> Self {
+-        Self(
+-            apr::pool::PooledPtr::initialize(|pool| unsafe {
+-                Ok::<_, crate::Error>(crate::generated::svn_txdelta_window_dup(
+-                    self.0.as_ptr(),
+-                    pool.as_mut_ptr(),
+-                ))
+-            })
+-            .unwrap(),
+-        )
+-    }
+-}
+-
+-extern "C" fn wrap_editor_open_root(
+-    edit_baton: *mut std::ffi::c_void,
+-    base_revision: crate::generated::svn_revnum_t,
+-    _pool: *mut apr::apr_pool_t,
+-    root_baton: *mut *mut std::ffi::c_void,
+-) -> *mut crate::generated::svn_error_t {
+-    let editor: &mut dyn Editor = unsafe { *(edit_baton as *mut &mut dyn Editor) };
+-    match editor.open_root(Revnum::from_raw(base_revision).unwrap()) {
+-        Ok(mut root) => {
+-            unsafe {
+-                *root_baton = root.as_mut() as *mut dyn DirectoryEditor as *mut std::ffi::c_void
+-            };
+-            std::ptr::null_mut()
+-        }
+-        Err(err) => unsafe { err.into_raw() },
+-    }
+-}
+-
+-extern "C" fn wrap_editor_delete_entry(
+-    path: *const std::ffi::c_char,
+-    revision: crate::generated::svn_revnum_t,
+-    parent_baton: *mut std::ffi::c_void,
+-    _pool: *mut apr::apr_pool_t,
+-) -> *mut crate::generated::svn_error_t {
+-    let path = unsafe { std::ffi::CStr::from_ptr(path) };
+-    let parent: &mut dyn DirectoryEditor =
+-        unsafe { *(parent_baton as *mut &mut dyn DirectoryEditor) };
+-    match parent.delete_entry(path.to_str().unwrap(), Revnum::from_raw(revision)) {
+-        Ok(()) => std::ptr::null_mut(),
+-        Err(err) => unsafe { err.into_raw() },
+-    }
+-}
+-
+-extern "C" fn wrap_editor_add_directory(
+-    path: *const std::ffi::c_char,
+-    parent_baton: *mut std::ffi::c_void,
+-    copyfrom_path: *const std::ffi::c_char,
+-    copyfrom_revision: crate::generated::svn_revnum_t,
+-    _pool: *mut apr::apr_pool_t,
+-    child_baton: *mut *mut std::ffi::c_void,
+-) -> *mut crate::generated::svn_error_t {
+-    let path = unsafe { std::ffi::CStr::from_ptr(path) };
+-    let copyfrom_path = if copyfrom_path.is_null() {
+-        None
+-    } else {
+-        Some(unsafe { std::ffi::CStr::from_ptr(copyfrom_path) })
+-    };
+-    let parent: &mut dyn DirectoryEditor =
+-        unsafe { *(parent_baton as *mut &mut dyn DirectoryEditor) };
+-    let copyfrom = if let (Some(copyfrom_path), Some(copyfrom_revision)) =
+-        (copyfrom_path, Revnum::from_raw(copyfrom_revision))
+-    {
+-        Some((copyfrom_path.to_str().unwrap(), copyfrom_revision))
+-    } else {
+-        None
+-    };
+-    match parent.add_directory(path.to_str().unwrap(), copyfrom) {
+-        Ok(mut child) => {
+-            unsafe {
+-                *child_baton = child.as_mut() as *mut dyn DirectoryEditor as *mut std::ffi::c_void
+-            };
+-            std::ptr::null_mut()
+-        }
+-        Err(err) => unsafe { err.into_raw() },
+-    }
+-}
+-
+-extern "C" fn wrap_editor_open_directory(
+-    path: *const std::ffi::c_char,
+-    parent_baton: *mut std::ffi::c_void,
+-    base_revision: crate::generated::svn_revnum_t,
+-    _pool: *mut apr::apr_pool_t,
+-    child_baton: *mut *mut std::ffi::c_void,
+-) -> *mut crate::generated::svn_error_t {
+-    let path = unsafe { std::ffi::CStr::from_ptr(path) };
+-    let parent: &mut dyn DirectoryEditor =
+-        unsafe { *(parent_baton as *mut &mut dyn DirectoryEditor) };
+-    match parent.open_directory(path.to_str().unwrap(), Revnum::from_raw(base_revision)) {
+-        Ok(mut child) => {
+-            unsafe {
+-                *child_baton = child.as_mut() as *mut dyn DirectoryEditor as *mut std::ffi::c_void
+-            };
+-            std::ptr::null_mut()
+-        }
+-        Err(err) => unsafe { err.into_raw() },
+-    }
+-}
+-
+-extern "C" fn wrap_editor_change_dir_prop(
+-    baton: *mut std::ffi::c_void,
+-    name: *const std::ffi::c_char,
+-    value: *const crate::generated::svn_string_t,
+-    _pool: *mut apr::apr_pool_t,
+-) -> *mut crate::generated::svn_error_t {
+-    let name = unsafe { std::ffi::CStr::from_ptr(name) };
+-    let value =
+-        unsafe { std::slice::from_raw_parts((*value).data as *const u8, (*value).len as usize) };
+-    let editor: &mut dyn DirectoryEditor = unsafe { *(baton as *mut &mut dyn DirectoryEditor) };
+-    match editor.change_prop(name.to_str().unwrap(), value) {
+-        Ok(()) => std::ptr::null_mut(),
+-        Err(err) => unsafe { err.into_raw() },
+-    }
+-}
+-
+-extern "C" fn wrap_editor_close_directory(
+-    baton: *mut std::ffi::c_void,
+-    _pool: *mut apr::apr_pool_t,
+-) -> *mut crate::generated::svn_error_t {
+-    let editor: &mut dyn DirectoryEditor = unsafe { *(baton as *mut &mut dyn DirectoryEditor) };
+-    match editor.close() {
+-        Ok(()) => std::ptr::null_mut(),
+-        Err(err) => unsafe { err.into_raw() },
+-    }
+-}
+-
+-extern "C" fn wrap_editor_absent_directory(
+-    path: *const std::ffi::c_char,
+-    parent_baton: *mut std::ffi::c_void,
+-    _pool: *mut apr::apr_pool_t,
+-) -> *mut crate::generated::svn_error_t {
+-    let path = unsafe { std::ffi::CStr::from_ptr(path) };
+-    let parent: &mut dyn DirectoryEditor =
+-        unsafe { *(parent_baton as *mut &mut dyn DirectoryEditor) };
+-    match parent.absent_directory(path.to_str().unwrap()) {
+-        Ok(()) => std::ptr::null_mut(),
+-        Err(err) => unsafe { err.into_raw() },
+-    }
+-}
+-
+-extern "C" fn wrap_editor_add_file(
+-    path: *const std::ffi::c_char,
+-    parent_baton: *mut std::ffi::c_void,
+-    copyfrom_path: *const std::ffi::c_char,
+-    copyfrom_revision: crate::generated::svn_revnum_t,
+-    _pool: *mut apr::apr_pool_t,
+-    file_baton: *mut *mut std::ffi::c_void,
+-) -> *mut crate::generated::svn_error_t {
+-    let path = unsafe { std::ffi::CStr::from_ptr(path) };
+-    let copyfrom_path = if copyfrom_path.is_null() {
+-        None
+-    } else {
+-        Some(unsafe { std::ffi::CStr::from_ptr(copyfrom_path) })
+-    };
+-    let parent: &mut dyn DirectoryEditor =
+-        unsafe { *(parent_baton as *mut &mut dyn DirectoryEditor) };
+-    let copyfrom = if let (Some(copyfrom_path), Some(copyfrom_revision)) =
+-        (copyfrom_path, Revnum::from_raw(copyfrom_revision))
+-    {
+-        Some((copyfrom_path.to_str().unwrap(), copyfrom_revision))
+-    } else {
+-        None
+-    };
+-    match parent.add_file(path.to_str().unwrap(), copyfrom) {
+-        Ok(mut file) => {
+-            unsafe { *file_baton = file.as_mut() as *mut dyn FileEditor as *mut std::ffi::c_void };
+-            std::ptr::null_mut()
+-        }
+-        Err(err) => unsafe { err.into_raw() },
+-    }
+-}
+-
+-extern "C" fn wrap_editor_open_file(
+-    path: *const std::ffi::c_char,
+-    parent_baton: *mut std::ffi::c_void,
+-    base_revision: crate::generated::svn_revnum_t,
+-    _pool: *mut apr::apr_pool_t,
+-    file_baton: *mut *mut std::ffi::c_void,
+-) -> *mut crate::generated::svn_error_t {
+-    let path = unsafe { std::ffi::CStr::from_ptr(path) };
+-    let parent: &mut dyn DirectoryEditor =
+-        unsafe { *(parent_baton as *mut &mut dyn DirectoryEditor) };
+-    match parent.open_file(path.to_str().unwrap(), Revnum::from_raw(base_revision)) {
+-        Ok(mut file) => {
+-            unsafe { *file_baton = file.as_mut() as *mut dyn FileEditor as *mut std::ffi::c_void };
+-            std::ptr::null_mut()
+-        }
+-        Err(err) => unsafe { err.into_raw() },
+-    }
+-}
+-
+-extern "C" fn wrap_editor_apply_textdelta(
+-    file_baton: *mut std::ffi::c_void,
+-    base_checksum: *const std::ffi::c_char,
+-    _result_pool: *mut apr::apr_pool_t,
+-    _handler: *mut crate::generated::svn_txdelta_window_handler_t,
+-    _baton: *mut *mut std::ffi::c_void,
+-) -> *mut crate::generated::svn_error_t {
+-    let base_checksum = if base_checksum.is_null() {
+-        None
+-    } else {
+-        Some(unsafe { std::ffi::CStr::from_ptr(base_checksum) })
+-    };
+-    let file: &mut dyn FileEditor = unsafe { *(file_baton as *mut &mut dyn FileEditor) };
+-    match file.apply_textdelta(base_checksum.map(|c| c.to_str().unwrap())) {
+-        Ok(_apply) => {
+-            todo!();
+-        }
+-        Err(err) => unsafe { err.into_raw() },
+-    }
+-}
+-
+-extern "C" fn wrap_editor_change_file_prop(
+-    baton: *mut std::ffi::c_void,
+-    name: *const std::ffi::c_char,
+-    value: *const crate::generated::svn_string_t,
+-    _pool: *mut apr::apr_pool_t,
+-) -> *mut crate::generated::svn_error_t {
+-    let name = unsafe { std::ffi::CStr::from_ptr(name) };
+-    let value =
+-        unsafe { std::slice::from_raw_parts((*value).data as *const u8, (*value).len as usize) };
+-    let editor: &mut dyn FileEditor = unsafe { *(baton as *mut &mut dyn FileEditor) };
+-    match editor.change_prop(name.to_str().unwrap(), value) {
+-        Ok(()) => std::ptr::null_mut(),
+-        Err(err) => unsafe { err.into_raw() },
+-    }
+-}
+-
+-extern "C" fn wrap_editor_close_file(
+-    baton: *mut std::ffi::c_void,
+-    text_checksum: *const std::ffi::c_char,
+-    _pool: *mut apr::apr_pool_t,
+-) -> *mut crate::generated::svn_error_t {
+-    let text_checksum = if text_checksum.is_null() {
+-        None
+-    } else {
+-        Some(unsafe { std::ffi::CStr::from_ptr(text_checksum) })
+-    };
+-    let editor: &mut dyn FileEditor = unsafe { *(baton as *mut &mut dyn FileEditor) };
+-    match editor.close(text_checksum.map(|c| c.to_str().unwrap())) {
+-        Ok(()) => std::ptr::null_mut(),
+-        Err(err) => unsafe { err.into_raw() },
+-    }
+-}
+-
+-extern "C" fn wrap_editor_absent_file(
+-    text_checksum: *const std::ffi::c_char,
+-    file_baton: *mut std::ffi::c_void,
+-    _pooll: *mut apr::apr_pool_t,
+-) -> *mut crate::generated::svn_error_t {
+-    let text_checksum = if text_checksum.is_null() {
+-        None
+-    } else {
+-        Some(unsafe { std::ffi::CStr::from_ptr(text_checksum) })
+-    };
+-    let file: &mut dyn FileEditor = unsafe { *(file_baton as *mut &mut dyn FileEditor) };
+-    match file.close(text_checksum.map(|c| c.to_str().unwrap())) {
+-        Ok(()) => std::ptr::null_mut(),
+-        Err(err) => unsafe { err.into_raw() },
+-    }
+-}
+-
+-extern "C" fn wrap_editor_close_edit(
+-    edit_baton: *mut std::ffi::c_void,
+-    _pool: *mut apr::apr_pool_t,
+-) -> *mut crate::generated::svn_error_t {
+-    let editor: &mut dyn Editor = unsafe { *(edit_baton as *mut &mut dyn Editor) };
+-    match editor.close() {
+-        Ok(()) => std::ptr::null_mut(),
+-        Err(err) => unsafe { err.into_raw() },
+-    }
+-}
+-
+-extern "C" fn wrap_editor_abort_edit(
+-    edit_baton: *mut std::ffi::c_void,
+-    _pool: *mut apr::apr_pool_t,
+-) -> *mut crate::generated::svn_error_t {
+-    let editor: &mut dyn Editor = unsafe { *(edit_baton as *mut &mut dyn Editor) };
+-    match editor.abort() {
+-        Ok(()) => std::ptr::null_mut(),
+-        Err(err) => unsafe { err.into_raw() },
+-    }
+-}
+-
+-extern "C" fn wrap_editor_set_target_revision(
+-    edit_baton: *mut std::ffi::c_void,
+-    revision: crate::generated::svn_revnum_t,
+-    _pool: *mut apr::apr_pool_t,
+-) -> *mut crate::generated::svn_error_t {
+-    let editor: &mut dyn Editor = unsafe { *(edit_baton as *mut &mut dyn Editor) };
+-    match editor.set_target_revision(Revnum::from_raw(revision).unwrap()) {
+-        Ok(()) => std::ptr::null_mut(),
+-        Err(err) => unsafe { err.into_raw() },
+-    }
+-}
+-
+-#[no_mangle]
+-pub(crate) static WRAP_EDITOR: crate::generated::svn_delta_editor_t =
+-    crate::generated::svn_delta_editor_t {
+-        open_root: Some(wrap_editor_open_root),
+-        delete_entry: Some(wrap_editor_delete_entry),
+-        add_directory: Some(wrap_editor_add_directory),
+-        open_directory: Some(wrap_editor_open_directory),
+-        change_dir_prop: Some(wrap_editor_change_dir_prop),
+-        close_directory: Some(wrap_editor_close_directory),
+-        absent_directory: Some(wrap_editor_absent_directory),
+-        add_file: Some(wrap_editor_add_file),
+-        open_file: Some(wrap_editor_open_file),
+-        apply_textdelta: Some(wrap_editor_apply_textdelta),
+-        change_file_prop: Some(wrap_editor_change_file_prop),
+-        close_file: Some(wrap_editor_close_file),
+-        absent_file: Some(wrap_editor_absent_file),
+-        close_edit: Some(wrap_editor_close_edit),
+-        abort_edit: Some(wrap_editor_abort_edit),
+-        set_target_revision: Some(wrap_editor_set_target_revision),
+-        apply_textdelta_stream: None, // TODO
+-    };
+-
+-#[cfg(test)]
+-mod tests {
+-    #[test]
+-    fn test_version() {
+-        assert_eq!(super::version().major(), 1);
+-    }
+-}
++                self.0,
++                source.as_ptr() as *mut crate::c_char,
++                target.as_mut_ptr() as *mut crate::c_char,
++                &mut target.len(),
++            )
++        };
++        crate::Error::from_raw(err)?;
++        Ok(())
++    }
++}
+--- a/src/dirent.rs
++++ b/src/dirent.rs
+@@ -3,7 +3,7 @@
+ use crate::Error;
+ use apr::pool::Pooled;
+ 
+-pub struct Dirent<'a>(*const i8, std::marker::PhantomData<&'a ()>);
++pub struct Dirent<'a>(*const crate::c_char, std::marker::PhantomData<&'a ()>);
+ 
+ impl ToString for Dirent<'_> {
+     fn to_string(&self) -> String {
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -1,3 +1,6 @@
++/// C character type as generated by bindgen (`u8` on aarch64, `i8` on x86_64).
++pub(crate) type c_char = std::ffi::c_char;
++
+ pub mod auth;
+ #[cfg(feature = "client")]
+ pub mod client;
+--- a/src/uri.rs
++++ b/src/uri.rs
+@@ -3,7 +3,7 @@
+ use crate::Error;
+ use apr::pool::Pooled;
+ 
+-pub struct Uri<'a>(*const i8, std::marker::PhantomData<&'a ()>);
++pub struct Uri<'a>(*const crate::c_char, std::marker::PhantomData<&'a ()>);
+ 
+ impl ToString for Uri<'_> {
+     fn to_string(&self) -> String {

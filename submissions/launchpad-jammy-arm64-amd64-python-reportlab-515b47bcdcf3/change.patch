@@ -1,0 +1,20 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -21,11 +21,15 @@
+ 	touch $@
+ 
+ # needs installed python-imaging, python-renderpm
++# The build/lib.* directory name depends on the build architecture
++# (e.g. lib.linux-x86_64-3.9 vs lib.linux-aarch64-3.9), so pick the
++# directory matching the running interpreter instead of globbing.
++DOC_PYTHONPATH = $(CURDIR)/build/lib.$(shell python3 -c "import sysconfig; print(sysconfig.get_platform())")-$(VER3)
+ build-doc-stamp:
+ 	set -x; \
+ 	cd docs \
+-	  && PYTHONPATH=$(wildcard $(CURDIR)/build/lib.*-*-$(VER3)) python3 genAll.py
+-	PYTHONPATH=$(wildcard $(CURDIR)/build/lib.*-*-$(VER3)) $(MAKE) -C docs html PAPER=a4
++	  && PYTHONPATH=$(DOC_PYTHONPATH) python3 genAll.py
++	PYTHONPATH=$(DOC_PYTHONPATH) $(MAKE) -C docs html PAPER=a4
+ 	touch $@
+ 
+ clean:

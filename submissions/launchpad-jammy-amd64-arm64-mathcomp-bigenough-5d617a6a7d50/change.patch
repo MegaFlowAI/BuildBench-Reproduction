@@ -1,0 +1,23 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,13 +3,16 @@
+ include /usr/share/dpkg/pkg-info.mk
+ include /usr/share/ocaml/ocamlvars.mk
+ 
++# Always use the Coq toolchain of the target architecture (the one installed
++# as a build dependency), never a host-side coq found through PATH.
++COQBIN := $(dir $(shell which coqtop))
++export COQBIN
++
+ %:
+ 	dh $@ --with ocaml
+ 
+ override_dh_auto_build:
+-	make
+-	dune build
++	$(MAKE) COQBIN=$(COQBIN)
+ 
+ override_dh_auto_install:
+-	make install DESTDIR=$(CURDIR)/debian/tmp
+-	dune install --destdir $(CURDIR)/debian/tmp
++	$(MAKE) COQBIN=$(COQBIN) install DESTDIR=$(CURDIR)/debian/tmp

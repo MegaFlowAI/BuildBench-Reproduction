@@ -1,0 +1,22 @@
+--- a/sasl_external.c
++++ b/sasl_external.c
+@@ -31,7 +31,7 @@
+ 
+ int external_sasl_bind (LDAP *ld, const char *authz, int len)
+ {
+-  struct external_defaults defaults = { authzPtr: authz, authzLen: len };
++  struct external_defaults defaults = { .authzPtr = authz, .authzLen = len };
+ 
+   return ldap_sasl_interactive_bind_s (ld, NULL, "EXTERNAL", NULL, NULL,
+                                        LDAP_SASL_QUIET,
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,3 +3,8 @@
+ # Standard way of building Haskell libraries .
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
++
++# GHC does not default to -fPIC on x86_64, which makes the dynamic library
++# link fail with ld.gold ("requires dynamic R_X86_64_PC32 reloc ... recompile
++# with -fPIC").  Build the library with position independent code.
++DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-option=-fPIC

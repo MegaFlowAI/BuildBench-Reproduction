@@ -1,0 +1,27 @@
+--- a/test/binding.js
++++ b/test/binding.js
+@@ -15,7 +15,10 @@
+       assert.throws(
+         function() { binding(etx); },
+         function(err) {
+-          var re = new RegExp('Missing binding.*?\\' + path.sep + 'vendor\\' + path.sep);
++          // On architectures not known to upstream (e.g. arm64, ppc64el),
++          // the error is "unsupported environment" rather than "missing
++          // binding", so accept either message.
++          var re = new RegExp('(Missing binding|does not yet support).*?\\' + path.sep + 'vendor\\' + path.sep);
+           if ((err instanceof Error)) {
+             return re.test(err);
+           }
+@@ -32,9 +35,11 @@
+           delete process.env.SASS_BINARY_NAME;
+ 
+           if ((err instanceof Error)) {
++            // The error message may be the "unsupported environment" one,
++            // which does not list the installed bindings; accept both.
+             return err.message.indexOf(
+               etx.getHumanEnvironment(etx.getBinaryName())
+-            ) !== -1;
++            ) !== -1 || err.message.indexOf('does not yet support') !== -1;
+           }
+         }
+       );

@@ -1,0 +1,13 @@
+--- a/doc/basic-bootstrap/layout.html
++++ b/doc/basic-bootstrap/layout.html
+@@ -15,6 +15,10 @@
+ {%- set render_sidebar = (not embedded) and (not theme_nosidebar|tobool) and
+                          (sidebars != []) %}
+ {%- set url_root = pathto('', 1) %}
++{# Sphinx >= 7.2 no longer provides 'style' and 'script_files' in the template
++   context, so define them here for compatibility. #}
++{%- set style = style|default('basic.css', true) %}
++{%- set script_files = script_files|default([], true) %}
+ {# XXX necessary? #}
+ {%- if url_root == '#' %}{% set url_root = '' %}{% endif %}
+ {%- if not embedded and docstitle %}

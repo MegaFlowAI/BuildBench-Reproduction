@@ -1,0 +1,20 @@
+--- a/Makefile
++++ b/Makefile
+@@ -13,9 +13,14 @@
+ 
+ install: all install-binaries install-sources
+ 
+-${UNITS_DIR}/%.ppu:%.pas ${SOURCES}
+-	mkdir -p ${@D}
+-	fpc $(OPTIONS) $<
++# The units are compiled in a single fpc invocation: every unit depends on the
++# others (gtk3 uses pangocairo1 and vice versa), so compiling them in parallel
++# separate processes makes fpc fail with "Compilation raised exception
++# internally / Fatal: I/O error: File not found" when a dependency unit is not
++# yet written.
++${UNITS_DIR}/gtk3.ppu ${UNITS_DIR}/pangocairo1.ppu: ${SOURCES}
++	mkdir -p ${UNITS_DIR}
++	fpc $(OPTIONS) gtk3.pas pangocairo1.pas
+ 
+ install-binaries:
+ 	install -D -t ${PREFIX}/${UNITS_DIR} ${UNITS_DIR}/*

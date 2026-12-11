@@ -1,0 +1,17 @@
+--- a/debian/patches/struct-int-long-long.patch
++++ b/debian/patches/struct-int-long-long.patch
+@@ -0,0 +1,14 @@
++Description: Use 'long long' as the default integer type
++ The default STRUCT_INT is 'long', which is only 32 bits wide on 32-bit
++ architectures such as armhf/i386, so it cannot hold a 64-bit 'size_t'
++ value.  This breaks the 'T' format (and the test suite) there.  Use
++ 'long long' instead, which is at least 64 bits wide everywhere.
++Author: Debian Lua team
++Forwarded: not-needed
++
++--- a/struct.c
+++++ b/struct.c
++@@ -1,3 +1,3 @@
++-#define STRUCT_INT	long
+++#define STRUCT_INT	long long
++*** End Patch

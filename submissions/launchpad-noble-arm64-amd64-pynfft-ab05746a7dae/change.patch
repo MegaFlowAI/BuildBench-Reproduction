@@ -1,0 +1,68 @@
+--- a/pynfft/nfft.pxd
++++ b/pynfft/nfft.pxd
+@@ -15,7 +15,7 @@
+ # You should have received a copy of the GNU General Public License
+ # along with this program. If not, see <http://www.gnu.org/licenses/>.
+ 
+-from cnfft3 cimport nfft_plan
++from .cnfft3 cimport nfft_plan
+ 
+ cdef object nfft_flags_dict
+ cdef object fftw_flags_dict
+--- a/pynfft/nfft.pyx
++++ b/pynfft/nfft.pyx
+@@ -20,10 +20,10 @@
+ cimport numpy as np
+ from libc.stdlib cimport malloc, free
+ from libc cimport limits
+-from cnfft3 cimport *
++from .cnfft3 cimport *
+ 
+ cdef extern from *:
+-    int Py_AtExit(void (*callback)()) 
++    int Py_AtExit(void (*callback)() noexcept)
+ 
+ # Initialize module
+ # Numpy must be initialized. When using numpy from C or Cython you must
+@@ -34,7 +34,7 @@
+ fftw_init_threads()
+ 
+ # register cleanup callbacks
+-cdef void _cleanup():
++cdef void _cleanup() noexcept:
+     fftw_cleanup()
+     fftw_cleanup_threads()
+ 
+--- a/pynfft/solver.pxd
++++ b/pynfft/solver.pxd
+@@ -18,7 +18,7 @@
+ import numpy as np
+ cimport numpy as np
+ from libc.stdlib cimport malloc, free
+-from cnfft3 cimport solver_plan_complex
++from .cnfft3 cimport solver_plan_complex
+ from .nfft cimport NFFT
+ 
+ cdef object solver_flags_dict
+--- a/pynfft/solver.pyx
++++ b/pynfft/solver.pyx
+@@ -19,7 +19,7 @@
+ import numpy as np
+ cimport numpy as np
+ from libc.stdlib cimport malloc, free
+-from cnfft3 cimport *
++from .cnfft3 cimport *
+ from .nfft cimport NFFT
+ from .nfft import NFFT
+ 
+--- a/pynfft/util.pyx
++++ b/pynfft/util.pyx
+@@ -17,7 +17,7 @@
+ 
+ import numpy as np
+ cimport numpy as np
+-from cnfft3 cimport *
++from .cnfft3 cimport *
+ 
+ 
+ # Numpy must be initialized. When using numpy from C or Cython you must

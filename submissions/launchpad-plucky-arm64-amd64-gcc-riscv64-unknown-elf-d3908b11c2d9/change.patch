@@ -1,0 +1,25 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -41,6 +41,13 @@
+ export DEB_CXXFLAGS_APPEND=-mlong-jump-table-offsets
+ endif
+ build_flags:=$(shell dpkg-buildflags --export=configure) INHIBIT_LIBC_CFLAGS="-DUSE_TM_CLONE_REGISTRY=0"
++
++# The host hardening flags (e.g. -fcf-protection on x86) must not be used
++# when the newly built cross compiler compiles target code, such as the
++# -fself-test= selftest run by the C front end.  Strip them from the
++# target compiler's flags.
++target_cflags := $(filter-out -fcf-protection,$(shell dpkg-buildflags --get CFLAGS))
++target_cxxflags := $(filter-out -fcf-protection,$(shell dpkg-buildflags --get CXXFLAGS))
+ 
+ target_tools=\
+ 	AR_FOR_TARGET=$(target)-ar \
+@@ -96,7 +103,7 @@
+ 	$(host_tools) \
+ 	$(target_tools) \
+ 	$(build_flags) \
+-	CFLAGS_FOR_TARGET='-Os -mcmodel=medany' CXXFLAGS_FOR_TARGET='-Os -mcmodel=medany'
++	CFLAGS_FOR_TARGET='-Os -mcmodel=medany $(target_cflags)' CXXFLAGS_FOR_TARGET='-Os -mcmodel=medany $(target_cxxflags)'
+ 
+ %:
+ 	dh $@ -D$(src_dir) -B$(build_dir)

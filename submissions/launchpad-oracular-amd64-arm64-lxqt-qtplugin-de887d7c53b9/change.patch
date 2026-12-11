@@ -1,0 +1,55 @@
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -40,21 +40,39 @@
+ )
+ 
+ 
+-# there is no standard way to get the plugin dir of Qt5 with cmake
+-# The best way is get_target_property(QT_PLUGINS_DIR Qt5::QGtk2ThemePlugin LOCATION).
+-# This directly returns the platformthemes dir. However, this does not work
+-# in some distros, such as ubuntu.
+-# Finally, I came up with a more reliable way by using qmake.
+-get_target_property(QT_QMAKE_EXECUTABLE Qt6::qmake IMPORTED_LOCATION)
+-if(NOT QT_QMAKE_EXECUTABLE)
+-    message(FATAL_ERROR "qmake is not found.")
++# Determine the Qt6 plugin directory.
++# Prefer the value exported by the Qt6 CMake package itself (QT6_INSTALL_PLUGINS),
++# which is derived from the Qt6 installation layout and does not require running
++# any Qt tool. Running qmake is unreliable (e.g. when Qt6::qmake is not an
++# executable for the build machine, or when qmake cannot be executed at all),
++# so it is only used as a fallback.
++set(QT_PLUGINS_DIR "${QT6_INSTALL_PLUGINS}")
++
++if(NOT QT_PLUGINS_DIR)
++    get_target_property(QT_QMAKE_EXECUTABLE Qt6::qmake IMPORTED_LOCATION)
++    if(QT_QMAKE_EXECUTABLE)
++        # execute the command "qmake -query QT_INSTALL_PLUGINS" to get the path of plugins dir.
++        execute_process(COMMAND ${QT_QMAKE_EXECUTABLE} -query QT_INSTALL_PLUGINS
++            OUTPUT_VARIABLE QT_PLUGINS_DIR
++            OUTPUT_STRIP_TRAILING_WHITESPACE
++            ERROR_QUIET
++            RESULT_VARIABLE QT_QMAKE_RESULT
++        )
++        if(NOT QT_QMAKE_RESULT EQUAL 0)
++            set(QT_PLUGINS_DIR "")
++        endif()
++    endif()
+ endif()
+ 
+-# execute the command "qmake -query QT_INSTALL_PLUGINS" to get the path of plugins dir.
+-execute_process(COMMAND ${QT_QMAKE_EXECUTABLE} -query QT_INSTALL_PLUGINS
+-    OUTPUT_VARIABLE QT_PLUGINS_DIR
+-    OUTPUT_STRIP_TRAILING_WHITESPACE
+-)
++if(NOT QT_PLUGINS_DIR)
++    # Last resort: derive the plugin dir from the Qt6 library location.
++    get_target_property(QT_QTCORE_LOCATION Qt6::Core LOCATION)
++    if(QT_QTCORE_LOCATION)
++        get_filename_component(QT_LIB_DIR "${QT_QTCORE_LOCATION}" DIRECTORY)
++        set(QT_PLUGINS_DIR "${QT_LIB_DIR}/qt6/plugins")
++    endif()
++endif()
++
+ if(QT_PLUGINS_DIR)
+     message(STATUS "Qt6 plugin directory:" "${QT_PLUGINS_DIR}")
+ else()

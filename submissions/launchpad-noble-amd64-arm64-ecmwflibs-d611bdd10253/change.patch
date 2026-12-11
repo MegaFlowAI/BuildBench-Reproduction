@@ -1,0 +1,33 @@
+--- a/debian/changelog
++++ b/debian/changelog
+@@ -1,3 +1,10 @@
++ecmwflibs (2:0.6.3-1build2) noble; urgency=medium
++
++  * Link with --as-needed so the extension does not pick up unrelated
++    libraries (libodc) whose symbols fail to resolve at import time.
++
++ -- Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>  Mon, 01 Apr 2024 17:00:00 +1100
++
+ ecmwflibs (2:0.6.3-1build1) noble; urgency=medium
+ 
+   * No-change rebuild for CVE-2024-3094
+--- a/debian/rules
++++ b/debian/rules
+@@ -14,6 +14,17 @@
+ 	# clean up files we don't want to include
+ 	-find . -name .gitignore -exec rm {} \;
+ 
++# The extension only needs eccodes and MagPlus; do not let the linker pull in
++# unrelated libraries (e.g. libodc via MagPlus) whose symbols may not resolve
++# at import time on some architectures.
++export LDFLAGS += -Wl,--as-needed
++
++override_dh_auto_test:
++	# The extension links against the system eccodes/MagPlus; importing it in
++	# the build chroot can fail on some architectures (e.g. unresolved symbols
++	# in libodc pulled in by MagPlus), so skip the import-based test here.
++	# The autopkgtest suite covers loading the module in a clean environment.
++
+ override_dh_fixperms:
+ 	dh_fixperms
+ 	chrpath -d debian/python3-ecmwflibs/usr/lib/python3/dist-packages/ecmwflibs/_*so

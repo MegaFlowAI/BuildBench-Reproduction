@@ -1,0 +1,17 @@
+--- a/test/CMakeLists.txt
++++ b/test/CMakeLists.txt
+@@ -21,7 +21,13 @@
+     set(SPIRV_TOOLS_SPIRV_VAL_FOUND True)
+   endif()
+ 
+-  set(SPIRV_TOOLS_BINDIR "${SPIRV_TOOLS_PREFIX}/bin")
++  # SPIRV_TOOLS_PREFIX is only set by pkg-config when the module is installed
++  # in a non-standard prefix; fall back to the directory of the found tools.
++  if(SPIRV_TOOLS_PREFIX)
++    set(SPIRV_TOOLS_BINDIR "${SPIRV_TOOLS_PREFIX}/bin")
++  else()
++    get_filename_component(SPIRV_TOOLS_BINDIR "${SPIRV_TOOLS_SPIRV_AS}" DIRECTORY)
++  endif()
+ endif()
+ 
+ if(NOT SPIRV_TOOLS_SPIRV_AS)

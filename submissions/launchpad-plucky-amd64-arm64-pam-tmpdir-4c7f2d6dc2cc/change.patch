@@ -1,0 +1,19 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -8,7 +8,15 @@
+ 	dh $@ --with autoreconf
+ 
+ override_dh_auto_configure:
+-	dh_auto_configure -- --with-pam-dir=/lib/$(DEB_HOST_MULTIARCH)/security 
++	dh_auto_configure -- --with-pam-dir=/lib/$(DEB_HOST_MULTIARCH)/security
++
++# The upstream tarball ships stale object files built on the maintainer's
++# machine.  They are not removed by the generated clean rules (they are not
++# listed in the automake object lists), so a cross build would try to link
++# host-architecture objects into the target binaries.  Remove them explicitly.
++override_dh_auto_build:
++	rm -f *.o *.lo .libs/*.o .libs/*.lo
++	dh_auto_build
+ 
+ override_dh_fixperms:
+ 	dh_fixperms

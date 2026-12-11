@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,5 +5,11 @@
+ DEB_CABAL_PACKAGE = language-c99
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# GHC does not pass -fPIC to the C compiler for the dynamic objects on all
++# architectures; on x86_64 the resulting .dyn_o files contain non-PIC
++# relocations (R_X86_64_PC32) that ld.gold refuses to link into a shared
++# library.  Force position independent code for the Haskell compilation.
++DEB_GHC_EXTRA_OPTS = -fPIC
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk

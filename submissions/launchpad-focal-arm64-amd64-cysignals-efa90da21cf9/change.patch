@@ -1,0 +1,45 @@
+--- a/configure.ac
++++ b/configure.ac
+@@ -54,14 +54,25 @@
+ AC_MSG_CHECKING([for emms instruction])
+ # We add the "leal" instruction to reduce false positives in case some
+ # non-x86 architecture also has an "emms" instruction.
+-AC_RUN_IFELSE([AC_LANG_PROGRAM([], [asm("leal (%eax), %eax; emms");])],
+-    dnl YES
+-    [AC_MSG_RESULT([yes])]
++# The test program is x86-specific, so it must not be compiled (let alone
++# run) on other architectures: doing so breaks cross-compilation and
++# native builds on non-x86 machines.
++AC_CACHE_CHECK([for emms instruction], [ac_cv_have_emms],
++[ac_cv_have_emms=no
++AC_PREPROC_IFELSE([AC_LANG_SOURCE([
++#if !defined(__x86_64__) && !defined(__amd64__)
++#error not x86
++#endif
++])],
++    [AC_RUN_IFELSE([AC_LANG_PROGRAM([], [asm("leal (%eax), %eax; emms");])],
++        [ac_cv_have_emms=yes],
++        [ac_cv_have_emms=no],
++        [ac_cv_have_emms=no])],
++    [ac_cv_have_emms=no])])
++AC_MSG_RESULT([$ac_cv_have_emms])
++if test x$ac_cv_have_emms = xyes; then
+     AC_DEFINE(HAVE_EMMS, 1, [Define to 1 if your processor understands the "emms" instruction.])
+-    ,
+-    dnl NO
+-    [AC_MSG_RESULT([no])]
+-)
++fi
+ 
+ AC_MSG_CHECKING([whether setjmp() saves the signal mask])
+ AC_RUN_IFELSE([AC_LANG_PROGRAM(
+--- a/debian/rules
++++ b/debian/rules
+@@ -40,6 +40,7 @@
+ 	$(call adhoc_dh_auto_test_do,bare)
+ 
+ override_dh_prep-indep:
++	chmod -v +x $(CURDIR)/src/scripts/cysignals-CSI
+ 	help2man $(H2MFLAGS) -s 1 \
+ 			-n "debugger information extractor for Python processes" \
+ 			-o cysignals-CSI.1 \

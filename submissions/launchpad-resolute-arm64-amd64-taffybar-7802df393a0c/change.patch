@@ -1,0 +1,30 @@
+--- a/debian/changelog
++++ b/debian/changelog
+@@ -1,3 +1,12 @@
++taffybar (4.1.1-1ubuntu4) resolute; urgency=medium
++
++  * Drop the -fllvm GHC backend option: with LLVM 21 the generated objects
++    are not position independent, so linking the shared library fails on
++    x86_64 with "relocation R_X86_64_PC32 ... can not be used when making
++    a shared object; recompile with -fPIC".
++
++ -- Gianfranco Costamagna <locutusofborg@debian.org>  Mon, 16 Mar 2026 15:30:00 +0100
++
+ taffybar (4.1.1-1ubuntu3) resolute; urgency=medium
+ 
+   [ Sebastien Bacher <seb128@ubuntu.com> ]
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,7 +1,11 @@
+ #!/usr/bin/make -f
+ 
+ # https://launchpad.net/bugs/2144301
+-export DEB_SETUP_GHC_CONFIGURE_ARGS := --datasubdir=taffybar --ghc-options='-fllvm -optl -z -optl relro'
++# Note: do not use the LLVM backend (-fllvm) here.  With LLVM 21 the objects
++# generated for the library are not position independent, which makes the
++# link of the shared library fail on x86_64 with
++# "relocation R_X86_64_PC32 ... can not be used when making a shared object".
++export DEB_SETUP_GHC_CONFIGURE_ARGS := --datasubdir=taffybar --ghc-options='-optl -z -optl relro'
+ 
+ %:
+ 	dh $@

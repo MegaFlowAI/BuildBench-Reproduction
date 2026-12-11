@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -13,6 +13,11 @@
+ endif
+ export DEB_LDFLAGS_MAINT_APPEND=-Wl,-Bsymbolic-functions
+ export DEB_BUILD_MAINT_OPTIONS=hardening=-all,+format,+relro
++# The cf-protection hardening flag is only supported by the x86 toolchain;
++# when cross-building from another architecture dpkg-buildflags emits
++# -fno-cf-protection which the target gcc rejects.
++export DEB_CFLAGS_MAINT_STRIP=-fno-cf-protection
++export DEB_CXXFLAGS_MAINT_STRIP=-fno-cf-protection
+ 
+ %:
+ 	dh  $@  --with movetousr

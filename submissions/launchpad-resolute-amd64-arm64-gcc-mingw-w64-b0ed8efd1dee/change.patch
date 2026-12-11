@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -321,6 +321,10 @@
+ 	for target in $(targets) $(targetucrt); do \
+ 		cd $(build_dir)/$$target-bootstrap && \
+ 		$(MAKE) $(NJOBS) all-gcc; \
++	done; \
++	for target in $(targets) $(targetucrt); do \
++		cd $(build_dir)/$$target-bootstrap && \
++		$(MAKE) $(NJOBS) all-target-libgcc; \
+ 	done
+ ifeq (,$(filter stage1,$(DEB_BUILD_PROFILES)))
+ 	set -e; \

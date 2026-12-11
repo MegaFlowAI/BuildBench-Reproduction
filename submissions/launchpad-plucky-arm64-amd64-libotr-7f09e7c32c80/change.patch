@@ -1,0 +1,38 @@
+--- a/tests/unit/test_auth.c
++++ b/tests/unit/test_auth.c
+@@ -30,7 +30,7 @@
+ 
+ static void test_auth_new(void)
+ {
+-	struct context ctx;
++	struct context ctx = {0};
+ 	OtrlAuthInfo *auth = &ctx.auth;
+ 
+ 	/* API call. */
+@@ -63,7 +63,7 @@
+ 
+ static void test_auth_clear(void)
+ {
+-	struct context ctx;
++	struct context ctx = {0};
+ 	OtrlAuthInfo *auth = &ctx.auth;
+ 
+ 	/* API call. */
+@@ -98,7 +98,7 @@
+ {
+ 	unsigned int version = 3;
+ 	gcry_error_t err;
+-	struct context ctx;
++	struct context ctx = {0};
+ 	OtrlAuthInfo *auth = &ctx.auth;
+ 
+ 	/* API call. */
+@@ -121,7 +121,7 @@
+ 
+ static void test_otrl_auth_copy_on_key()
+ {
+-	struct context m_ctx, ctx;
++	struct context m_ctx = {0}, ctx = {0};
+ 	OtrlAuthInfo *auth = &ctx.auth;
+ 	OtrlAuthInfo *m_auth = &m_ctx.auth;
+ 

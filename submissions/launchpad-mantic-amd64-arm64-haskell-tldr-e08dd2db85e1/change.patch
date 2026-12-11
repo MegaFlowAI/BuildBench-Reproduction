@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -9,9 +9,3 @@
+ include /usr/share/cdbs/1/class/hlibrary.mk
+ 
+ build/tldr:: build-ghc-stamp
+-
+-install/tldr:: tldr-hs.1
+-
+-tldr-hs.1:
+-	./dist-ghc/build/tldr-hs/tldr-hs --help
+-	help2man -N -o $@ ./dist-ghc/build/tldr-hs/tldr-hs
+Deleted file: debian/tldr-hs.manpages

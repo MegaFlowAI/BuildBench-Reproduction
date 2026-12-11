@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -9,5 +9,11 @@
+        DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-options="-O0 -optc--param -optcggc-min-expand=10"
+ endif
+ 
++# The LDFLAGS exported by dpkg-buildflags (e.g. -flto=auto) are passed to GHC
++# as -optl options.  With LTO enabled the linker emits non-PIC relocations in
++# the dynamic objects, which ld.gold rejects ("requires dynamic R_X86_64_PC32
++# reloc ... recompile with -fPIC").  Drop LTO from the flags handed to GHC.
++DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-options="-optl-Wl,-Bsymbolic-functions -optl-Wl,-z,relro"
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk

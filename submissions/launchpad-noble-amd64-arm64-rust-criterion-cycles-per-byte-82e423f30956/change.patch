@@ -1,0 +1,64 @@
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -1,4 +1,5 @@
+-//! `CyclesPerByte` measures clock cycles using the x86 or x86_64 `rdtsc` instruction.
++//! `CyclesPerByte` measures clock cycles using the x86 or x86_64 `rdtsc` instruction (or the
++//! equivalent cycle counter on aarch64, arm and riscv).
+ //!
+ //! ```rust
+ //! # fn fibonacci_slow(_: usize) {}
+@@ -30,10 +31,20 @@
+     Throughput,
+ };
+ 
+-#[cfg(not(any(target_arch = "x86_64", target_arch = "x86")))]
+-compile_error!("criterion-cycles-per-byte currently relies on x86 or x86_64.");
++#[cfg(not(any(
++    target_arch = "x86_64",
++    target_arch = "x86",
++    target_arch = "aarch64",
++    target_arch = "arm",
++    target_arch = "riscv64",
++    target_arch = "riscv32"
++)))]
++compile_error!(
++    "criterion-cycles-per-byte currently relies on x86, x86_64, aarch64, arm or riscv."
++);
+ 
+-/// `CyclesPerByte` measures clock cycles using the x86 or x86_64 `rdtsc` instruction. `cpb` is
++/// `CyclesPerByte` measures clock cycles using the x86 or x86_64 `rdtsc` instruction (or the
++/// equivalent cycle counter on aarch64, arm and riscv). `cpb` is
+ /// the preferred measurement for cryptographic algorithms.
+ pub struct CyclesPerByte;
+ 
+@@ -47,6 +58,30 @@
+     #[cfg(target_arch = "x86")]
+     unsafe {
+         core::arch::x86::_rdtsc()
++    }
++
++    // On AArch64 the cycle counter is read from the virtual counter (CNTVCT_EL0).
++    #[cfg(target_arch = "aarch64")]
++    unsafe {
++        let cycles: u64;
++        core::arch::asm!("isb", "mrs {}, cntvct_el0", out(reg) cycles, options(nostack, nomem));
++        cycles
++    }
++
++    // On 32-bit ARM the cycle counter is read from the virtual counter (CNTVCT).
++    #[cfg(target_arch = "arm")]
++    unsafe {
++        let cycles: u32;
++        core::arch::asm!("isb", "mrc p15, 0, {}, c14, c1, 0", out(reg) cycles, options(nostack, nomem));
++        cycles as u64
++    }
++
++    // On RISC-V the cycle counter is read from the `cycle` CSR.
++    #[cfg(any(target_arch = "riscv64", target_arch = "riscv32"))]
++    unsafe {
++        let cycles: u64;
++        core::arch::asm!("rdcycle {}", out(reg) cycles, options(nostack, nomem));
++        cycles
+     }
+ }
+ 

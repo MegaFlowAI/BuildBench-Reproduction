@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,6 +5,12 @@
+ #export DH_VERBOSE = 1
+ 
+ export PYBUILD_NAME = torch-scatter
++
++# setup.py imports torch at module level, which fails when the current
++# directory contains a 'torch' subdirectory (e.g. torch_scatter's own
++# namespace) or when torch's C extensions cannot be loaded.  Cleaning does
++# not need any of that, so skip the setup.py based clean step.
++export PYBUILD_DISABLE = clean
+ 
+ %:
+ 	dh $@ --buildsystem=pybuild
