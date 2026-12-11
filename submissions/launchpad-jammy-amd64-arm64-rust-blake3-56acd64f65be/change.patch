@@ -1,0 +1,10 @@
+--- a/build.rs
++++ b/build.rs
+@@ -217,6 +217,7 @@
+     // Note that blake3_neon.c normally depends on the blake3_portable.c
+     // for the single-instance compression function, but we expose
+     // portable.rs over FFI instead. See ffi_neon.rs.
++    println!("dh-cargo:deb-built-using=blake3_neon=0={}", env::var("CARGO_MANIFEST_DIR").unwrap());
+     build.file("c/blake3_neon.c");
+     // ARMv7 platforms that support NEON generally need the following
+     // flags. AArch64 supports NEON by default and does not support -mpfu.
