@@ -40,6 +40,7 @@ FENICS = "launchpad-mantic-arm64-amd64-fenics-dolfinx-d7bc0ff9f8a5"
 PYTHON_APT = "launchpad-plucky-arm64-amd64-python-apt-f8750ff50ddf"
 RECEPTOR = "launchpad-noble-arm64-amd64-receptor-8f326a503236"
 PYFFTW = "launchpad-focal-arm64-amd64-pyfftw-f9b533c96808"
+URWID = "launchpad-noble-arm64-amd64-urwid-51226e8a6f4a"
 GLOO_CUDA = "launchpad-mantic-amd64-arm64-gloo-cuda-4c238c853c4d"
 GRUB2_SIGNED = "launchpad-focal-arm64-amd64-grub2-signed-cfe07d1b84a1"
 GROOVY_PYTHON_CASES = {
@@ -94,6 +95,15 @@ def read_json(path):
 
 def write_json(path, value):
     path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def urwid_test_order_command(runtime, command):
+    """Install the recorded test discovery order into the frozen build input."""
+    test_order = runtime / "input/buildbench-urwid-test-order"
+    test_order.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(Path(__file__).with_name("urwid_test_order.py"),
+                    test_order / "sitecustomize.py")
+    return "env PYTHONPATH=/usr/src/packages/SOURCES/buildbench-urwid-test-order " + command
 
 
 def build_flags(reference, mode):
@@ -522,6 +532,7 @@ def prepare(case_dir, runtime, settings):
         raise ValueError("Invalid historical build parallelism")
     flags, command_source = build_flags(case_dir / "logs/target-failure.log", historical["mode"])
     command = shlex.join(["dpkg-buildpackage", *flags])
+    test_order_adjustment = None
     if case_id == ZIM_TOOLS:
         # Pin Meson's historical allocator perturbation on the build command;
         # dpkg-buildpackage may sanitize variables inherited from its caller.
@@ -564,6 +575,10 @@ def prepare(case_dir, runtime, settings):
         command = go_test_command(runtime, command)
     elif case_id == BIOPYTHON:
         command = biopython_blast_command(runtime, command)
+    elif case_id == URWID:
+        command = urwid_test_order_command(runtime, command)
+        conditions.update(historical["variants"]["historical-test-order"])
+        test_order_adjustment = "inject urwid historical test discovery order through sitecustomize.py"
     elif case_id == OPENTELEMETRY_CPP:
         # The frozen gRPC CMake export points to /include, which is absent in
         # the OBS chroot. Expose the existing headers at that recorded path.
@@ -871,6 +886,7 @@ def prepare(case_dir, runtime, settings):
             "MALLOC_PERTURB_=159 triggers zimfilechecks.test_metadata SIGSEGV"
             if case_id == ZIM_TOOLS else None
         ),
+        "runtime_test_order_adjustment": test_order_adjustment,
         "runtime_scheduler_probe": (
             {"symbol": "QContactManager::fromUri", "delay_call": QTCONTACTS_DELAY_CALL,
              "delay_seconds": 310 if QTCONTACTS_DELAY_CALL else 0,
