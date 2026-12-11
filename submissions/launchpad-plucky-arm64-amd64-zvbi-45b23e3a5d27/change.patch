@@ -1,0 +1,23 @@
+--- a/src/io-sim.c
++++ b/src/io-sim.c
+@@ -1152,7 +1152,10 @@
+ 
+ 		case VBI_PIXFMT_YUYV:
+ 		case VBI_PIXFMT_YVYU:
+-			for (i = 0; i < samples_per_line; i += 2) {
++			/* Process complete pixel pairs only, the last
++			   sample of an odd samples_per_line line has no
++			   partner. */
++			for (i = 0; i + 1 < samples_per_line; i += 2) {
+ 				uint8_t *dd = d + i * 2;
+ 				unsigned int uv = (s[i] + s[i + 1] + 1) >> 1;
+ 
+@@ -1165,7 +1168,7 @@
+ 
+ 		case VBI_PIXFMT_UYVY:
+ 		case VBI_PIXFMT_VYUY:
+-			for (i = 0; i < samples_per_line; i += 2) {
++			for (i = 0; i + 1 < samples_per_line; i += 2) {
+ 				uint8_t *dd = d + i * 2;
+ 				unsigned int uv = (s[i] + s[i + 1] + 1) >> 1;
+ 

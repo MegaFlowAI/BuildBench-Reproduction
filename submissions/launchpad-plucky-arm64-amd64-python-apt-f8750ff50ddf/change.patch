@@ -1,0 +1,15 @@
+--- a/tests/test_lp659438.py
++++ b/tests/test_lp659438.py
+@@ -63,8 +63,10 @@
+ 
+     def tearDown(self):
+         # this resets the rootdir apt_pkg.config to ensure it does not
+-        # "pollute" the later tests
+-        apt.cache.Cache(rootdir="/")
++        # "pollute" the later tests. Use the temporary chroot instead of
++        # "/" so that we never try to write to the real filesystem (which
++        # is not writable in a build sandbox).
++        apt.cache.Cache(rootdir=self.chroot_path)
+         shutil.rmtree(self.chroot_path)
+ 
+     def test_survive_reqreinst(self):

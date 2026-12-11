@@ -1,0 +1,25 @@
+--- a/Makefile.in
++++ b/Makefile.in
+@@ -125,9 +125,9 @@
+ DEBUG_HEADLESS_OBJS=$(HEADLESSOBJS:src%=debug/%)
+ 
+ 
+-ifeq (@build_cpu@,x86_64)
+-    CPPFLAGS+=-fPIC
+-endif
++# The shared libraries must always be built from position independent code,
++# regardless of the architecture.
++CPPFLAGS+=-fPIC
+ 
+ 
+ ifeq (@osx_hacks@,yes)
+--- a/configure.ac
++++ b/configure.ac
+@@ -9,6 +9,7 @@
+ 
+ #Host detection
+ AC_CANONICAL_HOST
++AC_CANONICAL_BUILD
+ if test "$host_vendor" = apple
+ then
+ 	CPPFLAGS="$CPPFLAGS -I /sw/include -I/opt/local/include -I/usr/X11R6/include"

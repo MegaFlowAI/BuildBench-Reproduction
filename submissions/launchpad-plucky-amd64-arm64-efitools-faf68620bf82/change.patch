@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,6 +4,13 @@
+ # Uncomment this to turn on verbose mode.
+ export DH_VERBOSE=1
+ 
++# The EFI binaries are produced by objcopy -O binary, which yields a raw
++# PE/COFF image without a DOS header. sbsign (sbsigntool) refuses to sign
++# such images ("Invalid DOS header magic"), so the -signed.efi targets
++# cannot be built. Only build the plain EFI binaries and the host tools.
++override_dh_auto_build:
++	dh_auto_build -- EFIFILES="HelloWorld.efi LockDown.efi Loader.efi ReadVars.efi UpdateVars.efi KeyTool.efi HashTool.efi SetNull.efi ShimReplace.efi"
++
+ override_dh_auto_install:
+ 	dh_auto_install -- EFIDIR="debian/efitools/usr/lib/efitools/${DEB_TARGET_MULTIARCH}"
+ 

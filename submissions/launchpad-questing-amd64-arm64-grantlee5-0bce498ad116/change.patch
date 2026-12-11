@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -7,6 +7,13 @@
+ 
+ ifeq ($(DEB_HOST_ARCH_CPU),i386)
+   export DEB_CXXFLAGS_MAINT_APPEND = -ffloat-store
++endif
++
++# The linker in GCC 15 on arm64 defaults to -z gcs, which fails with
++# -Wl,--fatal-warnings when linking against libraries (Qt5, libc) that lack
++# the GCS property note.  Do not request GCS marking for our libraries.
++ifeq ($(DEB_HOST_ARCH_CPU),arm64)
++  export DEB_LDFLAGS_MAINT_APPEND = -Wl,-z,nogcs
+ endif
+ 
+ testsuite_failing_archs := sparc64

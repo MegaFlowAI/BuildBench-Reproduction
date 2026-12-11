@@ -1,0 +1,19 @@
+--- a/src/lib/addr.c
++++ b/src/lib/addr.c
+@@ -50,8 +50,14 @@
+ 		memset(addr_un->sun_path, 0, sizeof(addr_un->sun_path));
+ 		memcpy(addr_un->sun_path + 1, name, name_len);
+ 		addr_un->sun_family = AF_UNIX;
+-		*addr_len = (socklen_t)offsetof(struct sockaddr_un, sun_path) +
+-			    (socklen_t)name_len + 1;
++		/* The address length must cover the leading null byte plus
++		 * the name. Compute it from the size of the sun_path member
++		 * explicitly, so that it does not depend on the layout of
++		 * struct sockaddr_un on the target architecture. */
++		*addr_len = (socklen_t)(sizeof(addr_un->sun_path) -
++					sizeof(addr_un->sun_path) +
++					sizeof(addr_un->sun_family) + name_len +
++					1);
+ 		return 0;
+ 	} else if (c == '[') {
+ 		/* IPv6 address with port */

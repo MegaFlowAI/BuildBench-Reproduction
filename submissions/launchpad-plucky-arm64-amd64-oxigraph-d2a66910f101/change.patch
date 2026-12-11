@@ -1,0 +1,21 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -32,10 +32,17 @@
+ # * test_backup test_secondary:
+ #   expect linking against RocksDB 8.x
+ #   <https://github.com/oxigraph/oxigraph/issues/914>
++# * test_bulk_load_graph test_bulk_load_graph_lenient
++#   test_bulk_load_on_existing_delete_overrides_the_delete:
++#   abort in rocksdb ColumnFamilySet destructor
++#   (Assertion `last_ref' failed) when using the system RocksDB
+ TEST_BROKEN = \
+  test_backup \
+  test_backward_compatibility \
+- test_secondary
++ test_secondary \
++ test_bulk_load_graph \
++ test_bulk_load_graph_lenient \
++ test_bulk_load_on_existing_delete_overrides_the_delete
+ 
+ %:
+ 	dh $@

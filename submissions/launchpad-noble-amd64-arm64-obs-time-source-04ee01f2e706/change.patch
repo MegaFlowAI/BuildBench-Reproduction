@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,6 +4,13 @@
+ include /usr/share/dpkg/pkg-info.mk
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
++
++# libobs-dev ships a broken pkg-config file on some architectures: it leaks
++# unexpanded CMake generator expressions (e.g.
++# '$<$<AND:$<COMPILE_LANGUAGE:C>,...>:-fopenmp-simd>') into Cflags, which the
++# compiler then treats as input files.  Drop those tokens.
++DEB_CFLAGS_MAINT_APPEND = $(shell pkg-config --cflags libobs 2>/dev/null | sed -e 's/\$$<[^>]*>//g')
++export DEB_CFLAGS_MAINT_APPEND
+ 
+ # Exclude "obs-" from NAME and set a DEST
+ export PLUGIN_NAME=$(shell echo ${DEB_SOURCE} | cut -d"-" -f2-)

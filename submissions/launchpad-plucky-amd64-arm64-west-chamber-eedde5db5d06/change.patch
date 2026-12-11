@@ -1,0 +1,28 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -36,9 +36,14 @@
+ 	dh_auto_clean -- distclean
+ 
+ execute_after_dh_install:
+-	dh_install -p$(psource) mconfig usr/src/modules/$(sname)/
+-	dh_install -p$(psource) extensions/Kbuild extensions/xt_*.c usr/src/modules/$(sname)/extensions/
+-	dh_install -p$(psource) debian/changelog debian/copyright debian/clean debian/modules/* usr/src/modules/$(sname)/debian/
++	# west-chamber-source is Architecture: all, so it is not installed during
++	# a binary-arch build (e.g. cross builds); only populate it when requested.
++	if dh_installdirs -p$(psource) usr/src/modules/$(sname)/; then \
++		dh_install -p$(psource) mconfig usr/src/modules/$(sname)/; \
++		dh_install -p$(psource) extensions/Kbuild extensions/xt_*.c usr/src/modules/$(sname)/extensions/; \
++		dh_install -p$(psource) debian/changelog debian/copyright debian/clean debian/modules/* usr/src/modules/$(sname)/debian/; \
++	fi
++	if [ -d debian/$(psource)/usr/src/modules ]; then \
+ 	tar c \
+ 		-C debian/$(psource)/usr/src \
+ 		--numeric-owner --owner=0 --group=0 \
+@@ -49,6 +54,7 @@
+ 		--remove-files \
+ 		modules | bzip2 -9 > debian/$(psource)/usr/src/$(sname).tar.bz2
+ 	tar tfv debian/$(psource)/usr/src/$(sname).tar.bz2
++	fi
+ 
+ 	# DKMS
+ 	dh_install -p$(dkmssource) mconfig usr/src/$(dkmssname)/

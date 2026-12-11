@@ -1,0 +1,86 @@
+--- a/io_cpu.h
++++ b/io_cpu.h
+@@ -1,7 +1,12 @@
+ #if !defined(__io_cpu_h__)
+ #define	__io_cpu_h__
+ 
+-#ifdef LINUX				/* LINUX */
++#if defined(LINUX) && (defined(__aarch64__) || defined(__arm64__))
++					/* LINUX on arm64: no port I/O */
++#define   SET_IOPL()	(-1)
++#define RESET_IOPL()	do { } while (0)
++
++#elif defined(LINUX)			/* LINUX */
+ #include <sys/io.h>
+ #define   SET_IOPL()	iopl(3)
+ #define RESET_IOPL()	iopl(0)
+@@ -33,6 +38,62 @@
+ /*
+  * These assume GCC is being used with GAS.
+  */
++
++#if defined(__aarch64__) || defined(__arm64__)
++
++/* non-x86: no port I/O instructions available */
++
++static __inline__ unsigned char
++my_inb(unsigned short port)
++{
++	(void) port;
++	return 0xFF;
++}
++
++static __inline__ unsigned short
++my_inw(unsigned short port)
++{
++	(void) port;
++	return 0xFFFF;
++}
++
++static __inline__ unsigned int
++my_inl(unsigned short port)
++{
++	(void) port;
++	return 0xFFFFFFFF;
++}
++
++static __inline__ void
++my_outb(unsigned short port, unsigned char val)
++{
++	(void) port;
++	(void) val;
++}
++
++static __inline__ void
++my_outw(unsigned short port, unsigned short val)
++{
++	(void) port;
++	(void) val;
++}
++
++static __inline__ void
++my_outl(unsigned short port, unsigned int val)
++{
++	(void) port;
++	(void) val;
++}
++
++#define INb(x)	my_inb((x))
++#define INw(x)	my_inw((x))
++#define INl(x)	my_inl((x))
++#define OUTb(x,y)	my_outb((x),(y))
++#define OUTw(x,y)	my_outw((x),(y))
++#define OUTl(x,y)	my_outl((x),(y))
++#define WAIT	do { } while (0)
++
++#else	/* x86: use in/out instructions */
+ 
+ static __inline__ unsigned char
+ my_inb(unsigned short port)
+@@ -84,4 +145,6 @@
+ #define OUTl(x,y)	my_outl((x),(y))
+ #define WAIT	my_outb(0xEB,0x00)
+ 
++#endif	/* __aarch64__ || __arm64__ */
++
+ #endif	/*__io_cpu_h__*/

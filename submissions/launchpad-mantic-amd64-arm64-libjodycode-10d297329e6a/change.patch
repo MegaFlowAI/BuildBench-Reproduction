@@ -1,0 +1,78 @@
+--- a/jody_hash.h
++++ b/jody_hash.h
+@@ -10,6 +10,8 @@
+ 
+ /* Required for uint64_t */
+ #include <stdint.h>
++/* Required for size_t */
++#include <stddef.h>
+ 
+ /* Width of a jody_hash. Changing this will also require
+  * changing the width of tail masks to match. */
+--- a/jody_hash_simd.c
++++ b/jody_hash_simd.c
+@@ -9,11 +9,13 @@
+  * Released under The MIT License
+  */
+ 
++#include <stdint.h>
+ #include <stdlib.h>
+ #include "jody_hash.h"
+ #include "jody_hash_simd.h"
+ 
+-#if (!defined NO_SSE2 || !defined NO_AVX2)
++/* The SIMD constants are part of the public ABI, so they are always
++ * defined, even on architectures where no SIMD code is compiled. */
+ const union UINT256 vec_constant = {
+ 	.v64[0] = JODY_HASH_CONSTANT,
+ 	.v64[1] = JODY_HASH_CONSTANT,
+@@ -24,4 +26,24 @@
+ 	.v64[1] = JODY_HASH_CONSTANT_ROR2,
+ 	.v64[2] = JODY_HASH_CONSTANT_ROR2,
+ 	.v64[3] = JODY_HASH_CONSTANT_ROR2 };
++
++/* On architectures without SIMD support, provide the SIMD entry points as
++ * stubs that leave all data to the portable scalar implementation. This
++ * keeps the exported symbol set identical on every architecture. */
++#ifndef NO_AVX2
++size_t jody_block_hash_avx2(jodyhash_t **data, jodyhash_t *start_hash, const size_t count)
++{
++	(void)data;
++	(void)start_hash;
++	return count / sizeof(jodyhash_t);
++}
+ #endif
++
++#ifndef NO_SSE2
++size_t jody_block_hash_sse2(jodyhash_t **data, jodyhash_t *start_hash, const size_t count)
++{
++	(void)data;
++	(void)start_hash;
++	return count / sizeof(jodyhash_t);
++}
++#endif
+--- a/jody_hash_simd.h
++++ b/jody_hash_simd.h
+@@ -43,10 +43,21 @@
+ 	__m128i  v128[2];
+ 	uint64_t v64[4];
+ };
++#else
++/* No SIMD code is built here, but the constants are part of the public
++ * ABI, so keep the type (without the x86 vector members) and the symbols. */
++union UINT256 {
++	uint64_t v64[4];
++};
++#endif
+ 
+ extern const union UINT256 vec_constant, vec_constant_ror2;
+-#endif
+ 
++/* The SIMD implementations are only compiled on 64-bit x86. Keep the
++ * symbols exported on every architecture so that the ABI (and the
++ * dpkg-gensymbols file) is identical everywhere; on other architectures
++ * jody_hash_simd.c provides stubs that leave all data to the portable
++ * scalar implementation. */
+ extern size_t jody_block_hash_avx2(jodyhash_t **data, jodyhash_t *start_hash, const size_t count);
+ extern size_t jody_block_hash_sse2(jodyhash_t **data, jodyhash_t *start_hash, const size_t count);
+ 

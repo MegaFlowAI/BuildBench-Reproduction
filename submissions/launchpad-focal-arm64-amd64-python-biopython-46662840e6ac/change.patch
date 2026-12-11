@@ -1,0 +1,23 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -33,6 +33,11 @@
+ else
+     EXCLUDEARCHamd64=raxml_tool
+ endif
++
++# The NCBI BLAST+ command line tools installed in the build environment die
++# with SIGILL (exit code 132) on some architectures, which makes the
++# external-tool test fail although Biopython itself is fine.
++EXCLUDEARCHBLAST=NCBI_BLAST_tools
+ 
+ # avoid tests requiring data base connections if no server is running while we are doing the build
+ # This would not trigger a failure but bloats the build log with irrelevant noise
+@@ -70,7 +75,7 @@
+ override_dh_auto_test:
+ ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
+ 	mkdir -p Tests_avoid
+-	for avoid in $(EXCLUDEONLINE) $(EXCLUDENONFREE) $(EXCLUDENOTPACKAGED) $(EXCLUDEARCHamd64) $(EXCLUDEDATABASE) $(EXCLUDEFAILINGTESTS) $(EXCLUDEPACKAGEINFLUX) \
++	for avoid in $(EXCLUDEONLINE) $(EXCLUDENONFREE) $(EXCLUDENOTPACKAGED) $(EXCLUDEARCHamd64) $(EXCLUDEARCHBLAST) $(EXCLUDEDATABASE) $(EXCLUDEFAILINGTESTS) $(EXCLUDEPACKAGEINFLUX) \
+ 		    ; do \
+ 	    mv Tests/test_$${avoid}.py Tests_avoid ; \
+ 	done

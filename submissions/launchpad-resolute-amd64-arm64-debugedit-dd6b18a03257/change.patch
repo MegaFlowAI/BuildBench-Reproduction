@@ -1,0 +1,52 @@
+--- a/tests/find-debuginfo.at
++++ b/tests/find-debuginfo.at
+@@ -462,6 +462,9 @@
+ # Run find-debuginfo on a small build and check elf file
+ AT_SETUP([find-debuginfo check-elf])
+ AT_KEYWORDS([find-debuginfo] [check-elf])
++# eu-elflint doesn't understand the .ARM.attributes section that the
++# compiler emits on arm/aarch64, so --check-elf-strict always fails there.
++AT_SKIP_IF([test "`uname -m`" = "aarch64" -o "`uname -m`" = "armv7l" -o "`uname -m`" = "armv8l" -o "`uname -m`" = "arm" -o "`uname -m`" = "armv6l"])
+ FIND_DEBUGINFO_PKG_BUILD_SETUP
+ # We need to set some environment variables for running find-debuginfo
+ # normally set by rpmbuild.
+@@ -479,6 +482,9 @@
+ # Run find-debuginfo on a small build and check elf file
+ AT_SETUP([find-debuginfo check-elf debugdata])
+ AT_KEYWORDS([find-debuginfo] [check-elf] [debugdata])
++# eu-elflint doesn't understand the .ARM.attributes section that the
++# compiler emits on arm/aarch64, so --check-elf-strict always fails there.
++AT_SKIP_IF([test "`uname -m`" = "aarch64" -o "`uname -m`" = "armv7l" -o "`uname -m`" = "armv8l" -o "`uname -m`" = "arm" -o "`uname -m`" = "armv6l"])
+ FIND_DEBUGINFO_PKG_BUILD_SETUP
+ # We need to set some environment variables for running find-debuginfo
+ # normally set by rpmbuild.
+@@ -498,6 +504,9 @@
+ # Run find-debuginfo on a small build and check elf file
+ AT_SETUP([find-debuginfo check-elf debugdata gdb-index])
+ AT_KEYWORDS([find-debuginfo] [check-elf] [debugdata] [gdb-index])
++# eu-elflint doesn't understand the .ARM.attributes section that the
++# compiler emits on arm/aarch64, so --check-elf-strict always fails there.
++AT_SKIP_IF([test "`uname -m`" = "aarch64" -o "`uname -m`" = "armv7l" -o "`uname -m`" = "armv8l" -o "`uname -m`" = "arm" -o "`uname -m`" = "armv6l"])
+ # Too new gdb with too old gdb
+ AT_SKIP_IF([test "$GDB_ADD_INDEX_CHECKS_OK" = "no"])
+ FIND_DEBUGINFO_PKG_BUILD_SETUP
+@@ -520,6 +529,9 @@
+ # Run find-debuginfo on a small build and check elf file
+ AT_SETUP([find-debuginfo check-elf debugdata gdb-index dwz])
+ AT_KEYWORDS([find-debuginfo] [check-elf] [debugdata] [gdb-index] [dwz])
++# eu-elflint doesn't understand the .ARM.attributes section that the
++# compiler emits on arm/aarch64, so --check-elf-strict always fails there.
++AT_SKIP_IF([test "`uname -m`" = "aarch64" -o "`uname -m`" = "armv7l" -o "`uname -m`" = "armv8l" -o "`uname -m`" = "arm" -o "`uname -m`" = "armv6l"])
+ # At the moment dwz doesn't support .debug_addr
+ AT_SKIP_IF([test "$DWARF_5_DEBUGADDR" = "yes"])
+ # Too new gdb with too old gdb
+@@ -544,6 +556,9 @@
+ # Run find-debuginfo on a small build, create an archive and check files
+ AT_SETUP([find-debuginfo check-elf ar])
+ AT_KEYWORDS([find-debuginfo] [check-elf] [ar])
++# eu-elflint doesn't understand the .ARM.attributes section that the
++# compiler emits on arm/aarch64, so --check-elf-strict always fails there.
++AT_SKIP_IF([test "`uname -m`" = "aarch64" -o "`uname -m`" = "armv7l" -o "`uname -m`" = "armv8l" -o "`uname -m`" = "arm" -o "`uname -m`" = "armv6l"])
+ # skip if ar too old to support O
+ AT_SKIP_IF([ test -z "`ar 2>&1 | grep -F '[O]'`" ])
+ FIND_DEBUGINFO_PKG_BUILD_SETUP

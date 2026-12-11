@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -7,6 +7,11 @@
+ #export DH_VERBOSE=1
+ export PYBUILD_NAME=pybigwig
+ 
++# libbigwig's static library is not built with -fPIC on some architectures
++# (e.g. amd64), so linking it into a shared object fails with relocation
++# errors.  Force linking against the shared libBigWig.so instead.
++export DEB_LDFLAGS_MAINT_APPEND = -Wl,-Bdynamic
++
+ %:
+ 	dh $@ --buildsystem=pybuild
+ 

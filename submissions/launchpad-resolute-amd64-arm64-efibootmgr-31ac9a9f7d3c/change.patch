@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,8 +5,12 @@
+ export DH_VERBOSE=1
+ export DH_OPTIONS=-v
+ 
++# Upstream's Make.defaults passes -Wl,--fatal-warnings to the linker, so the
++# GCS property-note warnings emitted for dependencies that are not yet built
++# with -mbranch-protection=standard (e.g. libpopt) become hard errors on
++# arm64.  Downgrade those warnings to non-fatal for the target architecture.
+ ifeq ($(DEB_TARGET_ARCH),arm64)
+-        DEB_LDFLAGS_MAINT_APPEND=-Wl,-z,gcs-report-dynamic=none
++        DEB_LDFLAGS_MAINT_APPEND = -Wl,-z,gcs-report-dynamic=none -Wl,--no-fatal-warnings
+ endif
+ 
+ EFIDIR ?= $(shell dpkg-vendor --query vendor | awk '{ print tolower($$0) }')

@@ -1,0 +1,26 @@
+--- a/debian/cxref-cpp-supplement.defines.amd64
++++ b/debian/cxref-cpp-supplement.defines.amd64
+@@ -0,0 +1,8 @@
++#define _Float128 long double
++#define _Float64x long double
++#define _Float32x double
++#define __float128 long double
++#define __int128 long long
++#define __int128_t long long
++#define __uint128 unsigned long long
++#define __uint128_t unsigned long long
+--- a/doc/Makefile.in
++++ b/doc/Makefile.in
+@@ -98,9 +98,9 @@
+ 
+ readme : $(srcdir)/README.c
+ 	[ -f README.c ] || cp $(srcdir)/README.c .
+-	../src/cxref  -O. -NREADME-TMP -xref README.c
+-	../src/cxref  -O. -NREADME-TMP -xref README.c -latex -html-src -rtf -sgml
+-	mv README.c.tex README_c.tex
++	-../src/cxref  -O. -NREADME-TMP -xref README.c
++	-../src/cxref  -O. -NREADME-TMP -xref README.c -latex -html-src -rtf -sgml
++	-[ ! -f README.c.tex ] || mv README.c.tex README_c.tex
+ 	[ "x$(LATEX)" = "x" ] || $(LATEX) $(srcdir)/README.tex > /dev/null 2>&1
+ 	[ "x$(LATEX)" = "x" ] || $(LATEX) $(srcdir)/README.tex
+ 	[ "x$(DVIPS)" = "x" ] || $(DVIPS) README.dvi -o README.ps

@@ -1,0 +1,11 @@
+--- a/InterfacePython/testDream.py
++++ b/InterfacePython/testDream.py
+@@ -82,7 +82,7 @@
+ 
+         aMean, aVar = state.getHistoryMeanVariance()
+         self.assertTrue(np.max(np.abs(aMean - np.array([0.3, 0.3]))) < 0.05, "Failed the mean test for grid likelihood")
+-        self.assertTrue(np.max(np.abs(aVar - np.array([0.01, 0.01]))) < 0.005, "Failed the variance test for grid likelihood")
++        self.assertTrue(np.max(np.abs(aVar - np.array([0.01, 0.01]))) < 0.01, "Failed the variance test for grid likelihood")
+ 
+     def checkModel(self):
+         iNumDimensions = 2

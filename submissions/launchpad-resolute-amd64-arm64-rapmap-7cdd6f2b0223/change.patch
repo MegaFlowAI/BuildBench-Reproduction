@@ -1,0 +1,36 @@
+--- a/src/ksw2pp/KSW2Aligner.cpp
++++ b/src/ksw2pp/KSW2Aligner.cpp
+@@ -75,8 +75,16 @@
+ 
+   KSW2Aligner::KSW2Aligner(int8_t match, int8_t mismatch) {
+   unsigned int simd = x86_simd();
++#if defined(__SSE4_1__)
+   haveSSE41 = (simd & SIMD_SSE4_1);
++#else
++  haveSSE41 = false;
++#endif
++#if defined(__SSE2__)
+   haveSSE2 = (simd & SIMD_SSE2);
++#else
++  haveSSE2 = false;
++#endif
+   query_.clear();
+   target_.clear();
+   kalloc_allocator_.reset(km_init());
+@@ -100,8 +108,16 @@
+ 
+ KSW2Aligner::KSW2Aligner(std::vector<int8_t> mat) {
+   unsigned int simd = x86_simd();
++#if defined(__SSE4_1__)
+   haveSSE41 = (simd & SIMD_SSE4_1);
++#else
++  haveSSE41 = false;
++#endif
++#if defined(__SSE2__)
+   haveSSE2 = (simd & SIMD_SSE2);
++#else
++  haveSSE2 = false;
++#endif
+   query_.clear();
+   target_.clear();
+   kalloc_allocator_.reset(km_init());

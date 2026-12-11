@@ -1,0 +1,8 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -22,4 +22,4 @@
+ 
+ override_dh_fixperms:
+ 	dh_fixperms
+-	chmod +x debian/node-re2/usr/lib/x86_64-linux-gnu/nodejs/install-artifact-from-github/bin/*.js
++	chmod +x debian/node-re2/usr/lib/*/nodejs/install-artifact-from-github/bin/*.js

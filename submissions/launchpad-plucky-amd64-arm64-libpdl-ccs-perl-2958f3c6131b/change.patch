@@ -1,0 +1,25 @@
+--- a/CCS/Ufunc/ccsufunc.pd
++++ b/CCS/Ufunc/ccsufunc.pd
+@@ -321,8 +321,8 @@
+ ccs_accum_def('or', 'logical "or"',
+               tmp_type       => 'char',
+               init_missingOut=>'missingOut = missingVal;',
+-              tmp_addmissing =>'if (nMissing > 0) { tmp = tmp || missingVal; }   tmp = !!tmp; /* canonicalize */',
+-              tmp_addval     =>'tmp = tmp || $nzvalsIn(NnzIn=>nnzii);',
++              tmp_addmissing =>'if (nMissing > 0) { tmp = (tmp != 0 || missingVal != 0) ? 1 : 0; }   tmp = !!tmp; /* canonicalize */',
++              tmp_addval     =>'tmp = (tmp != 0 || $nzvalsIn(NnzIn=>nnzii) != 0) ? 1 : 0;',
+               doc_addmissing => <<'EOMD',
+ 
+ If $N() is specified and greater than zero, $missing() is logically (or)ed
+@@ -338,8 +338,9 @@
+ ccs_accum_def('and', 'logical "and"',
+               tmp_type       => 'char',
+               init_missingOut=>'missingOut = missingVal;',
+-              tmp_addmissing =>'if (nMissing > 0) { tmp = tmp && missingVal; }   tmp = !!tmp; /* canonicalize */',
+-              tmp_addval     =>'tmp = tmp && $nzvalsIn(NnzIn=>nnzii);',
++              ##-- NB: use explicit comparisons so the result is a proper 0/1 char on all architectures
++              tmp_addmissing =>'if (nMissing > 0) { tmp = (tmp != 0 && missingVal != 0) ? 1 : 0; }   tmp = !!tmp; /* canonicalize */',
++              tmp_addval     =>'tmp = (tmp != 0 && $nzvalsIn(NnzIn=>nnzii) != 0) ? 1 : 0;',
+               doc_addmissing => <<'EOMD',
+ 
+ If $N() is specified and greater than zero, $missing() is logically (and)ed

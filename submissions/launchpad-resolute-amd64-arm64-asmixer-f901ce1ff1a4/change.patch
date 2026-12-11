@@ -1,0 +1,48 @@
+--- a/debian/patches/default_build_flags.patch
++++ b/debian/patches/default_build_flags.patch
+@@ -2,10 +2,12 @@
+ Last-Update: 2025-11-28
+ Bug-Debian: https://bugs.debian.org/1119351
+ Description: Make sure build flags will be used
++ Also drop the hardcoded -D__i386__ from STD_DEFINES: it is wrong on
++ non-i386 architectures (e.g. arm64) and breaks the build.
+ 
+ --- a/Makefile
+ +++ b/Makefile
+-@@ -128,7 +128,7 @@ XFREE86JAPANESEDOCDIR = $(XFREE86DOCDIR)
++@@ -128,7 +128,7 @@
+  .SUFFIXES: .cxx
+  
+                CXX = c++
+@@ -14,16 +16,17 @@
+   CXXEXTRA_DEFINES =
+  CXXEXTRA_INCLUDES =
+     CXXSTD_DEFINES = -Dlinux -D__i386__ -D_POSIX_SOURCE -D_BSD_SOURCE -D_SVID_SOURCE -DX_LOCALE
+-@@ -177,7 +177,7 @@ CXXEXTRA_INCLUDES =
++@@ -177,7 +177,7 @@
+       STD_INCLUDES =
+    STD_CPP_DEFINES = -traditional -Dlinux -D__i386__ -D_POSIX_SOURCE -D_BSD_SOURCE -D_SVID_SOURCE -DX_LOCALE
+-       STD_DEFINES = -Dlinux -D__i386__ -D_POSIX_SOURCE -D_BSD_SOURCE -D_SVID_SOURCE -DX_LOCALE
+-- EXTRA_LOAD_FLAGS = -Wl,-rpath,$(SHLIBDIR)
+-+ EXTRA_LOAD_FLAGS = 
++-      STD_DEFINES = -Dlinux -D__i386__ -D_POSIX_SOURCE -D_BSD_SOURCE -D_SVID_SOURCE -DX_LOCALE
+++      STD_DEFINES = -Dlinux -D_POSIX_SOURCE -D_BSD_SOURCE -D_SVID_SOURCE -DX_LOCALE
++  EXTRA_LOAD_FLAGS = -Wl,-rpath,$(SHLIBDIR)
+++ EXTRA_LOAD_FLAGS =
+    EXTRA_LDOPTIONS =
+    EXTRA_LIBRARIES =
+               TAGS = ctags
+-@@ -207,16 +207,16 @@ CXXEXTRA_INCLUDES =
++@@ -207,16 +207,16 @@
+  
+       TOP_INCLUDES = -I$(INCROOT)
+  
+@@ -43,7 +46,7 @@
+       CXXLDOPTIONS = $(CXXDEBUGFLAGS) $(CXXOPTIONS) $(EXTRA_LDOPTIONS) $(THREADS_CXXLDFLAGS) $(LOCAL_LDFLAGS) $(LDPRELIB)
+  
+             LDLIBS = $(LDPOSTLIB) $(THREADS_LIBS) $(SYS_LIBRARIES) $(EXTRA_LIBRARIES)
+-@@ -569,7 +569,7 @@ clean::
++@@ -569,7 +569,7 @@
+  
+  .c.i:
+  	$(RM) $@

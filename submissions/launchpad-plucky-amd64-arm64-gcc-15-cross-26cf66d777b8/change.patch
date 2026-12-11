@@ -1,0 +1,20 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -400,6 +400,17 @@
+ 	cp -a  $(GCC_DIR)/debian/ . ; \
+ 	if [ -n "$$(grep -v '^\#' $(CURDIR)/debian/patches/gcc/series)" ]; then \
+ 	  QUILT_PATCHES=$(CURDIR)/debian/patches/gcc quilt push --quiltrc /dev/null -a ; \
++\t  if [ -n "$(CROSS_ARCH)" ] && [ "$(CROSS_ARCH)" != "$(HOST_ARCH)" ]; then \
++\t    echo "Setting up cross build for $(CROSS_ARCH) (host $(HOST_ARCH))" ; \
++\t    for f in gcc/debian/rules.defs gcc/debian/rules.conf; do \
++\t      [ -f $$f ] || continue; \
++\t      sed -i -e 's/^DEB_BUILD_GNU_TYPE.*/DEB_BUILD_GNU_TYPE := $(HOST_GNU_TYPE)/' \
++\t        -e 's/^DEB_HOST_GNU_TYPE.*/DEB_HOST_GNU_TYPE := $(call _gnu_type,$(CROSS_ARCH))/' \
++\t        -e 's/^DEB_BUILD_ARCH.*/DEB_BUILD_ARCH := $(HOST_ARCH)/' \
++\t        -e 's/^DEB_HOST_ARCH.*/DEB_HOST_ARCH := $(CROSS_ARCH)/' \
++\t        $$f ; \
++\t    done ; \
++\t  fi ; \
+ 	fi
+ #	set -ex; \
+ #	if dpkg --compare-versions $(DEB_VER_GCC) lt 15.0.0-1; then \

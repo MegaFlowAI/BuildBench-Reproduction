@@ -1,0 +1,32 @@
+--- a/ext/xxHash/xxh_x86dispatch.c
++++ b/ext/xxHash/xxh_x86dispatch.c
+@@ -53,8 +53,14 @@
+ #endif
+ 
+ #if !(defined(__x86_64__) || defined(__i386__) || defined(_M_IX86) || defined(_M_X64))
+-#  error "Dispatching is currently only supported on x86 and x86_64."
+-#endif
++/* Not an x86 target: this optional add-on is not applicable. Compile to an
++ * empty translation unit instead of failing the build. */
++#  if defined(__GNUC__)
++#    warning "xxh_x86dispatch.c: dispatching is only supported on x86/x86_64, building empty object"
++#  endif
++#  define XXH_X86DISPATCH_NOT_X86 1
++#else /* x86/x86_64 */
++#  define XXH_X86DISPATCH_NOT_X86 0
+ 
+ /*!
+  * @def XXH_X86DISPATCH_ALLOW_AVX
+@@ -764,6 +770,12 @@
+     return XXH_g_dispatch128.update(state, (const xxh_u8*)input, len);
+ }
+ 
++#endif /* x86/x86_64 */
++
++#if XXH_X86DISPATCH_NOT_X86
++/* Nothing to dispatch on non-x86 targets. */
++#endif
++
+ #if defined (__cplusplus)
+ }
+ #endif

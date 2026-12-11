@@ -1,0 +1,34 @@
+--- a/setup.py
++++ b/setup.py
+@@ -205,6 +205,19 @@
+     def check_compiler_arch(self, arch):
+         return self._check_compiler_flag("-march={arch}".format(arch=arch))
+ 
++    def _flag_supported(self, flag):
++        # Only probe architecture related flags; everything else is passed
++        # through untouched.
++        if not (flag.startswith("-m") or flag.startswith("-f")):
++            return True
++        if flag in ("-mfpmath=sse", "-fPIC", "-fopenmp-simd"):
++            return True
++        if not hasattr(self, "_flag_cache"):
++            self._flag_cache = {}
++        if flag not in self._flag_cache:
++            self._flag_cache[flag] = self._check_compiler_flag(flag)
++        return self._flag_cache[flag]
++
+     def check_header(self, header):
+         return self._check_compiler_flag("-include {header}".format(header=header))
+ 
+@@ -254,6 +267,11 @@
+                 # Ensure that symbols are visible to aid debugging and profiling.
+                 spec["flags"] = [
+                     f for f in spec["flags"] if "visibility=hidden" not in f
++                ]
++                # Drop architecture flags that the compiler in use does not
++                # support (e.g. -mavx512pf / -march=knl on older GCC).
++                spec["flags"] = [
++                    f for f in spec["flags"] if self._flag_supported(f)
+                 ]
+                 objects.append(self.build_object(env=env, **spec))
+         return objects

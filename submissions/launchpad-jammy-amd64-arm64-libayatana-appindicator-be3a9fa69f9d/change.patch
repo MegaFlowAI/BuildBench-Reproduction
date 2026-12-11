@@ -1,0 +1,29 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -67,16 +67,21 @@
+ 	mv debian/tmp/gtk3/usr/share/gtk-doc/html/libayatana-appindicator3 debian/tmp/gtk3/usr/share/doc/libayatana-appindicator3-dev/html
+ 	dh_install -plibayatana-appindicator-doc --sourcedir=debian/tmp/gtk3
+ 
++# The gtk-doc HTML tree is shipped by the arch:all libayatana-appindicator-doc
++# package (installed in override_dh_install-indep), so it must not be reported
++# as missing when checking the arch:any packages.
++DH_MISSING_ARCH_OPTS = --fail-missing --sourcedir=debian/tmp/gtk3 --exclude=usr/share/gtk-doc
++
+ override_dh_missing-arch:
+ 	dh_missing -plibayatana-appindicator1 --fail-missing --sourcedir=debian/tmp/gtk2
+ 	dh_missing -pgir1.2-ayatanaappindicator-0.1 --fail-missing --sourcedir=debian/tmp/gtk2
+ 	dh_missing -plibayatana-appindicator-dev --fail-missing --sourcedir=debian/tmp/gtk2
+-	dh_missing -plibayatana-appindicator3-1 --fail-missing --sourcedir=debian/tmp/gtk3
+-	dh_missing -plibayatana-appindicator3-dev --fail-missing --sourcedir=debian/tmp/gtk3
+-	dh_missing -pgir1.2-ayatanaappindicator3-0.1 --fail-missing --sourcedir=debian/tmp/gtk3
++	dh_missing -plibayatana-appindicator3-1 $(DH_MISSING_ARCH_OPTS)
++	dh_missing -plibayatana-appindicator3-dev $(DH_MISSING_ARCH_OPTS)
++	dh_missing -pgir1.2-ayatanaappindicator3-0.1 $(DH_MISSING_ARCH_OPTS)
+ 	if echo amd64 arm64 armel armhf i386 mipsel ppc64el s390x kfreebsd-amd64 kfreebsd-i386 powerpc ppc64 | grep -q $(DEB_HOST_ARCH); then \
+-	    dh_missing -plibayatana-appindicator3-0.1-cil --fail-missing --sourcedir=debian/tmp/gtk3; \
+-	    dh_missing -plibayatana-appindicator3-0.1-cil-dev --fail-missing --sourcedir=debian/tmp/gtk3; \
++	    dh_missing -plibayatana-appindicator3-0.1-cil $(DH_MISSING_ARCH_OPTS); \
++	    dh_missing -plibayatana-appindicator3-0.1-cil-dev $(DH_MISSING_ARCH_OPTS); \
+ 	    dh_missing -plibayatana-appindicator0.1-cil --fail-missing --sourcedir=debian/tmp/gtk2; \
+ 	    dh_missing -plibayatana-appindicator0.1-cil-dev --fail-missing --sourcedir=debian/tmp/gtk2; \
+ 	fi

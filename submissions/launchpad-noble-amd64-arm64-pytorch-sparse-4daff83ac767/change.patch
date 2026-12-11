@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,6 +5,13 @@
+ #export DH_VERBOSE = 1
+ 
+ export PYBUILD_NAME = torch-sparse
++
++# setup.py imports torch at build time, which fails when the current working
++# directory contains a 'torch' directory (e.g. the unpacked source tree).
++export PYBUILD_BEFORE_CLEAN = cd {build_dir} && python{version} setup.py clean --all
++
++# Only build the CPU extensions (no CUDA on the buildds).
++export PYBUILD_BEFORE_BUILD = cd {build_dir} && FORCE_ONLY_CPU=1 python{version} setup.py build_ext --help > /dev/null
+ 
+ %:
+ 	dh $@ --buildsystem=pybuild

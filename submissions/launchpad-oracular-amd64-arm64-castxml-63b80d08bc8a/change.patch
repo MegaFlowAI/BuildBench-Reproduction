@@ -1,0 +1,18 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -9,6 +9,15 @@
+ 
+ 
+ CMAKE_FLAGS = -DCastXML_INSTALL_DOC_DIR:STRING=/usr/share/doc/castxml
++
++# Clang's AttrTokenKinds.inc exposes the SVE ACLE keyword attributes
++# (__arm_streaming, __arm_sme_state, ...) only when the compiler defines
++# __ARM_FEATURE_SVE.  GCC on arm64 defines it, but the corresponding
++# tok::kw___arm_* enumerators are not generated for GCC, so the headers fail
++# to compile.  Hide the feature macro from the Clang headers.
++ifneq (,$(filter arm64 armhf armel,$(DEB_HOST_ARCH)))
++export DEB_CXXFLAGS_MAINT_APPEND = -U__ARM_FEATURE_SVE
++endif
+ 
+ %:
+ 	dh $@

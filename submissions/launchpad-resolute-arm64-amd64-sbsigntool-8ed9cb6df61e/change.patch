@@ -1,0 +1,13 @@
+--- a/tests/Makefile.am
++++ b/tests/Makefile.am
+@@ -33,7 +33,10 @@
+ .$(OBJEXT).elf:
+ 	$(LD) $(EFILDFLAGS) -nostdlib -L /usr/lib -L /usr/lib64 -L $(CRTPATH) -shared -Bsymbolic $(CRTPATH)/crt0-efi-$(EFI_ARCH).o -T elf_$(EFI_ARCH)_efi.lds $< -o $@ -lefi -lgnuefi
+ 
++# The EFI test object must be plain ELF: distro CFLAGS (e.g. -flto) would
++# produce objects that objcopy cannot convert to a PE/COFF image.
+ AM_CFLAGS=-fpic -I/usr/include/efi -I/usr/include/efi/$(EFI_ARCH)
++test_pecoff_CFLAGS = $(AM_CFLAGS)
+ 
+ %.rsa: Makefile
+ 	openssl genrsa -out $@ 2048

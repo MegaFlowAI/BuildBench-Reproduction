@@ -1,0 +1,14 @@
+--- a/src/2geom/ellipse.cpp
++++ b/src/2geom/ellipse.cpp
+@@ -631,7 +631,10 @@
+         std::swap(mus[1], mus[0]);
+     }
+     /// Discriminant within this radius of 0 will be considered zero.
+-    static Coord const discriminant_precision = 1e-10;
++    /// This must be loose enough to tolerate the rounding differences between
++    /// architectures (e.g. FMA contraction on aarch64), otherwise a nearly
++    /// degenerate conic is rejected and valid intersections are missed.
++    static Coord const discriminant_precision = 1e-6;
+ 
+     for (Coord candidate_mu : mus) {
+         Coord const aa = std::fma(candidate_mu, A, a);

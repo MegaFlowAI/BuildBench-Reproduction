@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -21,8 +21,13 @@
+ 	rm -f debian/examples/board_simduino/ATmegaBOOT_168_atmega328.ihex
+ 	dh_auto_clean
+ 
++# The AVR test firmwares (tests/at*.c) are only used by the upstream
++# 'run_tests' target, which is not run during the package build. Building
++# them requires avr-gcc/avr-ld, which crashes (ld signal 11) on some
++# architectures (e.g. arm64), so only build the host-side test binaries.
+ override_dh_auto_build:
+-	dh_auto_build -- RELEASE=1 SIMAVR_VERSION=$(VER) all doc
++	dh_auto_build -- RELEASE=1 SIMAVR_VERSION=$(VER) build-simavr build-parts doc
++	$(MAKE) -C tests RELEASE=1 obj tests
+ 	ln -s /usr/share/arduino/hardware/arduino/bootloaders/atmega/ATmegaBOOT_168_atmega328.hex debian/examples/board_simduino/ATmegaBOOT_168_atmega328.ihex
+ 	tar cf examples.tar \
+ 	  --mode=644 \

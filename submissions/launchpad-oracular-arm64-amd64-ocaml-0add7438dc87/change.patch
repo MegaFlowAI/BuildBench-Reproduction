@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -51,6 +51,12 @@
+ export OCAML_STDLIB_DIR
+ 
+ export DEB_BUILD_MAINT_OPTIONS=hardening=+bindnow
++# LTO breaks the OCaml native runtime: the assembly parts (amd64.S, arm64.S,
++# callback_asm, caml_start_program, ...) are not visible to the LTO plugin, so
++# linking -output-complete-obj objects fails with undefined references.
++# Strip LTO flags from the compiler and linker flags used by the build.
++DEB_CFLAGS_MAINT_STRIP = -flto=auto -ffat-lto-objects -flto
++DEB_LDFLAGS_MAINT_STRIP = -flto=auto -ffat-lto-objects -flto
+ export CCLINKFLAGS=$(shell dpkg-buildflags --get LDFLAGS)
+ 
+ CONFIGURE_OPTS := \

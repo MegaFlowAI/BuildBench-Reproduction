@@ -1,0 +1,20 @@
+--- a/cvd_src/SSE/convolve_gaussian.cc
++++ b/cvd_src/SSE/convolve_gaussian.cc
+@@ -374,7 +374,7 @@
+ 		__m128 y3, y2, y1;
+ 		y3 = y2 = y1 = inv_alpha * _mm_load_ps(in);
+ 
+-		for(int j = 0; j < h; j += 4, in += os)
++		for(int j = 0; j + 3 < h; j += 4, in += os)
+ 		{
+ 			__m128 y0 = _mm_load_ps(in) - (bb1 * y1 + bb2 * y2 + bb3 * y3);
+ 			tmp[j] = y0;
+@@ -387,7 +387,7 @@
+ 		}
+ 
+ 		{
+-			const __m128 i_plus = _mm_load_ps(in - os);
++			const __m128 i_plus = _mm_load_ps(in);
+ 			__m128 y0 = i_plus - (bb1 * y1 + bb2 * y2 + bb3 * y3);
+ 			y3 = y2;
+ 			y2 = y1;

@@ -1,0 +1,23 @@
+--- a/cmake/KDAB/modules/KDCompilerFlags.cmake
++++ b/cmake/KDAB/modules/KDCompilerFlags.cmake
+@@ -66,9 +66,17 @@
+    OR (CMAKE_CXX_COMPILER_ID MATCHES "Clang" AND NOT APPLE)
+    OR (CMAKE_CXX_COMPILER_ID STREQUAL "Intel" AND NOT WIN32)
+ )
+-    # Linker warnings should be treated as errors
+-    set(CMAKE_SHARED_LINKER_FLAGS "-Wl,--fatal-warnings ${CMAKE_SHARED_LINKER_FLAGS}")
+-    set(CMAKE_MODULE_LINKER_FLAGS "-Wl,--fatal-warnings ${CMAKE_MODULE_LINKER_FLAGS}")
++    # Linker warnings should be treated as errors, but only for developer builds.
++    # Distribution builds must not fail on linker warnings emitted by the
++    # toolchain/system libraries (e.g. the aarch64 "-z gcs" property note
++    # warnings from binutils 2.45+ against libraries without GCS marking).
++    if(NOT DEFINED KDSoap_FATAL_LINKER_WARNINGS)
++        set(KDSoap_FATAL_LINKER_WARNINGS OFF)
++    endif()
++    if(KDSoap_FATAL_LINKER_WARNINGS)
++        set(CMAKE_SHARED_LINKER_FLAGS "-Wl,--fatal-warnings ${CMAKE_SHARED_LINKER_FLAGS}")
++        set(CMAKE_MODULE_LINKER_FLAGS "-Wl,--fatal-warnings ${CMAKE_MODULE_LINKER_FLAGS}")
++    endif()
+ 
+     string(TOUPPER "CMAKE_CXX_FLAGS_${CMAKE_BUILD_TYPE}" compileflags)
+     if("${CMAKE_CXX_FLAGS} ${${compileflags}}" MATCHES "-fsanitize")

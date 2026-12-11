@@ -1,0 +1,24 @@
+--- a/debian/changelog
++++ b/debian/changelog
+@@ -1,3 +1,11 @@
++ktorrent (25.07.80-0ubuntu2) questing; urgency=medium
++
++  * Add missing libssl-dev build dependency: the installed KTorrent6 CMake
++    config calls find_dependency(OpenSSL), so configuration failed with
++    "Could NOT find OpenSSL" when libssl-dev was not pulled in transitively.
++
++ -- Rik Mills <rikmills@kde.org>  Sat, 12 Jul 2025 19:00:00 +0100
++
+ ktorrent (25.07.80-0ubuntu1) questing; urgency=medium
+ 
+   * New upstream (beta) release (25.07.80)
+--- a/debian/control
++++ b/debian/control
+@@ -40,6 +40,7 @@
+                libmaxminddb-dev,
+                libphonon4qt6-dev,
+                libphonon4qt6experimental-dev,
++               libssl-dev,
+                libtag-dev,
+                pkgconf,
+                qt6-5compat-dev (>= 6.5.0~),
