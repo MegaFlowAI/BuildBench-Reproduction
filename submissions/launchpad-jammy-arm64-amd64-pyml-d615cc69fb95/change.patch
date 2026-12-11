@@ -1,0 +1,15 @@
+--- a/generate.ml
++++ b/generate.ml
+@@ -1676,7 +1676,11 @@
+   let free_argument i ty =
+     match ty with
+       PyCompilerFlags | UCS2 | UCS4 -> Printf.sprintf "\n    free(arg%d);" i
+-    | FileIn true | FileOut true ->
++    | FileIn true | FileOut true
++      when String.length symbol < 6 || String.sub symbol 0 6 <> "PyRun_" ->
++        (* Python's PyRun_* functions take ownership of the FILE * according
++           to their closeit argument: closing it here as well results in a
++           double fclose (undefined behaviour, seen on x86_64). *)
+         Printf.sprintf "\n    close_file(arg%d_ocaml, arg%d);" i i
+     | _ -> "" in
+   let free =
