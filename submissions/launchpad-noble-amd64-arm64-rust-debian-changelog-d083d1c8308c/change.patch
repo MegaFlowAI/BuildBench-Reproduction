@@ -1,0 +1,41 @@
+--- a/src/parse.rs
++++ b/src/parse.rs
+@@ -743,7 +743,37 @@
+             .as_ref()
+             .and_then(|first_entry| first_entry.version());
+         if let Some(version) = version.as_mut() {
+-            version.increment_debian();
++            // debversion 0.2.1 (the version available in Ubuntu) does not
++            // provide Version::increment_debian, so bump the Debian revision
++            // ourselves: append "-1" if there is no revision, otherwise
++            // increment the last run of digits in the revision.
++            let version_str = version.to_string();
++            let new_version = match version_str.rsplit_once('-') {
++                None => format!("{}-1", version_str),
++                Some((upstream, revision)) => {
++                    let revision = match revision
++                        .char_indices()
++                        .rev()
++                        .find(|(_, c)| c.is_ascii_digit())
++                    {
++                        None => format!("{}.1", revision),
++                        Some((end, _)) => {
++                            let start = revision[..end]
++                                .char_indices()
++                                .rev()
++                                .find(|(_, c)| !c.is_ascii_digit())
++                                .map(|(i, c)| i + c.len_utf8())
++                                .unwrap_or(0);
++                            let number: u64 = revision[start..=end].parse().unwrap();
++                            let mut revision = revision.to_string();
++                            revision.replace_range(start..=end, &(number + 1).to_string());
++                            revision
++                        }
++                    };
++                    format!("{}-{}", upstream, revision)
++                }
++            };
++            *version = new_version.parse().unwrap();
+         }
+         EntryBuilder {
+             root: self.0.clone(),

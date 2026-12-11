@@ -1,0 +1,34 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -25,11 +25,19 @@
+ # $CC, $CFLAGS, $CPPFLAGS and $LDFLAGS
+ export PATH := $(shell pwd)/debian/compiler:$(PATH)
+ 
+-# Detects the correct ABINAME from the DEB_BUILD_ARCH
+-# instead of run-time detection. Fixes FTBR.
+-ABINAME=$(DEB_BUILD_ARCH)
++# Detects the correct ABINAME from the DEB_HOST_ARCH (works for both
++# native and cross builds) instead of run-time detection. Fixes FTBR.
++ABINAME=$(DEB_HOST_ARCH)
+ ifeq ($(ABINAME), x32)
+ ABINAME=amd64
++endif
++
++# On arm64, binutils' ld.bfd (2.46) hits a BFD assertion
++# (bfd/elfnn-aarch64.c) while emitting the IRELATIVE relocations needed
++# for the local calls to the library's ifunc symbols.  Fall back to the
++# portable constructor-based dispatch there.
++ifeq ($(DEB_HOST_ARCH), arm64)
++CONFIGURE_IFUNC = --no-tryifunc
+ endif
+ 
+ COMMAND_VALGRIND = $(shell command -v valgrind)
+@@ -44,7 +52,7 @@
+ 	(! command -v pandoc) || autogen/man
+ 	head -v $(shell find . -name lib1305.3)
+ endif
+-	./configure --host=$(ABINAME) --prefix=/usr $(DISABLE_VALGRIND)
++	./configure --host=$(ABINAME) --prefix=/usr $(DISABLE_VALGRIND) $(CONFIGURE_IFUNC)
+ 
+ override_dh_auto_clean:
+ 	rm -rf ./build

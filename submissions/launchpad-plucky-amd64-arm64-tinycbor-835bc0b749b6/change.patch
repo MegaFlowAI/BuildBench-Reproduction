@@ -1,0 +1,28 @@
+--- a/src/cbortojson.c
++++ b/src/cbortojson.c
+@@ -635,7 +635,12 @@
+                 return CborErrorIO;
+             status->flags |= r == FP_NAN ? NumberWasNaN :
+                                            NumberWasInfinite | (val < 0 ? NumberWasNegative : 0);
+-        } else {
++        } else if (fabs(val) < 18446744073709551616.0) {
++            /* 2^64 itself is out of range for uint64_t: converting it would be
++             * undefined behaviour and, on some architectures (e.g. AArch64),
++             * saturates to UINT64_MAX, which then looks like an exact integer.
++             * Check the range before casting so values >= 2^64 are printed as
++             * floating point. */
+             uint64_t ival = (uint64_t)fabs(val);
+             if ((double)ival == fabs(val)) {
+                 /* print as integer so we get the full precision */
+@@ -647,6 +652,11 @@
+             }
+             if (r < 0)
+                 return CborErrorIO;
++        } else {
++            /* beyond the range of uint64_t: print as floating point */
++            r = fprintf(out, "%." DBL_DECIMAL_DIG_STR "g", val);
++            if (r < 0)
++                return CborErrorIO;
+         }
+         break;
+     }

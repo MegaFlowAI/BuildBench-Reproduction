@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -6,6 +6,12 @@
+ ifeq ($(DEB_HOST_ARCH),armel)
+ export DEB_LDFLAGS_MAINT_APPEND=-latomic
+ endif
++
++# GCC 14 on arm64 predefines the __arm_streaming attribute macro, which
++# collides with the __arm_streaming keyword token in LLVM's TokenKinds.def
++# ("pasting \"kw_\" and \"[\" does not give a valid preprocessing token").
++# Undefine it before the LLVM/Clang headers are preprocessed.
++export DEB_CXXFLAGS_MAINT_APPEND = -U__arm_streaming
+ 
+ 
+ CMAKE_FLAGS = -DCastXML_INSTALL_DOC_DIR:STRING=/usr/share/doc/castxml

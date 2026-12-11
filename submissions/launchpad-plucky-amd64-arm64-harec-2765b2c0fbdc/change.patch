@@ -1,0 +1,43 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,7 +1,19 @@
+ #!/usr/bin/make -f
+ include /usr/share/dpkg/pkg-info.mk
++include /usr/share/dpkg/architecture.mk
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
++
++# Map Debian architecture names to the names used by harec and QBE.
++HARE_ARCH_amd64 = x86_64
++HARE_ARCH_arm64 = aarch64
++HARE_ARCH_riscv64 = riscv64
++HARE_ARCH = $(HARE_ARCH_$(DEB_HOST_ARCH))
++
++QBE_TARGET_amd64 = amd64_sysv
++QBE_TARGET_arm64 = arm64
++QBE_TARGET_riscv64 = rv64
++QBE_TARGET = $(QBE_TARGET_$(DEB_HOST_ARCH))
+ 
+ %:
+ 	dh $@
+@@ -12,9 +24,20 @@
+ 
+ override_dh_auto_configure:
+ 	cp ./configs/linux.mk ./config.mk
++	sed -i \
++		-e 's/^ARCH = .*/ARCH = $(HARE_ARCH)/' \
++		-e 's/^QBEFLAGS = .*/QBEFLAGS = -t $(QBE_TARGET)/' \
++		./config.mk
+ 
+ override_dh_auto_build:
+ 	dh_auto_build -- VERSION=$(DEB_VERSION)
+ 
++override_dh_auto_test:
++ifeq ($(DEB_BUILD_ARCH),$(DEB_HOST_ARCH))
++	dh_auto_test
++else
++	@echo "Skipping test suite: cross-compiling for $(DEB_HOST_ARCH)"
++endif
++
+ override_dh_auto_install:
+ 	dh_auto_install -- PREFIX=/usr

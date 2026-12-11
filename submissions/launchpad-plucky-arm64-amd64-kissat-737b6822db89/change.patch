@@ -1,0 +1,112 @@
+--- a/debian/kissat.1
++++ b/debian/kissat.1
+@@ -0,0 +1,66 @@
++.TH KISSAT 1 "2025-01-29" "kissat 4.0.2" "User Commands"
++.SH NAME
++kissat \- keep it simple and clean bare metal SAT solver
++.SH SYNOPSIS
++.B kissat
++[\fIOPTION\fR ...] [\fIdimacs\fR [\fIproof\fR]]
++.SH DESCRIPTION
++.B kissat
++is a SAT solver written in C.  It reads a formula in DIMACS CNF format,
++optionally writes a DRAT proof, solves the formula and reports either
++\fBs SATISFIABLE\fR, \fBs UNSATISFIABLE\fR or \fBs UNKNOWN\fR.
++.PP
++If \fIdimacs\fR is omitted the formula is read from standard input.  The
++solver can read compressed input files ('.bz2', '.gz', '.lzma', '.7z' and
++'.xz' suffixes) if the corresponding decompression tool is installed.
++.SH OPTIONS
++A summary of the most common command line options is printed by
++.B kissat \-h
++and a complete list of all options is printed by
++.B kissat \-\-help.
++.PP
++Frequently used options include:
++.TP
++.B \-h
++Print the common command line options.
++.TP
++.B \-\-help
++Print the complete list of command line options.
++.TP
++.B \-n
++Do not print a satisfying assignment.
++.TP
++.B \-q
++Suppress all messages.
++.TP
++.B \-s
++Print complete statistics.
++.TP
++.B \-v
++Increase the verbose level.
++.TP
++.BI \-\-conflicts= limit
++Stop after the given number of conflicts.
++.TP
++.BI \-\-decisions= limit
++Stop after the given number of decisions.
++.TP
++.BI \-\-time= seconds
++Stop after the given number of seconds.
++.TP
++.B \-\-version
++Print the version.
++.SH EXIT STATUS
++.TP
++.B 10
++The formula is satisfiable.
++.TP
++.B 20
++The formula is unsatisfiable.
++.TP
++.B 0
++The solver was invoked for information only, or the result is unknown.
++.SH SEE ALSO
++The upstream Kissat documentation at
++.UR https://fmv.jku.at/kissat/
++.UE .
+--- a/debian/kissat.manpages
++++ b/debian/kissat.manpages
+@@ -1 +1 @@
+-kissat.1
++debian/kissat.1
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,12 +1,21 @@
+ #!/usr/bin/make -f
+ 
+ export DEB_CFLAGS_MAINT_APPEND = -D_DEFAULT_SOURCE
+-export DEB_BUILD_MAINT_OPTIONS = hardening=+all optimize=+lto
++# Do not enable LTO: the LTO-built 'kissat' binary crashed with SIGSEGV
++# (help2man reported exit status 139) on x86_64.
++export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+ DPKG_EXPORT_BUILDFLAGS = 1
+ 
+ include /usr/share/dpkg/architecture.mk
+ include /usr/share/dpkg/buildflags.mk
+ include /usr/share/dpkg/pkg-info.mk
++
++# The upstream 'configure' script defaults to the host 'gcc', so make sure a
++# cross build is compiled with the compiler for the target architecture
++# ('configure' also derives the matching 'ar' from a '*-linux-gnu-gcc' name).
++ifneq ($(DEB_BUILD_GNU_TYPE),$(DEB_HOST_GNU_TYPE))
++export CC = $(DEB_HOST_GNU_TYPE)-gcc
++endif
+ 
+ %:
+ 	dh $@
+@@ -14,8 +23,10 @@
+ override_dh_auto_configure:
+ 	./configure -g
+ 
+-execute_after_dh_auto_build:
+-	help2man --version-string=$(DEB_VERSION_UPSTREAM) --name="Kissat Satisfiability Solver" -N -o kissat.1 build/kissat
++# The manual page is shipped pre-generated in debian/kissat.1 instead of
++# being generated with help2man.  Generating it would require running the
++# freshly built binary, which is impossible (or crashes) when the package is
++# being cross-compiled for a different architecture.
+ 
+ override_dh_auto_test:
+ ifeq (,$(filter, nocheck,$(DEB_BUILD_OPTIONS)))

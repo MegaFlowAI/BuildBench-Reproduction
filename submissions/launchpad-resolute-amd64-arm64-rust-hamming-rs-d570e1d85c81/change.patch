@@ -1,0 +1,49 @@
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -1,3 +1,4 @@
++#[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
+ use std::is_x86_feature_detected;
+ 
+ /// Computes hamming distance (naive version)
+@@ -65,26 +66,33 @@
+ /// ```
+ pub fn distance(x: &[u8], y: &[u8]) -> u64 {
+     assert_eq!(x.len(), y.len());
+-    unsafe {
+-        if is_x86_feature_detected!("avx2") {
+-            return lib_avx2::distance_vect(x, y);
++    #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
++    {
++        unsafe {
++            if is_x86_feature_detected!("avx2") {
++                return lib_avx2::distance_vect(x, y);
++            }
+         }
+-        distance_faster(x, y)
+     }
++    distance_faster(x, y)
+ }
+ 
+ /// Computes hamming weight  
+ /// Uses highly optimized avx2 version if available
+ pub fn weight(x: &[u8]) -> u64 {
+-    unsafe {
+-        if is_x86_feature_detected!("avx2") {
+-            return lib_avx2::weight_vect(x);
++    #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
++    {
++        unsafe {
++            if is_x86_feature_detected!("avx2") {
++                return lib_avx2::weight_vect(x);
++            }
+         }
+-        weight_naive(x)
+     }
++    weight_naive(x)
+ }
+ 
+ /// avx2 target specific functions
++#[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
+ pub mod lib_avx2;
+ 
+ /// export utilies (such as cross platform aligned_alloc)

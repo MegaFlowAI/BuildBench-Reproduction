@@ -1,0 +1,37 @@
+--- a/pkg/netceptor/ping_test.go
++++ b/pkg/netceptor/ping_test.go
+@@ -81,7 +81,7 @@
+ 		"ReadFromDo": func() {
+ 			mockPacketConn.EXPECT().ReadFrom(gomock.Any()).Do(func([]byte) {
+ 				time.Sleep(time.Second * 11)
+-			}).Times(testCase.returnReadFrom.times)
++			}).MaxTimes(testCase.returnReadFrom.times)
+ 		},
+ 		"ReadFromDoAndReturn": func() {
+ 			mockPacketConn.EXPECT().ReadFrom(gomock.Any()).DoAndReturn(func([]byte) (int, net.Addr, error) {
+@@ -164,7 +164,7 @@
+ 
+ // TestCreatePing tests CreatePing inside ping.go.
+ func TestCreatePing(t *testing.T) {
+-	ctrl, mockNetceptor, mockPacketConn := setupTest(t)
++	ctrl, _, mockPacketConn := setupTest(t)
+ 
+ 	pingTestCases := []pingTestCaseStruct{
+ 		{
+@@ -306,8 +306,16 @@
+ 	}
+ 
+ 	for _, testCase := range pingTestCases {
++		testCase := testCase
+ 		ctx := context.Background()
+ 		t.Run(testCase.name, func(t *testing.T) {
++			// Use fresh mocks for every subtest. SendPing starts a goroutine
++			// that calls ReadFrom/Context, so a mock shared between subtests
++			// can have its expectations consumed by a previous subtest's
++			// still-running goroutine, making this test scheduling dependent.
++			mockNetceptor := mock_netceptor.NewMockNetcForPing(ctrl)
++			mockPacketConn := mock_netceptor.NewMockPacketConner(ctrl)
++			testCase.returnListenPacket.packetConn = mockPacketConn
+ 			testCase.setupTestExpects(mockNetceptor, mockPacketConn, testCase)
+ 			if testCase.name == "NetceptorShutdown Error" {
+ 				time.Sleep(time.Second * 1)

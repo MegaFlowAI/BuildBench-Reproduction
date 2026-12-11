@@ -1,0 +1,54 @@
+--- a/src/libmaus2/arch/CacheLineSize.cpp
++++ b/src/libmaus2/arch/CacheLineSize.cpp
+@@ -43,14 +43,32 @@
+ #if defined(__linux__)
+ static uint64_t getCacheLineSizeLocal()
+ {
++	uint64_t cachelinesize = 0;
++
+ 	FILE *fp = NULL;
+ 	fp = fopen("/sys/devices/system/cpu/cpu0/cache/index0/coherency_line_size", "r");
+-	uint64_t i = 0;
+ 	if(fp){
+-		fscanf(fp, "%d", &i);
++		unsigned long v = 0;
++		if ( fscanf(fp, "%lu", &v) == 1 )
++			cachelinesize = v;
+ 		fclose(fp);
+ 	}
+-	return i;
++
++	/* fall back to sysconf() if sysfs is not available (e.g. in a build chroot) */
++#if defined(LIBMAUS2_HAVE_UNISTD_H)
++	if ( ! cachelinesize )
++	{
++		long const v = sysconf(_SC_LEVEL1_DCACHE_LINESIZE);
++		if ( v > 0 )
++			cachelinesize = static_cast<uint64_t>(v);
++	}
++#endif
++
++	/* last resort: use a sensible default instead of an invalid alignment */
++	if ( ! cachelinesize )
++		cachelinesize = 64;
++
++	return cachelinesize;
+ }
+ #elif defined(_WIN32)
+ static uint64_t getCacheLineSizeLocal()
+@@ -118,7 +136,14 @@
+ 		cachelinesizeinitcomplete.store(1);
+ 	}
+ 
+-	std::size_t const lcachelinesize = cachelinesize.load();
++	std::size_t lcachelinesize = cachelinesize.load();
++
++	/* make sure the size is a usable power of two alignment for aligned new */
++	if ( lcachelinesize < sizeof(void *) || ( lcachelinesize & ( lcachelinesize - 1 ) ) != 0 )
++	{
++		lcachelinesize = 64;
++		cachelinesize.store(lcachelinesize);
++	}
+ 
+ 	return lcachelinesize;
+ }

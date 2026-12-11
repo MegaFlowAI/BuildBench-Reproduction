@@ -1,0 +1,11 @@
+--- a/src/uapi/mod.rs
++++ b/src/uapi/mod.rs
+@@ -4,7 +4,7 @@
+ #[allow(non_camel_case_types)]
+ #[allow(non_snake_case)]
+ #[allow(non_upper_case_globals)]
+-#[cfg(target_arch = "x86_64")]
++#[cfg(not(target_arch = "x86"))]
+ #[path = "landlock_x86_64.rs"]
+ mod landlock;
+ 

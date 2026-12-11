@@ -1,0 +1,53 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -17,6 +17,50 @@
+ ### Find (optional) dependencies 
+ 
+ ecbuild_find_package( NAME fiat REQUIRED )
++
++# Some fiat installations export a Fortran module include directory which
++# embeds the full compiler executable name (including the target triplet),
++# whereas the module files themselves are installed in a compiler-version
++# directory (e.g. .../fortran/gfortran-mod-15/fiat).  Such a non-existent
++# path makes CMake fail at generate time, so fall back to an existing
++# installed fiat module directory.
++if( TARGET fiat )
++  get_target_property( _fiat_include_dirs fiat INTERFACE_INCLUDE_DIRECTORIES )
++  if( _fiat_include_dirs )
++    set( _fiat_fixed_include_dirs "" )
++    set( _fiat_include_dirs_changed FALSE )
++    foreach( _fiat_include_dir IN LISTS _fiat_include_dirs )
++      if( IS_ABSOLUTE "${_fiat_include_dir}" AND NOT EXISTS "${_fiat_include_dir}" )
++        get_filename_component( _fiat_module_name "${_fiat_include_dir}" NAME )
++        get_filename_component( _fiat_compiler_dir "${_fiat_include_dir}" DIRECTORY )
++        get_filename_component( _fiat_fortran_dir "${_fiat_compiler_dir}" DIRECTORY )
++        file( GLOB _fiat_module_dirs "${_fiat_fortran_dir}/*/${_fiat_module_name}" )
++        if( NOT _fiat_module_dirs )
++          file( GLOB_RECURSE _fiat_module_files "${_fiat_fortran_dir}/yomhook.mod"
++                                                "${_fiat_fortran_dir}/mpl_module.mod"
++                                                "${_fiat_fortran_dir}/fiat.mod" )
++          if( _fiat_module_files )
++            list( GET _fiat_module_files 0 _fiat_module_file )
++            get_filename_component( _fiat_module_file "${_fiat_module_file}" DIRECTORY )
++            list( APPEND _fiat_module_dirs "${_fiat_module_file}" )
++          endif()
++        endif()
++        foreach( _fiat_module_dir IN LISTS _fiat_module_dirs )
++          if( IS_DIRECTORY "${_fiat_module_dir}" )
++            message( STATUS "Using fiat module directory ${_fiat_module_dir} instead of non-existent ${_fiat_include_dir}" )
++            set( _fiat_include_dir "${_fiat_module_dir}" )
++            set( _fiat_include_dirs_changed TRUE )
++            break()
++          endif()
++        endforeach()
++      endif()
++      list( APPEND _fiat_fixed_include_dirs "${_fiat_include_dir}" )
++    endforeach()
++    if( _fiat_include_dirs_changed )
++      set_target_properties( fiat PROPERTIES INTERFACE_INCLUDE_DIRECTORIES "${_fiat_fixed_include_dirs}" )
++    endif()
++  endif()
++endif()
+ 
+ ecbuild_add_option( FEATURE MPI 
+                     DESCRIPTION "Support for MPI distributed memory parallelism"

@@ -1,0 +1,13 @@
+--- a/tests/Test/Copilot/Compile/C99.hs
++++ b/tests/Test/Copilot/Compile/C99.hs
+@@ -157,8 +157,9 @@
+           , "void nop () {"
+           , "}"
+           , ""
+-          , "void main () {"
++          , "int main (void) {"
+           , "  step();"
++          , "  return 0;"
+           , "}"
+           ]
+ 

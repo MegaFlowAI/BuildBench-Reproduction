@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,7 +4,12 @@
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=-all optimize=-lto
+ 
+-ifneq (,$(filter $(DEB_HOST_ARCH),mips64el))
++# Ignore test failures caused by architecture specific tool issues.
++# mips64el: see #999847.
++# arm64: eu-elflint 0.194 doesn't know the standard AArch64
++#        .ARM.attributes section type (0x70000003) and reports it as
++#        unsupported, making the find-debuginfo --check-elf tests fail.
++ifneq (,$(filter $(DEB_HOST_ARCH),mips64el arm64))
+   ign_test_results = -
+ endif
+ 

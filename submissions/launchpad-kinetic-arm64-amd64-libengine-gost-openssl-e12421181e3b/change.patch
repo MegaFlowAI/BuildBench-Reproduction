@@ -1,0 +1,38 @@
+--- a/gost_prov_digest.c
++++ b/gost_prov_digest.c
+@@ -100,7 +100,7 @@
+         || ((p = OSSL_PARAM_locate(params, "size")) != NULL
+             && !OSSL_PARAM_set_size_t(p, EVP_MD_size(d)))
+         || ((p = OSSL_PARAM_locate(params, "xof")) != NULL
+-            && !OSSL_PARAM_set_size_t(p, EVP_MD_flags(d) & EVP_MD_FLAG_XOF)))
++            && !OSSL_PARAM_set_int(p, (EVP_MD_flags(d) & EVP_MD_FLAG_XOF) != 0)))
+         return 0;
+     return 1;
+ }
+@@ -109,7 +109,13 @@
+ {
+     GOST_CTX *gctx = vgctx;
+ 
+-    return EVP_DigestInit_ex(gctx->dctx, gctx->digest, gctx->provctx->e) > 0;
++    /*
++     * The EVP_MD returned by GOST_init_digest() already carries the GOST
++     * method implementations.  Do not pass the provider's internal ENGINE
++     * here: that makes the outer provider operation re-enter the ENGINE
++     * lookup while libcrypto is already dispatching a provider operation.
++     */
++    return EVP_DigestInit_ex(gctx->dctx, gctx->digest, NULL) > 0;
+ }
+ 
+ static int digest_update(void *vgctx, const unsigned char *in, size_t inl)
+--- a/gost_prov_mac.c
++++ b/gost_prov_mac.c
+@@ -88,8 +88,7 @@
+ 
+         if (gctx->digest == NULL
+             || gctx->dctx == NULL
+-            || EVP_DigestInit_ex(gctx->dctx, gctx->digest,
+-                                 gctx->provctx->e) <= 0) {
++            || EVP_DigestInit_ex(gctx->dctx, gctx->digest, NULL) <= 0) {
+             mac_freectx(gctx);
+             gctx = NULL;
+         }

@@ -1,0 +1,31 @@
+--- a/setup.py
++++ b/setup.py
+@@ -30,7 +30,11 @@
+ 
+ libdir = os.path.realpath("/usr/lib")
+ incdir = os.path.realpath("/usr/include")
+-libs = ["eccodes", "MagPlus"]
++# Magics is deliberately not linked here: ecmwflibs only *discovers* it (and
++# reports its version from magics_config.h, above). Linking MagPlus would make
++# importing the extension pull in the whole Magics dependency chain (odc/eckit),
++# which need not be loadable for the module to work.
++libs = ["eccodes"]
+ 
+ 
+ # https://docs.python.org/3/distutils/apiref.html
+--- a/ecmwflibs/_ecmwflibs.cc
++++ b/ecmwflibs/_ecmwflibs.cc
+@@ -4,12 +4,9 @@
+ #include <eccodes.h>
+ #include <magics_config.h>
+ 
+-extern "C" const char* knowndrivers_();
+-
+ static PyObject* versions(PyObject *self, PyObject *args) {
+     long s = grib_get_api_version(); // Force linking
+-    auto p = knowndrivers_();
+-
++    (void)s;
+ 
+     return Py_BuildValue("{s:s,s:s}",
+         "eccodes", ECCODES_VERSION_STR,

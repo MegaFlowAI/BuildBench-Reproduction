@@ -1,0 +1,21 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -408,6 +408,10 @@
+ #	fi
+ 	touch $@
+ 
++# The Ada host tools (gnatmake/gnatbind) are linked against non-PIC runtime
++# objects.  On targets whose compiler defaults to PIE (e.g. arm64) that link
++# fails with R_AARCH64_ADR_PREL_PG_HI21 relocations, so disable PIE for the
++# inner GCC build through the build flags append.
+ $(stamp)build-gcc.%: $(stamp)init-gcc
+ 	@echo START $@
+ 	@if [ "$(HOST_ARCH)" = "$(CROSS_ARCH)" ] && [ "X$(dbp_flag)" = X-B ]; then \
+@@ -420,6 +424,7 @@
+ 	    WITH_SYSROOT=/ \
+ 	    PKG_IGNORE_CURRENTLY_BUILDING=1 \
+ 	    BACKPORT=false \
++	    DEB_LDFLAGS_MAINT_APPEND="-no-pie" \
+ 	    WITHOUT_LANG="hppa64 jit nvptx" \
+ 	    GNATMAKE=gnatmake-$(GCC_VER) \
+ 	    GNATBIND=gnatbind-$(GCC_VER) \

@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -12,7 +12,12 @@
+ 	export DEB_CFLAGS_MAINT_APPEND=-Wall -Wextra
+ endif
+ export DEB_LDFLAGS_MAINT_APPEND=-Wl,-Bsymbolic-functions
+-export DEB_BUILD_MAINT_OPTIONS=hardening=-all,+format,+relro
++# Keep the historical (mostly disabled) hardening setup, but leave
++# cf-protection at its default/enabled state: disabling it makes
++# dpkg-buildflags emit "-fno-cf-protection", which gcc rejects
++# (the valid spelling is "-fcf-protection=none").  The feature is
++# only applied on x86 targets, hence the failure on amd64.
++export DEB_BUILD_MAINT_OPTIONS=hardening=-all,+format,+relro,+cf-protection
+ 
+ %:
+ 	dh  $@  --with movetousr

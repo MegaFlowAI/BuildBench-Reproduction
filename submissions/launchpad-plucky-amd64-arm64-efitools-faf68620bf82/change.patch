@@ -1,0 +1,13 @@
+--- a/Make.rules
++++ b/Make.rules
+@@ -57,7 +57,9 @@
+ 
+ ifeq ($(ARCH),aarch64)
+   LDFLAGS += --defsym=EFI_SUBSYSTEM=0x0a
+-  FORMAT = -O binary
++  # gnu-efi 3.0.18 no longer embeds a PE/COFF header in crt0-efi-aarch64.o,
++  # let objcopy generate a proper EFI application image instead of a raw blob.
++  FORMAT = --target=efi-app-aarch64
+ endif
+ 
+ ifeq ($(ARCH),riscv64)

@@ -1,0 +1,27 @@
+--- a/debian/control
++++ b/debian/control
+@@ -10,7 +10,7 @@
+  dh-sequence-python3,
+  libtorch-dev,
+  pybind11-dev,
+- python3-all,
++ python3-dev,
+  python3-pytest <!nocheck>,
+  python3-setuptools,
+  python3-torch,
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,6 +5,13 @@
+ #export DH_VERBOSE = 1
+ 
+ export PYBUILD_NAME = torch-scatter
++
++# python3-torch only provides extension modules for the default Python 3
++# version.  Restricting pybuild to that version avoids trying to run
++# setup.py with a non-default interpreter for which torch._C is unavailable
++# (which makes even `setup.py clean` fail while importing torch).
++PYTHON3_VERSION := $(shell python3 -c 'import sys; print("%d.%d" % sys.version_info[:2])')
++export PYBUILD_VERSIONS = $(PYTHON3_VERSION)
+ 
+ %:
+ 	dh $@ --buildsystem=pybuild

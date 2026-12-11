@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,4 +1,9 @@
+ #!/usr/bin/make -f
++
++# Ubuntu enables LTO by default; the resulting -flto/-ffat-lto-objects flags are
++# forwarded to GHC's linker (via -optl) and make gold emit non-PIC
++# R_X86_64_PC32 dynamic relocations against info-table symbols in .dyn_o files.
++export DEB_BUILD_MAINT_OPTIONS = optimize=-lto
+ 
+ DEB_SETUP_BIN_NAME = debian/hlibrary.setup
+ DEB_CABAL_PACKAGE = tree-monad

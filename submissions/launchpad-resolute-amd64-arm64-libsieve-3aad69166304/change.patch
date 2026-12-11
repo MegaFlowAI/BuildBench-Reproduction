@@ -1,0 +1,15 @@
+--- a/src/sv_parser/Makefile.in
++++ b/src/sv_parser/Makefile.in
+@@ -250,6 +250,12 @@
+ 	  rm -f header.c; \
+ 	  $(MAKE) $(AM_MAKEFLAGS) header.c; \
+ 	else :; fi
++# The generated parser headers are included by the lexers/parsers.  Make the
++# object files depend on them explicitly so a parallel build cannot compile a
++# lexer before bison has produced the corresponding header.
++addr.lo addr-lex.lo: addr.h
++sieve.lo sieve-lex.lo: sieve.h
++header.lo header-lex.lo: header.h
+ libparser.la: $(libparser_la_OBJECTS) $(libparser_la_DEPENDENCIES) 
+ 	$(libparser_la_LINK)  $(libparser_la_OBJECTS) $(libparser_la_LIBADD) $(LIBS)
+ 

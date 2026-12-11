@@ -1,0 +1,28 @@
+--- a/meson.build
++++ b/meson.build
+@@ -1,8 +1,24 @@
+ project('obs-time-source', 'c', version : '0.2',
+ 	default_options : ['buildtype=release', 'warning_level=3'])
+ 
++# Some libobs.pc files (notably the arm64 one shipped in Ubuntu) leak CMake
++# generator expressions such as
++#   $<$<AND:$<COMPILE_LANGUAGE:C>,$<BOOL:C_COMPILER_SUPPORTS_OPENMP_SIMD>>:-fopenmp-simd>
++# into their Cflags.  Meson passes those verbatim to the compiler, which then
++# fails with "linker input file not found".  Drop the pkg-config compile
++# arguments and re-add only the flags the plugin actually needs.
++libobs_pc = dependency('libobs')
++libobs = declare_dependency(
++	dependencies : libobs_pc.partial_dependency(compile_args : false),
++	include_directories : include_directories(
++		libobs_pc.get_variable(pkgconfig : 'includedir',
++			default_value : '/usr/include/obs'),
++		is_system : true),
++	compile_args : ['-DHAVE_OBSCONFIG_H', '-pthread'],
++)
++
+ deps = [
+-	dependency('libobs'),
++	libobs,
+ 	dependency('pangocairo'),
+ ]
+ 

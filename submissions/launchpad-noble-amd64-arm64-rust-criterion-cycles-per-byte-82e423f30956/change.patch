@@ -1,0 +1,57 @@
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -1,4 +1,5 @@
+-//! `CyclesPerByte` measures clock cycles using the x86 or x86_64 `rdtsc` instruction.
++//! `CyclesPerByte` measures clock cycles using the x86/x86_64 `rdtsc` instruction or the
++//! aarch64 `cntvct_el0` counter.
+ //!
+ //! ```rust
+ //! # fn fibonacci_slow(_: usize) {}
+@@ -30,24 +31,36 @@
+     Throughput,
+ };
+ 
+-#[cfg(not(any(target_arch = "x86_64", target_arch = "x86")))]
+-compile_error!("criterion-cycles-per-byte currently relies on x86 or x86_64.");
++#[cfg(not(any(
++    target_arch = "x86_64",
++    target_arch = "x86",
++    target_arch = "aarch64"
++)))]
++compile_error!("criterion-cycles-per-byte currently relies on x86, x86_64 or aarch64.");
+ 
+-/// `CyclesPerByte` measures clock cycles using the x86 or x86_64 `rdtsc` instruction. `cpb` is
+-/// the preferred measurement for cryptographic algorithms.
++/// `CyclesPerByte` measures clock cycles using the x86/x86_64 `rdtsc` instruction or the
++/// aarch64 `cntvct_el0` counter. `cpb` is the preferred measurement for cryptographic
++/// algorithms.
+ pub struct CyclesPerByte;
+ 
+ // WARN: does not check for the cpu feature; but we'd panic anyway so...
++#[cfg(target_arch = "x86_64")]
+ fn rdtsc() -> u64 {
+-    #[cfg(target_arch = "x86_64")]
++    unsafe { core::arch::x86_64::_rdtsc() }
++}
++
++#[cfg(target_arch = "x86")]
++fn rdtsc() -> u64 {
++    unsafe { core::arch::x86::_rdtsc() }
++}
++
++#[cfg(target_arch = "aarch64")]
++fn rdtsc() -> u64 {
++    let counter: u64;
+     unsafe {
+-        core::arch::x86_64::_rdtsc()
++        core::arch::asm!("mrs {}, cntvct_el0", out(reg) counter);
+     }
+-
+-    #[cfg(target_arch = "x86")]
+-    unsafe {
+-        core::arch::x86::_rdtsc()
+-    }
++    counter
+ }
+ 
+ impl Measurement for CyclesPerByte {

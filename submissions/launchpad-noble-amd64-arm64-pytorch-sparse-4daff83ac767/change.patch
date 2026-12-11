@@ -1,0 +1,24 @@
+--- a/debian/control
++++ b/debian/control
+@@ -11,7 +11,7 @@
+  libparallel-hashmap-dev,
+  libtorch-dev,
+  pybind11-dev,
+- python3-all,
++ python3-dev,
+  python3-pytest <!nocheck>,
+  python3-scipy <!nocheck>,
+  python3-setuptools,
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,6 +5,10 @@
+ #export DH_VERBOSE = 1
+ 
+ export PYBUILD_NAME = torch-sparse
++
++# python3-torch is only built for the default Python 3 version, so do not
++# attempt to build this extension for every version listed in python3-all.
++export PYBUILD_PYTHON_VERSIONS = $(shell py3versions -d)
+ 
+ %:
+ 	dh $@ --buildsystem=pybuild

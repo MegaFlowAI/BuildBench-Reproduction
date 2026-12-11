@@ -1,0 +1,23 @@
+--- a/docs/source/usrman/apidoc.py
++++ b/docs/source/usrman/apidoc.py
+@@ -63,14 +63,17 @@
+ 
+ 
+ def signature(obj):
+-    doc = obj.__doc__
++    doc = obj.__doc__ or ''
+     sig = doc.split('\n', 1)[0].split('.', 1)[-1]
+     return sig
+ 
+ 
+ def docstring(obj):
+-    doc = obj.__doc__
+-    doc = doc.split('\n', 1)[1]
++    doc = obj.__doc__ or ''
++    # Some objects (depending on the Python/Cython version and the
++    # platform) expose a single-line docstring without the embedded
++    # signature, so there may be no newline to split on.
++    doc = doc.partition('\n')[2]
+     doc = dedent(doc).strip()
+     doc = f'"""{doc}"""'
+     doc = indent(doc, Lines.INDENT)

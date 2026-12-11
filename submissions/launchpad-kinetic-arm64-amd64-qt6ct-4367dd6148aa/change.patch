@@ -1,0 +1,23 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,12 +3,15 @@
+ include /usr/share/dpkg/architecture.mk
+ 
+ export DH_VERBOSE = 1
+-export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+ 
+-
+-# Extra hardening flags with cmake
+-export DEB_CXXFLAGS_MAINT_APPEND = -fpie
+-export DEB_LDFLAGS_MAINT_APPEND  = -z relro -pie -fPIE
++# Do not force PIE flags onto shared objects.  The Qt style/platform-theme
++# plugins are CMake MODULE libraries, and with the default -flto=auto an
++# object compiled with -fPIE gets relinked at LTO time with PIE relocation
++# semantics, which is invalid for a shared object on x86_64 ("relocation
++# R_X86_64_PC32 ... can not be used when making a shared object").  All the
++# other hardening options are kept, and executables still end up as PIE
++# because GCC on this platform defaults to PIE.
++export DEB_BUILD_MAINT_OPTIONS = hardening=+all,-pie
+ 
+ 
+ # Move plugins for cross builds

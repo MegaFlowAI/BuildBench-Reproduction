@@ -1,0 +1,26 @@
+--- a/CCS/Ufunc/ccsufunc.pd
++++ b/CCS/Ufunc/ccsufunc.pd
+@@ -319,7 +319,10 @@
+ ##--------------------------------------------------------------
+ ## Operations: Accumulators (Ufuncs): or
+ ccs_accum_def('or', 'logical "or"',
+-              tmp_type       => 'char',
++              ##-- NB: 'char' is unsigned on some architectures (e.g. arm64),
++              ##-- and converting a negative double to unsigned char may yield 0,
++              ##-- losing the truthiness of the input value.  Use a signed type.
++              tmp_type       => 'int',
+               init_missingOut=>'missingOut = missingVal;',
+               tmp_addmissing =>'if (nMissing > 0) { tmp = tmp || missingVal; }   tmp = !!tmp; /* canonicalize */',
+               tmp_addval     =>'tmp = tmp || $nzvalsIn(NnzIn=>nnzii);',
+@@ -336,7 +339,10 @@
+ ##--------------------------------------------------------------
+ ## Operations: Accumulators (Ufuncs): and
+ ccs_accum_def('and', 'logical "and"',
+-              tmp_type       => 'char',
++              ##-- NB: 'char' is unsigned on some architectures (e.g. arm64),
++              ##-- and converting a negative double to unsigned char may yield 0,
++              ##-- losing the truthiness of the input value.  Use a signed type.
++              tmp_type       => 'int',
+               init_missingOut=>'missingOut = missingVal;',
+               tmp_addmissing =>'if (nMissing > 0) { tmp = tmp && missingVal; }   tmp = !!tmp; /* canonicalize */',
+               tmp_addval     =>'tmp = tmp && $nzvalsIn(NnzIn=>nnzii);',

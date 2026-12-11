@@ -1,0 +1,28 @@
+--- a/debian/cxref-cpp-supplemental.amd64
++++ b/debian/cxref-cpp-supplemental.amd64
+@@ -1 +1 @@
+-#define _DFloat128 long double
++#define _Float128 long double
+--- a/debian/rules
++++ b/debian/rules
+@@ -37,6 +37,7 @@
+ 	./configure --prefix=/usr --mandir=/usr/share/man --enable-us-paper \
+ 		--datadir=/etc
+ 	! [ -e debian/cxref-cpp-supplement.defines.$(DEB_HOST_ARCH) ] || cp debian/cxref-cpp-supplement.defines.$(DEB_HOST_ARCH) debian/cxref-cpp-supplement.defines
++	! [ -e debian/cxref-cpp-supplemental.$(DEB_HOST_ARCH) ] || cp debian/cxref-cpp-supplemental.$(DEB_HOST_ARCH) debian/cxref-cpp-supplement.defines
+ 	$(MAKE) 
+ 
+ 	touch build-stamp
+--- a/doc/Makefile.in
++++ b/doc/Makefile.in
+@@ -98,8 +98,8 @@
+ 
+ readme : $(srcdir)/README.c
+ 	[ -f README.c ] || cp $(srcdir)/README.c .
+-	../src/cxref  -O. -NREADME-TMP -xref README.c
+-	../src/cxref  -O. -NREADME-TMP -xref README.c -latex -html-src -rtf -sgml
++	../src/cxref  -D_Float128='long double' -O. -NREADME-TMP -xref README.c
++	../src/cxref  -D_Float128='long double' -O. -NREADME-TMP -xref README.c -latex -html-src -rtf -sgml
+ 	mv README.c.tex README_c.tex
+ 	[ "x$(LATEX)" = "x" ] || $(LATEX) $(srcdir)/README.tex > /dev/null 2>&1
+ 	[ "x$(LATEX)" = "x" ] || $(LATEX) $(srcdir)/README.tex

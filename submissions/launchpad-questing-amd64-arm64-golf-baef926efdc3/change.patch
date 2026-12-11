@@ -1,0 +1,40 @@
+--- a/Makefile
++++ b/Makefile
+@@ -23,6 +23,8 @@
+ PGCONF=$(shell ./sys pgconf)
+ DATE=$(shell date +"%b-%d-%Y")
+ GCC_VER=$(shell gcc -dumpversion)
++#-fcf-protection (Intel CET) is only supported by x86 targets
++GG_CF_PROTECTION=$(shell gcc -dumpmachine | grep -Eq '^(x86_64|amd64|i[3-6]86)-' && echo -fcf-protection)
+ GG_OS_CLOSE_2=$(shell grep OS_Close /usr/include/fcgios.h|grep shutdown|wc -l)
+ 
+ #these 2 must match application name from config file from each application
+@@ -99,7 +101,7 @@
+ 
+ 
+ #C flags are as strict as we can do, in order to discover as many bugs as early on
+-CFLAGS=$(CFLAGS_WARN_ERROR) -Wall -Wextra -Wuninitialized -Wmissing-declarations -Wformat -Werror=format-security -Wno-format-zero-length -funsigned-char -fpic -fno-semantic-interposition  $(GG_MARIA_INCLUDE) $(GG_POSTGRES_INCLUDE) $(GG_SERVICE_INCLUDE) $(GG_LIBXML2_INCLUDE) -DGG_OSNAME="\"$(OSNAME)\"" -DGG_OSVERSION="\"$(OSVERSION)\"" -DGG_PKGVERSION="\"$(PACKAGE_VERSION)\"" -DGG_ROOT="\"$(GG_ROOT)\"" $(OPTIM_COMP) $(ASAN) -fmax-errors=5 -Wdate-time -fstack-protector-strong -D_FORTIFY_SOURCE=3 -fstack-clash-protection -fcf-protection $(GCC_FPREFIXMAP)
++CFLAGS=$(CFLAGS_WARN_ERROR) -Wall -Wextra -Wuninitialized -Wmissing-declarations -Wformat -Werror=format-security -Wno-format-zero-length -funsigned-char -fpic -fno-semantic-interposition  $(GG_MARIA_INCLUDE) $(GG_POSTGRES_INCLUDE) $(GG_SERVICE_INCLUDE) $(GG_LIBXML2_INCLUDE) -DGG_OSNAME="\"$(OSNAME)\"" -DGG_OSVERSION="\"$(OSVERSION)\"" -DGG_PKGVERSION="\"$(PACKAGE_VERSION)\"" -DGG_ROOT="\"$(GG_ROOT)\"" $(OPTIM_COMP) $(ASAN) -fmax-errors=5 -Wdate-time -fstack-protector-strong -D_FORTIFY_SOURCE=3 -fstack-clash-protection $(GG_CF_PROTECTION) $(GCC_FPREFIXMAP)
+ 
+ #linker flags include mariadb (LGPL), crypto (OpenSSL, permissive license). This is for building object code that's part 
+ #this is for installation at customer's site where we link GOLF with mariadb (LGPL), crypto (OpenSSL)
+--- a/vmakefile
++++ b/vmakefile
+@@ -23,6 +23,8 @@
+ # c/linker flags
+ _CC=gcc
+ GCC_VER=$(shell gcc -dumpversion)
++#-fcf-protection (Intel CET) is only supported by x86 targets
++GG_CF_PROTECTION=$(shell gcc -dumpmachine | grep -Eq '^(x86_64|amd64|i[3-6]86)-' && echo -fcf-protection)
+ 
+ #ASAN (internal)
+ ifeq ($(strip $(GG_C_ASAN)),1)
+@@ -97,7 +99,7 @@
+ 
+ #even though GG_DIAG_OUT is set to "", at run time it will have value from make_source macro. This is because of how makefile assignments work with = (and not :=)
+ #ignoring char-subscripts (such as str[str[0]] is fine because golf checks for boundaries
+-_CFLAGS=-fpic -fmax-errors=$(GG_C_MAXERRORS) $(GG_DIAG_OUT) $(CFLAGS_WARN_ERROR) -Wall -Wno-error=char-subscripts -Wuninitialized -Wmissing-declarations -Wformat -Werror=format-security -Wno-format-zero-length -funsigned-char -fno-semantic-interposition  $(GG_MARIADB_USED) $(GG_CURL_USED) $(GG_TREE_USED) $(GG_ARRAY_USED) $(GG_XML_USED) $(GG_PCRE2_USED) $(GG_SERVICE_USED) $(GG_CRYPTO_USED) $(GG_XML_USED) $(GG_MODULES_INCLUDE) $(GG_SERVICE_INCLUDE) $(GG_POSIXREGEX_FLAG) -DGG_ROOT="\"$(GG_ROOT)\"" -I $(shell pwd) -I $(GG_INCLUDE_PATH) $(GG_C_CFLAGS) -I $(GG_BLD) $(_APPMAKE) $(_OPTIM_COMP) -Wdate-time -fstack-protector-strong -D_FORTIFY_SOURCE=3 -fstack-clash-protection -fcf-protection $(_ASAN) $(GCC_FPREFIXMAP)
++_CFLAGS=-fpic -fmax-errors=$(GG_C_MAXERRORS) $(GG_DIAG_OUT) $(CFLAGS_WARN_ERROR) -Wall -Wno-error=char-subscripts -Wuninitialized -Wmissing-declarations -Wformat -Werror=format-security -Wno-format-zero-length -funsigned-char -fno-semantic-interposition  $(GG_MARIADB_USED) $(GG_CURL_USED) $(GG_TREE_USED) $(GG_ARRAY_USED) $(GG_XML_USED) $(GG_PCRE2_USED) $(GG_SERVICE_USED) $(GG_CRYPTO_USED) $(GG_XML_USED) $(GG_MODULES_INCLUDE) $(GG_SERVICE_INCLUDE) $(GG_POSIXREGEX_FLAG) -DGG_ROOT="\"$(GG_ROOT)\"" -I $(shell pwd) -I $(GG_INCLUDE_PATH) $(GG_C_CFLAGS) -I $(GG_BLD) $(_APPMAKE) $(_OPTIM_COMP) -Wdate-time -fstack-protector-strong -D_FORTIFY_SOURCE=3 -fstack-clash-protection $(GG_CF_PROTECTION) $(_ASAN) $(GCC_FPREFIXMAP)
+ 
+ 
+ 

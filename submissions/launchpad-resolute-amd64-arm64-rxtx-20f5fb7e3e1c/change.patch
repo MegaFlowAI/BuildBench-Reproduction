@@ -1,0 +1,56 @@
+--- a/src/RawImp.c
++++ b/src/RawImp.c
+@@ -106,6 +106,53 @@
+ #   include <sys/io.h>
+ #endif
+ 
++/*
++ * The raw port/bus I/O primitives (ioperm, inb, outb, ...) are specific to
++ * x86.  On other architectures there is no <sys/io.h>, so provide fallbacks
++ * that keep the JNI entry points defined while reporting the operation as
++ * unsupported instead of failing to compile.
++ */
++#if !defined(__i386__) && !defined(__amd64__)
++static inline int ioperm(unsigned long from, unsigned long num, int turn_on)
++{
++	(void) from;
++	(void) num;
++	(void) turn_on;
++	errno = ENOSYS;
++	return -1;
++}
++
++static inline unsigned char inb(unsigned int port)
++{
++	(void) port;
++	return 0;
++}
++
++static inline void outb(unsigned char value, unsigned int port)
++{
++	(void) value;
++	(void) port;
++}
++
++static inline unsigned short inw(unsigned int port)
++{
++	(void) port;
++	return 0;
++}
++
++static inline unsigned int inl(unsigned int port)
++{
++	(void) port;
++	return 0;
++}
++
++static inline void outl(unsigned int value, unsigned int port)
++{
++	(void) value;
++	(void) port;
++}
++#endif
++
+ extern int errno;
+ #include "I2CImp.h"
+ /* #define DEBUG_TIMEOUT */

@@ -1,0 +1,35 @@
+--- a/docs/conf.py
++++ b/docs/conf.py
+@@ -9,6 +9,32 @@
+ import sys
+ 
+ from rocm_docs import ROCmDocs
++
++# Debian: rocm-docs-core >= 1.20 parses the latest_version / release_candidate
++# environment variables as comma-separated "site:version" pairs and indexes
++# both fields unconditionally. debian/rules intentionally sets these to empty
++# strings for the offline build, which yields [''] and raises IndexError.
++# Filter out entries without a version field; an empty result is valid.
++try:
++    import rocm_docs.theme as _rocm_docs_theme
++
++    _parse_version = _rocm_docs_theme._parse_version
++
++    def _parse_version_safe(version_list):
++        if isinstance(version_list, str):
++            version_list = [version_list]
++        version_list = [
++            version
++            for version in version_list
++            if isinstance(version, str) and ":" in version
++        ]
++        if not version_list:
++            return {}
++        return _parse_version(version_list)
++
++    _rocm_docs_theme._parse_version = _parse_version_safe
++except (ImportError, AttributeError):
++    pass
+ 
+ # We need to add the location of the hiprand Python module to the PATH
+ # in order to build the documentation of that module

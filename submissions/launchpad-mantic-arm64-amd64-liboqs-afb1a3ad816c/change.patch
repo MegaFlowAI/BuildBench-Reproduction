@@ -1,0 +1,34 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -126,8 +126,6 @@
+             elseif(EXISTS "/opt/homebrew/opt/openssl@1.1")
+                 set(OPENSSL_ROOT_DIR "/opt/homebrew/opt/openssl@1.1")
+             endif()
+-        elseif(${CMAKE_HOST_SYSTEM_NAME} STREQUAL "Linux")
+-            set(OPENSSL_ROOT_DIR "/usr")
+         endif()
+     endif()
+     find_package(OpenSSL 1.1.1 REQUIRED)
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,10 +1,19 @@
+ #!/usr/bin/make -f
++
++DEB_HOST_MULTIARCH ?= $(shell dpkg-architecture -qDEB_HOST_MULTIARCH)
++OPENSSL_LIBDIR := /usr/lib/$(DEB_HOST_MULTIARCH)
++# Help FindOpenSSL locate the libraries in the multiarch directory, which is
++# needed when the headers (shared across architectures) are found in
++# /usr/include but the target libraries live in /usr/lib/<triplet>.
++OPENSSL_LIBS := $(if $(wildcard $(OPENSSL_LIBDIR)/libcrypto.so),\
++	-DOPENSSL_CRYPTO_LIBRARY=$(OPENSSL_LIBDIR)/libcrypto.so \
++	-DOPENSSL_SSL_LIBRARY=$(OPENSSL_LIBDIR)/libssl.so)
+ 
+ %:
+ 	dh $@
+ 
+ override_dh_auto_configure:
+-	dh_auto_configure -- -DBUILD_SHARED_LIBS=ON -GNinja
++	dh_auto_configure -- -DBUILD_SHARED_LIBS=ON -GNinja $(OPENSSL_LIBS)
+ 
+ override_dh_auto_clean:
+ 	dh_auto_clean

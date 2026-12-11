@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,8 +5,12 @@
+ export DH_VERBOSE=1
+ export DH_OPTIONS=-v
+ 
+-ifeq ($(DEB_TARGET_ARCH),arm64)
+-        DEB_LDFLAGS_MAINT_APPEND=-Wl,-z,gcs-report-dynamic=none
++# On arm64 the toolchain marks binaries as requiring a Guarded Control Stack.
++# Some dependencies (e.g. libpopt) are not built with GCS support yet, which
++# makes the linker warn; upstream's -Wl,--fatal-warnings then turns that into a
++# build failure.  Downgrade that specific diagnostic instead of failing.
++ifeq ($(or $(DEB_TARGET_ARCH),$(DEB_HOST_ARCH)),arm64)
++        export DEB_LDFLAGS_MAINT_APPEND = -Wl,-z,gcs-report-dynamic=none
+ endif
+ 
+ EFIDIR ?= $(shell dpkg-vendor --query vendor | awk '{ print tolower($$0) }')

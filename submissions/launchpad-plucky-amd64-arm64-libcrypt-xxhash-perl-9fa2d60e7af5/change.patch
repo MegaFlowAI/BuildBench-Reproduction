@@ -1,0 +1,31 @@
+--- a/Build.PL
++++ b/Build.PL
+@@ -17,14 +17,16 @@
+         'File::Which'        => 1.21,
+         'IPC::Run'           => '20200505.0',
+         'ExtUtils::CBuilder' => 0.280225,
+-        'Test::More'         => 1.302171,
+-        'Math::Int64'        => '0.54' # 32bit perl without int64 :\
++        'Test::More'         => '1.302171',
++        'Math::Int64'        => '0.54' # 32bit perl without int64
+     },
+     requires       => {
+ 	},
+     needs_compiler => 1,
+     include_dirs   => ['.', 'src', 'ext/xxHash'], # ext/xxHash/tests/collisions/allcodecs
+-    c_source       => ['.', 'src'],
++    # List xxhash.c explicitly instead of scanning '.' recursively: the latter
++    # also picks up ext/xxHash/xxh_x86dispatch.c, which is x86-only.
++    c_source       => ['ext/xxHash/xxhash.c'],
+     xs_files       => {
+         './xs/xxHash.xs' => './lib/Crypt/xxHash.xs' 
+     },
+@@ -33,7 +35,7 @@
+             'bugtracker' => 'https://github.com/KalessinD/perl_crypt_xxhash/issues',
+             'repository' => 'https://github.com/KalessinD/perl_crypt_xxhash',
+         },
+-    }
++    },
+ );
+ 
+ $build->create_build_script;

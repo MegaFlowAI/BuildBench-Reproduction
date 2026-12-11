@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,4 +2,11 @@
+ 
+ # Standard way of building Haskell libraries .
+ include /usr/share/cdbs/1/rules/debhelper.mk
++
++# Ubuntu enables LTO by default in dpkg-buildflags.  GHC passes LDFLAGS on
++# to the linker, and linking the dynamic Haskell objects with -flto makes
++# gold fail with "requires dynamic R_X86_64_PC32 reloc ... recompile with
++# -fPIC".  Strip the LTO flags for this package.
++export DEB_LDFLAGS_MAINT_STRIP = -flto=auto -ffat-lto-objects
++
+ include /usr/share/cdbs/1/class/hlibrary.mk

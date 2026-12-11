@@ -1,0 +1,10 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -57,4 +57,6 @@
+ 	dh_auto_install -S none --sourcedirectory=opentracker-ipv4
+ 	dh_auto_install -S none --sourcedirectory=opentracker-ipv6
+ 
+-	rmdir debian/opentracker-common/usr/bin
++	# usr/bin is only created in the arch:all package during a full/indep
++	# build; do not fail an arch-only (binary-arch) build when it is absent.
++	[ ! -d debian/opentracker-common/usr/bin ] || rmdir debian/opentracker-common/usr/bin

@@ -1,0 +1,50 @@
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -40,25 +40,30 @@
+ )
+ 
+ 
+-# there is no standard way to get the plugin dir of Qt5 with cmake
+-# The best way is get_target_property(QT_PLUGINS_DIR Qt5::QGtk2ThemePlugin LOCATION).
+-# This directly returns the platformthemes dir. However, this does not work
+-# in some distros, such as ubuntu.
+-# Finally, I came up with a more reliable way by using qmake.
+-get_target_property(QT_QMAKE_EXECUTABLE Qt6::qmake IMPORTED_LOCATION)
+-if(NOT QT_QMAKE_EXECUTABLE)
+-    message(FATAL_ERROR "qmake is not found.")
+-endif()
+-
+-# execute the command "qmake -query QT_INSTALL_PLUGINS" to get the path of plugins dir.
+-execute_process(COMMAND ${QT_QMAKE_EXECUTABLE} -query QT_INSTALL_PLUGINS
+-    OUTPUT_VARIABLE QT_PLUGINS_DIR
+-    OUTPUT_STRIP_TRAILING_WHITESPACE
+-)
+-if(QT_PLUGINS_DIR)
++# Qt6's CMake package exports the target plugin directory. Use it instead of
++# running qmake: during a cross build the qmake binary belongs to the target
++# architecture and cannot be executed on the build machine.
++if(QT6_INSTALL_PLUGINS)
++    set(QT_PLUGINS_DIR "${QT6_INSTALL_PLUGINS}")
+     message(STATUS "Qt6 plugin directory:" "${QT_PLUGINS_DIR}")
+ else()
+-    message(FATAL_ERROR "Qt6 plugin directory cannot be detected.")
++    # Fall back to qmake when the CMake package does not provide the path
++    # (e.g. with older or non-standard Qt6 installations).
++    get_target_property(QT_QMAKE_EXECUTABLE Qt6::qmake IMPORTED_LOCATION)
++    if(NOT QT_QMAKE_EXECUTABLE)
++        message(FATAL_ERROR "qmake is not found.")
++    endif()
++
++    # execute the command "qmake -query QT_INSTALL_PLUGINS" to get the path of plugins dir.
++    execute_process(COMMAND ${QT_QMAKE_EXECUTABLE} -query QT_INSTALL_PLUGINS
++        OUTPUT_VARIABLE QT_PLUGINS_DIR
++        OUTPUT_STRIP_TRAILING_WHITESPACE
++    )
++    if(QT_PLUGINS_DIR)
++        message(STATUS "Qt6 plugin directory:" "${QT_PLUGINS_DIR}")
++    else()
++        message(FATAL_ERROR "Qt6 plugin directory cannot be detected.")
++    endif()
+ endif()
+ 
+ install(TARGETS qtlxqt LIBRARY DESTINATION "${QT_PLUGINS_DIR}/platformthemes")
