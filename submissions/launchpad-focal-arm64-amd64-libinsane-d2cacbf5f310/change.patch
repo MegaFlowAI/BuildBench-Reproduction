@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -6,5 +6,13 @@
+ %:
+ 	dh $@ --with gir
+ 
++# The upstream Makefile's default target is "all: build check test".
++# Running it with make -jN makes the build and test goals race: both invoke
++# ninja in the same build directory, which can truncate object files while
++# another ninja process links them. Build only the build target here (ninja
++# still parallelizes internally); tests are run by dh_auto_test afterwards.
++override_dh_auto_build:
++	dh_auto_build -- build_c
++
+ override_dh_missing:
+ 	dh_missing --fail-missing
