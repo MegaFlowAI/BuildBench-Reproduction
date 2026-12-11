@@ -99,11 +99,9 @@ def write_json(path, value):
 
 def urwid_test_order_command(runtime, command):
     """Install the recorded test discovery order into the frozen build input."""
-    test_order = runtime / "input/buildbench-urwid-test-order"
-    test_order.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(Path(__file__).with_name("urwid_test_order.py"),
-                    test_order / "sitecustomize.py")
-    return "env PYTHONPATH=/usr/src/packages/SOURCES/buildbench-urwid-test-order " + command
+                    runtime / "input/sitecustomize.py")
+    return "env PYTHONPATH=/usr/src/packages/SOURCES " + command
 
 
 def build_flags(reference, mode):

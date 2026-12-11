@@ -63,13 +63,12 @@ class HistoricalTestRuntimeTests(unittest.TestCase):
             buildconfig = (runtime / "config/buildconfig").read_text(encoding="utf-8")
             settings = json.loads(settings_path.read_text(encoding="utf-8"))
             self.assertIn(
-                "PYTHONPATH=/usr/src/packages/SOURCES/buildbench-urwid-test-order",
+                "PYTHONPATH=/usr/src/packages/SOURCES",
                 buildconfig,
             )
             self.assertTrue(settings["reproduction_conditions"]["urwid_test_order"])
-            self.assertTrue(
-                (runtime / "input/buildbench-urwid-test-order/sitecustomize.py").is_file(),
-            )
+            self.assertTrue((runtime / "input/sitecustomize.py").is_file())
+            self.assertFalse((runtime / "input/buildbench-urwid-test-order").exists())
 
 
 if __name__ == "__main__":
