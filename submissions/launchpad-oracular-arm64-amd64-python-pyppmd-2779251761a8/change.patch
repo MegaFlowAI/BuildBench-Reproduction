@@ -1,0 +1,44 @@
+--- a/tests/test_fuzzer.py
++++ b/tests/test_fuzzer.py
+@@ -1,15 +1,20 @@
+ import sys
+-from datetime import timedelta
+ 
+ from hypothesis import given, settings
+ from hypothesis import strategies as st
+ 
+ import pyppmd
+ 
++# Keep the fuzz search space small enough to be usable at build time: asking
++# hypothesis to allocate/decode with multi-gigabyte ``mem_size`` values makes
++# the test depend on the amount of RAM/swap of the builder and can stall a
++# build for hours.  16 MiB is several times the library default (also the
++# largest size used by the test-suite benchmarks), so all interesting code
++# paths are still exercised.
+ if sys.maxsize > 2**32:
+-    MAX_SIZE = 1 << 30
++    MAX_SIZE = 1 << 24
+ else:
+-    MAX_SIZE = 1 << 28
++    MAX_SIZE = 1 << 22
+ 
+ 
+ @given(
+@@ -17,7 +22,7 @@
+     max_order=st.integers(min_value=2, max_value=64),
+     mem_size=st.integers(min_value=1 << 11, max_value=MAX_SIZE),
+ )
+-@settings(deadline=timedelta(milliseconds=300))
++@settings(deadline=None, max_examples=50)
+ def test_ppmd7_fuzzer(txt, max_order, mem_size):
+     obj = txt.encode("UTF-8")
+     enc = pyppmd.Ppmd7Encoder(max_order=max_order, mem_size=mem_size)
+@@ -42,7 +47,7 @@
+     max_order=st.integers(min_value=3, max_value=16),
+     mem_size=st.integers(min_value=1 << 11, max_value=MAX_SIZE),
+ )
+-@settings(deadline=timedelta(milliseconds=300))
++@settings(deadline=None, max_examples=50)
+ def test_ppmd8_fuzzer(txt, max_order, mem_size):
+     obj = txt.encode("UTF-8")
+     enc = pyppmd.Ppmd8Encoder(max_order=max_order, mem_size=mem_size, restore_method=pyppmd.PPMD8_RESTORE_METHOD_CUT_OFF)

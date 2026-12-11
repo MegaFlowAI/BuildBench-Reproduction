@@ -1,0 +1,37 @@
+--- a/scripts-build/dispatch
++++ b/scripts-build/dispatch
+@@ -108,7 +108,6 @@
+ 
+   if which == 'resolver':
+     print('')
+-    print('%s mceliece_%s(%s) __attribute__((visibility("default"))) __attribute__((ifunc("mceliece_auto_%s")));' % (rettype,pshortfun,args,pshortfun))
+ 
+ for rettype,fun,args in prototypes[o]:
+   shortfun = '_'.join(fun[1:])
+@@ -126,7 +125,25 @@
+     print('extern %s mceliece_%s_%s_%s_%s_%s(%s) __attribute__((visibility("default")));' % (rettype,o,p,sanitize(i),c,shortfun,args))
+   print('')
+   if goal == 'auto':
+-    printfun_auto('resolver',fun)
++    if not selected:
++      pass
++    elif any(a != 'default' for a,i,c in selected):
++      printfun_auto('resolver',fun)
++      print('%s mceliece_%s(%s) __attribute__((visibility("default"))) __attribute__((ifunc("mceliece_auto_%s")));' % (rettype,pshortfun,args,pshortfun))
++    else:
++      # every implementation is portable: a plain wrapper around the
++      # highest-priority implementation is enough, no need for an ifunc
++      # (ifunc symbols break ELF linking on some architectures, e.g. the
++      # binutils aarch64 BFD assertion failure)
++      a,i,c = selected[0]
++      if args.strip() == 'void':
++        argnames = ''
++      else:
++        argnames = ','.join('arg%d'%k for k in range(len(args.split(','))))
++      print('%s mceliece_%s(%s) __attribute__((visibility("default")))' % (rettype,pshortfun,args))
++      print('{')
++      print('  return mceliece_%s_%s_%s_%s_%s(%s);' % (o,p,sanitize(i),c,shortfun,argnames))
++      print('}')
+   if goal == 'manual':
+     namedparams = args.split(',')
+     for i in range(len(namedparams)):

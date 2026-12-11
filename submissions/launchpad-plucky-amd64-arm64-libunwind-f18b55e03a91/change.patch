@@ -1,0 +1,19 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -8,6 +8,16 @@
+ 
+ ifneq (,$(filter $(DEB_HOST_ARCH), amd64 i386))
+   CXX_EXCEPTIONS=--enable-cxx-exceptions
++endif
++
++# GCC enables -moutline-atomics by default on arm64.  The outline atomic
++# helpers live in libgcc.a with hidden visibility, so libunwind's shared
++# objects would carry undefined __aarch64_cas*/ld* symbols that can only be
++# resolved through those hidden libgcc.a definitions, which the linker
++# rejects when linking the test programs ("hidden symbol ... is referenced
++# by DSO").  Expand the atomics inline instead.
++ifeq ($(DEB_HOST_ARCH), arm64)
++  export DEB_CFLAGS_MAINT_APPEND = -mno-outline-atomics
+ endif
+ 
+ %:

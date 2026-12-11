@@ -1,0 +1,57 @@
+--- a/src/parse.rs
++++ b/src/parse.rs
+@@ -699,6 +699,45 @@
+     }
+ }
+ 
++/// Increment the Debian revision of a version, the way `dch`/`debchange` does.
++///
++/// This is a local replacement for `debversion::Version::increment_debian`,
++/// which is only provided by debversion >= 0.2.2 while older releases of the
++/// crate are still in use by distributions. Only the stable `Display` and
++/// `FromStr` interfaces of `Version` are relied upon here.
++fn increment_debian_revision(version: &mut Version) {
++    let version_str = version.to_string();
++    let (prefix, revision) = match version_str.rsplit_once('-') {
++        Some((prefix, revision)) => (prefix, Some(revision)),
++        None => (version_str.as_str(), None),
++    };
++    let new_revision = match revision {
++        None => "1".to_string(),
++        Some(revision) => {
++            let digits_start = revision
++                .char_indices()
++                .rev()
++                .take_while(|(_, c)| c.is_ascii_digit())
++                .last()
++                .map(|(idx, _)| idx)
++                .unwrap_or(revision.len());
++            if digits_start == revision.len() {
++                // No trailing number to increment, just append one.
++                format!("{}1", revision)
++            } else {
++                match revision[digits_start..].parse::<u64>() {
++                    Ok(number) => format!("{}{}", &revision[..digits_start], number + 1),
++                    Err(_) => format!("{}1", revision),
++                }
++            }
++        }
++    };
++    let new_version = format!("{}-{}", prefix, new_revision);
++    if let Ok(parsed) = new_version.parse::<Version>() {
++        *version = parsed;
++    }
++}
++
+ impl ChangeLog {
+     pub fn new() -> ChangeLog {
+         let mut builder = GreenNodeBuilder::new();
+@@ -743,7 +782,7 @@
+             .as_ref()
+             .and_then(|first_entry| first_entry.version());
+         if let Some(version) = version.as_mut() {
+-            version.increment_debian();
++            increment_debian_revision(version);
+         }
+         EntryBuilder {
+             root: self.0.clone(),

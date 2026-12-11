@@ -1,0 +1,140 @@
+--- a/src/RawImp.c
++++ b/src/RawImp.c
+@@ -102,8 +102,10 @@
+ #	include <linux/serial.h>
+ #	include <linux/version.h>
+ #endif
+-#ifdef HAVE_SYS_IO_H
+-#   include <sys/io.h>
++#if defined (__amd64__) || defined(__i386__)
++#   ifdef HAVE_SYS_IO_H
++#      include <sys/io.h>
++#   endif
+ #endif
+ 
+ extern int errno;
+@@ -128,11 +130,19 @@
+ 	jint ciAddress 
+ 	)
+ {
++#if defined (__amd64__) || defined(__i386__)
+ 	if(ioperm(ciAddress, 3, 1))
+ 		goto fail;
+ 	return (0);
+ fail:
+ 	throw_java_exception( env, IO_EXCEPTION, "open", strerror( errno ) );
++#else
++	/* Direct I/O port access is only available on x86. */
++	(void) jobj;
++	(void) ciAddress;
++	throw_java_exception( env, IO_EXCEPTION, "open",
++		"raw I/O port access is not supported on this architecture" );
++#endif
+ 	return -1;
+ }
+ 
+@@ -149,11 +159,17 @@
+ {
+ 	int ciAddress = get_java_var( env, jobj,"ciAddress","I" );
+ 
++#if defined (__amd64__) || defined(__i386__)
+ 	if(ioperm(ciAddress, 3, 0))
+ 		goto fail;
+ 	return(0);
+ fail:
+ 	throw_java_exception( env, IO_EXCEPTION, "close", "failed" );
++#else
++	(void) ciAddress;
++	throw_java_exception( env, IO_EXCEPTION, "close",
++		"raw I/O port access is not supported on this architecture" );
++#endif
+ 	return -1;
+ }
+ 
+@@ -168,7 +184,14 @@
+ JNIEXPORT jint JNICALL Java_Bus_read8
+   (JNIEnv * env, jobject poObj, jint piPort)
+ {
++#if defined (__amd64__) || defined(__i386__)
+ 	return (jint) inb((unsigned) piPort);
++#else
++	(void) env; (void) poObj; (void) piPort;
++	throw_java_exception( env, IO_EXCEPTION, "read8",
++		"raw I/O port access is not supported on this architecture" );
++	return -1;
++#endif
+ }
+ 
+ /*----------------------------------------------------------
+@@ -182,7 +205,13 @@
+ JNIEXPORT void JNICALL Java_Bus_write8
+   (JNIEnv * env, jobject poObj, jint piData, jint piPort)
+ {
++#if defined (__amd64__) || defined(__i386__)
+ 	outb((unsigned char) piData ,(unsigned) piPort);
++#else
++	(void) poObj; (void) piData; (void) piPort;
++	throw_java_exception( env, IO_EXCEPTION, "write8",
++		"raw I/O port access is not supported on this architecture" );
++#endif
+ }
+ 
+ /*----------------------------------------------------------
+@@ -196,7 +225,14 @@
+ JNIEXPORT jint JNICALL Java_Bus_read16
+   (JNIEnv * env, jobject poObj, jint piPort)
+ {
++#if defined (__amd64__) || defined(__i386__)
+ 	return (jint) inw((unsigned) piPort);
++#else
++	(void) poObj; (void) piPort;
++	throw_java_exception( env, IO_EXCEPTION, "read16",
++		"raw I/O port access is not supported on this architecture" );
++	return -1;
++#endif
+ }
+ /*----------------------------------------------------------
+ RawPort.Java_Bus_write16
+@@ -209,7 +245,13 @@
+ JNIEXPORT void JNICALL Java_Bus_write16
+   (JNIEnv * env, jobject poObj, jint piPort, jint piData)
+ {
++#if defined (__amd64__) || defined(__i386__)
+ 	outb((unsigned short) piData ,(unsigned) piPort);
++#else
++	(void) poObj; (void) piData; (void) piPort;
++	throw_java_exception( env, IO_EXCEPTION, "write16",
++		"raw I/O port access is not supported on this architecture" );
++#endif
+ }
+ 
+ /*----------------------------------------------------------
+@@ -223,7 +265,14 @@
+ JNIEXPORT jint JNICALL Java_Bus_read32
+   (JNIEnv * env, jobject poObj, jint piPort)
+ {
++#if defined (__amd64__) || defined(__i386__)
+ 	return (jint) inl((unsigned) piPort);
++#else
++	(void) poObj; (void) piPort;
++	throw_java_exception( env, IO_EXCEPTION, "read32",
++		"raw I/O port access is not supported on this architecture" );
++	return -1;
++#endif
+ }
+ 
+ 
+@@ -239,7 +288,13 @@
+ JNIEXPORT void JNICALL Java_Bus_write32
+   (JNIEnv * env, jobject poObj, jint piPort, jint piData)
+ {
++#if defined (__amd64__) || defined(__i386__)
+ 	outl((unsigned) piData ,(unsigned) piPort);
++#else
++	(void) poObj; (void) piData; (void) piPort;
++	throw_java_exception( env, IO_EXCEPTION, "write32",
++		"raw I/O port access is not supported on this architecture" );
++#endif
+ }
+ 
+ /* these need implementation or stumping.  Happy coding */

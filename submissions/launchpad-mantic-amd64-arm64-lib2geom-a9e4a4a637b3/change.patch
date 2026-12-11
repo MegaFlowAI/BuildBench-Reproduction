@@ -1,0 +1,21 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -46,6 +46,18 @@
+ endif()
+ 
+ option(2GEOM_TESTING "Build tests" "${2GEOM_STANDALONE}")
++
++# Do not let the compiler fuse multiply-add sequences into FMA instructions.
++# On targets where FMA is part of the baseline ISA (e.g. aarch64) this changes
++# the rounding of intermediate results compared to targets without FMA (e.g.
++# baseline x86_64), which makes the numerically sensitive intersection code
++# take different branches and can even make it report no intersections.
++# Keeping contraction off makes results reproducible across architectures.
++# This must be set before add_subdirectory(tests) below, so that the tests
++# inherit it as well.
++if(NOT MSVC)
++    add_compile_options(-ffp-contract=off)
++endif()
+ 
+ if (2GEOM_TESTING)
+     enable_testing()

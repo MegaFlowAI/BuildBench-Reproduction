@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,5 +2,12 @@
+ %:
+ 	dh $@ --buildsystem cargo
+ 
++# Upstream only provides register contexts and assembly for x86_64
++# (SysV/MSVC); build.rs aborts with "Unsupported architecture" on any other
++# target.  As this is a source-only Rust package, the test run is the only
++# step that actually compiles the crate, so only run it on the architecture
++# upstream supports.
+ override_dh_auto_test:
++ifeq ($(DEB_HOST_ARCH), amd64)
+ 	dh_auto_test -- test --all
++endif

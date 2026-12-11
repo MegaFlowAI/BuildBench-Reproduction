@@ -1,0 +1,73 @@
+--- a/src/raw_decoder.c
++++ b/src/raw_decoder.c
+@@ -434,7 +434,7 @@
+ 				 unsigned int		i,
+ 				 const uint8_t *	raw)
+ {
+-	if (rd->debug && NULL != rd->sp_lines) {
++	if (rd->debug && NULL != rd->sp_lines && i < rd->n_sp_lines) {
+ 		return vbi3_bit_slicer_slice_with_points
+ 			(&job->slicer,
+ 			 sliced->data,
+@@ -471,6 +471,11 @@
+ 
+ 		if (j > 0) {
+ 			_vbi3_raw_decoder_job *job;
++
++			/* Guard against a corrupted pattern entry which
++			   would make us index past the job array. */
++			if (j > (int) rd->n_jobs)
++				break;
+ 
+ 			job = rd->jobs + j - 1;
+ 
+@@ -610,6 +615,9 @@
+ 
+ 	pattern = rd->pattern;
+ 
++	if (NULL == pattern)
++		return 0;
++
+ 	raw1 = raw;
+ 
+ 	sliced_begin = sliced;
+@@ -932,6 +940,14 @@
+ 		scan_lines = rd->sampling.count[0] + rd->sampling.count[1];
+ 		scan_ways = scan_lines * _VBI3_RAW_DECODER_MAX_WAYS;
+ 
++		if (0 == scan_lines
++		    || scan_ways / _VBI3_RAW_DECODER_MAX_WAYS != scan_lines) {
++			/* Do not allocate a zero sized or overflowing
++			   decoder pattern. */
++			error (&rd->log, "Invalid sampling parameters.");
++			return rd->services;
++		}
++
+ 		size = scan_ways * sizeof (rd->pattern[0]);
+ 		rd->pattern = (int8_t *) vbi_malloc (size);
+ 		if (NULL == rd->pattern) {
+@@ -1061,6 +1077,24 @@
+ 					    rd->log.user_data);
+ 
+ 		lines_containing_data (start, count, sp, par);
++
++		/* Never write outside the pattern array, even if the
++		   computed line range is inconsistent with the sampling
++		   parameters (heap corruption here crashes some arches). */
++		{
++			unsigned int scan_lines =
++				sp->count[0] + sp->count[1];
++			unsigned int k;
++
++			for (k = 0; k < N_ELEMENTS (start); ++k) {
++				if (start[k] >= scan_lines) {
++					start[k] = 0;
++					count[k] = 0;
++				} else if (count[k] > scan_lines - start[k]) {
++					count[k] = scan_lines - start[k];
++				}
++			}
++		}
+ 
+ 		if (!add_job_to_pattern (rd, job - rd->jobs, start, count)) {
+ 			error (&rd->log,

@@ -1,0 +1,32 @@
+--- a/inst/include/zzz_RandomFieldsUtils.h
++++ b/inst/include/zzz_RandomFieldsUtils.h
+@@ -253,8 +253,11 @@
+   #define AVAILABLE_SIMD static inline bool				\
+       Available(unsigned VARIABLE_IS_NOT_USED B, int VARIABLE_IS_NOT_USED R, \
+ 		int VARIABLE_IS_NOT_USED Bit) {			\
+-         ERR("SIMD checks are not available on your system (on MS systems only under Visual Studio). Use 'SERVER' on Linux systems and alike.");  \
+-      return false;							\
++         /* No cpuid instruction available (e.g. non-x86 architectures such as
++            aarch64): the x86 SIMD feature bits cannot be queried. As no
++            x86-specific SIMD code is compiled in that case, report the
++            checks as passed instead of aborting the package load. */
++      return true;							\
+       }						
+ #endif
+ 
+--- a/src/zzz_RandomFieldsUtils.h
++++ b/src/zzz_RandomFieldsUtils.h
+@@ -253,8 +253,11 @@
+   #define AVAILABLE_SIMD static inline bool				\
+       Available(unsigned VARIABLE_IS_NOT_USED B, int VARIABLE_IS_NOT_USED R, \
+ 		int VARIABLE_IS_NOT_USED Bit) {			\
+-         ERR("SIMD checks are not available on your system (on MS systems only under Visual Studio). Use 'SERVER' on Linux systems and alike.");  \
+-      return false;							\
++         /* No cpuid instruction available (e.g. non-x86 architectures such as
++            aarch64): the x86 SIMD feature bits cannot be queried. As no
++            x86-specific SIMD code is compiled in that case, report the
++            checks as passed instead of aborting the package load. */
++      return true;							\
+       }						
+ #endif
+ 

@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,8 +5,8 @@
+ export DH_VERBOSE=1
+ export DH_OPTIONS=-v
+ 
+-ifeq ($(DEB_TARGET_ARCH),arm64)
+-        DEB_LDFLAGS_MAINT_APPEND=-Wl,-z,gcs-report-dynamic=none
++ifeq ($(DEB_HOST_ARCH),arm64)
++        export DEB_LDFLAGS_MAINT_APPEND = -Wl,-z,gcs-report-dynamic=none
+ endif
+ 
+ EFIDIR ?= $(shell dpkg-vendor --query vendor | awk '{ print tolower($$0) }')

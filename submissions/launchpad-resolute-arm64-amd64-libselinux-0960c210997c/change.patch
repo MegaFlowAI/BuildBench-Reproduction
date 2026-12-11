@@ -1,0 +1,18 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -18,6 +18,15 @@
+ 
+ include /usr/share/dpkg/buildopts.mk
+ MAKEFLAGS += $(DEB_BUILD_OPTION_PARALLEL:%=-j%)
++
++# The upstream Python build (setup.py/pip) always uses the same "build"
++# directory in src/, independently of the Python version.  Running the
++# per-version build-python-* and install-python-* targets in parallel makes
++# the interpreters overwrite each other's extension modules and lets one
++# pip wheel build delete the bdist directory while another one is using it.
++# Keep the top-level targets serial; the recursive upstream make still runs
++# its C compilation in parallel.
++.NOTPARALLEL:
+ 
+ # Use of lstat64 requires this macro.
+ export DEB_CPPFLAGS_MAINT_APPEND += -D_LARGEFILE64_SOURCE

@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,6 +2,13 @@
+ 
+ %:
+ 	dh ${@}
++
++# Several test scripts in the same plugin directory create the very same
++# *.pcap-dist symlinks (e.g. plugins/anonmask/test1.sh and test3.sh both
++# create dns.pcap-dist), so running the test harness in parallel makes
++# "ln -fs" fail with EEXIST.  Run the tests serially.
++override_dh_auto_test:
++	MAKEFLAGS= dh_auto_test --no-parallel
+ 
+ execute_after_dh_auto_clean:
+ 	# remove generated files

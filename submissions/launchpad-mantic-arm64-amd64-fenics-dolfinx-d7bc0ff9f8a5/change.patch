@@ -1,0 +1,21 @@
+--- a/cpp/doc/Doxyfile
++++ b/cpp/doc/Doxyfile
+@@ -866,7 +866,7 @@
+ # Possible values are: NO, YES and FAIL_ON_WARNINGS.
+ # The default value is: NO.
+ 
+-WARN_AS_ERROR          = YES
++WARN_AS_ERROR          = NO
+ 
+ # The WARN_FORMAT tag determines the format of the warning messages that doxygen
+ # can produce. The string should contain the $file, $line, and $text tags, which
+--- a/debian/control
++++ b/debian/control
+@@ -49,6 +49,7 @@
+ Build-Depends-Indep:
+  doxygen,
+  graphviz,
++ poppler-utils,
+  libjs-mathjax,
+  libjs-modernizr,
+  python3-myst-parser,

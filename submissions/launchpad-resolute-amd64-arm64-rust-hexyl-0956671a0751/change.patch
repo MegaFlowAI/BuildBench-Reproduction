@@ -1,0 +1,9 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -19,3 +19,6 @@
+ 
+ override_dh_dwz:
+ 	dh_dwz -Xusr/share/cargo/registry
++
++override_dh_strip:
++	dh_strip -Xusr/share/cargo/registry/hexyl-0.16.0/tests/examples

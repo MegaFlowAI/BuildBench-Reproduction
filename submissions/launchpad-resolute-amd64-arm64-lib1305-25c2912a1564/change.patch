@@ -1,0 +1,25 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -34,6 +34,13 @@
+ 
+ COMMAND_VALGRIND = $(shell command -v valgrind)
+ 
++# binutils ld.bfd on arm64 hits an internal assertion
++# (elfnn-aarch64.c:10164) when linking the STT_GNU_IFUNC based
++# dispatch code, so fall back to the constructor-based dispatch there.
++ifeq ($(DEB_TARGET_ARCH), arm64)
++export DISABLE_IFUNC = --no-tryifunc
++endif
++
+ ifeq ($(filter /usr/bin/valgrind,$(COMMAND_VALGRIND)),)
+ DISABLE_VALGRIND += --no-valgrind
+ endif
+@@ -44,7 +51,7 @@
+ 	(! command -v pandoc) || autogen/man
+ 	head -v $(shell find . -name lib1305.3)
+ endif
+-	./configure --host=$(ABINAME) --prefix=/usr $(DISABLE_VALGRIND)
++	./configure --host=$(ABINAME) --prefix=/usr $(DISABLE_VALGRIND) $(DISABLE_IFUNC)
+ 
+ override_dh_auto_clean:
+ 	rm -rf ./build

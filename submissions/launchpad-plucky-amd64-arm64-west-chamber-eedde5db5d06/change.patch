@@ -1,0 +1,50 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -36,24 +36,33 @@
+ 	dh_auto_clean -- distclean
+ 
+ execute_after_dh_install:
++	# west-chamber-source and west-chamber-dkms are Architecture: all, so
++	# they are skipped by dh_install during a binary-arch build (which does
++	# not create their build directories).  Only assemble their payload if
++	# the package trees were actually populated, i.e. when building the
++	# architecture-independent packages.
+ 	dh_install -p$(psource) mconfig usr/src/modules/$(sname)/
+-	dh_install -p$(psource) extensions/Kbuild extensions/xt_*.c usr/src/modules/$(sname)/extensions/
+-	dh_install -p$(psource) debian/changelog debian/copyright debian/clean debian/modules/* usr/src/modules/$(sname)/debian/
+-	tar c \
+-		-C debian/$(psource)/usr/src \
+-		--numeric-owner --owner=0 --group=0 \
+-		--mode=a=rX,u+w \
+-		--sort=name \
+-		--mtime='@$(SOURCE_DATE_EPOCH)' \
+-		--clamp-mtime \
+-		--remove-files \
+-		modules | bzip2 -9 > debian/$(psource)/usr/src/$(sname).tar.bz2
+-	tar tfv debian/$(psource)/usr/src/$(sname).tar.bz2
++	if [ -d debian/$(psource)/usr/src/modules ]; then \
++		dh_install -p$(psource) extensions/Kbuild extensions/xt_*.c usr/src/modules/$(sname)/extensions/; \
++		dh_install -p$(psource) debian/changelog debian/copyright debian/clean debian/modules/* usr/src/modules/$(sname)/debian/; \
++		tar c \
++			-C debian/$(psource)/usr/src \
++			--numeric-owner --owner=0 --group=0 \
++			--mode=a=rX,u+w \
++			--sort=name \
++			--mtime='@$(SOURCE_DATE_EPOCH)' \
++			--clamp-mtime \
++			--remove-files \
++			modules | bzip2 -9 > debian/$(psource)/usr/src/$(sname).tar.bz2; \
++		tar tfv debian/$(psource)/usr/src/$(sname).tar.bz2; \
++	fi
+ 
+ 	# DKMS
+ 	dh_install -p$(dkmssource) mconfig usr/src/$(dkmssname)/
+-	dh_install -p$(dkmssource) extensions/Kbuild extensions/xt_*.c usr/src/$(dkmssname)/extensions/
+-	echo 'ccflags-y += -I$${XTABLESDIR}/extensions' >> debian/$(dkmssource)/usr/src/$(dkmssname)/extensions/Kbuild
++	if [ -d debian/$(dkmssource)/usr/src/$(dkmssname) ]; then \
++		dh_install -p$(dkmssource) extensions/Kbuild extensions/xt_*.c usr/src/$(dkmssname)/extensions/; \
++		echo 'ccflags-y += -I$${XTABLESDIR}/extensions' >> debian/$(dkmssource)/usr/src/$(dkmssname)/extensions/Kbuild; \
++	fi
+ 
+ override_dh_auto_test:
+ 

@@ -1,0 +1,26 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -89,7 +89,12 @@
+ # Hardening on the host, none on the target
+ # Format fails the build currently; using PIE produces a compiler
+ # which can't build with pre-compiled headers
+-dpkg_buildflags_host = DEB_BUILD_MAINT_OPTIONS="hardening=+all,-format,-pie" dpkg-buildflags
++# Branch protection is a host-architecture-specific hardening feature
++# (aarch64); GCC's target library configuration inherits the host
++# CFLAGS, so on arm64 the mingw target compiler would be invoked with
++# -mbranch-protection=standard, an invalid x86 option, which makes
++# libgcc's object suffix check fail
++dpkg_buildflags_host = DEB_BUILD_MAINT_OPTIONS="hardening=+all,-format,-pie,-branch" dpkg-buildflags
+ dpkg_buildflags_target = DEB_BUILD_MAINT_OPTIONS="hardening=-all qa=-bug-implicit-func,-elfpackagemetadata" dpkg-buildflags
+ 
+ ifeq (,$(filter stage1,$(DEB_BUILD_PROFILES)))
+@@ -102,6 +107,9 @@
+ export $(BUILDFLAGS) $(patsubst %,%_FOR_TARGET,$(BUILDFLAGS))
+ $(foreach flag,$(BUILDFLAGS),$(eval $(flag) := $(shell $(dpkg_buildflags_host) --get $(flag))))
+ $(foreach flag,$(BUILDFLAGS),$(eval $(flag)_FOR_TARGET := $(shell $(dpkg_buildflags_target) --get $(flag))))
++# Never let aarch64-only hardening flags leak into the compiler build:
++# GCC's target (mingw) library configuration inherits the host CFLAGS
++$(foreach flag,$(BUILDFLAGS),$(eval $(flag) := $(filter-out -mbranch-protection%,$($(flag)))))
+ CFLAGS += -Wall
+ CFLAGS_FOR_TARGET += -Wall
+ CXXFLAGS += -Wall

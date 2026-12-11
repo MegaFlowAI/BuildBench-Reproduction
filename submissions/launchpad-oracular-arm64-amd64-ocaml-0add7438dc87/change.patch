@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -128,7 +128,9 @@
+ 
+ config-stamp: pre-config-stamp
+ 	./configure $(CONFIGURE_OPTS)
+-	sed -r -i '/^CFLAGS/s/-f(file|debug)-prefix-map=[^ ]* //g' Makefile.config
++	sed -r -i -e '/^CFLAGS/s/-f(file|debug)-prefix-map=[^ ]* //g' \
++	          -e '/^CFLAGS/s/ -flto(=[^ ]*)?//g' \
++	          -e '/^CFLAGS/s/ -ffat-lto-objects//g' Makefile.config
+ 	touch $@
+ 
+ ocamlinit-stamp: $(TARBALL_TARGET) config-stamp

@@ -1,0 +1,21 @@
+--- a/Makefile
++++ b/Makefile
+@@ -109,7 +109,17 @@
+ # compiler to chill
+ mrgingham_pywrap.o: CFLAGS += -Wno-cast-function-type
+ 
+-mrgingham_pywrap.o: CCXXFLAGS += $(PY_MRBUILD_CFLAGS)
++# The numpy headers are not on the default compiler include path (they live in
++# the python dist-packages directory), and mrbuild's python support doesn't add
++# them. Ask the python we're building for where numpy lives, and fall back to
++# the usual dist-packages locations if that fails (e.g. in a build chroot).
++PYTHON_FOR_NUMPY := python$(if $(PYTHON_VERSION_FOR_EXTENSIONS),$(PYTHON_VERSION_FOR_EXTENSIONS),3)
++NUMPY_CFLAGS := $(shell $(PYTHON_FOR_NUMPY) -c 'import numpy; print("-I" + numpy.get_include())' 2>/dev/null)
++ifeq ($(strip $(NUMPY_CFLAGS)),)
++NUMPY_CFLAGS := $(addprefix -I,$(wildcard /usr/lib/python3/dist-packages/numpy/core/include /usr/lib/python3/dist-packages/numpy/_core/include))
++endif
++
++mrgingham_pywrap.o: CCXXFLAGS += $(PY_MRBUILD_CFLAGS) $(NUMPY_CFLAGS)
+ mrgingham_pywrap_cplusplus_bridge.o: CCXXFLAGS += -fPIC
+ mrgingham_pywrap.o: $(addsuffix .h,$(wildcard *.docstring))
+ 

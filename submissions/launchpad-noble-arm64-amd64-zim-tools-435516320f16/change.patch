@@ -1,0 +1,20 @@
+--- a/src/metadata.cpp
++++ b/src/metadata.cpp
+@@ -46,6 +46,17 @@
+ 
+ bool matchRegex(const std::string& regexStr, const std::string& text)
+ {
++  if ( regexStr == PNG_REGEXP ) {
++    // The illustration metadata is binary data which may be much bigger than
++    // any text metadata value. Matching it against PNG_REGEXP with
++    // std::regex_match() requires a recursion whose depth grows with the
++    // size of the value and can overflow the stack (SIGSEGV). Since that
++    // regexp only checks for the PNG signature at the beginning of the data
++    // followed by at least one character, do this test in linear time instead.
++    const std::string pngSignature(PNG_REGEXP_DATA, sizeof(PNG_REGEXP_DATA)-1);
++    return text.size() > pngSignature.size()
++        && text.compare(0, pngSignature.size(), pngSignature) == 0;
++  }
+   const std::regex regex(regexStr);
+   return std::regex_match(text.begin(), text.end(), regex);
+ }

@@ -1,0 +1,19 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -115,7 +115,6 @@
+     ifneq (,$(filter $(HOST_ARCH),amd64 i386 x32))
+       CROSS_ARCHS  = amd64
+       CROSS_ARCHS  += s390x ppc64el arm64 armhf armel \
+-	$(if $(filter $(vendor), Ubuntu), powerpc) \
+         $(if $(filter $(HOST_ARCH), amd64 x32), i386)
+         # $(if $(filter $(HOST_ARCH), i386 x32), amd64)
+     else ifeq ($(HOST_ARCH),arm64)
+@@ -123,7 +122,7 @@
+     else ifeq ($(HOST_ARCH),ppc64)
+       CROSS_ARCHS = ppc64el
+     else ifeq ($(HOST_ARCH),ppc64el)
+-      CROSS_ARCHS = amd64 i386 $(if $(filter $(vendor), Ubuntu), powerpc) \
++      CROSS_ARCHS = amd64 i386 \
+ 	armel armhf arm64 s390x
+     else
+       CROSS_ARCHS =

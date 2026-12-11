@@ -1,0 +1,35 @@
+--- a/src/libmaus2/arch/CacheLineSize.cpp
++++ b/src/libmaus2/arch/CacheLineSize.cpp
+@@ -47,7 +47,9 @@
+ 	fp = fopen("/sys/devices/system/cpu/cpu0/cache/index0/coherency_line_size", "r");
+ 	uint64_t i = 0;
+ 	if(fp){
+-		fscanf(fp, "%d", &i);
++		unsigned long v = 0;
++		if ( fscanf(fp, "%lu", &v) == 1 )
++			i = v;
+ 		fclose(fp);
+ 	}
+ 	return i;
+@@ -118,7 +120,20 @@
+ 		cachelinesizeinitcomplete.store(1);
+ 	}
+ 
+-	std::size_t const lcachelinesize = cachelinesize.load();
++	std::size_t lcachelinesize = cachelinesize.load();
++
++	/*
++	 * some environments (containers, virtual machines, build chroots) do not
++	 * provide the sysfs cache information; in this case the value above is 0.
++	 * Passing an alignment of 0 to the aligned allocation functions is invalid
++	 * and makes all cache line aligned allocations fail, so fall back to a
++	 * sane default. Also make sure the value is a power of two.
++	 */
++	if ( lcachelinesize == 0 || (lcachelinesize & (lcachelinesize - 1)) != 0 )
++	{
++		lcachelinesize = 64;
++		cachelinesize.store(lcachelinesize);
++	}
+ 
+ 	return lcachelinesize;
+ }

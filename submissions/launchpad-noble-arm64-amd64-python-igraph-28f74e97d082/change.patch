@@ -1,0 +1,115 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -12,6 +12,14 @@
+ 
+ ## see README.md for furhter information (2023/09/18)
+ export IGRAPH_USE_PKG_CONFIG=1
++
++# The igraph C core available on this distribution may not provide
++# igraph_radius_dijkstra() although the Python extension references it.
++# Force-include a local compatibility implementation into every translation
++# unit so that the extension does not end up with an undefined symbol.
++RADIUS_COMPAT_HEADER=$(CURDIR)/src/_igraph/radius_compat.h
++export DEB_CPPFLAGS_APPEND += -include $(RADIUS_COMPAT_HEADER)
++export CPPFLAGS += -include $(RADIUS_COMPAT_HEADER)
+ 
+ # Work around #920337. This is a temporary fix addressing a bug
+ # in python3-stdlib-extensions, should be removed as soon as it
+--- a/src/_igraph/radius_compat.h
++++ b/src/_igraph/radius_compat.h
+@@ -0,0 +1,95 @@
++/*
++ * Compatibility shim for igraph versions that do not provide
++ * igraph_radius_dijkstra() (it was added to the igraph C core after the
++ * 0.10 series currently shipped by the distribution).
++ *
++ * The function is defined as a static inline helper and is force-included
++ * into every translation unit of the extension via DEB_CPPFLAGS_APPEND, so
++ * the Python extension never needs an unresolved external symbol.
++ */
++
++#ifndef IGRAPH_PY_RADIUS_COMPAT_H
++#define IGRAPH_PY_RADIUS_COMPAT_H
++
++#include <math.h>
++
++#include <igraph.h>
++
++#ifndef IGRAPH_INFINITY
++#define IGRAPH_INFINITY (igraph_real_t)INFINITY
++#endif
++
++#ifndef IGRAPH_NAN
++#define IGRAPH_NAN (igraph_real_t)NAN
++#endif
++
++static inline igraph_error_t igraph_py_radius_dijkstra(
++    const igraph_t *graph, const igraph_vector_t *weights,
++    igraph_real_t *radius, igraph_neimode_t mode
++) {
++    igraph_integer_t i, j, n;
++    igraph_matrix_t distances;
++    igraph_error_t err;
++    igraph_real_t result;
++
++    n = igraph_vcount(graph);
++
++    /* The radius of the empty graph is NaN, by convention. */
++    if (n == 0) {
++        *radius = IGRAPH_NAN;
++        return IGRAPH_SUCCESS;
++    }
++
++    err = igraph_matrix_init(&distances, 0, 0);
++    if (err) {
++        return err;
++    }
++
++    /* Eccentricity of a vertex is the length of the longest shortest path
++     * starting from it; the radius is the minimum eccentricity. Distances
++     * are computed row by row to keep memory usage linear. */
++    result = IGRAPH_INFINITY;
++    for (i = 0; i < n; i++) {
++        igraph_real_t eccentricity = 0;
++
++        err = igraph_distances_dijkstra(
++            graph, &distances, igraph_vss_1(i), igraph_vss_all(),
++            weights, mode
++        );
++        if (err) {
++            igraph_matrix_destroy(&distances);
++            return err;
++        }
++
++        for (j = 0; j < n; j++) {
++            igraph_real_t d = MATRIX(distances, 0, j);
++
++            /* Ignore the vertex itself, and vertices that cannot be
++             * reached from it. */
++            if (j == i || isnan(d) || isinf(d)) {
++                continue;
++            }
++            if (d > eccentricity) {
++                eccentricity = d;
++            }
++        }
++
++        if (eccentricity < result) {
++            result = eccentricity;
++        }
++    }
++
++    igraph_matrix_destroy(&distances);
++
++    *radius = result;
++    return IGRAPH_SUCCESS;
++}
++
++/* Map the symbol used by the extension sources onto our local helper, so
++ * that this header can simply be force-included into every translation
++ * unit without touching the source code. */
++#ifndef IGRAPH_HAVE_RADIUS_DIJKSTRA
++#define igraph_radius_dijkstra igraph_py_radius_dijkstra
++#endif
++
++#endif /* IGRAPH_PY_RADIUS_COMPAT_H */

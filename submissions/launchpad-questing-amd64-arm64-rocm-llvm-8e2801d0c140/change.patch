@@ -1,0 +1,11 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -23,7 +23,7 @@
+ 
+ 	dh_auto_configure --buildsystem=cmake --sourcedir=amd/comgr --builddir=build.comgr \
+ 				-- -DCMAKE_PREFIX_PATH="/usr/lib/llvm-20" \
+-				-DAMDDeviceLibs_DIR="$(CURDIR)/build.device-libs/lib/x86_64-linux-gnu/cmake/AMDDeviceLibs" \
++				-DAMDDeviceLibs_DIR="$(CURDIR)/build.device-libs/lib/$(DEB_HOST_MULTIARCH)/cmake/AMDDeviceLibs" \
+ 				-DBUILD_TESTING=OFF -DCOMGR_BUILD_SHARED_LIBS=ON \
+ 				-DBUILD_FILE_REORG_BACKWARD_COMPATIBILITY=OFF
+ 

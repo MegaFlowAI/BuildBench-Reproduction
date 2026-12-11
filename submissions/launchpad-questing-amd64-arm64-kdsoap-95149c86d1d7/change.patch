@@ -1,0 +1,19 @@
+--- a/cmake/KDAB/modules/KDCompilerFlags.cmake
++++ b/cmake/KDAB/modules/KDCompilerFlags.cmake
+@@ -66,9 +66,13 @@
+    OR (CMAKE_CXX_COMPILER_ID MATCHES "Clang" AND NOT APPLE)
+    OR (CMAKE_CXX_COMPILER_ID STREQUAL "Intel" AND NOT WIN32)
+ )
+-    # Linker warnings should be treated as errors
+-    set(CMAKE_SHARED_LINKER_FLAGS "-Wl,--fatal-warnings ${CMAKE_SHARED_LINKER_FLAGS}")
+-    set(CMAKE_MODULE_LINKER_FLAGS "-Wl,--fatal-warnings ${CMAKE_MODULE_LINKER_FLAGS}")
++    # Do not treat linker warnings as errors: toolchains emit benign warnings
++    # (for instance the aarch64 GCS property-note warnings about prebuilt
++    # dependency libraries) which must not abort the build.
++    # Use --no-fatal-warnings so that any -Wl,--fatal-warnings coming from the
++    # environment/build flags is neutralised as well.
++    set(CMAKE_SHARED_LINKER_FLAGS "-Wl,--no-fatal-warnings ${CMAKE_SHARED_LINKER_FLAGS}")
++    set(CMAKE_MODULE_LINKER_FLAGS "-Wl,--no-fatal-warnings ${CMAKE_MODULE_LINKER_FLAGS}")
+ 
+     string(TOUPPER "CMAKE_CXX_FLAGS_${CMAKE_BUILD_TYPE}" compileflags)
+     if("${CMAKE_CXX_FLAGS} ${${compileflags}}" MATCHES "-fsanitize")

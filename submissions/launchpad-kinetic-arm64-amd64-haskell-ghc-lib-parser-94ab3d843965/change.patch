@@ -1,0 +1,24 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,9 +5,21 @@
+ DEB_DEFAULT_COMPILER = ghc
+ 
+ DEB_BUILD_ARCH ?= $(shell dpkg-architecture -qDEB_BUILD_ARCH)
++DEB_HOST_ARCH ?= $(shell dpkg-architecture -qDEB_HOST_ARCH)
+ ifneq (,$(filter $(DEB_BUILD_ARCH),arm64 armhf armel))
+        DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-options="-O0 -optc--param -optcggc-min-expand=10"
+ endif
+ 
++# GHC 9.0's x86_64 code generator emits PC-relative (R_X86_64_PC32)
++# relocations against the package's own data symbols (closures, byte
++# strings, ...).  With binutils >= 2.39 ld.gold refuses these in a shared
++# library unless the symbols are bound locally; the hardening default only
++# passes -Wl,-Bsymbolic-functions, which covers functions but not data.
++# Bind all symbols locally for the shared library on amd64 so that the
++# dynamic objects produced by GHC can be linked.
++ifneq (,$(filter amd64,$(DEB_HOST_ARCH)))
++       DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-options="-fPIC -optl-Wl,-Bsymbolic"
++endif
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk

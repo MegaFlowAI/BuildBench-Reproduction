@@ -1,0 +1,15 @@
+--- a/tests/test_strace.py
++++ b/tests/test_strace.py
+@@ -85,9 +85,9 @@
+                             pattern)
+ 
+     def test_link(self):
+-        pattern = br"^link\('oldpath', 'newpath'\)"
+-        if AARCH64 or RISCV:
+-            pattern = br"^linkat\(.*'oldpath'.*'newpath'.*\)"
++        # Depending on the architecture and C library, os.link() may be
++        # implemented using either the link() or the linkat() syscall.
++        pattern = br"^(?:link|linkat)\(.*'oldpath'.*'newpath'.*\)"
+         self.assert_syscall("import os; os.link('oldpath', 'newpath')",
+                             pattern)
+ 

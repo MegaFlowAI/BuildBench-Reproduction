@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,6 +5,14 @@
+ # clang pulls in atomics that require an extra library on armel
+ ifeq ($(DEB_HOST_ARCH),armel)
+ export DEB_LDFLAGS_MAINT_APPEND=-latomic
++endif
++
++# GCC 14 on arm64 predefines __arm_streaming and related SME attribute
++# spelling macros.  Clang's AttrTokenKinds.inc uses these names as
++# identifiers in token pasting, which breaks when GCC expands them (e.g.
++# to [[arm::streaming]]).  Undefine them for the target build.
++ifeq ($(DEB_HOST_ARCH),arm64)
++export DEB_CXXFLAGS_MAINT_APPEND = -U__arm_streaming -U__arm_streaming_compatible -U__arm_locally_streaming -U__arm_new -U__arm_preserves
+ endif
+ 
+ 

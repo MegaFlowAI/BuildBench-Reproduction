@@ -1,0 +1,18 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,6 +4,15 @@
+ 
+ export PYBUILD_NAME=blis
+ 
++# The vendored BLIS 0.9.0 build recipes for x86_64 unconditionally compile the
++# Intel KNL kernels with -mavx512pf (and -march=knl).  Recent GCC releases no
++# longer accept these options (the AVX-512PF/ER extensions were removed), which
++# makes setup.py's build_ext fail on amd64.  Use the portable generic kernel
++# set there instead of the machine-specific x86_64 one.
++ifneq (,$(filter amd64 x86_64,$(DEB_HOST_ARCH)))
++export BLIS_ARCH=generic
++endif
++
+ export DEB_BUILD_MAINT_OPTIONS=hardening=+all
+ 
+ %:

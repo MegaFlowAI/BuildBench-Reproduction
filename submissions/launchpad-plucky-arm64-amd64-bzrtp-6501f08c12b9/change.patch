@@ -1,0 +1,37 @@
+--- a/src/packetParser.c
++++ b/src/packetParser.c
+@@ -355,24 +355,28 @@
+ 			return BZRTP_PARSER_ERROR_INVALIDMESSAGE;
+ 		}
+ 
+-		/* parse the variable length part: algorithms types */
+-		for (i=0; i<messageData->hc; i++) {
++		/* parse the variable length part: algorithms types.
++		 * The counts are 4-bit fields from the peer message while the storage
++		 * arrays hold at most 7 entries: bound the loops on the array capacity
++		 * so a malformed Hello message cannot overflow them (and so the
++		 * compiler can prove the accesses are in range). */
++		for (i=0; (i<messageData->hc) && (i<7); i++) {
+ 			messageData->supportedHash[i] = bzrtp_cryptoAlgoTypeStringToInt(messageContent, ZRTP_HASH_TYPE);
+ 			messageContent +=4;
+ 		}
+-		for (i=0; i<messageData->cc; i++) {
++		for (i=0; (i<messageData->cc) && (i<7); i++) {
+ 			messageData->supportedCipher[i] = bzrtp_cryptoAlgoTypeStringToInt(messageContent, ZRTP_CIPHERBLOCK_TYPE);
+ 			messageContent +=4;
+ 		}
+-		for (i=0; i<messageData->ac; i++) {
++		for (i=0; (i<messageData->ac) && (i<7); i++) {
+ 			messageData->supportedAuthTag[i] = bzrtp_cryptoAlgoTypeStringToInt(messageContent, ZRTP_AUTHTAG_TYPE);
+ 			messageContent +=4;
+ 		}
+-		for (i=0; i<messageData->kc; i++) {
++		for (i=0; (i<messageData->kc) && (i<7); i++) {
+ 			messageData->supportedKeyAgreement[i] = bzrtp_cryptoAlgoTypeStringToInt(messageContent, ZRTP_KEYAGREEMENT_TYPE);
+ 			messageContent +=4;
+ 		}
+-		for (i=0; i<messageData->sc; i++) {
++		for (i=0; (i<messageData->sc) && (i<7); i++) {
+ 			messageData->supportedSas[i] = bzrtp_cryptoAlgoTypeStringToInt(messageContent, ZRTP_SAS_TYPE);
+ 			messageContent +=4;
+ 		}

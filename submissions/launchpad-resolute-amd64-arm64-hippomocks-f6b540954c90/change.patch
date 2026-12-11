@@ -1,0 +1,23 @@
+--- a/HippoMocks/hippomocks.h
++++ b/HippoMocks/hippomocks.h
+@@ -292,6 +292,12 @@
+ #endif
+ #elif defined(SOME_ARM)
+ 	unsigned int *rawptr = (unsigned int *)((intptr_t)(origFunc) & (~3));
++#if defined(__aarch64__) || defined(_M_ARM64)
++	// AArch64: ldr x16, #8 ; br x16 ; .quad replacement
++	rawptr[0] = 0x58000050;
++	rawptr[1] = 0xD61F0200;
++	*(long long *)(rawptr + 2) = (long long)(intptr_t)replacement;
++#else
+ 	if ((intptr_t)origFunc & 1) {
+ 	  rawptr[0] = 0x6800A001;
+ 	  rawptr[1] = 0x46874687;
+@@ -301,6 +307,7 @@
+ 	  rawptr[1] = (intptr_t)replacement;
+ 	  rawptr[2] = (intptr_t)replacement;
+ 	}
++#endif
+ 	__clear_cache((char *)rawptr, (char *)rawptr+16);
+ #endif
+   }

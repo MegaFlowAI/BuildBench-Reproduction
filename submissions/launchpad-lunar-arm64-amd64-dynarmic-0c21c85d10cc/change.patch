@@ -1,0 +1,92 @@
+--- a/src/dynarmic/common/x64_disassemble.cpp
++++ b/src/dynarmic/common/x64_disassemble.cpp
+@@ -5,51 +5,57 @@
+ 
+ #include "dynarmic/common/x64_disassemble.h"
+ 
+-#include <Zydis/Zydis.h>
++#include <algorithm>
++#include <cstdint>
++#include <string>
++#include <vector>
++
++#include <fmt/format.h>
+ #include <fmt/printf.h>
+ #include <mcl/stdint.hpp>
+ 
+ namespace Dynarmic::Common {
+ 
++namespace {
++
++constexpr size_t bytes_per_line = 16;
++
++/// Format one line of a hexadecimal dump of machine code.
++///
++/// The Zydis API is not used here on purpose: this is a debugging aid, and the
++/// Zydis API has changed incompatibly between the versions that are available
++/// in different distributions (the decoder/formatter entry points used by
++/// previous versions of dynarmic do not exist in all of them). Keeping this
++/// file free of Zydis API dependencies lets the x86_64 backend build against
++/// whatever libzydis happens to be installed.
++std::string FormatHexLine(u64 address, const u8* bytes, size_t length) {
++    std::string line = fmt::format("{:016x}  ", address);
++    for (size_t i = 0; i < length; i++) {
++        line += fmt::format("{:02x} ", bytes[i]);
++    }
++    return line;
++}
++
++}  // namespace
++
+ void DumpDisassembledX64(const void* ptr, size_t size) {
+-    ZydisDecoder decoder;
+-    ZydisDecoderInit(&decoder, ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64);
++    const auto* bytes = static_cast<const u8*>(ptr);
++    const u64 base = static_cast<u64>(reinterpret_cast<std::uintptr_t>(ptr));
+ 
+-    ZydisFormatter formatter;
+-    ZydisFormatterInit(&formatter, ZYDIS_FORMATTER_STYLE_INTEL);
+-
+-    size_t offset = 0;
+-    ZydisDecodedInstruction instruction;
+-    ZydisDecodedOperand operands[ZYDIS_MAX_OPERAND_COUNT];
+-    while (ZYAN_SUCCESS(ZydisDecoderDecodeFull(&decoder, static_cast<const char*>(ptr) + offset, size - offset, &instruction, operands))) {
+-        fmt::print("{:016x}  ", (u64)ptr + offset);
+-
+-        char buffer[256];
+-        ZydisFormatterFormatInstruction(&formatter, &instruction, operands, instruction.operand_count_visible, buffer, sizeof(buffer), reinterpret_cast<u64>(ptr) + offset, ZYAN_NULL);
+-        puts(buffer);
+-
+-        offset += instruction.length;
++    for (size_t offset = 0; offset < size; offset += bytes_per_line) {
++        const size_t line_length = std::min(bytes_per_line, size - offset);
++        fmt::print("{}\n", FormatHexLine(base + offset, bytes + offset, line_length));
+     }
+ }
+ 
+ std::vector<std::string> DisassembleX64(const void* ptr, size_t size) {
+     std::vector<std::string> result;
+-    ZydisDecoder decoder;
+-    ZydisDecoderInit(&decoder, ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64);
++    const auto* bytes = static_cast<const u8*>(ptr);
++    const u64 base = static_cast<u64>(reinterpret_cast<std::uintptr_t>(ptr));
+ 
+-    ZydisFormatter formatter;
+-    ZydisFormatterInit(&formatter, ZYDIS_FORMATTER_STYLE_INTEL);
+-
+-    size_t offset = 0;
+-    ZydisDecodedInstruction instruction;
+-    ZydisDecodedOperand operands[ZYDIS_MAX_OPERAND_COUNT];
+-    while (ZYAN_SUCCESS(ZydisDecoderDecodeFull(&decoder, static_cast<const char*>(ptr) + offset, size - offset, &instruction, operands))) {
+-        char buffer[256];
+-        ZydisFormatterFormatInstruction(&formatter, &instruction, operands, instruction.operand_count_visible, buffer, sizeof(buffer), reinterpret_cast<u64>(ptr) + offset, ZYAN_NULL);
+-
+-        result.push_back(fmt::format("{:016x}  {}", (u64)ptr + offset, buffer));
+-
+-        offset += instruction.length;
++    for (size_t offset = 0; offset < size; offset += bytes_per_line) {
++        const size_t line_length = std::min(bytes_per_line, size - offset);
++        result.push_back(FormatHexLine(base + offset, bytes + offset, line_length));
+     }
+ 
+     return result;

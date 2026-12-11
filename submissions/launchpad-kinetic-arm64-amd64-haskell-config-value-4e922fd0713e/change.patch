@@ -1,0 +1,13 @@
+--- a/config-value.cabal
++++ b/config-value.cabal
+@@ -52,6 +52,10 @@
+ 
+   hs-source-dirs:      src
+   default-language:    Haskell2010
++  -- Ensure the dynamic objects are position independent so that the shared
++  -- library can be linked on amd64 (ld.gold rejects R_X86_64_PC32 relocations
++  -- against data symbols coming from non-PIC objects).
++  ghc-options:         -fPIC
+ 
+ source-repository head
+   type: git

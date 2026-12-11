@@ -1,0 +1,50 @@
+--- a/irc_test.go
++++ b/irc_test.go
+@@ -444,7 +444,7 @@
+ 	config := makeTestIRCConfig(port)
+ 	notifier, alertMsgs := makeTestNotifier(t, config)
+ 
+-	var testStep, holdUserStep sync.WaitGroup
++	var testStep, holdUserStep, joinStep sync.WaitGroup
+ 
+ 	testChannel := "#foo"
+ 	disconnectedTestMessage := "disconnected test message"
+@@ -462,26 +462,27 @@
+ 	}
+ 	server.SetHandler("USER", holdUser)
+ 
+-	go notifier.Run()
+-
+-	alertMsgs <- AlertMsg{Channel: testChannel, Alert: disconnectedTestMessage}
+-
+-	testStep.Done()
+-	holdUserStep.Wait()
+-
+ 	// Make sure session is established by checking that pre-joined
+-	// channels are there.
+-	testStep.Add(1)
++	// channels are there. Register the handler before the session comes
++	// up so that the pre-join JOIN commands cannot be missed.
++	joinStep.Add(1)
+ 	joinHandler := func(conn *bufio.ReadWriter, line *irc.Line) error {
+ 		// #baz is configured as the last channel to pre-join
+ 		if line.Args[0] == "#baz" {
+-			testStep.Done()
++			joinStep.Done()
+ 		}
+ 		return nil
+ 	}
+ 	server.SetHandler("JOIN", joinHandler)
+ 
+-	testStep.Wait()
++	go notifier.Run()
++
++	alertMsgs <- AlertMsg{Channel: testChannel, Alert: disconnectedTestMessage}
++
++	testStep.Done()
++	holdUserStep.Wait()
++
++	joinStep.Wait()
+ 
+ 	// Now send and wait until a notice has been received.
+ 	testStep.Add(1)

@@ -1,0 +1,31 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -11,6 +11,14 @@
+ export DEB_BUILD_MAINT_OPTIONS=hardening=+all
+ export DEB_CFLAGS_MAINT_APPEND=$(shell getconf LFS_CFLAGS)
+ 
++# Linking the host-side test programs against the simulator library makes the
++# cross linker crash (ld segfaults while processing the LTO bytecode), so build
++# this package without LTO.
++export DEB_CFLAGS_MAINT_STRIP = -flto=auto -ffat-lto-objects
++export DEB_CXXFLAGS_MAINT_STRIP = -flto=auto -ffat-lto-objects
++export DEB_LDFLAGS_MAINT_STRIP = -flto=auto -ffat-lto-objects
++export DEB_OBJCFLAGS_MAINT_STRIP = -flto=auto -ffat-lto-objects
++
+ MA = /$(shell dpkg-architecture -qDEB_HOST_MULTIARCH)
+ 
+ %:
+@@ -21,8 +29,12 @@
+ 	rm -f debian/examples/board_simduino/ATmegaBOOT_168_atmega328.ihex
+ 	dh_auto_clean
+ 
++# The 'tests' subdirectory builds developer-only AVR firmware (through
++# avr-gcc) and host test binaries that are not shipped in any binary package.
++# When cross building, the cross linker crashes while linking them, so only
++# build the parts that end up in the packages.
+ override_dh_auto_build:
+-	dh_auto_build -- RELEASE=1 SIMAVR_VERSION=$(VER) all doc
++	dh_auto_build -- RELEASE=1 SIMAVR_VERSION=$(VER) build-simavr build-parts doc
+ 	ln -s /usr/share/arduino/hardware/arduino/bootloaders/atmega/ATmegaBOOT_168_atmega328.hex debian/examples/board_simduino/ATmegaBOOT_168_atmega328.ihex
+ 	tar cf examples.tar \
+ 	  --mode=644 \

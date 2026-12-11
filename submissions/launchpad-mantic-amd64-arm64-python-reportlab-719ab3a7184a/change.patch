@@ -1,0 +1,45 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -59,22 +59,29 @@
+ 	dh_installdocs -ppython-reportlab-doc -X.buildinfo docs/*.pdf docs/build/html
+ 	dh_sphinxdoc -i
+ 	dh_installexamples -ppython-reportlab-doc demos/*
+-	rm -rf debian/python-reportlab-doc/usr/share/doc/python-reportlab-doc/examples/tests
+-	cp -p debian/testdemos.py debian/python-reportlab-doc/usr/share/doc/python-reportlab-doc/examples/.
+-	cp -rp tools/pythonpoint/demos debian/python-reportlab-doc/usr/share/doc/python-reportlab-doc/pythonpoint-demos
++	: # python-reportlab-doc is Architecture: all, so it is not part of an
++	: # arch-only (-B) build and has no staging directory there.  Only add
++	: # the extra documentation files when it is actually being built.
++	if [ -d debian/python-reportlab-doc/usr/share/doc/python-reportlab-doc/examples ]; then \
++	  rm -rf debian/python-reportlab-doc/usr/share/doc/python-reportlab-doc/examples/tests; \
++	  cp -p debian/testdemos.py debian/python-reportlab-doc/usr/share/doc/python-reportlab-doc/examples/.; \
++	  cp -rp tools/pythonpoint/demos debian/python-reportlab-doc/usr/share/doc/python-reportlab-doc/pythonpoint-demos; \
++	fi
+ 	: # Replace all '#!' calls to python with python3
+ 	: # and make them executable
+-	for i in `find debian/python-reportlab-doc -mindepth 3 -type f`; do \
+-	  sed '1s,#!.*python[^ ]*\(.*\),#! /usr/bin/python3\1,' \
++	if [ -d debian/python-reportlab-doc ]; then \
++	  for i in `find debian/python-reportlab-doc -mindepth 3 -type f`; do \
++	    sed '1s,#!.*python[^ ]*\(.*\),#! /usr/bin/python3\1,' \
+ 		$$i > $$i.temp; \
+-	  if cmp --quiet $$i $$i.temp; then \
+-	    rm -f $$i.temp; \
+-	  else \
+-	    mv -f $$i.temp $$i; \
+-	    chmod 755 $$i; \
+-	    echo "fixed interpreter: $$i"; \
+-	  fi; \
+-	done
++	    if cmp --quiet $$i $$i.temp; then \
++	      rm -f $$i.temp; \
++	    else \
++	      mv -f $$i.temp $$i; \
++	      chmod 755 $$i; \
++	      echo "fixed interpreter: $$i"; \
++	    fi; \
++	  done; \
++	fi
+ 
+ override_dh_auto_test:
+ 	@echo "not yet running the tests"

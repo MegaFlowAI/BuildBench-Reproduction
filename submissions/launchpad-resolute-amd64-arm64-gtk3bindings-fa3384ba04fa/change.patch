@@ -1,0 +1,16 @@
+--- a/Makefile
++++ b/Makefile
+@@ -10,6 +10,13 @@
+  -FE.\
+ 
+ all:${UNITS_DIR}/gtk3.ppu ${UNITS_DIR}/pangocairo1.ppu
++
++# gtk3.pas and pangocairo1.pas share a large set of dependency units and both
++# write into ${UNITS_DIR}.  Targets that use the external assembler (aarch64,
++# arm, ...) emit temporary .s files there, so two concurrent fpc processes
++# clobber each other's assembly files ("Assembling ...: Fatal: I/O error:
++# File not found").  Build the units strictly one after another.
++.NOTPARALLEL:
+ 
+ install: all install-binaries install-sources
+ 

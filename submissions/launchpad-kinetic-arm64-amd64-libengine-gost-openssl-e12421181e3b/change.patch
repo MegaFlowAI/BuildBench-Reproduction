@@ -1,0 +1,26 @@
+--- a/gosthash2012.h
++++ b/gosthash2012.h
+@@ -12,17 +12,14 @@
+ 
+ #ifdef __SSE2__
+ # define __GOST3411_HAS_SSE2__
+-# if !defined(__x86_64__) && !defined(__e2k__)
+ /*
+- * x86-64 bit Linux and Windows ABIs provide malloc function that returns
+- * 16-byte alignment memory buffers required by SSE load/store instructions.
+- * Other platforms require special trick for proper gost2012_hash_ctx structure
+- * allocation. It will be easier to switch to unaligned loadu/storeu memory
+- * access instructions in this case.
++ * Never rely on the alignment of the buffers we are handed.  The hash
++ * context is used as EVP_MD method data, whose allocation is not guaranteed
++ * to be 16-byte aligned (this is the case, for example, for the provider
++ * wrapper contexts), so aligned SSE load/store instructions would fault.
++ * Use the unaligned loadu/storeu memory access instructions everywhere.
+  */
+-#  define UNALIGNED_SIMD_ACCESS
+-#  pragma message "Use unaligned SIMD memory access"
+-# endif
++# define UNALIGNED_SIMD_ACCESS
+ #endif
+ 
+ #ifdef __GOST3411_HAS_SSE2__

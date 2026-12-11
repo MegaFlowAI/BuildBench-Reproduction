@@ -1,0 +1,46 @@
+--- a/src/ksw2pp/KSW2Aligner.cpp
++++ b/src/ksw2pp/KSW2Aligner.cpp
+@@ -219,6 +219,7 @@
+   int8_t e = config_.gape;
+   int w = config_.bandwidth;
+   int z = config_.dropoff;
++#if (defined(__x86_64__) || defined(__i386__)) && !defined(__aarch64__) && !defined(__arm64__)
+   if (haveSSE41) {
+     ksw_extz2_sse41(kalloc_allocator_.get(), qlen, query_.data(), tlen,
+                 target_.data(), config_.alphabetSize, mat_.data(), q, e, w, z,
+@@ -227,7 +228,13 @@
+     ksw_extz2_sse2(kalloc_allocator_.get(), qlen, query_.data(), tlen,
+                   target_.data(), config_.alphabetSize, mat_.data(), q, e, w, z,
+                   config_.end_bonus, config_.flag, ez);
+-  } else {
++  } else
++#else
++  // On non-x86 architectures the x86-named SSE kernel entry points do not
++  // exist (the SIMDe-emulated kernels are compiled under their generic
++  // names and CPUID dispatch is unavailable), so use the portable kernel.
++#endif
++  {
+     ksw_extz(kalloc_allocator_.get(), qlen, query_.data(), tlen,
+              target_.data(), config_.alphabetSize, mat_.data(), q, e, w, z,
+              config_.flag, ez);
+@@ -354,6 +361,7 @@
+   int8_t e = config_.gape;
+   int w = config_.bandwidth;
+   int z = config_.dropoff;
++#if (defined(__x86_64__) || defined(__i386__)) && !defined(__aarch64__) && !defined(__arm64__)
+   if (haveSSE41) {
+     ksw_extz2_sse41(kalloc_allocator_.get(), qlen, query_, tlen, target_,
+                 config_.alphabetSize, mat_.data(), q, e, w, z, config_.end_bonus, config_.flag,
+@@ -362,7 +370,11 @@
+     ksw_extz2_sse2(kalloc_allocator_.get(), qlen, query_, tlen, target_,
+                   config_.alphabetSize, mat_.data(), q, e, w, z, config_.end_bonus, config_.flag,
+                   ez);
+-  } else {
++  } else
++#else
++  // Non-x86: the x86-named SSE kernels are not built; use the portable one.
++#endif
++  {
+     ksw_extz(kalloc_allocator_.get(), qlen, query_, tlen, target_,
+                    config_.alphabetSize, mat_.data(), q, e, w, z, config_.flag,
+                    ez);

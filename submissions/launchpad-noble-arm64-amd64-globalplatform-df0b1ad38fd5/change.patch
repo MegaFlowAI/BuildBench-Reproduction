@@ -1,0 +1,31 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -6,7 +6,12 @@
+ 	dh $@ --builddirectory=.
+ 
+ # https://github.com/kaoh/globalplatform/issues/84
+-ifeq ($(filter arm64 armel armhf mips64el ppc64el s390x alpha ia64 ppc64, $(DEB_HOST_ARCH)),)
++# The mocked unit tests rely on the linker's --wrap option, which does not
++# work reliably with the LTO objects produced by the Debian default flags
++# (the __wrap_* definitions are dropped before the renaming is applied), so
++# skip building them on the affected architectures (DEB_HOST_ARCH is the
++# target architecture when cross-compiling).
++ifeq ($(filter amd64 arm64 armel armhf mips64el ppc64el s390x alpha ia64 ppc64, $(DEB_HOST_ARCH)),)
+ unittest = $(if $(filter nocheck,$(DEB_BUILD_OPTIONS)),,-DTESTING=ON)
+ endif
+ 
+--- a/globalplatform/src/testUtil.c
++++ b/globalplatform/src/testUtil.c
+@@ -25,6 +25,12 @@
+ 
+ #define MIN(a,b) a < b ? a : b
+ 
++/* Keep the wrapper visible to the linker even with LTO: the function is only
++ * referenced after the linker renames RAND_bytes to __wrap_RAND_bytes, so LTO
++ * would otherwise internalise/drop it before --wrap is applied. */
++#if defined(__GNUC__)
++__attribute__((used, externally_visible))
++#endif
+ int __wrap_RAND_bytes(unsigned char *buf, int num) {
+ 	BYTE *__random = (BYTE *) mock();
+ 	check_expected(num);

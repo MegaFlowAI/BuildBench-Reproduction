@@ -1,0 +1,82 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -9,9 +9,3 @@
+ include /usr/share/cdbs/1/class/hlibrary.mk
+ 
+ build/tldr:: build-ghc-stamp
+-
+-install/tldr:: tldr-hs.1
+-
+-tldr-hs.1:
+-	./dist-ghc/build/tldr-hs/tldr-hs --help
+-	help2man -N -o $@ ./dist-ghc/build/tldr-hs/tldr-hs
+--- a/debian/tldr-hs.1
++++ b/debian/tldr-hs.1
+@@ -0,0 +1,62 @@
++.TH TLDR-HS 1 "2023-06-18" "tldr-hs 0.9.2" "User Commands"
++.SH NAME
++tldr-hs \- simplified and community-driven man pages
++.SH SYNOPSIS
++.B tldr-hs
++[\fB\-v\fR|\fB\-\-version\fR]
++[\fB\-u\fR|\fB\-\-update\fR]
++[\fB\-p\fR \fIPLATFORM\fR]
++[\fB\-L\fR \fILOCALE\fR]
++\fICOMMAND\fR
++.br
++.B tldr-hs
++\fB\-a\fR|\fB\-\-about\fR
++.SH DESCRIPTION
++.B tldr-hs
++is a Haskell client for the tldr pages project, a community effort to
++provide simplified, example-driven documentation for command-line tools.
++Pages can be viewed online or from a local offline cache.
++.SH OPTIONS
++.TP
++.BR \-h ", " \-\-help
++Show help text.
++.TP
++.BR \-v ", " \-\-version
++Show version information.
++.TP
++.BR \-u ", " \-\-update
++Update the offline cache of tldr pages.
++.TP
++.BR \-p " " \fIPLATFORM\fR ", " \-\-platform " " \fIPLATFORM\fR
++Prioritize a specific platform while searching.  Valid values include
++.IR linux ,
++.IR osx ,
++.IR windows ,
++and
++.IR sunos .
++.TP
++.BR \-L " " \fILOCALE\fR ", " \-\-language " " \fILOCALE\fR
++Preferred language for the page returned.
++.TP
++.BR \-a ", " \-\-about
++Show information about this program.
++.TP
++.BR \-\-auto-update\-interval " " \fIDAYS\fR
++Automatically update the cache when it is older than \fIDAYS\fR days.
++.TP
++.I COMMAND
++Name of the command whose tldr page should be shown.
++.SH EXAMPLES
++.TP
++.B tldr-hs tar
++Show typical usages of \fBtar\fR.
++.TP
++.B tldr-hs \-p linux tar
++Show the Linux-specific tldr page for \fBtar\fR.
++.TP
++.B tldr-hs \-u
++Update the local tldr page cache.
++.SH SEE ALSO
++.BR man (1)
++.PP
++The tldr pages project: https://tldr.sh/
+--- a/debian/tldr-hs.manpages
++++ b/debian/tldr-hs.manpages
+@@ -1 +1 @@
+-tldr-hs.1
++debian/tldr-hs.1

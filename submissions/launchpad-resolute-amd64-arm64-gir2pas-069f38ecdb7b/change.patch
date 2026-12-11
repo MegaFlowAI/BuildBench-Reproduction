@@ -1,0 +1,16 @@
+--- a/commandlineoptions.pas
++++ b/commandlineoptions.pas
+@@ -368,6 +368,13 @@
+   LineSize: Integer;
+   Gap: Integer;
+ begin
++  { Guard against an invalid/uninitialized console width coming from
++    fpioctl() when the program's standard input is not a terminal
++    (e.g. help2man runs it with pipes).  A width smaller than the
++    indentation gap would otherwise make the wrapping loop below
++    spin forever without producing any output. }
++  if MaxLineWidth < 40 then
++    MaxLineWidth := 80;
+   FillChar(Padding, 256, ' ');
+   S := TStringList.Create;
+   L := TStringList.Create;

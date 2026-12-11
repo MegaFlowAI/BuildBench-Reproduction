@@ -1,0 +1,35 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -8,6 +8,13 @@
+ DPKG_EXPORT_BUILDFLAGS = 1
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+ export PYBUILD_NAME=pyinstrument
++
++# Some tests (e.g. test/test_stack_sampler.py) rely on real-time sampling and
++# are inherently timing-sensitive. Upstream only enables its flaky-test retry
++# decorator (test/util.py `flaky_in_ci`) when the CI environment variable is
++# set. Build daemons are heavily loaded and don't set it, so enable it here to
++# let those tests be retried instead of failing the build spuriously.
++export CI = 1
+ 
+ SPHINXOPTS := -E -N
+ 
+--- a/test/test_stack_sampler.py
++++ b/test/test_stack_sampler.py
+@@ -113,8 +113,15 @@
+     assert sys.getprofile() is not None
+     assert len(sampler.subscribers) == 2
+ 
++    # A sample may already have been delivered while the second subscription
++    # was being set up (when only counter_1 was registered). Reset the
++    # counters so that the wait below checks that *both* subscribers receive
++    # samples, instead of exiting early because one counter is already > 0.
++    counter_1.count = 0
++    counter_2.count = 0
++
+     start = time.time()
+-    while time.time() < start + 1 and counter_1.count == 0 and counter_2.count == 0:
++    while time.time() < start + 1 and (counter_1.count == 0 or counter_2.count == 0):
+         do_nothing()
+ 
+     assert counter_1.count > 0

@@ -1,0 +1,20 @@
+--- a/debian/changelog
++++ b/debian/changelog
+@@ -2,6 +2,11 @@
+ 
+   * amd64, i386,ppc64el,hurd-i386,hurd-amd64
+     cxref-cpp-supplemental.defines files
++  * Fix x86_64 build: ship debian/cxref-cpp-supplement.defines.amd64
++    (the previous file was mis-named cxref-cpp-supplemental.amd64, so
++    debian/rules could never find it) and define _Float128/_Float64x so
++    that cxref-cpp can parse glibc 2.38+ math headers while building the
++    documentation.
+ 
+  -- Camm Maguire <camm@debian.org>  Mon, 06 May 2024 20:43:14 -0400
+ 
+--- a/debian/cxref-cpp-supplement.defines.amd64
++++ b/debian/cxref-cpp-supplement.defines.amd64
+@@ -0,0 +1,2 @@
++#define _Float128 long double
++#define _Float64x long double
+Deleted file: debian/cxref-cpp-supplemental.amd64

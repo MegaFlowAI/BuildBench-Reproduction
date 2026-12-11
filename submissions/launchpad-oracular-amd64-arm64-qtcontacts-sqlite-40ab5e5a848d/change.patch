@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -22,6 +22,11 @@
+ 		PKGCONFIG_LIB=lib/$(DEB_HOST_MULTIARCH) \
+ 		$(NULL)
+ 
++# Some (emulated/slow) architectures need considerably longer than the default
++# five minutes QTest watchdog limit for the contact-manager signal tests.
++# Value is in milliseconds; pass a generous 30 minutes.
++export QTEST_FUNCTION_TIMEOUT = 1800000
++
+ override_dh_auto_test:
+ ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
+ 	mkdir -p test-home/.local/share # Workaround for jenkins

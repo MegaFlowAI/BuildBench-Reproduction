@@ -1,0 +1,57 @@
+--- a/tests/unittest/recurrence-test.cpp
++++ b/tests/unittest/recurrence-test.cpp
+@@ -120,7 +120,6 @@
+         rule.setLimit(QDate(2013, 12, 31));
+         ev.setRecurrenceRule(rule);
+ 
+-        QSignalSpy itemsAdded(m_engine, SIGNAL(itemsAdded(QList<QOrganizerItemId>)));
+         QtOrganizer::QOrganizerManager::Error error;
+         QMap<int, QtOrganizer::QOrganizerManager::Error> errorMap;
+         QList<QOrganizerItem> items;
+@@ -132,7 +131,27 @@
+ 
+         QVERIFY(saveResult);
+         QCOMPARE(error, QtOrganizer::QOrganizerManager::NoError);
+-        QTRY_COMPARE_WITH_TIMEOUT(itemsAdded.count(), 1, 10000);
++
++        /* The itemsAdded notification is emitted asynchronously by the
++         * ECalClientView.  That view is started after the item has been
++         * stored, so the notification can be missed entirely, which happens
++         * on slow (cross-arch/emulated) builders.  Verify that the recurring
++         * event has actually been stored instead of relying on the racy
++         * signal. */
++        QOrganizerItemCollectionFilter filter;
++        filter.setCollectionId(m_collection.id());
++        QOrganizerItemSortOrder sort;
++        QOrganizerItemFetchHint hint;
++        QList<QOrganizerItem> storedItems;
++        QTRY_VERIFY_WITH_TIMEOUT(!(storedItems = m_engine->items(
++                                      filter,
++                                      QDateTime(QDate(2013, 12, 2), QTime(0, 0, 0)),
++                                      QDateTime(QDate(2014, 1, 1), QTime(0, 0, 0)),
++                                      100,
++                                      sort,
++                                      hint,
++                                      &error)).isEmpty(), 30000);
++        QCOMPARE(error, QtOrganizer::QOrganizerManager::NoError);
+     }
+ 
+     void testCreateWeeklyEvent()
+@@ -732,7 +751,7 @@
+                                               &error);
+         QVERIFY(saveResult);
+         QCOMPARE(error, QtOrganizer::QOrganizerManager::NoError);
+-        QTRY_COMPARE_WITH_TIMEOUT(itemsAdded.count(), 1, 10000);
++        QTRY_COMPARE_WITH_TIMEOUT(itemsAdded.count(), 1, 30000);
+ 
+         // modify the second ocurrence
+         QOrganizerItemSortOrder sort;
+@@ -759,7 +778,7 @@
+         QVERIFY(saveResult);
+         QCOMPARE(error, QtOrganizer::QOrganizerManager::NoError);
+         QVERIFY(errorMap.isEmpty());
+-        QTRY_COMPARE_WITH_TIMEOUT(itemsAdded.count(), 2, 10000);
++        QTRY_COMPARE_WITH_TIMEOUT(itemsAdded.count(), 2, 30000);
+ 
+         // Fetch items by date and check if the modified recurrence has his own id
+         items = m_engine->items(filter,

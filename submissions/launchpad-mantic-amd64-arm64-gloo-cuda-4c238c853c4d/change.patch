@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -16,7 +16,13 @@
+ 	cd third-party; ln -s /usr/src/googletest googletest
+ ifneq (,$(shell command -v nvcc))
+ 	# CUDA
++	# Use the GCC version supported by the CUDA toolkit (cuda-g++, i.e.
++	# gcc-12) as nvcc's host compiler as well.  Otherwise nvcc picks the
++	# default /usr/bin/gcc (gcc-13 on this release), whose glibc 2.38
++	# aarch64 headers use GCC-13-only SVE vector types that cudafe++ does
++	# not understand and the CUDA compiler identification fails.
+ 	dh_auto_configure -- \
++		-DCMAKE_CUDA_HOST_COMPILER=/usr/bin/cuda-g++ \
+ 		-DCMAKE_BUILD_TYPE=RelWithDebInfo \
+ 		-DUSE_REDIS=ON \
+ 		-DUSE_IBVERBS=ON \

@@ -1,0 +1,23 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -32,9 +32,20 @@
+ # * test_backup test_secondary:
+ #   expect linking against RocksDB 8.x
+ #   <https://github.com/oxigraph/oxigraph/issues/914>
++# * test_bad_backup test_bad_stt_open test_open_bad_dir
++#   test_open_read_only_bad_dir:
++#   exercise RocksDB failure paths (deleted database directory, ingest
++#   error, corrupted CURRENT) on a real on-disk database. With the system
++#   RocksDB shipped by Ubuntu the failure path leaves a column family
++#   reference alive and aborts in
++#   rocksdb::ColumnFamilySet::~ColumnFamilySet() (assert `last_ref`)
+ TEST_BROKEN = \
+  test_backup \
++ test_bad_backup \
++ test_bad_stt_open \
+  test_backward_compatibility \
++ test_open_bad_dir \
++ test_open_read_only_bad_dir \
+  test_secondary
+ 
+ %:

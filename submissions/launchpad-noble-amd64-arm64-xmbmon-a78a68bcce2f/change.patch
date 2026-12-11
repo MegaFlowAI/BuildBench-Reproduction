@@ -1,0 +1,134 @@
+--- a/io_cpu.h
++++ b/io_cpu.h
+@@ -1,10 +1,49 @@
+ #if !defined(__io_cpu_h__)
+ #define	__io_cpu_h__
+ 
+-#ifdef LINUX				/* LINUX */
++/* Architectures which do NOT provide the x86 style port I/O primitives
++ * (<sys/io.h>, iopl() and the in/out instructions).  On these Linux
++ * architectures the generic /dev/port interface is used instead.
++ */
++#if defined(LINUX) && defined(__has_include)
++#  if !__has_include(<sys/io.h>)
++#    define HAVE_GENERIC_PORT_IO 1
++#  endif
++#elif defined(__aarch64__) || defined(__arm64__)
++#  define HAVE_GENERIC_PORT_IO 1
++#endif
++
++#if defined(LINUX) && !defined(HAVE_GENERIC_PORT_IO)
+ #include <sys/io.h>
+ #define   SET_IOPL()	iopl(3)
+ #define RESET_IOPL()	iopl(0)
++
++#elif defined(LINUX)
++/* Generic Linux implementation of the port I/O helpers through the
++ * /dev/port device node.  This works on every architecture and does not
++ * need any architecture specific instruction.
++ */
++#include <fcntl.h>
++#include <unistd.h>
++#include <sys/types.h>
++
++static int iopl_fd = -1;
++
++static __inline__ int
++my_iopl_open(void)
++{
++	if (iopl_fd < 0)
++		iopl_fd = open("/dev/port", O_RDWR);
++	return (iopl_fd < 0) ? -1 : 0;
++}
++
++#define   SET_IOPL()	my_iopl_open()
++#define RESET_IOPL()	do { \
++		if (iopl_fd >= 0) { \
++			close(iopl_fd); \
++			iopl_fd = -1; \
++		} \
++	} while (0)
+ 
+ #elif defined(__svr4__)		/* Solaris for x86 */
+ #include <sys/sysi86.h>
+@@ -22,7 +61,7 @@
+ #define   SET_IOPL()	i386_iopl(1)
+ #define RESET_IOPL()	i386_iopl(0)
+ 
+-#else					/* FreeBSD */
++#else				/* FreeBSD */
+ extern int iofl;
+ #define   SET_IOPL()	(iofl = open("/dev/io",000))
+ #define RESET_IOPL()	close(iofl)
+@@ -31,8 +70,61 @@
+ extern int iopl_counter;
+ 
+ /*
+- * These assume GCC is being used with GAS.
++ * Port I/O primitives.
++ *
++ * On x86 GCC/GAS the in/out instructions are used.  On the other Linux
++ * architectures the same operations are emulated with pread()/pwrite()
++ * on /dev/port, which has the byte/word/long sized accesses at the port
++ * number as file offset.
+  */
++#if defined(LINUX) && defined(HAVE_GENERIC_PORT_IO)
++
++static __inline__ unsigned char
++my_inb(unsigned short port)
++{
++	unsigned char ret = 0;
++
++	(void) pread(iopl_fd, &ret, sizeof(ret), (off_t) port);
++	return ret;
++}
++
++static __inline__ unsigned short
++my_inw(unsigned short port)
++{
++	unsigned short ret = 0;
++
++	(void) pread(iopl_fd, &ret, sizeof(ret), (off_t) port);
++	return ret;
++}
++
++static __inline__ unsigned int
++my_inl(unsigned short port)
++{
++	unsigned int ret = 0;
++
++	(void) pread(iopl_fd, &ret, sizeof(ret), (off_t) port);
++	return ret;
++}
++
++static __inline__ void
++my_outb(unsigned short port, unsigned char val)
++{
++	(void) pwrite(iopl_fd, &val, sizeof(val), (off_t) port);
++}
++
++static __inline__ void
++my_outw(unsigned short port, unsigned short val)
++{
++	(void) pwrite(iopl_fd, &val, sizeof(val), (off_t) port);
++}
++
++static __inline__ void
++my_outl(unsigned short port, unsigned int val)
++{
++	(void) pwrite(iopl_fd, &val, sizeof(val), (off_t) port);
++}
++
++#else
+ 
+ static __inline__ unsigned char
+ my_inb(unsigned short port)
+@@ -76,6 +168,8 @@
+ 	__asm__ __volatile__("outl %0,%1" : : "a" (val), "d" (port));
+ }
+ 
++#endif
++
+ #define INb(x)	my_inb((x))
+ #define INw(x)	my_inw((x))
+ #define INl(x)	my_inl((x))

@@ -1,0 +1,28 @@
+--- a/apt/cache.py
++++ b/apt/cache.py
+@@ -188,7 +188,13 @@
+                 os.makedirs(rootdir + d)
+         for f in files:
+             if not os.path.exists(rootdir + f):
+-                open(rootdir + f, "w").close()
++                try:
++                    open(rootdir + f, "w").close()
++                except OSError:
++                    # We might not be able to create the file (e.g. if we
++                    # are not root and the directory is not writable). In
++                    # that case just leave it missing instead of failing.
++                    pass
+ 
+     def _run_callbacks(self, name: str) -> None:
+         """internal helper to run a callback"""
+--- a/tests/test_lp659438.py
++++ b/tests/test_lp659438.py
+@@ -64,7 +64,7 @@
+     def tearDown(self):
+         # this resets the rootdir apt_pkg.config to ensure it does not
+         # "pollute" the later tests
+-        apt.cache.Cache(rootdir="/")
++        self.resetConfig()
+         shutil.rmtree(self.chroot_path)
+ 
+     def test_survive_reqreinst(self):

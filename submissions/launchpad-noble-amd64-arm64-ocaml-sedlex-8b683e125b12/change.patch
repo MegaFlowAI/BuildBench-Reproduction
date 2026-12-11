@@ -1,0 +1,28 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,6 +1,7 @@
+ #!/usr/bin/make -f
+ # -*- makefile -*-
+ 
++include /usr/share/dpkg/architecture.mk
+ include /usr/share/ocaml/ocamlvars.mk
+ 
+ DESTDIR=$(CURDIR)/debian/tmp
+@@ -9,6 +10,17 @@
+ %:
+ 	dh $@ --with ocaml --buildsystem ocaml_dune
+ 
++# libjane-street-headers-ocaml-dev 0.16.0-3 ships a jane_street_headers.cmxa
++# that ocamlopt cannot read on arm64, so the native inline-test runner built by
++# ppx_expect (pulled in through base) cannot be linked there.  The examples are
++# independent integration tests and are still run on that architecture.
++override_dh_auto_test:
++ifeq ($(DEB_HOST_ARCH),arm64)
++	dune runtest -j 4 -p sedlex examples
++else
++	dh_auto_test
++endif
++
+ execute_after_dh_auto_install:
+ 	sed -i 's/uchar//g' $(OCAMLFIND_DESTDIR)/sedlex/META
+ 	sed -i 's/uchar//g' $(OCAMLFIND_DESTDIR)/sedlex/dune-package

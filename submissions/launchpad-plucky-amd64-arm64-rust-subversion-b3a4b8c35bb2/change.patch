@@ -1,0 +1,75 @@
+--- a/src/client.rs
++++ b/src/client.rs
+@@ -13,6 +13,8 @@
+ use apr::pool::PooledPtr;
+ use apr::Pool;
+ use std::collections::HashMap;
++// C strings use the platform `c_char` (unsigned on aarch64), not always `i8`.
++use std::os::raw::c_char as i8;
+ 
+ pub fn version() -> Version {
+     unsafe { Version(svn_client_version()) }
+--- a/src/delta.rs
++++ b/src/delta.rs
+@@ -1,5 +1,7 @@
+ use crate::Revnum;
+ use apr::pool::Pool;
++// C strings use the platform `c_char` (unsigned on aarch64), not always `i8`.
++use std::os::raw::c_char as i8;
+ 
+ pub fn version() -> crate::Version {
+     crate::Version(unsafe { crate::generated::svn_delta_version() })
+--- a/src/dirent.rs
++++ b/src/dirent.rs
+@@ -2,6 +2,8 @@
+ use crate::Canonical;
+ use crate::Error;
+ use apr::pool::Pooled;
++// C strings use the platform `c_char` (unsigned on aarch64), not always `i8`.
++use std::os::raw::c_char as i8;
+ 
+ pub struct Dirent<'a>(*const i8, std::marker::PhantomData<&'a ()>);
+ 
+--- a/src/io.rs
++++ b/src/io.rs
+@@ -1,6 +1,8 @@
+ use crate::generated::svn_io_dirent2_t;
+ use crate::Error;
+ use std::ffi::OsStr;
++// C strings use the platform `c_char` (unsigned on aarch64), not always `i8`.
++use std::os::raw::c_char as i8;
+ 
+ #[allow(dead_code)]
+ pub struct Dirent(*const svn_io_dirent2_t);
+--- a/src/repos.rs
++++ b/src/repos.rs
+@@ -1,6 +1,8 @@
+ use crate::generated::{svn_repos_create, svn_repos_find_root_path, svn_repos_t};
+ use crate::{Error, Revnum};
+ use apr::pool::PooledPtr;
++// C strings use the platform `c_char` (unsigned on aarch64), not always `i8`.
++use std::os::raw::c_char as i8;
+ 
+ #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+ pub enum LoadUUID {
+--- a/src/string.rs
++++ b/src/string.rs
+@@ -1,5 +1,7 @@
+ use crate::generated::svn_string_t;
+ use apr::pool::PooledPtr;
++// C strings use the platform `c_char` (unsigned on aarch64), not always `i8`.
++use std::os::raw::c_char as i8;
+ 
+ pub struct String(PooledPtr<svn_string_t>);
+ 
+--- a/src/uri.rs
++++ b/src/uri.rs
+@@ -2,6 +2,8 @@
+ use crate::Canonical;
+ use crate::Error;
+ use apr::pool::Pooled;
++// C strings use the platform `c_char` (unsigned on aarch64), not always `i8`.
++use std::os::raw::c_char as i8;
+ 
+ pub struct Uri<'a>(*const i8, std::marker::PhantomData<&'a ()>);
+ 
