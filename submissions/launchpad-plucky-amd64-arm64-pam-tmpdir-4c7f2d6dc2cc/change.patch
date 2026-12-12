@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -10,6 +10,13 @@
+ override_dh_auto_configure:
+ 	dh_auto_configure -- --with-pam-dir=/lib/$(DEB_HOST_MULTIARCH)/security 
+ 
++# The source tarball ships object files built on the build architecture.
++# Remove them so that nothing is reused when cross-building for the target.
++override_dh_auto_build:
++	rm -f *.o *.lo
++	rm -rf .libs
++	dh_auto_build
++
+ override_dh_fixperms:
+ 	dh_fixperms
+ 	chmod u+s debian/libpam-tmpdir/usr/libexec/pam-tmpdir/pam-tmpdir-helper

@@ -1,0 +1,39 @@
+--- a/HippoMocks/hippomocks.h
++++ b/HippoMocks/hippomocks.h
+@@ -290,6 +290,27 @@
+ 	  *(long long*)(horrible_cast<intptr_t>(origFunc) + 6) = (long long)(horrible_cast<intptr_t>(replacement));
+ 	}
+ #endif
++#elif defined(SOME_ARM) && defined(__aarch64__)
++	// AArch64 uses 64-bit pointers and A64 instructions, so the 32-bit ARM
++	// stub below cannot be used. Keep the entry a valid BTI landing pad (the
++	// tests are built with -mbranch-protection=standard) and branch to the
++	// replacement. The common case only needs 8 bytes, which avoids
++	// clobbering the function that follows a small mocked function.
++	unsigned int *rawptr = (unsigned int *)((intptr_t)origFunc & (~3));
++	rawptr[0] = 0xD503245F; // bti c
++	intptr_t branchoffset = (intptr_t)replacement - (intptr_t)(rawptr + 1);
++	if (branchoffset >= -((intptr_t)1 << 27) && branchoffset < ((intptr_t)1 << 27)) {
++	  rawptr[1] = 0x14000000 | (((unsigned int)(branchoffset >> 2)) & 0x03FFFFFF); // b replacement
++	} else {
++	  intptr_t target = (intptr_t)replacement;
++	  intptr_t pcpage = (intptr_t)(rawptr + 1) & ~(intptr_t)0xFFF;
++	  intptr_t tgtpage = target & ~(intptr_t)0xFFF;
++	  unsigned int pages = (unsigned int)((tgtpage - pcpage) >> 12) & 0x1FFFFF;
++	  rawptr[1] = 0x90000010 | (((pages >> 2) & 0x7FFFF) << 5) | ((pages & 3) << 29); // adrp x16, target page
++	  rawptr[2] = 0x91000010 | (((unsigned int)target & 0xFFF) << 10); // add x16, x16, #:lo12:
++	  rawptr[3] = 0xD61F0200; // br x16
++	}
++	__clear_cache((char *)rawptr, (char *)rawptr+16);
+ #elif defined(SOME_ARM)
+ 	unsigned int *rawptr = (unsigned int *)((intptr_t)(origFunc) & (~3));
+ 	if ((intptr_t)origFunc & 1) {
+@@ -1218,7 +1239,7 @@
+ 		} u;
+ 	} conv = {};
+ 	conv.t = t;
+-#if defined(SOME_ARM)
++#if defined(SOME_ARM) && !defined(__aarch64__)
+ 	// ARM ABI says the bit is in bsaeoffs instead, and that the value is shiffted left 1.
+ 	// This because valid ARM pointers may have the LSB set, so the "is virtual" bit had to be moved.
+ 	if (conv.u.baseoffs & 1)

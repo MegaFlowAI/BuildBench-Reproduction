@@ -1,0 +1,19 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,7 +3,6 @@
+ package=tmpreaper
+ 
+ SHELL := /bin/sh
+-CC = gcc
+ 
+ VERSION=$(shell dpkg-parsechangelog 2>/dev/null | perl -ne 'print "$$1_DEB" if /^Version:\s+(.*)/')
+ 
+@@ -39,6 +38,8 @@
+ build: build-stamp
+ build-stamp:
+ 	dh_testdir
++	dh_auto_configure -- --prefix=/usr CFLAGS="$(CFLAGS) -DDEBIAN"
++	dh_auto_build
+ 	./tmpreaper -h 2>&1 | grep 'tmpreaper -- Version: '$(debian_version)-DEB || (echo "You forgot to fix the VERSION in configure.ac!"; exit 1)
+ 	touch build-stamp
+ 

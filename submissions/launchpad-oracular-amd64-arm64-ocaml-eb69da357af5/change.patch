@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -50,7 +50,11 @@
+ export OCAML_OPT_ARCH
+ export OCAML_STDLIB_DIR
+ 
+-export DEB_BUILD_MAINT_OPTIONS=hardening=+bindnow
++# LTO breaks the OCaml testsuite: the generated test stubs produce
++# -Wlto-type-mismatch warnings (the testsuite requires an empty compiler
++# output) and -output-complete-obj links fail to resolve the symbols
++# defined in the architecture-specific runtime assembly.
++export DEB_BUILD_MAINT_OPTIONS=hardening=+bindnow optimize=-lto
+ export CCLINKFLAGS=$(shell dpkg-buildflags --get LDFLAGS)
+ 
+ CONFIGURE_OPTS := \

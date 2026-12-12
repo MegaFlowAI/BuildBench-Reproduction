@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -21,8 +21,10 @@
+ override_dh_auto_configure:
+ 	# disable duplicit portable implementation (reproducible build)
+ 	chmod +t crypto_xof/shake256/tweet
+-	# run configure
+-	./configure --prefix=/usr
++	# run configure (pass the Debian host triplet so that cross builds do not
++	# fall back to the build machine's platform.machine(), which would select
++	# host-specific compilers/cpuid implementations for the wrong architecture)
++	./configure --prefix=/usr --host=$(DEB_HOST_GNU_TYPE)
+ 
+ override_dh_auto_clean:
+ 	rm -rf ./build

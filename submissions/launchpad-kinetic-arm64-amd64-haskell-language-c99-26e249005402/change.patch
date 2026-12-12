@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,4 +1,14 @@
+ #!/usr/bin/make -f
++
++# GHC already passes its object files directly to ld.gold.  Ubuntu enables
++# LTO by default (dpkg-buildflags emits -flto=auto -ffat-lto-objects), and
++# hlibrary.mk forwards those LDFLAGS to the GHC link line.  With the gold
++# LTO plugin GHC's hidden symbols are treated as preemptible, so linking the
++# shared library fails on x86_64 with
++#   requires dynamic R_X86_64_PC32 reloc ... recompile with -fPIC
++# (the corresponding relocations do not exist on arm64, hence the successful
++# native build there).  Disable LTO for this package.
++export DEB_BUILD_MAINT_OPTIONS = optimize=-lto
+ 
+ DEB_ENABLE_TESTS = yes
+ DEB_SETUP_BIN_NAME = debian/hlibrary.setup

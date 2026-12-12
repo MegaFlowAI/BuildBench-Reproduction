@@ -1,0 +1,21 @@
+--- a/Makefile.common
++++ b/Makefile.common
+@@ -140,6 +140,9 @@
+ 	@${AVR}objdump -j .text -j .data -j .bss -d  ${<} > ${@}
+ 
+ # --mcall-prologues can be used here, but messes up debugging a little
++# Linker relaxation is disabled: avr-ld crashes (SIGSEGV) while relaxing
++# code for avr6 parts such as the atmega2560 on some hosts (e.g. arm64).
++# The test firmware is tiny, so relaxation is not needed here.
+ %.axf: %.c
+ 	@echo AVR-CC ${<}
+ 	@part=${<} ; part=$${part/_*}; \
+@@ -148,7 +151,7 @@
+ 			-DF_CPU=8000000 \
+ 			-fno-inline-small-functions \
+ 			-ffunction-sections -fdata-sections \
+-			-Wl,--relax,--gc-sections \
++			-Wl,--no-relax,--gc-sections \
+ 			-Wl,--undefined=_mmcu,--section-start=.mmcu=0x910000 \
+ 			-I../simavr/sim/avr -I../../simavr/sim/avr \
+ 			${^} -o ${@}

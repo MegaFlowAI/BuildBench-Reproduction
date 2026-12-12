@@ -1,0 +1,19 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -24,6 +24,16 @@
+ include(KDEGitCommitHooks)
+ include(ECMDeprecationSettings)
+ include(ECMGenerateQDoc)
++
++# KDECompilerSettings adds -Wl,--fatal-warnings to shared/module link flags.
++# On aarch64, GCC 15's -mbranch-protection=standard makes the linker require
++# Guarded Control Stack markup (-z gcs); prebuilt dependencies without the
++# GCS property note then produce warnings that become fatal link errors.
++# Keep linker warnings non-fatal so the libraries can be built against them.
++foreach(_kde_linker_flags_var CMAKE_EXE_LINKER_FLAGS CMAKE_SHARED_LINKER_FLAGS CMAKE_MODULE_LINKER_FLAGS)
++    string(REPLACE "-Wl,--fatal-warnings" "" ${_kde_linker_flags_var} "${${_kde_linker_flags_var}}")
++endforeach()
++unset(_kde_linker_flags_var)
+ 
+ set(REQUIRED_QT_VERSION 6.7.0)
+ find_package(Qt6 ${REQUIRED_QT_VERSION} CONFIG REQUIRED Gui Widgets)

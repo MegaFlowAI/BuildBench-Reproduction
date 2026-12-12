@@ -1,0 +1,33 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -98,10 +98,28 @@
+ endif
+ export CC CXX
+ 
++# Host-architecture-specific hardening options are meaningless for the
++# MinGW targets, and are rejected by the target compiler.  In particular,
++# arm64 builds add -mbranch-protection=standard and
++# -mno-omit-leaf-frame-pointer; if these leak into the target flag sets,
++# libgcc's configure test fails with "cannot compute suffix of object
++# files".  Strip them from both the host and target flag sets.
++arch_specific_flags = -mbranch-protection% -moutline-atomics -mno-outline-atomics \
++	-momit-leaf-frame-pointer -mno-omit-leaf-frame-pointer \
++	-fno-omit-leaf-frame-pointer -fomit-leaf-frame-pointer%
+ BUILDFLAGS = CFLAGS CPPFLAGS CXXFLAGS FCFLAGS FFLAGS LDFLAGS
+ export $(BUILDFLAGS) $(patsubst %,%_FOR_TARGET,$(BUILDFLAGS))
+-$(foreach flag,$(BUILDFLAGS),$(eval $(flag) := $(shell $(dpkg_buildflags_host) --get $(flag))))
+-$(foreach flag,$(BUILDFLAGS),$(eval $(flag)_FOR_TARGET := $(shell $(dpkg_buildflags_target) --get $(flag))))
++$(foreach flag,$(BUILDFLAGS),$(eval $(flag) := $(filter-out $(arch_specific_flags),$(shell $(dpkg_buildflags_host) --get $(flag)))))
++$(foreach flag,$(BUILDFLAGS),$(eval $(flag)_FOR_TARGET := $(filter-out $(arch_specific_flags),$(shell $(dpkg_buildflags_target) --get $(flag)))))
++# Make sure the target flags stay non-empty so the GCC build system cannot
++# fall back to the host flags (which may contain architecture-specific
++# options).
++ifeq ($(strip $(CFLAGS_FOR_TARGET)),)
++CFLAGS_FOR_TARGET := -g -O2
++endif
++ifeq ($(strip $(CXXFLAGS_FOR_TARGET)),)
++CXXFLAGS_FOR_TARGET := -g -O2
++endif
+ CFLAGS += -Wall
+ CFLAGS_FOR_TARGET += -Wall
+ CXXFLAGS += -Wall

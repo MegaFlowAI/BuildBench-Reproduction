@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -107,7 +107,10 @@
+ 		for patch in ../debian/patches/*.patch; do \
+ 			echo Applying patch "$$patch"; \
+ 			patch -p1 < "$$patch"; \
+-		done
++		done; \
++		if [ -f gcc/distro-defaults.h ]; then \
++			sed -i '/^#define DIST_DEFAULT_CF_PROTECTION/d' gcc/distro-defaults.h; \
++		fi
+ 	touch $@
+ 
+ $(tar_stamp):

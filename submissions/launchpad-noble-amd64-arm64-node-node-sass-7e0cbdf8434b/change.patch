@@ -1,0 +1,12 @@
+--- a/lib/extensions.js
++++ b/lib/extensions.js
+@@ -83,7 +83,9 @@
+     case 93: return 'Node.js 16.x';
+     case 102: return 'Node.js 17.x';
+     case 108: return 'Node.js 18.x';
++    case 109: return 'Node.js 18.x';
+     case 111: return 'Node.js 19.x';
++    case 115: return 'Node.js 20.x';
+     default: return false;
+   }
+ }

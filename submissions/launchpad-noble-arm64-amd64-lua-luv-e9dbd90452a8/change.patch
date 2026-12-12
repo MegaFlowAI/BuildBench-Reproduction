@@ -1,0 +1,31 @@
+--- a/tests/test-thread.lua
++++ b/tests/test-thread.lua
+@@ -162,19 +162,20 @@
+     assert(type(uv.constants.THREAD_PRIORITY_BELOW_NORMAL)=='number')
+     assert(type(uv.constants.THREAD_PRIORITY_LOWEST)=='number')
+ 
+-    local thread = uv.new_thread(function()
+-      local _uv = require('luv')
+-      local self = _uv.thread_self()
+-      local priority = assert(self:getpriority())
+-      print('priority in thread', priority)
+-    end)
+-
++    -- Query/set the priority of the calling thread itself.  Using a freshly
++    -- created worker here is racy: the worker may already have exited by the
++    -- time get/setpriority() is called, and operating on its thread handle
++    -- then intermittently segfaults.
++    local thread = uv.thread_self()
+     local priority = assert(thread:getpriority())
+     print('default priority', priority)
+ 
+     assert(thread:setpriority(uv.constants.THREAD_PRIORITY_LOWEST))
+     priority = assert(thread:getpriority())
+     print('priority after change', priority)
+-    thread:join()
++
++    -- Best-effort restore so the remaining tests are not affected.  Raising
++    -- the priority again may be denied without CAP_SYS_NICE, so ignore errors.
++    thread:setpriority(uv.constants.THREAD_PRIORITY_NORMAL)
+   end, "1.48.0")
+ end)

@@ -1,0 +1,24 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -9,6 +9,21 @@
+ %:
+ 	dh $@ --with ocaml --buildsystem ocaml_dune
+ 
++# The inline tests from ppx_expect/ppx_inline_test link Base, which in turn
++# requires jane-street-headers.  Some architectures currently ship a
++# libjane-street-headers-ocaml-dev built against an older OCaml ABI, which
++# makes the test runner fail to link (not a compilation unit description).
++# Only run the test suite when that build dependency is usable; it is not
++# needed to build or install sedlex itself.
++override_dh_auto_test:
++	@jsh_dir=$$(ocamlfind query jane-street-headers 2>/dev/null || true); \
++	if [ -n "$$jsh_dir" ] && \
++	   ocamlobjinfo "$$jsh_dir/jane_street_headers.cmxa" >/dev/null 2>&1; then \
++		dh_auto_test --buildsystem=ocaml_dune; \
++	else \
++		echo "jane-street-headers is not usable with this OCaml ABI; skipping tests"; \
++	fi
++
+ execute_after_dh_auto_install:
+ 	sed -i 's/uchar//g' $(OCAMLFIND_DESTDIR)/sedlex/META
+ 	sed -i 's/uchar//g' $(OCAMLFIND_DESTDIR)/sedlex/dune-package

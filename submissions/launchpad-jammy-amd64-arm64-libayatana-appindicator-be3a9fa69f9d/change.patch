@@ -1,0 +1,31 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -48,6 +48,15 @@
+ 	rm -rf debian/tmp/*/usr/lib/mono
+ 	rm -rf debian/tmp/*/usr/share/vala/vapi/ayatana-appindicator*-0.1.deps
+ 
++	# The gtk-doc HTML is produced by the gtk3 flavour.  Install it here as
++	# well so that arch-only builds (dpkg-buildpackage -B) do not leave it
++	# behind as an unowned file for dh_missing.
++	if [ -d debian/tmp/gtk3/usr/share/gtk-doc/html/libayatana-appindicator3 ]; then \
++	    mkdir -p debian/tmp/gtk3/usr/share/doc/libayatana-appindicator3-dev/; \
++	    mv debian/tmp/gtk3/usr/share/gtk-doc/html/libayatana-appindicator3 debian/tmp/gtk3/usr/share/doc/libayatana-appindicator3-dev/html; \
++	    dh_install -plibayatana-appindicator-doc --sourcedir=debian/tmp/gtk3; \
++	fi
++
+ 
+ 	dh_install -plibayatana-appindicator1 --sourcedir=debian/tmp/gtk2
+ 	dh_install -pgir1.2-ayatanaappindicator-0.1 --sourcedir=debian/tmp/gtk2
+@@ -63,8 +72,10 @@
+ 	fi
+ 
+ override_dh_install-indep:
+-	mkdir -p debian/tmp/gtk3/usr/share/doc/libayatana-appindicator3-dev/
+-	mv debian/tmp/gtk3/usr/share/gtk-doc/html/libayatana-appindicator3 debian/tmp/gtk3/usr/share/doc/libayatana-appindicator3-dev/html
++	if [ -d debian/tmp/gtk3/usr/share/gtk-doc/html/libayatana-appindicator3 ]; then \
++	    mkdir -p debian/tmp/gtk3/usr/share/doc/libayatana-appindicator3-dev/; \
++	    mv debian/tmp/gtk3/usr/share/gtk-doc/html/libayatana-appindicator3 debian/tmp/gtk3/usr/share/doc/libayatana-appindicator3-dev/html; \
++	fi
+ 	dh_install -plibayatana-appindicator-doc --sourcedir=debian/tmp/gtk3
+ 
+ override_dh_missing-arch:

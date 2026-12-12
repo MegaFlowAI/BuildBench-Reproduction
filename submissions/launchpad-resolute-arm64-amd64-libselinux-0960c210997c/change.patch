@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -18,6 +18,14 @@
+ 
+ include /usr/share/dpkg/buildopts.mk
+ MAKEFLAGS += $(DEB_BUILD_OPTION_PARALLEL:%=-j%)
++
++# The Python bindings for the different supported Python versions are built in
++# the same upstream source directory and share the setuptools build/ directory.
++# Running their pywrap/install-pywrap rules in parallel (from the prerequisites
++# of override_dh_auto_build/override_dh_auto_install) makes the pip wheel builds
++# race and fail.  Serialize this make instance; recursive upstream makes keep
++# using the parallel jobserver.
++.NOTPARALLEL:
+ 
+ # Use of lstat64 requires this macro.
+ export DEB_CPPFLAGS_MAINT_APPEND += -D_LARGEFILE64_SOURCE

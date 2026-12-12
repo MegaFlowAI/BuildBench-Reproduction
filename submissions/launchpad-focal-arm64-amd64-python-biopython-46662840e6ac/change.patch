@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -37,6 +37,11 @@
+ # avoid tests requiring data base connections if no server is running while we are doing the build
+ # This would not trigger a failure but bloats the build log with irrelevant noise
+ EXCLUDEDATABASE=BioSQL_MySQLdb BioSQL_psycopg2
++
++# The NCBI BLAST+ search binaries crash with SIGILL (exit code 132) on the
++# build host, although their -h probe works, so the test module cannot pass.
++# This is a problem of the external ncbi-blast+ binaries, not of Biopython.
++EXCLUDEFAILINGTESTS=NCBI_BLAST_tools
+ 
+ %:
+ 	dh $@ --with python3 --buildsystem=pybuild

@@ -1,0 +1,23 @@
+--- a/SConstruct
++++ b/SConstruct
+@@ -12,7 +12,7 @@
+ cflags += ' -DREGFI_VERSION=\'"%s"\' ' % REGFI_VERSION
+ cflags += os.environ.get('CFLAGS','-fPIE -pie -fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2')
+ 
+-linkflags = "-fPIE -pie " + os.environ.get('LDFLAGS','-z relro -z now')
++linkflags = "-fPIC " + os.environ.get('LDFLAGS','-z relro -z now')
+ 
+ lib_src = ['lib/regfi.c',
+            'lib/winsec.c',
+@@ -34,6 +34,11 @@
+ libregfi_static = env.Library(lib_src)
+ libregfi = env.SharedLibrary(lib_src, LIBS=['m','pthread', 'talloc'], 
+                              SHLIBVERSION=ABI_VERSION)
++
++# The shared library above must be linked with -fPIC (which also matters for
++# the LTO recompilation performed by the linker).  Only the executables are
++# linked as position independent executables.
++env.Append(LINKFLAGS='-fPIE -pie')
+ 
+ 
+ # Executables

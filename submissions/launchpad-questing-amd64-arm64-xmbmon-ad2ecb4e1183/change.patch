@@ -1,0 +1,108 @@
+--- a/io_cpu.h
++++ b/io_cpu.h
+@@ -1,12 +1,30 @@
+ #if !defined(__io_cpu_h__)
+ #define	__io_cpu_h__
++
++extern int iopl_counter;
++
++/*
++ * Port I/O is only available on x86-like platforms.  Detect it by the
++ * availability of <sys/io.h> instead of hard-coding architecture macros so
++ * that the package also builds on targets such as arm64, where the header
++ * and the in/out instructions do not exist.
++ */
++#if defined(__has_include)
++# if __has_include(<sys/io.h>)
++#  define XMBMON_HAVE_PORT_IO 1
++# endif
++#elif defined(LINUX)
++# define XMBMON_HAVE_PORT_IO 1
++#endif
++
++#ifdef XMBMON_HAVE_PORT_IO		/* port I/O available */
+ 
+ #ifdef LINUX				/* LINUX */
+ #include <sys/io.h>
+ #define   SET_IOPL()	iopl(3)
+ #define RESET_IOPL()	iopl(0)
+ 
+-#elif defined(__svr4__)		/* Solaris for x86 */
++#elif defined(__svr4__)			/* Solaris for x86 */
+ #include <sys/sysi86.h>
+ #include <sys/psw.h>
+ #ifndef SI86IOPL
+@@ -17,7 +35,7 @@
+ #define RESET_IOPL()	sysi86(SI86IOPL,0)
+ #endif
+ 
+-#elif NETBSD			/* NetBSD, OpenBSD */
++#elif NETBSD				/* NetBSD, OpenBSD */
+ #include "machine/sysarch.h"
+ #define   SET_IOPL()	i386_iopl(1)
+ #define RESET_IOPL()	i386_iopl(0)
+@@ -27,8 +45,6 @@
+ #define   SET_IOPL()	(iofl = open("/dev/io",000))
+ #define RESET_IOPL()	close(iofl)
+ #endif
+-
+-extern int iopl_counter;
+ 
+ /*
+  * These assume GCC is being used with GAS.
+@@ -76,6 +92,55 @@
+ 	__asm__ __volatile__("outl %0,%1" : : "a" (val), "d" (port));
+ }
+ 
++#else	/* !XMBMON_HAVE_PORT_IO: provide stubs so the package still builds */
++
++#define   SET_IOPL()	0
++#define RESET_IOPL()	do { } while (0)
++
++static __inline__ unsigned char
++my_inb(unsigned short port)
++{
++	(void)port;
++	return 0;
++}
++
++static __inline__ unsigned short
++my_inw(unsigned short port)
++{
++	(void)port;
++	return 0;
++}
++
++static __inline__ unsigned int
++my_inl(unsigned short port)
++{
++	(void)port;
++	return 0;
++}
++
++static __inline__ void
++my_outb(unsigned short port, unsigned char val)
++{
++	(void)port;
++	(void)val;
++}
++
++static __inline__ void
++my_outw(unsigned short port, unsigned short val)
++{
++	(void)port;
++	(void)val;
++}
++
++static __inline__ void
++my_outl(unsigned short port, unsigned int val)
++{
++	(void)port;
++	(void)val;
++}
++
++#endif	/* XMBMON_HAVE_PORT_IO */
++
+ #define INb(x)	my_inb((x))
+ #define INw(x)	my_inw((x))
+ #define INl(x)	my_inl((x))

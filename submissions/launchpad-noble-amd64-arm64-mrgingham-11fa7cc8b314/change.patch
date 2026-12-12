@@ -1,0 +1,28 @@
+--- a/Makefile
++++ b/Makefile
+@@ -109,7 +109,24 @@
+ # compiler to chill
+ mrgingham_pywrap.o: CFLAGS += -Wno-cast-function-type
+ 
+-mrgingham_pywrap.o: CCXXFLAGS += $(PY_MRBUILD_CFLAGS)
++# The numpy headers aren't necessarily in the include directory reported by
++# python*-config. On Debian/Ubuntu they live inside the numpy package, so ask
++# numpy itself where they are. If numpy cannot be imported here, fall back to
++# the conventional locations, checking that the header really exists.
++PY_MRBUILD_PYTHON := $(if $(strip $(PYTHON_VERSION_FOR_EXTENSIONS)),python$(PYTHON_VERSION_FOR_EXTENSIONS),python3)
++PY_NUMPY_CFLAGS   := $(shell $(PY_MRBUILD_PYTHON) -c 'import numpy; print("-I" + numpy.get_include())' 2>/dev/null)
++ifeq ($(strip $(PY_NUMPY_CFLAGS)),)
++  PY_NUMPY_INCLUDE_FALLBACK := $(subst /numpy/arrayobject.h,,$(firstword $(wildcard /usr/include/python*/numpy/arrayobject.h)))
++  ifneq ($(strip $(PY_NUMPY_INCLUDE_FALLBACK)),)
++    PY_NUMPY_CFLAGS := -I$(PY_NUMPY_INCLUDE_FALLBACK)
++  else ifneq ($(wildcard /usr/lib/python3/dist-packages/numpy/core/include/numpy/arrayobject.h),)
++    PY_NUMPY_CFLAGS := -I/usr/lib/python3/dist-packages/numpy/core/include
++  else ifneq ($(wildcard /usr/include/numpy/arrayobject.h),)
++    PY_NUMPY_CFLAGS := -I/usr/include
++  endif
++endif
++
++mrgingham_pywrap.o: CCXXFLAGS += $(PY_MRBUILD_CFLAGS) $(PY_NUMPY_CFLAGS)
+ mrgingham_pywrap_cplusplus_bridge.o: CCXXFLAGS += -fPIC
+ mrgingham_pywrap.o: $(addsuffix .h,$(wildcard *.docstring))
+ 

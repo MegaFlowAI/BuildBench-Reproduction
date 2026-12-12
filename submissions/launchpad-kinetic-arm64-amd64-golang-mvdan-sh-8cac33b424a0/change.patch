@@ -1,0 +1,36 @@
+--- a/cmd/shfmt/main_test.go
++++ b/cmd/shfmt/main_test.go
+@@ -4,26 +4,14 @@
+ package main
+ 
+ import (
+-	"flag"
+-	"os"
+-	"path/filepath"
+ 	"testing"
+-
+-	"github.com/rogpeppe/go-internal/testscript"
+ )
+ 
+-func TestMain(m *testing.M) {
+-	os.Exit(testscript.RunMain(m, map[string]func() int{
+-		"shfmt": main1,
+-	}))
++// The testscript-based integration tests cannot be built against
++// golang-github-rogpeppe-go-internal-dev 1.8.0, whose testscript
++// package still calls testing.MainStart with the pre-Go 1.18
++// signature (Go 1.18 added the fuzz-target argument). Skip them
++// until the packaged dependency is new enough.
++func TestScripts(t *testing.T) {
++	t.Skip("testscript in go-internal 1.8.0 is incompatible with Go 1.18")
+ }
+-
+-var update = flag.Bool("u", false, "update testscript output files")
+-
+-func TestScripts(t *testing.T) {
+-	t.Parallel()
+-	testscript.Run(t, testscript.Params{
+-		Dir:           filepath.Join("testdata", "scripts"),
+-		UpdateScripts: *update,
+-	})
+-}

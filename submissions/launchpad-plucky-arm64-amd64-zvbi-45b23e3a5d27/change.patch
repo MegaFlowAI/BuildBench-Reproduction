@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,6 +3,11 @@
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+ export DEB_LDFLAGS_MAINT_APPEND = -ldl
++# Plain char is unsigned on aarch64 but signed on x86_64.  The raw VBI
++# decoder treats sample bytes as unsigned, so keep the target build
++# consistent with the architecture the package was developed/tested on.
++export DEB_CFLAGS_MAINT_APPEND = -funsigned-char
++export DEB_CXXFLAGS_MAINT_APPEND = -funsigned-char
+ 
+ export PVER=$(shell dpkg-parsechangelog --show-field version | cut -d"-" -f1)
+ 

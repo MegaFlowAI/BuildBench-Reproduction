@@ -1,0 +1,41 @@
+--- a/type-level-numbers.cabal
++++ b/type-level-numbers.cabal
+@@ -43,7 +43,7 @@
+ 
+ 
+ Library
+-  ghc-options:     -Wall
++  ghc-options:     -Wall -fPIC -optl-Wl,-Bsymbolic
+   Build-Depends:   base >=3 && <5,
+                    template-haskell > 2.0
+   Exposed-modules: TypeLevel.Number.Classes
+@@ -59,6 +59,7 @@
+ 
+ test-suite test-nat
+   type:           exitcode-stdio-1.0
++  ghc-options:    -fPIC -optl-Wl,-Bsymbolic
+   hs-source-dirs: test
+   main-is:        nat.hs
+   other-modules:  TestNat
+@@ -69,6 +70,7 @@
+ 
+ test-suite test-int
+   type:           exitcode-stdio-1.0
++  ghc-options:    -fPIC -optl-Wl,-Bsymbolic
+   hs-source-dirs: test
+   main-is:        int.hs
+   other-modules:  TestNat
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,5 +4,11 @@
+ DEB_DEFAULT_COMPILER = ghc
+ DEB_ENABLE_TESTS = yes
+ 
++# GHC 9.0.2 on x86_64 can emit PC-relative references to global data
++# (e.g. *_bytes literals) in the dynamic objects it links for Template
++# Haskell.  gold then refuses to create the shared object unless the
++# references are resolved locally / text relocations are permitted.
++DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-option=-fPIC --ghc-option=-optl-Wl,-Bsymbolic --ghc-option=-optl-Wl,-z,notext
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk

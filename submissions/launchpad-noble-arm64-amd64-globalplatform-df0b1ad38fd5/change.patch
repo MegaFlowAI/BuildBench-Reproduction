@@ -1,0 +1,44 @@
+--- a/globalplatform/cmake_modules/AddMockedTest.cmake
++++ b/globalplatform/cmake_modules/AddMockedTest.cmake
+@@ -46,6 +46,10 @@
+     set(link_flags "")
+     foreach (mock ${ADD_MOCKED_TEST_MOCKS})
+       set(link_flags "${link_flags} -Wl,--wrap=${mock}")
++      # With LTO the plugin can drop the __wrap_* definition because it is
++      # only referenced after the linker rewrites the calls via --wrap.
++      # Keep it as an explicit link root so that it is emitted.
++      set(link_flags "${link_flags} -Wl,--undefined=__wrap_${mock}")
+     endforeach(mock)
+   ELSE()
+ 	MESSAGE(WARNING "--wrap linker flag not supported, mocked test not supported.")
+--- a/globalplatform/src/testUtil.c
++++ b/globalplatform/src/testUtil.c
+@@ -25,7 +25,7 @@
+ 
+ #define MIN(a,b) a < b ? a : b
+ 
+-int __wrap_RAND_bytes(unsigned char *buf, int num) {
++int OPGP_TEST_WRAP_USED __wrap_RAND_bytes(unsigned char *buf, int num) {
+ 	BYTE *__random = (BYTE *) mock();
+ 	check_expected(num);
+ 	memcpy(buf, __random,  num);
+--- a/globalplatform/src/testUtil.h
++++ b/globalplatform/src/testUtil.h
+@@ -39,7 +39,16 @@
+ 
+ void hex_to_byte_array(OPGP_CSTRING hexString, PBYTE buffer, PDWORD bufferLength);
+ 
+-int __wrap_RAND_bytes(unsigned char *buf, int num);
++/* Keep the wrapper in the object even with LTO: it is only referenced after
++ * the linker applies --wrap, so the LTO plugin would otherwise drop it and
++ * report an undefined reference to __wrap_RAND_bytes. */
++#if defined(__GNUC__) || defined(__clang__)
++#define OPGP_TEST_WRAP_USED __attribute__((used))
++#else
++#define OPGP_TEST_WRAP_USED
++#endif
++
++int OPGP_TEST_WRAP_USED __wrap_RAND_bytes(unsigned char *buf, int num);
+ 
+ OPGP_ERROR_STATUS send_APDU(OPGP_CARD_CONTEXT cardContext, OPGP_CARD_INFO cardInfo, PBYTE capdu, DWORD capduLength, PBYTE rapdu, PDWORD rapduLength);
+ 

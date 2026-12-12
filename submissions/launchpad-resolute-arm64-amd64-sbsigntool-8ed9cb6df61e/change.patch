@@ -1,0 +1,18 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -13,10 +13,14 @@
+ 	dh $@ --with autoreconf
+ 
+ # Upstream tests are specific to x86, and require gcc-multilib which
+-# is only available on some x86 architectures
++# is only available on some x86 architectures.  They are also native-only:
++# test.elf is built with the build-architecture compiler/linker but then
++# inspected with the target objcopy, so skip them when cross-compiling.
+ override_dh_auto_test:
++ifeq ($(DEB_BUILD_ARCH),$(DEB_HOST_ARCH))
+ ifneq ($(filter amd64 i386 kfreebsd-amd64,$(DEB_HOST_ARCH)),)
+ 	dh_auto_test
++endif
+ endif
+ 
+ override_dh_clean:

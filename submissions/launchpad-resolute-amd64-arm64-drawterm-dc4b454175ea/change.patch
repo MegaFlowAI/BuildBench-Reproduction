@@ -1,0 +1,46 @@
+--- a/posix-aarch64/Makefile
++++ b/posix-aarch64/Makefile
+@@ -0,0 +1,27 @@
++ROOT=..
++include ../Make.config
++LIB=../libmachdep.a
++
++OFILES=\
++	getcallerpc.$O\
++	md5block.$O\
++	sha1block.$O\
++	tas.$O
++
++default: $(LIB)
++$(LIB): $(OFILES)
++	$(AR) r $(LIB) $(OFILES)
++	$(RANLIB) $(LIB)
++
++# The md5/sha1 blocks and getcallerpc are generic C implementations.
++getcallerpc.$O: ../posix-port/getcallerpc.c
++	$(CC) $(CFLAGS) -o $@ ../posix-port/getcallerpc.c
++
++md5block.$O: ../posix-port/md5block.c
++	$(CC) $(CFLAGS) -o $@ ../posix-port/md5block.c
++
++sha1block.$O: ../posix-port/sha1block.c
++	$(CC) $(CFLAGS) -o $@ ../posix-port/sha1block.c
++
++%.$O: %.c
++	$(CC) $(CFLAGS) $*.c
+--- a/posix-aarch64/tas.c
++++ b/posix-aarch64/tas.c
+@@ -0,0 +1,13 @@
++#include "u.h"
++#include "libc.h"
++
++int
++tas(long *x)
++{
++	/*
++	 * Atomic test-and-set.  Use the compiler builtin so that this
++	 * works on both AArch64 and, when compiled as a 32-bit ARM
++	 * target, without relying on inline assembly syntax.
++	 */
++	return __atomic_exchange_n(x, 1, __ATOMIC_ACQUIRE);
++}

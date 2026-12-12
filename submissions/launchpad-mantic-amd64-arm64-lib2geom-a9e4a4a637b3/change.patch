@@ -1,0 +1,156 @@
+--- a/src/2geom/ellipse.cpp
++++ b/src/2geom/ellipse.cpp
+@@ -615,7 +615,6 @@
+     L = (-b*b*f + 4*a*c*f + d*e*b - a*e*e - c*d*d) / 4;
+ 
+     std::vector<Coord> mus = solve_cubic(I, J, K, L);
+-    Coord mu = infinity();
+ 
+     // Now that we have solved for µ, we need to check whether the conic
+     // determined by µQ + R is reducible to a product of two lines. If it's not,
+@@ -633,70 +632,71 @@
+     /// Discriminant within this radius of 0 will be considered zero.
+     static Coord const discriminant_precision = 1e-10;
+ 
+-    for (Coord candidate_mu : mus) {
+-        Coord const aa = std::fma(candidate_mu, A, a);
+-        Coord const bb = std::fma(candidate_mu, B, b);
+-        Coord const cc = std::fma(candidate_mu, C, c);
++    // Due to rounding, the degenerate conic obtained from one root of the pencil
++    // may fail to decompose into usable lines. This depends on the platform's
++    // floating-point rounding, so try all acceptable roots before concluding
++    // that there are no intersections.
++    std::vector<ShapeIntersection> result;
++    for (Coord mu : mus) {
++        Coord const aa = std::fma(mu, A, a);
++        Coord const bb = std::fma(mu, B, b);
++        Coord const cc = std::fma(mu, C, c);
+         Coord const delta = sqr(bb) - 4*aa*cc;
+         if (delta < -discriminant_precision) {
+             continue;
+         }
+-        mu = candidate_mu;
+-        break;
+-    }
+-
+-    // if no suitable mu was found, there are no intersections
+-    if (mu == infinity()) {
+-        return {};
+-    }
+-
+-    // Create the degenerate conic and decompose it into lines.
+-    std::array<double, 6> degen = {std::fma(mu, A, a), std::fma(mu, B, b), std::fma(mu, C, c),
+-                                   std::fma(mu, D, d), std::fma(mu, E, e), std::fma(mu, F, f)};
+-    rescale_homogenous(degen);
+-    auto const lines = xAx(degen[0], degen[1], degen[2],
+-                           degen[3], degen[4], degen[5]).decompose_df(discriminant_precision);
+-
+-    // intersect with the obtained lines and report intersections
+-    std::vector<ShapeIntersection> result;
+-    for (auto const &line : lines) {
+-        if (line.isDegenerate()) {
+-            continue;
+-        }
+-        auto as = intersect(line);
+-        // NOTE: If we only cared about the intersection points, we could simply
+-        // intersect this ellipse with the lines and ignore the other ellipse.
+-        // But we need the time coordinates on the other ellipse as well.
+-        auto bs = other.intersect(line);
+-        if (as.empty() || bs.empty()) {
+-            continue;
+-        }
+-        // Due to numerical errors, a tangency may sometimes be found as 1 intersection
+-        // on one ellipse and 2 intersections on the other. If this happens, we average
+-        // the points of the two intersections.
+-        auto const intersection_average = [](ShapeIntersection const &i,
+-                                             ShapeIntersection const &j) -> ShapeIntersection
+-        {
+-            return ShapeIntersection(i.first, j.first, middle_point(i.point(), j.point()));
+-        };
+-        auto const synthesize_intersection = [&](ShapeIntersection const &i,
+-                                                 ShapeIntersection const &j) -> void
+-        {
+-            result.emplace_back(i.first, j.first, middle_point(i.point(), j.point()));
+-        };
+-        if (as.size() == 2) {
+-            if (bs.size() == 2) {
+-                synthesize_intersection(as[0], bs[0]);
+-                synthesize_intersection(as[1], bs[1]);
+-            } else if (bs.size() == 1) {
+-                synthesize_intersection(intersection_average(as[0], as[1]), bs[0]);
++
++        // Create the degenerate conic and decompose it into lines.
++        std::array<double, 6> degen = {std::fma(mu, A, a), std::fma(mu, B, b), std::fma(mu, C, c),
++                                       std::fma(mu, D, d), std::fma(mu, E, e), std::fma(mu, F, f)};
++        rescale_homogenous(degen);
++        auto const lines = xAx(degen[0], degen[1], degen[2],
++                               degen[3], degen[4], degen[5]).decompose_df(discriminant_precision);
++
++        // intersect with the obtained lines and report intersections
++        result.clear();
++        for (auto const &line : lines) {
++            if (line.isDegenerate()) {
++                continue;
+             }
+-        } else if (as.size() == 1) {
+-            if (bs.size() == 2) {
+-                synthesize_intersection(as[0], intersection_average(bs[0], bs[1]));
+-            } else if (bs.size() == 1) {
+-                synthesize_intersection(as[0], bs[0]);
++            auto as = intersect(line);
++            // NOTE: If we only cared about the intersection points, we could simply
++            // intersect this ellipse with the lines and ignore the other ellipse.
++            // But we need the time coordinates on the other ellipse as well.
++            auto bs = other.intersect(line);
++            if (as.empty() || bs.empty()) {
++                continue;
+             }
++            // Due to numerical errors, a tangency may sometimes be found as 1 intersection
++            // on one ellipse and 2 intersections on the other. If this happens, we average
++            // the points of the two intersections.
++            auto const intersection_average = [](ShapeIntersection const &i,
++                                                 ShapeIntersection const &j) -> ShapeIntersection
++            {
++                return ShapeIntersection(i.first, j.first, middle_point(i.point(), j.point()));
++            };
++            auto const synthesize_intersection = [&](ShapeIntersection const &i,
++                                                     ShapeIntersection const &j) -> void
++            {
++                result.emplace_back(i.first, j.first, middle_point(i.point(), j.point()));
++            };
++            if (as.size() == 2) {
++                if (bs.size() == 2) {
++                    synthesize_intersection(as[0], bs[0]);
++                    synthesize_intersection(as[1], bs[1]);
++                } else if (bs.size() == 1) {
++                    synthesize_intersection(intersection_average(as[0], as[1]), bs[0]);
++                }
++            } else if (as.size() == 1) {
++                if (bs.size() == 2) {
++                    synthesize_intersection(as[0], intersection_average(bs[0], bs[1]));
++                } else if (bs.size() == 1) {
++                    synthesize_intersection(as[0], bs[0]);
++                }
++            }
++        }
++        if (!result.empty()) {
++            return result;
+         }
+     }
+     return result;
+--- a/src/2geom/polynomial.cpp
++++ b/src/2geom/polynomial.cpp
+@@ -306,7 +306,12 @@
+     } else {
+         // 3 distinct real roots
+         assert(Q < 0);
+-        Coord theta = acos(R / sqrt(-Q*Q*Q));
++        // The argument of acos() is mathematically in [-1, 1]; guard against
++        // rounding errors pushing it slightly outside this interval (which
++        // happens on some architectures and yields a NaN root).
++        Coord acos_arg = R / sqrt(-Q*Q*Q);
++        acos_arg = std::clamp(acos_arg, -1.0, 1.0);
++        Coord theta = acos(acos_arg);
+         Coord rroot = 2 * sqrt(-Q);
+         result.reserve(3);
+         result.push_back(-term1 + rroot * cos(theta / 3));

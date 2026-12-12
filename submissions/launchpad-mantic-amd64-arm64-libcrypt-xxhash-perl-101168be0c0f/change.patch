@@ -1,0 +1,26 @@
+--- a/ext/xxHash/xxh_x86dispatch.c
++++ b/ext/xxHash/xxh_x86dispatch.c
+@@ -48,12 +48,13 @@
+  * @{
+  */
+ 
++#if !(defined(__x86_64__) || defined(__i386__) || defined(_M_IX86) || defined(_M_X64))
++/* This dispatcher is x86/x86_64-only.  On other architectures build an
++   empty translation unit so the file can be compiled unconditionally. */
++#else
++
+ #if defined (__cplusplus)
+ extern "C" {
+-#endif
+-
+-#if !(defined(__x86_64__) || defined(__i386__) || defined(_M_IX86) || defined(_M_X64))
+-#  error "Dispatching is currently only supported on x86 and x86_64."
+ #endif
+ 
+ /*!
+@@ -768,3 +769,5 @@
+ }
+ #endif
+ /*! @} */
++
++#endif /* x86/x86_64 */

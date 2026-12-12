@@ -1,0 +1,15 @@
+--- a/Makefile
++++ b/Makefile
+@@ -8,6 +8,12 @@
+  -Fu${UNITS_DIR}\
+  -FU${UNITS_DIR}\
+  -FE.\
++
++# gtk3.ppu and pangocairo1.ppu both transitively compile the same units into
++# UNITS_DIR.  Parallel make would run several fpc processes on the same
++# .ppu/.o files and corrupt them (I/O errors during assembling), so force a
++# serial build even when -j is passed.
++.NOTPARALLEL:
+ 
+ all:${UNITS_DIR}/gtk3.ppu ${UNITS_DIR}/pangocairo1.ppu
+ 

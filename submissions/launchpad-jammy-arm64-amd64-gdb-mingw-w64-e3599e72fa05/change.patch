@@ -1,0 +1,11 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -104,7 +104,7 @@
+ 	set -e; \
+ 	for target in $(targets); do \
+ 		$(shell $(dpkg_buildflags_indep) --export=sh); \
+-		dh_auto_build --parallel -B$(build_gdbserver_dir)/$$target -- V=1; \
++		dh_auto_build --parallel -B$(build_gdbserver_dir)/$$target -- all-gdbserver V=1; \
+ 	done
+ 
+ override_dh_auto_install:

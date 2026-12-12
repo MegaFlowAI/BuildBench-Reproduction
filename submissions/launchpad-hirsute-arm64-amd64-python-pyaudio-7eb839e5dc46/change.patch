@@ -1,0 +1,8 @@
+--- a/debian/python-pyaudio-doc.linktrees
++++ b/debian/python-pyaudio-doc.linktrees
+@@ -1,3 +1,3 @@
+-replace usr/share/javascript/jquery usr/share/doc/python-pyaudio-doc/docs/_static
+-replace usr/share/javascript/underscore usr/share/doc/python-pyaudio-doc/docs/_static
++replace usr/share/javascript/jquery/jquery.js usr/share/doc/python-pyaudio-doc/docs/_static/jquery.js
++replace usr/share/javascript/underscore/underscore.js usr/share/doc/python-pyaudio-doc/docs/_static/underscore.js
+ 

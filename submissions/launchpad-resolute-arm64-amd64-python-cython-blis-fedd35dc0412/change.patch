@@ -1,0 +1,18 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,6 +4,15 @@
+ 
+ export PYBUILD_NAME=blis
+ 
++# GCC 15 removed the KNL/Xeon Phi architecture (-march=knl and
++# -mavx512pf), but BLIS's x86_64 build manifests still unconditionally
++# compile KNL config and kernel objects.  Use the portable generic BLIS
++# architecture on amd64 so the extension does not depend on retired KNL
++# code generation support.
++ifeq ($(DEB_HOST_ARCH),amd64)
++export BLIS_ARCH=generic
++endif
++
+ export DEB_BUILD_MAINT_OPTIONS=hardening=+all
+ 
+ %:

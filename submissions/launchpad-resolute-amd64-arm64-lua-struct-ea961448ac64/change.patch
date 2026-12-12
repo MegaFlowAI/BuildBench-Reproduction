@@ -1,0 +1,66 @@
+--- a/struct.c
++++ b/struct.c
+@@ -211,12 +211,12 @@
+   defaultoptions(&h);
+   lua_pushnil(L);  /* mark to separate arguments from string buffer */
+   luaL_buffinit(L, &b);
+-  while (*fmt != '\0') {
++  while (*fmt != 0) {
+     int opt = *fmt++;
+     size_t size = optsize(L, opt, &fmt);
+     int toalign = gettoalign(totalsize, &h, opt, size);
+     totalsize += toalign;
+-    while (toalign-- > 0) luaL_addchar(&b, '\0');
++    while (toalign-- > 0) luaL_addchar(&b, 0);
+     switch (opt) {
+       case 'b': case 'B': case 'h': case 'H':
+       case 'l': case 'L': case 'T': case 'i': case 'I': {  /* integer types */
+@@ -224,7 +224,7 @@
+         break;
+       }
+       case 'x': {
+-        luaL_addchar(&b, '\0');
++        luaL_addchar(&b, 0);
+         break;
+       }
+       case 'f': {
+@@ -246,7 +246,7 @@
+         luaL_argcheck(L, l >= (size_t)size, arg, "string too short");
+         luaL_addlstring(&b, s, size);
+         if (opt == 's') {
+-          luaL_addchar(&b, '\0');  /* add zero at the end */
++          luaL_addchar(&b, 0);  /* add zero at the end */
+           size++;
+         }
+         break;
+@@ -330,17 +330,22 @@
+       }
+       case 'c': {
+         if (size == 0) {
++          lua_Number sz;
+           if (n == 0 || !lua_isnumber(L, -1))
+             luaL_error(L, "format 'c0' needs a previous size");
+-          size = lua_tonumber(L, -1);
++          sz = lua_tonumber(L, -1);
++          /* check the value as a Lua number before converting it to size_t;
++             converting a negative value to an unsigned type is undefined */
++          luaL_argcheck(L, sz >= 0 && sz <= (lua_Number)(ld - pos), 2,
++                        "data string too short");
+           lua_pop(L, 1); n--;
+-          luaL_argcheck(L, size <= ld - pos, 2, "data string too short");
++          size = (size_t)sz;
+         }
+         lua_pushlstring(L, data+pos, size); n++;
+         break;
+       }
+       case 's': {
+-        const char *e = (const char *)memchr(data+pos, '\0', ld - pos);
++        const char *e = (const char *)memchr(data+pos, 0, ld - pos);
+         if (e == NULL)
+           luaL_error(L, "unfinished string in data");
+         size = (e - (data+pos)) + 1;
+@@ -419,4 +424,3 @@
+ * TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+ * SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ ******************************************************************************/
+-

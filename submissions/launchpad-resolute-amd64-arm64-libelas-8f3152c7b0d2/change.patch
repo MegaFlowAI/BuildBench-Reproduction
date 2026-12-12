@@ -1,0 +1,202 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -1,5 +1,5 @@
+ # project
+-cmake_minimum_required (VERSION 2.6)
++cmake_minimum_required (VERSION 3.5)
+ project (libelas)
+ 
+ # directories
+--- a/src/descriptor.cpp
++++ b/src/descriptor.cpp
+@@ -21,7 +21,7 @@
+ 
+ #include "descriptor.h"
+ #include "filter.h"
+-#include <emmintrin.h>
++#include "mm_compat.h"
+ 
+ using namespace std;
+ using namespace Elas;
+--- a/src/elas.h
++++ b/src/elas.h
+@@ -29,7 +29,7 @@
+ #include <string.h>
+ #include <stdlib.h>
+ #include <vector>
+-#include <emmintrin.h>
++#include "mm_compat.h"
+ 
+ // define fixed-width datatypes for Visual Studio projects
+ #ifndef _MSC_VER
+--- a/src/filter.cpp
++++ b/src/filter.cpp
+@@ -41,6 +41,7 @@
+ 
+ // fast filters: implements 3x3 and 5x5 sobel filters and 
+ //               5x5 blob and corner filters based on SSE2/3 instructions
++#if defined(__SSE2__)
+ namespace Elas::filter {
+   
+   // private namespace, public user functions at the bottom of this file
+@@ -466,3 +467,101 @@
+     _mm_free( integral );
+   }
+ };
++#else
++// Portable scalar fallback for architectures without SSE2 (e.g. arm64).
++namespace {
++  inline int clamp_u8( int v ) {
++    if( v < 0 ) return 0;
++    if( v > 255 ) return 255;
++    return v;
++  }
++
++  inline int16_t clamp_i16( int v ) {
++    if( v < -32768 ) return -32768;
++    if( v > 32767 ) return 32767;
++    return static_cast<int16_t>( v );
++  }
++
++  inline int pixel_u8( const uint8_t* in, int w, int h, int x, int y ) {
++    if( x < 0 ) x = 0;
++    if( x >= w ) x = w-1;
++    if( y < 0 ) y = 0;
++    if( y >= h ) y = h-1;
++    return in[y*w+x];
++  }
++
++  // separable convolution with clamped border handling
++  int convolve_sep( const uint8_t* in, int w, int h, int x, int y,
++                    const int* kernel_v, int nv,
++                    const int* kernel_h, int nh ) {
++    const int cv = (nv-1)/2;
++    const int ch = (nh-1)/2;
++    int sum = 0;
++    for( int j = 0; j < nv; j++ )
++      for( int i = 0; i < nh; i++ )
++        sum += kernel_v[j] * kernel_h[i] * pixel_u8( in, w, h, x+i-ch, y+j-cv );
++    return sum;
++  }
++}
++
++namespace Elas::filter {
++  void sobel3x3( const uint8_t* in, uint8_t* out_v, uint8_t* out_h, int w, int h ) {
++    static const int kv[3]  = { 1, 2, 1 };
++    static const int kh[3]  = { 1, 0, -1 };
++    static const int kv2[3] = { 1, 2, -1 };
++    static const int kh2[3] = { 1, 2, 1 };
++    for( int y = 0; y < h; y++ ) {
++      for( int x = 0; x < w; x++ ) {
++        out_v[y*w+x] = (uint8_t)clamp_u8( 128 + convolve_sep( in, w, h, x, y, kv, 3, kh, 3 ) / 4 );
++        out_h[y*w+x] = (uint8_t)clamp_u8( 128 + convolve_sep( in, w, h, x, y, kv2, 3, kh2, 3 ) / 4 );
++      }
++    }
++  }
++
++  void sobel5x5( const uint8_t* in, uint8_t* out_v, uint8_t* out_h, int w, int h ) {
++    static const int k14641[5] = { 1, 4, 6, 4, 1 };
++    static const int k12021[5] = { 1, 2, 0, -2, -1 };
++    for( int y = 0; y < h; y++ ) {
++      for( int x = 0; x < w; x++ ) {
++        out_v[y*w+x] = (uint8_t)clamp_u8( 128 + convolve_sep( in, w, h, x, y, k14641, 5, k12021, 5 ) / 128 );
++        out_h[y*w+x] = (uint8_t)clamp_u8( 128 + convolve_sep( in, w, h, x, y, k12021, 5, k14641, 5 ) / 128 );
++      }
++    }
++  }
++
++  void checkerboard5x5( const uint8_t* in, int16_t* out, int w, int h ) {
++    static const int k[5] = { 1, 1, 0, -1, -1 };
++    for( int y = 0; y < h; y++ )
++      for( int x = 0; x < w; x++ )
++        out[y*w+x] = clamp_i16( convolve_sep( in, w, h, x, y, k, 5, k, 5 ) );
++  }
++
++  void blob5x5( const uint8_t* in, int16_t* out, int w, int h ) {
++    int32_t* integral = new int32_t[w*h];
++    for( int y = 0; y < h; y++ ) {
++      int32_t row_sum = 0;
++      for( int x = 0; x < w; x++ ) {
++        row_sum += in[y*w+x];
++        integral[y*w+x] = row_sum + ( y > 0 ? integral[(y-1)*w+x] : 0 );
++      }
++    }
++    for( int y = 3; y < h-2; y++ ) {
++      for( int x = 3; x < w-2; x++ ) {
++        const int32_t i55 = integral[(y+2)*w + (x+2)];
++        const int32_t i50 = integral[(y-3)*w + (x+2)];
++        const int32_t i05 = integral[(y+2)*w + (x-3)];
++        const int32_t i00 = integral[(y-3)*w + (x-3)];
++        const int32_t i44 = integral[(y+1)*w + (x+1)];
++        const int32_t i41 = integral[(y-2)*w + (x+1)];
++        const int32_t i14 = integral[(y+1)*w + (x-2)];
++        const int32_t i11 = integral[(y-2)*w + (x-2)];
++        int32_t result = -( i55 - i50 - i05 + i00 )
++                       + 2*( i44 - i41 - i14 + i11 )
++                       + 7*in[y*w+x];
++        out[y*w+x] = clamp_i16( result );
++      }
++    }
++    delete[] integral;
++  }
++};
++#endif
+--- a/src/filter.h
++++ b/src/filter.h
+@@ -22,8 +22,8 @@
+ #ifndef __FILTER_H__
+ #define __FILTER_H__
+ 
+-#include <emmintrin.h>
+-#include <pmmintrin.h>
++#include <stdint.h>
++#include "mm_compat.h"
+ 
+ // define fixed-width datatypes for Visual Studio projects
+ #ifndef _MSC_VER
+@@ -44,6 +44,7 @@
+ namespace Elas::filter {
+   
+   // private namespace, public user functions at the bottom of this file
++#if defined(__SSE2__)
+   namespace detail {
+     void integral_image( const uint8_t* in, int32_t* out, int w, int h );
+     void unpack_8bit_to_16bit( const __m128i a, __m128i& b0, __m128i& b1 );
+@@ -76,6 +77,7 @@
+     
+     void convolve_cols_3x3( const unsigned char* in, int16_t* out_v, int16_t* out_h, int w, int h );
+   }
++#endif
+   
+   void sobel3x3( const uint8_t* in, uint8_t* out_v, uint8_t* out_h, int w, int h );
+   
+--- a/src/mm_compat.h
++++ b/src/mm_compat.h
+@@ -0,0 +1,27 @@
++#ifndef __MM_COMPAT_H__
++#define __MM_COMPAT_H__
++
++// Compatibility shim for the subset of the SSE intrinsics used by libelas.
++// On x86 the real intrinsic headers are used; on other architectures
++// (e.g. arm64) portable replacements for _mm_malloc/_mm_free are provided.
++
++#if defined(__SSE2__)
++#include <emmintrin.h>
++#include <pmmintrin.h>
++#else
++#include <stdlib.h>
++#include <stddef.h>
++
++static inline void* _mm_malloc( size_t size, size_t alignment ) {
++  void* ptr = NULL;
++  if( alignment < sizeof(void*) ) alignment = sizeof(void*);
++  if( posix_memalign( &ptr, alignment, size ? size : 1 ) != 0 ) return NULL;
++  return ptr;
++}
++
++static inline void _mm_free( void* ptr ) {
++  free( ptr );
++}
++#endif
++
++#endif

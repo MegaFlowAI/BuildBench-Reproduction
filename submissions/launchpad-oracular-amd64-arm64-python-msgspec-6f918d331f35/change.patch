@@ -1,0 +1,18 @@
+--- a/debian/control
++++ b/debian/control
+@@ -9,12 +9,12 @@
+  dh-sequence-python3,
+  dh-sequence-sphinxdoc,
+  libpython3-all-dev,
++ pybuild-plugin-pyproject,
+  python3-all,
++ python3-pytest <!nocheck>,
++ python3-setuptools,
+ Build-Depends-Indep:
+  furo <!nodoc>,
+- pybuild-plugin-pyproject,
+- python3-pytest <!nocheck>,
+- python3-setuptools,
+  python3-sphinx <!nodoc>,
+  python3-sphinx-copybutton <!nodoc>,
+  python3-sphinx-design <!nodoc>,

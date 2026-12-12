@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -50,7 +50,10 @@
+ export OCAML_OPT_ARCH
+ export OCAML_STDLIB_DIR
+ 
+-export DEB_BUILD_MAINT_OPTIONS=hardening=+bindnow
++# LTO breaks the OCaml testsuite: the C stubs generated for bytecode
++# executables produce -Wlto-type-mismatch warnings and linking
++# -output-complete-obj objects drops assembly-defined runtime symbols.
++export DEB_BUILD_MAINT_OPTIONS=hardening=+bindnow optimize=-lto
+ export CCLINKFLAGS=$(shell dpkg-buildflags --get LDFLAGS)
+ 
+ CONFIGURE_OPTS := \

@@ -1,0 +1,13 @@
+--- a/debian/python-pysam-tests.README.Debian
++++ b/debian/python-pysam-tests.README.Debian
+@@ -2,7 +2,7 @@
+ ================
+ 
+ To verify whether your python-pysam and python3-pysam modules are working
+-correctly you can run the test suite manually by running the scripts
+-run-nose-tests and run-nose3-tests in this directory.
++correctly you can run the test suite manually from the unpacked source
++tree, for example with pytest after building the test data.
+ 
+  -- Jorge Soares <j.s.soares@gmail.com>  Fri, 28 Nov 2014 14:29:40 +0100
+Deleted file: debian/python-pysam-tests.docs

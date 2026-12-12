@@ -1,0 +1,44 @@
+--- a/cvd/convolution.h
++++ b/cvd/convolution.h
+@@ -510,6 +510,41 @@
+ 	int h = I.size().y;
+ 	int swin = 2 * ksize;
+ 
++	if(ksize == 0)
++	{
++		// Degenerate kernel: nothing to convolve with.
++		cast_copy(I.data(), out.data(), w * h);
++		return;
++	}
++
++	if(w <= swin || h <= swin)
++	{
++		// The sliding-window implementation below assumes that the image is
++		// larger than the kernel in both dimensions.  For small images use a
++		// direct separable convolution with replicated borders instead, which
++		// also avoids accessing the row buffers out of bounds.
++		const sum_comp_type center = static_cast<sum_comp_type>(factor);
++		std::vector<sum_type> tmp(static_cast<size_t>(w) * h);
++		for(int y = 0; y < h; y++)
++			for(int x = 0; x < w; x++)
++			{
++				sum_comp_type hsum = static_cast<sum_comp_type>(I[y][x]) * center;
++				for(int k = 0; k < ksize; k++)
++					hsum += (I[y][std::max(x - k - 1, 0)] + I[y][std::min(x + k + 1, w - 1)]) * kernel[k];
++				tmp[static_cast<size_t>(y) * w + x] = static_cast<sum_type>(hsum);
++			}
++		for(int y = 0; y < h; y++)
++			for(int x = 0; x < w; x++)
++			{
++				sum_comp_type vsum = tmp[static_cast<size_t>(y) * w + x] * center;
++				for(int k = 0; k < ksize; k++)
++					vsum += (tmp[static_cast<size_t>(std::max(y - k - 1, 0)) * w + x]
++					         + tmp[static_cast<size_t>(std::min(y + k + 1, h - 1)) * w + x]) * kernel[k];
++				out[y][x] = static_cast<T>(vsum);
++			}
++		return;
++	}
++
+ 	std::vector<sum_type> buffer(w * (swin + 1));
+ 	std::vector<sum_type> aligned_rowbuf(w);
+ 	std::vector<sum_type> aligned_outbuf(w);

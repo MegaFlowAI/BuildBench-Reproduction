@@ -1,0 +1,22 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -11,6 +11,10 @@
+ %:
+ 	dh $@ -Scmake
+ 
++# nvcc 12.0's cudafe++ cannot parse the AArch64 vector math declarations
++# (__Float32x4_t/__SVFloat32_t/...) that glibc >= 2.38 adds in
++# <bits/math-vector.h>: skip that header for CUDA compilations and use the
++# supported (GCC 12) host compiler for CUDA.
+ override_dh_auto_configure:
+ 	mkdir third-party
+ 	cd third-party; ln -s /usr/src/googletest googletest
+@@ -24,6 +28,8 @@
+ 		-DUSE_LIBUV=OFF \
+ 		-DUSE_CUDA=ON \
+         -DGLOO_USE_CUDA_TOOLKIT=ON \
++		-DCMAKE_CUDA_HOST_COMPILER=/usr/bin/cuda-g++ \
++		-DCMAKE_CUDA_FLAGS="-D_MATH_VECTOR_H -D_BITS_MATH_VECTOR_H" \
+ 		-DUSE_NCCL=ON \
+ 		-DUSE_ROCM=OFF \
+ 		-DUSE_RCCL=OFF \

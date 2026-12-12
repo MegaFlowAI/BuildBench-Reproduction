@@ -1,0 +1,90 @@
+--- a/src/_igraph/igraph_compat.c
++++ b/src/_igraph/igraph_compat.c
+@@ -0,0 +1,87 @@
++/*
++   IGraph library.
++   Compatibility helpers for building against older igraph C cores.
++
++   This program is free software; you can redistribute it and/or modify
++   it under the terms of the GNU General Public License as published by
++   the Free Software Foundation; either version 2 of the License, or
++   (at your option) any later version.
++
++   This program is distributed in the hope that it will be useful,
++   but WITHOUT ANY WARRANTY; without even the implied warranty of
++   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++   GNU General Public License for more details.
++
++   You should have received a copy of the GNU General Public License
++   along with this program; if not, write to the Free Software
++   Foundation, Inc.,  51 Franklin Street, Fifth Floor, Boston, MA
++   02110-1301 USA
++*/
++
++#include <igraph.h>
++#include <igraph_version.h>
++#include <math.h>
++
++/*
++ * igraph_radius_dijkstra() was added in igraph 0.10.7. When building against
++ * an older C core (e.g. the 0.10.6 shipped in Ubuntu noble), provide an
++ * implementation on top of the all-pairs Dijkstra distance matrix so that the
++ * Python extension links and imports correctly.
++ */
++#if IGRAPH_VERSION_MAJOR == 0 && \
++    (IGRAPH_VERSION_MINOR < 10 || \
++     (IGRAPH_VERSION_MINOR == 10 && IGRAPH_VERSION_PATCH < 7))
++
++igraph_error_t igraph_radius_dijkstra(
++    const igraph_t *graph, const igraph_vector_t *weights,
++    igraph_real_t *radius, igraph_neimode_t mode
++) {
++  igraph_matrix_t distances;
++  igraph_integer_t n = igraph_vcount(graph);
++  igraph_integer_t i, j;
++  igraph_real_t result = IGRAPH_INFINITY;
++
++  if (weights == NULL || igraph_vector_size(weights) == 0) {
++    return igraph_radius(graph, radius, mode);
++  }
++
++  IGRAPH_CHECK(igraph_matrix_init(&distances, n, n));
++  IGRAPH_FINALLY(igraph_matrix_destroy, &distances);
++
++  IGRAPH_CHECK(igraph_distances_dijkstra(
++      graph, &distances, igraph_vss_all(), igraph_vss_all(), weights, mode
++  ));
++
++  if (n == 0) {
++    result = (igraph_real_t) NAN;
++  } else {
++    for (i = 0; i < n; i++) {
++      igraph_real_t ecc = 0.0;
++      for (j = 0; j < n; j++) {
++        igraph_real_t d = MATRIX(distances, i, j);
++        if (isnan(d)) {
++          ecc = d;
++          break;
++        }
++        if (d > ecc) {
++          ecc = d;
++        }
++      }
++      if (isnan(ecc)) {
++        result = ecc;
++        break;
++      }
++      if (ecc < result) {
++        result = ecc;
++      }
++    }
++  }
++
++  IGRAPH_FINALLY_CLEAN(1);
++  igraph_matrix_destroy(&distances);
++
++  *radius = result;
++  return IGRAPH_SUCCESS;
++}
++
++#endif

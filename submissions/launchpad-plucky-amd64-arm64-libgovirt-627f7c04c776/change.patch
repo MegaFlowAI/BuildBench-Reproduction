@@ -1,0 +1,61 @@
+--- a/tests/mock-httpd.c
++++ b/tests/mock-httpd.c
+@@ -24,6 +24,10 @@
+ 
+     guint port;
+     gboolean disable_tls;
++
++    GMutex mutex;
++    GCond cond;
++    gboolean listening;
+ 
+     GHashTable *requests;
+ };
+@@ -146,6 +150,13 @@
+ 
+ 	g_debug ("\nWaiting for requests...\n");
+ 
++	/* Let the caller know that the server is accepting connections
++	 * before it starts issuing requests to it. */
++	g_mutex_lock (&mock_httpd->mutex);
++	mock_httpd->listening = TRUE;
++	g_cond_signal (&mock_httpd->cond);
++	g_mutex_unlock (&mock_httpd->mutex);
++
+ 	g_main_loop_run (mock_httpd->loop);
+ 	g_main_context_pop_thread_default (context);
+ 	g_object_unref (server);
+@@ -167,6 +178,10 @@
+ 	mock_httpd->loop = g_main_loop_new (context, TRUE);
+ 	g_main_context_unref (context);
+ 
++	g_mutex_init (&mock_httpd->mutex);
++	g_cond_init (&mock_httpd->cond);
++	mock_httpd->listening = FALSE;
++
+ 	mock_httpd->requests = g_hash_table_new_full (g_str_hash, g_str_equal,
+ 						      NULL,
+ 						     (GDestroyNotify) govirt_mock_htttpd_request_free);
+@@ -216,6 +231,14 @@
+ 
+ 	mock_httpd->thread = g_thread_new ("simple-soup-httpd",
+ 					   govirt_httpd_run, mock_httpd);
++
++	/* Wait until the server has bound its socket and is ready to
++	 * accept requests, otherwise the first request may race with the
++	 * server start-up and fail with "Connection refused". */
++	g_mutex_lock (&mock_httpd->mutex);
++	while (!mock_httpd->listening)
++		g_cond_wait (&mock_httpd->cond, &mock_httpd->mutex);
++	g_mutex_unlock (&mock_httpd->mutex);
+ }
+ 
+ 
+@@ -250,5 +273,7 @@
+ 	g_thread_join (mock_httpd->thread);
+ 	g_hash_table_unref (mock_httpd->requests);
+ 	g_main_loop_unref (mock_httpd->loop);
++	g_mutex_clear (&mock_httpd->mutex);
++	g_cond_clear (&mock_httpd->cond);
+ 	g_free (mock_httpd);
+ }
