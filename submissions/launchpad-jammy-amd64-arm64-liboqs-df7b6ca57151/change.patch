@@ -1,127 +1,24 @@
+--- a/.CMake/compiler_opts.cmake
++++ b/.CMake/compiler_opts.cmake
+@@ -117,6 +117,10 @@
+     add_compile_options(-Wformat=2)
+     add_compile_options(-Wfloat-equal)
+     add_compile_options(-Wwrite-strings)
++    # GCC < 11.3 emits spurious -Warray-parameter= diagnostics when a
++    # definition uses a bounded array parameter while the prototype uses a
++    # plain pointer (GCC PR #101585). Do not let that break the build.
++    add_compile_options(-Wno-error=array-parameter)
+ 
+     if(NOT ${OQS_BUILD_ONLY_LIB})
+         set(THREADS_PREFER_PTHREAD_FLAG ON)
 --- a/debian/rules
 +++ b/debian/rules
-@@ -9,6 +9,7 @@
+@@ -9,6 +9,8 @@
  		-DOQS_ENABLE_KEM_hqc_192=OFF \
  		-DOQS_ENABLE_KEM_hqc_256=OFF \
  		-DOQS_PERMIT_UNSUPPORTED_ARCHITECTURE=ON \
++		-DOQS_DIST_BUILD=ON \
 +		-DOQS_OPT_TARGET=generic \
  		-GNinja
  
  # Do not execute dh_dwz due to #968670
---- a/src/kem/kyber/pqclean_kyber1024_aarch64/kem.c
-+++ b/src/kem/kyber/pqclean_kyber1024_aarch64/kem.c
-@@ -21,8 +21,8 @@
- *
- * Returns 0 (success)
- **************************************************/
--int PQCLEAN_KYBER1024_AARCH64_crypto_kem_keypair(uint8_t pk[KYBER_PUBLICKEYBYTES],
--        uint8_t sk[KYBER_SECRETKEYBYTES]) {
-+int PQCLEAN_KYBER1024_AARCH64_crypto_kem_keypair(uint8_t *pk,
-+        uint8_t *sk) {
-     size_t i;
-     indcpa_keypair(pk, sk);
-     for (i = 0; i < KYBER_INDCPA_PUBLICKEYBYTES; i++) {
-@@ -49,9 +49,9 @@
- *
- * Returns 0 (success)
- **************************************************/
--int PQCLEAN_KYBER1024_AARCH64_crypto_kem_enc(uint8_t ct[KYBER_CIPHERTEXTBYTES],
--        uint8_t ss[KYBER_SSBYTES],
--        const uint8_t pk[KYBER_PUBLICKEYBYTES]) {
-+int PQCLEAN_KYBER1024_AARCH64_crypto_kem_enc(uint8_t *ct,
-+        uint8_t *ss,
-+        const uint8_t *pk) {
-     uint8_t buf[2 * KYBER_SYMBYTES];
-     /* Will contain key, coins */
-     uint8_t kr[2 * KYBER_SYMBYTES];
-@@ -91,9 +91,9 @@
- *
- * On failure, ss will contain a pseudo-random value.
- **************************************************/
--int PQCLEAN_KYBER1024_AARCH64_crypto_kem_dec(uint8_t ss[KYBER_SSBYTES],
--        const uint8_t ct[KYBER_CIPHERTEXTBYTES],
--        const uint8_t sk[KYBER_SECRETKEYBYTES]) {
-+int PQCLEAN_KYBER1024_AARCH64_crypto_kem_dec(uint8_t *ss,
-+        const uint8_t *ct,
-+        const uint8_t *sk) {
-     size_t i;
-     int fail;
-     uint8_t buf[2 * KYBER_SYMBYTES];
---- a/src/kem/kyber/pqclean_kyber512_aarch64/kem.c
-+++ b/src/kem/kyber/pqclean_kyber512_aarch64/kem.c
-@@ -21,8 +21,8 @@
- *
- * Returns 0 (success)
- **************************************************/
--int PQCLEAN_KYBER512_AARCH64_crypto_kem_keypair(uint8_t pk[KYBER_PUBLICKEYBYTES],
--        uint8_t sk[KYBER_SECRETKEYBYTES]) {
-+int PQCLEAN_KYBER512_AARCH64_crypto_kem_keypair(uint8_t *pk,
-+        uint8_t *sk) {
-     size_t i;
-     indcpa_keypair(pk, sk);
-     for (i = 0; i < KYBER_INDCPA_PUBLICKEYBYTES; i++) {
-@@ -49,9 +49,9 @@
- *
- * Returns 0 (success)
- **************************************************/
--int PQCLEAN_KYBER512_AARCH64_crypto_kem_enc(uint8_t ct[KYBER_CIPHERTEXTBYTES],
--        uint8_t ss[KYBER_SSBYTES],
--        const uint8_t pk[KYBER_PUBLICKEYBYTES]) {
-+int PQCLEAN_KYBER512_AARCH64_crypto_kem_enc(uint8_t *ct,
-+        uint8_t *ss,
-+        const uint8_t *pk) {
-     uint8_t buf[2 * KYBER_SYMBYTES];
-     /* Will contain key, coins */
-     uint8_t kr[2 * KYBER_SYMBYTES];
-@@ -91,9 +91,9 @@
- *
- * On failure, ss will contain a pseudo-random value.
- **************************************************/
--int PQCLEAN_KYBER512_AARCH64_crypto_kem_dec(uint8_t ss[KYBER_SSBYTES],
--        const uint8_t ct[KYBER_CIPHERTEXTBYTES],
--        const uint8_t sk[KYBER_SECRETKEYBYTES]) {
-+int PQCLEAN_KYBER512_AARCH64_crypto_kem_dec(uint8_t *ss,
-+        const uint8_t *ct,
-+        const uint8_t *sk) {
-     size_t i;
-     int fail;
-     uint8_t buf[2 * KYBER_SYMBYTES];
---- a/src/kem/kyber/pqclean_kyber768_aarch64/kem.c
-+++ b/src/kem/kyber/pqclean_kyber768_aarch64/kem.c
-@@ -21,8 +21,8 @@
- *
- * Returns 0 (success)
- **************************************************/
--int PQCLEAN_KYBER768_AARCH64_crypto_kem_keypair(uint8_t pk[KYBER_PUBLICKEYBYTES],
--        uint8_t sk[KYBER_SECRETKEYBYTES]) {
-+int PQCLEAN_KYBER768_AARCH64_crypto_kem_keypair(uint8_t *pk,
-+        uint8_t *sk) {
-     size_t i;
-     indcpa_keypair(pk, sk);
-     for (i = 0; i < KYBER_INDCPA_PUBLICKEYBYTES; i++) {
-@@ -49,9 +49,9 @@
- *
- * Returns 0 (success)
- **************************************************/
--int PQCLEAN_KYBER768_AARCH64_crypto_kem_enc(uint8_t ct[KYBER_CIPHERTEXTBYTES],
--        uint8_t ss[KYBER_SSBYTES],
--        const uint8_t pk[KYBER_PUBLICKEYBYTES]) {
-+int PQCLEAN_KYBER768_AARCH64_crypto_kem_enc(uint8_t *ct,
-+        uint8_t *ss,
-+        const uint8_t *pk) {
-     uint8_t buf[2 * KYBER_SYMBYTES];
-     /* Will contain key, coins */
-     uint8_t kr[2 * KYBER_SYMBYTES];
-@@ -91,9 +91,9 @@
- *
- * On failure, ss will contain a pseudo-random value.
- **************************************************/
--int PQCLEAN_KYBER768_AARCH64_crypto_kem_dec(uint8_t ss[KYBER_SSBYTES],
--        const uint8_t ct[KYBER_CIPHERTEXTBYTES],
--        const uint8_t sk[KYBER_SECRETKEYBYTES]) {
-+int PQCLEAN_KYBER768_AARCH64_crypto_kem_dec(uint8_t *ss,
-+        const uint8_t *ct,
-+        const uint8_t *sk) {
-     size_t i;
-     int fail;
-     uint8_t buf[2 * KYBER_SYMBYTES];
