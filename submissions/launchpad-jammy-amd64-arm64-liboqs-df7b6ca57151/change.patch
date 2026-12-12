@@ -1,0 +1,11 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -9,6 +9,8 @@
+ 		-DOQS_ENABLE_KEM_hqc_192=OFF \
+ 		-DOQS_ENABLE_KEM_hqc_256=OFF \
+ 		-DOQS_PERMIT_UNSUPPORTED_ARCHITECTURE=ON \
++		-DOQS_OPT_TARGET=generic \
++		-DCMAKE_C_FLAGS="-Wno-error" \
+ 		-GNinja
+ 
+ # Do not execute dh_dwz due to #968670
