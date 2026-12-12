@@ -1,0 +1,29 @@
+--- a/debian/changelog
++++ b/debian/changelog
+@@ -1,3 +1,12 @@
++libjodycode (2.0.1-3) unstable; urgency=medium
++
++  * debian/libjodycode2.symbols: mark the x86-only SIMD symbols
++    (jody_block_hash_avx2, jody_block_hash_sse2, vec_constant,
++    vec_constant_ror2) as optional, since the SIMD code is only built on
++    x86_64 and these symbols are absent on other architectures.
++
++ -- Joao Eriberto Mota Filho <eriberto@debian.org>  Fri, 16 Jun 2023 10:00:00 -0300
++
+ libjodycode (2.0.1-2) unstable; urgency=medium
+ 
+   * Upload to unstable.
+--- a/debian/libjodycode2.symbols
++++ b/debian/libjodycode2.symbols
+@@ -20,7 +20,7 @@
+  jc_verdate@Base 2.0.1
+  jc_version@Base 2.0.1
+  jody_block_hash@Base 2.0.1
+- jody_block_hash_avx2@Base 2.0.1
+- jody_block_hash_sse2@Base 2.0.1
+- vec_constant@Base 2.0.1
+- vec_constant_ror2@Base 2.0.1
++ (optional)jody_block_hash_avx2@Base 2.0.1
++ (optional)jody_block_hash_sse2@Base 2.0.1
++ (optional)vec_constant@Base 2.0.1
++ (optional)vec_constant_ror2@Base 2.0.1

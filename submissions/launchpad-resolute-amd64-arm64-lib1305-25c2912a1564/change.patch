@@ -1,0 +1,25 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -15,6 +15,13 @@
+ # crossbuild
+ ifneq  ($(DEB_BUILD_GNU_TYPE),$(DEB_HOST_GNU_TYPE))
+ include /usr/share/dpkg/buildtools.mk
++# The ifunc probe in dispatch/ifunc.do compiles and inspects an object file
++# with the target compiler.  When cross-compiling, the probe's readelf is the
++# host readelf, which cannot read target objects, so the probe silently
++# succeeds and the library is built with ifunc resolvers.  The target linker
++# then fails (e.g. binutils BFD assertion in elfnn-aarch64.c).  Disable ifunc
++# when cross-compiling.
++DISABLE_IFUNC += --no-tryifunc
+ endif
+ 
+ %:
+@@ -44,7 +51,7 @@
+ 	(! command -v pandoc) || autogen/man
+ 	head -v $(shell find . -name lib1305.3)
+ endif
+-	./configure --host=$(ABINAME) --prefix=/usr $(DISABLE_VALGRIND)
++	./configure --host=$(ABINAME) --prefix=/usr $(DISABLE_VALGRIND) $(DISABLE_IFUNC)
+ 
+ override_dh_auto_clean:
+ 	rm -rf ./build

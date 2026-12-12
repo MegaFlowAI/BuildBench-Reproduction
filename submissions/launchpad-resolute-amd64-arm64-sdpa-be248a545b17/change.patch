@@ -1,0 +1,88 @@
+--- a/Makefile.am
++++ b/Makefile.am
+@@ -1,8 +1,7 @@
+-if HAVE_PACKAGE_MUMPS
+-  SUBDIRS = etc 
+-else
+-  SUBDIRS = etc mumps
+-endif
++# MUMPS is always taken from the system (libmumps-seq-dev); the bundled
++# mumps/ subdirectory downloads its sources with wget at build time, which
++# is not acceptable in a Debian build.
++SUBDIRS = etc
+ 
+ includedir     = ${prefix}/include
+ datadir        = ${prefix}/share/@PACKAGE_NAME@
+@@ -36,24 +35,10 @@
+ sdpa_LDADD =  ./libsdpa.a $(MUMPS_LIBS) $(LAPACK_LIBS) $(BLAS_LIBS) $(PTHREAD_LIBS) $(FCLIBS)
+ sdpa_CXXFLAGS = $(pthread_cflags) $(MUMPS_INCLUDE) $(PTHREAD_INCLUDE)
+ 
+-# each file of mumps is copied by 'nobase' option
+-#   due to sub-directory
+-if HAVE_PACKAGE_MUMPS
+-  # nothing to install 
+-else # install mumps
+-mumpsdir     = ${prefix}/share/@PACKAGE_NAME@
+-
+-nobase_mumps_HEADERS = mumps/build/include/dmumps_c.h \
+-mumps/build/include/dmumps_struc.h \
+-mumps/build/include/mumps_c_types.h \
+-mumps/build/include/mumps_compat.h
+-
+-nobase_mumps_DATA = mumps/build/lib/libdmumps.a \
+-mumps/build/lib/libmumps_common.a \
+-mumps/build/lib/libpord.a \
+-mumps/build/libseq/libmpiseq.a
+-
+-endif # end of 'if HAVE_PACKAGE_MUMPS'
++# MUMPS is always taken from the system (libmumps-seq-dev); the bundled
++# mumps/ subdirectory downloads its sources with wget at build time, which
++# is not acceptable in a Debian build.
++# nothing to install from mumps
+ 
+ example_DATA = example1.dat-s example1.dat example1.ini \
+ example1.ini-s example2.dat
+--- a/Makefile.in
++++ b/Makefile.in
+@@ -100,8 +100,7 @@
+ am__configure_deps = $(am__aclocal_m4_deps) $(CONFIGURE_DEPENDENCIES) \
+ 	$(ACLOCAL_M4)
+ DIST_COMMON = $(srcdir)/Makefile.am $(top_srcdir)/configure \
+-	$(am__configure_deps) $(include_HEADERS) \
+-	$(am__nobase_mumps_HEADERS_DIST) $(am__DIST_COMMON)
++	$(am__configure_deps) $(include_HEADERS) $(am__DIST_COMMON)
+ am__CONFIG_DISTCLEAN_FILES = config.status config.cache config.log \
+  configure.lineno config.status.lineno
+ mkinstalldirs = $(install_sh) -d
+@@ -110,8 +109,7 @@
+ am__installdirs = "$(DESTDIR)$(bindir)" "$(DESTDIR)$(libdir)" \
+ 	"$(DESTDIR)$(man1dir)" "$(DESTDIR)$(datadir)" \
+ 	"$(DESTDIR)$(exampledir)" "$(DESTDIR)$(libexampledir)" \
+-	"$(DESTDIR)$(mexdir)" "$(DESTDIR)$(mumpsdir)" \
+-	"$(DESTDIR)$(includedir)" "$(DESTDIR)$(mumpsdir)"
++	"$(DESTDIR)$(mexdir)" "$(DESTDIR)$(includedir)"
+ PROGRAMS = $(bin_PROGRAMS)
+ am__vpath_adj_setup = srcdirstrip=`echo "$(srcdir)" | sed 's|.|.|g'`;
+ am__vpath_adj = case $$p in \
+--- a/configure
++++ b/configure
+@@ -6785,7 +6785,7 @@
+   MUMPS_INCLUDE="-I/usr/include"
+ fi
+ if test x"$MUMPS_LIBS" = x; then
+-      MUMPS_LIBS="-ldmumps_seq -lsmumps_seq -lcmumps_seq -lzmumps_seq -lmumps_common_seq -lmpiseq_seq -lpord -lscotch -lscotcherr -lesmumps"
++      MUMPS_LIBS="-ldmumps_seq -lsmumps_seq -lcmumps_seq -lzmumps_seq -lmumps_common_seq -lpord -lscotch -lscotcherr -lesmumps"
+ fi
+ save_LIBS="$LIBS"
+ ac_ext=${ac_fc_srcext-f}
+--- a/configure.ac
++++ b/configure.ac
+@@ -157,7 +157,7 @@
+ fi
+ if test x"$MUMPS_LIBS" = x; then
+    dnl MUMPS_LIBS="/usr/lib/libdmumps_seq.a /usr/lib/libmumps_common_seq.a /usr/lib/libmpiseq_seq.a /usr/lib/libpord_seq.a"
+-   MUMPS_LIBS="-ldmumps_seq -lsmumps_seq -lcmumps_seq -lzmumps_seq -lmumps_common_seq -lmpiseq_seq -lpord -lscotch -lscotcherr -lesmumps"
++   MUMPS_LIBS="-ldmumps_seq -lsmumps_seq -lcmumps_seq -lzmumps_seq -lmumps_common_seq -lpord -lscotch -lscotcherr -lesmumps"
+ fi
+ save_LIBS="$LIBS"
+ AC_FC_FUNC(dmumps)

@@ -1,0 +1,38 @@
+--- a/SConstruct
++++ b/SConstruct
+@@ -12,7 +12,7 @@
+ cflags += ' -DREGFI_VERSION=\'"%s"\' ' % REGFI_VERSION
+ cflags += os.environ.get('CFLAGS','-fPIE -pie -fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2')
+ 
+-linkflags = "-fPIE -pie " + os.environ.get('LDFLAGS','-z relro -z now')
++linkflags = os.environ.get('LDFLAGS','-z relro -z now')
+ 
+ lib_src = ['lib/regfi.c',
+            'lib/winsec.c',
+@@ -33,7 +33,9 @@
+ # Libraries
+ libregfi_static = env.Library(lib_src)
+ libregfi = env.SharedLibrary(lib_src, LIBS=['m','pthread', 'talloc'], 
+-                             SHLIBVERSION=ABI_VERSION)
++                             SHLIBVERSION=ABI_VERSION,
++                             CFLAGS=cflags + ' -fPIC',
++                             LINKFLAGS=os.environ.get('LDFLAGS','-z relro -z now'))
+ 
+ 
+ # Executables
+--- a/debian/rules
++++ b/debian/rules
+@@ -13,11 +13,11 @@
+ 	dh $@ --buildsystem=pybuild --with python3
+ 
+ override_dh_auto_build:
+-	CFLAGS="$(CPPFLAGS) $(CFLAGS)" scons bin doc doc-devel
++	CFLAGS="$(CPPFLAGS) $(CFLAGS)" LDFLAGS="$(LDFLAGS)" scons bin doc doc-devel
+ 	dh_auto_build
+ 
+ override_dh_auto_install:
+-	CFLAGS="$(CPPFLAGS) $(CFLAGS)" PREFIX=/usr DESTDIR=debian/reglookup MANDIR=/usr/share/man LIBDIR=/usr/lib/$(DEB_HOST_MULTIARCH) scons install
++	CFLAGS="$(CPPFLAGS) $(CFLAGS)" LDFLAGS="$(LDFLAGS)" PREFIX=/usr DESTDIR=debian/reglookup MANDIR=/usr/share/man LIBDIR=/usr/lib/$(DEB_HOST_MULTIARCH) scons install
+ 	dh_auto_install
+ 
+ override_dh_install-arch:

@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,5 +1,13 @@
+ #!/usr/bin/make -f
+ export DEB_BUILD_MAINT_OPTIONS = hardening=-all
++
++# The build only produces LLVM bitcode for the amdgcn target; no host code is
++# compiled.  Drop the host hardening flags (e.g. -fno-cf-protection, which is
++# not understood by the GCC used on some architectures) so that the CMake
++# compiler sanity check succeeds.
++export DEB_CFLAGS_MAINT_STRIP = -fno-cf-protection
++export DEB_CXXFLAGS_MAINT_STRIP = -fno-cf-protection
++export DEB_CPPFLAGS_MAINT_STRIP = -fno-cf-protection
+ 
+ ifneq ($(filter $(DEB_HOST_ARCH),armel mipsel powerpc),)
+ CMAKEFLAGS += -DCMAKE_CXX_STANDARD_LIBRARIES=-latomic

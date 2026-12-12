@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -36,9 +36,12 @@
+ 	dh_auto_clean -- distclean
+ 
+ execute_after_dh_install:
++	# $(psource) is Architecture: all, so it is not installed during a
++	# binary-arch build; create the target directories explicitly.
+ 	dh_install -p$(psource) mconfig usr/src/modules/$(sname)/
+ 	dh_install -p$(psource) extensions/Kbuild extensions/xt_*.c usr/src/modules/$(sname)/extensions/
+ 	dh_install -p$(psource) debian/changelog debian/copyright debian/clean debian/modules/* usr/src/modules/$(sname)/debian/
++	install -d debian/$(psource)/usr/src
+ 	tar c \
+ 		-C debian/$(psource)/usr/src \
+ 		--numeric-owner --owner=0 --group=0 \

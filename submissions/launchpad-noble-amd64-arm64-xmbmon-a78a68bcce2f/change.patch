@@ -1,0 +1,77 @@
+--- a/getMBinfo.c
++++ b/getMBinfo.c
+@@ -85,6 +85,13 @@
+ {
+ 	int n;
+ 
++#ifndef HAVE_X86_IO_PORT
++	/* No x86 I/O port access on this architecture: nothing can be probed. */
++	fprintf(stderr, "No Hardware Monitor found!! "
++		"(I/O port access is not supported on this architecture)\n");
++	return 1;
++#endif
++
+ 	if (method != 'I') {
+ 		pm_smb_detected = set_smbus_io(&viahwm_base, &smb_base);
+ 	}
+--- a/io_cpu.h
++++ b/io_cpu.h
+@@ -1,12 +1,23 @@
+ #if !defined(__io_cpu_h__)
+ #define	__io_cpu_h__
++
++/*
++ * x86-only I/O port access.  On non-x86 architectures (e.g. arm64) there is
++ * no inb/outb/iopl, so provide stubs that always fail; the hardware monitor
++ * probing then simply reports that no monitor was found.
++ */
++#if defined(__aarch64__) || defined(__arm64__)
++/* arm64: no x86 I/O port access, use the stubs below */
++#else
++
++#define HAVE_X86_IO_PORT	1
+ 
+ #ifdef LINUX				/* LINUX */
+ #include <sys/io.h>
+ #define   SET_IOPL()	iopl(3)
+ #define RESET_IOPL()	iopl(0)
+ 
+-#elif defined(__svr4__)		/* Solaris for x86 */
++#elif defined(__svr4__)			/* Solaris for x86 */
+ #include <sys/sysi86.h>
+ #include <sys/psw.h>
+ #ifndef SI86IOPL
+@@ -17,7 +28,7 @@
+ #define RESET_IOPL()	sysi86(SI86IOPL,0)
+ #endif
+ 
+-#elif NETBSD			/* NetBSD, OpenBSD */
++#elif NETBSD				/* NetBSD, OpenBSD */
+ #include "machine/sysarch.h"
+ #define   SET_IOPL()	i386_iopl(1)
+ #define RESET_IOPL()	i386_iopl(0)
+@@ -84,4 +95,24 @@
+ #define OUTl(x,y)	my_outl((x),(y))
+ #define WAIT	my_outb(0xEB,0x00)
+ 
++#endif	/* ! __aarch64__ */
++
++#ifndef HAVE_X86_IO_PORT
++/* ! x86: no I/O port access available */
++
++extern int iopl_counter;
++
++#define   SET_IOPL()	(-1)
++#define RESET_IOPL()	do { } while (0)
++
++#define INb(x)		(-1)
++#define INw(x)		(-1)
++#define INl(x)		(-1)
++#define OUTb(x,y)	do { } while (0)
++#define OUTw(x,y)	do { } while (0)
++#define OUTl(x,y)	do { } while (0)
++#define WAIT		do { } while (0)
++
++#endif	/* ! HAVE_X86_IO_PORT */
++
+ #endif	/*__io_cpu_h__*/

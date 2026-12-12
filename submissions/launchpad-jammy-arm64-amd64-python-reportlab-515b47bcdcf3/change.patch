@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -24,8 +24,8 @@
+ build-doc-stamp:
+ 	set -x; \
+ 	cd docs \
+-	  && PYTHONPATH=$(wildcard $(CURDIR)/build/lib.*-*-$(VER3)) python3 genAll.py
+-	PYTHONPATH=$(wildcard $(CURDIR)/build/lib.*-*-$(VER3)) $(MAKE) -C docs html PAPER=a4
++	  && PYTHONPATH=$(CURDIR)/src python3 genAll.py
++	PYTHONPATH=$(CURDIR)/src $(MAKE) -C docs html PAPER=a4
+ 	touch $@
+ 
+ clean:

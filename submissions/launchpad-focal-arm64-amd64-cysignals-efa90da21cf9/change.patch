@@ -1,0 +1,42 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -40,6 +40,7 @@
+ 	$(call adhoc_dh_auto_test_do,bare)
+ 
+ override_dh_prep-indep:
++	chmod -v +x $(CURDIR)/debian/adhoc/wrappers/cysignals-CSI $(CURDIR)/src/scripts/cysignals-CSI
+ 	help2man $(H2MFLAGS) -s 1 \
+ 			-n "debugger information extractor for Python processes" \
+ 			-o cysignals-CSI.1 \
+--- a/debian/adhoc/wrappers/cysignals-CSI
++++ b/debian/adhoc/wrappers/cysignals-CSI
+@@ -1,8 +1,26 @@
+ #!/bin/sh
+ ## ad hoc wrapper to feed help2man(1)
+ set -e
+-WRAPPEE=src/scripts/cysignals-CSI
+-[ -x $WRAPPEE ] || exit 1
+-$WRAPPEE $@ | sed -e 's|usage\:|Usage\:|;s|optional arguments\:|Options\:|'
++## Locate the real script: either in the unpacked source tree (relative to
++## this wrapper) or in its installed location (when the wrapper is invoked
++## from outside the source tree, e.g. by help2man during a rebuild).
++SELFDIR=$(cd "$(dirname "$0")" && pwd)
++WRAPPEE=
++for candidate in \
++	"${SELFDIR}/../../../src/scripts/cysignals-CSI" \
++	"${CURDIR:-.}/src/scripts/cysignals-CSI" \
++	"${SELFDIR}/../../../usr/bin/cysignals-CSI" \
++	/usr/bin/cysignals-CSI
++do
++	if [ -x "${candidate}" ]; then
++		WRAPPEE=${candidate}
++		break
++	fi
++done
++[ -n "${WRAPPEE}" ] || exit 1
++## Use the interpreter the package is built for, if available.
++PYTHON=${PYTHON:-python3}
++command -v "${PYTHON}" >/dev/null 2>&1 || PYTHON=python3
++"${PYTHON}" "${WRAPPEE}" "$@" | sed -e 's|usage\:|Usage\:|;s|optional arguments\:|Options\:|'
+ exit 0
+ ## eow

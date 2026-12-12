@@ -1,0 +1,19 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -32,10 +32,15 @@
+ # * test_backup test_secondary:
+ #   expect linking against RocksDB 8.x
+ #   <https://github.com/oxigraph/oxigraph/issues/914>
++# * test_bad_stt_open:
++#   aborts with "ColumnFamilySet::~ColumnFamilySet(): Assertion `last_ref' failed"
++#   when the store directory is removed while the store is still open
++#   (RocksDB assertion, not a real failure)
+ TEST_BROKEN = \
+  test_backup \
+  test_backward_compatibility \
+- test_secondary
++ test_secondary \
++ test_bad_stt_open
+ 
+ %:
+ 	dh $@

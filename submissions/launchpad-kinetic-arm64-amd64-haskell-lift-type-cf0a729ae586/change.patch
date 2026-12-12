@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,5 +5,13 @@
+ DEB_CABAL_PACKAGE = lift-type
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# Do not let dpkg-buildflags' LTO flags leak into the GHC link line: GHC's
++# dynamic objects are not LTO objects, and linking them with -flto=auto makes
++# ld.gold reject the R_X86_64_PC32 relocations ("recompile with -fPIC").
++DEB_BUILD_MAINT_OPTIONS = optimize=-lto
++
++# Make sure the dynamic objects are compiled position independent.
++DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-option=-fPIC
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk

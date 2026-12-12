@@ -1,0 +1,46 @@
+--- a/setup.py
++++ b/setup.py
+@@ -30,7 +30,30 @@
+ 
+ libdir = os.path.realpath("/usr/lib")
+ incdir = os.path.realpath("/usr/include")
+-libs = ["eccodes", "MagPlus"]
++
++# Multiarch library directory (e.g. /usr/lib/aarch64-linux-gnu), where the
++# ECMWF libraries actually live on Debian/Ubuntu.
++multiarch = os.environ.get("DEB_HOST_MULTIARCH")
++if not multiarch:
++    try:
++        import subprocess
++
++        multiarch = subprocess.check_output(
++            ["dpkg-architecture", "-q", "DEB_HOST_MULTIARCH"], text=True
++        ).strip()
++    except Exception:
++        multiarch = None
++
++library_dirs = [libdir]
++if multiarch:
++    ma_libdir = os.path.join(libdir, multiarch)
++    if os.path.isdir(ma_libdir):
++        library_dirs.insert(0, ma_libdir)
++
++# MagPlus depends on libodc/libeckit; list them explicitly so that the
++# extension is linked against the whole dependency closure and all symbols
++# (e.g. eckit::DataHandle::requiredMoverAttributes) are resolved.
++libs = ["eccodes", "MagPlus", "odc", "eckit"]
+ 
+ 
+ # https://docs.python.org/3/distutils/apiref.html
+@@ -40,9 +63,9 @@
+         sources=["ecmwflibs/_ecmwflibs.cc"],
+         language="c++",
+         libraries=libs,
+-        library_dirs=[libdir],
++        library_dirs=library_dirs,
+         include_dirs=[incdir, os.path.join(incdir, "magics")],
+-        extra_link_args=["-Wl,-rpath," + libdir],
++        extra_link_args=["-Wl,-rpath," + d for d in library_dirs],
+     )
+ ]
+ 

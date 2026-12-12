@@ -1,0 +1,34 @@
+--- a/inst/include/zzz_RandomFieldsUtils.h
++++ b/inst/include/zzz_RandomFieldsUtils.h
+@@ -249,6 +249,14 @@
+ 	"=d"(s[3]):"a"(Blatt),"c"(0));					\
+       return s[Register] & (1 << (Bit));				\
+       }
++#elif defined __aarch64__ || defined __arm64__
++  /* no cpuid instruction on arm64; the SIMD code paths (SSE/AVX) are
++     not compiled in anyway, so report 'not available' instead of aborting */
++  #define AVAILABLE_SIMD static inline bool				\
++      Available(unsigned VARIABLE_IS_NOT_USED B, int VARIABLE_IS_NOT_USED R, \
++		int VARIABLE_IS_NOT_USED Bit) {			\
++      return false;							\
++      }
+ #else
+   #define AVAILABLE_SIMD static inline bool				\
+       Available(unsigned VARIABLE_IS_NOT_USED B, int VARIABLE_IS_NOT_USED R, \
+--- a/src/zzz_RandomFieldsUtils.h
++++ b/src/zzz_RandomFieldsUtils.h
+@@ -249,6 +249,14 @@
+ 	"=d"(s[3]):"a"(Blatt),"c"(0));					\
+       return s[Register] & (1 << (Bit));				\
+       }
++#elif defined __aarch64__ || defined __arm64__
++  /* no cpuid instruction on arm64; the SIMD code paths (SSE/AVX) are
++     not compiled in anyway, so report 'not available' instead of aborting */
++  #define AVAILABLE_SIMD static inline bool				\
++      Available(unsigned VARIABLE_IS_NOT_USED B, int VARIABLE_IS_NOT_USED R, \
++		int VARIABLE_IS_NOT_USED Bit) {			\
++      return false;							\
++      }
+ #else
+   #define AVAILABLE_SIMD static inline bool				\
+       Available(unsigned VARIABLE_IS_NOT_USED B, int VARIABLE_IS_NOT_USED R, \

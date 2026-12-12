@@ -1,0 +1,58 @@
+--- a/src/ksw2pp/ksw2_extd2_sse.c
++++ b/src/ksw2pp/ksw2_extd2_sse.c
+@@ -6,10 +6,10 @@
+ #define SIMDE_ENABLE_NATIVE_ALIASES
+ #include "simde/x86/sse4.1.h"
+ 
+-#ifdef __SSE4_1__
++#if defined(__SSE4_1__) || defined(SIMDE_X86_SSE4_1_NATIVE)
+ void ksw_extd2_sse41(void *km, int qlen, const uint8_t *query, int tlen, const uint8_t *target, int8_t m, const int8_t *mat,
+ 				   int8_t q, int8_t e, int8_t q2, int8_t e2, int w, int zdrop, int end_bonus, int flag, ksw_extz_t *ez)
+-#elif defined(__SSE2__)
++#elif defined(__SSE2__) || defined(SIMDE_X86_SSE2_NATIVE)
+ void ksw_extd2_sse2(void *km, int qlen, const uint8_t *query, int tlen, const uint8_t *target, int8_t m, const int8_t *mat,
+ 				   int8_t q, int8_t e, int8_t q2, int8_t e2, int w, int zdrop, int end_bonus, int flag, ksw_extz_t *ez)
+ #else
+--- a/src/ksw2pp/ksw2_extf2_sse.c
++++ b/src/ksw2pp/ksw2_extf2_sse.c
+@@ -4,9 +4,9 @@
+ #define SIMDE_ENABLE_NATIVE_ALIASES
+ #include "simde/x86/sse4.1.h"
+ 
+-#ifdef __SSE4_1__
++#if defined(__SSE4_1__) || defined(SIMDE_X86_SSE4_1_NATIVE)
+ void ksw_extf2_sse41(void *km, int qlen, const uint8_t *query, int tlen, const uint8_t *target, int8_t mch, int8_t mis, int8_t e, int w, int xdrop, ksw_extz_t *ez)
+-#elif defined(__SSE2__)
++#elif defined(__SSE2__) || defined(SIMDE_X86_SSE2_NATIVE)
+ void ksw_extf2_sse2(void *km, int qlen, const uint8_t *query, int tlen, const uint8_t *target, int8_t mch, int8_t mis, int8_t e, int w, int xdrop, ksw_extz_t *ez)
+ #else
+ void ksw_extf2_sse(void *km, int qlen, const uint8_t *query, int tlen, const uint8_t *target, int8_t mch, int8_t mis, int8_t e, int w, int xdrop, ksw_extz_t *ez)
+--- a/src/ksw2pp/ksw2_exts2_sse.c
++++ b/src/ksw2pp/ksw2_exts2_sse.c
+@@ -6,10 +6,10 @@
+ #define SIMDE_ENABLE_NATIVE_ALIASES
+ #include "simde/x86/sse4.1.h"
+ 
+-#ifdef __SSE4_1__
++#if defined(__SSE4_1__) || defined(SIMDE_X86_SSE4_1_NATIVE)
+ void ksw_exts2_sse41(void *km, int qlen, const uint8_t *query, int tlen, const uint8_t *target, int8_t m, const int8_t *mat,
+ 				   int8_t q, int8_t e, int8_t q2, int8_t noncan, int zdrop, int flag, ksw_extz_t *ez)
+-#elif defined(__SSE2__)
++#elif defined(__SSE2__) || defined(SIMDE_X86_SSE2_NATIVE)
+ void ksw_exts2_sse2(void *km, int qlen, const uint8_t *query, int tlen, const uint8_t *target, int8_t m, const int8_t *mat,
+ 				   int8_t q, int8_t e, int8_t q2, int8_t noncan, int zdrop, int flag, ksw_extz_t *ez)
+ #else
+--- a/src/ksw2pp/ksw2_extz2_sse.c
++++ b/src/ksw2pp/ksw2_extz2_sse.c
+@@ -5,9 +5,9 @@
+ #define SIMDE_ENABLE_NATIVE_ALIASES
+ #include "simde/x86/sse4.1.h"
+ 
+-#ifdef __SSE4_1__
++#if defined(__SSE4_1__) || defined(SIMDE_X86_SSE4_1_NATIVE)
+ void ksw_extz2_sse41(void *km, int qlen, const uint8_t *query, int tlen, const uint8_t *target, int8_t m, const int8_t *mat, int8_t q, int8_t e, int w, int zdrop, int end_bonus, int flag, ksw_extz_t *ez)
+-#elif defined(__SSE2__)
++#elif defined(__SSE2__) || defined(SIMDE_X86_SSE2_NATIVE)
+ void ksw_extz2_sse2(void *km, int qlen, const uint8_t *query, int tlen, const uint8_t *target, int8_t m, const int8_t *mat, int8_t q, int8_t e, int w, int zdrop, int end_bonus, int flag, ksw_extz_t *ez)
+ #else
+ void ksw_extz2_sse(void *km, int qlen, const uint8_t *query, int tlen, const uint8_t *target, int8_t m, const int8_t *mat, int8_t q, int8_t e, int w, int zdrop, int end_bonus, int flag, ksw_extz_t *ez)

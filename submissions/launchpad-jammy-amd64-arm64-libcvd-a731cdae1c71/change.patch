@@ -1,0 +1,42 @@
+--- a/cvd_src/convolution.cc
++++ b/cvd_src/convolution.cc
+@@ -260,6 +260,9 @@
+ 			tmp[j - 3] = y1;
+ 		}
+ 
++		// Handle the remaining (w % 4) pixels at the start of the row. Note that
++		// p points at the last pixel processed by the unrolled loop (or at the
++		// last pixel of the row if the unrolled loop did not run at all).
+ 		for(int j = rw - 1; j >= 0; --j, --p)
+ 		{
+ 			double y0 = p[0] - (b0 * y1 + b1 * y2 + b2 * y3);
+@@ -329,6 +332,9 @@
+ 			tmp[j - 3] = y1;
+ 		}
+ 
++		// Handle the remaining (h % 4) pixels at the top of the column. Note that
++		// in points at the last pixel processed by the unrolled loop (or at the
++		// bottom pixel of the column if the unrolled loop did not run at all).
+ 		for(int j = rh - 1; j >= 0; --j, in -= stride)
+ 		{
+ 			double y0 = in[0] - (b0 * y1 + b1 * y2 + b2 * y3);
+@@ -348,7 +354,8 @@
+ 		}
+ 
+ 		float* o = out[0] + i;
+-		for(int j = 0; j + 3 < h; j += 4)
++		int j = 0;
++		for(; j + 3 < h; j += 4)
+ 		{
+ 			double y0 = tmp[j] - (b0 * y1 + b1 * y2 + b2 * y3);
+ 			y3 = tmp[j + 1] - (b0 * y0 + b1 * y1 + b2 * y2);
+@@ -364,7 +371,8 @@
+ 			o += stride;
+ 		}
+ 
+-		for(int j = h - rh; j < h; ++j, o += stride)
++		// Handle the remaining (h % 4) pixels at the bottom of the column.
++		for(; j < h; ++j, o += stride)
+ 		{
+ 			double y0 = tmp[j] - (b0 * y1 + b1 * y2 + b2 * y3);
+ 			o[0] = (float)(alpha_fourth * y0); //clamp01(alpha_fourth*y0);

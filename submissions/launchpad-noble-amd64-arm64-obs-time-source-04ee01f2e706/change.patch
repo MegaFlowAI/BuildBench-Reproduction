@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -8,6 +8,13 @@
+ # Exclude "obs-" from NAME and set a DEST
+ export PLUGIN_NAME=$(shell echo ${DEB_SOURCE} | cut -d"-" -f2-)
+ export PLUGIN_DEST=debian/${DEB_SOURCE}/usr/lib/${DEB_TARGET_MULTIARCH}/obs-plugins
++
++# libobs.pc (shipped by libobs-dev) exports a CMake-style generator
++# expression ("$<$<AND:$<COMPILE_LANGUAGE:C>,...>:-fopenmp-simd>") in its
++# Cflags. Meson passes pkg-config Cflags verbatim to the compiler, so the
++# compiler chokes on it. Strip such generator expressions from the
++# pkg-config output of libobs.
++export PKG_CONFIG_LIBOBS_CFLAGS_OVERRIDE = $(shell pkg-config --cflags libobs 2>/dev/null | sed -e 's/\$$<[^>]*>//g')
+ 
+ %:
+ 	dh $@

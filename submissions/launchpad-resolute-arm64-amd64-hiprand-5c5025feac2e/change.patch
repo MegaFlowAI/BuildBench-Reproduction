@@ -1,0 +1,11 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -47,7 +47,7 @@
+ 	http_proxy='127.0.0.1:9' \
+ 	https_proxy='127.0.0.1:9' \
+ 	ROCM_DOCS_REMOTE_DETAILS=http://localhost,local \
+-	latest_version= \
++	latest_version=http://localhost,local \
+ 	release_candidate= \
+ 	sphinx-build -v -b html docs hiprand-html
+ endif

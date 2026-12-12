@@ -1,0 +1,20 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -81,6 +81,9 @@
+ 	done
+ 
+ # We're only interested in gdbserver but we need to build everything
++# The top-level configure also configures gdb, which requires GMP and
++# expat for the build machine; those aren't available for the MinGW
++# host, so point them at the build-machine libraries explicitly.
+ override_dh_auto_configure-indep: unpack-stamp
+ 	set -e; \
+ 	for target in $(targets); do \
+@@ -89,6 +92,7 @@
+ 		$(upstream_dir)/configure \
+ 			--build=$(DEB_BUILD_GNU_TYPE) \
+ 			--host=$$target --target=$$target \
++			--with-gmp=/usr --with-mpfr=/usr --with-expat \
+ 			--disable-werror \
+ 			$(shell $(dpkg_buildflags_indep) --export=cmdline); \
+ 	done

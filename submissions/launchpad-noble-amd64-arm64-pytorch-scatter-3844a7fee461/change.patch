@@ -1,0 +1,52 @@
+--- a/setup.py
++++ b/setup.py
+@@ -5,11 +5,18 @@
+ import sys
+ from itertools import product
+ 
+-import torch
+ from setuptools import find_packages, setup
+-from torch.__config__ import parallel_info
+-from torch.utils.cpp_extension import (CUDA_HOME, BuildExtension, CppExtension,
+-                                       CUDAExtension)
++
++# When running from the source tree (e.g. `setup.py clean` or metadata
++# queries) the local `torch_scatter` package shadows the installed one, so
++# importing torch may fail if the compiled extensions are not built yet.
++# Allow such imports to proceed without the extensions.
++os.environ.setdefault('TORCH_SCATTER_ALLOW_MISSING_EXTENSIONS', '1')
++
++import torch  # noqa: E402
++from torch.__config__ import parallel_info  # noqa: E402
++from torch.utils.cpp_extension import (CUDA_HOME, BuildExtension,  # noqa: E402
++                                       CppExtension, CUDAExtension)
+ 
+ __version__ = '2.1.1'
+ URL = 'https://github.com/rusty1s/pytorch_scatter'
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,6 +5,11 @@
+ #export DH_VERBOSE = 1
+ 
+ export PYBUILD_NAME = torch-scatter
++
++# Allow importing the in-tree torch_scatter package (which shadows the
++# installed one) while the compiled extensions are not built yet, e.g. during
++# `setup.py clean` or metadata queries.
++export TORCH_SCATTER_ALLOW_MISSING_EXTENSIONS = 1
+ 
+ %:
+ 	dh $@ --buildsystem=pybuild
+--- a/torch_scatter/__init__.py
++++ b/torch_scatter/__init__.py
+@@ -15,6 +15,10 @@
+     if spec is not None:
+         torch.ops.load_library(spec.origin)
+     elif os.getenv('BUILD_DOCS', '0') != '1':  # pragma: no cover
++        if os.getenv('TORCH_SCATTER_ALLOW_MISSING_EXTENSIONS', '0') == '1':
++            # Allow importing the package (e.g. from the source tree during
++            # the build) even if the compiled extensions are not available.
++            continue
+         raise ImportError(f"Could not find module '{library}_cpu' in "
+                           f"{osp.dirname(__file__)}")
+     else:  # pragma: no cover

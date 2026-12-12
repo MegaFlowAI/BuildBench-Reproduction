@@ -1,0 +1,57 @@
+--- a/syscall.c
++++ b/syscall.c
+@@ -68,7 +68,7 @@
+ 		shm->syscalls32_attempted++;
+ 	}
+ 
+-	DO_32_SYSCALL
++	DO_32_SYSCALL;
+ 
+ 	if ((unsigned long)(__res) >= (unsigned long)(-133)) {
+ 		errno = -(__res);
+--- a/include/arch-x86-64.h
++++ b/include/arch-x86-64.h
+@@ -17,21 +17,26 @@
+ #define SYSCALLS32 syscalls_i386
+ #define SYSCALLS64 syscalls_x86_64
+ 
++/*
++ * Do a 32-bit syscall from 64-bit code.
++ *
++ * The 6th argument has to be passed in %ebp, which the compiler may be using
++ * as a frame pointer (e.g. when built with -fno-omit-frame-pointer, which is
++ * the default on Ubuntu).  Rather than clobbering %rbp inside the asm (which
++ * gcc rejects with "bp cannot be used in 'asm' here"), we save/restore it
++ * around the asm block and only tell the compiler about the registers we
++ * actually clobber.
++ */
+ #define DO_32_SYSCALL \
+-	__asm__ volatile ( \
+-		"pushq %%rbp\n\t" \
+-		"pushq %%r8\n\t" \
+-		"pushq %%r9\n\t" \
+-		"pushq %%r10\n\t" \
+-		"pushq %%r11\n\t" \
+-		"movq %7, %%rbp\n\t" \
+-		"int $0x80\n\t" \
+-		"popq %%r11\n\t" \
+-		"popq %%r10\n\t" \
+-		"popq %%r9\n\t" \
+-		"popq %%r8\n\t" \
+-		"popq %%rbp\n\t" \
+-		: "=a" (__res) \
+-		: "0" (call),"b" ((long)(a1)),"c" ((long)(a2)),"d" ((long)(a3)), "S" ((long)(a4)),"D" ((long)(a5)), "g" ((long)(a6)) \
+-		: "%rbp" /* mark EBP reg as dirty */ \
+-	);
++	{ \
++		unsigned long __a6 = (unsigned long)(a6); \
++		__asm__ volatile ( \
++			"pushq %%rbp\n\t" \
++			"movq %7, %%rbp\n\t" \
++			"int $0x80\n\t" \
++			"popq %%rbp\n\t" \
++			: "=a" (__res) \
++			: "0" (call),"b" ((long)(a1)),"c" ((long)(a2)),"d" ((long)(a3)), "S" ((long)(a4)),"D" ((long)(a5)), "r" (__a6) \
++			: "memory" \
++		); \
++	}

@@ -1,0 +1,14 @@
+--- a/docs/source/usrman/apidoc.py
++++ b/docs/source/usrman/apidoc.py
+@@ -69,8 +69,9 @@
+ 
+ 
+ def docstring(obj):
+-    doc = obj.__doc__
+-    doc = doc.split('\n', 1)[1]
++    doc = getattr(obj, '__doc__', None) or ''
++    doc = doc.split('\n', 1)
++    doc = doc[1] if len(doc) > 1 else ''
+     doc = dedent(doc).strip()
+     doc = f'"""{doc}"""'
+     doc = indent(doc, Lines.INDENT)

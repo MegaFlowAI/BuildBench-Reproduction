@@ -1,0 +1,10 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -423,6 +423,7 @@
+ 	    WITHOUT_LANG="hppa64 jit nvptx" \
+ 	    GNATMAKE=gnatmake-$(GCC_VER) \
+ 	    GNATBIND=gnatbind-$(GCC_VER) \
++	    GNATLINK=gnatlink-$(GCC_VER) \
+ 	    $(if $(filter $(HOST_ARCH),$(CROSS_ARCH)),FORCE_CROSS_LAYOUT=yes WITH_BOOTSTRAP=off) \
+ 	    GCC_PORTS_BUILD=$(GCC_PORTS_BUILD) \
+ 	    dpkg-buildpackage $(if $(filter $(HOST_ARCH),$(CROSS_ARCH)),$(subst -b,-A,$(dbp_flag)),$(dbp_flag)) -uc -us -d; \

@@ -1,0 +1,16 @@
+--- a/test/test_pyfftw_dask_interface.py
++++ b/test/test_pyfftw_dask_interface.py
+@@ -256,8 +256,12 @@
+                         self.assertIs(
+                                 w[-1].category, numpy.ComplexWarning)
+ 
++        # output_array and test_out_array may be lazy dask arrays, in which
++        # case numpy.allclose returns a lazy dask boolean rather than a
++        # Python bool. Compute it so that assertTrue sees a real value.
+         self.assertTrue(
+-                numpy.allclose(output_array, test_out_array,
++                numpy.allclose(numpy.asarray(output_array),
++                    numpy.asarray(test_out_array),
+                     rtol=1e-2, atol=1e-4))
+ 
+         if numpy.asanyarray(input_array).real.dtype == numpy.float16:

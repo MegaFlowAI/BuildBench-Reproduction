@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,6 +4,10 @@
+ 
+ export DH_VERBOSE = 1
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
++
++# LTO breaks the link of the plugin modules on some architectures
++# (relocation R_X86_64_PC32 against Qt symbols in read-only section)
++export DEB_BUILD_MAINT_OPTIONS += optimize=-lto
+ 
+ 
+ # Extra hardening flags with cmake

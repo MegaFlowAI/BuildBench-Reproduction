@@ -1,0 +1,11 @@
+--- a/debian/libplasmaactivitiesstats1.symbols
++++ b/debian/libplasmaactivitiesstats1.symbols
+@@ -206,7 +206,7 @@
+  (arch=!armel !riscv64)_ZTISt11_Mutex_baseILN9__gnu_cxx12_Lock_policyE2EE@Base 6.1.0
+  (arch=armel riscv64)_ZTISt16_Sp_counted_baseILN9__gnu_cxx12_Lock_policyE1EE@Base 6.1.0
+  (arch=!armel !riscv64)_ZTISt16_Sp_counted_baseILN9__gnu_cxx12_Lock_policyE2EE@Base 6.1.0
+- (arch=arm64 armel armhf)_ZTISt19_Sp_make_shared_tag@Base 6.1.90
++ (optional)(arch=arm64 armel armhf)_ZTISt19_Sp_make_shared_tag@Base 6.1.90
+  _ZTSN11KActivities5Stats11ResultModelE@Base 6.1.0
+  _ZTSN11KActivities5Stats13ResultWatcherE@Base 6.1.0
+  (arch=armel riscv64)_ZTSN9__gnu_cxx7__mutexE@Base 6.1.0

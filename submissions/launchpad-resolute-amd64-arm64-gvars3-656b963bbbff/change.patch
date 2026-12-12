@@ -1,0 +1,27 @@
+--- a/Makefile.in
++++ b/Makefile.in
+@@ -125,9 +125,9 @@
+ DEBUG_HEADLESS_OBJS=$(HEADLESSOBJS:src%=debug/%)
+ 
+ 
+-ifeq (@build_cpu@,x86_64)
+-    CPPFLAGS+=-fPIC
+-endif
++# Always build position-independent code: the objects are linked into
++# shared libraries on every architecture (not only x86_64).
++CPPFLAGS+=-fPIC
+ 
+ 
+ ifeq (@osx_hacks@,yes)
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,6 +3,9 @@
+ %:
+ 	dh $@
+ 
++override_dh_auto_configure:
++	dh_auto_configure -- CXXFLAGS="$(CXXFLAGS) -fPIC" CPPFLAGS="$(CPPFLAGS) -fPIC"
++
+ override_dh_auto_install:
+ 	dh_auto_install
+ 	find debian/tmp -type f -name \*~ -delete

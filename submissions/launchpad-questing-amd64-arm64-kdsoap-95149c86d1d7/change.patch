@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,4 +1,9 @@
+ #!/usr/bin/make -f
++
++# The linker emits warnings about missing GCS property notes in the Qt6
++# libraries on some architectures (e.g. arm64); with -Wl,--fatal-warnings
++# (added by dpkg-buildflags) these turn into hard link errors.
++export DEB_LDFLAGS_MAINT_APPEND = -Wl,--no-fatal-warnings
+ 
+ %:
+ 	dh $@

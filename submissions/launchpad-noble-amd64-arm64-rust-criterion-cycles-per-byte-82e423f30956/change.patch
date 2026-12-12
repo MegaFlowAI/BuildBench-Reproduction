@@ -1,0 +1,71 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,4 +3,6 @@
+ 	dh $@ --buildsystem cargo
+ 
+ override_dh_auto_test:
++ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
+ 	dh_auto_test -- test --all
++endif
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -1,4 +1,5 @@
+-//! `CyclesPerByte` measures clock cycles using the x86 or x86_64 `rdtsc` instruction.
++//! `CyclesPerByte` measures clock cycles using the x86 or x86_64 `rdtsc` instruction, or the
++//! aarch64/arm `cntvct_el0` counter.
+ //!
+ //! ```rust
+ //! # fn fibonacci_slow(_: usize) {}
+@@ -30,14 +31,23 @@
+     Throughput,
+ };
+ 
+-#[cfg(not(any(target_arch = "x86_64", target_arch = "x86")))]
+-compile_error!("criterion-cycles-per-byte currently relies on x86 or x86_64.");
++#[cfg(not(any(
++    target_arch = "x86_64",
++    target_arch = "x86",
++    target_arch = "aarch64",
++    target_arch = "arm"
++)))]
++compile_error!(
++    "criterion-cycles-per-byte currently relies on x86, x86_64, aarch64 or arm."
++);
+ 
+-/// `CyclesPerByte` measures clock cycles using the x86 or x86_64 `rdtsc` instruction. `cpb` is
+-/// the preferred measurement for cryptographic algorithms.
++/// `CyclesPerByte` measures clock cycles using the x86 or x86_64 `rdtsc` instruction, or the
++/// aarch64/arm `cntvct_el0` counter. `cpb` is the preferred measurement for cryptographic
++/// algorithms.
+ pub struct CyclesPerByte;
+ 
+ // WARN: does not check for the cpu feature; but we'd panic anyway so...
++#[cfg(any(target_arch = "x86_64", target_arch = "x86"))]
+ fn rdtsc() -> u64 {
+     #[cfg(target_arch = "x86_64")]
+     unsafe {
+@@ -48,6 +58,24 @@
+     unsafe {
+         core::arch::x86::_rdtsc()
+     }
++}
++
++#[cfg(target_arch = "aarch64")]
++fn rdtsc() -> u64 {
++    let counter: u64;
++    unsafe {
++        core::arch::asm!("isb", "mrs {}, cntvct_el0", out(reg) counter, options(nostack, nomem));
++    }
++    counter
++}
++
++#[cfg(target_arch = "arm")]
++fn rdtsc() -> u64 {
++    let counter: u32;
++    unsafe {
++        core::arch::asm!("isb", "mrc p15, 0, {}, c14, c0, 0", out(reg) counter, options(nostack, nomem));
++    }
++    counter as u64
+ }
+ 
+ impl Measurement for CyclesPerByte {

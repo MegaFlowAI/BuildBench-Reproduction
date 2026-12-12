@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -22,7 +22,12 @@
+ 	dh_auto_clean
+ 
+ override_dh_auto_build:
+-	dh_auto_build -- RELEASE=1 SIMAVR_VERSION=$(VER) all doc
++	# Only build what is actually shipped.  The upstream in-tree test
++	# suite additionally links AVR firmware with avr-gcc; that step is
++	# not needed for any binary package and makes the build depend on
++	# the AVR linker, which crashes (ld segfaults) on some build
++	# architectures.
++	dh_auto_build -- RELEASE=1 SIMAVR_VERSION=$(VER) build-simavr build-parts doc
+ 	ln -s /usr/share/arduino/hardware/arduino/bootloaders/atmega/ATmegaBOOT_168_atmega328.hex debian/examples/board_simduino/ATmegaBOOT_168_atmega328.ihex
+ 	tar cf examples.tar \
+ 	  --mode=644 \

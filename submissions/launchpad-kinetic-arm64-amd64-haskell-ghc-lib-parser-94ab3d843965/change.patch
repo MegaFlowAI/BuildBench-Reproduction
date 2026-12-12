@@ -1,0 +1,13 @@
+--- a/ghc-lib-parser.cabal
++++ b/ghc-lib-parser.cabal
+@@ -61,8 +61,8 @@
+         ghc-lib/stage0/lib
+         ghc-lib/stage0/compiler/build
+         compiler
+-    ghc-options: -fobject-code -package=ghc-boot-th -optc-DTHREADED_RTS
+-    cc-options: -DTHREADED_RTS
++    ghc-options: -fobject-code -package=ghc-boot-th -optc-DTHREADED_RTS -optc-fPIC
++    cc-options: -DTHREADED_RTS -fPIC
+     cpp-options:  -DTHREADED_RTS  -DGHC_IN_GHCI
+     if !os(windows)
+         build-depends: unix

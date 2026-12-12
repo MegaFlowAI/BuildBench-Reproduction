@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -12,7 +12,10 @@
+ 	export DEB_CFLAGS_MAINT_APPEND=-Wall -Wextra
+ endif
+ export DEB_LDFLAGS_MAINT_APPEND=-Wl,-Bsymbolic-functions
+-export DEB_BUILD_MAINT_OPTIONS=hardening=-all,+format,+relro
++# Do not use "hardening=-all": with dpkg-dev >= 1.22.5 that also disables the
++# cf-protection feature, which emits -fno-cf-protection, an option unknown to
++# gcc (and only meaningful on x86 anyway), breaking the configure test.
++export DEB_BUILD_MAINT_OPTIONS=hardening=-stackprotector,-stackclash,-pie,-bindnow,+format,+relro
+ 
+ %:
+ 	dh  $@  --with movetousr

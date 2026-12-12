@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -7,7 +7,7 @@
+ 	dh $@ --with ocaml
+ 
+ override_dh_auto_build:
+-	dune build @all
++	$(MAKE) all
+ 
+ override_dh_auto_install:
+-	dune install --destdir=$(CURDIR)/debian/tmp
++	$(MAKE) install COQMF_DESTDIR=$(CURDIR)/debian/tmp

@@ -1,0 +1,23 @@
+--- a/src/main.c
++++ b/src/main.c
+@@ -33,10 +33,6 @@
+   kissat_terminate (solver);
+ }
+ 
+-#ifndef NDEBUG
+-extern int kissat_dump (kissat *);
+-#endif
+-
+ #include "error.h"
+ #include "random.h"
+ #include <strings.h>
+@@ -51,9 +47,5 @@
+   ignore_alarm = true;
+   kissat_reset_alarm ();
+   kissat_release (solver);
+-#ifndef NDEBUG
+-  if (!res)
+-    return kissat_dump (0);
+-#endif
+   return res;
+ }

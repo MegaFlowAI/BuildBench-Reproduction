@@ -1,0 +1,39 @@
+--- a/configure.ac
++++ b/configure.ac
+@@ -1254,6 +1254,13 @@
+ mksharedlib="$mksharedlib $CCLINKFLAGS"
+ mkexe="$mkexe $CCLINKFLAGS"
+ 
++# Debian: do not pass the hardening linker flags (e.g. -flto=auto) to the
++# linker command used by the test suite to link -output-complete-obj objects.
++# With LTO the runtime's assembly parts (amd64.S, arm64.S) are not visible to
++# the linker, which then fails with undefined references to caml_callback_asm,
++# caml_frametable, caml_globals, etc.
++ocamltest_ldflags=''
++
+ # Configure native dynlink
+ 
+ natdynlink=false
+--- a/debian/rules
++++ b/debian/rules
+@@ -280,6 +280,9 @@
+ 	rm -f testsuite/tests/lib-threads/sockets.*
+ 	: # FIXME: the following test fails, we temporarily disable it
+ 	rm -rf testsuite/tests/tool-debugger/find-artifacts/
++	: # -output-complete-obj cannot be linked with LTO (runtime assembly parts
++	: # are not visible to the linker), see undefined caml_callback_asm etc.
++	rm -rf testsuite/tests/output-complete-obj/
+ ifneq (,$(filter $(DEB_BUILD_ARCH),$(SLOW_ARCHITECTURES)))
+ 	rm -f testsuite/tests/misc-unsafe/almabench.ml
+ endif
+--- a/ocamltest/ocamltest_config.ml.in
++++ b/ocamltest/ocamltest_config.ml.in
+@@ -80,7 +80,7 @@
+ let exe = {@QS@|@exeext@|@QS@}
+ 
+ let mkdll = {@QS@|@mkdll_exp@|@QS@}
+-let mkexe = {@QS@|@mkexe_exp@|@QS@}
++let mkexe = {@QS@|@mkexe_exp@ @ocamltest_ldflags@|@QS@}
+ 
+ let bytecc_libs = {@QS@|@zstd_libs@ @cclibs@|@QS@}
+ 

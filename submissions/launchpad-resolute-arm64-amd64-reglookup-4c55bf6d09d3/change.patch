@@ -1,0 +1,25 @@
+--- a/SConstruct
++++ b/SConstruct
+@@ -13,6 +13,10 @@
+ cflags += '-fPIE ' + os.environ.get('CFLAGS','-fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2')
+ 
+ linkflags = '-fPIE -pie ' + os.environ.get('LDFLAGS','-z relro -z now')
++# Shared libraries must be linked position-independent; with LTO enabled the
++# code is regenerated at link time, so -fPIE here would break the link on
++# architectures that (unlike aarch64) require -fPIC for shared objects.
++lib_linkflags = '-fPIC ' + os.environ.get('LDFLAGS','-z relro -z now')
+ 
+ lib_src = ['lib/regfi.c',
+            'lib/winsec.c',
+@@ -32,8 +36,9 @@
+ 
+ # Libraries
+ libregfi_static = env.Library(lib_src)
+-libregfi = env.SharedLibrary(lib_src, LIBS=['m','pthread', 'talloc'], 
+-                             SHLIBVERSION=ABI_VERSION)
++libenv = env.Clone(LINKFLAGS=lib_linkflags)
++libregfi = libenv.SharedLibrary(lib_src, LIBS=['m','pthread', 'talloc'], 
++                                SHLIBVERSION=ABI_VERSION)
+ 
+ 
+ # Executables

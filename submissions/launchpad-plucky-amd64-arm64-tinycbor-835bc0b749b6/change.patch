@@ -1,0 +1,49 @@
+--- a/src/cborpretty.c
++++ b/src/cborpretty.c
+@@ -175,6 +175,13 @@
+     *absolute = v;
+     return *absolute == v;
+ }
++
++/* Same as above, but for the double value that is exactly 2^64, which is
++ * representable as a double but not as a uint64_t. */
++static inline bool isExactly2Pow64(double v)
++{
++    return v == -2.0 * INT64_MIN;
++}
+ #endif
+ 
+ static void printRecursionLimit(CborStreamFunction stream, void *out)
+@@ -525,6 +532,13 @@
+             /* this double value fits in a 64-bit integer, so show it as such
+              * (followed by a floating point suffix, to disambiguate) */
+             err = stream(out, "%s%" PRIu64 ".%s", val < 0 ? "-" : "", ival, suffix);
++        } else if (isExactly2Pow64(val)) {
++            /* 2^64 does not fit in a uint64_t, but it is exactly representable
++             * as a double, so print it in full precision instead of relying on
++             * the (implementation-defined) %g output */
++            err = stream(out, "18446744073709551616.%s", suffix);
++        } else if (isExactly2Pow64(-val)) {
++            err = stream(out, "-18446744073709551616.%s", suffix);
+         } else {
+             /* this number is definitely not a 64-bit integer */
+             err = stream(out, "%." DBL_DECIMAL_DIG_STR "g%s", val, suffix);
+--- a/src/cbortojson.c
++++ b/src/cbortojson.c
+@@ -636,8 +636,14 @@
+             status->flags |= r == FP_NAN ? NumberWasNaN :
+                                            NumberWasInfinite | (val < 0 ? NumberWasNegative : 0);
+         } else {
+-            uint64_t ival = (uint64_t)fabs(val);
+-            if ((double)ival == fabs(val)) {
++            /* Converting a double to uint64_t is undefined behaviour if the
++             * value is not representable (e.g. 2^64), and the result differs
++             * between architectures. Perform an explicit range check first. */
++            double supremum = -2.0 * INT64_MIN;     /* 2^64 */
++            uint64_t ival = 0;
++            if (fabs(val) < supremum)
++                ival = (uint64_t)fabs(val);
++            if (fabs(val) < supremum && (double)ival == fabs(val)) {
+                 /* print as integer so we get the full precision */
+                 r = fprintf(out, "%s%" PRIu64, val < 0 ? "-" : "", ival);
+                 status->flags |= TypeWasNotNative;   /* mark this integer number as a double */

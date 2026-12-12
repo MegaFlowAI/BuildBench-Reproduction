@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,7 +1,10 @@
+ #!/usr/bin/make -f
+ 
+ # https://launchpad.net/bugs/2144301
+-export DEB_SETUP_GHC_CONFIGURE_ARGS := --datasubdir=taffybar --ghc-options='-fllvm -optl -z -optl relro'
++# -fPIC is needed with the LLVM backend so that the dynamic objects linked
++# into shared objects (e.g. for the external interpreter) are relocatable on
++# x86_64, where the default LLVM relocation model is static.
++export DEB_SETUP_GHC_CONFIGURE_ARGS := --datasubdir=taffybar --ghc-options='-fPIC -fllvm -optl -z -optl relro'
+ 
+ %:
+ 	dh $@

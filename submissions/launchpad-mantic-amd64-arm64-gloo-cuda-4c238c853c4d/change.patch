@@ -1,0 +1,20 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,8 +4,17 @@
+ export DEB_LDFLAGS_MAINT_APPEND  = -Wl,--as-needed
+ #export DPKG_GENSYMBOLS_CHECK_LEVEL = 0
+ ifneq (,$(shell command -v nvcc))
++# Use the CUDA-aware compiler wrappers only for native builds. When
++# cross-compiling, the wrappers would invoke the host (build architecture)
++# gcc/g++ and the resulting host headers make nvcc's host compilation fail
++# (e.g. __Float32x4_t undefined in bits/math-vector.h on aarch64).
++ifeq ($(DEB_HOST_GNU_TYPE),$(DEB_BUILD_GNU_TYPE))
+ export CC = cuda-gcc
+ export CXX = cuda-g++
++else
++# nvcc must use the target compiler as its host compiler.
++export CUDAHOSTCXX = $(DEB_HOST_GNU_TYPE)-g++
++endif
+ endif
+ 
+ %:

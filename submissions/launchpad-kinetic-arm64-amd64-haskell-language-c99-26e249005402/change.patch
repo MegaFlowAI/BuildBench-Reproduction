@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,5 +5,11 @@
+ DEB_CABAL_PACKAGE = language-c99
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# GHC's dynamic objects are not compatible with GCC LTO: linking the
++# shared library with -flto/-ffat-lto-objects fails on x86_64 with
++# "requires dynamic R_X86_64_PC32 reloc ... recompile with -fPIC".
++# Strip the LTO flags from the build flags used by haskell-devscripts.
++DEB_BUILD_MAINT_OPTIONS = optimize=-lto
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk

@@ -1,0 +1,18 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -11,11 +11,13 @@
+ INCDIR:=/usr/include/$(DEB_HOST_MULTIARCH)
+ INSTDIR:=$(CURDIR)/debian/tmp
+ CMAKE_DIR:=$(INSTDIR)/$(LIBDIR)/cmake
+-FMODDIR:= $(call get_fmoddir,$(FC_DEFAULT))
++# Use the compiler actually used for the build (target compiler when cross-building),
++# not FC_DEFAULT which refers to the host compiler.
++FMODDIR:= $(call get_fmoddir,$(FC))
+ 
+ DEB_CFLAGS_MAINT_APPEND= -I$(CURDIR)/src -I$(CURDIR)/obj-$(DEB_HOST_MULTIARCH)/src
+ DEB_CXXFLAGS_MAINT_APPEND= -I$(CURDIR)/src -I$(CURDIR)/obj-$(DEB_HOST_MULTIARCH)/src
+-DEB_FFLAGS_MAINT_APPEND= -I$(FMODDIR)
++DEB_FFLAGS_MAINT_APPEND= $(if $(FMODDIR),-I$(FMODDIR))
+ 
+ #
+ # OMP Doesn't appear to work on these archs

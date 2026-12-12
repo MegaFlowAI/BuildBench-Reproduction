@@ -1,0 +1,23 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -130,7 +130,9 @@
+   set(CMAKE_CXX_EXTENSIONS OFF)
+ endif()
+ if(LLVM_VERSION_MAJOR GREATER 15)
++  # LLVM/Clang 16+ headers require C++17 unconditionally.
+   set(CMAKE_CXX_STANDARD 17)
++  set(CMAKE_CXX_STANDARD_REQUIRED ON)
+ elseif(LLVM_VERSION_MAJOR GREATER 9)
+   set(CMAKE_CXX_STANDARD 14)
+ else()
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -81,7 +81,7 @@
+ else()
+   set(maybe_PRIVATE "")
+ endif()
+-target_link_libraries(castxml ${maybe_PRIVATE} ${clang_libs} atomic)
++target_link_libraries(castxml ${maybe_PRIVATE} ${clang_libs})
+ 
+ set_property(SOURCE Utils.cxx APPEND PROPERTY COMPILE_DEFINITIONS
+   "CASTXML_INSTALL_DATA_DIR=\"${CastXML_INSTALL_DATA_DIR}\"")

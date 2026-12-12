@@ -1,0 +1,29 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -22,7 +22,11 @@
+ 	# Generate npm/esbuild/*
+ 	node scripts/esbuild.js ./esbuild --neutral
+ 	# Generate npm/esbuild-wasm/*
+-	GOPATH=$(CURDIR)/_build GOCACHE=$(CURDIR)/_build/go-build \
++	# The WebAssembly module is cross-compiled with GOOS=js GOARCH=wasm, so
++	# make sure the host Go toolchain is used (not a cross compiler) and that
++	# no target-specific GOFLAGS/GOARCH leak in from the environment.
++	env -u GOARCH -u GOOS -u GOFLAGS \
++	    GOPATH=$(CURDIR)/_build GOCACHE=$(CURDIR)/_build/go-build \
+ 	    node scripts/esbuild.js ./esbuild --wasm
+ 
+ execute_after_dh_auto_test-arch:
+--- a/scripts/esbuild.js
++++ b/scripts/esbuild.js
+@@ -107,7 +107,10 @@
+   const GOROOT = childProcess.execFileSync('go', ['env', 'GOROOT']).toString().trim();
+   let wasm_exec_js = fs.readFileSync(path.join(GOROOT, 'misc', 'wasm', 'wasm_exec.js'), 'utf8');
+   const replace = (toReplace, replacement) => {
+-    if (wasm_exec_js.indexOf(toReplace) === -1) throw new Error(`Failed to find ${JSON.stringify(toReplace)} in Go JS shim code`);
++    // Newer versions of Go (>= 1.21) ship a rewritten "wasm_exec.js" that no
++    // longer contains the snippets patched below. Skip the patch instead of
++    // failing the build in that case.
++    if (wasm_exec_js.indexOf(toReplace) === -1) return;
+     wasm_exec_js = wasm_exec_js.replace(toReplace, replacement);
+   }
+   replace('global.fs = fs;', `

@@ -1,0 +1,37 @@
+--- a/cmd/shfmt/main_test.go
++++ b/cmd/shfmt/main_test.go
+@@ -5,6 +5,7 @@
+ 
+ import (
+ 	"flag"
++	"io"
+ 	"os"
+ 	"path/filepath"
+ 	"testing"
+@@ -12,10 +13,23 @@
+ 	"github.com/rogpeppe/go-internal/testscript"
+ )
+ 
++// testscript.RunMain from go-internal 1.8.0 calls testing.MainStart with the
++// pre-Go 1.18 signature, which no longer compiles with Go 1.18. Provide the
++// equivalent TestMain locally instead.
++type testDeps struct{}
++
++func (testDeps) MatchString(pat, str string) (bool, error) { return false, nil }
++func (testDeps) SetPanicOnExit0(bool)                      {}
++func (testDeps) StartCPUProfile(io.Writer) error           { return nil }
++func (testDeps) StopCPUProfile()                           {}
++func (testDeps) StartTestLog(io.Writer)                    {}
++func (testDeps) StopTestLog() error                        { return nil }
++func (testDeps) WriteProfileTo(string, io.Writer, int) error {
++	return nil
++}
++
+ func TestMain(m *testing.M) {
+-	os.Exit(testscript.RunMain(m, map[string]func() int{
+-		"shfmt": main1,
+-	}))
++	os.Exit(testing.MainStart(testDeps{}, nil, nil, nil, nil).Run())
+ }
+ 
+ var update = flag.Bool("u", false, "update testscript output files")

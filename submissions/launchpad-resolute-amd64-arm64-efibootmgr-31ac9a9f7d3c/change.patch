@@ -1,0 +1,18 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,8 +5,14 @@
+ export DH_VERBOSE=1
+ export DH_OPTIONS=-v
+ 
++# Upstream's hand-written Makefile does not use dpkg-buildflags' LDFLAGS
++# (it only picks up the environment CFLAGS/LDFLAGS), so the GCS report
++# relaxation must be passed through the environment to reach the link line.
++# Without it, linking against libpopt (which lacks the GCS property note)
++# fails on arm64 with -Wl,--fatal-warnings.
+ ifeq ($(DEB_TARGET_ARCH),arm64)
+-        DEB_LDFLAGS_MAINT_APPEND=-Wl,-z,gcs-report-dynamic=none
++        export DEB_LDFLAGS_MAINT_APPEND = -Wl,-z,gcs-report-dynamic=none
++        export LDFLAGS = $(shell dpkg-buildflags --get LDFLAGS) -Wl,-z,gcs-report-dynamic=none
+ endif
+ 
+ EFIDIR ?= $(shell dpkg-vendor --query vendor | awk '{ print tolower($$0) }')

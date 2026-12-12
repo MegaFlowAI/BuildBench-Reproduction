@@ -1,0 +1,140 @@
+--- a/io_cpu.h
++++ b/io_cpu.h
+@@ -1,7 +1,14 @@
+ #if !defined(__io_cpu_h__)
+ #define	__io_cpu_h__
+ 
+-#ifdef LINUX				/* LINUX */
++#if defined(__aarch64__) || defined(__arm64__)
++/* ARMv8-A: no x86 I/O port space, use the non-x86 stubs below */
++#undef HAVE_X86_IO
++#else
++#define HAVE_X86_IO	1
++#endif
++
++#if defined(LINUX) && defined(HAVE_X86_IO)	/* LINUX on x86 */
+ #include <sys/io.h>
+ #define   SET_IOPL()	iopl(3)
+ #define RESET_IOPL()	iopl(0)
+@@ -22,6 +29,10 @@
+ #define   SET_IOPL()	i386_iopl(1)
+ #define RESET_IOPL()	i386_iopl(0)
+ 
++#elif defined(LINUX)			/* LINUX on non-x86: no port I/O */
++#define   SET_IOPL()	(-1)
++#define RESET_IOPL()	do { } while (0)
++
+ #else					/* FreeBSD */
+ extern int iofl;
+ #define   SET_IOPL()	(iofl = open("/dev/io",000))
+@@ -29,6 +40,64 @@
+ #endif
+ 
+ extern int iopl_counter;
++
++#ifndef HAVE_X86_IO
++/*
++ * Non-x86 architectures have no x86 I/O port space and no in/out
++ * instructions.  Provide stubs so that the hardware monitor code still
++ * compiles and links; probing simply fails at runtime.
++ */
++static __inline__ unsigned char
++my_inb(unsigned short port)
++{
++	(void) port;
++	return 0xFF;
++}
++
++static __inline__ unsigned short
++my_inw(unsigned short port)
++{
++	(void) port;
++	return 0xFFFF;
++}
++
++static __inline__ unsigned int
++my_inl(unsigned short port)
++{
++	(void) port;
++	return 0xFFFFFFFF;
++}
++
++static __inline__ void
++my_outb(unsigned short port, unsigned char val)
++{
++	(void) port;
++	(void) val;
++}
++
++static __inline__ void
++my_outw(unsigned short port, unsigned short val)
++{
++	(void) port;
++	(void) val;
++}
++
++static __inline__ void
++my_outl(unsigned short port, unsigned int val)
++{
++	(void) port;
++	(void) val;
++}
++
++#define INb(x)	my_inb((x))
++#define INw(x)	my_inw((x))
++#define INl(x)	my_inl((x))
++#define OUTb(x,y)	my_outb((x),(y))
++#define OUTw(x,y)	my_outw((x),(y))
++#define OUTl(x,y)	my_outl((x),(y))
++#define WAIT	do { } while (0)
++
++#else	/* HAVE_X86_IO */
+ 
+ /*
+  * These assume GCC is being used with GAS.
+@@ -84,4 +153,6 @@
+ #define OUTl(x,y)	my_outl((x),(y))
+ #define WAIT	my_outb(0xEB,0x00)
+ 
++#endif	/* HAVE_X86_IO */
++
+ #endif	/*__io_cpu_h__*/
+--- a/pci_pm.c
++++ b/pci_pm.c
+@@ -102,6 +102,13 @@
+ 	u_int dat;
+ 	u_char dev, fun;
+ 	int ret = 0, inq_smbba = 0;
++
++#ifndef HAVE_X86_IO
++	/* No x86 PCI configuration mechanism #1 on this architecture. */
++	(void) dat; (void) dev; (void) fun; (void) inq_smbba;
++	*hwm_base = *smb_base = 0;
++	return 0;
++#endif
+ 
+ 	if(OpenIO() == -1) return -1;
+ 	*hwm_base = *smb_base = 0;
+@@ -250,6 +257,11 @@
+ 	int ret = 0;
+ 	u_int id;
+ 
++#ifndef HAVE_X86_IO
++	(void) dev; (void) fun; (void) id;
++	return 0;
++#endif
++
+ 	if(OpenIO() == -1) return -1;
+ 	for (dev = 0; dev < PCI_DEVM; ++dev) {
+ 	  for (fun = 0; fun < PCI_FUNM; ++fun) {
+@@ -318,6 +330,10 @@
+ /*		bus & 0xFF  */
+ 
+ 	u_int pix = 0, dat;
++#ifndef HAVE_X86_IO
++	(void) bus; (void) dev; (void) fun; (void) reg;
++	return 0xFFFFFFFF;
++#endif
+ 	pix |= reg;
+ 	pix |= (fun << 8);
+ 	pix |= (dev << 11);
