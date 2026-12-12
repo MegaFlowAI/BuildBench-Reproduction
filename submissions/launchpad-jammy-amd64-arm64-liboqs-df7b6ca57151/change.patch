@@ -1,0 +1,45 @@
+--- a/.CMake/compiler_opts.cmake
++++ b/.CMake/compiler_opts.cmake
+@@ -21,6 +21,12 @@
+           set(OQS_OPT_TARGET "generic")
+     endif()
+ 
++    # Never use -march/-mcpu=native when cross-compiling: the host CPU is not
++    # the target CPU and the flag may be rejected by the target compiler.
++    if(CMAKE_CROSSCOMPILING AND OQS_OPT_TARGET STREQUAL "native")
++          set(OQS_OPT_TARGET "generic")
++    endif()
++
+     if(OQS_OPT_TARGET STREQUAL "generic")
+         if(ARCH_S390X)
+             # At least z9-109 is needed for 'stckf' in benchmarking code.
+@@ -31,7 +37,7 @@
+             # Assume sensible default like -march=x86-64, -march=armv8-a, etc.
+             set(OQS_OPT_FLAG "")
+         endif()
+-    elseif(OQS_OPT_TARGET STREQUAL "auto")
++    elseif(OQS_OPT_TARGET STREQUAL "auto" AND NOT CMAKE_CROSSCOMPILING)
+       if(ARCH_X86_64)
+           set(OQS_OPT_FLAG "-march=native")
+       elseif(ARCH_ARM64v8 AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+--- a/src/kem/kyber/pqclean_kyber512_aarch64/kem.h
++++ b/src/kem/kyber/pqclean_kyber512_aarch64/kem.h
+@@ -11,10 +11,15 @@
+ 
+ #define CRYPTO_ALGNAME "Kyber512"
+ 
+-int PQCLEAN_KYBER512_AARCH64_crypto_kem_keypair(uint8_t *pk, uint8_t *sk);
++int PQCLEAN_KYBER512_AARCH64_crypto_kem_keypair(uint8_t pk[KYBER_PUBLICKEYBYTES],
++        uint8_t sk[KYBER_SECRETKEYBYTES]);
+ 
+-int PQCLEAN_KYBER512_AARCH64_crypto_kem_enc(uint8_t *ct, uint8_t *ss, const uint8_t *pk);
++int PQCLEAN_KYBER512_AARCH64_crypto_kem_enc(uint8_t ct[KYBER_CIPHERTEXTBYTES],
++        uint8_t ss[KYBER_SSBYTES],
++        const uint8_t pk[KYBER_PUBLICKEYBYTES]);
+ 
+-int PQCLEAN_KYBER512_AARCH64_crypto_kem_dec(uint8_t *ss, const uint8_t *ct, const uint8_t *sk);
++int PQCLEAN_KYBER512_AARCH64_crypto_kem_dec(uint8_t ss[KYBER_SSBYTES],
++        const uint8_t ct[KYBER_CIPHERTEXTBYTES],
++        const uint8_t sk[KYBER_SECRETKEYBYTES]);
+ 
+ #endif
