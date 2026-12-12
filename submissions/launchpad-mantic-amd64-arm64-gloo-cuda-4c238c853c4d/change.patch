@@ -1,0 +1,19 @@
+--- a/cmake/Cuda.cmake
++++ b/cmake/Cuda.cmake
+@@ -181,6 +181,16 @@
+   gloo_list_append_if_unique(GLOO_NVCC_FLAGS "-Xcompiler" "-fPIC")
+ endif()
+ 
++# glibc 2.38 on AArch64 declares the vectorized math functions in
++# <bits/math-vector.h> using GCC 13's builtin vector types (__Float32x4_t,
++# __SVFloat32_t, ...).  nvcc's cudafe++ parser (CUDA 12.0) does not know
++# these types and fails to compile even the compiler identification
++# source.  The declarations are only used for glibc's internal vector math
++# entry points, so skip the header while compiling CUDA sources.
++if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64)$")
++  gloo_list_append_if_unique(GLOO_NVCC_FLAGS "-D_MATH_VECTOR_H")
++endif()
++
+ if(GLOO_USE_CUDA_TOOLKIT)
+   # Convert list to space-separated string
+   string(REPLACE ";" " " CMAKE_CUDA_FLAGS "${GLOO_NVCC_FLAGS}")

@@ -1,0 +1,21 @@
+--- a/ext/xxHash/xxh_x86dispatch.c
++++ b/ext/xxHash/xxh_x86dispatch.c
+@@ -47,6 +47,12 @@
+  * @defgroup dispatch x86 Dispatcher
+  * @{
+  */
++
++/* This file is x86-specific and unconditionally uses x86 intrinsic headers.
++ * Build systems that compile every C source in the tree (Module::Build's
++ * recursive c_source scan here) may still pick it up on other architectures,
++ * so make it an empty translation unit there instead of failing the build. */
++#if defined(__x86_64__) || defined(__i386__) || defined(_M_IX86) || defined(_M_X64)
+ 
+ #if defined (__cplusplus)
+ extern "C" {
+@@ -768,3 +774,5 @@
+ }
+ #endif
+ /*! @} */
++
++#endif /* defined(__x86_64__) || defined(__i386__) || defined(_M_IX86) || defined(_M_X64) */

@@ -1,0 +1,31 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -130,7 +130,9 @@
+   set(CMAKE_CXX_EXTENSIONS OFF)
+ endif()
+ if(LLVM_VERSION_MAJOR GREATER 15)
+-  set(CMAKE_CXX_STANDARD 17)
++  # LLVM/Clang 16+ headers require C++17 unconditionally; do not let a
++  # stale cached value downgrade the standard.
++  set(CMAKE_CXX_STANDARD 17 CACHE STRING "C++ standard" FORCE)
+ elseif(LLVM_VERSION_MAJOR GREATER 9)
+   set(CMAKE_CXX_STANDARD 14)
+ else()
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,13 +2,8 @@
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+ 
+-# clang pulls in atomics that require an extra library on armel
+-ifeq ($(DEB_HOST_ARCH),armel)
+-export DEB_LDFLAGS_MAINT_APPEND=-latomic
+-endif
+-
+-
+-CMAKE_FLAGS = -DCastXML_INSTALL_DOC_DIR:STRING=/usr/share/doc/castxml
++CMAKE_FLAGS = -DCastXML_INSTALL_DOC_DIR:STRING=/usr/share/doc/castxml \
++              -DCMAKE_CXX_STANDARD=17
+ 
+ %:
+ 	dh $@

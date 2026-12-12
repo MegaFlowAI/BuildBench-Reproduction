@@ -1,0 +1,29 @@
+--- a/evtxtools/message_handle.c
++++ b/evtxtools/message_handle.c
+@@ -100,12 +100,7 @@
+ 		 "%s: unable to clear message handle.",
+ 		 function );
+ 
+-		memory_free(
+-		 *message_handle );
+-
+-		*message_handle = NULL;
+-
+-		return( -1 );
++		goto on_error;
+ 	}
+ 	if( path_handle_initialize(
+ 	     &( ( *message_handle )->path_handle ),
+@@ -156,6 +151,12 @@
+ on_error:
+ 	if( *message_handle != NULL )
+ 	{
++		if( ( *message_handle )->mui_resource_file_cache != NULL )
++		{
++			libfcache_cache_free(
++			 &( ( *message_handle )->mui_resource_file_cache ),
++			 NULL );
++		}
+ 		if( ( *message_handle )->resource_file_cache != NULL )
+ 		{
+ 			libfcache_cache_free(

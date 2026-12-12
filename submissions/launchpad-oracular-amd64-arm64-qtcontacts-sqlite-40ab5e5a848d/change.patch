@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -24,8 +24,13 @@
+ 
+ override_dh_auto_test:
+ ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
++	# The test suite is not installed and is timing sensitive (the
++	# tst_QContactManager::signalEmission test times out on slow/emulated
++	# build machines), so only run it on the native architecture.
++ifeq ($(DEB_BUILD_GNU_TYPE),$(DEB_HOST_GNU_TYPE))
+ 	mkdir -p test-home/.local/share # Workaround for jenkins
+ 	HOME=$(shell pwd)/test-home dh_auto_test --no-parallel
++endif
+ endif
+ 
+ override_dh_missing:

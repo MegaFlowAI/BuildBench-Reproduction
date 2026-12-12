@@ -1,0 +1,101 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -17,6 +17,48 @@
+ ### Find (optional) dependencies 
+ 
+ ecbuild_find_package( NAME fiat REQUIRED )
++
++# Some libfiat packages export a Fortran module directory whose compiler
++# component is prefixed with the target triplet (for example
++# .../fortran/aarch64-linux-gnu-gfortran-13/fiat) while the module files are
++# actually installed under .../fortran/gfortran-13/fiat.  CMake refuses to
++# generate when an imported target lists a non-existent include directory,
++# so drop such stale entries and add the directory that really exists.
++if( TARGET fiat )
++  get_target_property( _fiat_includes fiat INTERFACE_INCLUDE_DIRECTORIES )
++  if( _fiat_includes )
++    set( _fiat_valid_includes "" )
++    foreach( _inc IN LISTS _fiat_includes )
++      if( EXISTS "${_inc}" )
++        list( APPEND _fiat_valid_includes "${_inc}" )
++      else()
++        message( STATUS "Ignoring non-existent fiat include directory: ${_inc}" )
++      endif()
++    endforeach()
++    file( GLOB _fiat_module_dirs
++          "/usr/lib/${CMAKE_LIBRARY_ARCHITECTURE}/fortran/*/fiat"
++          "/usr/lib/${CMAKE_LIBRARY_ARCHITECTURE}/fortran/fiat" )
++    foreach( _dir IN LISTS _fiat_module_dirs )
++      if( IS_DIRECTORY "${_dir}" )
++        list( APPEND _fiat_valid_includes "${_dir}" )
++      endif()
++    endforeach()
++    file( GLOB _fiat_module_files
++          "/usr/lib/${CMAKE_LIBRARY_ARCHITECTURE}/fortran/*/fiat.mod"
++          "/usr/lib/${CMAKE_LIBRARY_ARCHITECTURE}/fortran/*/ec_meminfo.mod" )
++    foreach( _mod IN LISTS _fiat_module_files )
++      get_filename_component( _dir "${_mod}" DIRECTORY )
++      list( APPEND _fiat_valid_includes "${_dir}" )
++    endforeach()
++    if( IS_DIRECTORY "/usr/include/fiat" )
++      list( APPEND _fiat_valid_includes "/usr/include/fiat" )
++    endif()
++    if( _fiat_valid_includes )
++      list( REMOVE_DUPLICATES _fiat_valid_includes )
++    endif()
++    set_property( TARGET fiat PROPERTY INTERFACE_INCLUDE_DIRECTORIES "${_fiat_valid_includes}" )
++  endif()
++endif()
+ 
+ ecbuild_add_option( FEATURE MPI 
+                     DESCRIPTION "Support for MPI distributed memory parallelism"
+--- a/cmake/ectrans-import.cmake.in
++++ b/cmake/ectrans-import.cmake.in
+@@ -48,6 +48,47 @@
+         find_dependency( OpenMP COMPONENTS Fortran )
+     endif()
+     find_dependency( fiat HINTS ${CMAKE_CURRENT_LIST_DIR}/../fiat @fiat_DIR@ )
++
++    # Some libfiat packages export a Fortran module directory whose compiler
++    # component is prefixed with the target triplet, while the module files are
++    # installed under a plain compiler directory.  CMake rejects imported
++    # targets that contain non-existent include directories, so drop stale
++    # entries and point at an existing fiat module directory instead.
++    if( TARGET fiat )
++        get_target_property( _fiat_includes fiat INTERFACE_INCLUDE_DIRECTORIES )
++        if( _fiat_includes )
++            set( _fiat_valid_includes "" )
++            foreach( _inc IN LISTS _fiat_includes )
++                if( EXISTS "${_inc}" )
++                    list( APPEND _fiat_valid_includes "${_inc}" )
++                else()
++                    message( STATUS "Ignoring non-existent fiat include directory: ${_inc}" )
++                endif()
++            endforeach()
++            file( GLOB _fiat_module_dirs
++                  "/usr/lib/${CMAKE_LIBRARY_ARCHITECTURE}/fortran/*/fiat"
++                  "/usr/lib/${CMAKE_LIBRARY_ARCHITECTURE}/fortran/fiat" )
++            foreach( _dir IN LISTS _fiat_module_dirs )
++                if( IS_DIRECTORY "${_dir}" )
++                    list( APPEND _fiat_valid_includes "${_dir}" )
++                endif()
++            endforeach()
++            file( GLOB _fiat_module_files
++                  "/usr/lib/${CMAKE_LIBRARY_ARCHITECTURE}/fortran/*/fiat.mod"
++                  "/usr/lib/${CMAKE_LIBRARY_ARCHITECTURE}/fortran/*/ec_meminfo.mod" )
++            foreach( _mod IN LISTS _fiat_module_files )
++                get_filename_component( _dir "${_mod}" DIRECTORY )
++                list( APPEND _fiat_valid_includes "${_dir}" )
++            endforeach()
++            if( IS_DIRECTORY "/usr/include/fiat" )
++                list( APPEND _fiat_valid_includes "/usr/include/fiat" )
++            endif()
++            if( _fiat_valid_includes )
++                list( REMOVE_DUPLICATES _fiat_valid_includes )
++            endif()
++            set_property( TARGET fiat PROPERTY INTERFACE_INCLUDE_DIRECTORIES "${_fiat_valid_includes}" )
++        endif()
++    endif()
+ endif()
+ 
+ 

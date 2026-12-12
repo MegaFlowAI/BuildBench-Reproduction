@@ -1,0 +1,38 @@
+--- a/src/parse.rs
++++ b/src/parse.rs
+@@ -743,7 +743,34 @@
+             .as_ref()
+             .and_then(|first_entry| first_entry.version());
+         if let Some(version) = version.as_mut() {
+-            version.increment_debian();
++            // debversion 0.2.1 (as shipped in Ubuntu noble) does not provide
++            // Version::increment_debian(); implement the Debian revision bump
++            // locally instead.
++            let text = version.to_string();
++            let (epoch, rest) = match text.split_once(':') {
++                Some((epoch, rest)) => (Some(epoch.to_string()), rest.to_string()),
++                None => (None, text),
++            };
++            let (upstream, revision) = match rest.rsplit_once('-') {
++                Some((upstream, revision)) => (upstream.to_string(), Some(revision.to_string())),
++                None => (rest, None),
++            };
++            let new_revision = match revision {
++                Some(revision) => match revision.rsplit_once('.') {
++                    Some((prefix, last)) if !last.is_empty() && last.chars().all(|c| c.is_ascii_digit()) => {
++                        format!("{}.{}", prefix, last.parse::<u64>().unwrap_or(0) + 1)
++                    }
++                    _ => format!("{}.1", revision),
++                },
++                None => "1".to_string(),
++            };
++            let new_text = match epoch {
++                Some(epoch) => format!("{}:{}-{}", epoch, upstream, new_revision),
++                None => format!("{}-{}", upstream, new_revision),
++            };
++            if let Ok(new_version) = new_text.parse() {
++                *version = new_version;
++            }
+         }
+         EntryBuilder {
+             root: self.0.clone(),

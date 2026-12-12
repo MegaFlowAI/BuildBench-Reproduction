@@ -1,0 +1,74 @@
+--- a/configure.ac
++++ b/configure.ac
+@@ -159,22 +159,38 @@
+    dnl MUMPS_LIBS="/usr/lib/libdmumps_seq.a /usr/lib/libmumps_common_seq.a /usr/lib/libmpiseq_seq.a /usr/lib/libpord_seq.a"
+    MUMPS_LIBS="-ldmumps_seq -lsmumps_seq -lcmumps_seq -lzmumps_seq -lmumps_common_seq -lmpiseq_seq -lpord -lscotch -lscotcherr -lesmumps"
+ fi
+-save_LIBS="$LIBS"
++dnl MUMPS is a Fortran library, so the link test must be done with the
++dnl Fortran compiler and the Fortran-mangled symbol name.
+ AC_FC_FUNC(dmumps)
++save_LIBS="$LIBS"
+ LIBS="$LIBS $MUMPS_LIBS $LAPACK_LIBS $BLAS_LIBS $FCLIBS $PTHREAD_LIBS"
+ checkLIBS=$LIBS
+-AC_CHECK_FUNC($dmumps, [HAVE_MUMPS=yes])
+-LIBS="$save_LIBS"
++AC_LINK_IFELSE([AC_LANG_PROGRAM([],[
++extern void $dmumps();
++$dmumps();
++])], [HAVE_MUMPS=yes], [HAVE_MUMPS=no])
++LIBS="$save_LIBS"
++
++dnl Fall back to the sequential MUMPS libraries if the given ones do not link.
++if test x"$HAVE_MUMPS" != xyes; then
++  MUMPS_LIBS_SEQ="-ldmumps_seq -lsmumps_seq -lcmumps_seq -lzmumps_seq -lmumps_common_seq -lpord -lscotch -lesmumps -lgfortran -lquadmath"
++  save_LIBS="$LIBS"
++  LIBS="$LIBS $MUMPS_LIBS_SEQ $LAPACK_LIBS $BLAS_LIBS $FCLIBS $PTHREAD_LIBS"
++  checkLIBS=$LIBS
++  AC_LINK_IFELSE([AC_LANG_PROGRAM([],[
++extern void $dmumps();
++$dmumps();
++])], [HAVE_MUMPS=yes; MUMPS_LIBS="$MUMPS_LIBS_SEQ"], [HAVE_MUMPS=no])
++  LIBS="$save_LIBS"
++fi
+ 
+ if test x"$HAVE_MUMPS" != xyes; then
+   echo "MUMPS link failed"
+   echo "MUMPS function (dmumps) was compiled by"
+-  echo "( $CC $CFLAGS $MUMPS_INCLUDE conftest.c $checkLIBS )"
+-  echo "but failed."
+-  echo "MUMPS packages will be downloaded by wget command."
+-  MUMPS_DIR=`pwd`/mumps/build
+-  MUMPS_INCLUDE="-I${MUMPS_DIR}/include"
+-  MUMPS_LIBS="-L${MUMPS_DIR}/lib -ldmumps -lmumps_common -lpord -L${MUMPS_DIR}/libseq -lmpiseq"
++  echo "( $FC $FCFLAGS $MUMPS_INCLUDE conftest.f90 $checkLIBS )"
++  echo "but failed."
++  echo "Please install the MUMPS development package (e.g. libmumps-seq-dev)."
++  AC_MSG_ERROR([MUMPS link failed; the bundled MUMPS tarball cannot be downloaded at build time])
+ fi
+ AC_SUBST(MUMPS_INCLUDE)
+ AC_SUBST(MUMPS_LIBS)
+--- a/debian/rules
++++ b/debian/rules
+@@ -34,6 +34,8 @@
+ endif
+ 
+ MUMPS_LIBS="-ldmumps_seq -lsmumps_seq -lcmumps_seq -lzmumps_seq -lmumps_common_seq -lpord -lscotch -lesmumps -lgfortran -lquadmath"
++# The MUMPS link test in configure.ac is done with the Fortran compiler and
++# falls back to the sequential MUMPS libraries if the given ones do not link.
+ # "/usr/lib/$(DEB_HOST_MULTIARCH)/libdmumps_seq.a /usr/lib/$(DEB_HOST_MULTIARCH)/libmumps_common_seq.a /usr/lib/$(DEB_HOST_MULTIARCH)/libmpiseq_seq.a /usr/lib/$(DEB_HOST_MULTIARCH)/libpord_seq.a -lscotch -lesmumps"
+ DEB_CONFIGURE_EXTRA_FLAGS += --with-mumps-libs=$(MUMPS_LIBS)
+ 
+--- a/mumps/Makefile
++++ b/mumps/Makefile
+@@ -50,7 +50,9 @@
+ 	@echo "By wget command, downloading a file from"
+ 	@echo "http://ftp.de.debian.org/debian/pool/main/m/mumps/${MUMPS_TAR_FILE}"
+ 	@echo "If fail, you manually put the file into " `pwd` "directory."
+-	wget http://ftp.de.debian.org/debian/pool/main/m/mumps/${MUMPS_TAR_FILE}
++	@echo "Downloading is not allowed during a Debian package build."
++	@echo "Please install libmumps-seq-dev instead."
++	@exit 1
+ 
+ distclean: 
+ 	rm -rf build ${MUMPS_TAR_FILE}

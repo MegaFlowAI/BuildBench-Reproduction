@@ -1,0 +1,26 @@
+--- a/tests/Makefile.am
++++ b/tests/Makefile.am
+@@ -25,7 +25,7 @@
+ 
+ .elf.pecoff:
+ 	echo "TEST ARCHES $(test_arches) TEST_COMPAT=$(TEST_COMPAT_FALSE)"
+-	$(OBJCOPY) -j .text -j .sdata -j .data \
++	$(OBJCOPY) -j .text -j .sdata -j .data -j .rodata \
+ 		-j .dynamic -j .dynsym  -j .rel \
+ 		-j .rela -j .reloc \
+ 		$(FORMAT) $^ $@
+@@ -34,6 +34,14 @@
+ 	$(LD) $(EFILDFLAGS) -nostdlib -L /usr/lib -L /usr/lib64 -L $(CRTPATH) -shared -Bsymbolic $(CRTPATH)/crt0-efi-$(EFI_ARCH).o -T elf_$(EFI_ARCH)_efi.lds $< -o $@ -lefi -lgnuefi
+ 
+ AM_CFLAGS=-fpic -I/usr/include/efi -I/usr/include/efi/$(EFI_ARCH)
++
++##
++# The test image is a freestanding EFI binary, so it must not be built with
++# the distribution's LTO/stack-protector/hardening flags: with -flto the
++# object is not a real ELF relocatable file and objcopy fails with
++# "file format not recognized".
++##
++test_pecoff_CFLAGS = -fpic -I/usr/include/efi -I/usr/include/efi/$(EFI_ARCH)
+ 
+ %.rsa: Makefile
+ 	openssl genrsa -out $@ 2048

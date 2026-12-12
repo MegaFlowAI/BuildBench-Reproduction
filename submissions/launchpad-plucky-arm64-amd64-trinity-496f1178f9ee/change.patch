@@ -1,0 +1,24 @@
+--- a/include/arch-x86-64.h
++++ b/include/arch-x86-64.h
+@@ -17,6 +17,12 @@
+ #define SYSCALLS32 syscalls_i386
+ #define SYSCALLS64 syscalls_x86_64
+ 
++/*
++ * Note: %rbp is not listed as a clobber, because that is illegal when the
++ * compiler keeps a frame pointer (-fno-omit-frame-pointer).  Instead we
++ * save/restore it inside the asm and use a memory operand for the 6th
++ * argument so the compiler never needs %rbp to address it.
++ */
+ #define DO_32_SYSCALL \
+ 	__asm__ volatile ( \
+ 		"pushq %%rbp\n\t" \
+@@ -32,6 +38,6 @@
+ 		"popq %%r8\n\t" \
+ 		"popq %%rbp\n\t" \
+ 		: "=a" (__res) \
+-		: "0" (call),"b" ((long)(a1)),"c" ((long)(a2)),"d" ((long)(a3)), "S" ((long)(a4)),"D" ((long)(a5)), "g" ((long)(a6)) \
+-		: "%rbp" /* mark EBP reg as dirty */ \
++		: "0" (call),"b" ((long)(a1)),"c" ((long)(a2)),"d" ((long)(a3)), "S" ((long)(a4)),"D" ((long)(a5)), "m" ((long)(a6)) \
++		: "r8", "r9", "r10", "r11", "memory" \
+ 	);

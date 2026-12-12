@@ -1,0 +1,11 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,7 +5,7 @@
+ 
+ # all versions
+ PY3VERS	:= $(shell py3versions -vs)
+-VER3	:= $(shell /usr/bin/python3 -c 'import sys; print(sys.version[:3])')
++VER3	:= $(shell /usr/bin/python3 -c 'import sys; print("%d.%d" % sys.version_info[:2])')
+ 
+ include /usr/share/python3/python.mk
+ 

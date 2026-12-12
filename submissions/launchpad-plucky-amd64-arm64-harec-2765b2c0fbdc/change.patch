@@ -1,0 +1,20 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -12,9 +12,17 @@
+ 
+ override_dh_auto_configure:
+ 	cp ./configs/linux.mk ./config.mk
++	sed -i 's/^ARCH = .*/ARCH = $(DEB_HOST_GNU_CPU)/' ./config.mk
+ 
+ override_dh_auto_build:
+ 	dh_auto_build -- VERSION=$(DEB_VERSION)
+ 
++# The upstream test suite builds and runs target binaries, which is not
++# possible when cross-compiling.
++override_dh_auto_test:
++ifeq ($(DEB_BUILD_GNU_TYPE),$(DEB_HOST_GNU_TYPE))
++	dh_auto_test
++endif
++
+ override_dh_auto_install:
+ 	dh_auto_install -- PREFIX=/usr

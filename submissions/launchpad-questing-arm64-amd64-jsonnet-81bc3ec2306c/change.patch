@@ -1,0 +1,43 @@
+--- a/debian/changelog
++++ b/debian/changelog
+@@ -1,3 +1,13 @@
++jsonnet (0.20.0+ds-3.2) unstable; urgency=medium
++
++  * Non-maintainer upload.
++  * Replace the amd64-only symbols file with an architecture-independent one
++    listing only the stable libjsonnet++ ABI.  The full symbol list depends on
++    the compiler/libstdc++ version and differs between architectures, which
++    made dpkg-gensymbols fail on non-amd64 builds.
++
++ -- Build Repair <build-repair@example.invalid>  Mon, 21 Jul 2025 18:40:00 +0000
++
+ jsonnet (0.20.0+ds-3.1) unstable; urgency=medium
+ 
+   * Non-maintainer upload.
+--- a/debian/libjsonnet0.symbols
++++ b/debian/libjsonnet0.symbols
+@@ -0,0 +1,23 @@
++libjsonnet++.so.0 libjsonnet0 #MINVER#
++* Build-Depends-Package: libjsonnet-dev
++ _ZN7jsonnet7Jsonnet10bindExtVarERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEES8_@Base 0.20.0
++ _ZN7jsonnet7Jsonnet10bindTlaVarERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEES8_@Base 0.20.0
++ _ZN7jsonnet7Jsonnet11setMaxStackEj@Base 0.20.0
++ _ZN7jsonnet7Jsonnet11setMaxTraceEj@Base 0.20.0
++ _ZN7jsonnet7Jsonnet12evaluateFileERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEEPS6_@Base 0.20.0
++ _ZN7jsonnet7Jsonnet13addImportPathERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE@Base 0.20.0
++ _ZN7jsonnet7Jsonnet14bindExtCodeVarERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEES8_@Base 0.20.0
++ _ZN7jsonnet7Jsonnet14bindTlaCodeVarERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEES8_@Base 0.20.0
++ _ZN7jsonnet7Jsonnet15evaluateSnippetERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEES8_PS6_@Base 0.20.0
++ _ZN7jsonnet7Jsonnet15setGcMinObjectsEj@Base 0.20.0
++ _ZN7jsonnet7Jsonnet15setStringOutputEb@Base 0.20.0
++ _ZN7jsonnet7Jsonnet17evaluateFileMultiERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEEPSt3mapIS6_S6_St4lessIS6_ESaISt4pairIS7_S6_EEE@Base 0.20.0
++ _ZN7jsonnet7Jsonnet18setGcGrowthTriggerEd@Base 0.20.0
++ _ZN7jsonnet7Jsonnet18setMaxStackStringERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE@Base 0.20.0
++ _ZN7jsonnet7Jsonnet20evaluateSnippetMultiERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEES8_PSt3mapIS6_S6_St4lessIS6_ESaISt4pairIS7_S6_EEE@Base 0.20.0
++ _ZN7jsonnet7Jsonnet21evaluateSnippetStreamERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEES8_PSt6vectorIS6_SaIS6_EE@Base 0.20.0
++ _ZN7jsonnet7Jsonnet23evaluateFileStreamERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEEPSt6vectorIS6_SaIS6_EE@Base 0.20.0
++ _ZN7jsonnet7JsonnetC1Ev@Base 0.20.0
++ _ZN7jsonnet7JsonnetC2Ev@Base 0.20.0
++ _ZN7jsonnet7JsonnetD1Ev@Base 0.20.0
++ _ZN7jsonnet7JsonnetD2Ev@Base 0.20.0
+Deleted file: debian/libjsonnet0.symbols.amd64

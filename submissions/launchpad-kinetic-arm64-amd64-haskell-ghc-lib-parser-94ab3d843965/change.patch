@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -9,5 +9,13 @@
+        DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-options="-O0 -optc--param -optcggc-min-expand=10"
+ endif
+ 
++# The shared library generated for this package contains many top-level
++# closures/data symbols.  On x86_64, ld.gold refuses the resulting
++# R_X86_64_PC32 relocations when those symbols are preemptible (the default
++# dpkg LDFLAGS only add -Bsymbolic-functions, which does not cover data).
++# Compile position-independently and bind references locally so that the
++# dynamic object can be linked into libHSghc-lib-parser-*.so.
++DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-options="-fPIC -optl-Wl,-Bsymbolic -optl-Wl,-z,notext"
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk

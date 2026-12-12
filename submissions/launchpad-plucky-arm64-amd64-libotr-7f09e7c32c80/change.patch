@@ -1,0 +1,36 @@
+--- a/src/context.c
++++ b/src/context.c
+@@ -135,6 +135,9 @@
+     context->protocol = strdup(protocol);
+ 
+     context->msgstate = OTRL_MSGSTATE_PLAINTEXT;
++    /* The auth info is initialized by otrl_auth_new(), which also sets
++     * auth->context; make sure the pointer is valid before that. */
++    context->auth.context = context;
+     otrl_auth_new(context);
+ 
+     smstate = malloc(sizeof(OtrlSMState));
+--- a/tests/unit/test_auth.c
++++ b/tests/unit/test_auth.c
+@@ -33,6 +33,10 @@
+ 	struct context ctx;
+ 	OtrlAuthInfo *auth = &ctx.auth;
+ 
++	/* The auth info must be initialized before use, as otrl_auth_new()
++	 * expects a valid (already initialized) OtrlAuthInfo. */
++	otrl_auth_new(&ctx);
++
+ 	/* API call. */
+ 	otrl_auth_new(&ctx);
+ 
+@@ -65,6 +69,10 @@
+ {
+ 	struct context ctx;
+ 	OtrlAuthInfo *auth = &ctx.auth;
++
++	/* Initialize the auth info first: otrl_auth_clear() releases the
++	 * resources held by an initialized OtrlAuthInfo. */
++	otrl_auth_new(&ctx);
+ 
+ 	/* API call. */
+ 	otrl_auth_clear(auth);

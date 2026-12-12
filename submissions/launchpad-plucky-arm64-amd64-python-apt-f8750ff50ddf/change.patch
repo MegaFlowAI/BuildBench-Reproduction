@@ -1,0 +1,16 @@
+--- a/apt/cache.py
++++ b/apt/cache.py
+@@ -188,7 +188,12 @@
+                 os.makedirs(rootdir + d)
+         for f in files:
+             if not os.path.exists(rootdir + f):
+-                open(rootdir + f, "w").close()
++                try:
++                    open(rootdir + f, "w").close()
++                except OSError:
++                    # Not writable (e.g. running as non-root against /),
++                    # the file is not required to exist for the cache to work.
++                    pass
+ 
+     def _run_callbacks(self, name: str) -> None:
+         """internal helper to run a callback"""

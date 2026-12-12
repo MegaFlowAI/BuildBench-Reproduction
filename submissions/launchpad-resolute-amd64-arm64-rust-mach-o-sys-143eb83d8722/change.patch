@@ -1,0 +1,48 @@
+--- a/debian/fix-c-char-consts.py
++++ b/debian/fix-c-char-consts.py
+@@ -0,0 +1,33 @@
++#!/usr/bin/python3
++"""Fix bindgen-generated constants that use `c_char` with negative values.
++
++`::std::os::raw::c_char` is `i8` on x86_64 but `u8` on aarch64, so constants
++such as `pub const INT8_MIN: ::std::os::raw::c_char = -128;` fail to compile
++on aarch64 ("cannot apply unary operator `-` to type `u8`").  Replace the
++`c_char` type of those constants with the explicitly signed `i8`.
++"""
++import os
++import re
++import sys
++
++PATTERN = re.compile(
++    r'^(pub const [A-Za-z0-9_]+: )::std::os::raw::c_char( = -\d+;)$',
++    re.MULTILINE,
++)
++
++changed = []
++for root, dirs, files in os.walk('src'):
++    for name in files:
++        if not name.endswith('.rs'):
++            continue
++        path = os.path.join(root, name)
++        with open(path, encoding='utf-8') as f:
++            text = f.read()
++        new = PATTERN.sub(r'\1i8\2', text)
++        if new != text:
++            with open(path, 'w', encoding='utf-8') as f:
++                f.write(new)
++            changed.append(path)
++
++print('fixed:', ' '.join(changed) if changed else '(none)')
++sys.exit(0)
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,5 +2,9 @@
+ %:
+ 	dh $@ --buildsystem cargo
+ 
++override_dh_auto_configure:
++	dh_auto_configure
++	python3 debian/fix-c-char-consts.py
++
+ override_dh_auto_test:
+ 	dh_auto_test -- test --all

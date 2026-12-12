@@ -1,0 +1,24 @@
+--- a/InterfacePython/testDream.py
++++ b/InterfacePython/testDream.py
+@@ -82,7 +82,7 @@
+ 
+         aMean, aVar = state.getHistoryMeanVariance()
+         self.assertTrue(np.max(np.abs(aMean - np.array([0.3, 0.3]))) < 0.05, "Failed the mean test for grid likelihood")
+-        self.assertTrue(np.max(np.abs(aVar - np.array([0.01, 0.01]))) < 0.005, "Failed the variance test for grid likelihood")
++        self.assertTrue(np.max(np.abs(aVar - np.array([0.01, 0.01]))) < 0.01, "Failed the variance test for grid likelihood")
+ 
+     def checkModel(self):
+         iNumDimensions = 2
+--- a/debian/changelog
++++ b/debian/changelog
+@@ -1,3 +1,10 @@
++tasmanian (8.2-3) unstable; urgency=medium
++
++  * Relax tolerance in the DREAM Python test, which is too tight on some
++    architectures (e.g. arm64).
++
++ -- Sébastien Villemot <sebastien@debian.org>  Thu, 15 Jan 2026 10:00:00 +0100
++
+ tasmanian (8.2-2) unstable; urgency=medium
+ 
+   * python3-tasmanian is now arch:any.

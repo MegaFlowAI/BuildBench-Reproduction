@@ -1,0 +1,65 @@
+--- a/src/chromium_ec/mod.rs
++++ b/src/chromium_ec/mod.rs
+@@ -27,11 +27,11 @@
+ mod cros_ec;
+ pub mod i2c_passthrough;
+ pub mod input_deck;
+-#[cfg(not(windows))]
++#[cfg(all(not(windows), any(target_arch = "x86", target_arch = "x86_64")))]
+ mod portio;
+-#[cfg(not(windows))]
++#[cfg(all(not(windows), any(target_arch = "x86", target_arch = "x86_64")))]
+ mod portio_hwio;
+-#[cfg(not(windows))]
++#[cfg(all(not(windows), any(target_arch = "x86", target_arch = "x86_64")))]
+ mod portio_mec;
+ #[allow(dead_code)]
+ mod protocol;
+@@ -241,7 +241,7 @@
+         drivers.push(CrosEcDriverType::CrosEc);
+     }
+ 
+-    #[cfg(not(windows))]
++    #[cfg(all(not(windows), any(target_arch = "x86", target_arch = "x86_64")))]
+     drivers.push(CrosEcDriverType::Portio);
+ 
+     drivers
+@@ -1822,6 +1822,7 @@
+ #[cfg_attr(not(feature = "uefi"), derive(clap::ValueEnum))]
+ #[derive(Clone, Debug, Copy, PartialEq)]
+ pub enum CrosEcDriverType {
++    #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
+     Portio,
+     CrosEc,
+     Windows,
+@@ -1853,7 +1854,7 @@
+ 
+         // TODO: Change this function to return EcResult instead and print the error only in UI code
+         print_err(match self.driver {
+-            #[cfg(not(windows))]
++            #[cfg(all(not(windows), any(target_arch = "x86", target_arch = "x86_64")))]
+             CrosEcDriverType::Portio => portio::read_memory(offset, length),
+             #[cfg(windows)]
+             CrosEcDriverType::Windows => windows::read_memory(offset, length),
+@@ -1875,7 +1876,7 @@
+         }
+ 
+         match self.driver {
+-            #[cfg(not(windows))]
++            #[cfg(all(not(windows), any(target_arch = "x86", target_arch = "x86_64")))]
+             CrosEcDriverType::Portio => portio::send_command(command, command_version, data),
+             #[cfg(windows)]
+             CrosEcDriverType::Windows => windows::send_command(command, command_version, data),
+--- a/src/commandline/uefi.rs
++++ b/src/commandline/uefi.rs
+@@ -87,7 +87,10 @@
+         s0ix_counter: false,
+         hash: None,
+         // This is the only driver that works on UEFI
++        #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
+         driver: Some(CrosEcDriverType::Portio),
++        #[cfg(not(any(target_arch = "x86", target_arch = "x86_64")))]
++        driver: None,
+         pd_addrs: None,
+         pd_ports: None,
+         test: false,

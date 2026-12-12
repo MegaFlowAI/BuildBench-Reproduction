@@ -1,0 +1,19 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,5 +2,16 @@
+ 
+ # DEB_ENABLE_TESTS = yes
+ 
++# GHC's dynamic objects contain PC-relative relocations against symbols
++# defined in the same shared library.  Recent binutils' gold linker refuses
++# to resolve these unless the objects are position independent and the
++# library binds its own references (cf. "requires dynamic R_X86_64_PC32
++# reloc ... recompile with -fPIC").  Force PIC, bind symbols locally like
++# the -Bsymbolic-functions hardening flag already does for functions, and
++# tolerate text relocations as a fallback.
++DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-option=-fPIC
++DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-option=-optl-Wl,-Bsymbolic
++DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-option=-optl-Wl,-z,notext
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk

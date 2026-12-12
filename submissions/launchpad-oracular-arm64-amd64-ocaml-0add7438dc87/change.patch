@@ -1,0 +1,19 @@
+--- a/runtime/caml/mlvalues.h
++++ b/runtime/caml/mlvalues.h
+@@ -22,6 +22,16 @@
+ 
+ #ifdef __cplusplus
+ extern "C" {
++#endif
++
++/* The CAMLprim macro is normally defined in caml/misc.h.  It is
++   redefined here (identically) so that this header is self-contained:
++   some C files (e.g. generated camlprim.c stubs) include mlvalues.h
++   without including misc.h first, and with LTO enabled the resulting
++   conflicting declarations of primitives (value vs. void) make the
++   linker emit -Wlto-type-mismatch warnings that break the testsuite. */
++#ifndef CAMLprim
++#define CAMLprim CAMLextern
+ #endif
+ 
+ /* Definitions

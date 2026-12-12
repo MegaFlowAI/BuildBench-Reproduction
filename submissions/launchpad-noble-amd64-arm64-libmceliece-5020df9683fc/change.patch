@@ -1,0 +1,100 @@
+--- a/crypto_kem/348864/vec/fft_consts.h
++++ b/crypto_kem/348864/vec/fft_consts.h
+@@ -6,6 +6,6 @@
+ 
+ #define fft_consts CRYPTO_SHARED_NAMESPACE(fft_consts)
+ 
+-extern const uint64_t fft_consts[63][GFBITS];
++extern const uint64_t fft_consts[63][GFBITS] __attribute__((aligned(16)));
+ 
+ #endif
+--- a/crypto_kem/348864/vec/fft_powers.h
++++ b/crypto_kem/348864/vec/fft_powers.h
+@@ -7,6 +7,6 @@
+ 
+ #define fft_powers CRYPTO_SHARED_NAMESPACE(fft_powers)
+ 
+-extern const vec fft_powers[64][GFBITS];
++extern const vec fft_powers[64][GFBITS] __attribute__((aligned(16)));
+ 
+ #endif
+--- a/crypto_kem/348864/vec/fft_scalars_2x.h
++++ b/crypto_kem/348864/vec/fft_scalars_2x.h
+@@ -6,6 +6,6 @@
+ 
+ #define fft_scalars_2x CRYPTO_SHARED_NAMESPACE(fft_scalars_2x)
+ 
+-extern const uint64_t fft_scalars_2x[5][2][GFBITS];
++extern const uint64_t fft_scalars_2x[5][2][GFBITS] __attribute__((aligned(16)));
+ 
+ #endif
+--- a/crypto_kem/348864/vec/shared-fft_consts.c
++++ b/crypto_kem/348864/vec/shared-fft_consts.c
+@@ -2,6 +2,6 @@
+ 
+ #include "fft_consts.h"
+ 
+-const uint64_t fft_consts[63][GFBITS] = {
++const uint64_t fft_consts[63][GFBITS] __attribute__((aligned(16))) = {
+ #include "consts.data"
+ };
+--- a/crypto_kem/348864/vec/shared-fft_powers.c
++++ b/crypto_kem/348864/vec/shared-fft_powers.c
+@@ -2,6 +2,6 @@
+ 
+ #include "fft_powers.h"
+ 
+-const vec fft_powers[64][GFBITS] = {
++const vec fft_powers[64][GFBITS] __attribute__((aligned(16))) = {
+ #include "powers.data"
+ };
+--- a/crypto_kem/348864/vec/shared-fft_scalars_2x.c
++++ b/crypto_kem/348864/vec/shared-fft_scalars_2x.c
+@@ -2,6 +2,6 @@
+ 
+ #include "fft_scalars_2x.h"
+ 
+-const uint64_t fft_scalars_2x[5][2][GFBITS] = {
++const uint64_t fft_scalars_2x[5][2][GFBITS] __attribute__((aligned(16))) = {
+ #include "scalars_2x.data"
+ };
+--- a/crypto_kem/460896/vec/fft_consts.h
++++ b/crypto_kem/460896/vec/fft_consts.h
+@@ -7,6 +7,6 @@
+ 
+ #define fft_consts CRYPTO_SHARED_NAMESPACE(fft_consts)
+ 
+-extern const vec fft_consts[128][GFBITS];
++extern const vec fft_consts[128][GFBITS] __attribute__((aligned(16)));
+ 
+ #endif
+--- a/crypto_kem/460896/vec/fft_scalars_2x.h
++++ b/crypto_kem/460896/vec/fft_scalars_2x.h
+@@ -7,6 +7,6 @@
+ 
+ #define fft_scalars_2x CRYPTO_SHARED_NAMESPACE(fft_scalars_2x)
+ 
+-extern const vec fft_scalars_2x[5][2][GFBITS];
++extern const vec fft_scalars_2x[5][2][GFBITS] __attribute__((aligned(16)));
+ 
+ #endif
+--- a/crypto_kem/460896/vec/shared-fft_consts.c
++++ b/crypto_kem/460896/vec/shared-fft_consts.c
+@@ -2,6 +2,6 @@
+ 
+ #include "fft_consts.h"
+ 
+-const vec fft_consts[128][GFBITS] = {
++const vec fft_consts[128][GFBITS] __attribute__((aligned(16))) = {
+ #include "consts.data"
+ };
+--- a/crypto_kem/460896/vec/shared-fft_scalars_2x.c
++++ b/crypto_kem/460896/vec/shared-fft_scalars_2x.c
+@@ -2,6 +2,6 @@
+ 
+ #include "fft_scalars_2x.h"
+ 
+-const vec fft_scalars_2x[5][2][GFBITS] = {
++const vec fft_scalars_2x[5][2][GFBITS] __attribute__((aligned(16))) = {
+ #include "scalars_2x.data"
+ };

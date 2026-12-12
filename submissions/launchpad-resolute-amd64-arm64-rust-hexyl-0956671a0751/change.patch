@@ -1,0 +1,11 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -19,3 +19,8 @@
+ 
+ override_dh_dwz:
+ 	dh_dwz -Xusr/share/cargo/registry
++
++# The crate ships prebuilt ELF test fixtures (tests/examples/hello_world_elf64)
++# which are not valid for the target architecture; do not try to strip them.
++override_dh_strip:
++	dh_strip -Xusr/share/cargo/registry

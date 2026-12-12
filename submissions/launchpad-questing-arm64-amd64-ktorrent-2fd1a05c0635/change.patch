@@ -1,0 +1,10 @@
+--- a/debian/control
++++ b/debian/control
+@@ -39,6 +39,7 @@
+                libktorrent-dev (>= 25.07.80~),
+                libmaxminddb-dev,
+                libphonon4qt6-dev,
++               libssl-dev,
+                libphonon4qt6experimental-dev,
+                libtag-dev,
+                pkgconf,

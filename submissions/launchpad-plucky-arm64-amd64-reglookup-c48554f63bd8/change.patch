@@ -1,0 +1,12 @@
+--- a/SConstruct
++++ b/SConstruct
+@@ -11,6 +11,9 @@
+ cflags = '-std=gnu99 -pedantic -Wall -Werror=format-security -D_FILE_OFFSET_BITS=64 -fvisibility=hidden'
+ cflags += ' -DREGFI_VERSION=\'"%s"\' ' % REGFI_VERSION
+ cflags += os.environ.get('CFLAGS','-fPIE -pie -fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2')
++# Objects are shared between the static library, the shared library and the
++# executables, so they must always be position independent.
++cflags += ' -fPIC'
+ 
+ linkflags = "-fPIE -pie " + os.environ.get('LDFLAGS','-z relro -z now')
+ 

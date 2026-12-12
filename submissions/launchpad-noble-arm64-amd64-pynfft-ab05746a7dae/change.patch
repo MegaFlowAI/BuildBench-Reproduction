@@ -1,0 +1,93 @@
+--- a/pynfft/nfft.pxd
++++ b/pynfft/nfft.pxd
+@@ -33,9 +33,9 @@
+     cdef object _f   
+     cdef object _f_hat
+     cdef object _x
+-    cdef void _precompute(self)
+-    cdef void _trafo(self)
+-    cdef void _trafo_direct(self)    
+-    cdef void _adjoint(self)
+-    cdef void _adjoint_direct(self)
++    cdef void _precompute(self) noexcept
++    cdef void _trafo(self) noexcept
++    cdef void _trafo_direct(self) noexcept
++    cdef void _adjoint(self) noexcept
++    cdef void _adjoint_direct(self) noexcept
+ 
+--- a/pynfft/nfft.pyx
++++ b/pynfft/nfft.pyx
+@@ -23,7 +23,7 @@
+ from cnfft3 cimport *
+ 
+ cdef extern from *:
+-    int Py_AtExit(void (*callback)()) 
++    int Py_AtExit(void (*callback)() noexcept)
+ 
+ # Initialize module
+ # Numpy must be initialized. When using numpy from C or Cython you must
+@@ -34,7 +34,7 @@
+ fftw_init_threads()
+ 
+ # register cleanup callbacks
+-cdef void _cleanup():
++cdef void _cleanup() noexcept:
+     fftw_cleanup()
+     fftw_cleanup_threads()
+ 
+@@ -339,23 +339,23 @@
+             self._adjoint()
+         return self.f_hat
+ 
+-    cdef void _precompute(self):
++    cdef void _precompute(self) noexcept:
+         with nogil:
+             nfft_precompute_one_psi(&self._plan)
+ 
+-    cdef void _trafo(self):
++    cdef void _trafo(self) noexcept:
+         with nogil:
+             nfft_trafo(&self._plan)
+ 
+-    cdef void _trafo_direct(self):
++    cdef void _trafo_direct(self) noexcept:
+         with nogil:
+             nfft_trafo_direct(&self._plan)
+ 
+-    cdef void _adjoint(self):
++    cdef void _adjoint(self) noexcept:
+         with nogil:
+             nfft_adjoint(&self._plan)
+ 
+-    cdef void _adjoint_direct(self):
++    cdef void _adjoint_direct(self) noexcept:
+         with nogil:
+             nfft_adjoint_direct(&self._plan)
+ 
+--- a/pynfft/solver.pxd
++++ b/pynfft/solver.pxd
+@@ -36,6 +36,6 @@
+     cdef object _v_iter
+     cdef object _dtype
+     cdef object _flags
+-    cdef void _before_loop(self)
+-    cdef void _loop_one_step(self)
++    cdef void _before_loop(self) noexcept
++    cdef void _loop_one_step(self) noexcept
+ 
+--- a/pynfft/solver.pyx
++++ b/pynfft/solver.pyx
+@@ -194,11 +194,11 @@
+         '''Perform one iteration of the solver.'''
+         self._loop_one_step()
+ 
+-    cdef void _before_loop(self):
++    cdef void _before_loop(self) noexcept:
+         with nogil:
+             solver_before_loop_complex(&self._solver_plan)
+ 
+-    cdef void _loop_one_step(self):
++    cdef void _loop_one_step(self) noexcept:
+         with nogil:
+             solver_loop_one_step_complex(&self._solver_plan)
+ 

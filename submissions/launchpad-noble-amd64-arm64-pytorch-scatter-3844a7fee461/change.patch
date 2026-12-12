@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,6 +5,9 @@
+ #export DH_VERBOSE = 1
+ 
+ export PYBUILD_NAME = torch-scatter
++# python3-torch is only available for the default Python 3 version, so do not
++# attempt to build for every supported version (e.g. python3.12 in noble).
++export PYBUILD_VERSIONS = $(shell py3versions -dv)
+ 
+ %:
+ 	dh $@ --buildsystem=pybuild

@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,4 +1,10 @@
+ #!/usr/bin/make -f
++
++# GHC's dynamic objects (and the objects produced by the native code
++# generator) are not compatible with GCC LTO; forwarding Ubuntu's default
++# -flto=auto/-ffat-lto-objects flags makes ld.gold fail while linking the
++# shared library with R_X86_64_PC32 relocation errors.  Disable LTO here.
++export DEB_BUILD_MAINT_OPTIONS = optimize=-lto
+ 
+ DEB_ENABLE_TESTS = yes
+ DEB_SETUP_BIN_NAME = debian/hlibrary.setup

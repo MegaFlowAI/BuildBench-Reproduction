@@ -1,0 +1,50 @@
+--- a/cvd/convolution.h
++++ b/cvd/convolution.h
+@@ -522,6 +522,47 @@
+ 		rows[k] = buffer.data() + k * w;
+ 
+ 	T* output = out.data();
++
++	// The buffered implementation below assumes that the image is at least
++	// as large as the horizontal/vertical kernel window.  For very small
++	// images (which otherwise cause out-of-bounds accesses in the row
++	// buffers), fall back to a straightforward separable convolution with
++	// clamped edge coordinates.
++	if(w <= swin || h <= swin)
++	{
++		std::vector<sum_type> tmp(static_cast<std::size_t>(w) * h);
++
++		for(int y = 0; y < h; y++)
++		{
++			const sum_type* input = getPixelRowTyped(I[y], w, rowbuf);
++			for(int x = 0; x < w; x++)
++			{
++				sum_type hsum = static_cast<sum_type>(input[x] * factor);
++				for(int k = 1; k <= ksize; k++)
++				{
++					const int x0 = std::max(x - k, 0);
++					const int x1 = std::min(x + k, w - 1);
++					hsum += (input[x0] + input[x1]) * kernel[k - 1];
++				}
++				tmp[static_cast<std::size_t>(y) * w + x] = hsum;
++			}
++		}
++
++		for(int y = 0; y < h; y++)
++			for(int x = 0; x < w; x++)
++			{
++				sum_type vsum = tmp[static_cast<std::size_t>(y) * w + x] * factor;
++				for(int k = 1; k <= ksize; k++)
++				{
++					const int y0 = std::max(y - k, 0);
++					const int y1 = std::min(y + k, h - 1);
++					vsum += (tmp[static_cast<std::size_t>(y0) * w + x] + tmp[static_cast<std::size_t>(y1) * w + x]) * kernel[k - 1];
++				}
++				out[y][x] = static_cast<T>(vsum);
++			}
++		return;
++	}
++
+ 	for(int i = 0; i < h; i++)
+ 	{
+ 		sum_type* next_row = rows[swin];

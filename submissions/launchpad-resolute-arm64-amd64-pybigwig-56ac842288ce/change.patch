@@ -1,0 +1,24 @@
+--- a/setup.py
++++ b/setup.py
+@@ -38,7 +38,7 @@
+     if v[0:2] == '-L':
+         additional_libs.append(v[2:])
+ 
+-include_dirs = ['libBigWig', sysconfig.get_config_var("INCLUDEPY")]
++include_dirs = [sysconfig.get_config_var("INCLUDEPY")]
+ 
+ # Add numpy build information if numpy is installed as a package
+ try:
+@@ -61,7 +61,11 @@
+                     libraries = libs,
+                     library_dirs = additional_libs, 
+                     define_macros = defines,
+-                    include_dirs = include_dirs)
++                    include_dirs = include_dirs,
++                    # The system libBigWig is only available as a static archive
++                    # built without -fPIC, so it cannot be linked into a shared
++                    # object.  Link against the shared library instead.
++                    extra_link_args = ['-Wl,-Bdynamic'])
+ 
+ setup(
+     ext_modules=[module1]

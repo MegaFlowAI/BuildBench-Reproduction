@@ -1,0 +1,17 @@
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -55,6 +55,14 @@
+     OUTPUT_VARIABLE QT_PLUGINS_DIR
+     OUTPUT_STRIP_TRAILING_WHITESPACE
+ )
++if(NOT QT_PLUGINS_DIR)
++    # Cross-compiling: the qmake found by CMake may be a host tool that cannot
++    # report the target plugin dir. Fall back to the value exported by the
++    # target Qt6 build itself.
++    if(QT6_INSTALL_PLUGINS)
++        set(QT_PLUGINS_DIR "${QT6_INSTALL_PLUGINS}")
++    endif()
++endif()
+ if(QT_PLUGINS_DIR)
+     message(STATUS "Qt6 plugin directory:" "${QT_PLUGINS_DIR}")
+ else()

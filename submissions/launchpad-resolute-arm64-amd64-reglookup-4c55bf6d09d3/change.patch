@@ -1,0 +1,24 @@
+--- a/SConstruct
++++ b/SConstruct
+@@ -33,7 +33,8 @@
+ # Libraries
+ libregfi_static = env.Library(lib_src)
+ libregfi = env.SharedLibrary(lib_src, LIBS=['m','pthread', 'talloc'], 
+-                             SHLIBVERSION=ABI_VERSION)
++                             SHLIBVERSION=ABI_VERSION,
++                             SHCCFLAGS=['$CCFLAGS', '-fPIC'])
+ 
+ 
+ # Executables
+--- a/.pc/fix-install.patch/SConstruct
++++ b/.pc/fix-install.patch/SConstruct
+@@ -33,7 +33,8 @@
+ # Libraries
+ libregfi_static = env.Library(lib_src)
+ libregfi = env.SharedLibrary(lib_src, LIBS=['m','pthread', 'talloc'], 
+-                             SHLIBVERSION=ABI_VERSION)
++                             SHLIBVERSION=ABI_VERSION,
++                             SHCCFLAGS=['$CCFLAGS', '-fPIC'])
+ 
+ 
+ # Executables

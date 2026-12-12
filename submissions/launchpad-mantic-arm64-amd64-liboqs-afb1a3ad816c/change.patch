@@ -1,0 +1,18 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,8 +3,14 @@
+ %:
+ 	dh $@
+ 
++DEB_HOST_MULTIARCH := $(shell dpkg-architecture -qDEB_HOST_MULTIARCH)
++
+ override_dh_auto_configure:
+-	dh_auto_configure -- -DBUILD_SHARED_LIBS=ON -GNinja
++	dh_auto_configure -- -DBUILD_SHARED_LIBS=ON -GNinja \
++		-DCMAKE_LIBRARY_ARCHITECTURE=$(DEB_HOST_MULTIARCH) \
++		-DOPENSSL_ROOT_DIR=/usr \
++		-DOPENSSL_CRYPTO_LIBRARY=/usr/lib/$(DEB_HOST_MULTIARCH)/libcrypto.so \
++		-DOPENSSL_SSL_LIBRARY=/usr/lib/$(DEB_HOST_MULTIARCH)/libssl.so
+ 
+ override_dh_auto_clean:
+ 	dh_auto_clean

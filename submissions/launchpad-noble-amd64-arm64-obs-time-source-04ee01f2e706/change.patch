@@ -1,0 +1,27 @@
+--- a/meson.build
++++ b/meson.build
+@@ -1,12 +1,23 @@
+ project('obs-time-source', 'c', version : '0.2',
+ 	default_options : ['buildtype=release', 'warning_level=3'])
++
++cc = meson.get_compiler('c')
+ 
+ deps = [
+ 	dependency('libobs'),
+ 	dependency('pangocairo'),
+ ]
+ 
+-shared_library('time-source', 'time-source.c', dependencies : deps,
++# libobs headers may use SIMDe; enable OpenMP SIMD when the compiler supports it.
++# (CMake-style generator expressions are not valid in Meson.)
++c_args = []
++if cc.has_argument('-fopenmp-simd')
++	c_args += ['-fopenmp-simd']
++endif
++
++shared_library('time-source', 'time-source.c',
++	dependencies : deps,
++	c_args : c_args,
+ 	install : true, install_dir : get_option('libdir') / 'obs-plugins',
+ 	name_prefix : '')
+ 

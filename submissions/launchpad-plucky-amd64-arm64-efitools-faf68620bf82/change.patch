@@ -1,0 +1,13 @@
+--- a/Make.rules
++++ b/Make.rules
+@@ -57,7 +57,9 @@
+ 
+ ifeq ($(ARCH),aarch64)
+   LDFLAGS += --defsym=EFI_SUBSYSTEM=0x0a
+-  FORMAT = -O binary
++  # gnu-efi's aarch64 linker script already emits a PE/COFF image, so the
++  # objcopy step must keep the PE format instead of converting to raw binary
++  FORMAT = --target=efi-app-$(ARCH)
+ endif
+ 
+ ifeq ($(ARCH),riscv64)

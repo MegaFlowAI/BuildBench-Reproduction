@@ -1,0 +1,20 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -7,6 +7,17 @@
+ %:
+ 	dh $@ --with autoreconf
+ 
++# The source tarball ships stale build artifacts (host-arch *.o files and
++# generated Makefile.in/configure).  Remove them so the target-architecture
++# build never links objects built for another architecture.
++override_dh_clean:
++	dh_clean
++	rm -f *.o .libs/*.o .libs/*.lo *.lo *.la
++	rm -rf .libs
++	rm -f Makefile config.status config.log config.h stamp-h1 libtool
++	rm -f Makefile.in aclocal.m4 configure
++	rm -rf autom4te.cache
++
+ override_dh_auto_configure:
+ 	dh_auto_configure -- --with-pam-dir=/lib/$(DEB_HOST_MULTIARCH)/security 
+ 

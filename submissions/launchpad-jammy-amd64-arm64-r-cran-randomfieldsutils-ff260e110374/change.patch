@@ -1,0 +1,48 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -6,8 +6,8 @@
+ ifeq (,$(filter $(DEB_HOST_ARCH), amd64 i386 x82))
+ override_dh_auto_configure:
+ 	# Enable linking on arm64, armel, armhf, mips64el, mipsel, ppc64el and s390x and others
+-	dh_auto_configure -- --configure-args=-DREQUIRED_SIMD=0
++	dh_auto_configure -- --configure-args=-DREQUIRED_SIMD=3
+ 	# seems that the means above do not work ... may be since configure is called later again.
+ 	# so just hack in the wanted SERVER_FLAG
+-	sed -i 's/^\(MY_PKG_FLAGS.*\)$${SERVER_FLAG}/\1-DREQUIRED_SIMD=0/' configure
++	sed -i 's/^\(MY_PKG_FLAGS.*\)$${SERVER_FLAG}/\1-DREQUIRED_SIMD=3/' configure
+ endif
+--- a/inst/include/zzz_RandomFieldsUtils.h
++++ b/inst/include/zzz_RandomFieldsUtils.h
+@@ -253,7 +253,7 @@
+   #define AVAILABLE_SIMD static inline bool				\
+       Available(unsigned VARIABLE_IS_NOT_USED B, int VARIABLE_IS_NOT_USED R, \
+ 		int VARIABLE_IS_NOT_USED Bit) {			\
+-         ERR("SIMD checks are not available on your system (on MS systems only under Visual Studio). Use 'SERVER' on Linux systems and alike.");  \
++         (void) 0;  \
+       return false;							\
+       }						
+ #endif
+--- a/src/xport_import.cc
++++ b/src/xport_import.cc
+@@ -138,8 +138,10 @@
+ D_ASSERT_SIMD(avxfile);
+ // D_ASSERT_SIMD(avx512ffile);
+ void loadoptions() {
++#if defined WINCPUID || defined LINUXCPUID
+   if (!sse)
+     RFERROR("programm does not run on machine that old (even not having sse)\n");
++#endif
+   C_ASSERT_ANYSIMD(xport);
+   C_ASSERT_SIMD(avxfile, avx);
+   C_ASSERT_SIMD(avx2file, avx2);
+--- a/src/zzz_RandomFieldsUtils.h
++++ b/src/zzz_RandomFieldsUtils.h
+@@ -253,7 +253,7 @@
+   #define AVAILABLE_SIMD static inline bool				\
+       Available(unsigned VARIABLE_IS_NOT_USED B, int VARIABLE_IS_NOT_USED R, \
+ 		int VARIABLE_IS_NOT_USED Bit) {			\
+-         ERR("SIMD checks are not available on your system (on MS systems only under Visual Studio). Use 'SERVER' on Linux systems and alike.");  \
++         (void) 0;  \
+       return false;							\
+       }						
+ #endif

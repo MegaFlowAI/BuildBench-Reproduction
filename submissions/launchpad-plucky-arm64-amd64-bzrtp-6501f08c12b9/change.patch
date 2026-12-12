@@ -1,0 +1,38 @@
+--- a/src/packetParser.c
++++ b/src/packetParser.c
+@@ -340,13 +340,30 @@
+ 		messageData->M = ((*messageContent)>>5)&0x01;
+ 		messageData->P = ((*messageContent)>>4)&0x01;
+ 		messageContent +=1;
+-		messageData->hc = MIN((*messageContent)&0x0F, 7);
++		/* the supported algorithm arrays hold at most 7 entries, clamp the counts to this bound
++		 * (explicit if/else so the compiler can prove the following loops stay in bounds) */
++		messageData->hc = (*messageContent)&0x0F;
++		if (messageData->hc > 7) {
++			messageData->hc = 7;
++		}
+ 		messageContent +=1;
+-		messageData->cc = MIN(((*messageContent)>>4)&0x0F, 7);
+-		messageData->ac = MIN((*messageContent)&0x0F, 7);
++		messageData->cc = ((*messageContent)>>4)&0x0F;
++		if (messageData->cc > 7) {
++			messageData->cc = 7;
++		}
++		messageData->ac = (*messageContent)&0x0F;
++		if (messageData->ac > 7) {
++			messageData->ac = 7;
++		}
+ 		messageContent +=1;
+-		messageData->kc = MIN(((*messageContent)>>4)&0x0F, 7);
+-		messageData->sc = MIN((*messageContent)&0x0F, 7);
++		messageData->kc = ((*messageContent)>>4)&0x0F;
++		if (messageData->kc > 7) {
++			messageData->kc = 7;
++		}
++		messageData->sc = (*messageContent)&0x0F;
++		if (messageData->sc > 7) {
++			messageData->sc = 7;
++		}
+ 		messageContent +=1;
+ 
+ 		/* Check message length according to value in hc, cc, ac, kc and sc */

@@ -1,0 +1,13 @@
+--- a/finmap.v
++++ b/finmap.v
+@@ -2070,8 +2070,8 @@
+ Lemma fdisjointWl A B C :
+   A `<=` B -> [disjoint B & C] -> [disjoint A & C].
+ Proof.
+-move=> AsubB; rewrite -!(@disjoint_fsub (B `|` C)) ?fsetSU //.
+-by apply: disjoint_trans; rewrite subset_fsub.
++move=> AsubB /fdisjointP BNC; apply/fdisjointP => a aA.
++by apply: BNC; apply: AsubB.
+ Qed.
+ Notation fdisjoint_trans := fdisjointWl.
+ 

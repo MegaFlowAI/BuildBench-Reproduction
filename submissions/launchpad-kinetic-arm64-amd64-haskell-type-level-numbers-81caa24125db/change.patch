@@ -1,0 +1,24 @@
+--- a/type-level-numbers.cabal
++++ b/type-level-numbers.cabal
+@@ -43,7 +43,7 @@
+ 
+ 
+ Library
+-  ghc-options:     -Wall
++  ghc-options:     -Wall -fPIC
+   Build-Depends:   base >=3 && <5,
+                    template-haskell > 2.0
+   Exposed-modules: TypeLevel.Number.Classes
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,6 +2,10 @@
+ 
+ DEB_CABAL_PACKAGE = type-level-numbers
+ DEB_DEFAULT_COMPILER = ghc
++
++# GHC's generated dynamic objects are not compatible with the distribution's
++# default LTO linker flags.
++export DEB_BUILD_MAINT_OPTIONS = optimize=-lto
+ DEB_ENABLE_TESTS = yes
+ 
+ include /usr/share/cdbs/1/rules/debhelper.mk

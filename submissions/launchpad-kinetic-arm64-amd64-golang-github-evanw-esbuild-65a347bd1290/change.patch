@@ -1,0 +1,28 @@
+--- a/scripts/esbuild.js
++++ b/scripts/esbuild.js
+@@ -110,7 +110,11 @@
+     if (wasm_exec_js.indexOf(toReplace) === -1) throw new Error(`Failed to find ${JSON.stringify(toReplace)} in Go JS shim code`);
+     wasm_exec_js = wasm_exec_js.replace(toReplace, replacement);
+   }
+-  replace('global.fs = fs;', `
++  // Go 1.18 rewrote wasm_exec.js to use "globalThis" and to define its own
++  // "fs" object, so this Node-specific Unicode workaround no longer applies.
++  // Only patch the older Go JS shim that exposed Node's "fs" module directly.
++  if (wasm_exec_js.indexOf('global.fs = fs;') !== -1) {
++    replace('global.fs = fs;', `
+     global.fs = Object.assign({}, fs, {
+       // Hack around a Unicode bug in node: https://github.com/nodejs/node/issues/24550
+       write(fd, buf, offset, length, position, callback) {
+@@ -136,10 +140,11 @@
+       },
+     });
+   `);
+-  replace('// End of polyfills for common API.', `
++    replace('// End of polyfills for common API.', `
+     // Make sure Go sees the shadowed "fs" global
+     const { fs } = global;
+   `);
++  }
+   fs.writeFileSync(path.join(npmWasmDir, 'wasm_exec.js'), wasm_exec_js);
+ 
+   // Generate "npm/esbuild-wasm/lib/main.js"

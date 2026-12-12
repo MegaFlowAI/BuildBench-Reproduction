@@ -1,0 +1,16 @@
+--- a/cmd/shfmt/main_test.go
++++ b/cmd/shfmt/main_test.go
+@@ -1,5 +1,13 @@
++//go:build !go1.18
++// +build !go1.18
++
+ // Copyright (c) 2016, Daniel Martí <mvdan@mvdan.cc>
+ // See LICENSE for licensing information
++//
++// These testscript-based tests are disabled with Go 1.18 and later: the
++// golang-github-rogpeppe-go-internal-dev version available for this release
++// predates the extra testing.MainStart fuzz-target argument and its
++// testscript package therefore fails to compile.
+ 
+ package main
+ 

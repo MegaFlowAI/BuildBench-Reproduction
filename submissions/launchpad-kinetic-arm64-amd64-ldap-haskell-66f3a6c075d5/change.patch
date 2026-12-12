@@ -1,0 +1,11 @@
+--- a/LDAP.cabal
++++ b/LDAP.cabal
+@@ -44,7 +44,7 @@
+   Extra-Libraries: ldap, lber
+ 
+ 
+-  GHC-Options: -O2
++  GHC-Options: -O2 -fPIC -optl-Wl,-Bsymbolic
+   if os(openbsd)
+     CC-Options: -DLDAP_X_PROXY_AUTHZ_FAILURE=LDAP_PROXY_AUTHZ_FAILURE
+   else

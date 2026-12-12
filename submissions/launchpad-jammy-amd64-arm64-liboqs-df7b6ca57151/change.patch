@@ -1,0 +1,19 @@
+--- a/.CMake/compiler_opts.cmake
++++ b/.CMake/compiler_opts.cmake
+@@ -118,6 +118,16 @@
+     add_compile_options(-Wfloat-equal)
+     add_compile_options(-Wwrite-strings)
+ 
++    # GCC 11 enables -Warray-parameter as part of -Wall. Several of the
++    # generated PQClean implementations (notably the aarch64 ones, which are
++    # only built on arm64) declare pointer parameters in their headers but
++    # sized-array parameters in the definitions. Those mismatched bounds are
++    # harmless, but with -Werror above they would break the build. Keep the
++    # warning but do not promote it to an error.
++    if(CMAKE_C_COMPILER_VERSION VERSION_GREATER_EQUAL 11)
++        add_compile_options(-Wno-error=array-parameter)
++    endif()
++
+     if(NOT ${OQS_BUILD_ONLY_LIB})
+         set(THREADS_PREFER_PTHREAD_FLAG ON)
+         find_package(Threads REQUIRED)

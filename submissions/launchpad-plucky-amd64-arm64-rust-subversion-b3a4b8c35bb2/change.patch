@@ -1,0 +1,474 @@
+--- a/src/client.rs
++++ b/src/client.rs
+@@ -21,7 +21,7 @@
+ extern "C" fn wrap_filter_callback(
+     baton: *mut std::ffi::c_void,
+     filtered: *mut crate::generated::svn_boolean_t,
+-    local_abspath: *const i8,
++    local_abspath: *const std::ffi::c_char,
+     dirent: *const crate::generated::svn_io_dirent2_t,
+     _pool: *mut apr::apr_pool_t,
+ ) -> *mut svn_error_t {
+@@ -45,7 +45,7 @@
+ 
+ extern "C" fn wrap_status_func(
+     baton: *mut std::ffi::c_void,
+-    path: *const i8,
++    path: *const std::ffi::c_char,
+     status: *const crate::generated::svn_client_status_t,
+     _pool: *mut apr::apr_pool_t,
+ ) -> *mut crate::generated::svn_error_t {
+@@ -64,7 +64,7 @@
+ 
+ extern "C" fn wrap_proplist_receiver2(
+     baton: *mut std::ffi::c_void,
+-    path: *const i8,
++    path: *const std::ffi::c_char,
+     props: *mut apr::hash::apr_hash_t,
+     inherited_props: *mut apr::tables::apr_array_header_t,
+     scratch_pool: *mut apr::apr_pool_t,
+@@ -165,7 +165,7 @@
+ 
+ extern "C" fn wrap_info_receiver2(
+     baton: *mut std::ffi::c_void,
+-    abspath_or_url: *const i8,
++    abspath_or_url: *const std::ffi::c_char,
+     info: *const crate::generated::svn_client_info2_t,
+     _scatch_pool: *mut apr::apr_pool_t,
+ ) -> *mut crate::generated::svn_error_t {
+@@ -561,14 +561,14 @@
+         });
+         let changelists = changelists.as_ref().map(|cl| {
+             cl.iter()
+-                .map(|cl| cl.as_ptr() as *const i8)
++                .map(|cl| cl.as_ptr() as *const std::ffi::c_char)
+                 .collect::<apr::tables::ArrayHeader<_>>()
+         });
+ 
+         unsafe {
+             let receiver = Box::into_raw(Box::new(receiver));
+             let err = svn_client_proplist4(
+-                target.as_ptr() as *const i8,
++                target.as_ptr() as *const std::ffi::c_char,
+                 &options.peg_revision.into(),
+                 &options.revision.into(),
+                 options.depth.into(),
+@@ -610,7 +610,7 @@
+             let commit_callback = Box::into_raw(Box::new(commit_callback));
+             let err = svn_client_import5(
+                 path.as_ptr(),
+-                url.as_ptr() as *const i8,
++                url.as_ptr() as *const std::ffi::c_char,
+                 depth.into(),
+                 no_ignore.into(),
+                 no_autoprops.into(),
+@@ -642,7 +642,7 @@
+         unsafe {
+             let err = svn_client_export5(
+                 &mut revnum,
+-                from_path_or_url.as_ptr() as *const i8,
++                from_path_or_url.as_ptr() as *const std::ffi::c_char,
+                 to_path.as_ptr(),
+                 &options.peg_revision.into(),
+                 &options.revision.into(),
+@@ -727,7 +727,7 @@
+             let err = svn_client_status6(
+                 &mut revnum,
+                 &mut *self.0,
+-                path.as_ptr() as *const i8,
++                path.as_ptr() as *const std::ffi::c_char,
+                 &options.revision.into(),
+                 options.depth.into(),
+                 options.get_all.into(),
+@@ -868,7 +868,7 @@
+                 known_targets
+                     .into_iter()
+                     .map(|s| s.as_ptr())
+-                    .collect::<apr::tables::ArrayHeader<*const i8>>()
++                    .collect::<apr::tables::ArrayHeader<*const std::ffi::c_char>>()
+                     .as_ptr(),
+                 &mut *self.0,
+                 keep_last_origpath_on_truepath_collision.into(),
+@@ -877,11 +877,14 @@
+         };
+         Error::from_raw(err)?;
+         let targets = unsafe {
+-            apr::tables::ArrayHeader::<*const i8>::from_raw_parts(&std::rc::Rc::new(pool), targets)
++            apr::tables::ArrayHeader::<*const std::ffi::c_char>::from_raw_parts(
++                &std::rc::Rc::new(pool),
++                targets,
++            )
+         };
+         Ok(targets
+             .iter()
+-            .map(|s| unsafe { std::ffi::CStr::from_ptr(*s as *const i8) })
++            .map(|s| unsafe { std::ffi::CStr::from_ptr(*s as *const std::ffi::c_char) })
+             .map(|s| s.to_str().unwrap().to_owned())
+             .collect::<Vec<_>>())
+     }
+@@ -1054,7 +1057,7 @@
+     ) -> Result<std::path::PathBuf, Error> {
+         let mut pool = std::rc::Rc::new(Pool::default());
+         let path = path.as_canonical_dirent(std::rc::Rc::get_mut(&mut pool).unwrap());
+-        let mut wc_root: *const i8 = std::ptr::null();
++        let mut wc_root: *const std::ffi::c_char = std::ptr::null();
+         unsafe {
+             let err = crate::generated::svn_client_get_wc_root(
+                 &mut wc_root,
+@@ -1097,7 +1100,7 @@
+     pub fn url_from_path<'a>(&mut self, path: impl AsCanonicalUri<'a>) -> Result<String, Error> {
+         let mut pool = Pool::default();
+         let path = path.as_canonical_uri(&mut pool);
+-        let mut url: *const i8 = std::ptr::null();
++        let mut url: *const std::ffi::c_char = std::ptr::null();
+         unsafe {
+             let err = crate::generated::svn_client_url_from_path2(
+                 &mut url,
+@@ -1114,8 +1117,8 @@
+     pub fn get_repos_root(&mut self, path_or_url: &str) -> Result<(String, String), Error> {
+         let pool = Pool::default();
+         let path_or_url = std::ffi::CString::new(path_or_url).unwrap();
+-        let mut repos_root: *const i8 = std::ptr::null();
+-        let mut repos_uuid: *const i8 = std::ptr::null();
++        let mut repos_root: *const std::ffi::c_char = std::ptr::null();
++        let mut repos_uuid: *const std::ffi::c_char = std::ptr::null();
+         unsafe {
+             let err = crate::generated::svn_client_get_repos_root(
+                 &mut repos_root,
+@@ -1410,7 +1413,7 @@
+ impl Conflict {
+     pub fn prop_get_description(&mut self) -> Result<String, Error> {
+         let pool = apr::pool::Pool::new();
+-        let mut description: *const i8 = std::ptr::null_mut();
++        let mut description: *const std::ffi::c_char = std::ptr::null_mut();
+         let err = unsafe {
+             crate::generated::svn_client_conflict_prop_get_description(
+                 &mut description,
+--- a/src/delta.rs
++++ b/src/delta.rs
+@@ -72,7 +72,7 @@
+         let scratch_pool = self.1.pool().subpool();
+         let err = unsafe {
+             ((*(*self.0)).delete_entry.unwrap())(
+-                path.as_ptr() as *const i8,
++                path.as_ptr() as *const std::ffi::c_char,
+                 revision.map_or(-1, |r| r.0),
+                 self.1.as_mut_ptr(),
+                 scratch_pool.as_mut_ptr(),
+@@ -92,10 +92,10 @@
+             let copyfrom_rev = copyfrom.map(|(_, r)| r.0).unwrap_or(-1);
+             let mut baton = std::ptr::null_mut();
+             let err = ((*(*self.0)).add_directory.unwrap())(
+-                path.as_ptr() as *const i8,
++                path.as_ptr() as *const std::ffi::c_char,
+                 self.1.as_mut_ptr(),
+                 if let Some(copyfrom_path) = copyfrom_path {
+-                    copyfrom_path.as_ptr() as *const i8
++                    copyfrom_path.as_ptr() as *const std::ffi::c_char
+                 } else {
+                     std::ptr::null()
+                 },
+@@ -117,7 +117,7 @@
+         let editor = apr::pool::PooledPtr::initialize(|p| unsafe {
+             let mut baton = std::ptr::null_mut();
+             let err = ((*(*self.0)).open_directory.unwrap())(
+-                path.as_ptr() as *const i8,
++                path.as_ptr() as *const std::ffi::c_char,
+                 self.1.as_mut_ptr(),
+                 base_revision.map_or(-1, |r| r.0),
+                 p.as_mut_ptr(),
+@@ -135,7 +135,7 @@
+         let err = unsafe {
+             ((*(*self.0)).change_dir_prop.unwrap())(
+                 self.1.as_mut_ptr(),
+-                name.as_ptr() as *const i8,
++                name.as_ptr() as *const std::ffi::c_char,
+                 value.as_ptr(),
+                 scratch_pool.as_mut_ptr(),
+             )
+@@ -157,7 +157,7 @@
+         let scratch_pool = self.1.pool().subpool();
+         let err = unsafe {
+             ((*(*self.0)).absent_directory.unwrap())(
+-                path.as_ptr() as *const i8,
++                path.as_ptr() as *const std::ffi::c_char,
+                 self.1.as_mut_ptr(),
+                 scratch_pool.as_mut_ptr(),
+             )
+@@ -176,10 +176,10 @@
+             let copyfrom_rev = copyfrom.map(|(_, r)| r.0).unwrap_or(-1);
+             let mut baton = std::ptr::null_mut();
+             let err = ((*(*self.0)).add_file.unwrap())(
+-                path.as_ptr() as *const i8,
++                path.as_ptr() as *const std::ffi::c_char,
+                 self.1.as_mut_ptr(),
+                 if let Some(copyfrom_path) = copyfrom_path {
+-                    copyfrom_path.as_ptr() as *const i8
++                    copyfrom_path.as_ptr() as *const std::ffi::c_char
+                 } else {
+                     std::ptr::null()
+                 },
+@@ -201,7 +201,7 @@
+         let editor = apr::pool::PooledPtr::initialize(|p| unsafe {
+             let mut baton = std::ptr::null_mut();
+             let err = ((*(*self.0)).open_file.unwrap())(
+-                path.as_ptr() as *const i8,
++                path.as_ptr() as *const std::ffi::c_char,
+                 self.1.as_mut_ptr(),
+                 base_revision.map(|r| r.into()).unwrap_or(0),
+                 p.as_mut_ptr(),
+@@ -217,7 +217,7 @@
+         let scratch_pool = self.1.pool().subpool();
+         let err = unsafe {
+             ((*(*self.0)).absent_file.unwrap())(
+-                path.as_ptr() as *const i8,
++                path.as_ptr() as *const std::ffi::c_char,
+                 self.1.as_mut_ptr(),
+                 scratch_pool.as_mut_ptr(),
+             )
+@@ -251,7 +251,7 @@
+             ((*(*self.0)).apply_textdelta.unwrap())(
+                 self.1.as_mut_ptr(),
+                 if let Some(base_checksum) = base_checksum {
+-                    base_checksum.as_ptr() as *const i8
++                    base_checksum.as_ptr() as *const std::ffi::c_char
+                 } else {
+                     std::ptr::null()
+                 },
+@@ -275,7 +275,7 @@
+         let err = unsafe {
+             ((*(*self.0)).change_file_prop.unwrap())(
+                 self.1.as_mut_ptr(),
+-                name.as_ptr() as *const i8,
++                name.as_ptr() as *const std::ffi::c_char,
+                 value.as_ptr(),
+                 scratch_pool.as_mut_ptr(),
+             )
+@@ -290,7 +290,7 @@
+             ((*(*self.0)).close_file.unwrap())(
+                 self.1.as_mut_ptr(),
+                 if let Some(text_checksum) = text_checksum {
+-                    text_checksum.as_ptr() as *const i8
++                    text_checksum.as_ptr() as *const std::ffi::c_char
+                 } else {
+                     std::ptr::null()
+                 },
+@@ -423,8 +423,8 @@
+             let mut tlen = target.len() as apr::apr_size_t;
+             crate::generated::svn_txdelta_apply_instructions(
+                 self.0.as_mut_ptr(),
+-                source.as_ptr() as *mut i8,
+-                target.as_mut_ptr() as *mut i8,
++                source.as_ptr() as *mut std::ffi::c_char,
++                target.as_mut_ptr() as *mut std::ffi::c_char,
+                 &mut tlen,
+             );
+         }
+--- a/src/dirent.rs
++++ b/src/dirent.rs
+@@ -3,7 +3,7 @@
+ use crate::Error;
+ use apr::pool::Pooled;
+ 
+-pub struct Dirent<'a>(*const i8, std::marker::PhantomData<&'a ()>);
++pub struct Dirent<'a>(*const std::ffi::c_char, std::marker::PhantomData<&'a ()>);
+ 
+ impl ToString for Dirent<'_> {
+     fn to_string(&self) -> String {
+@@ -29,14 +29,14 @@
+     pub fn pooled(s: &str) -> Pooled<Self> {
+         Pooled::initialize(|pool| {
+             Ok::<_, crate::Error>(Self(
+-                apr::strings::pstrdup(s, pool).as_ptr() as *const i8,
++                apr::strings::pstrdup(s, pool).as_ptr() as *const std::ffi::c_char,
+                 std::marker::PhantomData,
+             ))
+         })
+         .unwrap()
+     }
+ 
+-    pub fn from_raw(raw: *const i8) -> Self {
++    pub fn from_raw(raw: *const std::ffi::c_char) -> Self {
+         Self(raw, std::marker::PhantomData)
+     }
+ 
+@@ -97,7 +97,7 @@
+         }
+     }
+ 
+-    pub fn as_ptr(&self) -> *const i8 {
++    pub fn as_ptr(&self) -> *const std::ffi::c_char {
+         self.0
+     }
+ 
+@@ -129,7 +129,8 @@
+     pub fn dirname(&self) -> Pooled<Self> {
+         Pooled::initialize(|pool| unsafe {
+             Ok::<_, crate::Error>(Self(
+-                crate::generated::svn_dirent_dirname(self.as_ptr(), pool.as_mut_ptr()) as *const i8,
++                crate::generated::svn_dirent_dirname(self.as_ptr(), pool.as_mut_ptr())
++                    as *const std::ffi::c_char,
+                 std::marker::PhantomData,
+             ))
+         })
+@@ -264,7 +265,7 @@
+ 
+ impl<'a> From<&'a std::ffi::CStr> for Dirent<'a> {
+     fn from(s: &'a std::ffi::CStr) -> Self {
+-        Self(s.as_ptr() as *const i8, std::marker::PhantomData)
++        Self(s.as_ptr() as *const std::ffi::c_char, std::marker::PhantomData)
+     }
+ }
+ 
+--- a/src/io.rs
++++ b/src/io.rs
+@@ -243,7 +243,7 @@
+         let err = unsafe {
+             crate::generated::svn_stream_read_full(
+                 self.0.as_mut_ptr(),
+-                buf.as_mut_ptr() as *mut i8,
++                buf.as_mut_ptr() as *mut std::ffi::c_char,
+                 &mut len,
+             )
+         };
+@@ -266,7 +266,7 @@
+         let err = unsafe {
+             crate::generated::svn_stream_read2(
+                 self.0.as_mut_ptr(),
+-                buf.as_mut_ptr() as *mut i8,
++                buf.as_mut_ptr() as *mut std::ffi::c_char,
+                 &mut len,
+             )
+         };
+@@ -279,7 +279,7 @@
+         let err = unsafe {
+             crate::generated::svn_stream_write(
+                 self.0.as_mut_ptr(),
+-                buf.as_ptr() as *const i8,
++                buf.as_ptr() as *const std::ffi::c_char,
+                 &mut len,
+             )
+         };
+@@ -357,7 +357,7 @@
+             )
+         };
+         Error::from_raw(err)?;
+-        let data = (unsafe { (*line).data }) as *const i8;
++        let data = (unsafe { (*line).data }) as *const std::ffi::c_char;
+         let len = unsafe { (*line).len };
+         Ok(unsafe {
+             std::str::from_utf8(std::slice::from_raw_parts(data as *const u8, len))
+@@ -373,7 +373,7 @@
+         let err = unsafe {
+             crate::generated::svn_stream_write(
+                 self.0.as_mut_ptr(),
+-                buf.as_ptr() as *const i8,
++                buf.as_ptr() as *const std::ffi::c_char,
+                 &mut len,
+             )
+         };
+@@ -392,7 +392,7 @@
+         let err = unsafe {
+             crate::generated::svn_stream_read(
+                 self.0.as_mut_ptr(),
+-                buf.as_mut_ptr() as *mut i8,
++                buf.as_mut_ptr() as *mut std::ffi::c_char,
+                 &mut len,
+             )
+         };
+@@ -419,7 +419,7 @@
+         Self(
+             apr::pool::PooledPtr::initialize(|pool| {
+                 let buf = crate::generated::svn_string_t {
+-                    data: bytes.as_ptr() as *mut i8,
++                    data: bytes.as_ptr() as *mut std::ffi::c_char,
+                     len: bytes.len(),
+                 };
+                 let stream =
+@@ -455,7 +455,7 @@
+ 
+     extern "C" fn write_fn(
+         baton: *mut std::ffi::c_void,
+-        buffer: *const i8,
++        buffer: *const std::ffi::c_char,
+         len: *mut usize,
+     ) -> *mut crate::generated::svn_error_t {
+         let write = unsafe { Box::from_raw(baton as *mut &mut dyn std::io::Write) };
+@@ -987,7 +987,7 @@
+         )
+     };
+     Error::from_raw(err)?;
+-    let data = (unsafe { (*str).data }) as *const i8;
++    let data = (unsafe { (*str).data }) as *const std::ffi::c_char;
+     let len = unsafe { (*str).len };
+     Ok(unsafe {
+         std::str::from_utf8(std::slice::from_raw_parts(data as *const u8, len))
+--- a/src/repos.rs
++++ b/src/repos.rs
+@@ -252,7 +252,7 @@
+                 start_rev.0,
+                 end_rev.0,
+                 uuid_action.into(),
+-                parent_dir.to_str().unwrap().as_ptr() as *const i8,
++                parent_dir.to_str().unwrap().as_ptr() as *const std::ffi::c_char,
+                 use_pre_commit_hook.into(),
+                 use_post_commit_hook.into(),
+                 validate_props.into(),
+--- a/src/string.rs
++++ b/src/string.rs
+@@ -37,7 +37,7 @@
+             let cstr = s.as_ptr();
+             let len = s.len();
+             let ptr = unsafe {
+-                crate::generated::svn_string_ncreate(cstr as *const i8, len, pool.as_mut_ptr())
++                crate::generated::svn_string_ncreate(cstr as *const std::ffi::c_char, len, pool.as_mut_ptr())
+             };
+             Ok::<_, crate::Error>(ptr)
+         })
+--- a/src/uri.rs
++++ b/src/uri.rs
+@@ -3,7 +3,7 @@
+ use crate::Error;
+ use apr::pool::Pooled;
+ 
+-pub struct Uri<'a>(*const i8, std::marker::PhantomData<&'a ()>);
++pub struct Uri<'a>(*const std::ffi::c_char, std::marker::PhantomData<&'a ()>);
+ 
+ impl ToString for Uri<'_> {
+     fn to_string(&self) -> String {
+@@ -27,7 +27,7 @@
+ impl Eq for Uri<'_> {}
+ 
+ impl<'a> Uri<'a> {
+-    pub fn from_raw(raw: *const i8) -> Self {
++    pub fn from_raw(raw: *const std::ffi::c_char) -> Self {
+         Self(raw, std::marker::PhantomData)
+     }
+ 
+@@ -38,7 +38,7 @@
+     pub fn pooled(s: &str) -> Pooled<Self> {
+         Pooled::initialize(|pool| {
+             Ok::<_, crate::Error>(Self(
+-                apr::strings::pstrdup(s, pool).as_ptr() as *const i8,
++                apr::strings::pstrdup(s, pool).as_ptr() as *const std::ffi::c_char,
+                 std::marker::PhantomData,
+             ))
+         })
+@@ -49,14 +49,15 @@
+         unsafe { crate::generated::svn_uri_is_root(self.as_ptr(), length) != 0 }
+     }
+ 
+-    pub fn as_ptr(&self) -> *const i8 {
++    pub fn as_ptr(&self) -> *const std::ffi::c_char {
+         self.0
+     }
+ 
+     pub fn dirname(&self) -> Pooled<Self> {
+         Pooled::initialize(|pool| unsafe {
+             Ok::<_, crate::Error>(Self(
+-                crate::generated::svn_uri_dirname(self.as_ptr(), pool.as_mut_ptr()) as *const i8,
++                crate::generated::svn_uri_dirname(self.as_ptr(), pool.as_mut_ptr())
++                    as *const std::ffi::c_char,
+                 std::marker::PhantomData,
+             ))
+         })

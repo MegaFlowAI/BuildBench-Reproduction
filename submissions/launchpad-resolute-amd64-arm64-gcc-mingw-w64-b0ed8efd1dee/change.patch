@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -89,7 +89,11 @@
+ # Hardening on the host, none on the target
+ # Format fails the build currently; using PIE produces a compiler
+ # which can't build with pre-compiled headers
+-dpkg_buildflags_host = DEB_BUILD_MAINT_OPTIONS="hardening=+all,-format,-pie" dpkg-buildflags
++# The host flags must be those of the build machine (the compiler we
++# run), not of the target architecture: on a cross-build dpkg-buildflags
++# would otherwise hand us target-specific flags such as
++# -mbranch-protection=standard, which the host compiler rejects.
++dpkg_buildflags_host = DEB_BUILD_MAINT_OPTIONS="hardening=+all,-format,-pie" DEB_HOST_ARCH=$(DEB_BUILD_ARCH) DEB_HOST_GNU_TYPE=$(DEB_BUILD_GNU_TYPE) DEB_HOST_MULTIARCH=$(DEB_BUILD_MULTIARCH) dpkg-buildflags
+ dpkg_buildflags_target = DEB_BUILD_MAINT_OPTIONS="hardening=-all qa=-bug-implicit-func,-elfpackagemetadata" dpkg-buildflags
+ 
+ ifeq (,$(filter stage1,$(DEB_BUILD_PROFILES)))
