@@ -1,0 +1,20 @@
+--- a/urwid/escape.py
++++ b/urwid/escape.py
+@@ -336,14 +336,14 @@
+     em = str_util.get_byte_encoding()
+ 
+     if (em == 'wide' and code < 256 and
+-        within_double_byte(chr(code),0,0)):
++        within_double_byte(bytes3([code]),0,0)):
+         if not codes[1:]:
+             if more_available:
+                 raise MoreInputRequired()
+         if codes[1:] and codes[1] < 256:
+-            db = chr(code)+chr(codes[1])
++            db = bytes3([code, codes[1]])
+             if within_double_byte(db, 0, 1):
+-                return [db], codes[2:]
++                return [db.decode("latin-1")], codes[2:]
+     if em == 'utf8' and code>127 and code<256:
+         if code & 0xe0 == 0xc0: # 2-byte form
+             need_more = 1

@@ -1,0 +1,35 @@
+--- a/setup.py
++++ b/setup.py
+@@ -97,7 +97,6 @@
+     packages=["hug"],
+     requires=["falcon", "requests"],
+     install_requires=["falcon==2.0.0", "requests"],
+-    setup_requires=["pytest-runner"],
+     tests_require=["pytest", "mock", "marshmallow"],
+     ext_modules=ext_modules,
+     cmdclass=cmdclass,
+--- a/debian/control
++++ b/debian/control
+@@ -36,7 +36,8 @@
+ Architecture: all
+ Section: doc
+ Depends: ${misc:Depends}
+-Breaks+Replaces: python3-hug (<< 2.6.0)
++Breaks: python3-hug (<< 2.6.0)
++Replaces: python3-hug (<< 2.6.0)
+ Description: Python3 framework for HTTP APIs - documentation
+  hug makes developing a Python driven API as succinct as a written definition.
+  Built-in API version management, validation and documentation generation.
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,6 +2,10 @@
+ export PYBUILD_NAME=hug
+ export DH_VERBOSE=1
+ export PYBUILD_DISABLE=test
++# Build the Cython extensions (cython3 is a build dependency); without this
++# setup.py falls back to setup_requires=["pytest-runner"], which setuptools
++# tries to fetch with pip (unavailable in the build chroot) and fails.
++export PYBUILD_CONFIGURE_ARGS=--with-cython
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+ NUMJOBS = $(patsubst parallel=%,%,$(filter parallel=%,$(DEB_BUILD_OPTIONS)))
+ 

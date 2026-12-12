@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,7 +3,10 @@
+ include /usr/share/dpkg/architecture.mk
+ 
+ # Disable fixfilepath, as it triggers build failures.
+-export DEB_BUILD_MAINT_OPTIONS = reproducible=-fixfilepath
++# Disable the GCS hardening feature: on arm64 the toolchain enables -z gcs by
++# default, and since the Qt5/system libraries lack the GCS property note the
++# linker emits warnings which become fatal errors (-Wl,--fatal-warnings).
++export DEB_BUILD_MAINT_OPTIONS = reproducible=-fixfilepath hardening=-gcs
+ 
+ ifeq ($(DEB_HOST_ARCH_CPU),i386)
+   export DEB_CXXFLAGS_MAINT_APPEND = -ffloat-store

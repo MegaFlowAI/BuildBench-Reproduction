@@ -1,0 +1,43 @@
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -45,16 +45,32 @@
+ # This directly returns the platformthemes dir. However, this does not work
+ # in some distros, such as ubuntu.
+ # Finally, I came up with a more reliable way by using qmake.
+-get_target_property(QT_QMAKE_EXECUTABLE Qt6::qmake IMPORTED_LOCATION)
+-if(NOT QT_QMAKE_EXECUTABLE)
+-    message(FATAL_ERROR "qmake is not found.")
++set(QT_PLUGINS_DIR "")
++
++# Prefer the value exported by Qt6 itself (arch-correct, no need to run a binary).
++if(DEFINED Qt6CoreTools_PLUGINS_DIR AND Qt6CoreTools_PLUGINS_DIR)
++    set(QT_PLUGINS_DIR "${Qt6CoreTools_PLUGINS_DIR}")
++elseif(DEFINED QT6_INSTALL_PLUGINS AND QT6_INSTALL_PLUGINS)
++    set(QT_PLUGINS_DIR "${QT6_INSTALL_PLUGINS}")
+ endif()
+ 
+-# execute the command "qmake -query QT_INSTALL_PLUGINS" to get the path of plugins dir.
+-execute_process(COMMAND ${QT_QMAKE_EXECUTABLE} -query QT_INSTALL_PLUGINS
+-    OUTPUT_VARIABLE QT_PLUGINS_DIR
+-    OUTPUT_STRIP_TRAILING_WHITESPACE
+-)
++# Fall back to asking qmake, if it can be executed.
++if(NOT QT_PLUGINS_DIR)
++    get_target_property(QT_QMAKE_EXECUTABLE Qt6::qmake IMPORTED_LOCATION)
++    if(QT_QMAKE_EXECUTABLE)
++        # execute the command "qmake -query QT_INSTALL_PLUGINS" to get the path of plugins dir.
++        execute_process(COMMAND ${QT_QMAKE_EXECUTABLE} -query QT_INSTALL_PLUGINS
++            OUTPUT_VARIABLE QT_PLUGINS_DIR
++            OUTPUT_STRIP_TRAILING_WHITESPACE
++            RESULT_VARIABLE QT_QMAKE_RESULT
++            ERROR_QUIET
++        )
++        if(NOT QT_QMAKE_RESULT EQUAL 0)
++            set(QT_PLUGINS_DIR "")
++        endif()
++    endif()
++endif()
++
+ if(QT_PLUGINS_DIR)
+     message(STATUS "Qt6 plugin directory:" "${QT_PLUGINS_DIR}")
+ else()

@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -23,6 +23,10 @@
+ 	dh_clean
+ 
+ override_dh_auto_install:
++	: # create the doc package tree first, so that the doc/example files
++	: # installed below have a destination even in a binary-arch-only build
++	dh_installdirs -ppython-reportlab-doc \
++		usr/share/doc/python-reportlab-doc/examples
+ 	python3 setup.py install \
+ 		$(setup_options) \
+ 		--root $(CURDIR)/debian/python3-reportlab \

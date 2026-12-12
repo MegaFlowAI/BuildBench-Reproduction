@@ -1,0 +1,23 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -12,12 +12,18 @@
+ %:
+ 	dh $@ --buildsystem=pybuild --with python3
+ 
++# SCons applies LINKFLAGS to every link, including SharedLibrary().  Passing
++# -fPIE -pie there breaks the shared library link when LTO is enabled
++# (relocation R_X86_64_PC32 ... recompile with -fPIC), so only pass the
++# hardening LDFLAGS and let SCons add -fPIC for the shared objects.
++SCONS_LDFLAGS = $(shell dpkg-buildflags --get LDFLAGS)
++
+ override_dh_auto_build:
+-	CFLAGS="$(CPPFLAGS) $(CFLAGS)" scons bin doc doc-devel
++	CFLAGS="$(CPPFLAGS) $(CFLAGS)" LDFLAGS="$(SCONS_LDFLAGS)" scons bin doc doc-devel
+ 	dh_auto_build
+ 
+ override_dh_auto_install:
+-	CFLAGS="$(CPPFLAGS) $(CFLAGS)" PREFIX=/usr DESTDIR=debian/reglookup MANDIR=/usr/share/man LIBDIR=/usr/lib/$(DEB_HOST_MULTIARCH) scons install
++	CFLAGS="$(CPPFLAGS) $(CFLAGS)" LDFLAGS="$(SCONS_LDFLAGS)" PREFIX=/usr DESTDIR=debian/reglookup MANDIR=/usr/share/man LIBDIR=/usr/lib/$(DEB_HOST_MULTIARCH) scons install
+ 	dh_auto_install
+ 
+ override_dh_install-arch:

@@ -1,0 +1,19 @@
+--- a/cmake/KDAB/modules/KDCompilerFlags.cmake
++++ b/cmake/KDAB/modules/KDCompilerFlags.cmake
+@@ -67,8 +67,14 @@
+    OR (CMAKE_CXX_COMPILER_ID STREQUAL "Intel" AND NOT WIN32)
+ )
+     # Linker warnings should be treated as errors
+-    set(CMAKE_SHARED_LINKER_FLAGS "-Wl,--fatal-warnings ${CMAKE_SHARED_LINKER_FLAGS}")
+-    set(CMAKE_MODULE_LINKER_FLAGS "-Wl,--fatal-warnings ${CMAKE_MODULE_LINKER_FLAGS}")
++    # Note: on aarch64, binutils >= 2.45 emits "GCS is required by -z gcs, but this
++    # shared library lacks the necessary property note" warnings for every dependency
++    # that is not GCS-marked (e.g. Qt6, libstdc++). With --fatal-warnings this breaks
++    # the link, so only enable it where it is known to be safe.
++    if(NOT CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64)$")
++        set(CMAKE_SHARED_LINKER_FLAGS "-Wl,--fatal-warnings ${CMAKE_SHARED_LINKER_FLAGS}")
++        set(CMAKE_MODULE_LINKER_FLAGS "-Wl,--fatal-warnings ${CMAKE_MODULE_LINKER_FLAGS}")
++    endif()
+ 
+     string(TOUPPER "CMAKE_CXX_FLAGS_${CMAKE_BUILD_TYPE}" compileflags)
+     if("${CMAKE_CXX_FLAGS} ${${compileflags}}" MATCHES "-fsanitize")

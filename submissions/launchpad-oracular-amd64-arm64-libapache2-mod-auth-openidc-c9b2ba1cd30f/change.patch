@@ -1,0 +1,24 @@
+--- a/test/test.c
++++ b/test/test.c
+@@ -779,15 +779,12 @@
+ 
+ 	// from http://tools.ietf.org/html/draft-ietf-jose-json-web-encryption-30
+ 	// A.2.  Example JWE using RSAES-PKCS1-V1_5 and AES_128_CBC_HMAC_SHA_256
+-	char *s = apr_pstrdup(
+-	    pool, "eyJhbGciOiJSU0ExXzUiLCJlbmMiOiJBMTI4Q0JDLUhTMjU2In0"
+-		  ".UGhIOguC7IuEvf_NPVaXsGMoLOmwvc1GyqlIKOK1nN94nHPoltGRhWhw7Zx0-kFm1NJn8LE9XShH59_"
+-		  "i8J0PH5ZZyNfGy2xGdULU7sHNF6Gp2vPLgNZ__deLKxGHZ7PcHALUzoOegEI-8E66jX2E4zyJKx-YxzZIItRzC5hlRirb6Y5Cl_"
+-		  "p-ko3YvkkysZIFNPccxRU7qve1WYPxqbb2Yw8kZqa2rMWI5ng8OtvzlV7elprCbuPhcCdZ6XDP0_F8rkXds2vE4X-"
+-		  "ncOIM8hAYHHi29NX0mcKiRaD0-D-ljQTP-cFPgwCp6X-nZZd9OHBv-B3oWh2TbqmScqXMR4gp_A"
+-		  ".AxY8DCtDaGlsbGljb3RoZQ"
+-		  ".KDlTtXchhZTGufMYmOYGS4HffxPSUrfmqCHXaI9wOGY"
+-		  ".9hH0vgRfYgPnAHOd8stkvw");
++	// (the JWE is assembled from its parts so that the test data does not
++	// depend on the exact line wrapping/concatenation of the literals)
++	char *s = apr_pstrcat(pool, "eyJhbGciOiJSU0ExXzUiLCJlbmMiOiJBMTI4Q0JDLUhTMjU2In0", ".", "UGhIOguC7IuEvf_NPVaXsGMoLOmwvc1GyqlIKOK1nN94nHPoltGRhWhw7Zx0-kFm1NJn8LE9XShH59_",
++			      "i8J0PH5ZZyNfGy2xGdULU7sHNF6Gp2vPLgNZ__deLKxGHZ7PcHALUzoOegEI-8E66jX2E4zyJKx-YxzZIItRzC5hlRirb6Y5Cl_", "p-ko3YvkkysZIFNPccxRU7qve1WYPxqbb2Yw8kZqa2rMWI5ng8OtvzlV7elprCbuPhcCdZ6XDP0_F8rkXds2vE4X-", "ncOIM8hAYHHi29NX0mcKiRaD0-D-ljQTP-cFPgwCp6X-nZZd9OHBv-B3oWh2TbqmScqXMR4gp_A", ".",
++			      "AxY8DCtDaGlsbGljb3RoZQ", ".", "KDlTtXchhZTGufMYmOYGS4HffxPSUrfmqCHXaI9wOGY", ".",
++			      "9hH0vgRfYgPnAHOd8stkvw", NULL);
+ 
+ 	char *k = "{\"kty\":\"RSA\","
+ 		  "\"n\":"

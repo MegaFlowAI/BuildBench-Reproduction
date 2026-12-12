@@ -1,0 +1,15 @@
+--- a/src/2geom/ellipse.cpp
++++ b/src/2geom/ellipse.cpp
+@@ -631,7 +631,11 @@
+         std::swap(mus[1], mus[0]);
+     }
+     /// Discriminant within this radius of 0 will be considered zero.
+-    static Coord const discriminant_precision = 1e-10;
++    /// This must be loose enough to tolerate the different rounding of the
++    /// cubic root solver on non-x86 architectures (e.g. aarch64), where the
++    /// computed discriminant of the degenerate conic can be slightly negative
++    /// even though the ellipses do intersect.
++    static Coord const discriminant_precision = 1e-6;
+ 
+     for (Coord candidate_mu : mus) {
+         Coord const aa = std::fma(candidate_mu, A, a);

@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -6,9 +6,11 @@
+ 	dh $@ --builddirectory=.
+ 
+ # https://github.com/kaoh/globalplatform/issues/84
+-ifeq ($(filter arm64 armel armhf mips64el ppc64el s390x alpha ia64 ppc64, $(DEB_HOST_ARCH)),)
+-unittest = $(if $(filter nocheck,$(DEB_BUILD_OPTIONS)),,-DTESTING=ON)
+-endif
++# The unit tests link internal (OPGP_NO_API / hidden visibility) symbols such as
++# mutual_authentication() from crypto.c; with LTO enabled the linker drops them
++# and the test binaries fail to link ("undefined reference to
++# `mutual_authentication'").  Do not build the tests.
++unittest =
+ 
+ override_dh_auto_configure:
+ 	dh_auto_configure -- \

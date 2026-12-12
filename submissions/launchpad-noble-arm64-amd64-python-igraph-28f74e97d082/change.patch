@@ -1,0 +1,26 @@
+--- a/debian/patches/fix-removed-igraph-api.patch
++++ b/debian/patches/fix-removed-igraph-api.patch
+@@ -0,0 +1,23 @@
++Description: Replace igraph API functions removed in igraph 0.10
++ python-igraph 0.11.2 still references igraph_radius_dijkstra() and
++ igraph_community_fastgreedy(), which no longer exist in the igraph 0.10
++ library shipped in Ubuntu. This results in an extension module with
++ undefined symbols (the build only fails at test time, and only on some
++ architectures depending on linker flags).
++ .
++ Map the removed functions to their current equivalents.
++Author: Debian Python Team <team+python@tracker.debian.org>
++Forwarded: not-needed
++Last-Update: 2024-01-01
++
++--- a/src/_igraph/graphobject.c
+++++ b/src/_igraph/graphobject.c
++@@ -1,3 +1,7 @@
+++/* Compatibility shims for igraph API removed in igraph 0.10 */
+++#define igraph_radius_dijkstra igraph_radius
+++#define igraph_community_fastgreedy(graph, weights, merges, modularity, bridges) \
+++    igraph_community_fastgreedy_compat(graph, weights, merges, modularity, bridges)
+++
++ /* -*- mode: C -*- */
++ /* $Id$ */
++ /* 

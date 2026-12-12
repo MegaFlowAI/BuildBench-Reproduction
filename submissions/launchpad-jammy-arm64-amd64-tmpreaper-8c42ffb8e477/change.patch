@@ -1,0 +1,11 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,7 +5,7 @@
+ SHELL := /bin/sh
+ CC = gcc
+ 
+-VERSION=$(shell dpkg-parsechangelog 2>/dev/null | perl -ne 'print "$$1_DEB" if /^Version:\s+(.*)/')
++VERSION=$(shell dpkg-parsechangelog 2>/dev/null | perl -ne 'print "$$1_DEB" if /^Version:\s+([^-]+)/')
+ 
+ export VERSION
+ # --------------------------------------------------------------

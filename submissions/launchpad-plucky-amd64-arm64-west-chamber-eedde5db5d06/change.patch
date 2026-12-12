@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -37,6 +37,9 @@
+ 
+ execute_after_dh_install:
+ 	dh_install -p$(psource) mconfig usr/src/modules/$(sname)/
++	# west-chamber-source is Architecture: all, so dh_install skips it during
++	# binary-arch; make sure the target directory exists for the tarball below.
++	install -d debian/$(psource)/usr/src
+ 	dh_install -p$(psource) extensions/Kbuild extensions/xt_*.c usr/src/modules/$(sname)/extensions/
+ 	dh_install -p$(psource) debian/changelog debian/copyright debian/clean debian/modules/* usr/src/modules/$(sname)/debian/
+ 	tar c \

@@ -1,0 +1,25 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -14,6 +14,7 @@
+ 
+ set(CMAKE_CXX_STANDARD 11)
+ set(CMAKE_CXX_STANDARD_REQUIRED ON)
++set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+ set(CMAKE_CXX_VISIBILITY_PRESET hidden)
+ set(CMAKE_VISIBILITY_INLINES_HIDDEN 1)
+ set(CMAKE_AUTOMOC ON)
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,6 +4,12 @@
+ 
+ export DH_VERBOSE = 1
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
++
++# The plugins are built as MODULE libraries but the upstream CMake files do not
++# set POSITION_INDEPENDENT_CODE, so with LTO enabled the link fails on amd64
++# (relocation R_X86_64_PC32 ... can not be used when making a shared object).
++# Disable LTO until this is fixed upstream.
++export DEB_BUILD_MAINT_OPTIONS += optimize=-lto
+ 
+ 
+ # Extra hardening flags with cmake
