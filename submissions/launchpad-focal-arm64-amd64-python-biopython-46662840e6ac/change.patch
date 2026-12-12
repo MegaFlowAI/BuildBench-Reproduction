@@ -1,0 +1,35 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -33,6 +33,18 @@
+ else
+     EXCLUDEARCHamd64=raxml_tool
+ endif
++
++# phyml is only available (and only build-depended on) for amd64 and i386
++ifneq (,$(filter $(BUILDARCH),amd64 i386))
++    EXCLUDEARCHphyml=
++else
++    EXCLUDEARCHphyml=phyml_tool
++endif
++
++# The NCBI BLAST+ pairwise tests fail on some buildds (the blastn/blastp/tblastn
++# binaries abort with signal 4, i.e. exit code 132) independently of Biopython;
++# do not let these external-tool failures break the package build.
++EXCLUDEFAILINGTESTS=NCBI_BLAST_tools
+ 
+ # avoid tests requiring data base connections if no server is running while we are doing the build
+ # This would not trigger a failure but bloats the build log with irrelevant noise
+@@ -70,9 +82,11 @@
+ override_dh_auto_test:
+ ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
+ 	mkdir -p Tests_avoid
+-	for avoid in $(EXCLUDEONLINE) $(EXCLUDENONFREE) $(EXCLUDENOTPACKAGED) $(EXCLUDEARCHamd64) $(EXCLUDEDATABASE) $(EXCLUDEFAILINGTESTS) $(EXCLUDEPACKAGEINFLUX) \
++	for avoid in $(EXCLUDEONLINE) $(EXCLUDENONFREE) $(EXCLUDENOTPACKAGED) $(EXCLUDEARCHamd64) $(EXCLUDEARCHphyml) $(EXCLUDEDATABASE) $(EXCLUDEFAILINGTESTS) $(EXCLUDEPACKAGEINFLUX) \
+ 		    ; do \
+-	    mv Tests/test_$${avoid}.py Tests_avoid ; \
++	    if [ -f Tests/test_$${avoid}.py ] ; then \
++		mv Tests/test_$${avoid}.py Tests_avoid ; \
++	    fi ; \
+ 	done
+ 	# For the doc package we need a clean testsuite without all the remaining files.  So keep a clean copy here
+ 	mkdir -p debian/tmp_tests

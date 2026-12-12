@@ -1,0 +1,36 @@
+--- a/Makefile.build_config.in
++++ b/Makefile.build_config.in
+@@ -89,7 +89,7 @@
+ OC_EXE_LDFLAGS=@oc_exe_ldflags@
+ 
+ MKEXE_VIA_CC=\
+-  $(CC) $(OC_EXE_LDFLAGS) $(OC_CFLAGS) $(CFLAGS) @mkexe_via_cc_ldflags@
++  $(CC) $(OC_EXE_LDFLAGS) $(OC_CFLAGS) $(CFLAGS) @mkexe_via_cc_ldflags@ @mkexe_via_cc_ldflags_exp@
+ 
+ # Which tool to use to display differences between files
+ DIFF=@DIFF@
+--- a/configure.ac
++++ b/configure.ac
+@@ -38,9 +38,14 @@
+ mkexe_cmd='$(CC)'
+ mkexe_cflags='$(OC_CFLAGS) $(filter-out -fdebug-prefix-map=% -ffile-prefix-map=%,\$(CFLAGS))'
+ mkexe_extra_flags=''
++# Debian: use CCLINKFLAGS for linking all executables and shared libraries
++mkexe_extra_flags="$CCLINKFLAGS"
+ mkexe_via_cc_extra_cmd=''
+ mkexe_ldflags_prefix=''
+ mkexe_via_cc_ldflags_prefix=''
++# Debian: use CCLINKFLAGS for linking all executables and shared libraries
++mkexe_via_cc_ldflags="$CCLINKFLAGS"
++mkexe_via_cc_ldflags_exp="$CCLINKFLAGS"
+ 
+ # Flags for building executable files with debugging symbols
+ mkexedebugflag="-g"
+@@ -156,6 +161,7 @@
+ AC_SUBST([mkexedebugflag])
+ AC_SUBST([mkexe_extra_flags])
+ AC_SUBST([mkexe_via_cc_ldflags])
++AC_SUBST([mkexe_via_cc_ldflags_exp])
+ AC_SUBST([ccomptype])
+ AC_SUBST([toolchain])
+ AC_SUBST([oc_cflags])

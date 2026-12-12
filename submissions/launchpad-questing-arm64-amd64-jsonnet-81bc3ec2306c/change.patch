@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,5 +1,8 @@
+ #!/usr/bin/make -f
+-export DEB_BUILD_MAINT_OPTIONS = hardening=+all
++# LTO makes the set of exported C++ symbols depend on the target architecture
++# (inlining decisions differ between e.g. aarch64 and x86_64), which breaks the
++# arch-specific symbols file.  Disable it so the ABI stays reproducible.
++export DEB_BUILD_MAINT_OPTIONS = hardening=+all optimize=-lto
+ export DEB_CFLAGS_MAINT_APPEND = -Ithird_party/md5 -Ithird_party/json -Iinclude -fPIC
+ DEB_CXXFLAGS_MAINT_APPEND = -Ithird_party/md5 -Ithird_party/json -Iinclude -fPIC
+ DEB_CXXFLAGS_MAINT_APPEND += $(shell dpkg-buildflags --get CPPFLAGS)

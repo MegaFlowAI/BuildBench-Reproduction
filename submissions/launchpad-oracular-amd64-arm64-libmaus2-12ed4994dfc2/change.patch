@@ -1,0 +1,35 @@
+--- a/src/libmaus2/arch/CacheLineSize.cpp
++++ b/src/libmaus2/arch/CacheLineSize.cpp
+@@ -18,6 +18,7 @@
+ #include <libmaus2/arch/CacheLineSize.hpp>
+ #include <stdexcept>
+ #include <stdio.h>
++#include <inttypes.h>
+ 
+ #include <libmaus2/LibMausConfig.hpp>
+ 
+@@ -47,9 +48,16 @@
+ 	fp = fopen("/sys/devices/system/cpu/cpu0/cache/index0/coherency_line_size", "r");
+ 	uint64_t i = 0;
+ 	if(fp){
+-		fscanf(fp, "%d", &i);
++		if ( fscanf(fp, "%" SCNu64, &i) != 1 )
++			i = 0;
+ 		fclose(fp);
+ 	}
++	/* fall back to a sane default if the value could not be determined
++	 * (e.g. sysfs not available in a build chroot). A cache line size of
++	 * zero is not a valid alignment and makes aligned allocations fail.
++	 */
++	if ( i == 0 )
++		i = 64;
+ 	return i;
+ }
+ #elif defined(_WIN32)
+@@ -120,5 +128,5 @@
+ 
+ 	std::size_t const lcachelinesize = cachelinesize.load();
+ 
+-	return lcachelinesize;
++	return lcachelinesize ? lcachelinesize : 64;
+ }

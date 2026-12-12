@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,6 +5,10 @@
+ #export DH_VERBOSE = 1
+ 
+ export PYBUILD_NAME = torch-sparse
++
++# setup.py imports torch at module level, which fails when the C extensions
++# cannot be loaded (e.g. during clean). Avoid running setup.py for cleaning.
++export PYBUILD_CLEAN_ARGS = --no-clean
+ 
+ %:
+ 	dh $@ --buildsystem=pybuild

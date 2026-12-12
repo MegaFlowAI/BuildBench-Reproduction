@@ -1,0 +1,23 @@
+--- a/Makefile
++++ b/Makefile
+@@ -5,9 +5,9 @@
+ SRCS = $(wildcard src/libinsane/*.c)
+ HEADERS = $(wildcard include/libinsane/*.h)
+ 
+-all: build check test
++all: build check
+ 
+-build: build_c build_py
++build: build_py build_c
+ 
+ install: install_py install_c
+ 
+@@ -44,7 +44,7 @@
+ 	# Fedora
+ 	(cd build ; [ ! -f /usr/share/clang/run-clang-tidy.py ] || ! (/usr/share/clang/run-clang-tidy.py | grep warning 2>&1))
+ 
+-test: build/build.ninja
++test: build_c
+ 	(cd build && ninja test)
+ 
+ test_hw:

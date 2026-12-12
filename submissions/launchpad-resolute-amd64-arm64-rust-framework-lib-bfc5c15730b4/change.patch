@@ -1,0 +1,53 @@
+--- a/src/chromium_ec/portio.rs
++++ b/src/chromium_ec/portio.rs
+@@ -5,10 +5,10 @@
+ use alloc::vec;
+ use alloc::vec::Vec;
+ use core::convert::TryInto;
+-#[cfg(target_os = "linux")]
++#[cfg(all(target_os = "linux", any(target_arch = "x86", target_arch = "x86_64")))]
+ use libc::ioperm;
+ use log::Level;
+-#[cfg(target_os = "linux")]
++#[cfg(all(target_os = "linux", any(target_arch = "x86", target_arch = "x86_64")))]
+ use nix::unistd::Uid;
+ use num::FromPrimitive;
+ use spin::Mutex;
+@@ -91,7 +91,7 @@
+ 
+     // In Linux userspace has to first request access to ioports
+     // TODO: Close these again after we're done
+-    #[cfg(target_os = "linux")]
++    #[cfg(all(target_os = "linux", any(target_arch = "x86", target_arch = "x86_64")))]
+     if !Uid::effective().is_root() {
+         error!("Must be root to use port based I/O for EC communication.");
+         *init = Initialized::Failed;
+@@ -109,7 +109,7 @@
+         return true;
+     }
+ 
+-    #[cfg(target_os = "linux")]
++    #[cfg(all(target_os = "linux", any(target_arch = "x86", target_arch = "x86_64")))]
+     unsafe {
+         // 8 for request/response header, 0xFF for response
+         let res = ioperm(EC_LPC_ADDR_HOST_ARGS as u64, 8 + 0xFF, 1);
+--- a/src/chromium_ec/portio_mec.rs
++++ b/src/chromium_ec/portio_mec.rs
+@@ -5,7 +5,7 @@
+ use log::Level;
+ 
+ use super::portio_hwio::{Io, Pio};
+-#[cfg(target_os = "linux")]
++#[cfg(all(target_os = "linux", any(target_arch = "x86", target_arch = "x86_64")))]
+ use libc::ioperm;
+ 
+ // I/O addresses for host command
+@@ -23,7 +23,7 @@
+ const _MEC_LPC_DATA_REGISTER3: u16 = 0x0807;
+ 
+ pub fn init() -> bool {
+-    #[cfg(target_os = "linux")]
++    #[cfg(all(target_os = "linux", any(target_arch = "x86", target_arch = "x86_64")))]
+     unsafe {
+         let res = ioperm(EC_LPC_ADDR_HOST_DATA as u64, 8, 1);
+         if res != 0 {

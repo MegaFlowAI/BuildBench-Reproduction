@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -9,6 +9,14 @@
+ %:
+ 	dh $@ --with ocaml --buildsystem ocaml_dune
+ 
++# The inline-test runner cannot be linked against the arch-specific
++# jane-street-headers stub library on all architectures; the examples are
++# exercised by the autopkgtest instead.
++override_dh_auto_test:
++ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
++	dh_auto_test -- --ignore-promoted-rules
++endif
++
+ execute_after_dh_auto_install:
+ 	sed -i 's/uchar//g' $(OCAMLFIND_DESTDIR)/sedlex/META
+ 	sed -i 's/uchar//g' $(OCAMLFIND_DESTDIR)/sedlex/dune-package

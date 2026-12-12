@@ -1,0 +1,20 @@
+--- a/tests/test_lp659438.py
++++ b/tests/test_lp659438.py
+@@ -64,7 +64,16 @@
+     def tearDown(self):
+         # this resets the rootdir apt_pkg.config to ensure it does not
+         # "pollute" the later tests
+-        apt.cache.Cache(rootdir="/")
++        if os.access("/etc/apt/sources.list", os.W_OK):
++            apt.cache.Cache(rootdir="/")
++        else:
++            # Cannot reset to the real rootdir (e.g. when building in a
++            # restricted environment), so reset the configuration manually.
++            apt_pkg.config.set("Dir", "/")
++            apt_pkg.config.set("Dir::State::status", "/var/lib/dpkg/status")
++            apt_pkg.config.set("Dir::Etc::sourcelist", "/etc/apt/sources.list")
++            apt_pkg.config.set("Dir::Etc::sourceparts", "/etc/apt/sources.list.d")
++            apt_pkg.init_system()
+         shutil.rmtree(self.chroot_path)
+ 
+     def test_survive_reqreinst(self):

@@ -1,0 +1,12 @@
+--- a/build.rs
++++ b/build.rs
+@@ -20,6 +20,9 @@
+         .header(svn_path.join("svn_props.h").to_str().unwrap())
+         .allowlist_file(".*/svn_.*.h")
+         .blocklist_type("apr_.*")
++        // Use the platform's c_char (u8 on aarch64) instead of bindgen's
++        // default i8, so the generated bindings match std::ffi::c_char.
++        .ctypes_prefix("std::ffi")
+         .derive_default(true)
+         .clang_args(
+             include_paths

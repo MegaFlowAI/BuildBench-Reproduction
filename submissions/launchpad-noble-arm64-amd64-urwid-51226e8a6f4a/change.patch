@@ -1,0 +1,12 @@
+--- a/urwid/old_str_util.py
++++ b/urwid/old_str_util.py
+@@ -301,6 +301,9 @@
+     1 -- pos is on the 1st half of a dbe char
+     2 -- pos is on the 2nd half of a dbe char
+     """
++    if isinstance(text, text_type):
++        # text (unicode) is never double-byte encoded
++        return 0
+     assert isinstance(text, bytes)
+     v = ord2(text[pos])
+ 

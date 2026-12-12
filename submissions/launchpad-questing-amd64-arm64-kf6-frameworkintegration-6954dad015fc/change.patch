@@ -1,0 +1,23 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,8 +3,20 @@
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+ 
++# On arm64 the linker emits "GCS is required by -z gcs, but this shared library
++# lacks the necessary property note" warnings for every dependency that is not
++# yet GCS-marked. KDE's KDECMakeSettings adds -Wl,--fatal-warnings to the shared
++# library link lines, which turns those warnings into a hard link failure.
++# Drop --fatal-warnings from the shared/module linker flags.
++DEB_CMAKE_SHARED_LINKER_FLAGS = -Wl,--no-fatal-warnings
++
+ %:
+ 	dh $@
+ 
++override_dh_auto_configure:
++	dh_auto_configure -- \
++		-DCMAKE_SHARED_LINKER_FLAGS="$(DEB_CMAKE_SHARED_LINKER_FLAGS)" \
++		-DCMAKE_MODULE_LINKER_FLAGS="$(DEB_CMAKE_SHARED_LINKER_FLAGS)"
++
+ override_dh_auto_test:
+ 	xvfb-run -a dh_auto_test

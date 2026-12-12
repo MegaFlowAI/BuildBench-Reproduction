@@ -1,0 +1,58 @@
+--- a/src/2geom/polynomial.cpp
++++ b/src/2geom/polynomial.cpp
+@@ -33,6 +33,7 @@
+  */
+ 
+ #include <algorithm>
++#include <cmath>
+ #include <2geom/polynomial.h>
+ #include <2geom/math-utils.h>
+ #include <math.h>
+@@ -291,27 +292,35 @@
+     Coord D = Q*Q*Q + R*R;
+     Coord term1 = b/3;
+ 
+-    if (D > 0) {
++    // The discriminant is computed with rounding errors, so a value that is
++    // mathematically zero (e.g. a double root) can come out slightly positive
++    // or negative depending on the platform's floating point behaviour. Use a
++    // relative tolerance to decide which branch to take, otherwise a double
++    // root may be lost entirely (the "one real root" branch returns only one
++    // root, while the trigonometric branch returns all three).
++    Coord const scale = std::max(std::fabs(Q*Q*Q), std::fabs(R*R));
++    Coord const D_tolerance = 1e-12 * scale;
++
++    if (D > D_tolerance) {
+         // only one real root
+         Coord S = cbrt(R + sqrt(D));
+         Coord T = cbrt(R - sqrt(D));
+         result.push_back(-b/3 + S + T);
+-    } else if (D == 0) {
+-        // 3 real roots, 2 of which are equal
++    } else if (Q < 0) {
++        // 3 real roots (possibly with a double root if D is close to zero)
++        Coord theta = acos(std::clamp(R / sqrt(-Q*Q*Q), -1.0, 1.0));
++        Coord rroot = 2 * sqrt(-Q);
++        result.reserve(3);
++        result.push_back(-term1 + rroot * cos(theta / 3));
++        result.push_back(-term1 + rroot * cos((theta + 2*M_PI) / 3));
++        result.push_back(-term1 + rroot * cos((theta + 4*M_PI) / 3));
++    } else {
++        // 3 real roots, 2 of which are equal (Q >= 0 implies D >= 0)
+         Coord rroot = cbrt(R);
+         result.reserve(3);
+         result.push_back(-term1 + 2*rroot);
+         result.push_back(-term1 - rroot);
+         result.push_back(-term1 - rroot);
+-    } else {
+-        // 3 distinct real roots
+-        assert(Q < 0);
+-        Coord theta = acos(R / sqrt(-Q*Q*Q));
+-        Coord rroot = 2 * sqrt(-Q);
+-        result.reserve(3);
+-        result.push_back(-term1 + rroot * cos(theta / 3));
+-        result.push_back(-term1 + rroot * cos((theta + 2*M_PI) / 3));
+-        result.push_back(-term1 + rroot * cos((theta + 4*M_PI) / 3));
+     }
+ 
+     std::sort(result.begin(), result.end());

@@ -1,0 +1,28 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -32,6 +32,14 @@
+ build_dir=build
+ 
+ export DEB_BUILD_MAINT_OPTIONS=hardening=+all,-format
++# The host compiler is used to build the cross compiler, but the hardening
++# flags from dpkg-buildflags are also propagated to the target compiler
++# (xgcc) via CFLAGS/CXXFLAGS.  -fcf-protection is only supported by the
++# x86 (and a few other) backends, so it breaks the build of the riscv64
++# target compiler when building on x86_64.  Drop it from the flags that
++# reach the target compiler.
++DEB_CFLAGS_APPEND=-fcf-protection=none
++DEB_CXXFLAGS_APPEND=-fcf-protection=none
+ ifeq ($(DEB_BUILD_ARCH),mips64el)
+ export DEB_CFLAGS_APPEND=-mxgot
+ export DEB_CXXFLAGS_APPEND=-mxgot
+@@ -96,7 +104,9 @@
+ 	$(host_tools) \
+ 	$(target_tools) \
+ 	$(build_flags) \
+-	CFLAGS_FOR_TARGET='-Os -mcmodel=medany' CXXFLAGS_FOR_TARGET='-Os -mcmodel=medany'
++	CFLAGS_FOR_TARGET='-Os -mcmodel=medany' CXXFLAGS_FOR_TARGET='-Os -mcmodel=medany' \
++	CFLAGS='$(shell dpkg-buildflags --get CFLAGS) -fcf-protection=none' \
++	CXXFLAGS='$(shell dpkg-buildflags --get CXXFLAGS) -fcf-protection=none'
+ 
+ %:
+ 	dh $@ -D$(src_dir) -B$(build_dir)

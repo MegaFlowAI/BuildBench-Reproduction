@@ -1,0 +1,13 @@
+--- a/scripts/find-debuginfo.in
++++ b/scripts/find-debuginfo.in
+@@ -547,7 +547,9 @@
+ 
+   if [ "$check_elf" = "true" ]; then
+     $verbose && echo "$msg $file"
+-    eu-elflint $elflint_opts $debug_opt "$file"
++    # --gnu tells eu-elflint to accept GNU extensions such as the
++    # .ARM.attributes section emitted by the aarch64 toolchain.
++    eu-elflint --gnu $elflint_opts $debug_opt "$file"
+     if [ $? -ne 0 ]; then
+       echo "$check_elf_msg: eu-elflint found issues in $file"
+       $check_elf_strict && return 1

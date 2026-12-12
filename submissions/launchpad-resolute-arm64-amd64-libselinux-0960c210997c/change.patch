@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -18,6 +18,12 @@
+ 
+ include /usr/share/dpkg/buildopts.mk
+ MAKEFLAGS += $(DEB_BUILD_OPTION_PARALLEL:%=-j%)
++
++# The upstream python module build uses a single shared build/ directory in
++# src/.  Building/installing the per-Python-version wheels concurrently makes
++# them clobber each other's build/bdist.*/wheel trees, so serialise the
++# top-level targets.  (Recursive compilation keeps its own -j via MAKEFLAGS.)
++.NOTPARALLEL:
+ 
+ # Use of lstat64 requires this macro.
+ export DEB_CPPFLAGS_MAINT_APPEND += -D_LARGEFILE64_SOURCE

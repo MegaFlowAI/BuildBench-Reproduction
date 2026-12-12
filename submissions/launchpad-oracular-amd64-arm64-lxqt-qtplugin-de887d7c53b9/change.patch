@@ -1,0 +1,27 @@
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -54,11 +54,21 @@
+ execute_process(COMMAND ${QT_QMAKE_EXECUTABLE} -query QT_INSTALL_PLUGINS
+     OUTPUT_VARIABLE QT_PLUGINS_DIR
+     OUTPUT_STRIP_TRAILING_WHITESPACE
++    RESULT_VARIABLE QT_QMAKE_RESULT
++    ERROR_QUIET
+ )
+-if(QT_PLUGINS_DIR)
++if(QT_QMAKE_RESULT EQUAL 0 AND QT_PLUGINS_DIR)
+     message(STATUS "Qt6 plugin directory:" "${QT_PLUGINS_DIR}")
++    # Strip the prefix so that the plugin is installed relative to CMAKE_INSTALL_PREFIX
++    # (important for cross builds and for DESTDIR-based packaging).
++    if(IS_ABSOLUTE "${QT_PLUGINS_DIR}" AND QT_PLUGINS_DIR MATCHES "^${CMAKE_INSTALL_PREFIX}/")
++        string(REGEX REPLACE "^${CMAKE_INSTALL_PREFIX}/" "" QT_PLUGINS_DIR "${QT_PLUGINS_DIR}")
++    endif()
++    set(QT_PLUGINS_INSTALL_DIR "${QT_PLUGINS_DIR}/platformthemes")
+ else()
+-    message(FATAL_ERROR "Qt6 plugin directory cannot be detected.")
++    # Fallback: use the standard location relative to the install prefix.
++    message(STATUS "Qt6 plugin directory cannot be detected, using default location")
++    set(QT_PLUGINS_INSTALL_DIR "${CMAKE_INSTALL_LIBDIR}/qt6/plugins/platformthemes")
+ endif()
+ 
+-install(TARGETS qtlxqt LIBRARY DESTINATION "${QT_PLUGINS_DIR}/platformthemes")
++install(TARGETS qtlxqt LIBRARY DESTINATION "${QT_PLUGINS_INSTALL_DIR}")

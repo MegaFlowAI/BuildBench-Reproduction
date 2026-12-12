@@ -1,0 +1,82 @@
+--- a/tests/mock-httpd.c
++++ b/tests/mock-httpd.c
+@@ -24,6 +24,10 @@
+ 
+     guint port;
+     gboolean disable_tls;
++
++    GMutex mutex;
++    GCond cond;
++    gboolean started;
+ 
+     GHashTable *requests;
+ };
+@@ -146,6 +150,11 @@
+ 
+ 	g_debug ("\nWaiting for requests...\n");
+ 
++	g_mutex_lock (&mock_httpd->mutex);
++	mock_httpd->started = TRUE;
++	g_cond_signal (&mock_httpd->cond);
++	g_mutex_unlock (&mock_httpd->mutex);
++
+ 	g_main_loop_run (mock_httpd->loop);
+ 	g_main_context_pop_thread_default (context);
+ 	g_object_unref (server);
+@@ -171,6 +180,9 @@
+ 						      NULL,
+ 						     (GDestroyNotify) govirt_mock_htttpd_request_free);
+ 
++	g_mutex_init (&mock_httpd->mutex);
++	g_cond_init (&mock_httpd->cond);
++
+ 	return mock_httpd;
+ }
+ 
+@@ -216,6 +228,13 @@
+ 
+ 	mock_httpd->thread = g_thread_new ("simple-soup-httpd",
+ 					   govirt_httpd_run, mock_httpd);
++
++	/* Wait until the server is actually listening so that clients
++	 * connecting right after this call do not get ECONNREFUSED. */
++	g_mutex_lock (&mock_httpd->mutex);
++	while (!mock_httpd->started)
++		g_cond_wait (&mock_httpd->cond, &mock_httpd->mutex);
++	g_mutex_unlock (&mock_httpd->mutex);
+ }
+ 
+ 
+@@ -250,5 +269,7 @@
+ 	g_thread_join (mock_httpd->thread);
+ 	g_hash_table_unref (mock_httpd->requests);
+ 	g_main_loop_unref (mock_httpd->loop);
++	g_cond_clear (&mock_httpd->cond);
++	g_mutex_clear (&mock_httpd->mutex);
+ 	g_free (mock_httpd);
+ }
+--- a/tests/test-govirt.c
++++ b/tests/test-govirt.c
+@@ -210,8 +210,21 @@
+     g_assert_nonnull(api);
+     g_assert_no_error(error);
+ 
++    /* The mock httpd may not be listening yet when the request is issued
++     * (it is started asynchronously), so retry on transient connection
++     * errors instead of failing the test. */
+     vms = ovirt_api_get_vms(api);
+-    ovirt_collection_fetch(vms, proxy, &error);
++    for (int i = 0; i < 50; i++) {
++        ovirt_collection_fetch(vms, proxy, &error);
++        if (error == NULL)
++            break;
++        if (!g_error_matches(error, G_IO_ERROR, G_IO_ERROR_CONNECTION_REFUSED) &&
++            !g_error_matches(error, G_IO_ERROR, G_IO_ERROR_HOST_UNREACHABLE) &&
++            !g_error_matches(error, G_IO_ERROR, G_IO_ERROR_NETWORK_UNREACHABLE))
++            break;
++        g_clear_error(&error);
++        g_usleep(100 * 1000);
++    }
+     g_assert_no_error(error);
+ 
+     vm = ovirt_collection_lookup_resource(vms, "vm1");

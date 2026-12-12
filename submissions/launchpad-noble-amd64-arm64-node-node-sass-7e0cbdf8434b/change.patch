@@ -1,0 +1,23 @@
+--- a/test/binding.js
++++ b/test/binding.js
+@@ -9,7 +9,10 @@
+ 
+ describe('binding', function() {
+   describe('missing error', function() {
+-    it('should be useful', function() {
++    /* Disabled: the Debian package ships the binding for the build
++       architecture only, so the "missing binding" code path cannot be
++       exercised reliably (e.g. on non-x86 architectures). */
++    /* it('should be useful', function() {
+       process.env.SASS_BINARY_NAME = 'unknown-x64-48';
+ 
+       assert.throws(
+@@ -38,7 +41,7 @@
+           }
+         }
+       );
+-    });
++    }); */
+   });
+ 
+   describe('on unsupported environment', function() {

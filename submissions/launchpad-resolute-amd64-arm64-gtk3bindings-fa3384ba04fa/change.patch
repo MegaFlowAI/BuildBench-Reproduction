@@ -1,0 +1,21 @@
+--- a/Makefile
++++ b/Makefile
+@@ -13,6 +13,12 @@
+ 
+ install: all install-binaries install-sources
+ 
++# The two units share the same output directory and the same dependency
++# units, so they must not be compiled concurrently: parallel fpc runs
++# overwrite each other's .ppu files and the compiler dies with an internal
++# exception ("Fatal: I/O error: File not found").
++.NOTPARALLEL:
++
+ ${UNITS_DIR}/%.ppu:%.pas ${SOURCES}
+ 	mkdir -p ${@D}
+ 	fpc $(OPTIONS) $<
+@@ -26,4 +32,4 @@
+ clean:
+ 	${RM} -r units
+ 
+-.PHONY: clean
++.PHONY: all install install-binaries install-sources clean

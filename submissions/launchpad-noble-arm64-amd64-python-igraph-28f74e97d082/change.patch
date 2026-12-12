@@ -1,0 +1,23 @@
+--- a/debian/patches/fix-radius-api.patch
++++ b/debian/patches/fix-radius-api.patch
+@@ -0,0 +1,14 @@
++Description: Use the igraph_radius() API available in the system igraph
++ python-igraph 0.11.2 calls igraph_radius_dijkstra(), which is not exported
++ by the igraph version shipped in the distribution, leading to an undefined
++ symbol at import time. Use the public igraph_radius() function instead.
++Origin: vendor, Debian
++Forwarded: not-needed
++Author: BuildBench Repair Agent
++Last-Update: 2024-01-01
++
++--- a/src/_igraph/graphobject.c
+++++ b/src/_igraph/graphobject.c
++@@ -1888,7 +1888,7 @@
++-  if (igraph_radius_dijkstra(&self->g, weights, &radius, mode)) {
+++  if (igraph_radius(&self->g, &radius, mode, weights)) {
+--- a/debian/patches/series
++++ b/debian/patches/series
+@@ -1,2 +1,3 @@
+ debianization.patch
+ debianization-documentation.patch
++fix-radius-api.patch

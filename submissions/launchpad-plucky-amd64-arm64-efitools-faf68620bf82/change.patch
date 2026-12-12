@@ -1,0 +1,19 @@
+--- a/Makefile
++++ b/Makefile
+@@ -28,7 +28,16 @@
+ 
+ include Make.rules
+ 
++# Only x86 EFI binaries are PE-COFF images that sbsign can sign; on other
++# architectures objcopy produces a raw binary image (FORMAT = -O binary),
++# which sbsign rejects with "Invalid DOS header magic".
++ifeq ($(ARCH),x86_64)
+ EFISIGNED = $(patsubst %.efi,%-signed.efi,$(EFIFILES))
++else ifeq ($(ARCH),ia32)
++EFISIGNED = $(patsubst %.efi,%-signed.efi,$(EFIFILES))
++else
++EFISIGNED =
++endif
+ 
+ all: $(EFISIGNED) $(BINARIES) $(MANPAGES) noPK.auth $(KEYAUTH) \
+ 	$(KEYUPDATEAUTH) $(KEYBLACKLISTAUTH) $(KEYHASHBLACKLISTAUTH)

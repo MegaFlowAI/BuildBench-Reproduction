@@ -1,0 +1,64 @@
+--- a/pkg/netceptor/ping.go
++++ b/pkg/netceptor/ping.go
+@@ -32,9 +32,15 @@
+ 		_ = pc.Close()
+ 	}()
+ 	pc.SetHopsToLive(hopsToLive)
++	// Subscribe to unreachable notifications. The done channel is closed when
++	// this function returns, which unsubscribes the notification channel.
+ 	doneChan := make(chan struct{})
+ 	unrCh := pc.SubscribeUnreachable(doneChan)
+ 	defer close(doneChan)
++	// The netceptor context is used to detect shutdown of the netceptor.
++	// It is fetched once here so that it is not affected by the cancellation
++	// of the ping context below.
++	netceptorCtx := s.Context()
+ 	type errorResult struct {
+ 		err      error
+ 		fromNode string
+@@ -62,7 +68,7 @@
+ 			select {
+ 			case replyChan <- fromNode:
+ 			case <-ctxPing.Done():
+-			case <-s.Context().Done():
++			case <-netceptorCtx.Done():
+ 			}
+ 		} else {
+ 			select {
+@@ -71,7 +77,7 @@
+ 				fromNode: fromNode,
+ 			}:
+ 			case <-ctx.Done():
+-			case <-s.Context().Done():
++			case <-netceptorCtx.Done():
+ 			}
+ 		}
+ 	}()
+@@ -88,7 +94,7 @@
+ 		return time.Since(startTime), "", fmt.Errorf("timeout")
+ 	case <-ctxPing.Done():
+ 		return time.Since(startTime), "", fmt.Errorf("user cancelled")
+-	case <-s.Context().Done():
++	case <-netceptorCtx.Done():
+ 		return time.Since(startTime), "", fmt.Errorf("netceptor shutdown")
+ 	}
+ }
+@@ -115,6 +121,9 @@
+ 	results := make(chan *TracerouteResult)
+ 	go func() {
+ 		defer close(results)
++		// Fetch the netceptor context once, so that it is not affected by the
++		// cancellation of the per-hop ping contexts.
++		netceptorCtx := s.Context()
+ 		for i := 0; i <= int(s.MaxForwardingHops()); i++ {
+ 			pingTime, pingRemote, err := s.Ping(ctx, target, byte(i))
+ 			res := &TracerouteResult{
+@@ -128,7 +137,7 @@
+ 			case results <- res:
+ 			case <-ctx.Done():
+ 				return
+-			case <-s.Context().Done():
++			case <-netceptorCtx.Done():
+ 				return
+ 			}
+ 			if res.Err != nil || err == nil {

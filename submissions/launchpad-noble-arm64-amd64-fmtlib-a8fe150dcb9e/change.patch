@@ -1,0 +1,11 @@
+--- a/doc/_templates/layout.html
++++ b/doc/_templates/layout.html
+@@ -1,4 +1,8 @@
+ {% extends "!layout.html" %}
++
++{# Sphinx >= 4 no longer provides the 'style' variable to templates, so define
++   a fallback to keep the inherited basic theme's css() macro working. #}
++{% set style = style|default('basic.css', true) %}
+ 
+ {% block extrahead %}
+ <meta name="description" content="Small, safe and fast formatting library">

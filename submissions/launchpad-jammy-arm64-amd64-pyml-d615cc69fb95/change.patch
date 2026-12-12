@@ -1,0 +1,33 @@
+--- a/pyml_tests.ml
++++ b/pyml_tests.ml
+@@ -233,17 +233,19 @@
+ let () =
+   Pyml_tests_common.add_test
+     ~title:"run file with filename"
+-    (fun () ->
+-      let result = Pyutils.with_temp_file "print(\"Hello, world!\")"
+-        begin fun file _channel ->
+-         Py.Run.load (Py.Filename file) "test.py"
+-        end in
+-      if result = Py.none then
+-        Pyml_tests_common.Passed
+-      else
+-        let result_str = Py.Object.to_string result in
+-        let msg = Printf.sprintf "Result None expected but got %s" result_str in
+-        Pyml_tests_common.Failed msg
++    (Pyml_tests_common.enable_only_on_unix
++       (fun () ->
++         let result = Pyutils.with_temp_file "print(\"Hello, world!\")"
++           begin fun file _channel ->
++           Py.Run.load (Py.Filename file) "test.py"
++           end in
++         if result = Py.none then
++           Pyml_tests_common.Passed
++         else
++           let result_str = Py.Object.to_string result in
++           let msg = Printf.sprintf "Result None expected but got %s" result_str in
++           Pyml_tests_common.Failed msg
++       )
+     )
+ 
+ let () =

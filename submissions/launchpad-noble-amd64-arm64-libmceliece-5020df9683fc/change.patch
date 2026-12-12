@@ -1,0 +1,44 @@
+--- a/debian/changelog
++++ b/debian/changelog
+@@ -1,3 +1,11 @@
++libmceliece (0~20230612-2) unstable; urgency=medium
++
++  * Fix cross-architecture build: pass --host=$(DEB_HOST_GNU_TYPE) to
++    configure and install from the host-specific build directory
++    (build/$(DEB_HOST_ARCH_CPU)) instead of the hardcoded build/0.
++
++ -- Jan Mojžíš <jan.mojzis@gmail.com>  Tue, 26 Dec 2023 23:30:00 +0100
++
+ libmceliece (0~20230612-1) unstable; urgency=medium
+ 
+   * Initial release. (Closes: #1050531)
+--- a/debian/libmceliece-dev.install
++++ b/debian/libmceliece-dev.install
+@@ -1,3 +1,3 @@
+-build/0/package/include/mceliece.h /usr/include
+-build/0/package/lib/libmceliece.a usr/lib/${DEB_HOST_MULTIARCH}
+-build/0/package/lib/libmceliece.so usr/lib/${DEB_HOST_MULTIARCH}
++build/${DEB_HOST_ARCH_CPU}/package/include/mceliece.h /usr/include
++build/${DEB_HOST_ARCH_CPU}/package/lib/libmceliece.a usr/lib/${DEB_HOST_MULTIARCH}
++build/${DEB_HOST_ARCH_CPU}/package/lib/libmceliece.so usr/lib/${DEB_HOST_MULTIARCH}
+--- a/debian/libmceliece1.install
++++ b/debian/libmceliece1.install
+@@ -1 +1 @@
+-build/0/package/lib/libmceliece.so.1 usr/lib/${DEB_HOST_MULTIARCH}
++build/${DEB_HOST_ARCH_CPU}/package/lib/libmceliece.so.1 usr/lib/${DEB_HOST_MULTIARCH}
+--- a/debian/mceliece.install
++++ b/debian/mceliece.install
+@@ -1 +1 @@
+-build/0/package/bin/* usr/bin
++build/${DEB_HOST_ARCH_CPU}/package/bin/* usr/bin
+--- a/debian/rules
++++ b/debian/rules
+@@ -22,7 +22,7 @@
+ 	# disable duplicit portable implementation (reproducible build)
+ 	chmod +t crypto_xof/shake256/tweet
+ 	# run configure
+-	./configure --prefix=/usr
++	./configure --prefix=/usr --host=$(DEB_HOST_GNU_TYPE)
+ 
+ override_dh_auto_clean:
+ 	rm -rf ./build

@@ -1,0 +1,20 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -23,6 +23,7 @@
+ 	dh_clean
+ 
+ override_dh_auto_install:
++	dh_auto_install --destdir=debian/python3-reportlab
+ 	python3 setup.py install \
+ 		$(setup_options) \
+ 		--root $(CURDIR)/debian/python3-reportlab \
+@@ -60,7 +61,9 @@
+ 	dh_sphinxdoc -i
+ 	dh_installexamples -ppython-reportlab-doc demos/*
+ 	rm -rf debian/python-reportlab-doc/usr/share/doc/python-reportlab-doc/examples/tests
++	install -d debian/python-reportlab-doc/usr/share/doc/python-reportlab-doc/examples
+ 	cp -p debian/testdemos.py debian/python-reportlab-doc/usr/share/doc/python-reportlab-doc/examples/.
++	install -d debian/python-reportlab-doc/usr/share/doc/python-reportlab-doc
+ 	cp -rp tools/pythonpoint/demos debian/python-reportlab-doc/usr/share/doc/python-reportlab-doc/pythonpoint-demos
+ 	: # Replace all '#!' calls to python with python3
+ 	: # and make them executable

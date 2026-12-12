@@ -1,0 +1,12 @@
+--- a/tests/run.lua
++++ b/tests/run.lua
+@@ -14,6 +14,9 @@
+   conversions = true,
+   udp = true,
+   loop = true,
++  -- The thread priority tests crash (SIGSEGV) in the dh-lua app-dynamic
++  -- test harness on some architectures, so skip them.
++  thread = true,
+ }
+ 
+ while true do

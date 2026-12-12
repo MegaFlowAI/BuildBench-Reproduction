@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -106,6 +106,13 @@
+ CFLAGS_FOR_TARGET += -Wall
+ CXXFLAGS += -Wall
+ CXXFLAGS_FOR_TARGET += -Wall
++# The target compiler is a cross compiler for MinGW-w64; host-architecture
++# specific flags coming from dpkg-buildflags (e.g. -mbranch-protection on
++# arm64) are not understood by it and break libgcc's configure.
++CFLAGS_FOR_TARGET := $(filter-out -mbranch-protection=%,$(CFLAGS_FOR_TARGET))
++CXXFLAGS_FOR_TARGET := $(filter-out -mbranch-protection=%,$(CXXFLAGS_FOR_TARGET))
++FCFLAGS_FOR_TARGET := $(filter-out -mbranch-protection=%,$(FCFLAGS_FOR_TARGET))
++FFLAGS_FOR_TARGET := $(filter-out -mbranch-protection=%,$(FFLAGS_FOR_TARGET))
+ LDFLAGS_FOR_TARGET += -Wl,--as-needed
+ 
+ # libgfortran doesn't handle FCFLAGS_FOR_TARGET, override FCFLAGS

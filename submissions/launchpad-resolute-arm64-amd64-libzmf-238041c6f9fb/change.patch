@@ -1,0 +1,17 @@
+--- a/docs/doxygen/Makefile.am
++++ b/docs/doxygen/Makefile.am
+@@ -7,8 +7,12 @@
+ install-data-am:
+ 	mkdir -p $(DESTDIR)$(docdir)/html
+ 	$(INSTALL_DATA) html/*.html $(DESTDIR)$(docdir)/html/
+-	$(INSTALL_DATA) html/*.png $(DESTDIR)$(docdir)/html/
+-	$(INSTALL_DATA) html/*.css $(DESTDIR)$(docdir)/html/
++	if ls html/*.png >/dev/null 2>&1; then \
++		$(INSTALL_DATA) html/*.png $(DESTDIR)$(docdir)/html/; \
++	fi
++	if ls html/*.css >/dev/null 2>&1; then \
++		$(INSTALL_DATA) html/*.css $(DESTDIR)$(docdir)/html/; \
++	fi
+ 
+ uninstall-am:
+ 	-rm -rf $(DESTDIR)$(docdir)/html

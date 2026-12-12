@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,6 +4,11 @@
+ DEB_CABAL_PACKAGE = tree-monad
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# LTO flags from dpkg-buildflags break GHC's dynamic (dyn_o) linking on some
++# architectures (ld.gold: requires dynamic R_X86_64_PC32 reloc ... recompile
++# with -fPIC), so strip them from the flags handed to GHC.
++DEB_BUILD_MAINT_OPTIONS = optimize=-lto
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
+ 
