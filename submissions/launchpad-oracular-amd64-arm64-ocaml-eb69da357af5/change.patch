@@ -1,0 +1,20 @@
+--- a/Makefile
++++ b/Makefile
+@@ -23,6 +23,17 @@
+ OCAMLLEX ?= $(BOOT_OCAMLLEX)
+ include Makefile.common
+ include Makefile.best_binaries
++
++# When the C compiler is configured to link with LTO (e.g. Debian's default
++# -flto=auto -ffat-lto-objects), the native runtime objects are compiled as
++# fat LTO objects.  The testsuite links complete executables directly from
++# these objects (output-complete-obj), and the LTO recompilation then loses
++# the assembly-defined symbols (caml_callback_asm, caml_frametable, ...),
++# producing undefined references.  Disable LTO for the runtime objects.
++ifneq "$(filter -flto%,$(OC_CFLAGS) $(CFLAGS))" ""
++OC_CFLAGS := $(filter-out -flto% -ffat-lto-objects,$(OC_CFLAGS))
++CFLAGS := $(filter-out -flto% -ffat-lto-objects,$(CFLAGS))
++endif
+ 
+ .PHONY: defaultentry
+ defaultentry: $(DEFAULT_BUILD_TARGET)

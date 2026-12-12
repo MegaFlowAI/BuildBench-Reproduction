@@ -1,0 +1,19 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -21,11 +21,14 @@
+ 	touch $@
+ 
+ # needs installed python-imaging, python-renderpm
++# Use the build directory of the default python3 version (the wildcard may
++# match nothing when several python3 versions are built, e.g. on the buildds).
++DOCPYTHONPATH = $(CURDIR)/build/lib.$(shell python3 -c 'import sysconfig; print(sysconfig.get_platform())')-$(VER3)
+ build-doc-stamp:
+ 	set -x; \
+ 	cd docs \
+-	  && PYTHONPATH=$(wildcard $(CURDIR)/build/lib.*-*-$(VER3)) python3 genAll.py
+-	PYTHONPATH=$(wildcard $(CURDIR)/build/lib.*-*-$(VER3)) $(MAKE) -C docs html PAPER=a4
++	  && PYTHONPATH=$(DOCPYTHONPATH) python3 genAll.py
++	PYTHONPATH=$(DOCPYTHONPATH) $(MAKE) -C docs html PAPER=a4
+ 	touch $@
+ 
+ clean:

@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -9,7 +9,7 @@
+ export DEB_BUILD_MAINT_OPTIONS=hardening=+all
+ 
+ %:
+-	dh $@ --with python3,linktree --buildsystem=pybuild
++	dh $@ --with python3 --buildsystem=pybuild
+ 
+ override_dh_auto_build:
+ 	dh_auto_build
+Deleted file: debian/python-pyaudio-doc.linktrees

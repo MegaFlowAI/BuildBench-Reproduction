@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -40,6 +40,10 @@
+ 	$(call adhoc_dh_auto_test_do,bare)
+ 
+ override_dh_prep-indep:
++	## The wrapper needs the built script (src/scripts/cysignals-CSI) to
++	## answer --help, so make sure the indep build has happened first.
++	$(call adhoc_dh_auto_build_do,bare)
++	$(call adhoc_dh_auto_whatever_do_postamble)
+ 	help2man $(H2MFLAGS) -s 1 \
+ 			-n "debugger information extractor for Python processes" \
+ 			-o cysignals-CSI.1 \

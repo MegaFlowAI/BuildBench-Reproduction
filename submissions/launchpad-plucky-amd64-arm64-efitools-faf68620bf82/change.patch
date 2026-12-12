@@ -1,0 +1,13 @@
+--- a/Make.rules
++++ b/Make.rules
+@@ -57,7 +57,9 @@
+ 
+ ifeq ($(ARCH),aarch64)
+   LDFLAGS += --defsym=EFI_SUBSYSTEM=0x0a
+-  FORMAT = -O binary
++  # keep the PE/COFF headers: sbsign needs a valid DOS header to sign the
++  # image, so do not strip the ELF down to a raw binary here
++  FORMAT = --target=efi-app-$(ARCH)
+ endif
+ 
+ ifeq ($(ARCH),riscv64)

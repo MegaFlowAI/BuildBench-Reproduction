@@ -1,0 +1,23 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -7,12 +7,18 @@
+ CONFFLAGS = --without-gtec --with-act2=check --with-xdf=check --with-tia
+ 
+ ifeq (,$(findstring noopt,$(DEB_BUILD_OPTIONS)))
+-	export DEB_CFLAGS_MAINT_APPEND=-O3 -Wall -Wextra
++DEB_CFLAGS_MAINT_APPEND = -O3 -Wall -Wextra
+ else
+-	export DEB_CFLAGS_MAINT_APPEND=-Wall -Wextra
++DEB_CFLAGS_MAINT_APPEND = -Wall -Wextra
+ endif
+ export DEB_LDFLAGS_MAINT_APPEND=-Wl,-Bsymbolic-functions
+ export DEB_BUILD_MAINT_OPTIONS=hardening=-all,+format,+relro
++# hardening=-all makes dpkg-buildflags emit -fno-cf-protection, an option only
++# understood by gcc on architectures supporting control-flow protection
++# (amd64/i386).  On other architectures (e.g. arm64) gcc rejects it, so
++# neutralize it there.
++DEB_CFLAGS_MAINT_APPEND += $(if $(filter amd64 i386 x32,$(DEB_HOST_ARCH)),,-fcf-protection=none)
++export DEB_CFLAGS_MAINT_APPEND
+ 
+ %:
+ 	dh  $@  --with movetousr

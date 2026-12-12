@@ -1,0 +1,21 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -52,6 +52,18 @@
+ 
+ export DEB_BUILD_MAINT_OPTIONS=hardening=+bindnow
+ export CCLINKFLAGS=$(shell dpkg-buildflags --get LDFLAGS)
++
++# LTO breaks the OCaml runtime/testsuite: the runtime relies on
++# -ffunction-sections plus linker options (-Wl,-E) and on symbols that are
++# only referenced from assembly stubs (e.g. caml_callback_asm,
++# caml_start_program, caml_frametable).  With -flto the linker sees
++# LTO-transformed objects and drops/reports those references as undefined,
++# which makes tests such as output-complete-obj fail.  Strip LTO flags from
++# the flags used to build OCaml itself.
++DEB_CFLAGS_MAINT_STRIP := -flto=auto -flto -ffat-lto-objects
++DEB_LDFLAGS_MAINT_STRIP := -flto=auto -flto -ffat-lto-objects
++export DEB_CFLAGS_MAINT_STRIP
++export DEB_LDFLAGS_MAINT_STRIP
+ 
+ CONFIGURE_OPTS := \
+   --enable-ocamltest \

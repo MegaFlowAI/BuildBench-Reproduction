@@ -1,0 +1,11 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -59,7 +59,7 @@
+ HOST_ARCHS_arc = amd64 arm64 i386 ppc64el x32
+ HOST_ARCHS_armhf = amd64 i386 x32 arm64 ppc64el s390x
+ HOST_ARCHS_armel = amd64 i386 x32 arm64 ppc64el
+-HOST_ARCHS_arm64 = amd64 i386 x32 ppc64el s390x
++HOST_ARCHS_arm64 = amd64 arm64 i386 x32 ppc64el s390x
+ HOST_ARCHS_hppa = amd64 arm64 i386 ppc64el x32
+ HOST_ARCHS_i386 = amd64 arm64 ppc64el s390x x32
+ HOST_ARCHS_loong64 = amd64 arm64 i386 ppc64el x32

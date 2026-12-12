@@ -1,0 +1,21 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -80,7 +80,8 @@
+ 			$(shell $(dpkg_buildflags_arch) --export=cmdline); \
+ 	done
+ 
+-# We're only interested in gdbserver but we need to build everything
++# We're only interested in gdbserver, so don't build the host gdb (which
++# would need host libraries such as GMP and expat)
+ override_dh_auto_configure-indep: unpack-stamp
+ 	set -e; \
+ 	for target in $(targets); do \
+@@ -89,7 +90,7 @@
+ 		$(upstream_dir)/configure \
+ 			--build=$(DEB_BUILD_GNU_TYPE) \
+ 			--host=$$target --target=$$target \
+-			--disable-werror \
++			--disable-werror --disable-gdb \
+ 			$(shell $(dpkg_buildflags_indep) --export=cmdline); \
+ 	done
+ 

@@ -1,0 +1,26 @@
+--- a/include/arch-x86-64.h
++++ b/include/arch-x86-64.h
+@@ -17,6 +17,16 @@
+ #define SYSCALLS32 syscalls_i386
+ #define SYSCALLS64 syscalls_x86_64
+ 
++/*
++ * Do a 32-bit syscall from 64-bit code.
++ *
++ * The i386 ABI passes the 6th argument in %ebp, which is also the frame
++ * pointer.  When the compiler is told to keep a frame pointer
++ * (-fno-omit-frame-pointer) %rbp cannot be used in inline asm at all, so
++ * instead of clobbering %rbp we save it, load the argument into it, do the
++ * syscall and restore it.  The compiler is told that %rbp is preserved
++ * (it is), so this works with or without a frame pointer.
++ */
+ #define DO_32_SYSCALL \
+ 	__asm__ volatile ( \
+ 		"pushq %%rbp\n\t" \
+@@ -33,5 +43,5 @@
+ 		"popq %%rbp\n\t" \
+ 		: "=a" (__res) \
+ 		: "0" (call),"b" ((long)(a1)),"c" ((long)(a2)),"d" ((long)(a3)), "S" ((long)(a4)),"D" ((long)(a5)), "g" ((long)(a6)) \
+-		: "%rbp" /* mark EBP reg as dirty */ \
++		: "r8", "r9", "r10", "r11", "memory" \
+ 	);

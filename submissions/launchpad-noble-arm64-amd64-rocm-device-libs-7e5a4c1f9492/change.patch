@@ -1,0 +1,19 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,6 +4,16 @@
+ ifneq ($(filter $(DEB_HOST_ARCH),armel mipsel powerpc),)
+ CMAKEFLAGS += -DCMAKE_CXX_STANDARD_LIBRARIES=-latomic
+ endif
++
++# The build environment may inject hardening flags that are not understood by
++# the compiler used for the target architecture (e.g. -fno-cf-protection or
++# -mno-omit-leaf-frame-pointer with older GCC).  Strip any such unsupported
++# flags from the compiler flags before configuring.
++UNSUPPORTED_FLAGS = -fno-cf-protection -mno-omit-leaf-frame-pointer
++CFLAGS := $(filter-out $(UNSUPPORTED_FLAGS),$(CFLAGS))
++CXXFLAGS := $(filter-out $(UNSUPPORTED_FLAGS),$(CXXFLAGS))
++CPPFLAGS := $(filter-out $(UNSUPPORTED_FLAGS),$(CPPFLAGS))
++export CFLAGS CXXFLAGS CPPFLAGS
+ 
+ %:
+ 	dh $@ -Scmake

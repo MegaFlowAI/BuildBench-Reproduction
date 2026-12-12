@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -7,6 +7,13 @@
+ %:
+ 	dh $@ --with autoreconf
+ 
++# The source tree ships stale object files built on the host architecture
++# (e.g. pam_tmpdir_helper-pam-tmpdir-helper.o); remove them so the target
++# build does not try to link foreign-architecture objects.
++override_dh_auto_build:
++	rm -f *.o .libs/*.o
++	dh_auto_build
++
+ override_dh_auto_configure:
+ 	dh_auto_configure -- --with-pam-dir=/lib/$(DEB_HOST_MULTIARCH)/security 
+ 

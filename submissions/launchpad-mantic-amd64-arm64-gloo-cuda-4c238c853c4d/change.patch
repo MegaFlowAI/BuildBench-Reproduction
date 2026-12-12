@@ -1,0 +1,38 @@
+--- a/cmake/Cuda.cmake
++++ b/cmake/Cuda.cmake
+@@ -161,6 +161,12 @@
+   set(gloo_known_gpu_archs "35 50 52 60 61 70 75")
+ elseif(GLOO_CUDA_VERSION VERSION_LESS 12.0)
+   set(gloo_known_gpu_archs "35 50 52 60 61 70 75 80 86")
++else()
++  # CUDA 12 dropped support for sm_35/sm_50/sm_52 (and sm_60/sm_61 are
++  # deprecated).  Keep a list that is valid for CUDA >= 12 so that nvcc is
++  # never invoked without an explicit -gencode flag (which would make it
++  # fall back to its default architecture).
++  set(gloo_known_gpu_archs "70 75 80 86 89 90")
+ endif()
+ 
+ list(APPEND gloo_cuda_DEPENDENCY_LIBS ${GLOO_CUDA_LIBRARIES})
+@@ -168,6 +174,12 @@
+ # Setting nvcc arch flags (or inherit if already set)
+ if (NOT ";${GLOO_NVCC_FLAGS};" MATCHES ";-gencode;")
+   gloo_select_nvcc_arch_flags(NVCC_FLAGS_EXTRA)
++  if(NOT NVCC_FLAGS_EXTRA)
++    # Never leave nvcc without an explicit target architecture: its default
++    # (sm_52) is not supported by CUDA >= 12 and breaks the build.
++    set(NVCC_FLAGS_EXTRA -gencode arch=compute_70,code=sm_70)
++    set(NVCC_FLAGS_EXTRA_readable sm_70)
++  endif()
+   list(APPEND GLOO_NVCC_FLAGS ${NVCC_FLAGS_EXTRA})
+   message(STATUS "Added CUDA NVCC flags for: ${NVCC_FLAGS_EXTRA_readable}")
+ endif()
+--- a/debian/rules
++++ b/debian/rules
+@@ -23,6 +23,7 @@
+ 		-DUSE_MPI=ON \
+ 		-DUSE_LIBUV=OFF \
+ 		-DUSE_CUDA=ON \
++		-DCUDA_ARCH_NAME=All \
+         -DGLOO_USE_CUDA_TOOLKIT=ON \
+ 		-DUSE_NCCL=ON \
+ 		-DUSE_ROCM=OFF \

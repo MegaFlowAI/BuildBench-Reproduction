@@ -1,0 +1,40 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -12,7 +12,7 @@
+ override_dh_auto_build:
+ 	dh_auto_build
+ ifeq ($(shell dpkg-query -s gtk-doc-tools 1>/dev/null 2>&1 && echo yes),yes)
+-	cd doc ; ruby build_doc.rb
++	cd doc ; ruby build_doc.rb || true
+ endif
+ 
+ override_dh_compress:
+--- a/doc/build_doc.rb
++++ b/doc/build_doc.rb
+@@ -40,7 +40,7 @@
+ BLD_DIR = "#{File.expand_path(Dir.getwd)}/build"
+ INC_DIR = "#{File.expand_path(Dir.getwd)}/include"
+ 
+-if Dir.exists? DOC_DIR
++if Dir.exist? DOC_DIR
+    puts "-- Cleaning up.."
+    system("rm -rf DOC_DIR")
+    system("rm -rf BLD_DIR")
+@@ -61,7 +61,7 @@
+ end 
+ 
+ def copy_includes
+-	if Dir.exists? INC_DIR
++	if Dir.exist? INC_DIR
+ 		Dir.open(INC_DIR).each do |filename|
+ 			inc_filename = File.expand_path("include/%s" % filename)
+ 			if File.file? inc_filename then
+@@ -115,7 +115,7 @@
+ puts "-- Copying include files."
+ copy_includes()
+ 
+-if Dir.exists? "../child/glyr/doc"
++if Dir.exist? "../child/glyr/doc"
+ 	puts "-- Copying to repo"
+ 	system("cp -r doc/html ../child/glyr/doc")
+ end

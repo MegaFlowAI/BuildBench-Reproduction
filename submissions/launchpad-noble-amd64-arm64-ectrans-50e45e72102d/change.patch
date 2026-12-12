@@ -1,0 +1,18 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -22,7 +22,15 @@
+ ARCH_NO_OMP:= riscv64 sparc64
+ ENABLE_OMP:=  $(if $(filter $(DEB_TARGET_ARCH), $(ARCH_NO_OMP)),Off,On)
+ 
++# Point CMake at the multiarch fiat package explicitly: the default search
++# derives a compiler-specific fortran dir (e.g.
++# /usr/lib/<triplet>/fortran/<triplet>-gfortran-13/fiat) which does not exist
++# on all architectures, making the imported "fiat" target reference a
++# non-existent include directory.
++FIAT_DIR:=/usr/lib/$(DEB_HOST_MULTIARCH)/cmake/fiat
++
+ BUILD_FLAGS = \
++	-Dfiat_DIR=$(FIAT_DIR) \
+ 	-DENABLE_DOCS=On \
+ 	-DENABLE_MKL=Off \
+ 	-DENABLE_MPI=On \

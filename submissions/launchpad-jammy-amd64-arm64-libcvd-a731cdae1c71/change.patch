@@ -1,0 +1,17 @@
+--- a/cvd_src/convolution.cc
++++ b/cvd_src/convolution.cc
+@@ -339,7 +339,13 @@
+ 		}
+ 
+ 		{
+-			const double i_plus = in[stride];
++			// The backward pass starts from the last row; when the height is a
++			// multiple of four the loop above has already stepped past it, so
++			// clamp the pointer to stay inside the image.
++			const float* last = out[h - 1] + i;
++			if(in < last)
++				in = last;
++			const double i_plus = in[0];
+ 			double y0 = i_plus - (b0 * y1 + b1 * y2 + b2 * y3);
+ 			y3 = y2;
+ 			y2 = y1;

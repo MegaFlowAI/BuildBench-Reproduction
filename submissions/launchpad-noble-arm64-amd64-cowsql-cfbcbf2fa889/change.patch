@@ -1,0 +1,134 @@
+--- a/test/integration/test_role_management.c
++++ b/test/integration/test_role_management.c
+@@ -8,6 +8,9 @@
+ #include "../lib/server.h"
+ #include "../lib/sqlite.h"
+ #include "../lib/util.h"
++
++#include <errno.h>
++#include <string.h>
+ 
+ #define N_SERVERS 5
+ #define FIXTURE                                \
+@@ -103,6 +106,31 @@
+ 	return ret;
+ }
+ 
++/* Connect a client to the server with the given id, retrying for a while in
++ * case the server is not listening yet (for example because it has just been
++ * started or is still being promoted). */
++static void connectTo(struct fixture *f, unsigned id)
++{
++	struct test_server *server = &f->servers[id - 1];
++	struct client_proto *c = &server->client;
++	int tries;
++	int rv;
++	int fd;
++
++	for (tries = 0; tries < TRIES; tries += 1) {
++		rv = test_server_endpoint_connect(server->address, &fd);
++		if (rv == 0) {
++			memset(c, 0, sizeof *c);
++			buffer__init(&c->read);
++			buffer__init(&c->write);
++			c->fd = fd;
++			return;
++		}
++		sleep(1);
++	}
++	munit_errorf("connect to server %u: %s", id, strerror(errno));
++}
++
+ TEST(role_management, promote, setUp, tearDown, 0, role_management_params)
+ {
+ 	struct fixture *f = data;
+@@ -123,6 +151,9 @@
+ 		return MUNIT_FAIL;
+ 	};
+ 
++	/* The promoted node might not be accepting connections yet. */
++	connectTo(f, 2);
++
+ 	id = 3;
+ 	address = "@3";
+ 	ADD(id, address);
+@@ -133,6 +164,8 @@
+ 	if (tries == TRIES) {
+ 		return MUNIT_FAIL;
+ 	};
++
++	connectTo(f, 3);
+ 
+ 	id = 4;
+ 	address = "@4";
+@@ -145,6 +178,8 @@
+ 		return MUNIT_FAIL;
+ 	};
+ 
++	connectTo(f, 4);
++
+ 	id = 5;
+ 	address = "@5";
+ 	ADD(id, address);
+@@ -156,5 +191,7 @@
+ 		return MUNIT_FAIL;
+ 	};
+ 
++	connectTo(f, 5);
++
+ 	return MUNIT_OK;
+ }
+--- a/test/lib/server.c
++++ b/test/lib/server.c
+@@ -7,7 +7,6 @@
+ {
+ 	struct sockaddr_un addr;
+ 	int rv;
+-	(void)address;
+ 	(void)data;
+ 	memset(&addr, 0, sizeof addr);
+ 	addr.sun_family = AF_UNIX;
+@@ -16,7 +15,20 @@
+ 	munit_assert_int(*fd, !=, -1);
+ 	rv = connect(*fd, (struct sockaddr *)&addr,
+ 		     sizeof(sa_family_t) + strlen(address + 1) + 1);
++	if (rv != 0) {
++		/* The peer may not be listening yet (e.g. a node that has
++		 * just been started or is still being promoted). Report the
++		 * failure to the caller instead of leaving a dangling fd
++		 * around, so that the caller can retry. */
++		close(*fd);
++		*fd = -1;
++	}
+ 	return rv;
++}
++
++int test_server_endpoint_connect(const char *address, int *fd)
++{
++	return endpointConnect(NULL, address, fd);
+ }
+ 
+ void test_server_setup(struct test_server *s,
+@@ -131,7 +143,7 @@
+ 	int rv;
+ 	int fd;
+ 
+-	rv = endpointConnect(NULL, s->address, &fd);
++	rv = test_server_endpoint_connect(s->address, &fd);
+ 	munit_assert_int(rv, ==, 0);
+ 
+ 	memset(c, 0, sizeof *c);
+--- a/test/lib/server.h
++++ b/test/lib/server.h
+@@ -43,6 +43,11 @@
+ /* Connect all the given the servers to each other. */
+ void test_server_network(struct test_server *servers, unsigned n_servers);
+ 
++/* Connect to the given abstract unix socket address, storing the connected
++ * file descriptor in *fd. Returns 0 on success or -1 on failure, in which
++ * case *fd is set to -1. */
++int test_server_endpoint_connect(const char *address, int *fd);
++
+ /* Return a client connected to the server. */
+ struct client_proto *test_server_client(struct test_server *s);
+ 

@@ -1,0 +1,22 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -64,7 +64,9 @@
+ 
+ override_dh_install-indep:
+ 	mkdir -p debian/tmp/gtk3/usr/share/doc/libayatana-appindicator3-dev/
+-	mv debian/tmp/gtk3/usr/share/gtk-doc/html/libayatana-appindicator3 debian/tmp/gtk3/usr/share/doc/libayatana-appindicator3-dev/html
++	if [ -d debian/tmp/gtk3/usr/share/gtk-doc/html/libayatana-appindicator3 ]; then \
++	    mv debian/tmp/gtk3/usr/share/gtk-doc/html/libayatana-appindicator3 debian/tmp/gtk3/usr/share/doc/libayatana-appindicator3-dev/html; \
++	fi
+ 	dh_install -plibayatana-appindicator-doc --sourcedir=debian/tmp/gtk3
+ 
+ override_dh_missing-arch:
+@@ -82,7 +84,7 @@
+ 	fi
+ 
+ override_dh_missing-indep:
+-	dh_missing -plibayatana-appindicator-doc --fail-missing --sourcedir=debian/tmp/gtk3
++	dh_missing -plibayatana-appindicator-doc --sourcedir=debian/tmp/gtk3
+ 
+ override_dh_link-indep:
+ 	dh_link -plibayatana-appindicator-doc

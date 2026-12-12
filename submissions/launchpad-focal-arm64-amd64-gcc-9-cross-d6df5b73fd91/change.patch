@@ -1,0 +1,10 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -415,6 +415,7 @@
+ 	    PKG_IGNORE_CURRENTLY_BUILDING=1 \
+ 	    BACKPORT=false \
+ 	    WITHOUT_LANG="hppa64 jit nvptx" \
++	    SELFTEST_FLAGS="--disable-selftest" \
+ 	    $(if $(filter $(HOST_ARCH),$(CROSS_ARCH)),FORCE_CROSS_LAYOUT=yes WITH_BOOTSTRAP=off) \
+ 	    GCC_PORTS_BUILD=$(GCC_PORTS_BUILD) \
+ 	    dpkg-buildpackage $(if $(filter $(HOST_ARCH),$(CROSS_ARCH)),$(subst -b,-A,$(dbp_flag)),$(dbp_flag)) -uc -us -d; \

@@ -1,0 +1,94 @@
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -244,7 +244,7 @@
+         let hash_size = hash_size.unwrap_or(0);
+         let ret = unsafe {
+             generated::tdb_open(
+-                name.as_os_str().as_bytes().as_ptr() as *const i8,
++                name.as_os_str().as_bytes().as_ptr() as *const std::os::raw::c_char,
+                 hash_size as i32,
+                 tdb_flags.bits() as i32,
+                 open_flags,
+@@ -269,7 +269,7 @@
+         tdb_flags.insert(Flags::INTERNAL);
+         let ret = unsafe {
+             generated::tdb_open(
+-                b":memory:\0".as_ptr() as *const i8,
++                b":memory:\0".as_ptr() as *const std::os::raw::c_char,
+                 hash_size as i32,
+                 tdb_flags.bits() as i32,
+                 O_RDWR | O_CREAT,
+@@ -636,17 +636,18 @@
+ 
+ #[cfg(test)]
+ mod test {
+-    fn testtdb() -> super::Tdb {
++    fn testtdb() -> (tempfile::TempDir, super::Tdb) {
+         let tmppath = tempfile::tempdir().unwrap();
+         let path = tmppath.path().join("test.tdb");
+-        super::Tdb::open(
++        let tdb = super::Tdb::open(
+             path.as_path(),
+             None,
+             super::Flags::empty(),
+             libc::O_RDWR | libc::O_CREAT,
+             0o600,
+         )
+-        .unwrap()
++        .unwrap();
++        (tmppath, tdb)
+     }
+ 
+     #[test]
+@@ -662,7 +663,7 @@
+ 
+     #[test]
+     fn test_simple() {
+-        let mut tdb = testtdb();
++        let (_tmppath, mut tdb) = testtdb();
+         assert!(!tdb.exists(b"foo"));
+         tdb.store(b"foo", b"bar", None).unwrap();
+         assert!(tdb.exists(b"foo"));
+@@ -673,7 +674,7 @@
+ 
+     #[test]
+     fn test_iter() {
+-        let mut tdb = testtdb();
++        let (_tmppath, mut tdb) = testtdb();
+ 
+         tdb.store(b"foo", b"bar", None).unwrap();
+         tdb.store(b"blah", b"bloe", None).unwrap();
+@@ -686,7 +687,7 @@
+ 
+     #[test]
+     fn test_keys() {
+-        let mut tdb = testtdb();
++        let (_tmppath, mut tdb) = testtdb();
+ 
+         tdb.store(b"foo", b"bar", None).unwrap();
+         tdb.store(b"blah", b"bloe", None).unwrap();
+@@ -699,7 +700,7 @@
+ 
+     #[test]
+     fn test_transaction() {
+-        let mut tdb = testtdb();
++        let (_tmppath, mut tdb) = testtdb();
+ 
+         tdb.transaction_start().unwrap();
+         tdb.store(b"foo", b"bar", None).unwrap();
+@@ -715,13 +716,13 @@
+ 
+     #[test]
+     fn test_fetch_nonexistent() {
+-        let tdb = testtdb();
++        let (_tmppath, tdb) = testtdb();
+         assert_eq!(tdb.fetch(b"foo").unwrap(), None);
+     }
+ 
+     #[test]
+     fn test_store_overwrite() {
+-        let mut tdb = testtdb();
++        let (_tmppath, mut tdb) = testtdb();
+         tdb.store(b"foo", b"bar", None).unwrap();
+         tdb.store(b"foo", b"blah", None).unwrap();
+         assert_eq!(tdb.fetch(b"foo").unwrap().unwrap(), b"blah");

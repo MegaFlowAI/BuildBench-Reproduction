@@ -1,0 +1,15 @@
+--- a/test/test-common.cc
++++ b/test/test-common.cc
+@@ -54,9 +54,10 @@
+ 
+ 	p = (uint8_t *) dst;
+ 
+-	todo = (size_t) dst & 3;
++	/* Bytes needed to reach the next 4-byte boundary. */
++	todo = (-(size_t) dst) & 3;
+ 	if (0 != todo) {
+-		todo = MIN (4 - todo, n_bytes);
++		todo = MIN (todo, n_bytes);
+ 		p_end = p + todo;
+ 		x = mrand48 ();
+ 

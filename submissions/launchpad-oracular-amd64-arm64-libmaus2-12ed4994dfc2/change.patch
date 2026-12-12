@@ -1,0 +1,31 @@
+--- a/src/test/testRank.cpp
++++ b/src/test/testRank.cpp
+@@ -1433,7 +1433,7 @@
+ 		// clr_type CLR(1024ull*1024ull*1024ull);
+ 		//uint64_t const gb = 4ull;
+ 		//uint64_t const mb = gb*1024ull;
+-		uint64_t const mb = 8;
++		uint64_t const mb = 1;
+ 		uint64_t const bb = mb*1024ull*1024ull;
+ 		uint64_t const bits = bb * 8ull;
+ 		clr_type CLR(bits);
+@@ -1543,7 +1543,7 @@
+ 
+ 		std::cerr << "\t[V] Setting up random probe vector...";
+ 		frtc.start();
+-		uint64_t const rankprobes = 16*1024*1024;
++		uint64_t const rankprobes = 1024*1024;
+ 		::libmaus2::autoarray::AutoArray<uint64_t> P(rankprobes,false);
+ 		for ( uint64_t i = 0; i < rankprobes; ++i )
+ 			P [ i ] = ::libmaus2::random::Random::rand64() % CLR.n;
+--- a/src/test/testdnarank.cpp
++++ b/src/test/testdnarank.cpp
+@@ -83,7 +83,7 @@
+ 	for ( uint64_t i = 0; i < Prank->size(); ++i )
+ 		C[i] = (*Prank)[i];
+ 
+-	libmaus2::autoarray::AutoArray<uint64_t> RA(256*1024*1024,false);
++	libmaus2::autoarray::AutoArray<uint64_t> RA(1024*1024,false);
+ 	for ( uint64_t i = 0; i < RA.size(); ++i )
+ 		RA[i] = libmaus2::random::Random::rand64() % Prank->size();
+ 

@@ -1,0 +1,85 @@
+--- a/test_context.c
++++ b/test_context.c
+@@ -146,7 +146,9 @@
+     EVP_CIPHER_CTX_cleanup(save); /* multiple calls are intentional */
+     EVP_CIPHER_CTX_cleanup(save);
+     EVP_CIPHER_CTX_free(save);
+-    EVP_CIPHER_free(type);
++    /* Only free fetched EVP_CIPHERs, legacy ones are not refcounted. */
++    if (EVP_CIPHER_get0_provider(type) != NULL)
++        EVP_CIPHER_free(type);
+     if (test) {
+ 	printf("  b[%d] = ", outlen);
+ 	hexdump(b, outlen);
+@@ -242,7 +244,13 @@
+ 
+     printf(cBLUE "Digest test for %s" cNORM "\n", name);
+     int ret = test_contexts_digest_or_legacy_mac(type, 0);
+-    EVP_MD_free(type);
++    /*
++     * Only free fetched EVP_MDs. Legacy (ENGINE/static) EVP_MDs returned by
++     * EVP_get_digestbyname() are not reference counted and must not be freed,
++     * otherwise the process crashes (e.g. when the GOST engine is loaded).
++     */
++    if (EVP_MD_get0_provider(type) != NULL)
++        EVP_MD_free(type);
+     return ret;
+ }
+ 
+--- a/test_digest.c
++++ b/test_digest.c
+@@ -782,7 +782,9 @@
+     }
+     OPENSSL_free(buf);
+     EVP_MAC_free(mac);
+-    EVP_MD_free(md);
++    /* Only free fetched EVP_MDs, legacy ones are not refcounted. */
++    if (md != NULL && EVP_MD_get0_provider(md) != NULL)
++        EVP_MD_free(md);
+ 
+     if (!ret)
+ 	printf(cGREEN "success" cNORM "\n");
+@@ -849,7 +851,9 @@
+     T(EVP_DigestFinal(ctx2, md, &len));
+     EVP_MD_CTX_free(ctx2);
+ 
+-    EVP_MD_free(dgst);
++    /* Only free fetched EVP_MDs, legacy ones are not refcounted. */
++    if (EVP_MD_get0_provider(dgst) != NULL)
++        EVP_MD_free(dgst);
+ 
+     if (len != mdlen) {
+ 	printf(cRED "digest output len mismatch %u != %u (expected)" cNORM "\n",
+@@ -872,7 +876,9 @@
+     return 0;
+ err:
+     OPENSSL_free(md - shifts);
+-    EVP_MD_free(dgst);
++    /* Only free fetched EVP_MDs, legacy ones are not refcounted. */
++    if (EVP_MD_get0_provider(dgst) != NULL)
++        EVP_MD_free(dgst);
+     return 1;
+ }
+ 
+@@ -898,14 +904,18 @@
+ int engine_is_available(const char *name)
+ {
+     ENGINE *e = ENGINE_get_first();
++    int found = 0;
+ 
+     while (e != NULL) {
+-        if (strcmp(ENGINE_get_id(e), name) == 0)
++        if (strcmp(ENGINE_get_id(e), name) == 0) {
++            found = 1;
+             break;
++        }
+         e = ENGINE_get_next(e);
+     }
+-    ENGINE_free(e);
+-    return e != NULL;
++    if (e != NULL)
++        ENGINE_free(e);
++    return found;
+ }
+ 
+ void warn_if_untested(const EVP_MD *dgst, void *provider)
