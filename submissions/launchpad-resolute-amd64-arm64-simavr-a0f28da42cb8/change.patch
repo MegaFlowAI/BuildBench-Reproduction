@@ -1,0 +1,40 @@
+--- a/simavr/sim/sim_elf.c
++++ b/simavr/sim/sim_elf.c
+@@ -197,6 +197,21 @@
+ 		uint8_t tag = *src++;
+ 		uint8_t ts = *src++;
+ 		int next = size > 2 + ts ? 2 + ts : size;
++		/* make sure the payload is NUL terminated before using it as a string */
++		if (ts && src[ts - 1] != 0) {
++			uint8_t *tmp = malloc(ts + 1);
++			if (!tmp)
++				return;
++			memcpy(tmp, src, ts);
++			tmp[ts] = 0;
++			elf_parse_mmcu_section_tag(firmware, tag, tmp, ts);
++			free(tmp);
++		} else
++			elf_parse_mmcu_section_tag(firmware, tag, src, ts);
++		size -= next;
++		src += next - 2; // already incremented
++	}
++}
+ 	//	printf("elf_parse_mmcu_section %2d, size %2d / remains %3d\n",
+ 	//			tag, ts, size);
+ 		switch (tag) {
+@@ -239,8 +254,14 @@
+ 			case AVR_MMCU_TAG_VCD_IRQ:
+ 			case AVR_MMCU_TAG_VCD_TRACE: {
+ 				uint8_t mask = src[0];
++				/*
++				 * The 'what' pointer is a host pointer, so its size
++				 * depends on the host architecture (4 bytes on 32 bit,
++				 * 8 bytes on 64 bit). Only the low 16 bits are used as
++				 * the register address, the rest is padding.
++				 */
+ 				uint16_t addr = src[1] | (src[2] << 8);
+-				char * name = (char*)src + 3;
++				char * name = (char*)src + 1 + sizeof(void *);
+ 
+ #if 0
+ 				AVR_LOG(NULL, LOG_DEBUG,

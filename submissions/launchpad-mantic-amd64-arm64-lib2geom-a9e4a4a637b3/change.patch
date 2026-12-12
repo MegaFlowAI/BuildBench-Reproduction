@@ -1,0 +1,29 @@
+--- a/src/2geom/ellipse.cpp
++++ b/src/2geom/ellipse.cpp
+@@ -630,15 +630,22 @@
+     if (mus.size() == 3) {
+         std::swap(mus[1], mus[0]);
+     }
+-    /// Discriminant within this radius of 0 will be considered zero.
+-    static Coord const discriminant_precision = 1e-10;
+-
++    /// Discriminant within this relative radius of 0 will be considered zero.
++    static Coord const discriminant_precision = 1e-6;
++
++    // The discriminant is not scale invariant, so compare it relative to the
++    // magnitude of the quadratic coefficients. Otherwise the choice of the
++    // degenerate conic depends on the absolute scale of the inputs and can
++    // differ between architectures due to rounding in solve_cubic().
+     for (Coord candidate_mu : mus) {
+         Coord const aa = std::fma(candidate_mu, A, a);
+         Coord const bb = std::fma(candidate_mu, B, b);
+         Coord const cc = std::fma(candidate_mu, C, c);
+         Coord const delta = sqr(bb) - 4*aa*cc;
+-        if (delta < -discriminant_precision) {
++        // Normalize the discriminant so that the tolerance is scale invariant.
++        Coord const scale = sqr(aa) + sqr(bb) + sqr(cc);
++        Coord const relative_delta = (scale > 0) ? delta / scale : delta;
++        if (relative_delta < -discriminant_precision) {
+             continue;
+         }
+         mu = candidate_mu;

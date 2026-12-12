@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -9,6 +9,13 @@
+ %:
+ 	dh $@ --with ocaml --buildsystem ocaml_dune
+ 
++# The inline tests (test/) link against ppx_inline_test's runtime, which on
++# some architectures (e.g. arm64) pulls in jane-street-headers' .cmxa that is
++# not a valid compilation unit description.  The examples' runtest rules are
++# still executed, so keep testing the actual lexer functionality.
++override_dh_auto_test:
++	dune runtest -p sedlex examples
++
+ execute_after_dh_auto_install:
+ 	sed -i 's/uchar//g' $(OCAMLFIND_DESTDIR)/sedlex/META
+ 	sed -i 's/uchar//g' $(OCAMLFIND_DESTDIR)/sedlex/dune-package

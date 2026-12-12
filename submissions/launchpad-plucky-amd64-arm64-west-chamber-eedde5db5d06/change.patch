@@ -1,0 +1,21 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -36,9 +36,15 @@
+ 	dh_auto_clean -- distclean
+ 
+ execute_after_dh_install:
+-	dh_install -p$(psource) mconfig usr/src/modules/$(sname)/
+-	dh_install -p$(psource) extensions/Kbuild extensions/xt_*.c usr/src/modules/$(sname)/extensions/
+-	dh_install -p$(psource) debian/changelog debian/copyright debian/clean debian/modules/* usr/src/modules/$(sname)/debian/
++	# Do not use dh_install here: west-chamber-source is Architecture: all and
++	# dh_install skips it during binary-arch, leaving the staging tree missing.
++	install -d debian/$(psource)/usr/src/modules/$(sname)/extensions \
++		debian/$(psource)/usr/src/modules/$(sname)/debian
++	install -m0644 mconfig debian/$(psource)/usr/src/modules/$(sname)/
++	install -m0644 extensions/Kbuild extensions/xt_*.c \
++		debian/$(psource)/usr/src/modules/$(sname)/extensions/
++	install -m0644 debian/changelog debian/copyright debian/clean debian/modules/* \
++		debian/$(psource)/usr/src/modules/$(sname)/debian/
+ 	tar c \
+ 		-C debian/$(psource)/usr/src \
+ 		--numeric-owner --owner=0 --group=0 \

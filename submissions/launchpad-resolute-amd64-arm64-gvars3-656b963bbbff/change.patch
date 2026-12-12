@@ -1,0 +1,29 @@
+--- a/Makefile.in
++++ b/Makefile.in
+@@ -125,9 +125,9 @@
+ DEBUG_HEADLESS_OBJS=$(HEADLESSOBJS:src%=debug/%)
+ 
+ 
+-ifeq (@build_cpu@,x86_64)
+-    CPPFLAGS+=-fPIC
+-endif
++# Objects are linked into shared libraries on every architecture, so they
++# must always be compiled as position independent code.
++CPPFLAGS+=-fPIC
+ 
+ 
+ ifeq (@osx_hacks@,yes)
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,6 +3,11 @@
+ %:
+ 	dh $@
+ 
++# Upstream's Makefile.in only adds -fPIC on x86_64, but the objects are
++# always linked into shared libraries, so force PIC on every architecture.
++override_dh_auto_configure:
++	dh_auto_configure -- CPPFLAGS="$(CPPFLAGS) -fPIC"
++
+ override_dh_auto_install:
+ 	dh_auto_install
+ 	find debian/tmp -type f -name \*~ -delete

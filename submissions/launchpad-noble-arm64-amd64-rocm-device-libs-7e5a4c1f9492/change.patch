@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,5 +1,13 @@
+ #!/usr/bin/make -f
+ export DEB_BUILD_MAINT_OPTIONS = hardening=-all
++
++# The build environment may inject hardening flags that the host compiler does
++# not understand (e.g. -fno-cf-protection with GCC).  Drop them so that CMake's
++# compiler sanity check succeeds.
++DEB_CFLAGS_MAINT_STRIP = -fno-cf-protection
++DEB_CXXFLAGS_MAINT_STRIP = -fno-cf-protection
++DEB_CPPFLAGS_MAINT_STRIP = -fno-cf-protection
++DEB_LDFLAGS_MAINT_STRIP = -fno-cf-protection
+ 
+ ifneq ($(filter $(DEB_HOST_ARCH),armel mipsel powerpc),)
+ CMAKEFLAGS += -DCMAKE_CXX_STANDARD_LIBRARIES=-latomic

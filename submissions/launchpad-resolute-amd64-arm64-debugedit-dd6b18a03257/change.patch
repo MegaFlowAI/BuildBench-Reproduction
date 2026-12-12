@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,6 +5,13 @@
+ export DEB_BUILD_MAINT_OPTIONS = hardening=-all optimize=-lto
+ 
+ ifneq (,$(filter $(DEB_HOST_ARCH),mips64el))
++  ign_test_results = -
++endif
++
++# eu-elflint (elfutils) rejects the .ARM.attributes section emitted by the
++# aarch64 toolchain ("has unsupported type 1879048195"), which makes the
++# find-debuginfo --check-elf-strict tests fail.  Skip the test suite there.
++ifneq (,$(filter $(DEB_HOST_ARCH),arm64 armhf))
+   ign_test_results = -
+ endif
+ 

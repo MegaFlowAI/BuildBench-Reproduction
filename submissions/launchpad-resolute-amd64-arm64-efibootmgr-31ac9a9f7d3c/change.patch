@@ -1,0 +1,40 @@
+--- a/Make.coverity
++++ b/Make.coverity
+@@ -8,7 +8,7 @@
+ 
+ cov-clean :
+ 	@rm -vf $(NAME)-coverity-*.tar.*
+-	@if [[ -d cov-int ]]; then rm -rf cov-int && echo "removed 'cov-int'"; fi
++	@if [ -d cov-int ]; then rm -rf cov-int && echo "removed 'cov-int'"; fi
+ 
+ cov-file : | $(COV_FILE)
+ 
+--- a/Make.scan-build
++++ b/Make.scan-build
+@@ -6,7 +6,7 @@
+ scan-test : ; $(SCAN_BUILD_ERROR)
+ 
+ scan-clean : clean
+-	@if [[ -d scan-results ]]; then rm -rf scan-results && echo "removed 'scan-results'"; fi
++	@if [ -d scan-results ]; then rm -rf scan-results && echo "removed 'scan-results'"; fi
+ 
+ scan-build : | scan-test
+ scan-build : clean
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,9 +5,12 @@
+ export DH_VERBOSE=1
+ export DH_OPTIONS=-v
+ 
+-ifeq ($(DEB_TARGET_ARCH),arm64)
+-        DEB_LDFLAGS_MAINT_APPEND=-Wl,-z,gcs-report-dynamic=none
+-endif
++# The upstream Makefile links with $(CCLD) and $(LDFLAGS); make sure the
++# architecture-specific linker flags are exported to the build so that the
++# GCS property note handling works on arm64 (where the toolchain defaults to
++# -z gcs and dependencies such as libpopt are not GCS-marked).
++export DEB_BUILD_MAINT_OPTIONS = hardening=+all
++export DEB_LDFLAGS_MAINT_APPEND = -Wl,-z,gcs-report-dynamic=none
+ 
+ EFIDIR ?= $(shell dpkg-vendor --query vendor | awk '{ print tolower($$0) }')
+ 

@@ -1,0 +1,24 @@
+--- a/tests/fakesmtpd.c
++++ b/tests/fakesmtpd.c
+@@ -67,8 +67,19 @@
+ 	me.sin_addr.s_addr = inet_addr("127.0.0.1");
+ 	/* specific interface */
+ 	me.sin_port = htons(25678);
+-	if (bind(s, (struct sockaddr *) &me, sizeof(me)) == -1)
+-		exit(EXIT_FAILURE);
++	/*
++	 * Bind and listen before daemonizing so that the parent only exits
++	 * once the port is actually in use.  This avoids races where the
++	 * caller starts talking to the fake SMTP server before it is ready
++	 * (more likely on slower/parallel test runs).
++	 */
++	for (int tries = 0; tries < 100; tries++) {
++		if (bind(s, (struct sockaddr *) &me, sizeof(me)) == 0)
++			break;
++		if (tries == 99)
++			exit(EXIT_FAILURE);
++		usleep(100000);
++	}
+ 	if (listen(s, 1) == -1)
+ 		exit(EXIT_FAILURE);
+ 

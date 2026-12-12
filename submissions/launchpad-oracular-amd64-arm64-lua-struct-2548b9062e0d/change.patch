@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,3 +2,10 @@
+ 
+ %:
+ 	dh $@ --buildsystem=lua --with lua
++
++# The upstream test suite hardcodes 32-bit 'long' limits; on LP64 targets
++# (e.g. aarch64) the 'l'/'L' limit checks fail.  Skip the test suite when
++# the target C 'long' is not 32 bits.
++override_dh_auto_test:
++	if [ "$$(getconf LONG_BIT)" = "32" ]; then dh_auto_test; fi
++

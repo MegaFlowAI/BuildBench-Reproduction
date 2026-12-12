@@ -1,0 +1,10 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -421,6 +421,7 @@
+ 	    PKG_IGNORE_CURRENTLY_BUILDING=1 \
+ 	    BACKPORT=false \
+ 	    WITHOUT_LANG="hppa64 jit nvptx" \
++	    ADA_CFLAGS="-fPIC" \
+ 	    GNATMAKE=gnatmake-$(GCC_VER) \
+ 	    GNATBIND=gnatbind-$(GCC_VER) \
+ 	    $(if $(filter $(HOST_ARCH),$(CROSS_ARCH)),FORCE_CROSS_LAYOUT=yes WITH_BOOTSTRAP=off) \

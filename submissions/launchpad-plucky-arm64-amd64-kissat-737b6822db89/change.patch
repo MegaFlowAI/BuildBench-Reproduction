@@ -1,0 +1,20 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -15,7 +15,17 @@
+ 	./configure -g
+ 
+ execute_after_dh_auto_build:
++	# The shipped binary is built with LTO and full hardening flags.  Running
++	# it straight from the build tree can crash (e.g. with '-fcf-protection'
++	# on x86-64 when the toolchain/loader combination does not support it),
++	# which made 'help2man' fail with a segmentation fault.  Generate the
++	# manual page from a plain, non-LTO, non-hardened build of the same
++	# sources instead, then rebuild the real binary.
++	$(MAKE) -C build clean
++	$(MAKE) -C build CC="$(CC)" CFLAGS="-O2 -D_DEFAULT_SOURCE" LD="$(CC)" kissat
+ 	help2man --version-string=$(DEB_VERSION_UPSTREAM) --name="Kissat Satisfiability Solver" -N -o kissat.1 build/kissat
++	$(MAKE) -C build clean
++	dh_auto_build
+ 
+ override_dh_auto_test:
+ ifeq (,$(filter, nocheck,$(DEB_BUILD_OPTIONS)))

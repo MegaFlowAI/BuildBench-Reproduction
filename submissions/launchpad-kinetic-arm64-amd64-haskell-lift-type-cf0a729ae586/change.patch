@@ -1,0 +1,14 @@
+--- a/lift-type.cabal
++++ b/lift-type.cabal
+@@ -24,6 +24,11 @@
+       LiftType
+   hs-source-dirs:
+       src
++  -- Bind references to closures defined in this shared library locally, so
++  -- the linker does not emit a dynamic R_X86_64_PC32 relocation against a
++  -- preemptible closure.  -Bsymbolic-functions (added by dpkg-buildflags)
++  -- only covers functions, not data/closure symbols.
++  ghc-options: -optl-Wl,-Bsymbolic
+   build-depends:
+       base >=4.10 && <5
+     , template-haskell

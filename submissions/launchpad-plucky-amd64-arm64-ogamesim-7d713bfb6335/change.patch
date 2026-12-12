@@ -1,0 +1,31 @@
+--- a/debian/ogamesim-www.install
++++ b/debian/ogamesim-www.install
+@@ -4,4 +4,4 @@
+ www/*.js	/usr/share/ogamesim-www
+ template	/usr/share/ogamesim-www
+ csim/units.conf	/usr/share/ogamesim-www
+-
++www/template/lang/*.po	/usr/share/ogamesim-www/template/lang
+--- a/debian/rules
++++ b/debian/rules
+@@ -20,7 +20,7 @@
+ 	csim/version.h | \
+ 	awk -- '{ print $$3 }' | \
+ 	sed 's/[^0-9\.]//g')-$(REVISION)
+-GUIVERSION	:=	$(shell grep 'our[[:space:]]\+$$VERSION' \
++GUIVERSION	:=	$(shell grep 'our[[:space:]]\+\$$VERSION' \
+ 	www/index.cgi| \
+ 	sed 's/.*=//'| \
+ 	sed 's/[^0-9\.]//g')-$(REVISION)
+@@ -53,7 +53,10 @@
+ override_dh_install:
+ 	dh_install
+ 	dh_install -pogamesim-www www/template/lang/*.po usr/share/ogamesim-www/template/lang
+-	mv debian/ogamesim-www/usr/share/ogamesim-www/template/lang/sp.po debian/ogamesim-www/usr/share/ogamesim-www/template/lang/es.po
++	if [ -e debian/ogamesim-www/usr/share/ogamesim-www/template/lang/sp.po ]; then \
++		mv debian/ogamesim-www/usr/share/ogamesim-www/template/lang/sp.po \
++		   debian/ogamesim-www/usr/share/ogamesim-www/template/lang/es.po; \
++	fi
+ 	dh_link -pogamesim-www usr/share/ogamesim-www/template/sim.sp.html usr/share/ogamesim-www/template/sim.es.html
+ 
+ override_dh_auto_clean:

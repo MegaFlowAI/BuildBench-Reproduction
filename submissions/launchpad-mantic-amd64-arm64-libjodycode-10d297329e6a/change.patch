@@ -1,0 +1,14 @@
+--- a/debian/libjodycode2.symbols
++++ b/debian/libjodycode2.symbols
+@@ -20,7 +20,7 @@
+  jc_verdate@Base 2.0.1
+  jc_version@Base 2.0.1
+  jody_block_hash@Base 2.0.1
+- jody_block_hash_avx2@Base 2.0.1
+- jody_block_hash_sse2@Base 2.0.1
+- vec_constant@Base 2.0.1
+- vec_constant_ror2@Base 2.0.1
++ (arch=amd64)jody_block_hash_avx2@Base 2.0.1
++ (arch=amd64)jody_block_hash_sse2@Base 2.0.1
++ (arch=amd64)vec_constant@Base 2.0.1
++ (arch=amd64)vec_constant_ror2@Base 2.0.1

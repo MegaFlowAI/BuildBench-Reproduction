@@ -1,0 +1,20 @@
+--- a/src/thread.c
++++ b/src/thread.c
+@@ -467,7 +467,7 @@
+ static int luv_thread_getpriority(lua_State* L) {
+   int priority;
+   luv_thread_t* tid = luv_check_thread(L, 1);
+-  int ret = uv_thread_getpriority(tid->handle, &priority);
++  int ret = uv_thread_getpriority(&tid->handle, &priority);
+   if (ret < 0) return luv_error(L, ret);
+   lua_pushinteger(L, priority);
+   return 1;
+@@ -476,7 +476,7 @@
+ static int luv_thread_setpriority(lua_State* L) {
+   luv_thread_t* tid = luv_check_thread(L, 1);
+   int priority = luaL_checkinteger(L, 2);
+-  int ret = uv_thread_setpriority(tid->handle, priority);
++  int ret = uv_thread_setpriority(&tid->handle, priority);
+   if (ret < 0) return luv_error(L, ret);
+   lua_pushboolean(L, 1);
+   return 1;

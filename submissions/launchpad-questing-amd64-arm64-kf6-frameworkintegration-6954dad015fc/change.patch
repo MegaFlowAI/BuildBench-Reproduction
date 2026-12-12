@@ -1,0 +1,58 @@
+--- a/src/kstyle/kstyle.cpp
++++ b/src/kstyle/kstyle.cpp
+@@ -45,7 +45,11 @@
+ 
+ // ----------------------------------------------------------------------------
+ 
+-static const QStyle::StyleHint SH_KCustomStyleElement = (QStyle::StyleHint)0xff000001;
++// Note: this is deliberately not a QStyle::StyleHint constant. Casting an out-of-range
++// value to the enum is undefined behaviour and with GCC 15 / LTO the compiler may fold
++// the switch case away, which makes the case label disappear from the emitted code and
++// breaks the build (e.g. "case value not in enumerated type" plus link failures).
++static const int SH_KCustomStyleElement = 0xff000001;
+ static const int X_KdeBase = 0xff000000;
+ 
+ class KStylePrivate
+@@ -68,7 +72,7 @@
+     Collected in a static inline function due to similarity.
+ */
+ 
+-static inline int customStyleElement(QStyle::StyleHint type, const QString &element, QWidget *widget)
++static inline int customStyleElement(int type, const QString &element, QWidget *widget)
+ {
+     if (!widget || widget->style()->metaObject()->indexOfClassInfo("X-KDE-CustomElements") < 0) {
+         return 0;
+@@ -76,7 +80,7 @@
+ 
+     const QString originalName = widget->objectName();
+     widget->setObjectName(element);
+-    const int id = widget->style()->styleHint(type, nullptr, widget);
++    const int id = widget->style()->styleHint(static_cast<QStyle::StyleHint>(type), nullptr, widget);
+     widget->setObjectName(originalName);
+     return id;
+ }
+@@ -421,14 +425,19 @@
+ 
+         return d->styleElements.value(widget->objectName(), 0);
+ 
+-    case SH_ScrollBar_LeftClickAbsolutePosition: {
+-        KConfigGroup g(KSharedConfig::openConfig(), QStringLiteral("KDE"));
+-        return !g.readEntry("ScrollbarLeftClickNavigatesByPage", false);
+-    }
+-
+     default:
+         break;
+     };
++
++    // Handle the custom style element hint separately: it is not a valid QStyle::StyleHint
++    // value, so it must not be used as a case label of the enum switch above.
++    if (static_cast<int>(hint) == SH_KCustomStyleElement) {
++        if (!widget) {
++            return 0;
++        }
++
++        return d->styleElements.value(widget->objectName(), 0);
++    }
+ 
+     return QCommonStyle::styleHint(hint, option, widget, returnData);
+ }

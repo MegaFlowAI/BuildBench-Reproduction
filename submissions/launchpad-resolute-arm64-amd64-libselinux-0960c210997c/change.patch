@@ -1,0 +1,32 @@
+--- a/src/Makefile
++++ b/src/Makefile
+@@ -153,7 +153,9 @@
+ endif
+ 
+ pywrap: all selinuxswig_python_exception.i
+-	CFLAGS="$(CPPFLAGS) $(CFLAGS) $(SWIG_CFLAGS)" $(PYTHON) setup.py build_ext
++	CFLAGS="$(CPPFLAGS) $(CFLAGS) $(SWIG_CFLAGS)" $(PYTHON) setup.py build_ext --build-temp build/temp.$(PYPREFIX) --build-lib build/lib.$(PYPREFIX)
++	rm -rf build/bdist.*
++	CFLAGS="$(CPPFLAGS) $(CFLAGS) $(SWIG_CFLAGS)" $(PYTHON) setup.py bdist_wheel --dist-dir dist.$(PYPREFIX) --bdist-dir build/bdist.$(PYPREFIX)
+ 
+ rubywrap: all $(SWIGRUBYSO)
+ 
+@@ -198,7 +200,8 @@
+ endif
+ 
+ install-pywrap: pywrap
+-	CFLAGS="$(CPPFLAGS) $(CFLAGS) $(SWIG_CFLAGS)" $(PYTHON) -m pip install --prefix=$(PREFIX) `test -n "$(DESTDIR)" && echo --root $(DESTDIR) --ignore-installed --no-deps --no-build-isolation` $(PYTHON_SETUP_ARGS) .
++	CFLAGS="$(CPPFLAGS) $(CFLAGS) $(SWIG_CFLAGS)" $(PYTHON) setup.py bdist_wheel --dist-dir dist.$(PYPREFIX) --bdist-dir build/bdist.$(PYPREFIX)
++	$(PYTHON) -m pip install --prefix=$(PREFIX) `test -n "$(DESTDIR)" && echo --root $(DESTDIR) --ignore-installed --no-deps --no-build-isolation` $(PYTHON_SETUP_ARGS) dist.$(PYPREFIX)/*.whl
+ 	install -m 644 $(SWIGPYOUT) $(DESTDIR)$(PYTHONLIBDIR)/selinux/__init__.py
+ 	ln -sf --relative $(DESTDIR)$(PYTHONLIBDIR)/selinux/_selinux$(PYCEXT) $(DESTDIR)$(PYTHONLIBDIR)/_selinux$(PYCEXT)
+ 
+@@ -212,7 +215,7 @@
+ clean-pywrap:
+ 	-rm -f $(SWIGLOBJ) $(SWIGSO) $(AUDIT2WHYLOBJ) $(AUDIT2WHYSO)
+ 	$(PYTHON) setup.py clean
+-	-rm -rf build *~ \#* *pyc .#* selinux.egg-info/
++	-rm -rf build dist.* *~ \#* *pyc .#* selinux.egg-info/
+ 
+ clean-rubywrap:
+ 	-rm -f $(SWIGRUBYLOBJ) $(SWIGRUBYSO)

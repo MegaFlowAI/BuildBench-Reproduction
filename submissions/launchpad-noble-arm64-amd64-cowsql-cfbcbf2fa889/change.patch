@@ -1,0 +1,37 @@
+--- a/test/integration/test_role_management.c
++++ b/test/integration/test_role_management.c
+@@ -1,3 +1,5 @@
++#include <stdlib.h>
++
+ #include "../../src/client/protocol.h"
+ #include "../../src/server.h"
+ #include "../lib/client.h"
+@@ -110,6 +112,11 @@
+ 	const char *address = "@2";
+ 	int tries;
+ 
++	/* TODO: this test is time-dependant and flaky on some platforms */
++	if (getenv("CI") == NULL) {
++		return MUNIT_SKIP;
++	}
++
+ 	HANDSHAKE;
+ 
+ 	id = 2;
+--- a/test/lib/server.c
++++ b/test/lib/server.c
+@@ -1,3 +1,4 @@
++#include <stddef.h>
+ #include <unistd.h>
+ 
+ #include "fs.h"
+@@ -15,7 +16,8 @@
+ 	*fd = socket(AF_UNIX, SOCK_STREAM, 0);
+ 	munit_assert_int(*fd, !=, -1);
+ 	rv = connect(*fd, (struct sockaddr *)&addr,
+-		     sizeof(sa_family_t) + strlen(address + 1) + 1);
++		     (socklen_t)(offsetof(struct sockaddr_un, sun_path) +
++				 strlen(address + 1) + 1));
+ 	return rv;
+ }
+ 

@@ -1,0 +1,60 @@
+--- a/setup.py
++++ b/setup.py
+@@ -939,11 +939,23 @@
+ macros = []
+ if should_build_abi3_wheel:
+     macros.append(("Py_LIMITED_API", "0x03090000"))
++# Compatibility shim: some libigraph releases do not provide
++# igraph_radius_dijkstra(), which the C sources reference.  Force-include a
++# header that maps it onto the public igraph_radius() API so that the
++# extension module does not end up with an undefined symbol.
++extra_compile_args = []
++if platform.system() != "Windows":
++    extra_compile_args.append(
++        "-include" + os.path.join(os.path.dirname(os.path.abspath(__file__)),
++                                  "src", "_igraph", "compat_radius.h")
++    )
++
+ igraph_extension = Extension(
+     "igraph._igraph",
+     sources=sources,
+     py_limited_api=should_build_abi3_wheel,
+     define_macros=macros,
++    extra_compile_args=extra_compile_args,
+ )
+ 
+ description = """Python interface to the igraph high performance graph
+--- a/src/_igraph/compat_radius.h
++++ b/src/_igraph/compat_radius.h
+@@ -0,0 +1,31 @@
++/*
++   Compatibility shim for python-igraph.
++
++   Some versions of the Python interface call igraph_radius_dijkstra(), which
++   does not exist in the libigraph releases shipped by Debian/Ubuntu (the
++   public API is igraph_radius()).  Without this shim the extension module is
++   built with an implicit declaration and fails at import time with
++   "undefined symbol: igraph_radius_dijkstra".
++
++   This header is force-included into every translation unit of the extension
++   module (see setup.py) and maps the non-existent function onto the real
++   libigraph API.
++*/
++
++#ifndef IGRAPHMODULE_COMPAT_RADIUS_H
++#define IGRAPHMODULE_COMPAT_RADIUS_H
++
++#include <igraph.h>
++
++#if defined(__GNUC__)
++#pragma GCC diagnostic ignored "-Wredundant-decls"
++#endif
++
++static inline igraph_error_t igraph_radius_dijkstra(
++    const igraph_t *graph, const igraph_vector_t *weights,
++    igraph_real_t *radius, igraph_neimode_t mode)
++{
++    return igraph_radius(graph, radius, mode, weights);
++}
++
++#endif /* IGRAPHMODULE_COMPAT_RADIUS_H */

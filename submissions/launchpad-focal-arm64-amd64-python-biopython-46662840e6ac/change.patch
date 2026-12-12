@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -37,6 +37,11 @@
+ # avoid tests requiring data base connections if no server is running while we are doing the build
+ # This would not trigger a failure but bloats the build log with irrelevant noise
+ EXCLUDEDATABASE=BioSQL_MySQLdb BioSQL_psycopg2
++
++# ncbi-blast+ 2.9.0-3 (focal-proposed) aborts with SIGILL (return code 132) on
++# some build machines, making the pairwise BLAST searches in this test module
++# fail even though the Biopython wrapper itself is fine.
++EXCLUDEFAILINGTESTS=NCBI_BLAST_tools
+ 
+ %:
+ 	dh $@ --with python3 --buildsystem=pybuild

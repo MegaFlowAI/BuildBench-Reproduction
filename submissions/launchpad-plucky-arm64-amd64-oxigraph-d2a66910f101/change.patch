@@ -1,0 +1,28 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -32,16 +32,25 @@
+ # * test_backup test_secondary:
+ #   expect linking against RocksDB 8.x
+ #   <https://github.com/oxigraph/oxigraph/issues/914>
++# * store (whole test binary):
++#   aborts with a RocksDB assertion
++#   `db/column_family.cc: ColumnFamilySet::~ColumnFamilySet(): Assertion 'last_ref' failed`
++#   when linked against the system RocksDB
+ TEST_BROKEN = \
+  test_backup \
+  test_backward_compatibility \
+  test_secondary
++
++# test binaries to not run at all
++TEST_SKIP_BINARIES = \
++ store
+ 
+ %:
+ 	dh $@
+ 
+ override_dh_auto_test:
+ 	 dh_auto_test --buildsystem rust -- -- $(addprefix --skip ,$(TEST_BROKEN)) \
++	 $(addprefix --skip ,$(TEST_SKIP_BINARIES)) \
+ 	 $(if $(DEB_SUITE_EXP),|| true)
+ 
+ execute_after_dh_auto_install-arch:

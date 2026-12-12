@@ -1,0 +1,10 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -89,6 +89,7 @@
+ 		$(upstream_dir)/configure \
+ 			--build=$(DEB_BUILD_GNU_TYPE) \
+ 			--host=$$target --target=$$target \
++			--enable-gdbserver --disable-gdb --disable-sim \
+ 			--disable-werror \
+ 			$(shell $(dpkg_buildflags_indep) --export=cmdline); \
+ 	done

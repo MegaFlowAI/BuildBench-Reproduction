@@ -1,0 +1,40 @@
+--- a/src/ksw2pp/KSW2Aligner.cpp
++++ b/src/ksw2pp/KSW2Aligner.cpp
+@@ -219,6 +219,7 @@
+   int8_t e = config_.gape;
+   int w = config_.bandwidth;
+   int z = config_.dropoff;
++#if defined(__SSE4_1__) || defined(__SSE2__)
+   if (haveSSE41) {
+     ksw_extz2_sse41(kalloc_allocator_.get(), qlen, query_.data(), tlen,
+                 target_.data(), config_.alphabetSize, mat_.data(), q, e, w, z,
+@@ -227,7 +228,9 @@
+     ksw_extz2_sse2(kalloc_allocator_.get(), qlen, query_.data(), tlen,
+                   target_.data(), config_.alphabetSize, mat_.data(), q, e, w, z,
+                   config_.end_bonus, config_.flag, ez);
+-  } else {
++  } else
++#endif
++  {
+     ksw_extz(kalloc_allocator_.get(), qlen, query_.data(), tlen,
+              target_.data(), config_.alphabetSize, mat_.data(), q, e, w, z,
+              config_.flag, ez);
+@@ -354,6 +357,7 @@
+   int8_t e = config_.gape;
+   int w = config_.bandwidth;
+   int z = config_.dropoff;
++#if defined(__SSE4_1__) || defined(__SSE2__)
+   if (haveSSE41) {
+     ksw_extz2_sse41(kalloc_allocator_.get(), qlen, query_, tlen, target_,
+                 config_.alphabetSize, mat_.data(), q, e, w, z, config_.end_bonus, config_.flag,
+@@ -362,7 +366,9 @@
+     ksw_extz2_sse2(kalloc_allocator_.get(), qlen, query_, tlen, target_,
+                   config_.alphabetSize, mat_.data(), q, e, w, z, config_.end_bonus, config_.flag,
+                   ez);
+-  } else {
++  } else
++#endif
++  {
+     ksw_extz(kalloc_allocator_.get(), qlen, query_, tlen, target_,
+                    config_.alphabetSize, mat_.data(), q, e, w, z, config_.flag,
+                    ez);

@@ -1,0 +1,15 @@
+--- a/Makefile
++++ b/Makefile
+@@ -109,6 +109,12 @@
+ # compiler to chill
+ mrgingham_pywrap.o: CFLAGS += -Wno-cast-function-type
+ 
++# numpy installs its headers into a directory that is NOT on the default python
++# include path (and doesn't install a symlink in /usr/include/pythonX.Y either),
++# so I ask numpy itself where its headers live
++NUMPY_CFLAGS := $(shell python3 -c 'import numpy; print("-I" + numpy.get_include())' 2>/dev/null)
++mrgingham_pywrap.o: CFLAGS += $(NUMPY_CFLAGS)
++
+ mrgingham_pywrap.o: CCXXFLAGS += $(PY_MRBUILD_CFLAGS)
+ mrgingham_pywrap_cplusplus_bridge.o: CCXXFLAGS += -fPIC
+ mrgingham_pywrap.o: $(addsuffix .h,$(wildcard *.docstring))

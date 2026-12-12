@@ -1,0 +1,37 @@
+--- a/debian/changelog
++++ b/debian/changelog
+@@ -1,3 +1,10 @@
++lib1305 (0~20250415-3ubuntu2) resolute; urgency=medium
++
++  * debian/rules: disable ifunc-based dispatch on arm64; the arm64 ifunc
++    resolver makes binutils ld assert (elfnn-aarch64.c) and fails the build.
++
++ -- Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>  Wed, 18 Mar 2026 11:00:00 +0000
++
+ lib1305 (0~20250415-3ubuntu1) resolute; urgency=medium
+ 
+   * autopkgtest: copy debian/changelog for ELF package metadata (LP: #2134532)
+--- a/debian/rules
++++ b/debian/rules
+@@ -38,13 +38,20 @@
+ DISABLE_VALGRIND += --no-valgrind
+ endif
+ 
++# On arm64 the ifunc-based run-time dispatch makes the linker (binutils
++# 2.46, elfnn-aarch64.c) assert while resolving the ifunc symbols, which
++# breaks the build.  Fall back to the constructor-based dispatch there.
++ifneq (,$(filter arm64,$(DEB_HOST_ARCH)))
++DISABLE_IFUNC += --no-tryifunc
++endif
++
+ override_dh_auto_configure:
+ ifeq (,$(filter nodoc,$(DEB_BUILD_OPTIONS)))
+ 	head -v $(shell find . -name lib1305.3)
+ 	(! command -v pandoc) || autogen/man
+ 	head -v $(shell find . -name lib1305.3)
+ endif
+-	./configure --host=$(ABINAME) --prefix=/usr $(DISABLE_VALGRIND)
++	./configure --host=$(ABINAME) --prefix=/usr $(DISABLE_VALGRIND) $(DISABLE_IFUNC)
+ 
+ override_dh_auto_clean:
+ 	rm -rf ./build

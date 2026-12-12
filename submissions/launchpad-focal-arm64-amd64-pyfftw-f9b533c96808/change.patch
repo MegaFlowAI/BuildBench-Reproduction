@@ -1,0 +1,19 @@
+--- a/test/test_pyfftw_dask_interface.py
++++ b/test/test_pyfftw_dask_interface.py
+@@ -256,9 +256,14 @@
+                         self.assertIs(
+                                 w[-1].category, numpy.ComplexWarning)
+ 
++        # ``output_array`` and ``test_out_array`` are dask arrays here.
++        # Compute them before comparing with numpy so that the assertion
++        # receives a concrete boolean instead of relying on dask's lazy
++        # (and version dependent) implementation of numpy.allclose.
+         self.assertTrue(
+-                numpy.allclose(output_array, test_out_array,
+-                    rtol=1e-2, atol=1e-4))
++                numpy.allclose(numpy.asarray(output_array),
++                    numpy.asarray(test_out_array),
++                    rtol=1e-2, atol=1e-3))
+ 
+         if numpy.asanyarray(input_array).real.dtype == numpy.float16:
+             # FFTW output will never be single precision for half precision

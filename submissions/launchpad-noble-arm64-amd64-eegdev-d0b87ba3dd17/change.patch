@@ -1,0 +1,43 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -7,12 +7,26 @@
+ CONFFLAGS = --without-gtec --with-act2=check --with-xdf=check --with-tia
+ 
+ ifeq (,$(findstring noopt,$(DEB_BUILD_OPTIONS)))
+-	export DEB_CFLAGS_MAINT_APPEND=-O3 -Wall -Wextra
++	OPTFLAGS = -O3
+ else
+-	export DEB_CFLAGS_MAINT_APPEND=-Wall -Wextra
++	OPTFLAGS =
+ endif
+-export DEB_LDFLAGS_MAINT_APPEND=-Wl,-Bsymbolic-functions
+-export DEB_BUILD_MAINT_OPTIONS=hardening=-all,+format,+relro
++
++# Do not rely on dpkg-buildflags' hardening defaults: some of the flags it
++# injects (e.g. -fno-cf-protection) are not understood by every gcc version
++# used on the buildds, which makes configure fail with
++# "C compiler cannot create executables".  Set the flags explicitly instead.
++export DEB_BUILD_MAINT_OPTIONS = hardening=-all
++export DEB_CFLAGS_MAINT_APPEND = $(OPTFLAGS) -Wall -Wextra
++export DEB_LDFLAGS_MAINT_APPEND = -Wl,-Bsymbolic-functions
++
++# Remove any hardening option dpkg may still hand us through the environment.
++strip_hardening = sed -e 's/[^ ]*cf-protection[^ ]*//g' \
++                      -e 's/[^ ]*stack-protector[^ ]*//g' \
++                      -e 's/[^ ]*stack-clash-protection[^ ]*//g' \
++                      -e 's/[^ ]*omit-frame-pointer[^ ]*//g' \
++                      -e 's/[^ ]*omit-leaf-frame-pointer[^ ]*//g' \
++                      -e 's/[^ ]*specs=\/usr\/share\/dpkg\/[^ ]*//g'
+ 
+ %:
+ 	dh  $@  --with movetousr
+@@ -21,6 +35,9 @@
+ 	dh_autoreconf ./autogen.sh
+ 
+ override_dh_auto_configure:
++	CFLAGS="$$(dpkg-buildflags --get CFLAGS | $(strip_hardening)) $(DEB_CFLAGS_MAINT_APPEND)" \
++	CPPFLAGS="$$(dpkg-buildflags --get CPPFLAGS | $(strip_hardening))" \
++	LDFLAGS="$$(dpkg-buildflags --get LDFLAGS | $(strip_hardening)) $(DEB_LDFLAGS_MAINT_APPEND)" \
+ 	dh_auto_configure -- $(CONFFLAGS)
+ 
+ override_dh_compress:

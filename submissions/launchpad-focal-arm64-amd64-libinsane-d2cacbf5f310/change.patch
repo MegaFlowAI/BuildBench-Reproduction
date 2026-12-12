@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -6,5 +6,13 @@
+ %:
+ 	dh $@ --with gir
+ 
++# The upstream default target is "all: build check test", and each of those
++# targets runs ninja in the same build directory. Under "make -jN" (as used by
++# dh_auto_build) they run concurrently and corrupt each other's object files.
++# Only run the actual build here; dh_auto_test will run the test suite once
++# afterwards.
++override_dh_auto_build:
++	$(MAKE) build_c
++
+ override_dh_missing:
+ 	dh_missing --fail-missing

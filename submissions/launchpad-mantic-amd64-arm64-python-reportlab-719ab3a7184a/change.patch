@@ -1,0 +1,25 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -22,7 +22,10 @@
+ 	rm -rf src/reportlab.egg-info
+ 	dh_clean
+ 
+-override_dh_auto_install:
++override_dh_auto_install-arch override_dh_auto_install-indep: install-reportlab
++override_dh_auto_install-indep: install-doc
++
++install-reportlab:
+ 	python3 setup.py install \
+ 		$(setup_options) \
+ 		--root $(CURDIR)/debian/python3-reportlab \
+@@ -55,6 +58,10 @@
+ 	    echo "fixed interpreter: $$i"; \
+ 	  fi; \
+ 	done
++
++.PHONY: install-reportlab install-doc
++
++install-doc:
+ 	dh_installdocs -i README.txt
+ 	dh_installdocs -ppython-reportlab-doc -X.buildinfo docs/*.pdf docs/build/html
+ 	dh_sphinxdoc -i

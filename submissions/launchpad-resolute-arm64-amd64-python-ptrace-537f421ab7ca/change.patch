@@ -1,0 +1,34 @@
+--- a/tests/test_strace.py
++++ b/tests/test_strace.py
+@@ -12,6 +12,7 @@
+ 
+ AARCH64 = (getattr(os.uname(), 'machine', None) == 'aarch64')
+ RISCV = (getattr(os.uname(), 'machine', None).startswith('riscv'))
++X86_64 = (getattr(os.uname(), 'machine', None) == 'x86_64')
+ 
+ 
+ class TestStrace(unittest.TestCase):
+@@ -81,19 +82,21 @@
+             pattern = br"^renameat\(.*'oldpath'.*'newpath'\)"
+         if RISCV:
+             pattern = br"^renameat2\(.*'oldpath'.*'newpath', 0\)"
++        if X86_64:
++            pattern = br"^renameat2?\(.*'oldpath'.*'newpath'.*\)"
+         self.assert_syscall("import os; os.rename('oldpath', 'newpath')",
+                             pattern)
+ 
+     def test_link(self):
+         pattern = br"^link\('oldpath', 'newpath'\)"
+-        if AARCH64 or RISCV:
++        if AARCH64 or RISCV or X86_64:
+             pattern = br"^linkat\(.*'oldpath'.*'newpath'.*\)"
+         self.assert_syscall("import os; os.link('oldpath', 'newpath')",
+                             pattern)
+ 
+     def test_symlink(self):
+         pattern = br"^symlink\('target', 'linkpath'\)"
+-        if AARCH64 or RISCV:
++        if AARCH64 or RISCV or X86_64:
+             pattern = br"^symlinkat\(.*'target'.*'linkpath'\)"
+         try:
+             self.assert_syscall("import os; os.symlink('target', 'linkpath')",

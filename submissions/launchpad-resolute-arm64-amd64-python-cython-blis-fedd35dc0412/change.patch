@@ -1,0 +1,30 @@
+--- a/setup.py
++++ b/setup.py
+@@ -143,6 +143,14 @@
+         # User-defined
+         if "BLIS_ARCH" in os.environ:
+             return os.environ["BLIS_ARCH"]
++
++        # Debian/Ubuntu: the package must run on any CPU of the target
++        # architecture, so build the portable "generic" kernels instead of
++        # probing the build machine's CPU (which may be a different machine
++        # than the one the package is installed on, and whose compiler may
++        # not support every -march value used by the pre-generated kernels).
++        if os.environ.get("DEB_BUILD_ARCH"):
++            return "generic"
+ 
+         # Lookup
+         try:
+--- a/debian/rules
++++ b/debian/rules
+@@ -6,5 +6,10 @@
+ 
+ export DEB_BUILD_MAINT_OPTIONS=hardening=+all
+ 
++# Build the portable BLIS kernels: the package must run on any CPU of the
++# target architecture, and the pre-generated per-CPU kernel sets use -march
++# values (e.g. -march=knl) that the build compiler may not support.
++export BLIS_ARCH=generic
++
+ %:
+ 	dh $@ --buildsystem=pybuild

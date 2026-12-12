@@ -1,0 +1,89 @@
+--- a/setup.py
++++ b/setup.py
+@@ -5,21 +5,31 @@
+ import sys
+ from itertools import product
+ 
+-import torch
+ from setuptools import find_packages, setup
+-from torch.__config__ import parallel_info
+-from torch.utils.cpp_extension import (
+-    CUDA_HOME,
+-    BuildExtension,
+-    CppExtension,
+-    CUDAExtension,
+-)
+ 
+ __version__ = '0.6.18'
+ URL = 'https://github.com/rusty1s/pytorch_sparse'
+ 
++BUILD_DOCS = os.getenv('BUILD_DOCS', '0') == '1'
++
++# `torch` is only needed to build the extensions. Importing it lazily allows
++# commands such as `setup.py clean` (and metadata queries) to work even when
++# the installed PyTorch cannot load its C extensions, e.g. on a foreign
++# architecture.
++try:
++    import torch
++    from torch.__config__ import parallel_info
++    from torch.utils.cpp_extension import (
++        CUDA_HOME,
++        BuildExtension,
++        CppExtension,
++        CUDAExtension,
++    )
++except ImportError:
++    torch = None
++
+ WITH_CUDA = False
+-if torch.cuda.is_available():
++if torch is not None and torch.cuda.is_available():
+     WITH_CUDA = CUDA_HOME is not None or torch.version.hip
+ suffices = ['cpu', 'cuda'] if WITH_CUDA else ['cpu']
+ if os.getenv('FORCE_CUDA', '0') == '1':
+@@ -29,8 +39,6 @@
+ if os.getenv('FORCE_ONLY_CPU', '0') == '1':
+     suffices = ['cpu']
+ 
+-BUILD_DOCS = os.getenv('BUILD_DOCS', '0') == '1'
+-
+ WITH_METIS = True if os.getenv('WITH_METIS', '0') == '1' else False
+ WITH_MTMETIS = True if os.getenv('WITH_MTMETIS', '0') == '1' else False
+ 
+@@ -39,6 +47,10 @@
+ 
+ def get_extensions():
+     extensions = []
++
++    if torch is None:
++        raise RuntimeError(
++            'PyTorch is required to build torch_sparse extensions')
+ 
+     extensions_dir = osp.join('csrc')
+     main_files = glob.glob(osp.join(extensions_dir, '*.cpp'))
+@@ -141,8 +153,13 @@
+ 
+ # work-around hipify abs paths
+ include_package_data = True
+-if torch.cuda.is_available() and torch.version.hip:
++if torch is not None and torch.cuda.is_available() and torch.version.hip:
+     include_package_data = False
++
++cmdclass = {}
++if torch is not None:
++    cmdclass['build_ext'] = BuildExtension.with_options(
++        no_python_abi_suffix=True)
+ 
+ setup(
+     name='torch_sparse',
+@@ -165,9 +182,7 @@
+         'test': test_requires,
+     },
+     ext_modules=get_extensions() if not BUILD_DOCS else [],
+-    cmdclass={
+-        'build_ext': BuildExtension.with_options(no_python_abi_suffix=True)
+-    },
++    cmdclass=cmdclass,
+     packages=find_packages(),
+     include_package_data=include_package_data,
+ )

@@ -1,0 +1,24 @@
+--- a/urwid/escape.py
++++ b/urwid/escape.py
+@@ -152,7 +152,7 @@
+             d = {}
+             root[ord(s[0])] = d
+             return self.add(d, s[1:], result)
+-        root[ord(s)] = result
++        root[ord(s[0])] = result
+ 
+     def get(self, keys, more_available):
+         result = self.get_recurse(self.data, keys, more_available)
+--- a/urwid/old_str_util.py
++++ b/urwid/old_str_util.py
+@@ -301,7 +301,9 @@
+     1 -- pos is on the 1st half of a dbe char
+     2 -- pos is on the 2nd half of a dbe char
+     """
+-    assert isinstance(text, bytes)
++    if not isinstance(text, bytes):
++        # text is a unicode string: there are no double-byte encoded chars
++        return 0
+     v = ord2(text[pos])
+ 
+     if v >= 0x40 and v < 0x7f:

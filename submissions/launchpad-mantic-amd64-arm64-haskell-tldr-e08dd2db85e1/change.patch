@@ -1,0 +1,42 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -9,9 +9,3 @@
+ include /usr/share/cdbs/1/class/hlibrary.mk
+ 
+ build/tldr:: build-ghc-stamp
+-
+-install/tldr:: tldr-hs.1
+-
+-tldr-hs.1:
+-	./dist-ghc/build/tldr-hs/tldr-hs --help
+-	help2man -N -o $@ ./dist-ghc/build/tldr-hs/tldr-hs
+--- a/debian/tldr-hs.1
++++ b/debian/tldr-hs.1
+@@ -0,0 +1,22 @@
++.TH TLDR-HS 1 "2023-06-18" "tldr-hs 0.9.2" "User Commands"
++.SH NAME
++tldr-hs \- Haskell client for the tldr community man pages
++.SH SYNOPSIS
++.B tldr-hs
++[\fIOPTIONS\fR]
++[\fICOMMAND\fR]
++.SH DESCRIPTION
++.B tldr-hs
++is a Haskell implementation of the tldr client.  It displays simplified,
++community-maintained help pages for command-line tools and caches them
++locally for offline use.
++.SH OPTIONS
++.TP
++.B \-\-help
++Display a summary of the command-line options.
++.TP
++.B \-\-version
++Display the version number.
++.SH SEE ALSO
++.BR man (1),
++.BR tldr (1)
+--- a/debian/tldr-hs.manpages
++++ b/debian/tldr-hs.manpages
+@@ -1 +1 @@
+-tldr-hs.1
++debian/tldr-hs.1

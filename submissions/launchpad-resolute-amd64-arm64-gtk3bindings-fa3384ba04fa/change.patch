@@ -1,0 +1,22 @@
+--- a/freetype2_2.pas
++++ b/freetype2_2.pas
+@@ -17,7 +17,7 @@
+   {$ifdef MsWindows}
+   freetype2_2_library = '.dll';
+   {$else}
+-  freetype2_2_library = '';
++  freetype2_2_library = 'libfreetype.so.6';
+   {$endif}
+ 
+ type
+--- a/xlib2.pas
++++ b/xlib2.pas
+@@ -17,7 +17,7 @@
+   {$ifdef MsWindows}
+   xlib2_library = '.dll';
+   {$else}
+-  xlib2_library = '';
++  xlib2_library = 'libX11.so.6';
+   {$endif}
+ 
+ type

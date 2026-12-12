@@ -1,0 +1,25 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -41,6 +41,12 @@
+ export DEB_CXXFLAGS_APPEND=-mlong-jump-table-offsets
+ endif
+ build_flags:=$(shell dpkg-buildflags --export=configure) INHIBIT_LIBC_CFLAGS="-DUSE_TM_CLONE_REGISTRY=0"
++
++# The hardening flags from dpkg-buildflags are also propagated to the
++# target (riscv64-unknown-elf) compiler, which does not support the
++# x86-specific -fcf-protection option.  Drop it from the target flags.
++target_cflags := $(shell dpkg-buildflags --get CFLAGS | sed -e 's/-fcf-protection[^ ]*//g')
++target_cxxflags := $(shell dpkg-buildflags --get CXXFLAGS | sed -e 's/-fcf-protection[^ ]*//g')
+ 
+ target_tools=\
+ 	AR_FOR_TARGET=$(target)-ar \
+@@ -96,7 +102,8 @@
+ 	$(host_tools) \
+ 	$(target_tools) \
+ 	$(build_flags) \
+-	CFLAGS_FOR_TARGET='-Os -mcmodel=medany' CXXFLAGS_FOR_TARGET='-Os -mcmodel=medany'
++	CFLAGS_FOR_TARGET='-Os -mcmodel=medany' CXXFLAGS_FOR_TARGET='-Os -mcmodel=medany' \
++	CFLAGS="$(target_cflags)" CXXFLAGS="$(target_cxxflags)"
+ 
+ %:
+ 	dh $@ -D$(src_dir) -B$(build_dir)

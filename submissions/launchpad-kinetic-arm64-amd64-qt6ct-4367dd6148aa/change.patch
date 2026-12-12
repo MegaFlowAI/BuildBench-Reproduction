@@ -1,0 +1,23 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,12 +3,16 @@
+ include /usr/share/dpkg/architecture.mk
+ 
+ export DH_VERBOSE = 1
+-export DEB_BUILD_MAINT_OPTIONS = hardening=+all
++# qt6ct does not link with LTO on x86_64: the LTO recompilation of the
++# plugin shared objects ends up with R_X86_64_PC32 relocations against
++# Qt data symbols ("recompile with -fPIC").  Disable LTO here (Ubuntu
++# formerly carried qt6ct in lto-disabled-list for this reason).
++export DEB_BUILD_MAINT_OPTIONS = hardening=+all optimize=-lto
+ 
+ 
+-# Extra hardening flags with cmake
+-export DEB_CXXFLAGS_MAINT_APPEND = -fpie
+-export DEB_LDFLAGS_MAINT_APPEND  = -z relro -pie -fPIE
++# Extra hardening flags with cmake.  Do not force -fpie/-fPIE: those
++# conflict with the -fPIC needed by the plugin MODULE libraries.
++export DEB_LDFLAGS_MAINT_APPEND = -z relro
+ 
+ 
+ # Move plugins for cross builds

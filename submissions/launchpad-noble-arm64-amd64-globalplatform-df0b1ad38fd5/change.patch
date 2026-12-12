@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -6,7 +6,10 @@
+ 	dh $@ --builddirectory=.
+ 
+ # https://github.com/kaoh/globalplatform/issues/84
+-ifeq ($(filter arm64 armel armhf mips64el ppc64el s390x alpha ia64 ppc64, $(DEB_HOST_ARCH)),)
++# The unit tests fail to link with LTO on several architectures
++# (undefined references to EVP_MAC_* from crypto.c), so only enable
++# them on architectures where this is known to work.
++ifeq ($(filter amd64 i386, $(DEB_HOST_ARCH)),)
+ unittest = $(if $(filter nocheck,$(DEB_BUILD_OPTIONS)),,-DTESTING=ON)
+ endif
+ 

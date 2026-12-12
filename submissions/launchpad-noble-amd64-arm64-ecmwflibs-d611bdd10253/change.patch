@@ -1,0 +1,31 @@
+--- a/setup.py
++++ b/setup.py
+@@ -42,7 +42,17 @@
+         libraries=libs,
+         library_dirs=[libdir],
+         include_dirs=[incdir, os.path.join(incdir, "magics")],
+-        extra_link_args=["-Wl,-rpath," + libdir],
++        extra_link_args=[
++            "-Wl,-rpath," + libdir,
++            # Magics links (possibly indirectly) against ODC, whose
++            # libodccore.so references eckit symbols.  When the extension is
++            # dlopen()ed by Python those symbols must be resolvable in the
++            # extension's dependency scope, so load libeckit explicitly.
++            # --no-as-needed is required because the extension itself does not
++            # reference any symbol from eckit directly.
++            "-Wl,--no-as-needed",
++            "-leckit",
++        ],
+     )
+ ]
+ 
+--- a/debian/control
++++ b/debian/control
+@@ -10,6 +10,7 @@
+   libeccodes-dev,
+   python3-findlibs,
+   libmagics++-dev,
++  libeckit-dev,
+   chrpath
+ Standards-Version: 4.6.2
+ Homepage: https://github.com/ecmwf/ecmwflibs/

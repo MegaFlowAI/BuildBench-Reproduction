@@ -1,0 +1,53 @@
+--- a/tests/mock-httpd.c
++++ b/tests/mock-httpd.c
+@@ -24,6 +24,10 @@
+ 
+     guint port;
+     gboolean disable_tls;
++
++    GMutex lock;
++    GCond cond;
++    gboolean started;
+ 
+     GHashTable *requests;
+ };
+@@ -146,6 +150,13 @@
+ 
+ 	g_debug ("\nWaiting for requests...\n");
+ 
++	/* Signal the caller that the server is listening, so that it does not
++	 * try to connect before the listening socket is ready. */
++	g_mutex_lock (&mock_httpd->lock);
++	mock_httpd->started = TRUE;
++	g_cond_signal (&mock_httpd->cond);
++	g_mutex_unlock (&mock_httpd->lock);
++
+ 	g_main_loop_run (mock_httpd->loop);
+ 	g_main_context_pop_thread_default (context);
+ 	g_object_unref (server);
+@@ -167,6 +178,10 @@
+ 	mock_httpd->loop = g_main_loop_new (context, TRUE);
+ 	g_main_context_unref (context);
+ 
++	g_mutex_init (&mock_httpd->lock);
++	g_cond_init (&mock_httpd->cond);
++	mock_httpd->started = FALSE;
++
+ 	mock_httpd->requests = g_hash_table_new_full (g_str_hash, g_str_equal,
+ 						      NULL,
+ 						     (GDestroyNotify) govirt_mock_htttpd_request_free);
+@@ -216,6 +231,14 @@
+ 
+ 	mock_httpd->thread = g_thread_new ("simple-soup-httpd",
+ 					   govirt_httpd_run, mock_httpd);
++
++	/* Wait until the server thread is actually listening before returning,
++	 * otherwise the caller may connect too early and get ECONNREFUSED. */
++	g_mutex_lock (&mock_httpd->lock);
++	while (!mock_httpd->started) {
++		g_cond_wait (&mock_httpd->cond, &mock_httpd->lock);
++	}
++	g_mutex_unlock (&mock_httpd->lock);
+ }
+ 
+ 

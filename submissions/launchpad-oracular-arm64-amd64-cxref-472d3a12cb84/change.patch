@@ -1,0 +1,31 @@
+--- a/debian/cxref-cpp-supplement.defines.amd64
++++ b/debian/cxref-cpp-supplement.defines.amd64
+@@ -0,0 +1 @@
++#define _DFloat128 long double
+--- a/debian/cxref-cpp-supplement.defines.hurd-amd64
++++ b/debian/cxref-cpp-supplement.defines.hurd-amd64
+@@ -0,0 +1 @@
++#define _DFloat128 long double
+--- a/debian/cxref-cpp-supplement.defines.hurd-i386
++++ b/debian/cxref-cpp-supplement.defines.hurd-i386
+@@ -0,0 +1 @@
++#define _DFloat128 long double
+--- a/debian/cxref-cpp-supplement.defines.i386
++++ b/debian/cxref-cpp-supplement.defines.i386
+@@ -0,0 +1 @@
++#define _DFloat128 long double
+--- a/debian/cxref-cpp-supplement.defines.ppc64el
++++ b/debian/cxref-cpp-supplement.defines.ppc64el
+@@ -0,0 +1 @@
++#define _DFloat128 long double
+--- a/debian/rules
++++ b/debian/rules
+@@ -37,6 +37,8 @@
+ 	./configure --prefix=/usr --mandir=/usr/share/man --enable-us-paper \
+ 		--datadir=/etc
+ 	! [ -e debian/cxref-cpp-supplement.defines.$(DEB_HOST_ARCH) ] || cp debian/cxref-cpp-supplement.defines.$(DEB_HOST_ARCH) debian/cxref-cpp-supplement.defines
++#	Fall back to the historical (misspelled) file names if needed
++	! [ -e debian/cxref-cpp-supplement.defines.$(DEB_HOST_ARCH) ] || [ -e debian/cxref-cpp-supplement.defines ] || cp debian/cxref-cpp-supplemental.$(DEB_HOST_ARCH) debian/cxref-cpp-supplement.defines
+ 	$(MAKE) 
+ 
+ 	touch build-stamp

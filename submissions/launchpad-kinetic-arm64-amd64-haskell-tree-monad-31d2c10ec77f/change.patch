@@ -1,0 +1,27 @@
+--- a/tree-monad.cabal
++++ b/tree-monad.cabal
+@@ -22,7 +22,7 @@
+   other-extensions:    Rank2Types
+   build-depends:       base >=4.13 && <4.16
+   default-language:    Haskell2010
+-  ghc-options:         -Wall
++  ghc-options:         -Wall -fPIC
+ 
+ source-repository head
+   type:     git
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,6 +4,13 @@
+ DEB_CABAL_PACKAGE = tree-monad
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# GHC does not support LTO.  Ubuntu's default build flags add
++# -flto=auto/-ffat-lto-objects to LDFLAGS, and hlibrary passes those to GHC's
++# linker.  On amd64 this makes ld.gold reject GHC's dynamic objects with
++# "requires dynamic R_X86_64_PC32 reloc ... recompile with -fPIC".
++export DEB_BUILD_MAINT_OPTIONS = optimize=-lto
++export DEB_LDFLAGS_MAINT_STRIP = -flto=auto -ffat-lto-objects
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
+ 

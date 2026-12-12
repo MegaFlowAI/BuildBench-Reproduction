@@ -1,0 +1,73 @@
+--- a/pkg/netceptor/ping.go
++++ b/pkg/netceptor/ping.go
+@@ -41,10 +41,22 @@
+ 	}
+ 	errorChan := make(chan errorResult)
+ 	go func() {
+-		for msg := range unrCh {
+-			errorChan <- errorResult{
+-				err:      fmt.Errorf(msg.Problem),
+-				fromNode: msg.ReceivedFromNode,
++		for {
++			select {
++			case msg, ok := <-unrCh:
++				if !ok {
++					return
++				}
++				select {
++				case errorChan <- errorResult{
++					err:      fmt.Errorf("%s", msg.Problem),
++					fromNode: msg.ReceivedFromNode,
++				}:
++				case <-ctxPing.Done():
++					return
++				}
++			case <-ctxPing.Done():
++				return
+ 			}
+ 		}
+ 	}()
+@@ -70,7 +82,7 @@
+ 				err:      err,
+ 				fromNode: fromNode,
+ 			}:
+-			case <-ctx.Done():
++			case <-ctxPing.Done():
+ 			case <-s.Context().Done():
+ 			}
+ 		}
+--- a/pkg/netceptor/ping_test.go
++++ b/pkg/netceptor/ping_test.go
+@@ -15,6 +15,7 @@
+ // setupTest sets up TestPing tests.
+ func setupTest(t *testing.T) (*gomock.Controller, *mock_netceptor.MockNetcForPing, *mock_netceptor.MockPacketConner) {
+ 	ctrl := gomock.NewController(t)
++	t.Cleanup(ctrl.Finish)
+ 
+ 	// Prepare mocks
+ 	mockNetceptor := mock_netceptor.NewMockNetcForPing(ctrl)
+@@ -164,8 +165,6 @@
+ 
+ // TestCreatePing tests CreatePing inside ping.go.
+ func TestCreatePing(t *testing.T) {
+-	ctrl, mockNetceptor, mockPacketConn := setupTest(t)
+-
+ 	pingTestCases := []pingTestCaseStruct{
+ 		{
+ 			"NetceptorShutdown Error",
+@@ -308,6 +307,7 @@
+ 	for _, testCase := range pingTestCases {
+ 		ctx := context.Background()
+ 		t.Run(testCase.name, func(t *testing.T) {
++			_, mockNetceptor, mockPacketConn := setupTest(t)
+ 			testCase.setupTestExpects(mockNetceptor, mockPacketConn, testCase)
+ 			if testCase.name == "NetceptorShutdown Error" {
+ 				time.Sleep(time.Second * 1)
+@@ -345,6 +345,7 @@
+ // TestCreateTraceroute tests CreateTraceroute inside ping.go.
+ func TestCreateTraceroute(t *testing.T) {
+ 	ctrl := gomock.NewController(t)
++	t.Cleanup(ctrl.Finish)
+ 
+ 	mockNetceptor := mock_netceptor.NewMockNetcForTraceroute(ctrl)
+ 	ctx := context.Background()
