@@ -1,6 +1,14 @@
 --- a/build.rs
 +++ b/build.rs
-@@ -26,6 +26,7 @@
+@@ -2,6 +2,7 @@
+ extern crate rustc_version;
+ 
+ use std::env;
++use std::fs;
+ use std::path::PathBuf;
+ 
+ use rustc_version::{version_meta, Channel};
+@@ -26,6 +27,7 @@
          // "powerpc" => "ppc32",
          // "powerpc64" => "ppc64",
          "x86_64" => "x86_64",
@@ -8,7 +16,7 @@
          _ => {
              panic!("Unsupported architecture: {}", target);
          }
-@@ -65,18 +66,40 @@
+@@ -65,18 +67,56 @@
          ("gas", "S")
      };
  
@@ -38,6 +46,22 @@
 +        if candidate.exists() {
 +            asm_file = Some(candidate);
 +            break;
++        }
++    }
++
++    // Last resort: pick any assembly source shipped for this architecture,
++    // regardless of the exact abi/format/assembler spelling used upstream.
++    if asm_file.is_none() {
++        if let Ok(entries) = fs::read_dir(&path) {
++            let mut names: Vec<PathBuf> = entries
++                .filter_map(|e| e.ok().map(|e| e.path()))
++                .filter(|p| {
++                    let name = p.file_name().and_then(|n| n.to_str()).unwrap_or("");
++                    arches.iter().any(|a| name.starts_with(&format!("asm_{}_", a)))
++                })
++                .collect();
++            names.sort();
++            asm_file = names.into_iter().next();
 +        }
 +    }
 +
