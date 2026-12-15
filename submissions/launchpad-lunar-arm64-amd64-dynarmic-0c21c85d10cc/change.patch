@@ -9,3 +9,12 @@
  		-DCMAKE_POLICY_DEFAULT_CMP0069=NEW \
  		-DDYNARMIC_IGNORE_ASSERTS=ON \
  		-DDYNARMIC_NO_BUNDLED_CATCH=ON \
+@@ -31,3 +31,8 @@
+ 		-DDYNARMIC_NO_BUNDLED_ZYDIS=ON \
+ 		-DDYNARMIC_TESTS=$(test) \
+ 		$(extra_args)
++
++override_dh_auto_test:
++ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
++	dh_auto_test -- --output-on-failure
++endif
