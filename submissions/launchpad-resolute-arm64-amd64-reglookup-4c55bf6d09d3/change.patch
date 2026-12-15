@@ -1,0 +1,15 @@
+--- a/debian/patches/fix-install.patch
++++ b/debian/patches/fix-install.patch
+@@ -12,10 +12,10 @@
+  cflags = '-std=gnu99 -pedantic -Wall -Werror=format-security -D_FILE_OFFSET_BITS=64 -fvisibility=hidden'
+  cflags += ' -DREGFI_VERSION=\'"%s"\' ' % REGFI_VERSION
+ -cflags += os.environ.get('CFLAGS','-fPIE -pie -fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2')
+-+cflags += '-fPIE ' + os.environ.get('CFLAGS','-fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2')
+++cflags += '-fPIC ' + os.environ.get('CFLAGS','-fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2')
+  
+ -linkflags = "-fPIC " + os.environ.get('LDFLAGS',"-Wl,-z,relro,-z,now")
+-+linkflags = '-fPIE -pie ' + os.environ.get('LDFLAGS','-z relro -z now')
+++linkflags = '-fPIC ' + os.environ.get('LDFLAGS','-z relro -z now')
+  
+  lib_src = ['lib/regfi.c',
+             'lib/winsec.c',
