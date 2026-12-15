@@ -1,18 +1,31 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -22,6 +22,10 @@
+@@ -22,6 +22,11 @@
  
  CONFIGURE_FLAGS += --without-docs --enable-static --disable-werror
  
-+# GCC 15 no longer transitively includes <cstdint>; force it for all units.
++# GCC 15 no longer transitively includes <cstdint>/<stdint.h>; force them for
++# all translation units via the compiler flags used by the build.
 +export DEB_CXXFLAGS_MAINT_APPEND = -include cstdint
 +export DEB_CFLAGS_MAINT_APPEND = -include stdint.h
 +
  # main packaging script based on dh7 syntax
  %:
  	dh $@  --parallel --with autoreconf
-@@ -35,4 +39,3 @@
+@@ -29,10 +34,13 @@
+ override_dh_auto_configure:
+ 
+ override_dh_auto_build-arch:
+-	dh_auto_configure -- $(CONFIGURE_FLAGS)
++	dh_auto_configure -- $(CONFIGURE_FLAGS) \
++		CXXFLAGS="$$(dpkg-buildflags --get CXXFLAGS) -include cstdint" \
++		CFLAGS="$$(dpkg-buildflags --get CFLAGS) -include stdint.h"
+ 	$(MAKE) $(NJOBS)
+ 
  override_dh_auto_build-indep:
- 	dh_auto_configure -- $(filter-out --without-docs,$(CONFIGURE_FLAGS))
+-	dh_auto_configure -- $(filter-out --without-docs,$(CONFIGURE_FLAGS))
++	dh_auto_configure -- $(filter-out --without-docs,$(CONFIGURE_FLAGS)) \
++		CXXFLAGS="$$(dpkg-buildflags --get CXXFLAGS) -include cstdint" \
++		CFLAGS="$$(dpkg-buildflags --get CFLAGS) -include stdint.h"
  	$(MAKE) $(NJOBS)
 -
