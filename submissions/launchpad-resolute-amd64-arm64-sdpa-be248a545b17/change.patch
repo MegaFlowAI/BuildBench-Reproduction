@@ -57,3 +57,21 @@
 -AC_CONFIG_FILES([Makefile])
 +AC_CONFIG_FILES([Makefile etc/Makefile])
  AC_OUTPUT
+--- a/debian/rules
++++ b/debian/rules
+@@ -17,8 +17,14 @@
+ 
+ FCFLAGS  += -Wall -fPIC -funroll-all-loops
+ 
++# Default: link against the shared OpenBLAS (libopenblas-pthread-dev provides
++# libopenblas.so / libopenblas.a, not per-variant libblas.a/liblapack.a).
++DEB_CONFIGURE_EXTRA_FLAGS = --with-lapack="-lopenblas" --with-blas="-lopenblas"
++
+ # For old libatlas-base-dev
+-DEB_CONFIGURE_EXTRA_FLAGS = --with-lapack="/usr/lib/atlas/liblapack.a" --with-blas="/usr/lib/atlas/libblas.a"
++ifneq ($(wildcard /usr/lib/atlas/liblapack.a),)
++	DEB_CONFIGURE_EXTRA_FLAGS = --with-lapack="/usr/lib/atlas/liblapack.a" --with-blas="/usr/lib/atlas/libblas.a"
++endif
+ # For new libatlas-base-dev
+ ifeq ($(shell test -f /usr/lib/$(DEB_HOST_MULTIARCH)/atlas/libblas.a && echo 1),1)
+ 	DEB_CONFIGURE_EXTRA_FLAGS = --with-lapack="/usr/lib/$(DEB_HOST_MULTIARCH)/liblapack.a" --with-blas="/usr/lib/$(DEB_HOST_MULTIARCH)/atlas/libblas.a"
