@@ -1,12 +1,13 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -18,7 +18,8 @@
- 	dh $@ --with pkgkde_symbolshelper
+@@ -8,6 +8,10 @@
+ ifeq ($(DEB_HOST_ARCH_CPU),i386)
+   export DEB_CXXFLAGS_MAINT_APPEND = -ffloat-store
+ endif
++
++# GCC 15 is stricter about some warnings emitted by the upstream sources;
++# do not let them abort the build.
++export DEB_CXXFLAGS_MAINT_APPEND += -Wno-error
  
- override_dh_auto_configure:
--	dh_auto_configure -- -DBUILD_TESTS=ON -DLIB_SUFFIX="/$(DEB_HOST_MULTIARCH)"
-+	dh_auto_configure -- -DBUILD_TESTS=ON -DLIB_SUFFIX="/$(DEB_HOST_MULTIARCH)" \
-+		-DCMAKE_CXX_FLAGS="-Wno-error"
- 
- execute_after_dh_auto_build-arch:
- 	pod2man debian/dh/dh_grantlee > dh_grantlee.1
+ testsuite_failing_archs := sparc64
+ ifneq (,$(filter $(DEB_HOST_ARCH),$(testsuite_failing_archs)))
