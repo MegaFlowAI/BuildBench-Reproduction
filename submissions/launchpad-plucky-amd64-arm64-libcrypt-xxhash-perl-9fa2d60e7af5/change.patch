@@ -1,0 +1,19 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,5 +2,16 @@
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+ 
++# xxh_x86dispatch.c is x86-only; Module::Build picks up every .c file in
++# ext/xxHash, so hide it from the build on non-x86 architectures.
++DEB_HOST_ARCH ?= $(shell dpkg-architecture -qDEB_HOST_ARCH)
++ifneq (,$(filter $(DEB_HOST_ARCH), amd64 i386 x32))
++else
++	override_dh_auto_configure += remove-x86-dispatch
++endif
++
++remove-x86-dispatch:
++	rm -f ext/xxHash/xxh_x86dispatch.c
++
+ %:
+ 	dh $@
