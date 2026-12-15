@@ -12,3 +12,14 @@
  }
  
  QString QName::localName() const
+--- a/kdwsdl2cpp/libkode/common/qname.h
++++ b/kdwsdl2cpp/libkode/common/qname.h
+@@ -42,7 +42,7 @@
+     // Create a QName with namespace+localname
+     QName(const QString &nameSpace, const QString &localName);
+ 
+-    void operator=(const QString &name);
++    QName &operator=(const QString &name);
+ 
+     QString localName() const;
+     QString prefix() const;
