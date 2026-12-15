@@ -1,13 +1,12 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -6,8 +6,10 @@
+@@ -6,6 +6,9 @@
  export DATE:=$(shell $(DATE_CMD) --date="$(DATETIME)" "+%b %_d %Y")
  export TIME:=$(shell $(DATE_CMD) --date="$(DATETIME)" "+%H:%M:%S")
  export DEB_CFLAGS_MAINT_APPEND=-Wno-write-strings \
-+                               -Wno-error=format \
++                               -DDATE=\""$(DATE)"\" \
++                               -DTIME=\""$(TIME)"\"
++export DEB_CXXFLAGS_MAINT_APPEND=-Wno-write-strings \
                                 -DDATE=\""$(DATE)"\" \
                                 -DTIME=\""$(TIME)"\"
-+export DEB_CXXFLAGS_MAINT_APPEND=-Wno-error=format
  export DEB_BUILD_MAINT_OPTIONS=hardening=+all
- export PYBUILD_NAME=apt
- 
