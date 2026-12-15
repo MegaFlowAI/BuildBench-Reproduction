@@ -1,6 +1,6 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -123,175 +123,26 @@
+@@ -123,6 +123,11 @@
  	rm -Rf debian/$(DISTDIR)
  endif
  
@@ -10,17 +10,10 @@
 +	$(MAKE) -f $(CURDIR)/debian/ocamlinit.mk ocamlinit-clean
 +
  .PHONY: override_dh_auto_configure
--override_dh_auto_configure: config-stamp ocamlinit-stamp
--
--config-stamp: pre-config-stamp
--	./configure $(CONFIGURE_OPTS)
--	sed -r -i '/^CFLAGS/s/-f(file|debug)-prefix-map=[^ ]* //g' Makefile.config
--	touch $@
--
--ocamlinit-stamp: $(TARBALL_TARGET) config-stamp
--	$(MAKE) -f $(CURDIR)/debian/ocamlinit.mk ocamlinit-stamp
-+override_dh_auto_configure: pre-config-stamp
-+	dh_auto_configure -- $(CONFIGURE_OPTS)
+ override_dh_auto_configure: config-stamp ocamlinit-stamp
+ 
+@@ -135,163 +140,20 @@
+ 	$(MAKE) -f $(CURDIR)/debian/ocamlinit.mk ocamlinit-stamp
  
  .PHONY: override_dh_auto_build
 -override_dh_auto_build: build-stamp
@@ -161,7 +154,9 @@
 -# because some tests do not even finish on mips.
 -SLOW_ARCHITECTURES := armel armhf ia64 mips mipsel powerpc powerpcspe sparc
 +override_dh_auto_build:
-+	dh_auto_build -- world.opt
++	$(MAKE) all
++	$(MAKE) ocamldoc
++	$(MAKE) -C ocamltest all
  
  .PHONY: override_dh_auto_test
  override_dh_auto_test:
@@ -177,17 +172,20 @@
 -	make tests $(IGNORE_TESTS_FAILURE)
 -endif
 -endif
-+	dh_auto_test -- $(IGNORE_TESTS_FAILURE)
++	$(MAKE) -C testsuite all $(IGNORE_TESTS_FAILURE)
++	$(MAKE) -C testsuite parallel $(IGNORE_TESTS_FAILURE)
  
 -.PHONY: override_dh_installdocs
 -override_dh_installdocs:
 -	dh_installdocs --package=ocaml-base --doc-main-package=ocaml
 -	dh_installdocs --remaining-packages
-+.PHONY: override_dh_auto_install
-+override_dh_auto_install:
-+	dh_auto_install
-+	$(MAKE) -f $(CURDIR)/debian/ocamlinit.mk ocamlinit-install
- 
+-
 -override_dh_autoreconf:
 -	./tools/autogen
-+.PHONY: override_dh_auto_clean
++.PHONY: override_dh_auto_install
++override_dh_auto_install:
++	$(MAKE) install
++	$(MAKE) -C ocamltest install
++	$(MAKE) install-findlib
++	$(MAKE) -f $(CURDIR)/debian/ocamlinit.mk ocamlinit
++	dh_install
