@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,11 +5,11 @@
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+ export DEB_LDFLAGS_MAINT_APPEND = -Wl,-z,noexecstack
+ 
+-# Disable hardening-stackclash on armhf.
++# Disable hardening-stackclash on armhf and arm64.
+ # On armhf, valgrind test dies with a SIGSEGV when
+ # built with either -fstack-clash-protection or -fstack-check.
+-ifeq ($(DEB_TARGET_ARCH), armhf)
+-export DEB_BUILD_MAINT_OPTIONS = hardening=hardening=+all,-stackclash
++ifeq ($(filter $(DEB_TARGET_ARCH),armhf arm64),$(DEB_TARGET_ARCH))
++export DEB_BUILD_MAINT_OPTIONS = hardening=+all,-stackclash
+ endif
+ 
+ # crossbuild
