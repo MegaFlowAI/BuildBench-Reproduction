@@ -1,0 +1,26 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,12 +4,22 @@
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+ 
++# The upstream Makefile only knows the CPU names "x86" and "arm"; the
++# Debian/GNU CPU name for 32-bit ARM is "arm" but for 64-bit ARM it is
++# "aarch64", which upstream does not recognise.  Map it explicitly so the
++# ARM backend (gen_arm.c) is actually compiled in.
++ifeq ($(DEB_HOST_GNU_CPU),aarch64)
++CPU := arm
++else
++CPU := $(DEB_HOST_GNU_CPU)
++endif
++
+ %:
+ 	dh $@
+ 
+ override_dh_auto_build:
+ 	dh_auto_build -- HOST_ZLIB=1 CONFIG_PATH=/etc/blastem \
+-	CPU=$(DEB_HOST_GNU_CPU) \
++	CPU=$(CPU) \
+ 	DATA_PATH=/usr/share/games/blastem
+ 
+ override_dh_auto_test:
