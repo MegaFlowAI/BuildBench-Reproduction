@@ -1,12 +1,11 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -14,6 +14,9 @@
- override_dh_auto_configure:
- 	dh_auto_configure -- --with-pic
+@@ -2,7 +2,7 @@
  
-+override_dh_auto_build:
-+	dh_auto_build -- CXXFLAGS="$(CXXFLAGS) -fpermissive"
-+
- override_dh_auto_install:
- 	dh_auto_install --destdir=$(CURDIR)/debian/tmp
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
  
+-#export QT_SELECT=qt6
++export QT_SELECT=qt6
+ 
+ 
+ %:
