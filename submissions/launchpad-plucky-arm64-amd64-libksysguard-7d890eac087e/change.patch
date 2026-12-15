@@ -1,0 +1,11 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -8,7 +8,7 @@
+ 	dh $@
+ 
+ override_dh_auto_configure:
+-	dh_auto_configure -- -DBUILD_TESTING=OFF
++	dh_auto_configure -- -DBUILD_TESTING=OFF -DCMAKE_DISABLE_FIND_PACKAGE_KF6Package=OFF
+ 
+ override_dh_auto_test:
+ 	# Disable dh_auto_test at build time
