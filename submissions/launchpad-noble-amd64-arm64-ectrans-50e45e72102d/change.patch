@@ -11,7 +11,7 @@
  
  # Test suite requires 4 processors. Fake it
  export OMPI_MCA_rmaps_base_oversubscribe=1
-@@ -37,17 +39,11 @@
+@@ -37,17 +39,12 @@
  	dh $@ --buildsystem=ecbuild --builddir=debian/build --with fortran_mod
  
  override_dh_auto_configure:
@@ -23,6 +23,7 @@
  override_dh_auto_test:
  ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
 -	LD_LIBRARY_PATH=$(CURDIR)/debian/build/lib dh_auto_test || true
++	LD_LIBRARY_PATH=$(CURDIR)/debian/build/lib \
 +	dh_auto_test
  endif
 -
