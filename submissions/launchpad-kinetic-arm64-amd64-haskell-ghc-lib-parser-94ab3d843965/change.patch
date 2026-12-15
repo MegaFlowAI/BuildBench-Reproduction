@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -9,5 +9,10 @@
+        DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-options="-O0 -optc--param -optcggc-min-expand=10"
+ endif
+ 
++# The dynamic objects produced for the shared library must be position
++# independent, otherwise ld.gold rejects them with
++# "requires dynamic R_X86_64_PC32 reloc ... which may overflow at runtime".
++DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-options="-fPIC"
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
