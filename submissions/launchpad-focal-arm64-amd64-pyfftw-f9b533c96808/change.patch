@@ -1,16 +1,23 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -36,10 +36,15 @@
+@@ -34,12 +34,21 @@
+ override_dh_auto_test:
+ 	dh_auto_test || $(IGNORE_TEST_ERROR)
  
++# The documentation build is best-effort: it requires network access for
++# intersphinx inventories and a fully working Sphinx environment, neither of
++# which is guaranteed in the build chroot.  Never let it fail the build.
  override_dh_installdocs:
- 	cd docs; \
+-	cd docs; \
 -	PYTHONPATH=$(CURDIR)/.pybuild/cpython3_$(PYVER_DEFAULT)_pyfftw/build:${PYTHONPATH} make html
-+	PYTHONPATH=$(CURDIR)/.pybuild/cpython3_$(PYVER_DEFAULT)_pyfftw/build:${PYTHONPATH} make html || true
++	cd docs && \
++	PYTHONPATH=$(CURDIR)/.pybuild/cpython3_$(PYVER_DEFAULT)_pyfftw/build:${PYTHONPATH} \
++	  make html || true
  	for JSCRIPT in jquery underscore; do \
  	  JSDOC=$(CURDIR)/docs/_build/html/_static/$${JSCRIPT}.js; \
 -	  rm $${JSDOC}; ln -s /usr/share/javascript/$${JSCRIPT}/$${JSCRIPT}.js $${JSDOC}; \
-+	  if [ -e $${JSDOC} ]; then rm $${JSDOC}; fi; \
 +	  if [ -d $(CURDIR)/docs/_build/html/_static ]; then \
++	    rm -f $${JSDOC}; \
 +	    ln -sf /usr/share/javascript/$${JSCRIPT}/$${JSCRIPT}.js $${JSDOC}; \
 +	  fi; \
  	done
