@@ -1,15 +1,15 @@
---- a/dispatch/ifunc.do
-+++ b/dispatch/ifunc.do
-@@ -3,6 +3,12 @@
- echo 0 > dispatch/ifunc
+--- a/debian/rules
++++ b/debian/rules
+@@ -15,6 +15,12 @@
+ # crossbuild
+ ifneq  ($(DEB_BUILD_GNU_TYPE),$(DEB_HOST_GNU_TYPE))
+ include /usr/share/dpkg/buildtools.mk
++# The upstream build system invokes the compiler through the wrappers in
++# debian/compiler, which use ${CC-cc}.  When cross-building, CC is the
++# target cross compiler, but the LTO objects it produces cannot be linked
++# by the cross linker (bfd assertion failure in elfnn-aarch64.c).  Disable
++# LTO for cross builds.
++export DEB_BUILD_MAINT_OPTIONS := $(DEB_BUILD_MAINT_OPTIONS),lto=-none
+ endif
  
- grep 1 dispatch/tryifunc >/dev/null || exit 0
-+
-+# On arm64, binutils ld.bfd asserts (elfnn-aarch64.c) when linking a shared
-+# library that contains ifunc symbols, so do not enable ifunc there.
-+case "`cat compilerarch/C0 2>/dev/null`" in
-+  arm64*) exit 0 ;;
-+esac
- scripts/cdcompile dispatch -c ifunc-test.c || exit 0
- 
- scripts/cdcompile dispatch -print-prog-name=readelf > dispatch/readelf1 || exit 0
+ %:

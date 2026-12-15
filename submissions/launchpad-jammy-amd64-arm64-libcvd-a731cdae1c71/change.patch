@@ -1,51 +1,59 @@
 --- a/cvd/convolution.h
 +++ b/cvd/convolution.h
-@@ -510,6 +510,48 @@
- 	int h = I.size().y;
- 	int swin = 2 * ksize;
- 
-+	// The fast path below assumes that the image is at least as large as the
-+	// kernel window in both directions (it reads/writes up to ksize pixels
-+	// beyond the image borders). For smaller images fall back to a simple,
-+	// bounds-safe separable convolution with clamped (replicated) borders.
-+	if(w < swin || h < swin)
+@@ -499,6 +499,56 @@
+ 	assert(out.size() == I.size());
+ 	int ksize = (int)ceil(sigmas * sigma);
+ 	//std::cerr << "sigma: " << sigma << " kernel: " << ksize << std::endl;
++	// The separable implementation below requires the image to be at least
++	// 2*ksize pixels in both dimensions. For very small images (or large
++	// kernels) fall back to a straightforward, bounds-safe direct convolution.
++	if(ksize <= 0 || I.size().x <= 2 * ksize || I.size().y <= 2 * ksize)
 +	{
++		const int w = I.size().x;
++		const int h = I.size().y;
++		if(ksize <= 0 || w <= 0 || h <= 0)
++		{
++			std::copy(I.data(), I.data() + I.totalsize(), out.data());
++			return;
++		}
++		std::vector<sum_comp_type> kernel(ksize);
++		sum_comp_type ksum = sum_comp_type();
++		for(int i = 1; i <= ksize; i++)
++			ksum += (kernel[i - 1] = static_cast<sum_comp_type>(exp(-i * i / (2 * sigma * sigma))));
++		for(int i = 0; i < ksize; i++)
++			kernel[i] /= (2 * ksum + 1);
++		const double factor = 1.0 / (2 * ksum + 1);
 +		std::vector<sum_type> tmp(w * h);
-+		// horizontal pass
 +		for(int y = 0; y < h; y++)
 +		{
-+			const T* in = I[y];
 +			for(int x = 0; x < w; x++)
 +			{
-+				sum_type hsum = static_cast<sum_type>(in[x]) * factor;
++				sum_type hsum = static_cast<sum_type>(I[y][x] * factor);
 +				for(int k = 0; k < ksize; k++)
 +				{
 +					const int xl = std::max(x - k - 1, 0);
 +					const int xr = std::min(x + k + 1, w - 1);
-+					hsum += (static_cast<sum_type>(in[xl]) + static_cast<sum_type>(in[xr])) * kernel[k];
++					hsum += (I[y][xl] + I[y][xr]) * kernel[k];
 +				}
 +				tmp[y * w + x] = hsum;
 +			}
 +		}
-+		// vertical pass
 +		for(int y = 0; y < h; y++)
 +		{
-+			T* out_row = out[y];
 +			for(int x = 0; x < w; x++)
 +			{
-+				sum_type vsum = tmp[y * w + x] * factor;
++				sum_type vsum = static_cast<sum_type>(tmp[y * w + x] * factor);
 +				for(int k = 0; k < ksize; k++)
 +				{
-+					const int yt = std::max(y - k - 1, 0);
-+					const int yb = std::min(y + k + 1, h - 1);
-+					vsum += (tmp[yt * w + x] + tmp[yb * w + x]) * kernel[k];
++					const int yu = std::max(y - k - 1, 0);
++					const int yd = std::min(y + k + 1, h - 1);
++					vsum += (tmp[yu * w + x] + tmp[yd * w + x]) * kernel[k];
 +				}
-+				out_row[x] = static_cast<T>(vsum);
++				out[y][x] = Pixel::scalar_convert<T, sum_type, sum_type>(vsum);
 +			}
 +		}
 +		return;
 +	}
-+
- 	std::vector<sum_type> buffer(w * (swin + 1));
- 	std::vector<sum_type> aligned_rowbuf(w);
- 	std::vector<sum_type> aligned_outbuf(w);
+ 	std::vector<sum_comp_type> kernel(ksize);
+ 	sum_comp_type ksum = sum_comp_type();
+ 	for(int i = 1; i <= ksize; i++)
