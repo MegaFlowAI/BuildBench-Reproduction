@@ -1,0 +1,18 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,5 +2,15 @@
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+ 
++# xxh_x86dispatch.c only compiles on x86/x86_64; drop it from the build
++# on other architectures (it is picked up from ext/xxHash via c_source).
++DEB_HOST_ARCH ?= $(shell dpkg-architecture -qDEB_HOST_ARCH)
++ifneq (,$(filter $(DEB_HOST_ARCH), amd64 i386))
++else
++	override_dh_auto_build:
++		rm -f ext/xxHash/xxh_x86dispatch.c
++		dh_auto_build
++endif
++
+ %:
+ 	dh $@
