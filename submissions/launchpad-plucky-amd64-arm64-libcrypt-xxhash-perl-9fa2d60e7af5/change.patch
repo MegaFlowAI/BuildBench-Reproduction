@@ -7,13 +7,13 @@
 +# xxh_x86dispatch.c is x86-only; Module::Build picks up every .c file in
 +# ext/xxHash, so hide it from the build on non-x86 architectures.
 +DEB_HOST_ARCH ?= $(shell dpkg-architecture -qDEB_HOST_ARCH)
-+ifneq (,$(filter $(DEB_HOST_ARCH), amd64 i386 x32))
-+else
-+	override_dh_auto_configure += remove-x86-dispatch
-+endif
++NON_X86 := $(if $(filter amd64 i386 x32,$(DEB_HOST_ARCH)),,yes)
 +
-+remove-x86-dispatch:
++ifeq ($(NON_X86),yes)
++override_dh_auto_configure:
 +	rm -f ext/xxHash/xxh_x86dispatch.c
++	dh_auto_configure
++endif
 +
  %:
  	dh $@
