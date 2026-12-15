@@ -1,0 +1,14 @@
+--- a/kdwsdl2cpp/libkode/common/qname.cpp
++++ b/kdwsdl2cpp/libkode/common/qname.cpp
+@@ -36,9 +36,10 @@
+     Q_ASSERT(!localName.contains(QLatin1Char(':')));
+ }
+ 
+-void QName::operator=(const QString &name)
++QName &QName::operator=(const QString &name)
+ {
+     parse(name);
++    return *this;
+ }
+ 
+ QString QName::localName() const
