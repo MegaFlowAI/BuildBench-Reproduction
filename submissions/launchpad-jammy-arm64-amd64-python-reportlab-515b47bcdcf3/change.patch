@@ -1,6 +1,6 @@
 --- a/setup.cfg
 +++ b/setup.cfg
-@@ -8,7 +8,7 @@
+@@ -8,7 +8,6 @@
  
  [FREETYPE_PATHS]
  
@@ -9,6 +9,5 @@
 -tag_date = 0
 -
 +[build_ext]
-+# Do not build the optional _renderPM C extension; it fails to build
-+# against the current toolchain and is shipped separately as
-+# python3-renderpm.
++# Do not build the optional _renderPM C extension here; it is shipped
++# separately in the python3-renderpm binary package.
