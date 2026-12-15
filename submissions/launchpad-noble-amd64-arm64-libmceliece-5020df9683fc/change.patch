@@ -1,17 +1,15 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -8,6 +8,14 @@
- # crossbuild
- ifneq  ($(DEB_BUILD_GNU_TYPE),$(DEB_HOST_GNU_TYPE))
- include /usr/share/dpkg/buildtools.mk
-+endif
+@@ -4,6 +4,12 @@
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+ export DEB_LDFLAGS_MAINT_APPEND = -Wl,-z,noexecstack
 +
-+# Work around a binutils BFD assertion failure on aarch64
-+# ("BFD assertion fail ../../bfd/elfnn-aarch64.c:9754") triggered when
-+# linking the shared library with the default linker. Use the gold linker
-+# on arm64 instead.
++# Work around binutils BFD assertion failure in elfnn-aarch64.c when
++# linking the shared library on arm64 (binutils 2.41.50.20231214).
 +ifeq ($(DEB_HOST_ARCH),arm64)
 +export DEB_LDFLAGS_MAINT_APPEND += -fuse-ld=gold
- endif
++endif
  
- %:
+ # crossbuild
+ ifneq  ($(DEB_BUILD_GNU_TYPE),$(DEB_HOST_GNU_TYPE))
