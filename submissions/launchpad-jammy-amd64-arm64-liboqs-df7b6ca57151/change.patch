@@ -1,3 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -9,6 +9,7 @@
+ 		-DOQS_ENABLE_KEM_hqc_192=OFF \
+ 		-DOQS_ENABLE_KEM_hqc_256=OFF \
+ 		-DOQS_PERMIT_UNSUPPORTED_ARCHITECTURE=ON \
++		-DOQS_OPT_TARGET=generic \
+ 		-GNinja
+ 
+ # Do not execute dh_dwz due to #968670
 --- a/src/kem/kyber/pqclean_kyber1024_aarch64/kem.c
 +++ b/src/kem/kyber/pqclean_kyber1024_aarch64/kem.c
 @@ -21,8 +21,8 @@
