@@ -1,8 +1,4 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -3,4 +3,4 @@
- 	dh $@ --buildsystem cargo
- 
- override_dh_auto_test:
--	dh_auto_test -- test --all
-+	dh_auto_test -- test --all --no-run
+--- a/debian/patches/series
++++ b/debian/patches/series
+@@ -1 +0,0 @@
+-remove-static-feature.diff
