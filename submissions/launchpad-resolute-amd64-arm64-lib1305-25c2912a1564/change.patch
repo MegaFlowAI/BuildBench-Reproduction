@@ -9,16 +9,3 @@
  endif
  
  # crossbuild
-@@ -38,6 +38,12 @@
- DISABLE_VALGRIND += --no-valgrind
- endif
- 
-+# On arm64 the valgrind-based self test is unreliable in the build
-+# environment, so build without valgrind support there as well.
-+ifeq ($(DEB_TARGET_ARCH), arm64)
-+DISABLE_VALGRIND += --no-valgrind
-+endif
-+
- override_dh_auto_configure:
- ifeq (,$(filter nodoc,$(DEB_BUILD_OPTIONS)))
- 	head -v $(shell find . -name lib1305.3)
