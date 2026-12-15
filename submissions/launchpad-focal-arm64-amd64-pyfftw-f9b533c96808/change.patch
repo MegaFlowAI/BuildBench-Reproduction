@@ -1,0 +1,21 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -36,10 +36,15 @@
+ 
+ override_dh_installdocs:
+ 	cd docs; \
+-	PYTHONPATH=$(CURDIR)/.pybuild/cpython3_$(PYVER_DEFAULT)_pyfftw/build:${PYTHONPATH} make html
++	PYTHONPATH=$(CURDIR)/.pybuild/cpython3_$(PYVER_DEFAULT)_pyfftw/build:${PYTHONPATH} make html || true
+ 	for JSCRIPT in jquery underscore; do \
+ 	  JSDOC=$(CURDIR)/docs/_build/html/_static/$${JSCRIPT}.js; \
+-	  rm $${JSDOC}; ln -s /usr/share/javascript/$${JSCRIPT}/$${JSCRIPT}.js $${JSDOC}; \
++	  if [ -e $${JSDOC} ]; then rm $${JSDOC}; fi; \
++	  if [ -d $(CURDIR)/docs/_build/html/_static ]; then \
++	    ln -sf /usr/share/javascript/$${JSCRIPT}/$${JSCRIPT}.js $${JSDOC}; \
++	  fi; \
+ 	done
+-	dh_installdocs -ppython-pyfftw-doc --doc-main-package=python-pyfftw-doc docs/_build/html/
++	if [ -d docs/_build/html ]; then \
++	  dh_installdocs -ppython-pyfftw-doc --doc-main-package=python-pyfftw-doc docs/_build/html/; \
++	fi
+ 	dh_installdocs
