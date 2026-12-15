@@ -59,19 +59,30 @@
  AC_OUTPUT
 --- a/debian/rules
 +++ b/debian/rules
-@@ -17,8 +17,14 @@
+@@ -17,21 +17,11 @@
  
  FCFLAGS  += -Wall -fPIC -funroll-all-loops
  
-+# Default: link against the shared OpenBLAS (libopenblas-pthread-dev provides
-+# libopenblas.so / libopenblas.a, not per-variant libblas.a/liblapack.a).
-+DEB_CONFIGURE_EXTRA_FLAGS = --with-lapack="-lopenblas" --with-blas="-lopenblas"
-+
- # For old libatlas-base-dev
+-# For old libatlas-base-dev
 -DEB_CONFIGURE_EXTRA_FLAGS = --with-lapack="/usr/lib/atlas/liblapack.a" --with-blas="/usr/lib/atlas/libblas.a"
-+ifneq ($(wildcard /usr/lib/atlas/liblapack.a),)
-+	DEB_CONFIGURE_EXTRA_FLAGS = --with-lapack="/usr/lib/atlas/liblapack.a" --with-blas="/usr/lib/atlas/libblas.a"
-+endif
- # For new libatlas-base-dev
- ifeq ($(shell test -f /usr/lib/$(DEB_HOST_MULTIARCH)/atlas/libblas.a && echo 1),1)
- 	DEB_CONFIGURE_EXTRA_FLAGS = --with-lapack="/usr/lib/$(DEB_HOST_MULTIARCH)/liblapack.a" --with-blas="/usr/lib/$(DEB_HOST_MULTIARCH)/atlas/libblas.a"
+-# For new libatlas-base-dev
+-ifeq ($(shell test -f /usr/lib/$(DEB_HOST_MULTIARCH)/atlas/libblas.a && echo 1),1)
+-	DEB_CONFIGURE_EXTRA_FLAGS = --with-lapack="/usr/lib/$(DEB_HOST_MULTIARCH)/liblapack.a" --with-blas="/usr/lib/$(DEB_HOST_MULTIARCH)/atlas/libblas.a"
+-endif
+-# For new libopenblas-dev
+-ifeq ($(shell test -f /usr/lib/$(DEB_HOST_MULTIARCH)/libopenblas.a && echo 1),1)
+-	DEB_CONFIGURE_EXTRA_FLAGS = --with-lapack="/usr/lib/$(DEB_HOST_MULTIARCH)/openblas/liblapack.a" --with-blas="/usr/lib/$(DEB_HOST_MULTIARCH)/openblas/libblas.a"
+-endif
+-
+-# For new libopenblas-pthread-dev
+-ifeq ($(shell test -f /usr/lib/$(DEB_HOST_MULTIARCH)/openblas-pthread/libblas.a && echo 1),1)
+-	DEB_CONFIGURE_EXTRA_FLAGS = --with-lapack="/usr/lib/$(DEB_HOST_MULTIARCH)/openblas-pthread/liblapack.a" --with-blas="/usr/lib/$(DEB_HOST_MULTIARCH)/openblas-pthread/libblas.a"
+-endif
++# Link against the shared OpenBLAS. libopenblas-pthread-dev provides
++# libopenblas.so / libopenblas.a; the per-variant static archives
++# (openblas-pthread/liblapack.a, openblas-pthread/libblas.a) are no longer
++# shipped, so the old static-archive overrides below are intentionally dropped.
++DEB_CONFIGURE_EXTRA_FLAGS = --with-lapack="-lopenblas" --with-blas="-lopenblas"
+ 
+ MUMPS_LIBS="-ldmumps_seq -lsmumps_seq -lcmumps_seq -lzmumps_seq -lmumps_common_seq -lpord -lscotch -lesmumps -lgfortran -lquadmath"
+ # "/usr/lib/$(DEB_HOST_MULTIARCH)/libdmumps_seq.a /usr/lib/$(DEB_HOST_MULTIARCH)/libmumps_common_seq.a /usr/lib/$(DEB_HOST_MULTIARCH)/libmpiseq_seq.a /usr/lib/$(DEB_HOST_MULTIARCH)/libpord_seq.a -lscotch -lesmumps"
