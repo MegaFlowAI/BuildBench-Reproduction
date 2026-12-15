@@ -20,7 +20,7 @@
  endif
  
  .PHONY: override_dh_auto_configure
-@@ -128,170 +130,51 @@
+@@ -128,170 +130,44 @@
  
  config-stamp: pre-config-stamp
  	./configure $(CONFIGURE_OPTS)
@@ -51,11 +51,7 @@
 -	@echo "Building native compilers"
 -	$(MAKE) opt opt.opt
 -	touch opt-built-stamp
-+.PHONY: override_dh_auto_test
-+override_dh_auto_test:
-+ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
-+	$(MAKE) -C testsuite all $(IGNORE_TESTS_FAILURE)
- endif
+-endif
 -	@echo "Building manpages"
 -	$(MAKE) manpages
 -else
@@ -64,9 +60,12 @@
 -	rm -f build-stamp install-stamp*
 -endif
 -	touch $@
++.PHONY: override_dh_auto_test
++override_dh_auto_test: override_dh_auto_build
++	$(MAKE) -C testsuite all $(IGNORE_TESTS_FAILURE)
 +
 +.PHONY: override_dh_auto_install
-+override_dh_auto_install: ocamlinit-stamp
++override_dh_auto_install: override_dh_auto_build
 +	$(MAKE) install
 +	$(MAKE) -C otherlibs install
 +	rm -f $(INSTDIR)/lib/ocaml/compiler-libs/*.cmx
@@ -203,10 +202,7 @@
 -endif
 +	[ ! -f config.status ] || $(MAKE) distclean
 +	rm -f config-stamp ocamlinit-stamp pre-config-stamp
-+	rm -rf $(TESTDIR)
-+	rm -f debian/$(SRCTARBALL)
-+	rm -rf debian/$(DISTDIR)
-+	rm -f debian/config.orig.sub debian/config.orig.guess
++	rm -rf debian/$(DISTDIR) debian/tmp debian/test-build
 +	dh_auto_clean
  
  .PHONY: override_dh_installdocs
@@ -217,12 +213,10 @@
  
 -override_dh_autoreconf:
 -	./tools/autogen
-+.PHONY: override_dh_installchangelogs
-+override_dh_installchangelogs:
-+	dh_installchangelogs Changes
++.PHONY: override_dh_ocaml
++override_dh_ocaml:
++	dh_ocaml $(DH_OCAML_OPTS)
 +
-+.PHONY: override_dh_strip
-+override_dh_strip:
-+	dh_strip --dbgsym-migration='ocaml-nox-dbgsym (<< 4.13), ocaml-base-nox-dbgsym (<< 4.13)'
-+
-+.PHONY: override_dh_auto_clean
++.PHONY: override_dh_makeshlibs
++override_dh_makeshlibs:
++	dh_makeshlibs -Xusr/lib/ocaml
