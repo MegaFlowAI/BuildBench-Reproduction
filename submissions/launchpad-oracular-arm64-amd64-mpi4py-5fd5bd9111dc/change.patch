@@ -1,19 +1,19 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -121,15 +121,4 @@
- override_dh_auto_clean:
- 	dh_auto_clean $@
- 	rm -rf `find -name build -type d`
--	rm -rf `find -name _build -type d`
--	rm -rf docs/source/usrman/reference
--
--	: # Remove Cython generated files
--	rm -f src/mpi4py.MPE.c src/mpi4py.MPI.c src/include/mpi4py/mpi4py.MPI_api.h
--
--get-orig-dev-source:
--	cd ../mpi4py-hg/; \
--	uver=`sed -ne "/__version__/s,.*= *'\(.*\)' *$$,\1,gp" src/__init__.py`; \
--	tarball=../tarballs/mpi4py_$$uver+hg`date +"20%y%m%d"`.orig.tar.gz; \
--	echo "I: Generating $$tarball"; \
--	hg archive --exclude 'misc' -t tgz $$tarball;
-+	rm -rf `find -name __pycache__ -type d`
+--- a/debian/control
++++ b/debian/control
+@@ -2,7 +2,7 @@
+ Maintainer: Debian Science Maintainers <debian-science-maintainers@lists.alioth.debian.org>
+ Uploaders: Drew Parsons <dparsons@debian.org>,
+            Yaroslav Halchenko <debian@onerussian.com>,
+-           Michael Hanke <michael.hanke@gmail.com>,
++           Michael Hanke <michael.hanke@gmail.com>
+ Section: python
+ Priority: optional
+ Build-Depends: debhelper-compat (= 13),
+@@ -10,7 +10,6 @@
+                mpi-default-dev,
+                mpi-default-bin,
+                openssh-client,
+-               cython3-legacy,
+                python3-all-dev,
+                python3-numpy,
+                python3-sphinx,
