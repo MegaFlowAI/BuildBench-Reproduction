@@ -1,15 +1,14 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -8,6 +8,15 @@
+@@ -8,6 +8,14 @@
  
  %:
  	dh $@ --buildsystem=pybuild
 +
 +# setup.py imports torch at module level, which fails in the clean
-+# environment (PyTorch C extensions cannot be loaded there), so avoid
-+# running "setup.py clean" via pybuild.
++# environment (PyTorch C extensions cannot be loaded there), so do not
++# let pybuild run "setup.py clean"; clean up manually instead.
 +override_dh_auto_clean:
-+	dh_auto_clean --buildsystem=pybuild -- --skip-clean || true
 +	rm -rf build *.egg-info .pytest_cache
 +	find . -name '__pycache__' -type d -prune -exec rm -rf {} +
 +	find . -name '*.pyc' -delete
