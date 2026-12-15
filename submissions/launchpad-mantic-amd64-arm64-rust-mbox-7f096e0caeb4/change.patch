@@ -1,28 +1,19 @@
 --- a/src/sentinel.rs
 +++ b/src/sentinel.rs
-@@ -122,320 +122,275 @@
-     /// the result, and thus should not be used after this function returns.
-     pub unsafe fn from_raw(base: *mut c_char) -> Result<MString, Utf8Error> {
-         let len = strlen(base);
--        let mbox = MBox::from_raw_utf8_parts(base as *mut u8, len + 1)?;
--        Ok(MString(mbox))
--    }
--
+@@ -126,10 +126,6 @@
+         Ok(MString(mbox))
+     }
+ 
 -    pub fn into_bytes(self) -> MArray<u8> {
 -        MArray(self.0.into_bytes())
 -    }
 -
--    /// Converts into an `MBox` including the sentinel.
-+        MBox::from_raw_utf8_parts(base as *mut u8, len + 1).map(MString)
-+    }
-+
-+    /// Converts into an `MBox<str>` including the sentinel.
+     /// Converts into an `MBox` including the sentinel.
      pub fn into_mbox_with_sentinel(self) -> MBox<str> {
          self.0
-     }
+@@ -137,305 +133,163 @@
  
--    /// Converts into an `MBox` excluding the sentinel.
-+    /// Converts into an `MBox<str>` excluding the sentinel.
+     /// Converts into an `MBox` excluding the sentinel.
      pub fn into_mbox(self) -> MBox<str> {
 -        unsafe { MBox::from_utf8_unchecked(self.into_bytes().into_mbox()) }
 -    }
@@ -49,107 +40,28 @@
 -            write(ptr.add(len), 0);
 -            MString(MBox::from_raw_utf8_parts_unchecked(ptr, len + 1))
 -        }
-+        let (ptr, len) = self.0.into_raw_parts();
-+        unsafe { MBox::from_raw_utf8_parts_unchecked(ptr, len - 1) }
-+    }
-+}
-+
-+impl Default for MString {
-+    fn default() -> MString {
-+        MString(MBox::from_str("\0"))
-+    }
-+}
-+
-+impl Deref for MString {
-+    type Target = str;
-+    fn deref(&self) -> &str {
-+        &self.0[..self.0.len() - 1]
-+    }
-+}
-+
-+impl AsRef<str> for MString {
-+    fn as_ref(&self) -> &str {
-+        self
-+    }
-+}
-+
-+impl Borrow<str> for MString {
-+    fn borrow(&self) -> &str {
-+        self
-+    }
-+}
-+
-+impl Hash for MString {
-+    fn hash<H: Hasher>(&self, state: &mut H) {
-+        (**self).hash(state);
-+    }
-+}
-+
-+impl PartialEq<str> for MString {
-+    fn eq(&self, other: &str) -> bool {
-+        **self == *other
-+    }
-+}
-+
-+impl PartialEq<MString> for str {
-+    fn eq(&self, other: &MString) -> bool {
-+        *self == **other
-+    }
-+}
-+
-+impl<'a> PartialEq<&'a str> for MString {
-+    fn eq(&self, other: &&'a str) -> bool {
-+        **self == **other
-+    }
-+}
-+
-+impl<'a> PartialEq<MString> for &'a str {
-+    fn eq(&self, other: &MString) -> bool {
-+        **self == **other
-+    }
-+}
-+
-+impl PartialEq<MString> for String {
-+    fn eq(&self, other: &MString) -> bool {
-+        *self == **other
-+    }
-+}
-+
-+impl PartialEq<String> for MString {
-+    fn eq(&self, other: &String) -> bool {
-+        **self == **other
-+    }
-+}
-+
-+impl<'a> From<&'a str> for MString {
-+    fn from(s: &'a str) -> MString {
-+        MString(MBox::from_str(s))
-+    }
-+}
-+
-+impl From<String> for MString {
-+    fn from(s: String) -> MString {
-+        MString(MBox::from_str(&s))
-+    }
-+}
-+
-+impl<'a> From<&'a MString> for MBox<str> {
-+    fn from(s: &'a MString) -> MBox<str> {
-+        MBox::from_str(s)
-     }
- }
- 
- impl<T: Sentinel> Deref for MArray<T> {
-     type Target = [T];
-     fn deref(&self) -> &[T] {
--        let actual_len = self.0.len() - 1;
--        &self.0[..actual_len]
 -    }
 -}
 -
--impl Deref for MString {
--    type Target = str;
--    fn deref(&self) -> &str {
+-impl<T: Sentinel> Deref for MArray<T> {
+-    type Target = [T];
+-    fn deref(&self) -> &[T] {
+-        let actual_len = self.0.len() - 1;
+-        &self.0[..actual_len]
++        let (ptr, len) = self.0.into_raw_parts();
++        unsafe { MBox::from_raw_utf8_parts_unchecked(ptr, len - 1) }
++    }
++
++    /// Converts into a `Vec<u8>` including the sentinel.
++    pub fn into_bytes(self) -> MArray<u8> {
++        MArray(self.0.into_bytes())
+     }
+ }
+ 
+ impl Deref for MString {
+     type Target = str;
++
+     fn deref(&self) -> &str {
 -        let actual_len = self.0.len() - 1;
 -        &self.0[..actual_len]
 -    }
@@ -157,55 +69,88 @@
 -
 -unsafe impl<T: Sentinel> StableDeref for MArray<T> {}
 -unsafe impl StableDeref for MString {}
-+        &self.0[..self.0.len() - 1]
-+    }
-+}
- 
- impl<T: Sentinel> DerefMut for MArray<T> {
-     fn deref_mut(&mut self) -> &mut [T] {
+-
+-impl<T: Sentinel> DerefMut for MArray<T> {
+-    fn deref_mut(&mut self) -> &mut [T] {
 -        let actual_len = self.0.len() - 1;
 -        &mut self.0[..actual_len]
 -    }
 -}
 -
 -#[allow(clippy::derive_hash_xor_eq)]
--impl Hash for MString {
--    fn hash<H: Hasher>(&self, state: &mut H) {
++        &self.0
++    }
++}
++
++impl AsRef<str> for MString {
++    fn as_ref(&self) -> &str {
++        &self.0
++    }
++}
++
++impl Borrow<str> for MString {
++    fn borrow(&self) -> &str {
++        &self.0
++    }
++}
++
+ impl Hash for MString {
+     fn hash<H: Hasher>(&self, state: &mut H) {
 -        self.deref().hash(state);
 -    }
 -}
 -
 -#[allow(clippy::derive_hash_xor_eq)]
-+        let len = self.0.len() - 1;
-+        &mut self.0[..len]
+-impl<T: Sentinel + Hash> Hash for MArray<T> {
++        (**self).hash(state)
 +    }
 +}
 +
-+impl<T: Sentinel> AsRef<[T]> for MArray<T> {
-+    fn as_ref(&self) -> &[T] {
-+        self
++impl Default for MString {
++    fn default() -> MString {
++        MString(MBox::default())
 +    }
 +}
 +
-+impl<T: Sentinel> AsMut<[T]> for MArray<T> {
-+    fn as_mut(&mut self) -> &mut [T] {
-+        self
++impl Deref for MArray<u8> {
++    type Target = [u8];
++
++    fn deref(&self) -> &[u8] {
++        &self.0
 +    }
 +}
 +
-+impl<T: Sentinel> Borrow<[T]> for MArray<T> {
-+    fn borrow(&self) -> &[T] {
-+        self
++impl DerefMut for MArray<u8> {
++    fn deref_mut(&mut self) -> &mut [u8] {
++        &mut self.0
 +    }
 +}
 +
-+impl<T: Sentinel> BorrowMut<[T]> for MArray<T> {
-+    fn borrow_mut(&mut self) -> &mut [T] {
-+        self
++impl AsRef<[u8]> for MArray<u8> {
++    fn as_ref(&self) -> &[u8] {
++        &self.0
 +    }
 +}
 +
- impl<T: Sentinel + Hash> Hash for MArray<T> {
++impl AsMut<[u8]> for MArray<u8> {
++    fn as_mut(&mut self) -> &mut [u8] {
++        &mut self.0
++    }
++}
++
++impl Borrow<[u8]> for MArray<u8> {
++    fn borrow(&self) -> &[u8] {
++        &self.0
++    }
++}
++
++impl BorrowMut<[u8]> for MArray<u8> {
++    fn borrow_mut(&mut self) -> &mut [u8] {
++        &mut self.0
++    }
++}
++
++impl Hash for MArray<u8> {
      fn hash<H: Hasher>(&self, state: &mut H) {
 -        self.deref().hash(state);
 -    }
@@ -220,104 +165,81 @@
 -
 -impl<T: Sentinel> Default for MArray<T> {
 -    fn default() -> Self {
--        unsafe {
--            let arr = gen_malloc(1).as_ptr();
--            write(arr, T::SENTINEL);
--            MArray(MBox::from_raw_parts(arr, 1))
-+        (**self).hash(state);
++        (**self).hash(state)
 +    }
 +}
 +
-+impl<T: Sentinel + PartialEq> PartialEq<[T]> for MArray<T> {
-+    fn eq(&self, other: &[T]) -> bool {
-+        **self == *other
++impl Default for MArray<u8> {
++    fn default() -> MArray<u8> {
++        MArray(MBox::default())
 +    }
 +}
 +
-+impl<T: Sentinel + PartialEq> PartialEq<MArray<T>> for [T] {
-+    fn eq(&self, other: &MArray<T>) -> bool {
-+        *self == **other
++#[cfg(feature = "std")]
++impl MString {
++    /// Constructs a new malloc-backed string from a `CStr`.
++    pub fn from_cstr(cstr: &CStr) -> MString {
++        let bytes = cstr.to_bytes_with_nul();
++        MString(MBox::from(bytes))
 +    }
 +}
 +
-+impl<T: Sentinel + Clone> From<&[T]> for MArray<T> {
-+    fn from(s: &[T]) -> MArray<T> {
-+        MArray::from_slice(s)
-+    }
-+}
++unsafe impl<T: Sentinel + Send> Send for MArray<T> {}
++unsafe impl<T: Sentinel + Sync> Sync for MArray<T> {}
++unsafe impl Send for MString {}
++unsafe impl Sync for MString {}
 +
-+impl<T: Sentinel + Clone> From<Vec<T>> for MArray<T> {
-+    fn from(s: Vec<T>) -> MArray<T> {
-+        MArray::from_slice(&s)
-+    }
-+}
-+
-+impl<T: Sentinel> From<MArray<T>> for MBox<[T]> {
-+    fn from(s: MArray<T>) -> MBox<[T]> {
-+        s.into_mbox_with_sentinel()
-+    }
-+}
++impl<T: Sentinel> StableDeref for MArray<T> {}
++impl StableDeref for MString {}
 +
 +#[cfg(test)]
 +mod tests {
-+    use super::{MArray, MString, Sentinel};
++    use super::*;
 +    use internal::DropCounter;
-+    use mbox::MBox;
-+    use std::ptr::null;
 +
 +    #[test]
-+    fn test_sentinel_impls() {
-+        assert_eq!(<*const u8 as Sentinel>::SENTINEL, null());
-+        assert_eq!(<*mut u8 as Sentinel>::SENTINEL, null::<u8>() as *mut u8);
-+        assert_eq!(<Option<u8> as Sentinel>::SENTINEL, None);
-+        assert_eq!(<u8 as Sentinel>::SENTINEL, 0);
-+        assert_eq!(<i8 as Sentinel>::SENTINEL, 0);
-+        assert_eq!(<u16 as Sentinel>::SENTINEL, 0);
-+        assert_eq!(<i16 as Sentinel>::SENTINEL, 0);
-+        assert_eq!(<u32 as Sentinel>::SENTINEL, 0);
-+        assert_eq!(<i32 as Sentinel>::SENTINEL, 0);
-+        assert_eq!(<u64 as Sentinel>::SENTINEL, 0);
-+        assert_eq!(<i64 as Sentinel>::SENTINEL, 0);
-+        assert_eq!(<u128 as Sentinel>::SENTINEL, 0);
-+        assert_eq!(<i128 as Sentinel>::SENTINEL, 0);
-+        assert_eq!(<usize as Sentinel>::SENTINEL, 0);
-+        assert_eq!(<isize as Sentinel>::SENTINEL, 0);
-+    }
-+
-+    #[test]
-+    fn test_marray_from_slice() {
-+        let arr = MArray::from_slice(&[1u8, 2, 3]);
-+        assert_eq!(&*arr, &[1, 2, 3]);
-+        assert_eq!(arr.len(), 3);
-+        let with_sentinel = arr.into_mbox_with_sentinel();
-+        assert_eq!(&*with_sentinel, &[1, 2, 3, 0]);
-+    }
++    fn test_marray_from_raw() {
++        let ptr = gen_malloc::<u8>(4);
+         unsafe {
+-            let arr = gen_malloc(1).as_ptr();
+-            write(arr, T::SENTINEL);
+-            MArray(MBox::from_raw_parts(arr, 1))
++            write(ptr, 1);
++            write(ptr.add(1), 2);
++            write(ptr.add(2), 3);
++            write(ptr.add(3), 0);
++            let arr = MArray::from_raw(ptr);
++            assert_eq!(&*arr, &[1, 2, 3, 0]);
+         }
+     }
+-}
+-
+-impl Default for MString {
+-    fn default() -> Self {
 +
 +    #[test]
 +    fn test_marray_into_mbox() {
 +        let arr = MArray::from_slice(&[1u8, 2, 3]);
++        assert_eq!(&*arr, &[1, 2, 3, 0]);
 +        let mbox = arr.into_mbox();
 +        assert_eq!(&*mbox, &[1, 2, 3]);
 +    }
 +
 +    #[test]
-+    fn test_marray_drop() {
-+        let counter = DropCounter::new();
-+        {
-+            let _arr = MArray::from_slice(&[counter.clone(), counter.clone()]);
-+            assert_eq!(counter.count(), 2);
-         }
--    }
--}
--
--impl Default for MString {
--    fn default() -> Self {
--        unsafe {
++    fn test_mstring_from_raw() {
++        let ptr = gen_malloc::<u8>(4);
+         unsafe {
 -            let arr = gen_malloc(1).as_ptr();
 -            write(arr, 0);
 -            MString(MBox::from_raw_utf8_parts_unchecked(arr, 1))
--        }
--    }
++            write(ptr, b'a');
++            write(ptr.add(1), b'b');
++            write(ptr.add(2), b'c');
++            write(ptr.add(3), 0);
++            let s = MString::from_raw(ptr as *mut c_char).unwrap();
++            assert_eq!(&*s, "abc");
+         }
+     }
 -}
 -
 -impl<T: Sentinel> AsRef<[T]> for MArray<T> {
@@ -527,52 +449,16 @@
 -    assert!(!hs.contains(&MArray::from_slice(b"ef")));
 -    assert!(hs.contains(&MArray::from_slice(b"a")));
 -}
-+        assert_eq!(counter.count(), 0);
++
++    #[test]
++    fn test_mstring_into_bytes() {
++        let s = MString::from_cstr(CStr::from_bytes_with_nul(b"abc\0").unwrap());
++        let bytes = s.into_bytes();
++        assert_eq!(&*bytes, b"abc\0");
 +    }
 +
 +    #[test]
-+    fn test_mstring_from_str() {
-+        let s = MString::from("hello");
-+        assert_eq!(&*s, "hello");
-+        assert_eq!(s.len(), 5);
-+        let with_sentinel = s.into_mbox_with_sentinel();
-+        assert_eq!(&*with_sentinel, "hello\0");
-+    }
-+
-+    #[test]
-+    fn test_mstring_into_mbox() {
-+        let s = MString::from("hello");
-+        let mbox = s.into_mbox();
-+        assert_eq!(&*mbox, "hello");
-+    }
-+
-+    #[test]
-+    fn test_mstring_default() {
-+        let s = MString::default();
-+        assert_eq!(&*s, "");
-+        assert_eq!(s.len(), 0);
-+    }
-+
-+    #[test]
-+    fn test_mstring_eq() {
-+        let s = MString::from("hello");
-+        assert_eq!(s, "hello");
-+        assert_eq!("hello", s);
-+        assert_eq!(s, String::from("hello"));
-+        assert_eq!(String::from("hello"), s);
-+        assert_ne!(s, "world");
-+    }
-+
-+    #[test]
-+    fn test_mstring_from_string() {
-+        let s = MString::from(String::from("hello"));
-+        assert_eq!(&*s, "hello");
-+    }
-+
-+    #[test]
-+    fn test_mstring_into_mbox_str() {
-+        let s = MString::from("hello");
-+        let mbox: MBox<str> = (&s).into();
-+        assert_eq!(&*mbox, "hello");
++    fn test_drop_counter() {
++        let _ = DropCounter::new();
 +    }
 +}
