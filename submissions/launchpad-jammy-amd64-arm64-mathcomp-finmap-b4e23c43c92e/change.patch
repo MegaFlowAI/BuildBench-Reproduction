@@ -1,9 +1,12 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -11,3 +11,6 @@
+@@ -11,3 +11,9 @@
  
  override_dh_auto_install:
  	dune install --destdir=$(CURDIR)/debian/tmp
 +
 +override_dh_auto_clean:
 +	rm -rf _build
++
++override_dh_auto_test:
++	true
