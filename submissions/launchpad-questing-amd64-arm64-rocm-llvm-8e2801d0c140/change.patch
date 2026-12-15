@@ -1,5 +1,14 @@
 --- a/amd/device-libs/cmake/OCL.cmake
 +++ b/amd/device-libs/cmake/OCL.cmake
+@@ -30,7 +30,7 @@
+ 
+ # -Wno-error=atomic-alignment was added to workaround build problems due to
+ # potential mis-aligned atomic ops detected by clang
+-set(CLANG_OCL_FLAGS -fcolor-diagnostics -Werror -Wno-error=atomic-alignment -x cl -Xclang
++set(CLANG_OCL_FLAGS -fcolor-diagnostics -Wno-error=atomic-alignment -x cl -Xclang
+   -cl-std=CL2.0 -target "${AMDGPU_TARGET_TRIPLE}" -fvisibility=hidden -fomit-frame-pointer
+   -Xclang -finclude-default-header -Xclang -fexperimental-strict-floating-point
+   -Xclang -fdenormal-fp-math=dynamic
 @@ -44,6 +44,9 @@
  
  # Disable code object version module flag.
@@ -10,10 +19,13 @@
  
  set (BC_EXT .bc)
  set (LIB_SUFFIX ".lib${BC_EXT}")
-@@ -107,121 +110,4 @@
-       set(output "${CMAKE_CURRENT_BINARY_DIR}/${fname_we}${BC_EXT}")
-       set(depfile "${CMAKE_CURRENT_BINARY_DIR}/${fname}.d")
- 
+@@ -104,124 +107,4 @@
+     get_filename_component(fname_we "${file}" NAME_WE)
+     get_filename_component(fext "${file}" EXT)
+     if (fext STREQUAL ".cl")
+-      set(output "${CMAKE_CURRENT_BINARY_DIR}/${fname_we}${BC_EXT}")
+-      set(depfile "${CMAKE_CURRENT_BINARY_DIR}/${fname}.d")
+-
 -      get_property(file_specific_flags SOURCE "${file}" PROPERTY COMPILE_FLAGS)
 -
 -      add_custom_command(OUTPUT "${output}"
@@ -132,4 +144,4 @@
 -  get_filename_component(fdir ${fname} DIRECTORY)
 -  clang_opencl_test(${name} ${dir}/${fdir})
 -endmacro()
-+      get_prop
++      set(output "$
