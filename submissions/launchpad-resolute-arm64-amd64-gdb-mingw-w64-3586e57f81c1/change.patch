@@ -28,16 +28,12 @@
  
  # Uncomment this to turn on verbose mode.
  #export DH_VERBOSE=1
-@@ -100,60 +101,33 @@
+@@ -100,60 +101,40 @@
  				$(shell $(dpkg_buildflags_indep_32) --export=cmdline); \
  		done; \
  	done
 -	for target in $(targets64); do \
-+
-+override_dh_auto_build-indep:
-+	set -e; \
-+	for target in $(targets32); do \
- 		for project in $(gdbserver_projects); do \
+-		for project in $(gdbserver_projects); do \
 -			mkdir -p $(build_gdbserver_dir)/$$target/$$project; \
 -			cd $(build_gdbserver_dir)/$$target/$$project; \
 -			sh $(upstream_dir)/$$project/configure \
@@ -46,23 +42,21 @@
 -				CC=$$target-gcc-posix CXX=$$target-g++-posix \
 -				--disable-werror \
 -				$(shell $(dpkg_buildflags_indep_64) --export=cmdline); \
-+			$(MAKE) -C $(build_gdbserver_dir)/$$target/$$project; \
- 		done; \
- 	done
+-		done; \
+-	done
  
  override_dh_auto_build-arch:
  	set -e; \
  	for target in $(targets32) $(targets64); do \
 -		$(shell $(dpkg_buildflags_arch) --export=sh); \
 -		dh_auto_build --parallel -B$(build_gdb_dir)/$$target -- V=1; \
-+		$(MAKE) -C $(build_gdb_dir)/$$target; \
++		$(MAKE) -C $(build_gdb_dir)/$$target all-gdb; \
  	done
  
--override_dh_auto_build-indep:
-+override_dh_auto_install-indep:
+ override_dh_auto_build-indep:
  	set -e; \
  	for target in $(targets32); do \
--		for project in $(gdbserver_projects); do \
+ 		for project in $(gdbserver_projects); do \
 -			$(shell $(dpkg_buildflags_indep_32) --export=sh); \
 -			dh_auto_build --parallel -B$(build_gdbserver_dir)/$$target/$$project -- V=1; \
 -		done; \
@@ -71,9 +65,8 @@
 -		for project in $(gdbserver_projects); do \
 -			$(shell $(dpkg_buildflags_indep_64) --export=sh); \
 -			dh_auto_build --parallel -B$(build_gdbserver_dir)/$$target/$$project -- V=1; \
--		done; \
-+		$(MAKE) -C $(build_gdbserver_dir)/$$target/gdbserver install-gdbserver \
-+			DESTDIR=$(top_dir)/debian/tmp; \
++			$(MAKE) -C $(build_gdbserver_dir)/$$target/$$project; \
+ 		done; \
  	done
  
 -override_dh_auto_install:
@@ -81,7 +74,7 @@
  	set -e; \
  	for target in $(targets32) $(targets64); do \
 -		dh_auto_install -B$(build_gdb_dir)/$$target; \
-+		$(MAKE) -C $(build_gdb_dir)/$$target install \
++		$(MAKE) -C $(build_gdb_dir)/$$target install-gdb \
 +			DESTDIR=$(top_dir)/debian/tmp; \
  	done
 -# Drop files which will conflict with other packages
@@ -94,11 +87,23 @@
  
 -override_dh_installchangelogs:
 -	dh_installchangelogs $(upstream_dir)/ChangeLog
--
++override_dh_auto_install-indep:
++	set -e; \
++	for target in $(targets32); do \
++		$(MAKE) -C $(build_gdbserver_dir)/$$target/gdbserver install \
++			DESTDIR=$(top_dir)/debian/tmp; \
++	done
+ 
 -override_dh_gencontrol:
 -	dh_gencontrol -- -v$(deb_version) -Vlocal:Version=$(deb_upstream_version) -Vgdb:Version=$(source_version)
--
++override_dh_auto_test:
+ 
 -override_dh_strip-indep:
 -	i686-w64-mingw32-strip debian/gdb-mingw-w64-target/usr/share/win32/*.exe
 -	x86_64-w64-mingw32-strip debian/gdb-mingw-w64-target/usr/share/win64/*.exe
-+override_dh_auto_test:
++override_dh_strip:
++	dh_strip --no-automatic-dbgsym
++
++override_dh_makeshlibs:
++
++override_dh_shlibdeps:
