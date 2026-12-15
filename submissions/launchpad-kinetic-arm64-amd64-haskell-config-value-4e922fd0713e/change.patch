@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,5 +2,11 @@
+ 
+ # DEB_ENABLE_TESTS = yes
+ 
++# GHC's dynamic objects cannot be linked with -Bsymbolic-functions: the
++# resulting shared library requires dynamic PC-relative relocations that
++# may overflow at runtime.  Drop the flag from the maintainer flags so it
++# is not propagated to GHC's linker options.
++export DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
