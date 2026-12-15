@@ -1,19 +1,14 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -7,8 +7,16 @@
+@@ -7,6 +7,11 @@
  #export DH_VERBOSE=1
  export PYBUILD_NAME=pybigwig
  
 +# libBigWig.a is a static archive built without -fPIC, so it cannot be linked
-+# into the shared extension module.  Force the linker to pick the shared
-+# libBigWig.so instead of the static archive.
-+export LDFLAGS += -Wl,-Bdynamic
++# into the shared extension module.  Link explicitly against the shared
++# libBigWig.so by name so the linker never picks up the static archive.
++export LDFLAGS += -Wl,--no-as-needed -l:libBigWig.so
 +
  %:
  	dh $@ --buildsystem=pybuild
-+
-+override_dh_auto_build:
-+	dh_auto_build --build-args="build_ext --inplace" || dh_auto_build
  
- override_dh_auto_install:
- 	dh_auto_install
