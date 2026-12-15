@@ -11,12 +11,10 @@
 +# published by the Free Software Foundation; either version 2.1 of the
  # License, or (at your option) any later version.
  #
--# This program is distributed in the hope that it will be useful,
--# but WITHOUT ANY WARRANTY; without even the implied warranty of
+ # This program is distributed in the hope that it will be useful,
+ # but WITHOUT ANY WARRANTY; without even the implied warranty of
 -# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 -# GNU General Public License for more details.
-+# This program is distributed in the hope that it will be useful, but
-+# WITHOUT ANY WARRANTY; without even the implied warranty of
 +# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
 +# Lesser General Public License for more details.
  #
@@ -28,7 +26,7 @@
  
  # Uncomment this to turn on verbose mode.
  #export DH_VERBOSE=1
-@@ -100,60 +101,40 @@
+@@ -100,60 +101,33 @@
  				$(shell $(dpkg_buildflags_indep_32) --export=cmdline); \
  		done; \
  	done
@@ -96,14 +94,8 @@
  
 -override_dh_gencontrol:
 -	dh_gencontrol -- -v$(deb_version) -Vlocal:Version=$(deb_upstream_version) -Vgdb:Version=$(source_version)
-+override_dh_auto_test:
- 
+-
 -override_dh_strip-indep:
 -	i686-w64-mingw32-strip debian/gdb-mingw-w64-target/usr/share/win32/*.exe
 -	x86_64-w64-mingw32-strip debian/gdb-mingw-w64-target/usr/share/win64/*.exe
-+override_dh_strip:
-+	dh_strip --no-automatic-dbgsym
-+
-+override_dh_makeshlibs:
-+
-+override_dh_shlibdeps:
++override_dh_auto_test:
