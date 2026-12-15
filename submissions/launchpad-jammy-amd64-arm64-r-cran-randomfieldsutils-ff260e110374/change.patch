@@ -1,6 +1,6 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -3,11 +3,14 @@
+@@ -3,11 +3,17 @@
  %:
  	dh $@ --buildsystem R
  
@@ -15,4 +15,7 @@
 +	# make sure the SIMD requirement is really disabled, whatever the configure
 +	# script does with SERVER_FLAG
 +	sed -i 's/^\(MY_PKG_FLAGS=.*\)$/\1 -DREQUIRED_SIMD=0/' configure
++	# the patterns above do not match the actual assignment in configure, so
++	# append the flag to every MY_PKG_FLAGS assignment unconditionally
++	sed -i 's/^\(MY_PKG_FLAGS=\)/\1"-DREQUIRED_SIMD=0" /' configure
  endif
