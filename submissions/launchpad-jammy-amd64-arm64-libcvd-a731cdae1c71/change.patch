@@ -1,31 +1,44 @@
 --- a/cvd/convolution.h
 +++ b/cvd/convolution.h
-@@ -509,6 +509,28 @@
- 	int w = I.size().x;
- 	int h = I.size().y;
- 	int swin = 2 * ksize;
-+
-+	// If the image is too narrow for the separable fast path (the row
-+	// convolution requires at least 2*ksize+1 pixels per row), fall back to a
-+	// straightforward, bounds-safe direct convolution.
-+	if(w <= swin)
-+	{
-+		for(int y = 0; y < h; y++)
-+		{
-+			for(int x = 0; x < w; x++)
-+			{
-+				sum_type hsum = static_cast<sum_type>(I[y][x] * factor);
+@@ -527,27 +527,30 @@
+ 		sum_type* next_row = rows[swin];
+ 		const sum_type* input = getPixelRowTyped(I[i], w, rowbuf);
+ 		// beginning of row
+-		for(int j = 0; j < ksize; j++)
++		for(int j = 0; j < std::min(ksize, w); j++)
+ 		{
+ 			sum_type hsum = static_cast<sum_type>(input[j] * factor);
+ 			for(int k = 0; k < ksize; k++)
+-				hsum += (input[std::max(j - k - 1, 0)] + input[j + k + 1]) * kernel[k];
++				hsum += (input[std::max(j - k - 1, 0)] + input[std::min(j + k + 1, w - 1)]) * kernel[k];
+ 			next_row[j] = hsum;
+ 		}
+ 		// middle of row
+ 		input += ksize;
+-		input = convolveMiddle<sum_type, sum_comp_type>(input, static_cast<sum_comp_type>(factor), &kernel.front(), ksize, w - swin, next_row + ksize);
++		if(w > swin)
++			input = convolveMiddle<sum_type, sum_comp_type>(input, static_cast<sum_comp_type>(factor), &kernel.front(), ksize, w - swin, next_row + ksize);
++		input += w - swin;
+ 		// end of row
+-		for(int j = w - ksize; j < w; j++, input++)
+-		{
+-			sum_type hsum = static_cast<sum_type>(*input * factor);
+-			const int room = w - j;
+-			for(int k = 0; k < ksize; k++)
++		if(w > ksize)
++			for(int j = w - ksize; j < w; j++, input++)
+ 			{
+-				hsum += (input[-k - 1] + input[std::min(k + 1, room - 1)]) * kernel[k];
++				sum_type hsum = static_cast<sum_type>(*input * factor);
++				const int room = w - j;
 +				for(int k = 0; k < ksize; k++)
 +				{
-+					const int xl = std::max(x - k - 1, 0);
-+					const int xr = std::min(x + k + 1, w - 1);
-+					hsum += (static_cast<sum_type>(I[y][xl]) + static_cast<sum_type>(I[y][xr])) * kernel[k];
++					hsum += (input[-k - 1] + input[std::min(k + 1, room - 1)]) * kernel[k];
 +				}
-+				out[y][x] = static_cast<T>(hsum);
-+			}
-+		}
-+		return;
-+	}
- 
- 	std::vector<sum_type> buffer(w * (swin + 1));
- 	std::vector<sum_type> aligned_rowbuf(w);
++				next_row[j] = hsum;
+ 			}
+-			next_row[j] = hsum;
+-		}
+ 		// vertical
+ 		if(i >= swin)
+ 		{
