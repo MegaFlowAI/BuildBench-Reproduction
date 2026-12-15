@@ -9,6 +9,35 @@
      PKGCONFIG += Qt5SystemInfo
  }
  LIBS += -lsyncmlcommon5
+--- a/debian/patches/2001_QtSystemInfo-support.patch
++++ b/debian/patches/2001_QtSystemInfo-support.patch
+@@ -17,7 +17,7 @@
+ +packagesExist(systemsettings) {
+ +    PKGCONFIG += systemsettings
+ +    DEFINES += HAS_SYSTEMSETTINGS
+-+} else {
+++} else:packagesExist(Qt5SystemInfo) {
+ +    PKGCONFIG += Qt5SystemInfo
+ +}
+  
+@@ -87,7 +87,7 @@
+ +packagesExist(systemsettings) {
+ +    PKGCONFIG += systemsettings
+ +    DEFINES += HAS_SYSTEMSETTINGS
+-+} else {
+++} else:packagesExist(Qt5SystemInfo) {
+ +    PKGCONFIG += Qt5SystemInfo
+ +}
+  
+@@ -103,7 +103,7 @@
+ +PKGCONFIG = buteosyncfw5 buteosyncml5 accounts-qt5 libsignon-qt5
+ +packagesExist(systemsettings) {
+ +    PKGCONFIG += systemsettings
+-+} else {
+++} else:packagesExist(Qt5SystemInfo) {
+ +    PKGCONFIG += Qt5SystemInfo
+ +}
+  LIBS += -lsyncmlcommon5
 --- a/serverplugins/syncmlserver/syncmlserver.pro
 +++ b/serverplugins/syncmlserver/syncmlserver.pro
 @@ -4,52 +4,9 @@
