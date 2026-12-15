@@ -1,0 +1,40 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -9,6 +9,8 @@
+ project (bpp-core CXX)
+ 
+ # Compile options
++set (CMAKE_CXX_STANDARD 11)
++set (CMAKE_CXX_STANDARD_REQUIRED ON)
+ #set (CMAKE_CXX_FLAGS "-std=c++11 -g")
+ 
+ IF(NOT CMAKE_BUILD_TYPE)
+@@ -97,27 +99,4 @@
+        )
+ 
+ SET(CPACK_SOURCE_PACKAGE_FILE_NAME "${CMAKE_PROJECT_NAME}-${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}")
+-SET(CPACK_DEBSOURCE_PACKAGE_FILE_NAME "lib${CMAKE_PROJECT_NAME}_${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}.orig")
+-INCLUDE(CPack)
+-
+-#This adds the 'dist' target
+-ADD_CUSTOM_TARGET(dist COMMAND ${CMAKE_MAKE_PROGRAM} package_source)
+-
+-IF (UNIX)
+-
+-#This creates rpm packages:
+-ADD_CUSTOM_TARGET(rpm rpmbuild -ta ${CPACK_SOURCE_PACKAGE_FILE_NAME}.tar.gz)
+-ADD_DEPENDENCIES(rpm dist)
+-
+-ENDIF()
+-
+-SET(CTEST_UPDATE_TYPE git)
+-SET(UPDATE_COMMAND "git")
+-SET(UPDATE_OPTIONS "")
+-
+-# Tests
+-enable_testing ()
+-include (CTest)
+-if (BUILD_TESTING)
+-  add_subdirectory (test)
+-endif (BUILD_TESTING)
++SET(CPACK_DEBSOURCE_PACKAGE_FILE_NAME "lib${CMAKE_PROJECT_NAM
