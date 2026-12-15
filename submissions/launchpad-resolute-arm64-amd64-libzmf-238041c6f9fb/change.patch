@@ -1,16 +1,17 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -22,6 +22,9 @@
+@@ -22,6 +22,10 @@
  
  CONFIGURE_FLAGS += --without-docs --enable-static --disable-werror
  
-+# GCC 15 no longer transitively includes <cstdint>; force it for all C++ units.
++# GCC 15 no longer transitively includes <cstdint>; force it for all units.
 +export DEB_CXXFLAGS_MAINT_APPEND = -include cstdint
++export DEB_CFLAGS_MAINT_APPEND = -include stdint.h
 +
  # main packaging script based on dh7 syntax
  %:
  	dh $@  --parallel --with autoreconf
-@@ -35,4 +38,3 @@
+@@ -35,4 +39,3 @@
  override_dh_auto_build-indep:
  	dh_auto_configure -- $(filter-out --without-docs,$(CONFIGURE_FLAGS))
  	$(MAKE) $(NJOBS)
