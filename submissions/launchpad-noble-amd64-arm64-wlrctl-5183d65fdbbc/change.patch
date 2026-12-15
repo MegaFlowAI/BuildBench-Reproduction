@@ -9,39 +9,52 @@
  			return false;
  		}
  	}
-@@ -168,34 +168,4 @@
+@@ -168,9 +168,9 @@
  	struct wlrctl_keyboard_command *cmd = state->cmd;
  
  	cmd->device =
 -	zwp_virtual_keyboard_manager_v1_create_virtual_keyboard(
 -		state->vkbd_mgr, state->seat
 -	);
--
--	cmd->xkb_context = xkb_context_new(XKB_CONTEXT_NO_FLAGS);
--	get_keymap(cmd);
--
--	zwp_virtual_keyboard_v1_keymap(cmd->device,
--		cmd->keymap.format, cmd->keymap.fd, cmd->keymap.size
--	);
--	close(cmd->keymap.fd);
--
--	switch (cmd->action) {
--	case KEYBOARD_ACTION_TYPE:
++		zwp_virtual_keyboard_manager_v1_create_virtual_keyboard(
++			state->vkbd_mgr, state->seat
++		);
+ 
+ 	cmd->xkb_context = xkb_context_new(XKB_CONTEXT_NO_FLAGS);
+ 	get_keymap(cmd);
+@@ -182,10 +182,11 @@
+ 
+ 	switch (cmd->action) {
+ 	case KEYBOARD_ACTION_TYPE:
 -		zwp_virtual_keyboard_v1_modifiers(cmd->device, cmd->mods_depressed, 0, 0, 0);
--		keyboard_type(cmd, cmd->text);
--		break;
++		zwp_virtual_keyboard_v1_modifiers(cmd->device,
++			cmd->mods_depressed, 0, 0, 0);
+ 		keyboard_type(cmd, cmd->text);
+ 		break;
 -	default:
--		break;
--	}
--
--	struct wl_callback *callback = wl_display_sync(state->display);
--	wl_callback_add_listener(callback, &completed_listener, state);
--}
--
++	case KEYBOARD_ACTION_UNSPEC:
+ 		break;
+ 	}
+ 
+@@ -193,9 +194,18 @@
+ 	wl_callback_add_listener(callback, &completed_listener, state);
+ }
+ 
 -void destroy_keyboard(struct wlrctl *state)
--{
--	struct wlrctl_keyboard_command *cmd = state->cmd;
++void
++destroy_keyboard(struct wlrctl *state)
+ {
+ 	struct wlrctl_keyboard_command *cmd = state->cmd;
 -	zwp_virtual_keyboard_v1_destroy(cmd->device);
--	free(cmd);
++
++	if (cmd->device != NULL) {
++		zwp_virtual_keyboard_v1_destroy(cmd->device);
++	}
++	if (cmd->xkb_context != NULL) {
++		xkb_context_unref(cmd->xkb_context);
++	}
++	free(cmd->text);
+ 	free(cmd);
 -}
-+	zwp_virtual_keyboard
++	state->cmd = NULL;
++}
