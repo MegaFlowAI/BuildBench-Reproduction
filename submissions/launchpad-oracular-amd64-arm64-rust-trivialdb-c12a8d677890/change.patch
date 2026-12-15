@@ -1,0 +1,9 @@
+--- a/build.rs
++++ b/build.rs
+@@ -1,5 +1,6 @@
+ extern crate bindgen;
+ extern crate pkg_config;
++extern crate system_deps;
+ 
+ fn main() {
+     system_deps::Config::new().probe().unwrap();
