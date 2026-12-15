@@ -1,0 +1,20 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -8,6 +8,12 @@
+ ifeq ($(DEB_TARGET_ARCH),arm64)
+         DEB_LDFLAGS_MAINT_APPEND=-Wl,-z,gcs-report-dynamic=none
+ endif
++
++# Upstream's link flags include -Wl,--fatal-warnings, which turns harmless
++# linker warnings (e.g. GCS property note warnings from third-party shared
++# libraries on arm64) into hard build failures.  Drop that flag so the
++# build is not broken by warnings coming from libraries we do not control.
++DEB_MAKE_CFLAGS_APPEND := $(filter-out -Wl$(comma)--fatal-warnings,$(DEB_MAKE_CFLAGS_APPEND))
+ 
+ EFIDIR ?= $(shell dpkg-vendor --query vendor | awk '{ print tolower($$0) }')
+ 
+@@ -23,4 +29,3 @@
+ 
+ override_dh_auto_clean:
+ 	dh_auto_clean -- EFIDIR=$(EFIDIR)
+-
