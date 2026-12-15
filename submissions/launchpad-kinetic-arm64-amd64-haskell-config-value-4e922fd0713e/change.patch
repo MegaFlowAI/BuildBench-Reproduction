@@ -1,13 +1,14 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -2,5 +2,11 @@
+@@ -2,5 +2,12 @@
  
  # DEB_ENABLE_TESTS = yes
  
-+# GHC's dynamic objects cannot be linked with -Bsymbolic-functions: the
-+# resulting shared library requires dynamic PC-relative relocations that
-+# may overflow at runtime.  Drop the flag from the maintainer flags so it
-+# is not propagated to GHC's linker options.
++# GHC's dynamic objects cannot be linked with -Bsymbolic-functions:
++# ld.gold rejects the resulting dynamic relocations ("requires dynamic
++# R_X86_64_PC32 reloc ... which may overflow at runtime; recompile with
++# -fPIC").  haskell-devscripts propagates dpkg-buildflags LDFLAGS to the
++# GHC linker via -optl, so strip the flag here.
 +DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions
 +
  include /usr/share/cdbs/1/rules/debhelper.mk
