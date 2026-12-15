@@ -1,14 +1,19 @@
 --- a/clientplugins/syncmlclient/syncmlclient.pro
 +++ b/clientplugins/syncmlclient/syncmlclient.pro
-@@ -6,7 +6,7 @@
- PKGCONFIG = buteosyncfw5 buteosyncml5 accounts-qt5 libsignon-qt5
- packagesExist(systemsettings) {
-     PKGCONFIG += systemsettings
+@@ -3,12 +3,7 @@
+ INCLUDEPATH += . ../../syncmlcommon
+ 
+ CONFIG += link_pkgconfig
+-PKGCONFIG = buteosyncfw5 buteosyncml5 accounts-qt5 libsignon-qt5
+-packagesExist(systemsettings) {
+-    PKGCONFIG += systemsettings
 -} else {
-+} else:packagesExist(Qt5SystemInfo) {
-     PKGCONFIG += Qt5SystemInfo
- }
+-    PKGCONFIG += Qt5SystemInfo
+-}
++PKGCONFIG = buteosyncfw5 buteosyncml5 accounts-qt5 libsignon-qt5 systemsettings
  LIBS += -lsyncmlcommon5
+ LIBS += -L../../syncmlcommon
+ 
 --- a/debian/patches/2001_QtSystemInfo-support.patch
 +++ b/debian/patches/2001_QtSystemInfo-support.patch
 @@ -17,7 +17,7 @@
@@ -40,14 +45,17 @@
   LIBS += -lsyncmlcommon5
 --- a/serverplugins/syncmlserver/syncmlserver.pro
 +++ b/serverplugins/syncmlserver/syncmlserver.pro
-@@ -4,52 +4,9 @@
- packagesExist(systemsettings) {
-     PKGCONFIG += systemsettings
-     DEFINES += HAS_SYSTEMSETTINGS
+@@ -1,55 +1,6 @@
+ TARGET = syncml-server
+ CONFIG += link_pkgconfig
+-PKGCONFIG += glib-2.0 buteosyncfw5 buteosyncml5
+-packagesExist(systemsettings) {
+-    PKGCONFIG += systemsettings
+-    DEFINES += HAS_SYSTEMSETTINGS
 -} else {
-+} else:packagesExist(Qt5SystemInfo) {
-     PKGCONFIG += Qt5SystemInfo
- }
+-    PKGCONFIG += Qt5SystemInfo
+-}
++PKGCONFIG += glib-2.0 buteosyncfw5 buteosyncml5 systemsettings
  
  INCLUDEPATH += . ../../syncmlcommon
  LIBS += -L../../syncmlcommon
@@ -94,18 +102,51 @@
 -btsrs.files = xml/syncml_server_sdp_record.xml xml/syncml_client_sdp_record.xml
 -
 -INSTALLS += target sync btsrs template
+--- a/syncmlcommon/DeviceInfo.h
++++ b/syncmlcommon/DeviceInfo.h
+@@ -29,11 +29,7 @@
+ #include <QMutex>
+ #include <QMap>
+ 
+-#ifdef HAS_SYSTEMSETTINGS
+-    #include <deviceinfo.h>
+-#else
+-    #include <QDeviceInfo>
+-#endif
++#include <deviceinfo.h>
+ 
+ namespace Buteo {
+ 
+@@ -132,11 +128,7 @@
+         QString getDeviceIMEI();
+         QString getDeviceType();
+ 
+-#if defined(HAS_SYSTEMSETTINGS)
+         ::DeviceInfo deviceInfo;
+-#else
+-        QDeviceInfo deviceInfo;
+-#endif
+ 
+ #ifdef SYNC_APP_UNITTESTS
+        friend class DeviceInfoTest;
 --- a/syncmlcommon/syncmlcommon.pro
 +++ b/syncmlcommon/syncmlcommon.pro
-@@ -8,7 +8,7 @@
- packagesExist(systemsettings) {
-     PKGCONFIG += systemsettings
-     DEFINES += HAS_SYSTEMSETTINGS
--} else {
-+} else:packagesExist(Qt5SystemInfo) {
-     PKGCONFIG += Qt5SystemInfo
- }
+@@ -4,13 +4,7 @@
+ CONFIG += link_pkgconfig create_pc create_prl
  
-@@ -59,6 +59,7 @@
+ TARGET = syncmlcommon5
+-PKGCONFIG = buteosyncfw5 buteosyncml5
+-packagesExist(systemsettings) {
+-    PKGCONFIG += systemsettings
+-    DEFINES += HAS_SYSTEMSETTINGS
+-} else {
+-    PKGCONFIG += Qt5SystemInfo
+-}
++PKGCONFIG = buteosyncfw5 buteosyncml5 systemsettings
+ 
+ QT += sql xml
+ QT -= gui
+@@ -59,6 +53,7 @@
             StorageAdapter.h \
             SyncMLCommon.h \
             SyncMLConfig.h \
