@@ -1,12 +1,20 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -15,7 +15,26 @@
+@@ -9,13 +9,34 @@
+ 	dh $@ --buildsystem cargo
+ 
+ execute_before_dh_installman:
++	rm -f debian/$(BIN_NAME).1
+ 	help2man \
+ 		--name $(BIN_DESCRIPTION) \
+ 		--no-info \
  		--no-discard-stderr \
  		--version-string $(DEB_VERSION_UPSTREAM) \
  		--output debian/$(BIN_NAME).1 \
 -		debian/$(BIN_NAME)/usr/bin/$(BIN_NAME)
 +		debian/$(BIN_NAME)/usr/bin/$(BIN_NAME) \
-+	|| { \
++	|| true
++	if [ ! -s debian/$(BIN_NAME).1 ]; then \
 +		echo "manpage generation failed, writing fallback manpage"; \
 +		printf '%s\n' \
 +			'.TH HEXYL 1 "$(DEB_VERSION_UPSTREAM)" "Debian" "User Commands"' \
@@ -24,7 +32,7 @@
 +			'.SH AUTHOR' \
 +			'hexyl was written by David Peter <mail@david-peter.de>.' \
 +			> debian/$(BIN_NAME).1; \
-+	}
++	fi
  
  override_dh_dwz:
  	dh_dwz -Xusr/share/cargo/registry
