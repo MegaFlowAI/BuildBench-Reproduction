@@ -15,11 +15,11 @@
  
 -.c.debug.o : $(HEADERS)
 -	$(CC) -c -o $@ $(CFLAGS_debug) $(<:.debug.o=.c)
-+%.debug.o : %.c $(HEADERS)
++$(OBJECTS_debug): %.debug.o: %.c $(HEADERS)
 +	$(CC) -c -o $@ $(CFLAGS_debug) $<
  
 -.c.o : $(HEADERS)
-+%.o : %.c $(HEADERS)
++$(OBJECTS): %.o: %.c $(HEADERS)
  	$(CC) -c -o $@ $(CFLAGS_production) $<
  
  clean:
