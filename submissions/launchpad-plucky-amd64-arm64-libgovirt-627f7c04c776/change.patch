@@ -1,3 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,6 +3,7 @@
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+ export DEB_LDFLAGS_MAINT_APPEND = -Wl,-O1 -Wl,-z,defs
+ export DPKG_GENSYMBOLS_CHECK_LEVEL = 4
++export CFLAGS = $(shell dpkg-buildflags --get CFLAGS) -Wno-error=deprecated-declarations
+ 
+ %:
+ 	dh $@
 --- a/meson.build
 +++ b/meson.build
 @@ -62,6 +62,7 @@
