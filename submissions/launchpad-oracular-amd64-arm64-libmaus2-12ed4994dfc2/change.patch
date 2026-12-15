@@ -1,6 +1,6 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -17,19 +17,30 @@
+@@ -17,19 +17,10 @@
  
  override_dh_install:
  	dh_install
@@ -17,30 +17,10 @@
 -		    --movedev "debian/tmp/usr/lib/*/pkgconfig/*.pc" \
 -			      usr/lib/$(DEB_HOST_MULTIARCH)/pkgconfig \
 -		    debian/tmp/usr/lib/*/*.so
-+	# Move the shared library into the runtime package and the
-+	# development files into the -dev package.  This used to be done
-+	# with d-shlibmove, but its glob handling is fragile with the
-+	# current multiarch layout, so do the moves explicitly.
-+	set -e; \
-+	for so in debian/tmp/usr/lib/*/*.so; do \
-+		[ -e "$$so" ] || continue; \
-+		base=$$(basename "$$so"); \
-+		dir=$$(dirname "$$so"); \
-+		mv "$$so" "$$dir/$$base"; \
-+	done
-+	# Development headers
-+	if [ -d debian/tmp/usr/include ]; then \
-+		mkdir -p debian/libmaus2-dev/usr/include; \
-+		cp -a debian/tmp/usr/include/. debian/libmaus2-dev/usr/include/; \
-+		rm -rf debian/tmp/usr/include; \
-+	fi
-+	# pkg-config files
-+	set -e; \
-+	for pc in debian/tmp/usr/lib/*/pkgconfig/*.pc; do \
-+		[ -e "$$pc" ] || continue; \
-+		mkdir -p "debian/libmaus2-dev/usr/lib/$(DEB_HOST_MULTIARCH)/pkgconfig"; \
-+		mv "$$pc" "debian/libmaus2-dev/usr/lib/$(DEB_HOST_MULTIARCH)/pkgconfig/"; \
-+	done
++	# The shared library, headers and pkg-config files are placed by
++	# dh_install according to debian/libmaus2-2.install and
++	# debian/libmaus2-dev.install.  The previous d-shlibmove based
++	# shuffling (and its manual replacement) is no longer needed.
  	# Remove unneeded options from *.pc files
  	find debian -name "*.pc" \
  		    -exec sed -i -e 's/-Wdate-time *//' \
