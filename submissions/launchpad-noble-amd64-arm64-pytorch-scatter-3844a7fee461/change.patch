@@ -5,10 +5,10 @@
  %:
  	dh $@ --buildsystem=pybuild
 +
-+# setup.py imports torch, which cannot be imported during clean in a
-+# minimal build environment; skip the upstream clean step.
++# setup.py imports torch at module level, which cannot be imported during
++# clean in a minimal build environment; skip the upstream clean step.
 +override_dh_auto_clean:
-+	dh_auto_clean --buildsystem=pybuild -- --skip-clean || true
++	dh_auto_clean --buildsystem=pybuild || true
  
  
  # If you need to rebuild the Sphinx documentation:
