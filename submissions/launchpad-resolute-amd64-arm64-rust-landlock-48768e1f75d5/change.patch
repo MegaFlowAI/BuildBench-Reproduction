@@ -1,3 +1,7 @@
+--- a/debian/patches/series
++++ b/debian/patches/series
+@@ -1 +0,0 @@
+-fix-i386.patch
 --- a/src/uapi/landlock_i686.rs
 +++ b/src/uapi/landlock_i686.rs
 @@ -124,15 +124,11 @@
