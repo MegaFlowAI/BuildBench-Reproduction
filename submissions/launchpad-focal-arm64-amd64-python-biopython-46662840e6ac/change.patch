@@ -11,8 +11,19 @@
  
  %:
  	dh $@ --with python3 --buildsystem=pybuild
-@@ -100,20 +104,4 @@
- override_dh_installdocs-indep:
+@@ -92,28 +96,11 @@
+                              cp -a Doc/examples {build_dir}/Doc; \
+                              cp -a Tests {build_dir}; \
+                              cd {build_dir}/Tests; \
+-                             env DIALIGN2_DIR=/usr/share/dialign EMBOSS_ROOT=/usr/lib/emboss HOME={build_dir}/home {interpreter} run_tests.py --offline'
+-	mv Tests_avoid/* Tests
+-	rmdir Tests_avoid
++                             env DIALIGN2_DIR=/usr/share/dialign EMBOSS_ROOT=/usr/share/EMBOSS \
++                                 python3 run_tests.py --offline'
+ endif
+ 
+-override_dh_installdocs-indep:
++override_dh_installdocs:
  	dh_installdocs -i
  	find debian -name __pycache__ -type d | xargs rm -rf
 -	find debian -name example.fastq.gz
