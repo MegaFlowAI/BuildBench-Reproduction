@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -14,6 +14,11 @@
+     export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+ endif
+ 
++# The imake-generated Makefile passes -traditional to the compiler, which
++# breaks modern GCC headers (e.g. stddef.h on aarch64).  Force a standard
++# C mode instead.
++export CFLAGS = -std=gnu17
++
+ %:
+ 	dh $@
+ 
