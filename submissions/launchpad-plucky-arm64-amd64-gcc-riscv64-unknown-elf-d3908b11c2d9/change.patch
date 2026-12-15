@@ -1,6 +1,6 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -106,37 +106,12 @@
+@@ -106,7 +106,7 @@
  		cd $(upstream_dir); \
  		for patch in ../debian/patches/*.patch; do \
  			echo Applying patch "$$patch"; \
@@ -9,20 +9,10 @@
  		done
  	touch $@
  
- $(tar_stamp):
--	make -f $(gcc_dir)/debian/rules.source SOURCE_DIR=$(gcc_dir)/ series_file=series patch-source
--	mkdir -p $(stampdir)
--	cp /usr/share/doc/$(GCC_PACKAGE)-source/copyright debian/copyright-gcc
--	touch $@
--
--override_dh_autoreconf: $(unpack_stamp)
--	autoreconf2.69 -f -i $(upstream_dir)
--
--override_dh_auto_configure: $(unpack_stamp)
--	mkdir -p $(build_dir)
--	dh_auto_configure -D$(src_dir) -B$(build_dir) -- $(configure_flags)
--
--override_dh_auto_clean:
+@@ -124,19 +124,7 @@
+ 	dh_auto_configure -D$(src_dir) -B$(build_dir) -- $(configure_flags)
+ 
+ override_dh_auto_clean:
 -	rm -rf $(upstream_dir) $(build_dir) debian/tmp debian/copyright-gcc $(stampdir)
 -	dh_autoreconf_clean
 -
@@ -36,7 +26,7 @@
 -override_dh_auto_install:
 -	mkdir -p $(top_dir)/debian/tmp
 -	cd build && make install DESTDIR=$(top_dir)/debian/tmp
-+	make -f $(gcc_dir)/debian/rules.
++	rm -rf $(upstream_dir) $(build_dir) debian/tmp debian/copyright-gcc
  
  override_dh_installchangelogs:
  	dh_installchangelogs $(upstream_dir)/ChangeLog
