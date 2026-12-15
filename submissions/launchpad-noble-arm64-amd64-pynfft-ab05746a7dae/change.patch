@@ -1,68 +1,33 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,7 +3,6 @@
+ 
+ #export DH_VERBOSE=1
+ export PYBUILD_NAME=pynfft
+-export PYBUILD_AFTER_INSTALL_python3=dh_numpy3
+ 
+ %:
+ 	dh $@ --with python3 --buildsystem=pybuild
 --- a/setup.py
 +++ b/setup.py
-@@ -119,10 +119,6 @@
-             for d in dirs:
-                 if d == '__pycache__':
-                     self._clean_trees.append(os.path.join(root, d))
--        # clean build and sdist directories in root
--        for d in ('build', 'dist'):
--            if os.path.exists(d):
--                self._clean_trees.append(d)
- 
-     def finalize_options(self):
-         pass
-@@ -130,182 +126,56 @@
-     def run(self):
-         for clean_me in self._clean_me:
-             try:
--                os.unlink(clean_me)
-+                if os.path.exists(clean_me):
-+                    os.unlink(clean_me)
-             except Exception:
-                 pass
-         for clean_tree in self._clean_trees:
-             try:
--                shutil.rmtree(clean_tree)
-+                if os.path.exists(clean_tree):
-+                    import shutil
-+                    shutil.rmtree(clean_tree)
+@@ -139,171 +139,47 @@
              except Exception:
                  pass
  
 -cmdclass = {'clean': CleanCommand}
-+
-+# Define package metadata
-+def get_metadata():
-+    meta = dict()
-+    with open(os.path.join(setup_dir, 'PKG-INFO')) as f:
-+        for line in f:
-+            if line.startswith('Name:'):
-+                meta['name'] = line.split(':', 1)[1].strip()
-+            elif line.startswith('Version:'):
-+                meta['version'] = line.split(':', 1)[1].strip()
-+    return meta
  
- 
+-
 -LONG_DESCRIPTION = '''"The NFFT is a C subroutine library for computing the
 -nonequispaced discrete Fourier transform (NDFT) in one or more dimensions, of
 -arbitrary input size, and of complex data."
-+def main():
-+    from setuptools import setup
- 
+-
 -The NFFT library is licensed under GPLv2 and available at:
 -    http://www-user.tu-chemnitz.de/~potts/nfft/index.php
-+    meta = get_metadata()
- 
+-
 -This wrapper provides a somewhat Pythonic access to some of the core NFFT
 -library functionalities and is largely inspired from the pyFFTW project
 -developped by Henry Gomersall (http://hgomersall.github.io/pyFFTW/).
-+    # Use pre-generated C sources when available, otherwise cythonize.
-+    if all(os.path.exists(os.path.join(package_dir, f))
-+           for f in ('nfft.c', 'solver.c', 'util.c')):
-+        ext_modules = get_extensions()
-+    else:
-+        ext_modules = get_cython_extensions()
- 
+-
 -This project is still work in progress and is still considered beta quality. In
 -particular, the API is not yet frozen and is likely to change as the
 -development continues. Please consult the documentation and changelog for more
@@ -162,8 +127,9 @@
 -        f.close()
 -
 -
--def setup_package():
--    from setuptools import setup
++# Define the setup
+ def setup_package():
+     from setuptools import setup
 -    
 -    # Get current version
 -    FULLVERSION, GIT_REVISION = get_version_info()
@@ -179,7 +145,22 @@
 -        build_requires = ['numpy>=1.6',]
 -        
 -    # Common setup args
--    setup_args = dict(
++
++    # Get the version
++    version = '1.3.2'
++
++    # Get the long description
++    with open('README.rst') as f:
++        long_description = f.read()
++
++    # Get the extensions
++    if os.path.exists(os.path.join(package_dir, 'nfft.c')):
++        ext_modules = get_extensions()
++    else:
++        ext_modules = get_cython_extensions()
++
++    # Define the setup arguments
+     setup_args = dict(
 -        name = 'pyNFFT',
 -        packages = ['pynfft'],
 -        version = FULLVERSION,
@@ -194,18 +175,7 @@
 -        test_suite='nose.collector',
 -        setup_requires = build_requires,
 -        install_requires = build_requires,
-+    setup(
-+        name=meta.get('name', package_name),
-+        version=meta.get('version', '0.0.0'),
-+        description='Python bindings to the NFFT library',
-+        author='Ghislain Vaillant',
-+        author_email='ghisvail@gmail.com',
-+        url='https://github.com/ghisvail/pyNFFT',
-+        license='GPL-3+',
-+        packages=[package_name],
-+        ext_modules=ext_modules,
-+        cmdclass={'clean': CleanCommand},
-         )
+-        )
 -        
 -    if len(sys.argv) >= 2 and ('--help' in sys.argv[1:] or
 -            sys.argv[1] in ('--help-commands', 'egg_info', '--version',
@@ -225,9 +195,27 @@
 -        setup_args['packages'] = ['pynfft', 'pynfft.tests']
 -        setup_args['ext_modules'] = extensions
 -        
--    setup(**setup_args)
++        name=package_name,
++        version=version,
++        description='Python bindings for the NFFT library',
++        long_description=long_description,
++        author='Ghislain Vaillant',
++        author_email='ghisvail@gmail.com',
++        url='https://github.com/ghisvail/pyNFFT',
++        license='GPLv3',
++        packages=[package_name],
++        ext_modules=ext_modules,
++        cmdclass={'clean': CleanCommand},
++        classifiers=[
++            'Development Status :: 5 - Production/Stable',
++            'Intended Audience :: Science/Research',
++            'License :: OSI Approved :: GNU General Public License v3 (GPLv3)',
++            'Programming Language :: Python :: 3',
++            'Topic :: Scientific/Engineering :: Mathematics',
++        ],
++    )
++
++    # Run the setup
+     setup(**setup_args)
  
  
- if __name__ == '__main__':
--    setup_package()
-+    main()
