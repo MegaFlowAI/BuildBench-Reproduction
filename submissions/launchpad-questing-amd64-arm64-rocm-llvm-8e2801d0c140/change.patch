@@ -1,15 +1,16 @@
 --- a/amd/device-libs/cmake/OCL.cmake
 +++ b/amd/device-libs/cmake/OCL.cmake
-@@ -30,7 +30,7 @@
+@@ -44,6 +44,9 @@
  
- # -Wno-error=atomic-alignment was added to workaround build problems due to
- # potential mis-aligned atomic ops detected by clang
--set(CLANG_OCL_FLAGS -fcolor-diagnostics -Werror -Wno-error=atomic-alignment -x cl -Xclang
-+set(CLANG_OCL_FLAGS -fcolor-diagnostics -Wno-error=atomic-alignment -x cl -Xclang
-   -cl-std=CL2.0 -target "${AMDGPU_TARGET_TRIPLE}" -fvisibility=hidden -fomit-frame-pointer
-   -Xclang -finclude-default-header -Xclang -fexperimental-strict-floating-point
-   -Xclang -fdenormal-fp-math=dynamic
-@@ -107,121 +107,4 @@
+ # Disable code object version module flag.
+ set(CLANG_OCL_FLAGS ${CLANG_OCL_FLAGS} -Xclang -mcode-object-version=none)
++
++# Do not let warnings in the device-side OpenCL sources abort the build.
++set(CLANG_OCL_FLAGS ${CLANG_OCL_FLAGS} -Wno-error)
+ 
+ set (BC_EXT .bc)
+ set (LIB_SUFFIX ".lib${BC_EXT}")
+@@ -107,121 +110,4 @@
        set(output "${CMAKE_CURRENT_BINARY_DIR}/${fname_we}${BC_EXT}")
        set(depfile "${CMAKE_CURRENT_BINARY_DIR}/${fname}.d")
  
