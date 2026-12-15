@@ -4,7 +4,7 @@
  	dh_auto_configure -- \
  		-D2GEOM_BUILD_SHARED=ON \
  		-DCMAKE_SKIP_RPATH:BOOL=ON \
-+		-D2GEOM_BUILD_TESTS=OFF \
++		-D2GEOM_TESTING=OFF
  
  execute_before_dh_auto_build:
  	# If ragel is present then this file will be rebuilt at build time.
