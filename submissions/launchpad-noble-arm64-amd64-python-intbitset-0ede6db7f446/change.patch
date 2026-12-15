@@ -7,7 +7,7 @@
 -	python3 setup.py build_sphinx
 +	# The setuptools 'build_sphinx' command was removed in recent
 +	# setuptools versions, so invoke sphinx-build directly.
-+	dh_auto_build --buildsystem=sphinxdoc
++	dh_auto_build --buildsystem=sphinxdoc -- --build-dir=_build
  
  execute_before_dh_auto_build:
  	# Rebuild intbitset.c for both arch:all/arch:any build
