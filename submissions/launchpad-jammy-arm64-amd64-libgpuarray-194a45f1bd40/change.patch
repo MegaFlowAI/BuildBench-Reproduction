@@ -1,0 +1,11 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -28,7 +28,7 @@
+ 	#force generated files in source to be rebuilt
+ 	rm -f src/gpuarray/types.h src/gpuarray_types.c src/cluda_cuda.h.c src/cluda_opencl.h.c
+ 	dh_auto_configure --buildsystem=cmake
+-	dh_auto_configure
++	dh_auto_configure --buildsystem=pybuild
+ 
+ override_dh_auto_build-arch:
+ 	dh_auto_build --buildsystem=cmake
