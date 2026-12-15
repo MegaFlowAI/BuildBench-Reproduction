@@ -1,6 +1,6 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -113,578 +113,76 @@
+@@ -113,578 +113,9 @@
      else ifeq ($(HOST_ARCH),s390x)
        CROSS_ARCHS ?= amd64 arm64 armhf i386 ppc64el riscv64 \
  	$(if $(filter $(vendor), Ubuntu), powerpc)
@@ -89,7 +89,7 @@
      endif
    endif
  endif
- 
+-
 -ifneq (,$(filter amd64, $(CROSS_ARCHS)))
 -  EXTRA_BUILD_DEPS += libc6-dev-i386-amd64-cross [$(HOST_ARCHS_amd64)],
 -  EXTRA_BUILD_DEPS += libc6-dev-x32-amd64-cross [$(HOST_ARCHS_amd64)],
@@ -97,10 +97,8 @@
 -    GCC_BUILD_DEPS += lib32gcc-s1-amd64-cross [$(HOST_ARCHS_amd64)],
 -    GCC_BUILD_DEPS += libx32gcc-s1-amd64-cross [$(HOST_ARCHS_amd64)],
 -  endif
-+ifneq (,$(filter $(DEB_NAME_ACT),gcc-15-cross-mipsen))
-+  CROSS_ARCHS := $(all_archs_mips)
- endif
- 
+-endif
+-
 -ifneq (,$(filter i386, $(CROSS_ARCHS)))
 -  EXTRA_BUILD_DEPS += libc6-dev-amd64-i386-cross [$(HOST_ARCHS_i386)],
 -  EXTRA_BUILD_DEPS += libc6-dev-x32-i386-cross [$(HOST_ARCHS_i386)],
@@ -109,8 +107,7 @@
 -    GCC_BUILD_DEPS += libx32gcc-s1-i386-cross [$(HOST_ARCHS_i386)],
 -  endif
 -endif
-+CROSS_ARCHS := $(sort $(CROSS_ARCHS))
- 
+-
 -ifneq (,$(filter x32, $(CROSS_ARCHS)))
 -  EXTRA_BUILD_DEPS += libc6-dev-i386-x32-cross [$(HOST_ARCHS_x32)],
 -  EXTRA_BUILD_DEPS += libc6-dev-amd64-x32-cross [$(HOST_ARCHS_x32)],
@@ -119,18 +116,14 @@
 -    GCC_BUILD_DEPS += lib64gcc-s1-x32-cross [$(HOST_ARCHS_x32)],
 -  endif
 -endif
-+# cross compiler packages to build
-+cross_archs := $(CROSS_ARCHS)
- 
+-
 -ifneq (,$(filter ppc64, $(CROSS_ARCHS)))
 -  EXTRA_BUILD_DEPS += libc6-dev-powerpc-ppc64-cross [$(HOST_ARCHS_ppc64)],
 -  ifeq ($(skip_common_packages),yes)
 -    GCC_BUILD_DEPS += lib32gcc-s1-ppc64-cross [$(HOST_ARCHS_ppc64)],
 -  endif
 -endif
-+# host architectures to build for
-+host_archs := $(HOST_ARCHS_$(HOST_ARCH))
- 
+-
 -ifneq ($(vendor),Ubuntu)
 -ifneq (,$(filter s390x, $(CROSS_ARCHS)))
 -  EXTRA_BUILD_DEPS += libc6-dev-s390-s390x-cross [$(HOST_ARCHS_s390x)],
@@ -139,27 +132,21 @@
 -  endif
 -endif
 -endif
-+# biarch packages to build
-+biarch_archs := $(foreach a,$(cross_archs),$(CROSS_BIARCH_$(a)))
- 
+-
 -ifneq (,$(filter sparc64, $(CROSS_ARCHS)))
 -  EXTRA_BUILD_DEPS += libc6-dev-sparc-sparc64-cross [$(HOST_ARCHS_sparc64)],
 -  ifeq ($(skip_common_packages),yes)
 -    GCC_BUILD_DEPS += lib32gcc-s1-sparc64-cross [$(HOST_ARCHS_sparc64)],
 -  endif
 -endif
-+# languages to build
-+languages := c c++ go d fortran objc obj-c++ ada modula2 rust
- 
+-
 -ifneq (,$(filter powerpc, $(CROSS_ARCHS)))
 -  EXTRA_BUILD_DEPS += libc6-dev-ppc64-powerpc-cross [$(HOST_ARCHS_powerpc)],
 -  ifeq ($(skip_common_packages),yes)
 -    GCC_BUILD_DEPS += lib64gcc-s1-powerpc-cross [$(HOST_ARCHS_powerpc)],
 -  endif
 -endif
-+# disabled languages
-+disabled_languages :=
- 
+-
 -ifneq (,$(filter mips, $(CROSS_ARCHS)))
 -  EXTRA_BUILD_DEPS += libc6-dev-mips64-mips-cross [$(HOST_ARCHS_mips)],
 -  EXTRA_BUILD_DEPS += libc6-dev-mipsn32-mips-cross [$(HOST_ARCHS_mips)],
@@ -168,9 +155,7 @@
 -    GCC_BUILD_DEPS += libn32gcc-s1-mips-cross [$(HOST_ARCHS_mips)],
 -  endif
 -endif
-+# architectures to build for
-+archs := $(cross_archs)
- 
+-
 -ifneq (,$(filter mipsel, $(CROSS_ARCHS)))
 -  EXTRA_BUILD_DEPS += libc6-dev-mips64-mipsel-cross [$(HOST_ARCHS_mipsel)],
 -  EXTRA_BUILD_DEPS += libc6-dev-mipsn32-mipsel-cross [$(HOST_ARCHS_mipsel)],
@@ -179,10 +164,7 @@
 -    GCC_BUILD_DEPS += libn32gcc-s1-mipsel-cross [$(HOST_ARCHS_mipsel)],
 -  endif
 -endif
-+# build directories
-+build_dir := $(CURDIR)/build
-+stamp_dir := $(CURDIR)/stamp-dir
- 
+-
 -ifneq (,$(filter mipsn32, $(CROSS_ARCHS)))
 -  EXTRA_BUILD_DEPS += libc6-dev-mips32-mipsn32-cross [$(HOST_ARCHS_mipsn32)],
 -  EXTRA_BUILD_DEPS += libc6-dev-mips64-mipsn32-cross [$(HOST_ARCHS_mipsn32)],
@@ -191,9 +173,7 @@
 -    GCC_BUILD_DEPS += lib64gcc-s1-mipsn32-cross [$(HOST_ARCHS_mipsn32)],
 -  endif
 -endif
-+# debian/rules targets
-+.PHONY: build build-arch build-indep binary binary-arch binary-indep clean
- 
+-
 -ifneq (,$(filter mipsn32el, $(CROSS_ARCHS)))
 -  EXTRA_BUILD_DEPS += libc6-dev-mips32-mipsn32el-cross [$(HOST_ARCHS_mipsn32el)],
 -  EXTRA_BUILD_DEPS += libc6-dev-mips64-mipsn32el-cross [$(HOST_ARCHS_mipsn32el)],
@@ -202,8 +182,7 @@
 -    GCC_BUILD_DEPS += lib64gcc-s1-mipsn32el-cross [$(HOST_ARCHS_mipsn32el)],
 -  endif
 -endif
-+build: build-arch build-indep
- 
+-
 -ifneq (,$(filter mips64, $(CROSS_ARCHS)))
 -  EXTRA_BUILD_DEPS += libc6-dev-mips32-mips64-cross [$(HOST_ARCHS_mips64)],
 -  EXTRA_BUILD_DEPS += libc6-dev-mipsn32-mips64-cross [$(HOST_ARCHS_mips64)],
@@ -212,8 +191,7 @@
 -    GCC_BUILD_DEPS += libn32gcc-s1-mips64-cross [$(HOST_ARCHS_mips64)],
 -  endif
 -endif
-+build-arch: $(foreach a,$(cross_archs),stamp-build-$(a))
- 
+-
 -ifneq (,$(filter mips64el, $(CROSS_ARCHS)))
 -  EXTRA_BUILD_DEPS += libc6-dev-mips32-mips64el-cross [$(HOST_ARCHS_mips64el)],
 -  EXTRA_BUILD_DEPS += libc6-dev-mipsn32-mips64el-cross [$(HOST_ARCHS_mips64el)],
@@ -222,8 +200,7 @@
 -    GCC_BUILD_DEPS += libn32gcc-s1-mips64el-cross [$(HOST_ARCHS_mips64el)],
 -  endif
 -endif
-+build-indep:
- 
+-
 -ifneq (,$(filter mipsr6, $(CROSS_ARCHS)))
 -  EXTRA_BUILD_DEPS += libc6-dev-mips64-mipsr6-cross [$(HOST_ARCHS_mipsr6)],
 -  EXTRA_BUILD_DEPS += libc6-dev-mipsn32-mipsr6-cross [$(HOST_ARCHS_mipsr6)],
@@ -232,8 +209,7 @@
 -    GCC_BUILD_DEPS += libn32gcc-s1-mipsr6-cross [$(HOST_ARCHS_mipsr6)],
 -  endif
 -endif
-+binary: binary-arch binary-indep
- 
+-
 -ifneq (,$(filter mipsr6el, $(CROSS_ARCHS)))
 -  EXTRA_BUILD_DEPS += libc6-dev-mips64-mipsr6el-cross [$(HOST_ARCHS_mipsr6el)],
 -  EXTRA_BUILD_DEPS += libc6-dev-mipsn32-mipsr6el-cross [$(HOST_ARCHS_mipsr6el)],
@@ -242,8 +218,7 @@
 -    GCC_BUILD_DEPS += libn32gcc-s1-mipsr6el-cross [$(HOST_ARCHS_mipsr6el)],
 -  endif
 -endif
-+binary-arch: $(foreach a,$(cross_archs),stamp-binary-$(a))
- 
+-
 -ifneq (,$(filter mipsn32r6, $(CROSS_ARCHS)))
 -  EXTRA_BUILD_DEPS += libc6-dev-mips32-mipsn32r6-cross [$(HOST_ARCHS_mipsn32r6)],
 -  EXTRA_BUILD_DEPS += libc6-dev-mips64-mipsn32r6-cross [$(HOST_ARCHS_mipsn32r6)],
@@ -347,16 +322,14 @@
 -	    dpkg-buildpackage $(if $(filter $(HOST_ARCH),$(CROSS_ARCH)),$(subst -b,-A,$(dbp_flag)),$(dbp_flag)) -uc -us -d; \
 -	fi
 -	touch $@
-+binary-indep:
- 
- clean:
+-
+-clean:
 -	rm -rf bin gcc tmp-*
 -	rm -f  *.*deb *.changes *.buildinfo debian/files
 -	rm -rf $(stamp)
 -	mkdir $(stamp)
 -	dh_clean
-+	rm -rf $(build_dir) $(stamp_dir)
- 
+-
 -$(stamp)repack-%:
 -	@umask 022; \
 -	if [ -z "$(TARGET_ARCH)" ]; then \
@@ -482,11 +455,7 @@
 -	NO_PKG_MANGLE=1 dpkg-deb --threads-max=2 -b $$tmp ../$$newdeb; \
 -	rm -rf $$tmp
 -	touch $@
-+# stamp files
-+$(stamp_dir)/stamp-build-%: $(stamp_dir)/stamp-configure-%
-+	@echo "Building $*"
-+	@touch $@
- 
+-
 -$(stamp)repack-debs-arch: $(stamp)build
 -	@echo START $@
 -	dh_testroot
@@ -497,10 +466,7 @@
 -	rm -f *$(DEB_VER_GCC)_$(HOST_ARCH).ddeb
 -	if [ -f ../gcc-$(GCC_VER)-$(call _gnu_type,$(HOST_ARCH))-dbgsym_${DEB_VER_GCC}$(CROSS_EXT)_$(HOST_ARCH).ddeb ]; then mv -f ../*.ddeb . ; fi
 -	touch $@
-+$(stamp_dir)/stamp-configure-%: $(stamp_dir)/stamp-unpack-%
-+	@echo "Configuring $*"
-+	@touch $@
- 
+-
 -$(stamp)repack-debs-indep: $(stamp)build
 -	@echo START $@
 -	dh_testroot
@@ -512,18 +478,12 @@
 -	$(MAKE) $(NJOBS) -f debian/rules TARGET_ARCH=$(HOST_ARCH) \
 -		$(addprefix $(stamp)repack-,$(wildcard gcc-$(GCC_VER)-cross-base$(GCC_PORTS_BUILD)_*_all.deb))
 -	touch $@
-+$(stamp_dir)/stamp-unpack-%:
-+	@echo "Unpacking $*"
-+	@touch $@
- 
+-
 -build: $(stamp)build
 -$(stamp)build: $(foreach arch,$(CROSS_ARCHS),$(addsuffix .$(arch),$(stamp)build-gcc))
 -	@echo START $@
 -	touch $@
-+$(stamp_dir)/stamp-binary-%: $(stamp_dir)/stamp-build-%
-+	@echo "Building binary $*"
-+	@touch $@
- 
+-
 -build: dbp_flag = -b
 -build-arch: dbp_flag = -B
 -build-indep: dbp_flag = -b
@@ -622,6 +582,3 @@
 -	$(stamp)mangle-debian-files-arch
 -	$(stamp)mangle-debian-files-indep \
 -	build build-arch build-indep binary binary-arch binary-indep
-+$(stamp_dir)/stamp-%:
-+	@mkdir -p $(stamp_dir)
-+	@touch $@
