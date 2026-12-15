@@ -17,7 +17,7 @@
  	set -e; \
  	for target in $(targets); do \
  		$(shell $(dpkg_buildflags_indep) --export=sh); \
-@@ -112,20 +112,17 @@
+@@ -112,20 +112,39 @@
  	for target in $(targets); do \
  		dh_auto_install -B$(build_gdb_dir)/$$target; \
  	done
@@ -28,20 +28,42 @@
 -	rm -rf debian/tmp/usr/share/info
 -	rm -rf debian/tmp/usr/share/locale
 -	rm -rf debian/tmp/usr/share/man
-+# Drop files which are provided by the gdb package
-+	rm -f debian/gdb-mingw-w64/usr/share/man/man1/*-gdb.1
-+	rm -rf debian/gdb-mingw-w64/usr/share/gdb
++# Drop files which will conflict with the gdb package
++	rm -f debian/$(package)/usr/share/man/man1/gdb.1
++	rm -f debian/$(package)/usr/share/info/gdb.info*
++	rm -f debian/$(package)/usr/share/info/gdbint.info*
++	rm -f debian/$(package)/usr/share/info/annotate.info*
++	rm -f debian/$(package)/usr/share/info/gdbmi.info*
++	rm -f debian/$(package)/usr/share/info/gdb-cfg.texi
++	rm -f debian/$(package)/usr/share/info/refcard.tex
++	rm -f debian/$(package)/usr/share/info/stabs.info*
++	rm -f debian/$(package)/usr/share/info/dir
++	rm -f debian/$(package)/usr/share/man/man5/gdbinit.5
++	rm -f debian/$(package)/usr/share/man/man1/gcore.1
++	rm -f debian/$(package)/usr/share/man/man1/gdb-add-index.1
++	rm -f debian/$(package)/usr/share/man/man1/gstack.1
++	rm -f debian/$(package)/usr/share/man/man1/gdbserver.1
++	rm -f debian/$(package)/usr/share/man/man1/gdbreplay.1
++	rm -f debian/$(package)/usr/share/man/man1/gdb-add-index.1
++	rm -rf debian/$(package)/usr/share/gdb/auto-load
++	rm -rf debian/$(package)/usr/lib/debug
  
 -override_dh_installchangelogs:
 -	dh_installchangelogs $(upstream_dir)/ChangeLog
 +override_dh_auto_install-indep:
 +	set -e; \
 +	for target in $(targets); do \
-+		dh_auto_install -B$(build_gdbserver_dir)/$$target; \
++		dh_auto_install -B$(build_gdbserver_dir)/$$target \
++			--destdir=debian/tmp/$$target; \
 +	done
-+# Drop files which are provided by the gdb package
-+	rm -f debian/gdb-mingw-w64-target/usr/share/man/man1/*-gdbserver.1
-+	rm -rf debian/gdb-mingw-w64-target/usr/share/gdb
++	mkdir -p debian/$(package)-target/usr/bin
++	for target in $(targets); do \
++		install -m 755 debian/tmp/$$target/usr/bin/gdbserver \
++			debian/$(package)-target/usr/bin/$$target-gdbserver; \
++		install -m 755 debian/tmp/$$target/usr/bin/gdbreplay \
++			debian/$(package)-target/usr/bin/$$target-gdbreplay; \
++	done
++	rm -rf debian/tmp
  
 -override_dh_gencontrol:
 -	dh_gencontrol -- -v$(deb_version) -Vlocal:Version=$(deb_upstream_version) -Vgdb:Version=$(source_version)
