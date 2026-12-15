@@ -1,6 +1,6 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -9,11 +9,11 @@
+@@ -9,21 +9,16 @@
  # On armhf, valgrind test dies with a SIGSEGV when
  # built with either -fstack-clash-protection or -fstack-check.
  ifeq ($(DEB_TARGET_ARCH), armhf)
@@ -14,3 +14,13 @@
  include /usr/share/dpkg/buildtools.mk
  endif
  
+ %:
+ 	dh $@ --with python3
+-
+-# The debian/compiler directory contains gcc and clang wrappers.
+-# It adds Debian specifific options distributed in
+-# $CC, $CFLAGS, $CPPFLAGS and $LDFLAGS
+-export PATH := $(shell pwd)/debian/compiler:$(PATH)
+ 
+ # Detects the correct ABINAME from the DEB_BUILD_ARCH
+ # instead of run-time detection. Fixes FTBR.
