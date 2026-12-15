@@ -11,24 +11,35 @@
  	    cp -f /usr/share/misc/config.$$ext build-aux/config.$$ext; \
  	  fi; \
  	done
-@@ -123,175 +125,4 @@
- 	rm -Rf debian/$(DISTDIR)
+@@ -120,7 +122,7 @@
+ 		tar --create --null --files-from=- \
+ 			--file=$(abspath $@) --mtime="$(BUILD_DATE)" \
+ 			--owner=root --group=root --numeric-owner
+-	rm -Rf debian/$(DISTDIR)
++	rm -rf debian/$(DISTDIR)
  endif
  
--.PHONY: override_dh_auto_configure
--override_dh_auto_configure: config-stamp ocamlinit-stamp
--
--config-stamp: pre-config-stamp
--	./configure $(CONFIGURE_OPTS)
+ .PHONY: override_dh_auto_configure
+@@ -128,170 +130,51 @@
+ 
+ config-stamp: pre-config-stamp
+ 	./configure $(CONFIGURE_OPTS)
 -	sed -r -i '/^CFLAGS/s/-f(file|debug)-prefix-map=[^ ]* //g' Makefile.config
--	touch $@
--
+ 	touch $@
+ 
 -ocamlinit-stamp: $(TARBALL_TARGET) config-stamp
 -	$(MAKE) -f $(CURDIR)/debian/ocamlinit.mk ocamlinit-stamp
--
--.PHONY: override_dh_auto_build
++ocamlinit-stamp: config-stamp
++	$(MAKE) -C stdlib all
++	$(MAKE) -C stdlib install
++	touch $@
+ 
+ .PHONY: override_dh_auto_build
 -override_dh_auto_build: build-stamp
--
++override_dh_auto_build: ocamlinit-stamp
++	$(MAKE) all
++	$(MAKE) -C otherlibs all
+ 
 -build-stamp: config-stamp
 -	if test ! -d boot.debian; then \
 -	  cp -xa boot boot.debian; \
@@ -40,7 +51,11 @@
 -	@echo "Building native compilers"
 -	$(MAKE) opt opt.opt
 -	touch opt-built-stamp
--endif
++.PHONY: override_dh_auto_test
++override_dh_auto_test:
++ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
++	$(MAKE) -C testsuite all $(IGNORE_TESTS_FAILURE)
+ endif
 -	@echo "Building manpages"
 -	$(MAKE) manpages
 -else
@@ -49,9 +64,16 @@
 -	rm -f build-stamp install-stamp*
 -endif
 -	touch $@
--
--.PHONY: override_dh_auto_clean
--override_dh_auto_clean:
++
++.PHONY: override_dh_auto_install
++override_dh_auto_install: ocamlinit-stamp
++	$(MAKE) install
++	$(MAKE) -C otherlibs install
++	rm -f $(INSTDIR)/lib/ocaml/compiler-libs/*.cmx
++	rm -f $(INSTDIR)/lib/ocaml/compiler-libs/*.o
+ 
+ .PHONY: override_dh_auto_clean
+ override_dh_auto_clean:
 -ifneq ($(wildcard $(CURDIR)/Makefile.config),)
 -	$(MAKE) clean
 -endif
@@ -179,12 +201,28 @@
 -	make tests $(IGNORE_TESTS_FAILURE)
 -endif
 -endif
--
--.PHONY: override_dh_installdocs
--override_dh_installdocs:
++	[ ! -f config.status ] || $(MAKE) distclean
++	rm -f config-stamp ocamlinit-stamp pre-config-stamp
++	rm -rf $(TESTDIR)
++	rm -f debian/$(SRCTARBALL)
++	rm -rf debian/$(DISTDIR)
++	rm -f debian/config.orig.sub debian/config.orig.guess
++	dh_auto_clean
+ 
+ .PHONY: override_dh_installdocs
+ override_dh_installdocs:
 -	dh_installdocs --package=ocaml-base --doc-main-package=ocaml
 -	dh_installdocs --remaining-packages
--
++	dh_installdocs --link-doc=ocaml-base
+ 
 -override_dh_autoreconf:
 -	./tools/autogen
-+.PHON
++.PHONY: override_dh_installchangelogs
++override_dh_installchangelogs:
++	dh_installchangelogs Changes
++
++.PHONY: override_dh_strip
++override_dh_strip:
++	dh_strip --dbgsym-migration='ocaml-nox-dbgsym (<< 4.13), ocaml-base-nox-dbgsym (<< 4.13)'
++
++.PHONY: override_dh_auto_clean
