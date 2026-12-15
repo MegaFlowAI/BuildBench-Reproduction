@@ -1,24 +1,11 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -1,7 +1,20 @@
+@@ -1,7 +1,7 @@
  #!/usr/bin/make -f
  
  # https://launchpad.net/bugs/2144301
 -export DEB_SETUP_GHC_CONFIGURE_ARGS := --datasubdir=taffybar --ghc-options='-fllvm -optl -z -optl relro'
-+# Use the LLVM backend to work around the LTO issue, and force
-+# position-independent code so that the dynamic objects produced by
-+# the LLVM backend can be linked into the shared library.
-+export DEB_SETUP_GHC_CONFIGURE_ARGS := --datasubdir=taffybar --ghc-options='-fllvm -fPIC -optl -z -optl relro'
-+
-+# GHC does not support linking objects built with the default LTO
-+# optimisation flag, which leads to relocation errors when haddock and
-+# Template Haskell splice code is linked (LP: #2169223).
-+export DEB_BUILD_MAINT_OPTIONS = optimize=-lto
-+
-+# libghc-x11-dev's ld-options leak the default hardening LDFLAGS
-+# (-Bsymbolic-functions) into every GHC link, which breaks Template
-+# Haskell links on amd64 (LP: #2169956).
-+export DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions
++export DEB_SETUP_GHC_CONFIGURE_ARGS := --datasubdir=taffybar --ghc-options='-fllvm'
  
  %:
  	dh $@
