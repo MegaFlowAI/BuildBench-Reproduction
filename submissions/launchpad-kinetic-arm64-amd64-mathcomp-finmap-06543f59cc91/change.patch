@@ -1,28 +1,31 @@
 --- a/finmap.v
 +++ b/finmap.v
-@@ -6,11 +6,17 @@
- Set Warnings "notation-incompatible-format".
- From mathcomp Require Import choice path finset finfun fintype bigop.
- 
-+(* Compatibility: [disjoint_trans] is no longer exported by recent versions *)
-+(* of mathcomp's [finset]; provide it locally when it is missing.           *)
-+Lemma disjoint_trans (T : eqType) (A B C : {set T}) :
-+  A \subset B -> [disjoint B & C] -> [disjoint A & C].
-+Proof. by move=> /subset_trans; apply; apply: subsetIl. Qed.
-+
- (*****************************************************************************)
+@@ -10,12 +10,13 @@
  (* This file provides representations for finite sets over a choiceType K,   *)
  (* finite maps with keys in a choiceType K and the values in an arbitrary    *)
  (* type V, and total functions from K to V with finite support.              *)
 -(* The domain (resp. support) of a finite map (resp. fintely supported       *)
+-(* function) is a finite set, and so is the codomain (resp. image) when V    *)
 +(* The domain (resp. support) of a finite map (resp. of a finitely supported  *)
- (* function) is a finite set, and so is the codomain (resp. image) when V    *)
++(* function) is a finite set, and so is the codomain (resp. image) when V     *)
  (* is a choice type.                                                         *)
  (*                                                                           *)
-@@ -51,3972 +57,4 @@
- (*                     where aA is a proof of a \in A                        *)
+ (*                {fset K} == finite sets of elements of K                   *)
+-(*           {fmap K -> V} == finitely supported maps from K to V.           *)
++(*           {fmap K -> V} == finitely supported maps from keys in a         *)
++(*                           choiceType K and the values in an arbitrary     *)
+ (* {fsfun K -> T for dflt} == finitely supported functions                   *)
+ (*                     with default value dflt : K -> V outside the support  *)
  (*                                                                           *)
- (* In order to support the following notations, we introduce three canonical *)
+@@ -46,3977 +47,4 @@
+ (*                     using a proof AsubB of A \fsubset B                   *)
+ (*         fsub B A == turns A : {fset K} into a {set B}                     *)
+ (*           f @` A == the image set of the collective predicate A by f.     *)
+-(*      f @2`(A, B) == the image set of A x B by the binary function f.      *)
+-(*           [` aA] == an element a of A such that val [` aA] = a            *)
+-(*                     where aA is a proof of a \in A                        *)
+-(*                                                                           *)
+-(* In order to support the following notations, we introduce three canonical *)
 -(* structure that reflect the finiteness of a predicate, in the following    *)
 -(* notations, p (resp q) are such finite predicates, which are ultimately    *)
 -(* represented by elements A (resp B) from {fset K}.                         *)
@@ -3992,4 +3995,4 @@
 -Arguments fsinjectivebP {K f}.
 -
 -Definition inE := inE.
-+(* s
++(*      f @2`(A, B) == the image set of A x B by the binary function f.   *)
