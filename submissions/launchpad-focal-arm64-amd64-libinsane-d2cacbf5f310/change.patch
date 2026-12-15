@@ -1208,7 +1208,7 @@
 +0002-Fix-typo.patch
 --- a/debian/rules
 +++ b/debian/rules
-@@ -0,0 +1,18 @@
+@@ -0,0 +1,22 @@
 +#!/usr/bin/make -f
 +export DH_VERBOSE = 1
 +export DEB_BUILD_MAINT_OPTIONS = hardening=+all
@@ -1217,13 +1217,17 @@
 +%:
 +	dh $@ --with gir
 +
-+# The default target of the upstream Makefile ("all") depends on build, check
-+# and test. When make runs in parallel (dh_auto_build uses -j), "build_c" and
-+# "test" end up running two ninja processes at the same time in the same
-+# build directory, which corrupts object files ("file truncated" at link
-+# time). Only run the "build" target here; tests are handled by autopkgtest.
++# The upstream Makefile's "all" target is "build check test", and both the
++# "check" and "test" targets recurse into the same meson/ninja build directory
++# ("build/") as "build". dh_auto_build runs make with several jobs (-j), so
++# these targets are started concurrently and several ninja processes fight
++# over the same object files, leading to corrupted objects:
++#   /usr/bin/ld: .../workarounds_cache.c.o: file not recognized: file truncated
++# Run the upstream targets sequentially instead.
 +override_dh_auto_build:
-+	dh_auto_build -- build
++	$(MAKE) build
++	$(MAKE) check
++	$(MAKE) test
 +
 +override_dh_missing:
 +	dh_missing --fail-missing
