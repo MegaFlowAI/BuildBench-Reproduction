@@ -1,18 +1,12 @@
---- a/debian/libcvd-dev.install
-+++ b/debian/libcvd-dev.install
-@@ -1,3 +1,3 @@
- usr/include/*
- usr/lib/*/lib*.so
--usr/lib/${DEB_HOST_MULTIARCH}/*.a
-+usr/lib/*/lib*.a
 --- a/debian/rules
 +++ b/debian/rules
-@@ -1,4 +1,8 @@
- #!/usr/bin/make -f
-+
-+# Disable LTO: the libcvd template-heavy C++ sources fail to build/optimize
-+# under GCC 11 with -flto=auto, while -ffat-lto-objects still links them.
-+export DEB_BUILD_MAINT_OPTIONS = optimize=-lto
+@@ -2,6 +2,9 @@
  
  %:
  	dh $@
++
++# LTO breaks the build on arm64 (link-time errors in the shared library).
++export DEB_BUILD_MAINT_OPTIONS = optimize=-lto
+ 
+ override_dh_auto_install:
+ 	dh_auto_install
