@@ -1,14 +1,12 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -14,6 +14,11 @@
-     export DEB_BUILD_MAINT_OPTIONS = hardening=+all
- endif
- 
-+# The imake-generated Makefile passes -traditional to the compiler, which
-+# breaks modern GCC headers (e.g. stddef.h on aarch64).  Force a standard
-+# C mode instead.
-+export CFLAGS = -std=gnu17
-+
- %:
- 	dh $@
- 
+--- a/debian/patches/default_build_flags.patch
++++ b/debian/patches/default_build_flags.patch
+@@ -16,7 +16,8 @@
+     CXXSTD_DEFINES = -Dlinux -D__i386__ -D_POSIX_SOURCE -D_BSD_SOURCE -D_SVID_SOURCE -DX_LOCALE
+ @@ -177,7 +177,7 @@ CXXEXTRA_INCLUDES =
+       STD_INCLUDES =
+-   STD_CPP_DEFINES = -traditional -Dlinux -D__i386__ -D_POSIX_SOURCE -D_BSD_SOURCE -D_SVID_SOURCE -DX_LOCALE
++-  STD_CPP_DEFINES = -traditional -Dlinux -D__i386__ -D_POSIX_SOURCE -D_BSD_SOURCE -D_SVID_SOURCE -DX_LOCALE
+++  STD_CPP_DEFINES = -Dlinux -D__i386__ -D_POSIX_SOURCE -D_BSD_SOURCE -D_SVID_SOURCE -DX_LOCALE
+        STD_DEFINES = -Dlinux -D__i386__ -D_POSIX_SOURCE -D_BSD_SOURCE -D_SVID_SOURCE -DX_LOCALE
+ - EXTRA_LOAD_FLAGS = -Wl,-rpath,$(SHLIBDIR)
+ + EXTRA_LOAD_FLAGS = 
