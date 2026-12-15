@@ -1,33 +1,8 @@
 --- a/src/Makefile
 +++ b/src/Makefile
-@@ -88,114 +88,71 @@
-           -fasynchronous-unwind-tables -fdiagnostics-show-option \
-           -Werror -Wno-aggregate-return \
-           $(EXTRA_CFLAGS)
-+override CFLAGS += -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64
-+override LDLIBS += -lpcre2-8 -lsepol
-+override LDFLAGS += -L. -Wl,-soname,$(LIBSO)
+@@ -104,126 +104,106 @@
  
--override CFLAGS += $(LFS_CFLAGS)
--
--LD_SONAME_FLAGS=-soname,$(LIBSO),--version-script=libselinux.map,-z,defs,-z,relro
--
--ifeq ($(OS), Darwin)
--override CFLAGS += -I/opt/local/include
--override LDFLAGS += -L/opt/local/lib -undefined dynamic_lookup
--LD_SONAME_FLAGS=-install_name,$(LIBSO)
-+# Determine the ABI version of libsepol
-+LIBSEPOLA ?= $(shell $(PKG_CONFIG) --variable=libsepol.a libsepol 2>/dev/null)
-+ifeq ($(LIBSEPOLA),)
-+LIBSEPOLA := $(shell $(CC) -print-file-name=libsepol.a)
- endif
- 
--# override with -lfts when building on Musl libc to use fts-standalone
--FTS_LDLIBS ?=
-+all: $(LIBA) $(LIBSO) $(LIBPC)
- 
--override CFLAGS += -I../include -D_GNU_SOURCE $(DISABLE_FLAGS) $(PCRE_CFLAGS)
-+pywrap: $(SWIGFILES)
+ override CFLAGS += -I../include -D_GNU_SOURCE $(DISABLE_FLAGS) $(PCRE_CFLAGS)
  
 -# check for strlcpy(3) availability
 -H := \#
@@ -87,91 +62,126 @@
 -
 -$(SWIGRUBYSO): $(SWIGRUBYLOBJ)
 -	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -L. -shared -o $@ $^ -lselinux $(RUBYLIBS)
++# 
++# Add a version script to the shared library
++#
++all: $(LIBA) $(LIBSO) $(LIBPC)
++
++pywrap: $(SWIGFILES)
++
 +rubywrap: $(SWIGRUBYSO)
  
  $(LIBA): $(OBJS)
  	$(AR) rcs $@ $^
 -	$(RANLIB) $@
-+	ranlib $@
- 
+-
 -$(LIBSO): $(LOBJS)
 -	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -shared -o $@ $^ $(PCRE_LDLIBS) $(FTS_LDLIBS) -ldl -Wl,$(LD_SONAME_FLAGS)
 -	ln -sf $@ $(TARGET)
++
 +$(LIBSO): $(LOBJS) $(LIBSEPOLA)
-+	$(CC) $(CFLAGS) $(CPPFLAGS) $(LDFLAGS) -shared -o $@ $^ $(LDLIBS) -Wl,-z,relro -Wl,-z,now
++	$(CC) $(CFLAGS) $(LDFLAGS) -shared -o $@ $(LOBJS) $(LDLIBS) $(LIBSEPOLA) $(LDLIBS_LIBSEPOLA) $(FTS_LDLIBS) -lpcre2-8 -lpthread -Wl,$(LD_SONAME_FLAGS)
  
  $(LIBPC): $(LIBPC).in ../VERSION
 -	sed -e 's/@VERSION@/$(VERSION)/; s:@prefix@:$(PREFIX):; s:@libdir@:$(LIBDIR):; s:@includedir@:$(INCLUDEDIR):; s:@PCRE_MODULE@:$(PCRE_MODULE):' < $< > $@
-+	sed -e 's/@VERSION@/$(VERSION)/' -e 's|@LIBDIR@|$(LIBDIR)|' \
-+	    -e 's|@INCLUDEDIR@|$(INCLUDEDIR)|' \
-+	    -e 's|@LIBSEPOLA@|$(LIBSEPOLA)|' \
-+	    $< > $@
- 
+-
 -selinuxswig_python_exception.i: exception.sh ../include/selinux/selinux.h
 -	bash -e exception.sh > $@ || (rm -f $@ ; false)
-+%.o: %.c
-+	$(CC) $(CFLAGS) $(CPPFLAGS) -c -o $@ $<
- 
--%.o:  %.c policy.h
--	$(CC) $(CPPFLAGS) $(CFLAGS) $(TLSFLAGS) -c -o $@ $<
-+%.lo: %.c
-+	$(CC) -fPIC $(CFLAGS) $(CPPFLAGS) -c -o $@ $<
- 
--%.lo:  %.c policy.h
--	$(CC) $(CPPFLAGS) $(CFLAGS) -fPIC -DSHARED -c -o $@ $<
++	sed -e 's/@VERSION@/$(VERSION)/' -e 's|@LIBDIR@|$(LIBDIR)|' \
++		-e 's|@INCLUDEDIR@|$(INCLUDEDIR)|' \
++		-e 's|@PCRE_CFLAGS@|$(PCRE_CFLAGS)|' \
++		-e 's|@PCRE_LIBS@|$(PCRE_LIBS)|' \
++		-e 's|@LIBSEPOL_LIBS@|$(LIBSEPOL_LIBS)|' \
++		$< > $@
++
++$(SWIGSO): $(SWIGLOBJ)
++	$(CC) $(CFLAGS) $(LDFLAGS) -shared -o $@ $< -L. -lselinux $(LIBSEPOLA) $(LDLIBS_LIBSEPOLA) $(PYLIBS)
++
++$(SWIGRUBYSO): $(SWIGRUBYLOBJ)
++	$(CC) $(CFLAGS) $(LDFLAGS) -shared -o $@ $^ -L. -lselinux $(LIBSEPOLA) $(LDLIBS_LIBSEPOLA) $(RUBYLIBS)
++
 +$(SWIGCOUT): $(SWIGIF)
 +	$(SWIG) -python -o $@ $<
 +
-+$(SWIGPYOUT): $(SWIGCOUT)
- 
- $(SWIGRUBYCOUT): $(SWIGRUBYIF)
--	$(SWIGRUBY) $<
++$(SWIGRUBYCOUT): $(SWIGRUBYIF)
 +	$(SWIG) -ruby -o $@ $<
++
++$(SWIGPYOUT): $(SWIGCOUT)
++	$(SWIG) -python -o $@ $<
++
++$(SWIGLOBJ): %.lo: %.c
++	$(CC) $(CFLAGS) $(SWIG_CFLAGS) $(PYINC) -fPIC -DSWIGRUNTIME=1 -DHAVE_STDINT_H -o $@ -c $<
++
++$(SWIGRUBYLOBJ): %.lo: %.c
++	$(CC) $(CFLAGS) $(RUBYINC) -fPIC -DSWIGRUNTIME=1 -DHAVE_STDINT_H -o $@ -c $<
++
++$(AUDIT2WHYSO): $(AUDIT2WHYLOBJ)
++	$(CC) $(CFLAGS) $(LDFLAGS) -shared -o $@ $^ -L. -lselinux $(LIBSEPOLA) $(LDLIBS_LIBSEPOLA) $(PYLIBS)
  
+ %.o:  %.c policy.h
+-	$(CC) $(CPPFLAGS) $(CFLAGS) $(TLSFLAGS) -c -o $@ $<
++	$(CC) $(CFLAGS) $(TARGETS) $(EXTRA_CFLAGS) -c -o $@ $<
+ 
+ %.lo:  %.c policy.h
+-	$(CC) $(CPPFLAGS) $(CFLAGS) -fPIC -DSHARED -c -o $@ $<
+-
+-$(SWIGRUBYCOUT): $(SWIGRUBYIF)
+-	$(SWIGRUBY) $<
+-
 -install: all 
--	test -d $(DESTDIR)$(LIBDIR) || install -m 755 -d $(DESTDIR)$(LIBDIR)
--	install -m 644 $(LIBA) $(DESTDIR)$(LIBDIR)
--	test -d $(DESTDIR)$(LIBDIR)/pkgconfig || install -m 755 -d $(DESTDIR)$(LIBDIR)/pkgconfig
--	install -m 644 $(LIBPC) $(DESTDIR)$(LIBDIR)/pkgconfig
++	$(CC) $(CFLAGS) -fPIC -DSHARED $(TARGETS) $(EXTRA_CFLAGS) -c -o $@ $<
++
++$(AUDIT2WHYLOBJ): audit2why.c
++	$(CC) $(CFLAGS) $(PYINC) -fPIC -DSHARED -c -o $@ $<
++
++clean: 
++	-rm -f *.o *.lo *.a $(SWIGCOUT) $(SWIGRUBYCOUT) $(SWIGSO) $(SWIGRUBYSO) $(AUDIT2WHYSO) $(AUDIT2WHYLOBJ) $(LIBSO) $(LIBPC) $(SWIGPYOUT)
++
++distclean: clean
++	rm -f Makefile
++
++install: all
+ 	test -d $(DESTDIR)$(LIBDIR) || install -m 755 -d $(DESTDIR)$(LIBDIR)
+ 	install -m 644 $(LIBA) $(DESTDIR)$(LIBDIR)
++	test -d $(DESTDIR)$(SHLIBDIR) || install -m 755 -d $(DESTDIR)$(SHLIBDIR)
++	install -m 755 $(LIBSO) $(DESTDIR)$(SHLIBDIR)
+ 	test -d $(DESTDIR)$(LIBDIR)/pkgconfig || install -m 755 -d $(DESTDIR)$(LIBDIR)/pkgconfig
+ 	install -m 644 $(LIBPC) $(DESTDIR)$(LIBDIR)/pkgconfig
 -ifneq ($(DISABLE_SHARED),y)
 -	test -d $(DESTDIR)$(SHLIBDIR) || install -m 755 -d $(DESTDIR)$(SHLIBDIR)
 -	install -m 755 $(LIBSO) $(DESTDIR)$(SHLIBDIR)
-+$(SWIGSO): $(SWIGLOBJ)
-+	$(CC) $(CFLAGS) $(CPPFLAGS) $(LDFLAGS) -shared -o $@ $< $(LDLIBS) -L$(LIBDIR) -lselinux $(PYLIBS)
-+
-+$(SWIGRUBYSO): $(SWIGRUBYLOBJ)
-+	$(CC) $(CFLAGS) $(CPPFLAGS) $(LDFLAGS) -shared -o $@ $^ $(LDLIBS) -L$(LIBDIR) -lselinux $(RUBYLIBS)
-+
-+$(AUDIT2WHYSO): $(AUDIT2WHYLOBJ)
-+	$(CC) $(CFLAGS) $(CPPFLAGS) $(LDFLAGS) -shared -o $@ $^ $(LDLIBS) -L$(LIBDIR) -lselinux
-+
-+$(AUDIT2WHYLOBJ): audit2why.c
-+	$(CC) $(CFLAGS) $(CPPFLAGS) $(PYINC) -fPIC -c -o $@ $<
-+
-+install: all
-+	$(INSTALL) -m 755 -d $(DESTDIR)$(INCLUDEDIR)/selinux
-+	$(INSTALL) -m 644 include/*.h $(DESTDIR)$(INCLUDEDIR)/selinux/
-+	$(INSTALL) -m 755 -d $(DESTDIR)$(SHLIBDIR)
-+	$(INSTALL) -m 755 $(LIBSO) $(DESTDIR)$(SHLIBDIR)
-+	$(INSTALL) -m 755 -d $(DESTDIR)$(LIBDIR)
-+	$(INSTALL) -m 644 $(LIBA) $(DESTDIR)$(LIBDIR)
-+	$(INSTALL) -m 755 -d $(DESTDIR)$(LIBDIR)/pkgconfig
-+	$(INSTALL) -m 644 $(LIBPC) $(DESTDIR)$(LIBDIR)/pkgconfig
- 	ln -sf --relative $(DESTDIR)$(SHLIBDIR)/$(LIBSO) $(DESTDIR)$(LIBDIR)/$(TARGET)
+-	ln -sf --relative $(DESTDIR)$(SHLIBDIR)/$(LIBSO) $(DESTDIR)$(LIBDIR)/$(TARGET)
 -endif
- 
- install-pywrap: pywrap
- 	CFLAGS="$(CPPFLAGS) $(CFLAGS) $(SWIG_CFLAGS)" $(PYTHON) -m pip install --prefix=$(PREFIX) `test -n "$(DESTDIR)" && echo --root $(DESTDIR) --ignore-installed --no-deps --no-build-isolation` $(PYTHON_SETUP_ARGS) .
-@@ -203,27 +160,11 @@
- 	ln -sf --relative $(DESTDIR)$(PYTHONLIBDIR)/selinux/_selinux$(PYCEXT) $(DESTDIR)$(PYTHONLIBDIR)/_selinux$(PYCEXT)
- 
- install-rubywrap: rubywrap
+-
+-install-pywrap: pywrap
+-	CFLAGS="$(CPPFLAGS) $(CFLAGS) $(SWIG_CFLAGS)" $(PYTHON) -m pip install --prefix=$(PREFIX) `test -n "$(DESTDIR)" && echo --root $(DESTDIR) --ignore-installed --no-deps --no-build-isolation` $(PYTHON_SETUP_ARGS) .
+-	install -m 644 $(SWIGPYOUT) $(DESTDIR)$(PYTHONLIBDIR)/selinux/__init__.py
+-	ln -sf --relative $(DESTDIR)$(PYTHONLIBDIR)/selinux/_selinux$(PYCEXT) $(DESTDIR)$(PYTHONLIBDIR)/_selinux$(PYCEXT)
+-
+-install-rubywrap: rubywrap
 -	test -d $(DESTDIR)$(RUBYINSTALL) || install -m 755 -d $(DESTDIR)$(RUBYINSTALL) 
--	install -m 755 $(SWIGRUBYSO) $(DESTDIR)$(RUBYINSTALL)/selinux.so
-+	$(INSTALL) -m 755 -d $(DESTDIR)$(RUBYINSTALL)
-+	$(INSTALL) -m 755 $(SWIGRUBYSO) $(DESTDIR)$(RUBYINSTALL)/selinux.so
++	test -d $(DESTDIR)$(INCLUDEDIR) || install -m 755 -d $(DESTDIR)$(INCLUDEDIR)
++	install -m 644 selinux.h $(DESTDIR)$(INCLUDEDIR)
++	install -m 644 av_permissions.h $(DESTDIR)$(INCLUDEDIR)
++	install -m 644 flasksymtab.h $(DESTDIR)$(INCLUDEDIR)
++	install -m 644 classperms.h $(DESTDIR)$(INCLUDEDIR)
++	install -m 644 $(wildcard selinux/*.h) $(DESTDIR)$(INCLUDEDIR)/selinux
++	ln -sf $(LIBSO) $(DESTDIR)$(SHLIBDIR)/$(TARGET)
++
++install-pywrap: install-pywrap-$(PYPREFIX)
++
++install-pywrap-%: $(SWIGFILES)
++	test -d $(DESTDIR)$(PYTHONLIBDIR) || install -m 755 -d $(DESTDIR)$(PYTHONLIBDIR)
++	install -m 755 $(SWIGSO) $(DESTDIR)$(PYTHONLIBDIR)
++	install -m 644 $(SWIGPYOUT) $(DESTDIR)$(PYTHONLIBDIR)
++	test -d $(DESTDIR)$(LIBDIR) || install -m 755 -d $(DESTDIR)$(LIBDIR)
++	install -m 755 $(AUDIT2WHYSO) $(DESTDIR)$(LIBDIR)/audit2why.so
++
++install-rubywrap: $(SWIGRUBYSO)
++	test -d $(DESTDIR)$(RUBYINSTALL) || install -m 755 -d $(DESTDIR)$(RUBYINSTALL)
+ 	install -m 755 $(SWIGRUBYSO) $(DESTDIR)$(RUBYINSTALL)/selinux.so
  
--relabel:
+ relabel:
 -	/sbin/restorecon $(DESTDIR)$(SHLIBDIR)/$(LIBSO)
 -
 -clean-pywrap:
@@ -184,14 +194,21 @@
 -
 -clean: clean-pywrap clean-rubywrap
 -	-rm -f $(LIBPC) $(OBJS) $(LOBJS) $(LIBA) $(LIBSO) $(TARGET) *.o *.lo *~
-+clean:
-+	rm -f *.o *.lo *.a *.so *.pc $(SWIGCOUT) $(SWIGRUBYCOUT) $(SWIGPYOUT) $(SWIGIF) selinuxswig_python_exception.i
- 
- distclean: clean
--	rm -f $(GENERATED) $(SWIGFILES)
 -
--indent:
+-distclean: clean
+-	rm -f $(GENERATED) $(SWIGFILES)
++	/sbin/restorecon -R -v $(DESTDIR)$(SHLIBDIR)/$(LIBSO)
++
++test:
++	$(MAKE) -C tests test
+ 
+ indent:
 -	../../scripts/Lindent $(filter-out $(GENERATED),$(wildcard *.[ch]))
 -
 -.PHONY: all clean clean-pywrap clean-rubywrap pywrap rubywrap swigify install install-pywrap install-rubywrap distclean
-+	rm -f Makefile
++	../../scripts/Lindent $(wildcard *.[ch])
++
++reload:
++	/sbin/restorecon -v $(DESTDIR)$(SHLIBDIR)/$(LIBSO)
++
++.PHONY: all pywrap rubywrap clean distclean install install-pywrap install-rubywrap relabel test indent reload
