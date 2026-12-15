@@ -1,12 +1,11 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -2,6 +2,9 @@
+@@ -1,4 +1,8 @@
+ #!/usr/bin/make -f
++
++# LTO breaks the build: gcc's LTO streamer fails on the TooN headers
++# (inline Matrix<2> inv(const Matrix<2>& m) in TooN/helpers.h).
++export DEB_BUILD_MAINT_OPTIONS = optimize=-lto
  
  %:
  	dh $@
-+
-+# LTO breaks the build on arm64 (link-time errors in the shared library).
-+export DEB_BUILD_MAINT_OPTIONS = optimize=-lto
- 
- override_dh_auto_install:
- 	dh_auto_install
