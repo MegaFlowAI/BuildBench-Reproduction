@@ -1,0 +1,9 @@
+--- a/config.pri
++++ b/config.pri
+@@ -1,5 +1,5 @@
+ # Try to optimise for code size a bit
+-QMAKE_CXXFLAGS += -ffunction-sections -fdata-sections -Wl,--gc-sections -flto
++QMAKE_CXXFLAGS += -ffunction-sections -fdata-sections
+ 
+ CONFIG += \
+     c++11 \
