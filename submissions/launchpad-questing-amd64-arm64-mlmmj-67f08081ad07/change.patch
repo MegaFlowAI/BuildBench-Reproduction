@@ -7,7 +7,7 @@
 +
 +# GCC 15 makes -Wimplicit-function-declaration an error by default; the
 +# upstream sources still rely on implicit declarations in a few places.
-+export CFLAGS = $(shell dpkg-buildflags --get CFLAGS) -Wno-error=implicit-function-declaration
++export DEB_CFLAGS_MAINT_APPEND = -Wno-error=implicit-function-declaration
  
  EXTRA_CONF_OPTS =
  
