@@ -1,0 +1,86 @@
+--- a/clientplugins/syncmlclient/syncmlclient.pro
++++ b/clientplugins/syncmlclient/syncmlclient.pro
+@@ -6,7 +6,7 @@
+ PKGCONFIG = buteosyncfw5 buteosyncml5 accounts-qt5 libsignon-qt5
+ packagesExist(systemsettings) {
+     PKGCONFIG += systemsettings
+-} else {
++} else:packagesExist(Qt5SystemInfo) {
+     PKGCONFIG += Qt5SystemInfo
+ }
+ LIBS += -lsyncmlcommon5
+--- a/serverplugins/syncmlserver/syncmlserver.pro
++++ b/serverplugins/syncmlserver/syncmlserver.pro
+@@ -4,52 +4,9 @@
+ packagesExist(systemsettings) {
+     PKGCONFIG += systemsettings
+     DEFINES += HAS_SYSTEMSETTINGS
+-} else {
++} else:packagesExist(Qt5SystemInfo) {
+     PKGCONFIG += Qt5SystemInfo
+ }
+ 
+ INCLUDEPATH += . ../../syncmlcommon
+ LIBS += -L../../syncmlcommon
+-LIBS += -lsyncmlcommon5
+-
+-QT += dbus
+-QT -= gui
+-
+-VER_MAJ = 1
+-VER_MIN = 0
+-VER_PAT = 0
+-
+-QMAKE_CXXFLAGS = -Wall \
+-    -g \
+-    -Wno-cast-align \
+-    -O2 -finline-functions
+-
+-QMAKE_CLEAN += $(TARGET) $(TARGET0) $(TARGET1) $(TARGET2)
+-QMAKE_CLEAN += $(OBJECTS_DIR)/*.gcda $(OBJECTS_DIR)/*.gcno $(OBJECTS_DIR)/*.gcov $(OBJECTS_DIR)/moc_*
+-
+-SOURCES += SyncMLServer.cpp \
+-    USBConnection.cpp \
+-    BTConnection.cpp
+-
+-HEADERS += SyncMLServer.h\
+-    syncmlserver_global.h \
+-    USBConnection.h \
+-    BTConnection.h
+-
+-OTHER_FILES += xml/*
+-
+-TEMPLATE = lib
+-CONFIG += plugin
+-target.path = $$[QT_INSTALL_LIBS]/buteo-plugins-qt5/oopp/
+-DEFINES += SYNCMLSERVER_LIBRARY
+-
+-sync.path = /etc/buteo/profiles/server
+-sync.files = xml/syncml.xml
+-
+-template.path = /etc/buteo/profiles/sync
+-template.files = xml/bt_template.xml
+-
+-btsrs.path = /etc/buteo/plugins/syncmlserver
+-btsrs.files = xml/syncml_server_sdp_record.xml xml/syncml_client_sdp_record.xml
+-
+-INSTALLS += target sync btsrs template
+--- a/syncmlcommon/syncmlcommon.pro
++++ b/syncmlcommon/syncmlcommon.pro
+@@ -8,7 +8,7 @@
+ packagesExist(systemsettings) {
+     PKGCONFIG += systemsettings
+     DEFINES += HAS_SYSTEMSETTINGS
+-} else {
++} else:packagesExist(Qt5SystemInfo) {
+     PKGCONFIG += Qt5SystemInfo
+ }
+ 
+@@ -59,6 +59,7 @@
+            StorageAdapter.h \
+            SyncMLCommon.h \
+            SyncMLConfig.h \
++           SyncMLPluginLogging.h \
+            SyncMLStorageProvider.h \
+            FolderItemParser.h \
+            DeviceInfo.h
