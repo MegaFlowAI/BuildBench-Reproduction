@@ -10,9 +10,3 @@
  @@ -35,7 +35,7 @@ doctest = false
   version = ">=0.1.14"
   
---- a/debian/patches/series
-+++ b/debian/patches/series
-@@ -1,3 +1 @@
--relax-ctor
- fix-unsoundness.patch
--relax-bindgen
