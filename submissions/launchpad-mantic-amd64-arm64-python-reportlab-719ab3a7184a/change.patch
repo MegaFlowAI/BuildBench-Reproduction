@@ -1,0 +1,10 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -60,6 +60,7 @@
+ 	dh_sphinxdoc -i
+ 	dh_installexamples -ppython-reportlab-doc demos/*
+ 	rm -rf debian/python-reportlab-doc/usr/share/doc/python-reportlab-doc/examples/tests
++	mkdir -p debian/python-reportlab-doc/usr/share/doc/python-reportlab-doc/examples
+ 	cp -p debian/testdemos.py debian/python-reportlab-doc/usr/share/doc/python-reportlab-doc/examples/.
+ 	cp -rp tools/pythonpoint/demos debian/python-reportlab-doc/usr/share/doc/python-reportlab-doc/pythonpoint-demos
+ 	: # Replace all '#!' calls to python with python3
