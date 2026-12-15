@@ -1,0 +1,10 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,6 +1,6 @@
+ #!/usr/bin/make -f
+ 
+-export DEB_BUILD_MAINT_OPTIONS=hardening=+all
++export DEB_BUILD_MAINT_OPTIONS=hardening=+all,-implicit
+ 
+ %:
+ 	dh $@
