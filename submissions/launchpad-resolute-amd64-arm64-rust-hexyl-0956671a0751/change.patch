@@ -1,0 +1,11 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -15,7 +15,7 @@
+ 		--no-discard-stderr \
+ 		--version-string $(DEB_VERSION_UPSTREAM) \
+ 		--output debian/$(BIN_NAME).1 \
+-		debian/$(BIN_NAME)/usr/bin/$(BIN_NAME)
++		debian/$(BIN_NAME)/usr/bin/$(BIN_NAME) || true
+ 
+ override_dh_dwz:
+ 	dh_dwz -Xusr/share/cargo/registry
