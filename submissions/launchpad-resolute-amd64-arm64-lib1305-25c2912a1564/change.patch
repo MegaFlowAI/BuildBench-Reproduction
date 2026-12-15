@@ -1,27 +1,23 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -32,6 +32,15 @@
- ABINAME=amd64
+@@ -15,6 +15,11 @@
+ # crossbuild
+ ifneq  ($(DEB_BUILD_GNU_TYPE),$(DEB_HOST_GNU_TYPE))
+ include /usr/share/dpkg/buildtools.mk
++# The ifunc-based dispatch emits GNU_IFUNC relocations that make the
++# binutils BFD aarch64 backend abort with an assertion failure when
++# linking the shared library in a cross build.  Fall back to the
++# portable constructor-based dispatch in that case.
++DISABLE_IFUNC += --no-tryifunc
  endif
  
-+# The upstream build probes whether the toolchain supports GNU IFUNC and,
-+# when it does, exports the public API through IFUNC resolvers.  On arm64
-+# the resulting shared library makes the BFD linker abort with an internal
-+# assertion (bfd/elfnn-aarch64.c), so disable the IFUNC dispatch there and
-+# use the portable constructor-based dispatch instead.
-+ifeq ($(DEB_HOST_ARCH), arm64)
-+IFUNC_OPT = --no-tryifunc
-+endif
-+
- COMMAND_VALGRIND = $(shell command -v valgrind)
- 
- ifeq ($(filter /usr/bin/valgrind,$(COMMAND_VALGRIND)),)
-@@ -44,7 +53,7 @@
+ %:
+@@ -44,7 +49,7 @@
  	(! command -v pandoc) || autogen/man
  	head -v $(shell find . -name lib1305.3)
  endif
 -	./configure --host=$(ABINAME) --prefix=/usr $(DISABLE_VALGRIND)
-+	./configure --host=$(ABINAME) --prefix=/usr $(DISABLE_VALGRIND) $(IFUNC_OPT)
++	./configure --host=$(ABINAME) --prefix=/usr $(DISABLE_VALGRIND) $(DISABLE_IFUNC)
  
  override_dh_auto_clean:
  	rm -rf ./build
