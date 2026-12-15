@@ -1,0 +1,41 @@
+--- a/src/xport_import.cc
++++ b/src/xport_import.cc
+@@ -138,8 +138,12 @@
+ D_ASSERT_SIMD(avxfile);
+ // D_ASSERT_SIMD(avx512ffile);
+ void loadoptions() {
++  /* SSE is an x86-only feature; skip this check on other targets (aarch64). */
++#if defined __x86_64__ || defined __amd64__ || defined __i386__ || \
++    defined _M_X64 || defined _M_IX86
+   if (!sse)
+     RFERROR("programm does not run on machine that old (even not having sse)\n");
++#endif
+   C_ASSERT_ANYSIMD(xport);
+   C_ASSERT_SIMD(avxfile, avx);
+   C_ASSERT_SIMD(avx2file, avx2);
+--- a/src/zzz_RandomFieldsUtils.h
++++ b/src/zzz_RandomFieldsUtils.h
+@@ -249,13 +249,22 @@
+ 	"=d"(s[3]):"a"(Blatt),"c"(0));					\
+       return s[Register] & (1 << (Bit));				\
+       }
+-#else
++#elif defined __x86_64__ || defined __amd64__ || defined __i386__ || \
++      defined _M_X64 || defined _M_IX86
+   #define AVAILABLE_SIMD static inline bool				\
+       Available(unsigned VARIABLE_IS_NOT_USED B, int VARIABLE_IS_NOT_USED R, \
+ 		int VARIABLE_IS_NOT_USED Bit) {			\
+          ERR("SIMD checks are not available on your system (on MS systems only under Visual Studio). Use 'SERVER' on Linux systems and alike.");  \
+       return false;							\
+       }						
++#else
++  /* Non-x86 targets (e.g. aarch64) do not provide the x86 cpuid
++     instruction; no x86 SIMD feature is available there. */
++  #define AVAILABLE_SIMD static inline bool				\
++      Available(unsigned VARIABLE_IS_NOT_USED B, int VARIABLE_IS_NOT_USED R, \
++		int VARIABLE_IS_NOT_USED Bit) {			\
++      return false;							\
++      }
+ #endif
+ 
+ 

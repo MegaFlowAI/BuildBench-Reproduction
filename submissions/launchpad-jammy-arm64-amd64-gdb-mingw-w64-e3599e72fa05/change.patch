@@ -1,0 +1,29 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -80,7 +80,8 @@
+ 			$(shell $(dpkg_buildflags_arch) --export=cmdline); \
+ 	done
+ 
+-# We're only interested in gdbserver but we need to build everything
++# We're only interested in gdbserver, so don't build GDB itself: GDB 11
++# requires a target GMP, which isn't available for the MinGW-w64 hosts.
+ override_dh_auto_configure-indep: unpack-stamp
+ 	set -e; \
+ 	for target in $(targets); do \
+@@ -89,6 +90,7 @@
+ 		$(upstream_dir)/configure \
+ 			--build=$(DEB_BUILD_GNU_TYPE) \
+ 			--host=$$target --target=$$target \
++			--disable-gdb \
+ 			--disable-werror \
+ 			$(shell $(dpkg_buildflags_indep) --export=cmdline); \
+ 	done
+@@ -104,7 +106,7 @@
+ 	set -e; \
+ 	for target in $(targets); do \
+ 		$(shell $(dpkg_buildflags_indep) --export=sh); \
+-		dh_auto_build --parallel -B$(build_gdbserver_dir)/$$target -- V=1; \
++		dh_auto_build --parallel -B$(build_gdbserver_dir)/$$target -- all-gdbserver V=1; \
+ 	done
+ 
+ override_dh_auto_install:

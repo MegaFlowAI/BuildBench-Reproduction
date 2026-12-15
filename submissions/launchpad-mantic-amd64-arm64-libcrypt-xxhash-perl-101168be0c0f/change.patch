@@ -1,0 +1,25 @@
+--- a/ext/xxHash/xxh_x86dispatch.c
++++ b/ext/xxHash/xxh_x86dispatch.c
+@@ -31,6 +31,16 @@
+  *   - xxHash homepage: https://www.xxhash.com
+  *   - xxHash source repository: https://github.com/Cyan4973/xxHash
+  */
++
++
++/*
++ * The x86 dispatcher is an optional add-on that only applies to
++ * x86/x86_64 targets.  Build systems that compile every .c file in the
++ * tree (such as this module's Build.PL on non-x86 architectures) should
++ * simply get an empty object instead of hitting the #error below or a
++ * missing x86-only header such as emmintrin.h.
++ */
++#if defined(__x86_64__) || defined(__i386__) || defined(_M_IX86) || defined(_M_X64)
+ 
+ 
+ /*!
+@@ -768,3 +778,5 @@
+ }
+ #endif
+ /*! @} */
++
++#endif /* x86/x86_64 */

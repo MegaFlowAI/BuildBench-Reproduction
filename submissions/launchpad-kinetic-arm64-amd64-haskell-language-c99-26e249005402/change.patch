@@ -1,0 +1,22 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,5 +5,19 @@
+ DEB_CABAL_PACKAGE = language-c99
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# Ubuntu enables LTO by default through the dpkg "lto" build-flag feature
++# (-flto=auto -ffat-lto-objects -flto=auto).  haskell-devscripts forwards
++# those LDFLAGS to GHC as -optl flags.  GHC 9.0.2 produces native, non-LTO
++# dynamic objects (.dyn_o); when the LTO plugin links them into a shared
++# library with ld.gold on x86_64 it rewrites GOT-relative references into
++# R_X86_64_PC32 relocations, which gold rejects for a DSO:
++#   requires dynamic R_X86_64_PC32 reloc ... recompile with -fPIC
++# Disable LTO for the amd64 (x86_64) target only; other architectures keep
++# the default build flags.
++ifneq (,$(filter amd64,$(shell dpkg-architecture -qDEB_HOST_ARCH)))
++DEB_BUILD_MAINT_OPTIONS += optimize=-lto
++export DEB_BUILD_MAINT_OPTIONS
++endif
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk

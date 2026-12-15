@@ -1,0 +1,29 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,5 +5,15 @@
+ DEB_CABAL_PACKAGE = lift-type
+ DEB_DEFAULT_COMPILER = ghc
+ 
++include /usr/share/dpkg/architecture.mk
++
++# On x86_64 GHC defaults to ld.gold, which rejects the PC-relative
++# relocations GHC emits in dynamic objects when linking the shared library.
++# Force ld.bfd for the target architecture and bind local symbols.
++ifeq ($(DEB_HOST_GNU_CPU),x86_64)
++DEB_CABAL_CONFIGURE_FLAGS += --ghc-option=-optl-fuse-ld=bfd
++DEB_CABAL_CONFIGURE_FLAGS += --ghc-option=-optl-Wl,-Bsymbolic
++endif
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
+--- a/lift-type.cabal
++++ b/lift-type.cabal
+@@ -28,6 +28,8 @@
+       base >=4.10 && <5
+     , template-haskell
+   default-language: Haskell2010
++  if arch(x86_64)
++    ghc-options: -optl-fuse-ld=bfd -optl-Wl,-Bsymbolic
+ 
+ test-suite lift-type-test
+   type: exitcode-stdio-1.0

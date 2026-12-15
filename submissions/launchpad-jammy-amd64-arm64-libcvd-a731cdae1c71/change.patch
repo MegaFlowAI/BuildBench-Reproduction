@@ -1,0 +1,86 @@
+--- a/cvd/convolution.h
++++ b/cvd/convolution.h
+@@ -508,6 +508,8 @@
+ 	double factor = 1.0 / (2 * ksum + 1);
+ 	int w = I.size().x;
+ 	int h = I.size().y;
++	if(w == 0 || h == 0)
++		return;
+ 	int swin = 2 * ksize;
+ 
+ 	std::vector<sum_type> buffer(w * (swin + 1));
+@@ -521,33 +523,52 @@
+ 	for(int k = 0; k < swin + 1; k++)
+ 		rows[k] = buffer.data() + k * w;
+ 
++	// Convolve a single row horizontally, clamping indices at the borders.
++	auto convolve_row = [&](const sum_type* input, sum_type* next_row)
++	{
++		for(int j = 0; j < w; j++)
++		{
++			sum_type hsum = static_cast<sum_type>(input[j] * factor);
++			for(int k = 0; k < ksize; k++)
++			{
++				const int d = k + 1;
++				hsum += (input[std::max(j - d, 0)] + input[std::min(j + d, w - 1)]) * kernel[k];
++			}
++			next_row[j] = hsum;
++		}
++	};
++
++	// Images too short to fill the full vertical window need all rows kept.
++	if(h <= swin)
++	{
++		for(int i = 0; i < h; i++)
++		{
++			const sum_type* input = getPixelRowTyped(I[i], w, rowbuf);
++			convolve_row(input, buffer.data() + i * w);
++		}
++		for(int i = 0; i < h; i++)
++		{
++			T* o = out[i];
++			for(int j = 0; j < w; j++)
++			{
++				sum_type vsum = static_cast<sum_type>(buffer[i * w + j] * factor);
++				for(int k = 0; k < ksize; k++)
++				{
++					const int d = k + 1;
++					vsum += (buffer[std::max(i - d, 0) * w + j] + buffer[std::min(i + d, h - 1) * w + j]) * kernel[k];
++				}
++				o[j] = static_cast<T>(vsum);
++			}
++		}
++		return;
++	}
++
+ 	T* output = out.data();
+ 	for(int i = 0; i < h; i++)
+ 	{
+ 		sum_type* next_row = rows[swin];
+ 		const sum_type* input = getPixelRowTyped(I[i], w, rowbuf);
+-		// beginning of row
+-		for(int j = 0; j < ksize; j++)
+-		{
+-			sum_type hsum = static_cast<sum_type>(input[j] * factor);
+-			for(int k = 0; k < ksize; k++)
+-				hsum += (input[std::max(j - k - 1, 0)] + input[j + k + 1]) * kernel[k];
+-			next_row[j] = hsum;
+-		}
+-		// middle of row
+-		input += ksize;
+-		input = convolveMiddle<sum_type, sum_comp_type>(input, static_cast<sum_comp_type>(factor), &kernel.front(), ksize, w - swin, next_row + ksize);
+-		// end of row
+-		for(int j = w - ksize; j < w; j++, input++)
+-		{
+-			sum_type hsum = static_cast<sum_type>(*input * factor);
+-			const int room = w - j;
+-			for(int k = 0; k < ksize; k++)
+-			{
+-				hsum += (input[-k - 1] + input[std::min(k + 1, room - 1)]) * kernel[k];
+-			}
+-			next_row[j] = hsum;
+-		}
++		convolve_row(input, next_row);
+ 		// vertical
+ 		if(i >= swin)
+ 		{

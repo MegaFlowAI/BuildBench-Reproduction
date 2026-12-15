@@ -1,0 +1,29 @@
+--- a/Makefile
++++ b/Makefile
+@@ -109,7 +109,26 @@
+ # compiler to chill
+ mrgingham_pywrap.o: CFLAGS += -Wno-cast-function-type
+ 
++# The numpy C headers used to live in /usr/include/numpy, which is on the
++# default include path, so no extra flags were needed. Modern distributions
++# install them into the python site-packages (e.g.
++# /usr/lib/python3/dist-packages/numpy/core/include), so I have to ask numpy
++# where they are. If numpy cannot be imported (for example when cross-building
++# and only the target-architecture numpy is installed), fall back to the
++# standard installation directories.
++NUMPY_INCLUDE := $(shell python3 -c 'import numpy; print(numpy.get_include())' 2>/dev/null)
++ifeq ($(strip $(NUMPY_INCLUDE)),)
++NUMPY_INCLUDE := $(firstword $(wildcard \
++  /usr/lib/python3/dist-packages/numpy/core/include \
++  /usr/lib/python3/dist-packages/numpy/_core/include \
++  /usr/local/lib/python3*/dist-packages/numpy/core/include \
++  /usr/local/lib/python3*/dist-packages/numpy/_core/include))
++endif
++
+ mrgingham_pywrap.o: CCXXFLAGS += $(PY_MRBUILD_CFLAGS)
++ifneq ($(strip $(NUMPY_INCLUDE)),)
++mrgingham_pywrap.o: CCXXFLAGS += -I$(NUMPY_INCLUDE)
++endif
+ mrgingham_pywrap_cplusplus_bridge.o: CCXXFLAGS += -fPIC
+ mrgingham_pywrap.o: $(addsuffix .h,$(wildcard *.docstring))
+ 

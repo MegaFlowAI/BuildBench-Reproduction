@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -18,6 +18,11 @@
+ 
+ include /usr/share/dpkg/buildopts.mk
+ MAKEFLAGS += $(DEB_BUILD_OPTION_PARALLEL:%=-j%)
++
++# The per-Python-version build/install/clean targets all share the same
++# src/build and src/selinux.egg-info directories, so they must not run
++# concurrently. Recursive make invocations still build in parallel.
++.NOTPARALLEL:
+ 
+ # Use of lstat64 requires this macro.
+ export DEB_CPPFLAGS_MAINT_APPEND += -D_LARGEFILE64_SOURCE

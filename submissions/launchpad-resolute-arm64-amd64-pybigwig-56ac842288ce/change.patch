@@ -1,0 +1,46 @@
+--- a/setup.py
++++ b/setup.py
+@@ -6,7 +6,7 @@
+ import glob
+ import sys
+ 
+-srcs = ["pyBigWig.c"]
++srcs = ["pyBigWig.c", "stderr_compat.c"]
+ 
+ libs=["BigWig", "m", "z"]
+ 
+@@ -61,7 +61,8 @@
+                     libraries = libs,
+                     library_dirs = additional_libs, 
+                     define_macros = defines,
+-                    include_dirs = include_dirs)
++                    include_dirs = include_dirs,
++                    extra_link_args = ["-Wl,-z,notext"])
+ 
+ setup(
+     ext_modules=[module1]
+--- a/stderr_compat.c
++++ b/stderr_compat.c
+@@ -0,0 +1,22 @@
++/*
++ * Compatibility shim for linking against a non-PIC static libBigWig.a on
++ * x86_64.
++ *
++ * The static archive provided by libbigwig-dev contains references to the
++ * libc data symbol `stderr` using absolute/PC-relative relocations which
++ * cannot be resolved when producing a shared object.  Defining a hidden
++ * local `stderr` symbol lets the linker bind those relocations inside the
++ * extension.  The constructor points it at the real libc stderr stream.
++ */
++#define _GNU_SOURCE
++#include <dlfcn.h>
++
++__attribute__((visibility("hidden"))) void *stderr = 0;
++
++static void __attribute__((constructor))
++pybigwig_init_stderr(void)
++{
++    void *sym = dlsym(RTLD_DEFAULT, "stderr");
++    if (sym != 0)
++        stderr = *(void **)sym;
++}

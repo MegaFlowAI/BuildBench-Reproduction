@@ -1,0 +1,10 @@
+--- a/debian/adhoc/wrappers/cysignals-CSI
++++ b/debian/adhoc/wrappers/cysignals-CSI
+@@ -3,6 +3,6 @@
+ set -e
+ WRAPPEE=src/scripts/cysignals-CSI
+ [ -x $WRAPPEE ] || exit 1
+-$WRAPPEE $@ | sed -e 's|usage\:|Usage\:|;s|optional arguments\:|Options\:|'
++python3 "$WRAPPEE" "$@" | sed -e 's|usage\:|Usage\:|;s|optional arguments\:|Options\:|'
+ exit 0
+ ## eow

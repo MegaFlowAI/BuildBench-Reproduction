@@ -1,0 +1,43 @@
+--- a/src/cbortojson.c
++++ b/src/cbortojson.c
+@@ -540,12 +540,12 @@
+ 
+         if (cbor_value_is_negative_integer(it)) {
+             num = -num - 1;                     /* convert to negative */
+-            if ((uint64_t)(-num - 1) != val) {
++            if ((-num - 1) >= 0x1p64 || (uint64_t)(-num - 1) != val) {
+                 status->flags = NumberPrecisionWasLost | NumberWasNegative;
+                 status->originalNumber = val;
+             }
+         } else {
+-            if ((uint64_t)num != val) {
++            if (num >= 0x1p64 || (uint64_t)num != val) {
+                 status->flags = NumberPrecisionWasLost;
+                 status->originalNumber = val;
+             }
+@@ -636,13 +636,19 @@
+             status->flags |= r == FP_NAN ? NumberWasNaN :
+                                            NumberWasInfinite | (val < 0 ? NumberWasNegative : 0);
+         } else {
+-            uint64_t ival = (uint64_t)fabs(val);
+-            if ((double)ival == fabs(val)) {
+-                /* print as integer so we get the full precision */
+-                r = fprintf(out, "%s%" PRIu64, val < 0 ? "-" : "", ival);
+-                status->flags |= TypeWasNotNative;   /* mark this integer number as a double */
++            double absval = fabs(val);
++            if (absval < 0x1p64) {
++                uint64_t ival = (uint64_t)absval;
++                if ((double)ival == absval) {
++                    /* print as integer so we get the full precision */
++                    r = fprintf(out, "%s%" PRIu64, val < 0 ? "-" : "", ival);
++                    status->flags |= TypeWasNotNative;   /* mark this integer number as a double */
++                } else {
++                    /* this number is definitely not a 64-bit integer */
++                    r = fprintf(out, "%." DBL_DECIMAL_DIG_STR "g", val);
++                }
+             } else {
+-                /* this number is definitely not a 64-bit integer */
++                /* out of range of uint64_t: print as floating point */
+                 r = fprintf(out, "%." DBL_DECIMAL_DIG_STR "g", val);
+             }
+             if (r < 0)

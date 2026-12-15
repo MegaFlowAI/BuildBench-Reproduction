@@ -1,0 +1,19 @@
+--- a/globalplatform/cmake_modules/AddMockedTest.cmake
++++ b/globalplatform/cmake_modules/AddMockedTest.cmake
+@@ -51,7 +51,15 @@
+ 	MESSAGE(WARNING "--wrap linker flag not supported, mocked test not supported.")
+   ENDIF()
+   CMAKE_POP_CHECK_STATE()
+-	
++
++  # LTO can discard symbols that are only referenced through the linker's
++  # --wrap option (e.g. __wrap_RAND_bytes), causing undefined references at
++  # link time. Disable LTO for mocked tests.
++  if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
++    set(link_flags "${link_flags} -fno-lto")
++    list(APPEND ADD_MOCKED_TEST_COMPILE_OPTIONS -fno-lto)
++  endif()
++
+   # define test
+   add_cmocka_test(${name}
+                   SOURCES ${name}.c ${ADD_MOCKED_TEST_SOURCES}

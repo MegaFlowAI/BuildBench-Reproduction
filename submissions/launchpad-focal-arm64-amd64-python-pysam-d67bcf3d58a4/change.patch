@@ -1,0 +1,27 @@
+--- a/debian/tests/run-nose-tests
++++ b/debian/tests/run-nose-tests
+@@ -0,0 +1,11 @@
++#!/bin/sh
++# Run the pysam test suite with the Python 2 interpreter.
++# This script is shipped in /usr/share/doc/python-pysam alongside the
++# upstream test data (installed in ./tests) so that users can verify
++# that the python-pysam module is working correctly.
++set -e
++
++here=$(dirname "$(readlink -f "$0")")
++cd "$here/tests"
++
++exec python -m pytest "$@"--- a/debian/tests/run-nose3-tests
++++ b/debian/tests/run-nose3-tests
+@@ -0,0 +1,11 @@
++#!/bin/sh
++# Run the pysam test suite with the Python 3 interpreter.
++# This script is shipped in /usr/share/doc/python-pysam alongside the
++# upstream test data (installed in ./tests) so that users can verify
++# that the python3-pysam module is working correctly.
++set -e
++
++here=$(dirname "$(readlink -f "$0")")
++cd "$here/tests"
++
++exec python3 -m pytest "$@"

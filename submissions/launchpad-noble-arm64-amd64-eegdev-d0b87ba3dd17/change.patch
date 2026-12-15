@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -13,6 +13,9 @@
+ endif
+ export DEB_LDFLAGS_MAINT_APPEND=-Wl,-Bsymbolic-functions
+ export DEB_BUILD_MAINT_OPTIONS=hardening=-all,+format,+relro
++# Ubuntu's dpkg-buildflags emits -fno-cf-protection when hardening is disabled
++# on x86_64, but GCC expects -fcf-protection=none; strip the unsupported flag.
++export DEB_CFLAGS_MAINT_STRIP=-fno-cf-protection
+ 
+ %:
+ 	dh  $@  --with movetousr
