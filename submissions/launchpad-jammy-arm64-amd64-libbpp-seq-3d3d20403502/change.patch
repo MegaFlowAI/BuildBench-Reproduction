@@ -10,13 +10,10 @@
  
  IF(NOT CMAKE_BUILD_TYPE)
    SET(CMAKE_BUILD_TYPE RelWithDebInfo CACHE STRING
-@@ -102,43 +103,4 @@
- SET(CPACK_PACKAGE_DESCRIPTION_SUMMARY "The Bio++ Sequence library")
- SET(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_SOURCE_DIR}/COPYING.txt")
- SET(CPACK_RESOURCE_FILE_AUTHORS "${CMAKE_SOURCE_DIR}/AUTHORS.txt")
--SET(CPACK_RESOURCE_FILE_INSTALL "${CMAKE_SOURCE_DIR}/INSTALL.txt")
--SET(CPACK_SOURCE_GENERATOR "TGZ")
--# /!\ This assumes that an external build is used
+@@ -105,40 +106,53 @@
+ SET(CPACK_RESOURCE_FILE_INSTALL "${CMAKE_SOURCE_DIR}/INSTALL.txt")
+ SET(CPACK_SOURCE_GENERATOR "TGZ")
+ # /!\ This assumes that an external build is used
 -SET(CPACK_SOURCE_IGNORE_FILES 
 -       "/build/" 
 -       "/html/" 
@@ -24,11 +21,59 @@
 -       "/\\\\.git/" 
 -       "/\\\\.gitignore" 
 -       ${CPACK_SOURCE_IGNORE_FILES}
--       )
++SET(CPACK_SOURCE_IGNORE_FILES
++       "/build/"
++       "/html/"
++       "/.git/"
++       "~$"
++       "\\.swp$"
++       "\\.o$"
++       "\\.so$"
++       "\\.a$"
++       "\\.log$"
++       "\\.aux$"
++       "\\.toc$"
++       "\\.bbl$"
++       "\\.blg$"
++       "\\.out$"
++       "\\.idx$"
++       "\\.ilg$"
++       "\\.ind$"
++       "\\.glo$"
++       "\\.gls$"
++       "\\.dvi$"
++       "\\.pdf$"
++       "\\.ps$"
++       "\\.eps$"
++       "\\.png$"
++       "\\.jpg$"
++       "\\.jpeg$"
++       "\\.gif$"
++       "\\.tgz$"
++       "\\.tar\\.gz$"
++       "\\.zip$"
++       "\\.bz2$"
++       "\\.xz$"
++       "\\.orig$"
++       "\\.rej$"
++       "\\.bak$"
++       "\\.tmp$"
++       "\\.swp$"
++       "\\.swo$"
++       "\\.DS_Store$"
++       "CMakeCache\\.txt$"
++       "CMakeFiles/"
++       "cmake_install\\.cmake$"
++       "Makefile$"
++       "install_manifest\\.txt$"
++       "CTestTestfile\\.cmake$"
++       "Testing/"
++       "debian/"
+        )
 -
 -SET(CPACK_SOURCE_PACKAGE_FILE_NAME "${CMAKE_PROJECT_NAME}-${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}")
 -SET(CPACK_DEBSOURCE_PACKAGE_FILE_NAME "lib${CMAKE_PROJECT_NAME}_${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}.orig")
--INCLUDE(CPack)
+ INCLUDE(CPack)
 -
 -#This adds the 'dist' target
 -ADD_CUSTOM_TARGET(dist COMMAND ${CMAKE_MAKE_PROGRAM} package_source)
@@ -54,4 +99,3 @@
 -endif (BUILD_TESTING)
 -
 -ENDIF(NOT NO_DEP_CHECK)
-+SET(CPAC
