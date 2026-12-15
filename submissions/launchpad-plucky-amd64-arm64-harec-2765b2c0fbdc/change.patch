@@ -11,7 +11,7 @@
  
  override_dh_auto_configure:
  	cp ./configs/linux.mk ./config.mk
-+	sed -i 's/^ARCH = .*/ARCH = $(DEB_HOST_ARCH)/' ./config.mk
++	sed -i 's/^ARCH = .*/ARCH = $(DEB_HOST_GNU_CPU)/' ./config.mk
  
  override_dh_auto_build:
  	dh_auto_build -- VERSION=$(DEB_VERSION)
