@@ -1,6 +1,15 @@
 --- a/SConstruct
 +++ b/SConstruct
-@@ -94,7 +94,7 @@
+@@ -8,7 +8,7 @@
+ 
+ # Package Maintainers: should any of these options in the first line be omitted during
+ # package build, instead relying on CFLAGS/LDFLAGS to specify them when appropriate?
+-cflags = '-std=gnu99 -pedantic -Wall -Werror=format-security -D_FILE_OFFSET_BITS=64 -fvisibility=hidden'
++cflags = '-std=gnu99 -pedantic -Wall -Werror=format-security -D_FILE_OFFSET_BITS=64 -fvisibility=hidden -fPIC'
+ cflags += ' -DREGFI_VERSION=\'"%s"\' ' % REGFI_VERSION
+ cflags += os.environ.get('CFLAGS','-fPIE -pie -fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2')
+ 
+@@ -94,21 +94,17 @@
  regfi_doc = env.Command('doc/devel/regfi/index.html', 
                          Glob('lib/*.c')+Glob('include/*.h')+['doc/devel/Doxyfile.regfi'],
                          'doxygen doc/devel/Doxyfile.regfi')
@@ -9,21 +18,24 @@
                            Glob('python/pyregfi/*.py')+['doc/devel/Doxyfile.pyregfi', regfi_doc],
                            'doxygen doc/devel/Doxyfile.pyregfi')
  
-@@ -102,13 +102,9 @@
+-install_items = install_bin + install_pyregfi
  
  # User Friendly Targets
  env.Alias('libregfi', libregfi)
--env.Alias('reglookup', reglookup)
--env.Alias('reglookup-recover', reglookup_recover)
+ env.Alias('reglookup', reglookup)
+ env.Alias('reglookup-recover', reglookup_recover)
 -env.Alias('bin', [reglookup_recover, reglookup])
+-env.Alias('doc', [man_reglookup,man_reglookup_recover,man_reglookup_timeline])
 +env.Alias('bin', [reglookup, reglookup_recover])
- env.Alias('doc', [man_reglookup,man_reglookup_recover,man_reglookup_timeline])
++env.Alias('doc', [man_reglookup, man_reglookup_recover, man_reglookup_timeline])
  env.Alias('doc-devel', [regfi_doc, pyregfi_doc])
- env.Alias('install_bin', install_bin)
- env.Alias('install_pyregfi', install_pyregfi)
- env.Alias('install', install_items)
+-env.Alias('install_bin', install_bin)
+-env.Alias('install_pyregfi', install_pyregfi)
+-env.Alias('install', install_items)
 -
 -Default('bin', libregfi)
++env.Alias('install', [destdir+bindir, destdir+libdir, destdir+includedir, destdir+mandir])
++env.Default([libregfi, libregfi_static, reglookup, reglookup_recover])
 --- a/debian/rules
 +++ b/debian/rules
 @@ -13,11 +13,11 @@
