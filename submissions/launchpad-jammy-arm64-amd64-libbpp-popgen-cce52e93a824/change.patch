@@ -1,15 +1,15 @@
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -9,6 +9,8 @@
+@@ -9,7 +9,7 @@
  project (bpp-popgen CXX)
  
  # Compile options
-+set (CMAKE_CXX_STANDARD 11)
-+set (CMAKE_CXX_STANDARD_REQUIRED ON)
- #set (CMAKE_CXX_FLAGS "-std=c++11 -g")
+-#set (CMAKE_CXX_FLAGS "-std=c++11 -g")
++set (CMAKE_CXX_FLAGS "-std=c++11 -Wall -Weffc++ -Wshadow -Wconversion")
  
  IF(NOT CMAKE_BUILD_TYPE)
-@@ -105,28 +107,35 @@
+   SET(CMAKE_BUILD_TYPE RelWithDebInfo CACHE STRING
+@@ -105,28 +105,21 @@
  SET(CPACK_RESOURCE_FILE_INSTALL "${CMAKE_SOURCE_DIR}/INSTALL.txt")
  SET(CPACK_SOURCE_GENERATOR "TGZ")
  # /!\ This assumes that an external build is used
@@ -31,30 +31,16 @@
 +  "CMakeFiles"
 +  "cmake_install.cmake"
 +  "Makefile"
-+  "\\.o$"
++  "install_manifest.txt"
++  ".*~"
++  "\\.swp"
++  "\\.o"
 +  "\\.so"
-+  "\\.a$"
-+  "\\.d$"
-+  "\\.log$"
-+  "\\.swp$"
-+  "\\.spec$"
-+  "\\.deb$"
-+  "\\.rpm$"
-+  "\\.tar\\.gz$"
-+  "\\.tar\\.bz2$"
-+  "\\.zip$"
-+  "\\.patch$"
-+  "\\.diff$"
-+  "\\.rej$"
-+  "\\.orig$"
-+  "\\.bak$"
-+  "\\.tmp$"
++  "\\.a"
++  "\\.d"
++  "build"
 +  )
-+SET(CPACK_PACKAGE_CONTACT "Julien Dutheil <julien.dutheil@univ-montp2.fr>")
-+SET(CPACK_DEBIAN_PACKAGE_DEPENDS "libbpp-seq12, libbpp-core6")
-+SET(CPACK_DEBIAN_PACKAGE_SECTION "science")
-+SET(CPACK_DEBIAN_PACKAGE_PRIORITY "optional")
-+SET(CPACK_GENERATOR "DEB;RPM;TGZ")
++SET(CPACK_SOURCE_PACKAGE_FILE_NAME "${CPACK_PACKAGE_NAME}-${CPACK_PACKAGE_VERSION}")
  INCLUDE(CPack)
 -
 -#This adds the 'dist' target
