@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,5 +2,10 @@
+ 
+ # DEB_ENABLE_TESTS = yes
+ 
++# GHC's linker cannot handle the LTO flags that dpkg-buildflags adds to
++# LDFLAGS on Ubuntu (e.g. -flto=auto), which makes ld.gold reject the
++# dynamic relocations in the .dyn_o objects. Disable LTO for this package.
++export DEB_BUILD_MAINT_OPTIONS = optimize=-lto
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk

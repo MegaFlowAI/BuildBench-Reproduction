@@ -1,0 +1,53 @@
+--- a/cvd/convolution.h
++++ b/cvd/convolution.h
+@@ -510,6 +510,50 @@
+ 	int h = I.size().y;
+ 	int swin = 2 * ksize;
+ 
++	// The implementation below assumes that the image is large enough to hold
++	// the whole kernel window in both directions. For very small images (or
++	// very large kernels) the window would extend outside the image, so fall
++	// back to a straightforward, bounds-safe implementation.
++	if(w <= swin || h <= swin)
++	{
++		// Horizontal pass, stored in a temporary image of the same size.
++		std::vector<sum_type> hbuf(static_cast<size_t>(w) * h);
++		std::vector<sum_type> rowbuf2(w);
++		for(int i = 0; i < h; i++)
++		{
++			const sum_type* input = getPixelRowTyped(I[i], w, rowbuf2.data());
++			sum_type* hrow = hbuf.data() + static_cast<size_t>(i) * w;
++			for(int j = 0; j < w; j++)
++			{
++				sum_type hsum = static_cast<sum_type>(input[j] * factor);
++				for(int k = 0; k < ksize; k++)
++				{
++					const int j1 = std::max(j - k - 1, 0);
++					const int j2 = std::min(j + k + 1, w - 1);
++					hsum += (input[j1] + input[j2]) * kernel[k];
++				}
++				hrow[j] = hsum;
++			}
++		}
++		// Vertical pass, clamped to the image bounds.
++		for(int i = 0; i < h; i++)
++		{
++			T* output = out.data() + static_cast<size_t>(i) * w;
++			for(int j = 0; j < w; j++)
++			{
++				sum_type vsum = static_cast<sum_type>(hbuf[static_cast<size_t>(i) * w + j] * factor);
++				for(int k = 0; k < ksize; k++)
++				{
++					const int i1 = std::max(i - k - 1, 0);
++					const int i2 = std::min(i + k + 1, h - 1);
++					vsum += (hbuf[static_cast<size_t>(i1) * w + j] + hbuf[static_cast<size_t>(i2) * w + j]) * kernel[k];
++				}
++				output[j] = static_cast<T>(vsum);
++			}
++		}
++		return;
++	}
++
+ 	std::vector<sum_type> buffer(w * (swin + 1));
+ 	std::vector<sum_type> aligned_rowbuf(w);
+ 	std::vector<sum_type> aligned_outbuf(w);
