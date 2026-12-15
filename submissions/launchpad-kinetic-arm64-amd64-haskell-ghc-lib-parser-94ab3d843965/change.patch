@@ -1,21 +1,20 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -4,10 +4,17 @@
+@@ -4,9 +4,16 @@
  DEB_CABAL_PACKAGE = ghc-lib-parser
  DEB_DEFAULT_COMPILER = ghc
  
 +# The dynamic objects produced for the shared library must be position
 +# independent, otherwise ld.gold rejects them with
 +# "requires dynamic R_X86_64_PC32 reloc ... which may overflow at runtime".
-+DEB_GHC_EXTRA_OPTS = -fPIC
++DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-option=-fPIC
 +
  DEB_BUILD_ARCH ?= $(shell dpkg-architecture -qDEB_BUILD_ARCH)
  ifneq (,$(filter $(DEB_BUILD_ARCH),arm64 armhf armel))
 -       DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-options="-O0 -optc--param -optcggc-min-expand=10"
-+       DEB_GHC_EXTRA_OPTS += -O0 -optc--param -optcggc-min-expand=10
++       DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-option=-O0 \
++               --ghc-option=-optc--param \
++               --ghc-option=-optcggc-min-expand=10
  endif
-+
-+DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-options="$(DEB_GHC_EXTRA_OPTS)"
  
  include /usr/share/cdbs/1/rules/debhelper.mk
- include /usr/share/cdbs/1/class/hlibrary.mk
