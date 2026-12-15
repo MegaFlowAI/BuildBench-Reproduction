@@ -1,6 +1,6 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -6,6 +6,13 @@
+@@ -6,6 +6,19 @@
  ifneq (,$(shell command -v nvcc))
  export CC = cuda-gcc
  export CXX = cuda-g++
@@ -11,6 +11,23 @@
 +# and the GNU extensions for the CUDA compiler identification probe so
 +# that the host headers compile cleanly.
 +export NVCC_PREPEND_FLAGS = -D__NO_FORTIFY -U_FORTIFY_SOURCE
++# The CUDA compiler identification probe run by CMake invokes nvcc with the
++# default host compiler; make sure it is the system gcc and that the probe
++# does not inherit the hardening flags that trigger the glibc 2.38 header
++# parsing failure.
++export NVCC_APPEND_FLAGS = -ccbin /usr/bin/gcc
++export CUDAHOSTCXX = /usr/bin/g++
  endif
  
  %:
+@@ -29,7 +42,9 @@
+ 		-DUSE_RCCL=OFF \
+ 		-DBUILD_TEST=OFF \
+ 		-DBUILD_BENCHMARK=OFF \
+-		-DBUILD_SHARED_LIBS=ON
++		-DBUILD_SHARED_LIBS=ON \
++		-DCMAKE_CUDA_HOST_COMPILER=/usr/bin/g++ \
++		-DCMAKE_CUDA_FLAGS="-D__NO_FORTIFY -U_FORTIFY_SOURCE"
+ else ifneq (,$(shell command -v hipcc))
+ 	# ROCm
+ 	false
