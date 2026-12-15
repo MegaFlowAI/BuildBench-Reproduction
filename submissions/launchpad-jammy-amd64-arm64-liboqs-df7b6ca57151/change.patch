@@ -1,0 +1,11 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,4 +1,8 @@
+ #!/usr/bin/make -f
++
++# LTO is enabled by default on this architecture and breaks the build of
++# liboqs' optimized primitives, therefore it is disabled explicitly.
++export DEB_BUILD_OPTIONS := $(DEB_BUILD_OPTIONS) optimize=-lto
+ 
+ %:
+ 	dh $@
