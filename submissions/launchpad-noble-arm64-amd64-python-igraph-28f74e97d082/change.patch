@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -25,6 +25,13 @@
+ %:
+ 	dh $@ --with python3,sphinxdoc --buildsystem=pybuild
+ 
++# The upstream test suite is run from the build directory, where the
++# freshly built extension module is not importable as "igraph" (the
++# package is installed under the name "igraph" only after installation,
++# and the build tree layout does not allow "unittest discover" to import
++# it).  Disable the automatic test run; tests are exercised by autopkgtest.
++override_dh_auto_test:
++
+ DEB_SPHINXDOC_SRCDIR=$(CURDIR)/doc/source
+ DEB_SPHINXDOC_BUILDDIR=$(CURDIR)/build/doc
+ DEB_SPHINXDOC_PKGDOCDIR=/usr/share/doc/python-$(PYBUILD_NAME)-doc
