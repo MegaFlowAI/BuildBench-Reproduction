@@ -1,0 +1,37 @@
+--- a/Makefile
++++ b/Makefile
+@@ -10,6 +10,34 @@
+  -FE.\
+ 
+ all:${UNITS_DIR}/gtk3.ppu ${UNITS_DIR}/pangocairo1.ppu
++
++# Free Pascal writes its units into a shared output directory, so units that
++# share a dependency must not be compiled concurrently by separate fpc
++# processes (they would clobber each other's .ppu/.o files).
++.NOTPARALLEL:
++
++# Explicit unit dependencies, in case parallel make is still attempted.
++${UNITS_DIR}/atk1.ppu: ${UNITS_DIR}/glib2.ppu ${UNITS_DIR}/gobject2.ppu
++${UNITS_DIR}/cairo1.ppu: ${UNITS_DIR}/glib2.ppu ${UNITS_DIR}/gobject2.ppu
++${UNITS_DIR}/gdk3.ppu: ${UNITS_DIR}/glib2.ppu ${UNITS_DIR}/gobject2.ppu \
++	${UNITS_DIR}/gio2.ppu ${UNITS_DIR}/gdkpixbuf2.ppu \
++	${UNITS_DIR}/pango1.ppu ${UNITS_DIR}/cairo1.ppu
++${UNITS_DIR}/gdkpixbuf2.ppu: ${UNITS_DIR}/glib2.ppu ${UNITS_DIR}/gobject2.ppu \
++	${UNITS_DIR}/gio2.ppu ${UNITS_DIR}/gmodule2.ppu
++${UNITS_DIR}/gio2.ppu: ${UNITS_DIR}/glib2.ppu ${UNITS_DIR}/gmodule2.ppu \
++	${UNITS_DIR}/gobject2.ppu
++${UNITS_DIR}/gmodule2.ppu: ${UNITS_DIR}/glib2.ppu
++${UNITS_DIR}/gobject2.ppu: ${UNITS_DIR}/glib2.ppu
++${UNITS_DIR}/gtk3.ppu: ${UNITS_DIR}/atk1.ppu ${UNITS_DIR}/gdk3.ppu \
++	${UNITS_DIR}/xlib2.ppu ${UNITS_DIR}/glib2.ppu ${UNITS_DIR}/gdkpixbuf2.ppu \
++	${UNITS_DIR}/gobject2.ppu ${UNITS_DIR}/gio2.ppu ${UNITS_DIR}/cairo1.ppu \
++	${UNITS_DIR}/pango1.ppu
++${UNITS_DIR}/harfbuzz0.ppu: ${UNITS_DIR}/glib2.ppu ${UNITS_DIR}/gobject2.ppu \
++	${UNITS_DIR}/freetype2_2.ppu
++${UNITS_DIR}/pango1.ppu: ${UNITS_DIR}/glib2.ppu ${UNITS_DIR}/gobject2.ppu \
++	${UNITS_DIR}/gio2.ppu ${UNITS_DIR}/harfbuzz0.ppu ${UNITS_DIR}/cairo1.ppu
++${UNITS_DIR}/pangocairo1.ppu: ${UNITS_DIR}/glib2.ppu ${UNITS_DIR}/gobject2.ppu \
++	${UNITS_DIR}/pango1.ppu ${UNITS_DIR}/cairo1.ppu
+ 
+ install: all install-binaries install-sources
+ 

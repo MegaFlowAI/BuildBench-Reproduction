@@ -1,0 +1,99 @@
+--- a/src/RawImp.c
++++ b/src/RawImp.c
+@@ -75,7 +75,8 @@
+ #include <string.h>
+ #include <stdlib.h>
+ #include <errno.h>
+-#if defined (__amd64__) || defined(__i386__)
++#if defined(__x86_64__) || defined(__amd64__) || defined(__i386__)
++#define RXTX_HAVE_PORT_IO 1
+ #include <sys/io.h>
+ #endif
+ #include <sys/ioctl.h>
+@@ -102,7 +103,7 @@
+ #	include <linux/serial.h>
+ #	include <linux/version.h>
+ #endif
+-#ifdef HAVE_SYS_IO_H
++#if defined(RXTX_HAVE_PORT_IO) && defined(HAVE_SYS_IO_H)
+ #   include <sys/io.h>
+ #endif
+ 
+@@ -122,6 +123,7 @@
+                 this function and it turns out to be permissions on the 
+                 device file or bios has the device disabled.
+ ----------------------------------------------------------*/ 
++#if defined(RXTX_HAVE_PORT_IO)
+ JNIEXPORT jint JNICALL Java_gnu_io_RawPort_open( 
+ 	JNIEnv *env, 
+ 	jobject jobj,
+@@ -241,6 +243,69 @@
+ {
+ 	outl((unsigned) piData ,(unsigned) piPort);
+ }
++#else /* !RXTX_HAVE_PORT_IO */
++JNIEXPORT jint JNICALL Java_gnu_io_RawPort_open( 
++	JNIEnv *env, 
++	jobject jobj,
++	jint ciAddress 
++	)
++{
++	throw_java_exception( env, IO_EXCEPTION, "open",
++		"raw port I/O is not supported on this architecture" );
++	return -1;
++}
++
++JNIEXPORT jint JNICALL Java_gnu_io_RawPort_nativeClose( JNIEnv *env,
++	jobject jobj )
++{
++	return 0;
++}
++
++JNIEXPORT jint JNICALL Java_Bus_read8
++  (JNIEnv * env, jobject poObj, jint piPort)
++{
++	throw_java_exception( env, IO_EXCEPTION, "read8",
++		"raw port I/O is not supported on this architecture" );
++	return 0;
++}
++
++JNIEXPORT void JNICALL Java_Bus_write8
++  (JNIEnv * env, jobject poObj, jint piData, jint piPort)
++{
++	throw_java_exception( env, IO_EXCEPTION, "write8",
++		"raw port I/O is not supported on this architecture" );
++}
++
++JNIEXPORT jint JNICALL Java_Bus_read16
++  (JNIEnv * env, jobject poObj, jint piPort)
++{
++	throw_java_exception( env, IO_EXCEPTION, "read16",
++		"raw port I/O is not supported on this architecture" );
++	return 0;
++}
++
++JNIEXPORT void JNICALL Java_Bus_write16
++  (JNIEnv * env, jobject poObj, jint piPort, jint piData)
++{
++	throw_java_exception( env, IO_EXCEPTION, "write16",
++		"raw port I/O is not supported on this architecture" );
++}
++
++JNIEXPORT jint JNICALL Java_Bus_read32
++  (JNIEnv * env, jobject poObj, jint piPort)
++{
++	throw_java_exception( env, IO_EXCEPTION, "read32",
++		"raw port I/O is not supported on this architecture" );
++	return 0;
++}
++
++JNIEXPORT void JNICALL Java_Bus_write32
++  (JNIEnv * env, jobject poObj, jint piPort, jint piData)
++{
++	throw_java_exception( env, IO_EXCEPTION, "write32",
++		"raw port I/O is not supported on this architecture" );
++}
++#endif /* RXTX_HAVE_PORT_IO */
+ 
+ /* these need implementation or stumping.  Happy coding */
+ 

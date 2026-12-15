@@ -1,0 +1,38 @@
+--- a/meson.build
++++ b/meson.build
+@@ -1,8 +1,34 @@
+ project('obs-time-source', 'c', version : '0.2',
+ 	default_options : ['buildtype=release', 'warning_level=3'])
+ 
++libobs_dep = dependency('libobs')
++
++# On some architectures (e.g. arm64, where SIMDe support is enabled) the
++# libobs pkg-config file leaks unevaluated CMake generator expressions such
++# as "$<$<AND:$<COMPILE_LANGUAGE:C>,...>:-fopenmp-simd>" into Cflags.  They
++# are only meaningful to CMake and make the C compiler fail, so drop them
++# while keeping the real include and link flags.
++libobs_compile_args = []
++foreach arg : libobs_dep.get_compile_args()
++	if not arg.contains('$<')
++		libobs_compile_args += arg
++	endif
++endforeach
++
++libobs_link_args = []
++foreach arg : libobs_dep.get_link_args()
++	if not arg.contains('$<')
++		libobs_link_args += arg
++	endif
++endforeach
++
++libobs = declare_dependency(
++	compile_args : libobs_compile_args,
++	link_args : libobs_link_args,
++)
++
+ deps = [
+-	dependency('libobs'),
++	libobs,
+ 	dependency('pangocairo'),
+ ]
+ 

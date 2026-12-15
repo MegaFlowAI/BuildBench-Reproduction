@@ -1,0 +1,65 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -18,7 +18,61 @@
+ 
+ ecbuild_find_package( NAME fiat REQUIRED )
+ 
+-ecbuild_add_option( FEATURE MPI 
++# Some Debian/Ubuntu fiat packages export a compiler-specific Fortran module
++# directory that does not exist for the target architecture/compiler.  Drop
++# such stale paths and instead point at the directory where the fiat modules
++# (yomhook.mod, mpl_module.mod, parkind1.mod) are actually installed.
++foreach( _fiat_target fiat parkind_dp parkind_sp )
++  if( TARGET ${_fiat_target} )
++    get_target_property( _fiat_incs ${_fiat_target} INTERFACE_INCLUDE_DIRECTORIES )
++    if( _fiat_incs AND NOT _fiat_incs MATCHES "-NOTFOUND$" )
++      set( _fiat_incs_fixed "" )
++      foreach( _inc IN LISTS _fiat_incs )
++        if( _inc MATCHES "\\$<" OR EXISTS "${_inc}" )
++          list( APPEND _fiat_incs_fixed "${_inc}" )
++        else()
++          get_filename_component( _inc_dir "${_inc}" DIRECTORY )
++          get_filename_component( _inc_root "${_inc_dir}" DIRECTORY )
++          get_filename_component( _inc_leaf "${_inc}" NAME )
++          set( _fiat_mod_dirs "" )
++          if( EXISTS "${_inc_root}" )
++            foreach( _fiat_mod yomhook.mod mpl_module.mod parkind1.mod )
++              file( GLOB _fiat_mod_files
++                    "${_inc_root}/${_fiat_mod}"
++                    "${_inc_root}/*/${_fiat_mod}"
++                    "${_inc_root}/*/*/${_fiat_mod}"
++                    "${_inc_root}/*/*/*/${_fiat_mod}" )
++              foreach( _mod_file IN LISTS _fiat_mod_files )
++                get_filename_component( _mod_dir "${_mod_file}" DIRECTORY )
++                list( APPEND _fiat_mod_dirs "${_mod_dir}" )
++              endforeach()
++            endforeach()
++            list( APPEND _fiat_mod_dirs "${_inc_root}/${_inc_leaf}" )
++            file( GLOB _fiat_sibling_dirs
++                  "${_inc_root}/*/${_inc_leaf}" )
++            list( APPEND _fiat_mod_dirs ${_fiat_sibling_dirs} )
++            set( _fiat_existing_mod_dirs "" )
++            foreach( _cand IN LISTS _fiat_mod_dirs )
++              if( IS_DIRECTORY "${_cand}" )
++                list( APPEND _fiat_existing_mod_dirs "${_cand}" )
++              endif()
++            endforeach()
++            set( _fiat_mod_dirs ${_fiat_existing_mod_dirs} )
++          endif()
++          if( _fiat_mod_dirs )
++            list( REMOVE_DUPLICATES _fiat_mod_dirs )
++            list( GET _fiat_mod_dirs 0 _fiat_best_mod_dir )
++            list( APPEND _fiat_incs_fixed "${_fiat_best_mod_dir}" )
++          endif()
++        endif()
++      endforeach()
++      list( REMOVE_DUPLICATES _fiat_incs_fixed )
++      set_property( TARGET ${_fiat_target} PROPERTY INTERFACE_INCLUDE_DIRECTORIES "${_fiat_incs_fixed}" )
++    endif()
++  endif()
++endforeach()
++
++ecbuild_add_option( FEATURE MPI
+                     DESCRIPTION "Support for MPI distributed memory parallelism"
+                     CONDITION fiat_HAVE_MPI )
+ 

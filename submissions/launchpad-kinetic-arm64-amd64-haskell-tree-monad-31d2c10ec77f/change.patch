@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,4 +1,10 @@
+ #!/usr/bin/make -f
++
++# GHC does not support LTO; distro LDFLAGS such as -flto=auto and
++# -ffat-lto-objects are forwarded to the linker via -optl and make
++# ld.gold reject GHC's x86_64 PC32 relocations in dynamic objects
++# ("requires dynamic R_X86_64_PC32 reloc ... recompile with -fPIC").
++export DEB_LDFLAGS_MAINT_STRIP = -flto=auto -ffat-lto-objects
+ 
+ DEB_SETUP_BIN_NAME = debian/hlibrary.setup
+ DEB_CABAL_PACKAGE = tree-monad

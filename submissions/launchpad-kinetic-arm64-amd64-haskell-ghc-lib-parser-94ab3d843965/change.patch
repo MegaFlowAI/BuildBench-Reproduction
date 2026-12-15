@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -9,5 +9,13 @@
+        DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-options="-O0 -optc--param -optcggc-min-expand=10"
+ endif
+ 
++# On x86_64 the dynamic objects of this (very large) library must be built as
++# position independent code, otherwise the shared library link fails with
++# "requires dynamic R_X86_64_PC32 reloc ... recompile with -fPIC".
++DEB_HOST_ARCH ?= $(shell dpkg-architecture -qDEB_HOST_ARCH)
++ifneq (,$(filter amd64,$(DEB_HOST_ARCH)))
++       DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-options="-fPIC -optc-fPIC"
++endif
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk

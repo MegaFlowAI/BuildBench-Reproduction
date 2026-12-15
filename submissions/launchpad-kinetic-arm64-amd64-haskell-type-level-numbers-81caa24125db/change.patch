@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,5 +4,14 @@
+ DEB_DEFAULT_COMPILER = ghc
+ DEB_ENABLE_TESTS = yes
+ 
++# GHC links Haskell objects (.o/.dyn_o) into the shared library with gcc.
++# On amd64 dpkg-buildflags injects -flto=auto/-ffat-lto-objects, which makes
++# gcc run its LTO plugin over GHC's relocatable objects; ld.gold then fails
++# with "requires dynamic R_X86_64_PC32 reloc ... recompile with -fPIC" while
++# linking TypeLevel/Number/Nat/TH.dyn_o.  GHC output is not LTO bytecode, so
++# make sure the link flags handed to GHC contain no LTO options.
++export DEB_BUILD_MAINT_OPTIONS = optimize=-lto
++export DEB_LDFLAGS_MAINT_SET = -Wl,-Bsymbolic-functions -Wl,-z,relro
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk

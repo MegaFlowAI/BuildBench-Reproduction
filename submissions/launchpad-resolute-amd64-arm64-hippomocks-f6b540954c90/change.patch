@@ -1,0 +1,81 @@
+--- a/HippoMocks/hippomocks.h
++++ b/HippoMocks/hippomocks.h
+@@ -87,7 +87,9 @@
+ 
+ #if defined(_M_IX86) || defined(__i386__) || defined(i386) || defined(_X86_) || defined(__THW_INTEL) ||  defined(__x86_64__) || defined(_M_X64)
+ #define SOME_X86
+-#elif defined(arm) || defined(__arm__) || defined(ARM) || defined(_ARM_) || defined(__aarch64__)
++#elif defined(__aarch64__) || defined(_M_ARM64)
++#define SOME_ARM64
++#elif defined(arm) || defined(__arm__) || defined(ARM) || defined(_ARM_)
+ #define SOME_ARM
+ #endif
+ 
+@@ -103,7 +105,7 @@
+ #elif defined(__APPLE__)
+ #define _HIPPOMOCKS__ENABLE_CFUNC_MOCKING_SUPPORT
+ #endif
+-#elif defined(SOME_ARM) && defined(__GNUC__)
++#elif (defined(SOME_ARM) || defined(SOME_ARM64)) && defined(__GNUC__)
+ #define _HIPPOMOCKS__ENABLE_CFUNC_MOCKING_SUPPORT
+ 
+ // This clear-cache is *required*. The tests will fail if you remove it.
+@@ -230,12 +232,13 @@
+ #else
+ #include <sys/mman.h>
+ #include <stdint.h>
++#include <unistd.h>
+ 
+ class Unprotect
+ {
+ public:
+   Unprotect(void *location, size_t count)
+-  : origFunc((intptr_t)location & (~0xFFF))
++  : origFunc((intptr_t)location & ~(intptr_t)(sysconf(_SC_PAGESIZE) - 1))
+   , byteCount(count + ((intptr_t)location - origFunc))
+   {
+ 	mprotect((void *)origFunc, this->byteCount, PROT_READ|PROT_WRITE|PROT_EXEC);
+@@ -246,7 +249,7 @@
+   }
+ private:
+   intptr_t origFunc;
+-  int byteCount;
++  size_t byteCount;
+ };
+ #endif
+ 
+@@ -290,6 +293,22 @@
+ 	  *(long long*)(horrible_cast<intptr_t>(origFunc) + 6) = (long long)(horrible_cast<intptr_t>(replacement));
+ 	}
+ #endif
++#elif defined(SOME_ARM64)
++	// AArch64: use a direct B when the replacement is within +/-128MB
++	// (which is the common case for functions in the same binary).  This
++	// avoids clobbering registers and is compatible with BTI landing pads.
++	unsigned int *rawptr = (unsigned int *)((intptr_t)(origFunc) & (~3));
++	intptr_t delta = (intptr_t)replacement - (intptr_t)origFunc;
++	if ((delta & 3) == 0 && (delta / 4) >= -(1LL << 25) && (delta / 4) < (1LL << 25)) {
++	  rawptr[0] = 0x14000000U | (unsigned int)((delta >> 2) & 0x03FFFFFFU);
++	} else {
++	  // Fallback: ldr x16, #8 ; br x16 ; .quad replacement (16 bytes)
++	  uintptr_t target = (uintptr_t)replacement;
++	  rawptr[0] = 0x58000050U; // ldr x16, #8
++	  rawptr[1] = 0xD61F0200U; // br x16
++	  memcpy(rawptr + 2, &target, sizeof(target));
++	}
++	__builtin___clear_cache((char *)rawptr, (char *)rawptr + 16);
+ #elif defined(SOME_ARM)
+ 	unsigned int *rawptr = (unsigned int *)((intptr_t)(origFunc) & (~3));
+ 	if ((intptr_t)origFunc & 1) {
+@@ -308,9 +327,9 @@
+   {
+ 	Unprotect _allow_write(origFunc, sizeof(backupData));
+ 	memcpy(origFunc, backupData, sizeof(backupData));
+-#ifdef SOME_ARM
++#if defined(SOME_ARM) || defined(SOME_ARM64)
+ 	unsigned int *rawptr = (unsigned int *)((intptr_t)(origFunc) & (~3));
+-	__clear_cache((char *)rawptr, (char *)rawptr+16);
++	__builtin___clear_cache((char *)rawptr, (char *)rawptr + 16);
+ #endif
+   }
+ };

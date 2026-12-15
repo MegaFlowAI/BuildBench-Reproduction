@@ -1,0 +1,50 @@
+Binary file changed: docs/__pycache__/conf.cpython-310.pyc
+--- a/docs/conf.py
++++ b/docs/conf.py
+@@ -9,6 +9,46 @@
+ import sys
+ 
+ from rocm_docs import ROCmDocs
++
++# Debian: tolerate empty version entries.
++# The Debian build sets latest_version= and release_candidate= to empty
++# strings for the offline build. Newer rocm-docs-core versions parse those
++# values as "name:version" pairs and raise IndexError on the empty entries.
++import rocm_docs.theme as _rocm_theme
++
++_rocm_parse_version = _rocm_theme._parse_version
++
++
++def _parse_version_safe(version_list):
++    try:
++        return _rocm_parse_version(version_list)
++    except (IndexError, KeyError, TypeError, ValueError, AttributeError):
++        pass
++    cleaned = []
++    try:
++        for item in version_list:
++            if isinstance(item, str):
++                if ":" in item:
++                    cleaned.append(item)
++            else:
++                try:
++                    if len(item) >= 2:
++                        cleaned.append(item)
++                except TypeError:
++                    pass
++        return _rocm_parse_version(cleaned) if cleaned else {}
++    except Exception:
++        return {}
++
++
++_rocm_theme._parse_version = _parse_version_safe
++
++try:
++    import rocm_docs.projects as _rocm_projects
++    if hasattr(_rocm_projects, "_parse_version"):
++        _rocm_projects._parse_version = _parse_version_safe
++except Exception:
++    pass
+ 
+ # We need to add the location of the hiprand Python module to the PATH
+ # in order to build the documentation of that module

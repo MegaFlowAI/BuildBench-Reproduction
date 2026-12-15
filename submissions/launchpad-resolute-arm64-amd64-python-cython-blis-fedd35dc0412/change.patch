@@ -1,0 +1,38 @@
+--- a/setup.py
++++ b/setup.py
+@@ -208,6 +208,26 @@
+     def check_header(self, header):
+         return self._check_compiler_flag("-include {header}".format(header=header))
+ 
++    def _supports_flag(self, flag):
++        cache = getattr(self, "_flag_support_cache", None)
++        if cache is None:
++            cache = {}
++            self._flag_support_cache = cache
++        if flag not in cache:
++            cache[flag] = self._check_compiler_flag(flag)
++        return cache[flag]
++
++    def _filter_unsupported_flags(self, flags):
++        # Drop -m* options that the target compiler does not recognise. Newer
++        # toolchains remove support for some ISA extensions (for example GCC
++        # 15 removed KNL: -march=knl, -mavx512pf, -mno-avx512pf, ...), which
++        # would otherwise break building kernels that request them.
++        return [
++            flag
++            for flag in flags
++            if not flag.startswith("-m") or self._supports_flag(flag)
++        ]
++
+     def get_compiler_name(self):
+         if "BLIS_COMPILER" in os.environ:
+             return os.environ["BLIS_COMPILER"]
+@@ -255,6 +275,8 @@
+                 spec["flags"] = [
+                     f for f in spec["flags"] if "visibility=hidden" not in f
+                 ]
++                # Remove compiler flags unsupported by the target toolchain.
++                spec["flags"] = self._filter_unsupported_flags(spec["flags"])
+                 objects.append(self.build_object(env=env, **spec))
+         return objects
+ 

@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -12,5 +12,11 @@
+ 	dh_auto_build -- -ldflags "-X main.version=$(DEB_VERSION_UPSTREAM)"
+ 	scdoc < cmd/shfmt/shfmt.1.scd > debian/shfmt.1
+ 
++# cmd/shfmt's testscript tests do not compile with the packaged
++# golang-github-rogpeppe-go-internal-dev 1.8.0 under Go 1.18 (testing.MainStart
++# gained fuzz targets).  Keep running the remaining package tests.
++override_dh_auto_test:
++	DH_GOLANG_EXCLUDES="cmd/gosh _js cmd/shfmt" dh_auto_test
++
+ execute_after_dh_auto_clean:
+ 	rm -rf debian/shfmt.1

@@ -1,0 +1,19 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,4 +1,16 @@
+ #!/usr/bin/make -f
++
++# GHC links a shared Haskell library with -Wl,-Bsymbolic so that
++# references to package-local closures/data (_con_info, _closure, _bytes)
++# are bound locally and can use R_X86_64_PC32 relocations.
++# Ubuntu's dpkg-buildflags adds -Wl,-Bsymbolic-functions to LDFLAGS; it is
++# placed *after* GHC's -Bsymbolic and downgrades binding to functions only,
++# which makes those data symbols preemptible.  On x86_64 ld.gold then rejects
++# the PC32 relocations ("recompile with -fPIC"); aarch64 uses different
++# relocations and is unaffected.  Drop the conflicting flag and make sure
++# full symbolic binding is in effect.
++export DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions
++export DEB_LDFLAGS_MAINT_APPEND = -Wl,-Bsymbolic
+ 
+ # Standard way of building Haskell libraries .
+ include /usr/share/cdbs/1/rules/debhelper.mk

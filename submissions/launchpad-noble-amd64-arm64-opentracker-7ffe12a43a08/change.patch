@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -57,4 +57,8 @@
+ 	dh_auto_install -S none --sourcedirectory=opentracker-ipv4
+ 	dh_auto_install -S none --sourcedirectory=opentracker-ipv6
+ 
+-	rmdir debian/opentracker-common/usr/bin
++	# debian/dirs creates an empty usr/bin in every package, including the
++	# arch:all opentracker-common. It only exists when arch:all packages are
++	# being built (e.g. a combined build); on an arch-only (-B) build
++	# opentracker-common is skipped entirely, so guard the removal.
++	[ ! -d debian/opentracker-common/usr/bin ] || rmdir debian/opentracker-common/usr/bin

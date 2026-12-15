@@ -1,0 +1,199 @@
+--- a/source/compare_neon64.cc
++++ b/source/compare_neon64.cc
+@@ -116,7 +116,7 @@
+   uint32_t hash = seed;
+   const uint32_t c16 = 0x92d9e201;  // 33^16
+   uint32_t tmp, tmp2;
+-  asm("ld1   {v16.4s, v17.4s, v18.4s, v19.4s}, [%[kIdx]] \n"
++  asm volatile("ld1   {v16.4s, v17.4s, v18.4s, v19.4s}, [%[kIdx]] \n"
+       "ld1   {v4.4s, v5.4s, v6.4s, v7.4s}, [%[kMuls]]    \n"
+ 
+       // count is always a multiple of 16.
+--- a/source/rotate_neon.cc
++++ b/source/rotate_neon.cc
+@@ -27,7 +27,7 @@
+                        int dst_stride,
+                        int width) {
+   const uint8_t* temp;
+-  asm(
++  asm volatile(
+       // loops are on blocks of 8. loop will stop when
+       // counter gets to or below 0. starting the counter
+       // at w-8 allow for this
+@@ -95,7 +95,7 @@
+                          int dst_stride_b,
+                          int width) {
+   const uint8_t* temp;
+-  asm(
++  asm volatile(
+       // loops are on blocks of 8. loop will stop when
+       // counter gets to or below 0. starting the counter
+       // at w-8 allow for this
+--- a/source/rotate_neon64.cc
++++ b/source/rotate_neon64.cc
+@@ -27,7 +27,7 @@
+                         int dst_stride,
+                         int width) {
+   const uint8_t* src_temp;
+-  asm("1:                                                \n"
++  asm volatile("1:                                                \n"
+       "mov   %[src_temp], %[src]                         \n"
+ 
+       "ld1   {v16.16b}, [%[src_temp]], %[src_stride]     \n"
+@@ -144,7 +144,7 @@
+                          int dst_stride_b,
+                          int width) {
+   const uint8_t* temp;
+-  asm(
++  asm volatile(
+       // loops are on blocks of 8. loop will stop when
+       // counter gets to or below 0. starting the counter
+       // at w-8 allow for this
+--- a/source/row_neon64.cc
++++ b/source/row_neon64.cc
+@@ -261,7 +261,7 @@
+   const vec16* rgb_coeff = &yuvconstants->kRGBCoeffBias;
+   uint16_t limit = 0x3ff0;
+   uint16_t alpha = 0xc000;
+-  asm(YUVTORGB_SETUP
++  asm volatile(YUVTORGB_SETUP
+       "dup      v22.8h, %w[limit]                  \n"
+       "dup      v23.8h, %w[alpha]                  \n"
+       "1:                                          \n" READYUV210 NVTORGB
+@@ -289,7 +289,7 @@
+   const vec16* rgb_coeff = &yuvconstants->kRGBCoeffBias;
+   uint16_t limit = 0x3ff0;
+   uint16_t alpha = 0xc000;
+-  asm(YUVTORGB_SETUP
++  asm volatile(YUVTORGB_SETUP
+       "dup      v22.8h, %w[limit]                  \n"
+       "dup      v23.8h, %w[alpha]                  \n"
+       "1:                                          \n" READYUV410 NVTORGB
+@@ -313,7 +313,7 @@
+                         uint8_t* dst_argb,
+                         const struct YuvConstants* yuvconstants,
+                         int width) {
+-  asm(YUVTORGB_SETUP
++  asm volatile(YUVTORGB_SETUP
+       "movi        v19.8b, #255             \n"
+       "1:                                   \n" READYUV210 NVTORGB RGBTORGB8
+       "subs        %w[width], %w[width], #8 \n"
+@@ -335,7 +335,7 @@
+                         uint8_t* dst_argb,
+                         const struct YuvConstants* yuvconstants,
+                         int width) {
+-  asm(YUVTORGB_SETUP
++  asm volatile(YUVTORGB_SETUP
+       "movi        v19.8b, #255             \n"
+       "1:                                   \n" READYUV410 NVTORGB RGBTORGB8
+       "subs        %w[width], %w[width], #8 \n"
+@@ -408,7 +408,7 @@
+                              uint8_t* dst_argb,
+                              const struct YuvConstants* yuvconstants,
+                              int width) {
+-  asm(YUVTORGB_SETUP
++  asm volatile(YUVTORGB_SETUP
+       "1:                                     \n"
+       "ld1        {v19.16b}, [%[src_a]], #16  \n" READYUV410
+       "uqshrn     v19.8b, v19.8h, #2          \n" NVTORGB RGBTORGB8
+@@ -433,7 +433,7 @@
+                              uint8_t* dst_argb,
+                              const struct YuvConstants* yuvconstants,
+                              int width) {
+-  asm(YUVTORGB_SETUP
++  asm volatile(YUVTORGB_SETUP
+       "1:                                        \n"
+       "ld1         {v19.16b}, [%[src_a]], #16    \n" READYUV210
+       "uqshrn      v19.8b, v19.8h, #2            \n" NVTORGB RGBTORGB8
+--- a/source/row_sve.cc
++++ b/source/row_sve.cc
+@@ -95,7 +95,7 @@
+                         const struct YuvConstants* yuvconstants,
+                         int width) {
+   uint64_t vl;
+-  asm("cnth     %[vl]                                   \n"
++  asm volatile("cnth     %[vl]                                   \n"
+       "ptrue    p0.b                                    \n" YUVTORGB_SVE_SETUP
+       "dup      z19.b, #255                             \n" /* A */
+       "subs     %w[width], %w[width], %w[vl]            \n"
+@@ -139,7 +139,7 @@
+                         const struct YuvConstants* yuvconstants,
+                         int width) {
+   uint64_t vl;
+-  asm("cnth     %[vl]                                   \n"
++  asm volatile("cnth     %[vl]                                   \n"
+       "ptrue    p0.b                                    \n" YUVTORGB_SVE_SETUP
+       "dup      z19.b, #255                             \n" /* A */
+       "subs     %w[width], %w[width], %w[vl]            \n"
+@@ -183,7 +183,7 @@
+                         const struct YuvConstants* yuvconstants,
+                         int width) {
+   uint64_t vl;
+-  asm("cnth     %[vl]                                   \n"
++  asm volatile("cnth     %[vl]                                   \n"
+       "ptrue    p0.b                                    \n" YUVTORGB_SVE_SETUP
+       "dup      z19.b, #255                             \n"  // A
+       "subs     %w[width], %w[width], %w[vl]            \n"
+@@ -228,7 +228,7 @@
+                              const struct YuvConstants* yuvconstants,
+                              int width) {
+   uint64_t vl;
+-  asm("cnth     %[vl]                                   \n"
++  asm volatile("cnth     %[vl]                                   \n"
+       "ptrue    p0.b                                    \n" YUVTORGB_SVE_SETUP
+       "subs     %w[width], %w[width], %w[vl]            \n"
+       "b.lt     2f                                      \n"
+@@ -276,7 +276,7 @@
+                              const struct YuvConstants* yuvconstants,
+                              int width) {
+   uint64_t vl;
+-  asm("cnth     %[vl]                                   \n"
++  asm volatile("cnth     %[vl]                                   \n"
+       "ptrue    p0.b                                    \n" YUVTORGB_SVE_SETUP
+       "subs     %w[width], %w[width], %w[vl]            \n"
+       "b.lt     2f                                      \n"
+@@ -570,7 +570,7 @@
+   unsigned bsl_mask = 0x7e0;
+   uint64_t vl;
+   width *= 2;
+-  asm("mov     z3.h, #3                     \n"
++  asm volatile("mov     z3.h, #3                     \n"
+       "dup     z4.h, %w[bsl_mask]           \n"
+ 
+       "cntb    %[vl]                        \n"
+@@ -611,7 +611,7 @@
+   unsigned bsl_mask = 0x7e0;
+   uint64_t vl;
+   width *= 2;
+-  asm("mov     z3.h, #3                     \n"
++  asm volatile("mov     z3.h, #3                     \n"
+       "dup     z4.h, %w[bsl_mask]           \n"
+       "dup     z2.s, %w[dither4]            \n"
+       "zip1    z2.b, z2.b, z2.b             \n"
+@@ -668,7 +668,7 @@
+                             uint8_t* dst_argb,
+                             int width) {
+   uint64_t vl;
+-  asm("mov     z4.h, #0x0300                           \n"
++  asm volatile("mov     z4.h, #0x0300                           \n"
+       "ptrue   p0.b                                    \n"
+ 
+       "cnth    %x[vl]                                  \n"
+@@ -736,7 +736,7 @@
+   // Output a row of UV values, filtering 2x2 rows of AYUV.
+   const uint8_t* src_ayuv1 = src_ayuv + src_stride_ayuv;
+   int vl;
+-  asm("cntb    %x[vl]                            \n"
++  asm volatile("cntb    %x[vl]                            \n"
+       "subs    %w[width], %w[width], %w[vl]      \n"
+       "b.lt    2f                                \n"
+ 
+@@ -774,7 +774,7 @@
+   // Output a row of VU values, filtering 2x2 rows of AYUV.
+   const uint8_t* src_ayuv1 = src_ayuv + src_stride_ayuv;
+   int vl;
+-  asm("cntb    %x[vl]                            \n"
++  asm volatile("cntb    %x[vl]                            \n"
+       "cmp     %w[width], %w[vl]                 \n"
+       "subs    %w[width], %w[width], %w[vl]      \n"
+       "b.lt    2f                                \n"

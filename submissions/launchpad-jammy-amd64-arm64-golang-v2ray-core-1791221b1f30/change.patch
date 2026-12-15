@@ -1,0 +1,20 @@
+--- a/transport/internet/headers/http/linkedreadRequest.go
++++ b/transport/internet/headers/http/linkedreadRequest.go
+@@ -3,9 +3,13 @@
+ import (
+ 	"bufio"
+ 	"net/http"
+-
+-	_ "unsafe" // required to use //go:linkname
+ )
+ 
+-//go:linkname readRequest net/http.readRequest
+-func readRequest(b *bufio.Reader, deleteHostHeader bool) (req *http.Request, err error)
++// readRequest parses a single HTTP request from b.
++//
++// It used to alias net/http's unexported readRequest via //go:linkname,
++// which is not ABI-safe across architectures (it crashed on arm64).
++// Use the exported net/http.ReadRequest instead.
++func readRequest(b *bufio.Reader, deleteHostHeader bool) (req *http.Request, err error) {
++	return http.ReadRequest(b)
++}

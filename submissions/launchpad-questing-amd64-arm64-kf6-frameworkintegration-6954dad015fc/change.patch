@@ -1,0 +1,19 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -21,6 +21,16 @@
+ include(KDEInstallDirs)
+ include(KDEFrameworkCompilerSettings NO_POLICY_SCOPE)
+ include(KDECMakeSettings)
++
++# On arm64, GCC enables GCS (guarded control stack) markings by default and the
++# linker warns when linking against dependencies that lack the GCS note. ECM
++# makes linker warnings fatal for shared libraries; those toolchain-generated
++# GCS warnings are not actionable here, so keep them non-fatal on arm64.
++if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64)$")
++    set(CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} -Wl,--no-fatal-warnings")
++    set(CMAKE_MODULE_LINKER_FLAGS "${CMAKE_MODULE_LINKER_FLAGS} -Wl,--no-fatal-warnings")
++    set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -Wl,--no-fatal-warnings")
++endif()
+ include(KDEGitCommitHooks)
+ include(ECMDeprecationSettings)
+ include(ECMGenerateQDoc)

@@ -1,0 +1,20 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -22,7 +22,16 @@
+ 	rm -rf src/reportlab.egg-info
+ 	dh_clean
+ 
+-override_dh_auto_install:
++# python3-reportlab and python-reportlab-doc are Architecture: all, so they are
++# only built during the binary-indep pass.  In a binary-arch-only build (-B, as
++# used for the per-architecture buildds) debhelper skips arch:all packages and
++# their staging directories are never created.  Keep all of that work in the
++# indep override so the arch pass only handles the (empty, transitional)
++# arch:any packages.
++override_dh_auto_install-arch:
++	: # nothing to install for the empty arch:any transitional packages
++
++override_dh_auto_install-indep:
+ 	python3 setup.py install \
+ 		$(setup_options) \
+ 		--root $(CURDIR)/debian/python3-reportlab \
