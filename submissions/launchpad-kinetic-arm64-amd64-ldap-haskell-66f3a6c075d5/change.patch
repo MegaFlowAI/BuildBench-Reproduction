@@ -1,0 +1,8 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,4 +1,5 @@
+ #!/usr/bin/make -f
++export DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions
+ 
+ # Standard way of building Haskell libraries .
+ include /usr/share/cdbs/1/rules/debhelper.mk
