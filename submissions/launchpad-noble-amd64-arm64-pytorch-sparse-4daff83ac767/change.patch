@@ -1,0 +1,11 @@
+--- a/debian/control
++++ b/debian/control
+@@ -11,7 +11,7 @@
+  libparallel-hashmap-dev,
+  libtorch-dev,
+  pybind11-dev,
+- python3-all,
++ python3-dev,
+  python3-pytest <!nocheck>,
+  python3-scipy <!nocheck>,
+  python3-setuptools,

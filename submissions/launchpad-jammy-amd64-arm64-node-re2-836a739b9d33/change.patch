@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,6 +3,8 @@
+ 
+ # Uncomment this to turn on verbose mode.
+ #export DH_VERBOSE=1
++
++include /usr/share/dpkg/architecture.mk
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+ 
+@@ -22,4 +24,4 @@
+ 
+ override_dh_fixperms:
+ 	dh_fixperms
+-	chmod +x debian/node-re2/usr/lib/x86_64-linux-gnu/nodejs/install-artifact-from-github/bin/*.js
++	chmod +x debian/node-re2/usr/lib/$(DEB_HOST_MULTIARCH)/nodejs/install-artifact-from-github/bin/*.js

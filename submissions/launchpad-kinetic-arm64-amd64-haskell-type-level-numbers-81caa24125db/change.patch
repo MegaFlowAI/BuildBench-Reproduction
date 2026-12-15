@@ -1,0 +1,13 @@
+--- a/type-level-numbers.cabal
++++ b/type-level-numbers.cabal
+@@ -44,6 +44,10 @@
+ 
+ Library
+   ghc-options:     -Wall
++  -- x86_64 shared objects cannot use 32-bit PC-relative relocations
++  -- against preemptible CAF symbols; emit PIC code there.
++  if arch(x86_64)
++    ghc-options:   -fPIC
+   Build-Depends:   base >=3 && <5,
+                    template-haskell > 2.0
+   Exposed-modules: TypeLevel.Number.Classes

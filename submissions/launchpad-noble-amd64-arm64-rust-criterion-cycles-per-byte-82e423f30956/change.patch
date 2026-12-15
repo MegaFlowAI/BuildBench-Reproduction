@@ -1,0 +1,65 @@
+--- a/README.md
++++ b/README.md
+@@ -4,7 +4,8 @@
+ ![Crates.io](https://img.shields.io/crates/v/criterion-cycles-per-byte)
+ ![docs](https://img.shields.io/docsrs/criterion-cycles-per-byte)
+ 
+-`CyclesPerByte` measures ticks using the x86 or x86_64 `rdtsc` instruction.
++`CyclesPerByte` measures ticks using the x86/x86_64 `rdtsc` instruction or the
++aarch64 virtual counter.
+ 
+ > **Warning**
+ This crate measures clock ticks rather than cycles. It will not provide accurate results on modern machines unless you calculate the ratio of ticks to cycles and take steps to ensure that that ratio remains consistent.
+@@ -40,4 +41,4 @@
+ <br>
+ 
+ > **Note**
+-I am not the original writer but am maintaining this crate because it is still being used in several places. I plan to do version updates and bug fixes as necessary but not to add features or attempt fix the (potentially intractable)  problems with this method of measurement.+I am not the original writer but am maintaining this crate because it is still being used in several places. I plan to do version updates and bug fixes as necessary but not to add features or attempt fix the (potentially intractable)  problems with this method of measurement.
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -1,4 +1,5 @@
+-//! `CyclesPerByte` measures clock cycles using the x86 or x86_64 `rdtsc` instruction.
++//! `CyclesPerByte` measures clock ticks using the x86/x86_64 `rdtsc` instruction
++//! or the aarch64 virtual counter.
+ //!
+ //! ```rust
+ //! # fn fibonacci_slow(_: usize) {}
+@@ -30,11 +31,15 @@
+     Throughput,
+ };
+ 
+-#[cfg(not(any(target_arch = "x86_64", target_arch = "x86")))]
+-compile_error!("criterion-cycles-per-byte currently relies on x86 or x86_64.");
++#[cfg(not(any(
++    target_arch = "x86_64",
++    target_arch = "x86",
++    target_arch = "aarch64"
++)))]
++compile_error!("criterion-cycles-per-byte currently relies on x86, x86_64 or aarch64.");
+ 
+-/// `CyclesPerByte` measures clock cycles using the x86 or x86_64 `rdtsc` instruction. `cpb` is
+-/// the preferred measurement for cryptographic algorithms.
++/// `CyclesPerByte` measures clock ticks using the x86/x86_64 `rdtsc` instruction or the aarch64
++/// virtual counter. `cpb` is the preferred measurement for cryptographic algorithms.
+ pub struct CyclesPerByte;
+ 
+ // WARN: does not check for the cpu feature; but we'd panic anyway so...
+@@ -47,6 +52,18 @@
+     #[cfg(target_arch = "x86")]
+     unsafe {
+         core::arch::x86::_rdtsc()
++    }
++
++    #[cfg(target_arch = "aarch64")]
++    unsafe {
++        let counter: u64;
++        core::arch::asm!(
++            "isb sy",
++            "mrs {}, cntvct_el0",
++            out(reg) counter,
++            options(nostack)
++        );
++        counter
+     }
+ }
+ 

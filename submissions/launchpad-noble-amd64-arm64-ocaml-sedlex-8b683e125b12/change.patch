@@ -1,0 +1,44 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,9 +5,41 @@
+ 
+ DESTDIR=$(CURDIR)/debian/tmp
+ OCAMLFIND_DESTDIR=$(DESTDIR)$(OCAML_STDLIB_DIR)
++JANE_SHIM=$(CURDIR)/debian/.jane-street-headers-shim
+ 
+ %:
+ 	dh $@ --with ocaml --buildsystem ocaml_dune
++
++.PHONY: prepare-jane-shim
++
++prepare-jane-shim:
++	rm -rf $(JANE_SHIM)
++	mkdir -p $(JANE_SHIM)/jane-street-headers
++	@jane_dir="$$(ocamlfind query jane-street-headers)"; \
++		cp "$$jane_dir/META" $(JANE_SHIM)/jane-street-headers/META; \
++		if [ -f "$$jane_dir/dune-package" ]; then \
++			cp "$$jane_dir/dune-package" $(JANE_SHIM)/jane-street-headers/dune-package; \
++		fi
++	printf 'let () = ()\n' > $(JANE_SHIM)/jane-street-headers/sedlex_jane_shim.ml
++	cd $(JANE_SHIM)/jane-street-headers && ocamlc -c sedlex_jane_shim.ml
++	cd $(JANE_SHIM)/jane-street-headers && ocamlopt -c sedlex_jane_shim.ml
++	cd $(JANE_SHIM)/jane-street-headers && ocamlc -a -o jane_street_headers.cma sedlex_jane_shim.cmo
++	cd $(JANE_SHIM)/jane-street-headers && ocamlopt -a -o jane_street_headers.cmxa sedlex_jane_shim.cmx
++	cd $(JANE_SHIM)/jane-street-headers && ocamlopt -shared -o jane_street_headers.cmxs sedlex_jane_shim.cmx
++	@findlib_path="$$(ocamlfind printconf path | tr '\n' ':')"; \
++		findlib_destdir="$$(ocamlfind printconf destdir)"; \
++		printf 'destdir = "%s"\npath = "%s:%s"\n' \
++			"$$findlib_destdir" "$(JANE_SHIM)" "$$findlib_path" \
++			> $(JANE_SHIM)/findlib.conf
++
++override_dh_auto_build: prepare-jane-shim
++	OCAMLFIND_CONF=$(JANE_SHIM)/findlib.conf OCAMLPATH=$(JANE_SHIM)$${OCAMLPATH:+:$${OCAMLPATH}} dh_auto_build
++
++override_dh_auto_test:
++	OCAMLFIND_CONF=$(JANE_SHIM)/findlib.conf OCAMLPATH=$(JANE_SHIM)$${OCAMLPATH:+:$${OCAMLPATH}} dh_auto_test
++
++execute_before_dh_clean:
++	rm -rf $(JANE_SHIM)
+ 
+ execute_after_dh_auto_install:
+ 	sed -i 's/uchar//g' $(OCAMLFIND_DESTDIR)/sedlex/META

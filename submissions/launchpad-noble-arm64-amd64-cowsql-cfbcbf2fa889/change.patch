@@ -1,0 +1,22 @@
+--- a/test/lib/server.c
++++ b/test/lib/server.c
+@@ -13,9 +13,18 @@
+ 	addr.sun_family = AF_UNIX;
+ 	strcpy(addr.sun_path + 1, address + 1);
+ 	*fd = socket(AF_UNIX, SOCK_STREAM, 0);
+-	munit_assert_int(*fd, !=, -1);
++	if (*fd == -1) {
++		return -1;
++	}
+ 	rv = connect(*fd, (struct sockaddr *)&addr,
+ 		     sizeof(sa_family_t) + strlen(address + 1) + 1);
++	if (rv != 0) {
++		/* The caller does not close the socket when the connection
++		 * attempt fails, so do it here to avoid leaking a file
++		 * descriptor on every unsuccessful connect. */
++		close(*fd);
++		*fd = -1;
++	}
+ 	return rv;
+ }
+ 

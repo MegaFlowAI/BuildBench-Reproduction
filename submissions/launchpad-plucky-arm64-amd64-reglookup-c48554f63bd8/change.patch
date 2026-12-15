@@ -1,0 +1,26 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -9,15 +9,21 @@
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+ export DEB_BUILD_HARDENING=1
+ 
++# SConstruct prepends -fPIE -pie to LINKFLAGS.  With LTO, those flags select
++# PIE code generation at link time, which produces non-PIC relocations and
++# breaks the x86_64 shared-library link.  Restore PIC code generation for the
++# scons link steps (the -pie linker flag is still retained for executables).
++SCONS_LDFLAGS = $(LDFLAGS) -fno-PIE -fPIC
++
+ %:
+ 	dh $@ --buildsystem=pybuild --with python3
+ 
+ override_dh_auto_build:
+-	CFLAGS="$(CPPFLAGS) $(CFLAGS)" scons bin doc doc-devel
++	CFLAGS="$(CPPFLAGS) $(CFLAGS)" LDFLAGS="$(SCONS_LDFLAGS)" scons bin doc doc-devel
+ 	dh_auto_build
+ 
+ override_dh_auto_install:
+-	CFLAGS="$(CPPFLAGS) $(CFLAGS)" PREFIX=/usr DESTDIR=debian/reglookup MANDIR=/usr/share/man LIBDIR=/usr/lib/$(DEB_HOST_MULTIARCH) scons install
++	CFLAGS="$(CPPFLAGS) $(CFLAGS)" LDFLAGS="$(SCONS_LDFLAGS)" PREFIX=/usr DESTDIR=debian/reglookup MANDIR=/usr/share/man LIBDIR=/usr/lib/$(DEB_HOST_MULTIARCH) scons install
+ 	dh_auto_install
+ 
+ override_dh_install-arch:

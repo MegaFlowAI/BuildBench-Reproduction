@@ -1,0 +1,191 @@
+--- a/src/arena.c
++++ b/src/arena.c
+@@ -47,9 +47,14 @@
+                       ,
+                       LD_MAX_ARENA, sizeof (ward),
+                       FORMAT_BYTES (MAX_ARENA * sizeof (ward)));
+-      kissat_stack_enlarge (solver, (chars *) &solver->arena,
+-                            sizeof (ward));
+-      capacity = CAPACITY_STACK (solver->arena);
++      size_t new_capacity;
++      ward *new_begin = kissat_stack_enlarge (
++          solver, solver->arena.begin, capacity, sizeof (ward),
++          &new_capacity);
++      solver->arena.begin = new_begin;
++      solver->arena.allocated = new_begin + new_capacity;
++      solver->arena.end = new_begin + res;
++      capacity = new_capacity;
+       available = capacity - res;
+     } while (needed > available);
+     INC (arena_resized);
+--- a/src/stack.c
++++ b/src/stack.c
+@@ -4,48 +4,50 @@
+ 
+ #include <assert.h>
+ 
+-void kissat_stack_enlarge (struct kissat *solver, chars *s, size_t bytes) {
+-  const size_t size = SIZE_STACK (*s);
+-  const size_t old_bytes = CAPACITY_STACK (*s);
++void *kissat_stack_enlarge (struct kissat *solver, void *begin,
++                            size_t old_capacity, size_t size_of_element,
++                            size_t *new_capacity) {
++  assert (size_of_element > 0);
++  assert (MAX_SIZE_T / size_of_element >= old_capacity);
++  const size_t old_bytes = old_capacity * size_of_element;
+   assert (MAX_SIZE_T / 2 >= old_bytes);
+   size_t new_bytes;
+   if (old_bytes)
+     new_bytes = 2 * old_bytes;
+   else {
+-    new_bytes = bytes;
++    new_bytes = size_of_element;
+     while (!kissat_aligned_word (new_bytes))
+       new_bytes <<= 1;
+   }
+-  s->begin = kissat_realloc (solver, s->begin, old_bytes, new_bytes);
+-  s->allocated = s->begin + new_bytes;
+-  s->end = s->begin + size;
++  assert (!(new_bytes % size_of_element));
++  *new_capacity = new_bytes / size_of_element;
++  return kissat_realloc (solver, begin, old_bytes, new_bytes);
+ }
+ 
+-void kissat_shrink_stack (struct kissat *solver, chars *s, size_t bytes) {
+-  assert (bytes > 0);
+-  const size_t old_bytes_capacity = CAPACITY_STACK (*s);
++void *kissat_shrink_stack (struct kissat *solver, void *begin,
++                           size_t old_capacity, size_t size,
++                           size_t size_of_element, size_t *new_capacity) {
++  assert (size_of_element > 0);
++  assert (MAX_SIZE_T / size_of_element >= old_capacity);
++  const size_t old_bytes_capacity = old_capacity * size_of_element;
+   assert (kissat_aligned_word (old_bytes_capacity));
+-  assert (!(old_bytes_capacity % bytes));
+-  assert (kissat_is_zero_or_power_of_two (old_bytes_capacity / bytes));
+-  const size_t old_bytes_size = SIZE_STACK (*s);
+-  assert (!(old_bytes_size % bytes));
+-  const size_t old_size = old_bytes_size / bytes;
+-  size_t new_capacity;
+-  if (old_size) {
+-    const unsigned ld_old_size = kissat_log2_ceiling_of_word (old_size);
+-    new_capacity = ((size_t) 1) << ld_old_size;
++  assert (kissat_is_zero_or_power_of_two (old_capacity));
++  assert (size <= old_capacity);
++  size_t new_bytes = 0;
++  if (size) {
++    const unsigned ld_size = kissat_log2_ceiling_of_word (size);
++    size_t new_capacity_in_elements = ((size_t) 1) << ld_size;
++    new_bytes = new_capacity_in_elements * size_of_element;
++    while (!kissat_aligned_word (new_bytes))
++      new_bytes <<= 1;
++    assert (!(new_bytes % size_of_element));
++    *new_capacity = new_bytes / size_of_element;
+   } else
+-    new_capacity = 0;
+-  assert (kissat_is_zero_or_power_of_two (new_capacity));
+-  size_t new_bytes_capacity = new_capacity * bytes;
+-  while (!kissat_aligned_word (new_bytes_capacity))
+-    new_bytes_capacity <<= 1;
+-  if (new_bytes_capacity == old_bytes_capacity)
+-    return;
+-  assert (new_bytes_capacity < old_bytes_capacity);
+-  s->begin = kissat_realloc (solver, s->begin, old_bytes_capacity,
+-                             new_bytes_capacity);
+-  s->allocated = s->begin + new_bytes_capacity;
+-  s->end = s->begin + old_bytes_size;
+-  assert (s->end <= s->allocated);
++    *new_capacity = 0;
++  assert (kissat_is_zero_or_power_of_two (*new_capacity));
++  new_bytes = *new_capacity * size_of_element;
++  if (new_bytes == old_bytes_capacity)
++    return begin;
++  assert (new_bytes < old_bytes_capacity);
++  return kissat_realloc (solver, begin, old_bytes_capacity, new_bytes);
+ }
+--- a/src/stack.h
++++ b/src/stack.h
+@@ -12,8 +12,11 @@
+ 
+ #define FULL_STACK(S) ((S).end == (S).allocated)
+ #define EMPTY_STACK(S) ((S).begin == (S).end)
+-#define SIZE_STACK(S) ((size_t) ((S).end - (S).begin))
+-#define CAPACITY_STACK(S) ((size_t) ((S).allocated - (S).begin))
++#define SIZE_STACK(S) \
++  ((S).end == (S).begin ? 0 : (size_t) ((S).end - (S).begin))
++#define CAPACITY_STACK(S) \
++  ((S).allocated == (S).begin ? 0 \
++                              : (size_t) ((S).allocated - (S).begin))
+ 
+ #define INIT_STACK(S) \
+   do { \
+@@ -35,13 +38,31 @@
+ #define ENLARGE_STACK(S) \
+   do { \
+     assert (FULL_STACK (S)); \
+-    kissat_stack_enlarge (solver, (chars *) &(S), sizeof *(S).begin); \
++    const size_t TMP_SIZE = SIZE_STACK (S); \
++    size_t TMP_CAPACITY = 0; \
++    (S).begin = kissat_stack_enlarge ( \
++        solver, (S).begin, CAPACITY_STACK (S), sizeof *(S).begin, \
++        &TMP_CAPACITY); \
++    (S).allocated = (S).begin + TMP_CAPACITY; \
++    (S).end = (S).begin + TMP_SIZE; \
+   } while (0)
+ 
+ #define SHRINK_STACK(S) \
+   do { \
+-    if (!FULL_STACK (S)) \
+-      kissat_shrink_stack (solver, (chars *) &(S), sizeof *(S).begin); \
++    if (!FULL_STACK (S)) { \
++      const size_t TMP_SIZE = SIZE_STACK (S); \
++      size_t TMP_CAPACITY = 0; \
++      (S).begin = kissat_shrink_stack ( \
++          solver, (S).begin, CAPACITY_STACK (S), TMP_SIZE, \
++          sizeof *(S).begin, &TMP_CAPACITY); \
++      if (TMP_CAPACITY) { \
++        (S).allocated = (S).begin + TMP_CAPACITY; \
++        (S).end = (S).begin + TMP_SIZE; \
++      } else { \
++        assert (!TMP_SIZE); \
++        (S).allocated = (S).end = 0; \
++      } \
++    } \
+   } while (0)
+ 
+ #define PUSH_STACK(S, E) \
+@@ -133,8 +154,11 @@
+ 
+ struct kissat;
+ 
+-void kissat_stack_enlarge (struct kissat *, chars *,
+-                           size_t size_of_element);
+-void kissat_shrink_stack (struct kissat *, chars *, size_t size_of_element);
++void *kissat_stack_enlarge (struct kissat *, void *begin,
++                            size_t old_capacity, size_t size_of_element,
++                            size_t *new_capacity);
++void *kissat_shrink_stack (struct kissat *, void *begin,
++                           size_t old_capacity, size_t size,
++                           size_t size_of_element, size_t *new_capacity);
+ 
+ #endif
+--- a/src/vector.c
++++ b/src/vector.c
+@@ -69,9 +69,14 @@
+                       LD_MAX_VECTORS,
+                       FORMAT_BYTES (MAX_VECTORS * sizeof (unsigned)));
+       enlarged++;
+-      kissat_stack_enlarge (solver, (chars *) stack, sizeof (unsigned));
+-
+-      capacity = CAPACITY_STACK (*stack);
++      size_t new_capacity;
++      unsigned *new_begin = kissat_stack_enlarge (
++          solver, stack->begin, capacity, sizeof (unsigned),
++          &new_capacity);
++      stack->begin = new_begin;
++      stack->allocated = new_begin + new_capacity;
++      stack->end = new_begin + old_stack_size;
++      capacity = new_capacity;
+       available = capacity - old_stack_size;
+     } while (new_vector_size > available);
+ 

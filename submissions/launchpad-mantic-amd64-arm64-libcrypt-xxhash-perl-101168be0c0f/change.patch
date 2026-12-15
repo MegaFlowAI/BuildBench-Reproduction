@@ -1,0 +1,19 @@
+--- a/ext/xxHash/xxh_x86dispatch.c
++++ b/ext/xxHash/xxh_x86dispatch.c
+@@ -47,6 +47,8 @@
+  * @defgroup dispatch x86 Dispatcher
+  * @{
+  */
++
++#if defined(__x86_64__) || defined(__i386__) || defined(_M_IX86) || defined(_M_X64)
+ 
+ #if defined (__cplusplus)
+ extern "C" {
+@@ -768,3 +770,7 @@
+ }
+ #endif
+ /*! @} */
++
++#else
++typedef int XXH_x86dispatch_unavailable_t;
++#endif

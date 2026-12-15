@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -33,7 +33,10 @@
+ 	DEB_CONFIGURE_EXTRA_FLAGS = --with-lapack="/usr/lib/$(DEB_HOST_MULTIARCH)/openblas-pthread/liblapack.a" --with-blas="/usr/lib/$(DEB_HOST_MULTIARCH)/openblas-pthread/libblas.a"
+ endif
+ 
+-MUMPS_LIBS="-ldmumps_seq -lsmumps_seq -lcmumps_seq -lzmumps_seq -lmumps_common_seq -lpord -lscotch -lesmumps -lgfortran -lquadmath"
++TARGET_GCC := $(if $(DEB_HOST_GNU_TYPE),$(DEB_HOST_GNU_TYPE)-gcc,$(CC))
++QUADMATH_LIB := $(shell $(TARGET_GCC) -print-file-name=libquadmath.so 2>/dev/null) $(shell $(TARGET_GCC) -print-file-name=libquadmath.a 2>/dev/null)
++QUADMATH_LIBS := $(if $(filter /%,$(QUADMATH_LIB)),-lquadmath,)
++MUMPS_LIBS="-ldmumps_seq -lsmumps_seq -lcmumps_seq -lzmumps_seq -lmumps_common_seq -lpord -lscotch -lesmumps -lgfortran $(QUADMATH_LIBS)"
+ # "/usr/lib/$(DEB_HOST_MULTIARCH)/libdmumps_seq.a /usr/lib/$(DEB_HOST_MULTIARCH)/libmumps_common_seq.a /usr/lib/$(DEB_HOST_MULTIARCH)/libmpiseq_seq.a /usr/lib/$(DEB_HOST_MULTIARCH)/libpord_seq.a -lscotch -lesmumps"
+ DEB_CONFIGURE_EXTRA_FLAGS += --with-mumps-libs=$(MUMPS_LIBS)
+ 

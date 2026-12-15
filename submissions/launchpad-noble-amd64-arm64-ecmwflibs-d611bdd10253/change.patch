@@ -1,0 +1,41 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,6 +4,12 @@
+ export DH_VERBOSE=1
+ 
+ export PYBUILD_NAME=ecmwflibs
++
++# Target binaries cannot be executed while cross-building.
++ifneq ($(DEB_BUILD_ARCH),$(DEB_HOST_ARCH))
++override_dh_auto_test:
++	@echo "Skipping tests for cross build"
++endif
+ 
+ # magic debhelper rule
+ %:
+--- a/ecmwflibs/_ecmwflibs.cc
++++ b/ecmwflibs/_ecmwflibs.cc
+@@ -4,11 +4,9 @@
+ #include <eccodes.h>
+ #include <magics_config.h>
+ 
+-extern "C" const char* knowndrivers_();
+-
+ static PyObject* versions(PyObject *self, PyObject *args) {
+     long s = grib_get_api_version(); // Force linking
+-    auto p = knowndrivers_();
++    (void)s;
+ 
+ 
+     return Py_BuildValue("{s:s,s:s}",
+--- a/setup.py
++++ b/setup.py
+@@ -30,7 +30,7 @@
+ 
+ libdir = os.path.realpath("/usr/lib")
+ incdir = os.path.realpath("/usr/include")
+-libs = ["eccodes", "MagPlus"]
++libs = ["eccodes"]
+ 
+ 
+ # https://docs.python.org/3/distutils/apiref.html

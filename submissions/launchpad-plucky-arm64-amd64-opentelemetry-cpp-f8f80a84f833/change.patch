@@ -1,0 +1,12 @@
+--- a/test_common/src/http/client/nosend/CMakeLists.txt
++++ b/test_common/src/http/client/nosend/CMakeLists.txt
+@@ -2,7 +2,8 @@
+ # SPDX-License-Identifier: Apache-2.0
+ 
+ if(${BUILD_TESTING})
+-  add_library(opentelemetry_http_client_nosend http_client_test_factory.cc
++  add_library(opentelemetry_http_client_nosend STATIC
++                                               http_client_test_factory.cc
+                                                http_client_nosend.cc)
+ 
+   set_target_properties(opentelemetry_http_client_nosend

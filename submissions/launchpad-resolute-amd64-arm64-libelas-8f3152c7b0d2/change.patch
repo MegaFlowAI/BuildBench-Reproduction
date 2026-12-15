@@ -1,0 +1,201 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -1,6 +1,9 @@
+ # project
+-cmake_minimum_required (VERSION 2.6)
++cmake_minimum_required (VERSION 3.16)
+ project (libelas)
++
++set(CMAKE_CXX_STANDARD 17)
++set(CMAKE_CXX_STANDARD_REQUIRED ON)
+ 
+ # directories
+ set (LIBELAS_SRC_DIR src)
+@@ -36,6 +39,6 @@
+ include(GNUInstallDirs)
+ install(TARGETS elas
+         LIBRARY DESTINATION  ${CMAKE_INSTALL_LIBDIR})
+-install(FILES "src/elas.h"
++install(FILES "src/elas.h" "src/elas_simd.h"
+         DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+       
+--- a/src/descriptor.cpp
++++ b/src/descriptor.cpp
+@@ -21,7 +21,7 @@
+ 
+ #include "descriptor.h"
+ #include "filter.h"
+-#include <emmintrin.h>
++#include "elas_simd.h"
+ 
+ using namespace std;
+ using namespace Elas;
+--- a/src/elas.h
++++ b/src/elas.h
+@@ -29,7 +29,7 @@
+ #include <string.h>
+ #include <stdlib.h>
+ #include <vector>
+-#include <emmintrin.h>
++#include "elas_simd.h"
+ 
+ // define fixed-width datatypes for Visual Studio projects
+ #ifndef _MSC_VER
+--- a/src/elas_simd.h
++++ b/src/elas_simd.h
+@@ -0,0 +1,143 @@
++#ifndef LIBELAS_ELAS_SIMD_H
++#define LIBELAS_ELAS_SIMD_H
++
++#if defined(__aarch64__)
++
++#include <arm_neon.h>
++#include <stddef.h>
++#include <stdint.h>
++#include <stdlib.h>
++
++typedef uint8x16_t __m128i;
++typedef float32x4_t __m128;
++
++static inline __m128i _mm_load_si128(const __m128i* ptr) {
++  return vld1q_u8(reinterpret_cast<const uint8_t*>(ptr));
++}
++
++static inline __m128i _mm_loadu_si128(const __m128i* ptr) {
++  return vld1q_u8(reinterpret_cast<const uint8_t*>(ptr));
++}
++
++static inline void _mm_storeu_si128(__m128i* ptr, __m128i value) {
++  vst1q_u8(reinterpret_cast<uint8_t*>(ptr), value);
++}
++
++static inline __m128i _mm_setzero_si128() {
++  return vdupq_n_u8(0);
++}
++
++static inline __m128i _mm_set1_epi16(int value) {
++  return vreinterpretq_u8_s16(vdupq_n_s16(static_cast<int16_t>(value)));
++}
++
++static inline __m128i _mm_add_epi16(__m128i a, __m128i b) {
++  return vreinterpretq_u8_s16(vaddq_s16(vreinterpretq_s16_u8(a), vreinterpretq_s16_u8(b)));
++}
++
++static inline __m128i _mm_sub_epi16(__m128i a, __m128i b) {
++  return vreinterpretq_u8_s16(vsubq_s16(vreinterpretq_s16_u8(a), vreinterpretq_s16_u8(b)));
++}
++
++static inline __m128i _mm_mullo_epi16(__m128i a, __m128i b) {
++  return vreinterpretq_u8_s16(vmulq_s16(vreinterpretq_s16_u8(a), vreinterpretq_s16_u8(b)));
++}
++
++#define _mm_srai_epi16(a, shift) \
++  vreinterpretq_u8_s16(vshrq_n_s16(vreinterpretq_s16_u8(a), (shift)))
++
++static inline __m128i _mm_unpacklo_epi8(__m128i a, __m128i b) {
++  return vzip1q_u8(a, b);
++}
++
++static inline __m128i _mm_unpackhi_epi8(__m128i a, __m128i b) {
++  return vzip2q_u8(a, b);
++}
++
++static inline __m128i _mm_packus_epi16(__m128i a, __m128i b) {
++  return vcombine_u8(vqmovun_s16(vreinterpretq_s16_u8(a)),
++                     vqmovun_s16(vreinterpretq_s16_u8(b)));
++}
++
++static inline __m128i _mm_sad_epu8(__m128i a, __m128i b) {
++  uint8x16_t diff = vabdq_u8(a, b);
++  uint16x8_t sum16 = vpaddlq_u8(diff);
++  uint32x4_t sum32 = vpaddlq_u16(sum16);
++  return vreinterpretq_u8_u64(vpaddlq_u32(sum32));
++}
++
++static inline int _mm_extract_epi16(__m128i a, int index) {
++  uint16x8_t value = vreinterpretq_u16_u8(a);
++  switch (index) {
++    case 0: return static_cast<int>(vgetq_lane_u16(value, 0));
++    case 1: return static_cast<int>(vgetq_lane_u16(value, 1));
++    case 2: return static_cast<int>(vgetq_lane_u16(value, 2));
++    case 3: return static_cast<int>(vgetq_lane_u16(value, 3));
++    case 4: return static_cast<int>(vgetq_lane_u16(value, 4));
++    case 5: return static_cast<int>(vgetq_lane_u16(value, 5));
++    case 6: return static_cast<int>(vgetq_lane_u16(value, 6));
++    case 7: return static_cast<int>(vgetq_lane_u16(value, 7));
++    default: return 0;
++  }
++}
++
++static inline __m128 _mm_set1_ps(float value) {
++  return vdupq_n_f32(value);
++}
++
++static inline __m128 _mm_load_ps(const float* ptr) {
++  return vld1q_f32(ptr);
++}
++
++static inline void _mm_store_ps(float* ptr, __m128 value) {
++  vst1q_f32(ptr, value);
++}
++
++static inline __m128 _mm_add_ps(__m128 a, __m128 b) {
++  return vaddq_f32(a, b);
++}
++
++static inline __m128 _mm_sub_ps(__m128 a, __m128 b) {
++  return vsubq_f32(a, b);
++}
++
++static inline __m128 _mm_mul_ps(__m128 a, __m128 b) {
++  return vmulq_f32(a, b);
++}
++
++static inline __m128 _mm_max_ps(__m128 a, __m128 b) {
++  return vmaxq_f32(a, b);
++}
++
++static inline __m128 _mm_and_ps(__m128 a, __m128 b) {
++  return vreinterpretq_f32_u32(
++      vandq_u32(vreinterpretq_u32_f32(a), vreinterpretq_u32_f32(b)));
++}
++
++static inline void* _mm_malloc(size_t size, size_t alignment) {
++  if (size == 0)
++    return NULL;
++  if (alignment < sizeof(void*))
++    alignment = sizeof(void*);
++  void* raw = malloc(size + alignment + sizeof(void*));
++  if (raw == NULL)
++    return NULL;
++  uintptr_t base = reinterpret_cast<uintptr_t>(raw) + sizeof(void*);
++  uintptr_t aligned = (base + alignment - 1) & ~(alignment - 1);
++  reinterpret_cast<void**>(aligned)[-1] = raw;
++  return reinterpret_cast<void*>(aligned);
++}
++
++static inline void _mm_free(void* ptr) {
++  if (ptr != NULL)
++    free(reinterpret_cast<void**>(ptr)[-1]);
++}
++
++#else
++
++#include <emmintrin.h>
++#include <pmmintrin.h>
++
++#endif
++
++#endif
+--- a/src/filter.h
++++ b/src/filter.h
+@@ -22,8 +22,7 @@
+ #ifndef __FILTER_H__
+ #define __FILTER_H__
+ 
+-#include <emmintrin.h>
+-#include <pmmintrin.h>
++#include "elas_simd.h"
+ 
+ // define fixed-width datatypes for Visual Studio projects
+ #ifndef _MSC_VER

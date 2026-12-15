@@ -1,0 +1,31 @@
+--- a/meson.build
++++ b/meson.build
+@@ -1,8 +1,27 @@
+ project('obs-time-source', 'c', version : '0.2',
+ 	default_options : ['buildtype=release', 'warning_level=3'])
+ 
++# libobs.pc (from libobs-dev) can export unexpanded CMake generator
++# expressions in its Cflags, for example on aarch64:
++#   $<$<AND:$<COMPILE_LANGUAGE:C>,$<BOOL:C_COMPILER_SUPPORTS_OPENMP_SIMD>>:-fopenmp-simd>
++# pkg-config does not evaluate these and Meson passes them verbatim to the
++# compiler, which then treats them as input files.  Drop such entries while
++# keeping the remaining libobs compile flags.
++pkg_config = find_program('pkg-config', 'pkgconf')
++libobs = dependency('libobs')
++libobs_cflags = []
++foreach flag : run_command(pkg_config, '--cflags', 'libobs', check : true).stdout().strip().split()
++	if flag != '' and not flag.contains('$<')
++		libobs_cflags += [flag]
++	endif
++endforeach
++libobs = declare_dependency(
++	dependencies : libobs.partial_dependency(compile_args : false),
++	compile_args : libobs_cflags,
++)
++
+ deps = [
+-	dependency('libobs'),
++	libobs,
+ 	dependency('pangocairo'),
+ ]
+ 

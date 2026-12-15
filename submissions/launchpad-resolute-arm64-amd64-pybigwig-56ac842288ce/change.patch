@@ -1,0 +1,78 @@
+--- a/setup.py
++++ b/setup.py
+@@ -4,6 +4,7 @@
+ from pathlib import Path
+ import subprocess
+ import glob
++import os
+ import sys
+ 
+ srcs = ["pyBigWig.c"]
+@@ -56,12 +57,66 @@
+ except ImportError:
+     pass
+ 
++def find_shared_bigwig(lib_dirs):
++    seen = set()
++    for lib_dir in lib_dirs:
++        if not lib_dir or lib_dir in seen or not os.path.isdir(lib_dir):
++            continue
++        seen.add(lib_dir)
++        candidates = []
++        try:
++            entries = os.listdir(lib_dir)
++        except OSError:
++            continue
++        for entry in entries:
++            name = entry.lower()
++            if not name.startswith("libbigwig") or ".so" not in name:
++                continue
++            if name.endswith(".a"):
++                continue
++            candidate = os.path.join(lib_dir, entry)
++            if os.path.isfile(candidate):
++                candidates.append(candidate)
++        if candidates:
++            return min(candidates, key=lambda p: (
++                not os.path.basename(p).lower().endswith(".so"),
++                len(os.path.basename(p)), p))
++    return None
++
++
++target_multiarch = None
++try:
++    target_multiarch = subprocess.check_output(
++        ["dpkg-architecture", "-qDEB_HOST_MULTIARCH"],
++        stderr=subprocess.DEVNULL).decode().strip()
++except (OSError, subprocess.CalledProcessError):
++    pass
++if not target_multiarch:
++    target_multiarch = (os.environ.get("DEB_HOST_MULTIARCH")
++                        or sysconfig.get_config_var("MULTIARCH"))
++
++bigwig_lib_dirs = [sysconfig.get_config_var("LIBDIR")]
++if target_multiarch:
++    bigwig_lib_dirs.extend([
++        os.path.join("/usr/lib", target_multiarch),
++        os.path.join("/usr/local/lib", target_multiarch),
++    ])
++bigwig_lib_dirs.extend(additional_libs)
++bigwig_lib_dirs.extend(["/usr/lib", "/usr/local/lib"])
++
++extra_objects = []
++shared_bigwig = find_shared_bigwig(bigwig_lib_dirs)
++if shared_bigwig and "BigWig" in libs:
++    libs.remove("BigWig")
++    extra_objects.append(shared_bigwig)
++
+ module1 = Extension('pyBigWig',
+                     sources = srcs,
+                     libraries = libs,
+                     library_dirs = additional_libs, 
+                     define_macros = defines,
+-                    include_dirs = include_dirs)
++                    include_dirs = include_dirs,
++                    extra_objects = extra_objects)
+ 
+ setup(
+     ext_modules=[module1]

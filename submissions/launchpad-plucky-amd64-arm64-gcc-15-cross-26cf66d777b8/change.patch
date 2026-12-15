@@ -1,0 +1,10 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -398,6 +398,7 @@
+ 	cd gcc ; \
+ 	ln -sf $(GCC_TARBALL) $(notdir $(GCC_TARBALL)) ;\
+ 	cp -a  $(GCC_DIR)/debian/ . ; \
++	printf '\noverride LDFLAGS += -no-pie\n' >> debian/rules2 ; \
+ 	if [ -n "$$(grep -v '^\#' $(CURDIR)/debian/patches/gcc/series)" ]; then \
+ 	  QUILT_PATCHES=$(CURDIR)/debian/patches/gcc quilt push --quiltrc /dev/null -a ; \
+ 	fi

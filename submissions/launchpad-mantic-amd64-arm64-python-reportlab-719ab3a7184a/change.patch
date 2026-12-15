@@ -1,0 +1,26 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -9,12 +9,12 @@
+ %:
+ 	dh $@ --with python3,sphinxdoc --buildsystem=pybuild
+ 
+-override_dh_auto_build:
++override_dh_auto_build-indep:
+ 	python3 setup.py build $(setup_options)
+ 	set -x; cd docs && PYTHONPATH=$(CURDIR)/build/lib python3 genAll.py
+ 	PYTHONPATH=$(CURDIR)/build/lib $(MAKE) -C docs html PAPER=a4
+ 
+-override_dh_auto_clean:
++override_dh_auto_clean-indep:
+ 	rm -rf .pybuild build
+ 	find -name '*.py[co]' -exec rm -f {} \;
+ 	rm -rf *.log *.pdf # test runs ...
+@@ -22,7 +22,7 @@
+ 	rm -rf src/reportlab.egg-info
+ 	dh_clean
+ 
+-override_dh_auto_install:
++override_dh_auto_install-indep:
+ 	python3 setup.py install \
+ 		$(setup_options) \
+ 		--root $(CURDIR)/debian/python3-reportlab \

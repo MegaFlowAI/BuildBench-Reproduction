@@ -1,0 +1,38 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -126,8 +126,6 @@
+             elseif(EXISTS "/opt/homebrew/opt/openssl@1.1")
+                 set(OPENSSL_ROOT_DIR "/opt/homebrew/opt/openssl@1.1")
+             endif()
+-        elseif(${CMAKE_HOST_SYSTEM_NAME} STREQUAL "Linux")
+-            set(OPENSSL_ROOT_DIR "/usr")
+         endif()
+     endif()
+     find_package(OpenSSL 1.1.1 REQUIRED)
+--- a/tests/test_leaks.py
++++ b/tests/test_leaks.py
+@@ -3,9 +3,16 @@
+ import helpers
+ import os
+ import pytest
++import shutil
+ import sys
+ 
++requires_valgrind = pytest.mark.skipif(
++    shutil.which("valgrind") is None,
++    reason="Leak testing requires valgrind",
++)
++
+ @helpers.filtered_test
++@requires_valgrind
+ @pytest.mark.parametrize('kem_name', helpers.available_kems_by_name())
+ def test_kem_leak(kem_name):
+     if not(helpers.is_kem_enabled_by_name(kem_name)): pytest.skip('Not enabled')
+@@ -16,6 +23,7 @@
+     )
+ 
+ @helpers.filtered_test
++@requires_valgrind
+ @pytest.mark.parametrize('sig_name', helpers.available_sigs_by_name())
+ def test_sig_leak(sig_name):
+     if not(helpers.is_sig_enabled_by_name(sig_name)): pytest.skip('Not enabled')

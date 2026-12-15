@@ -1,0 +1,8 @@
+--- a/Makefile
++++ b/Makefile
+@@ -27,3 +27,5 @@
+ 	${RM} -r units
+ 
+ .PHONY: clean
++
++.NOTPARALLEL:

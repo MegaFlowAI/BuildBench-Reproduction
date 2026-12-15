@@ -1,0 +1,16 @@
+--- a/globalplatform/src/testUtil.c
++++ b/globalplatform/src/testUtil.c
+@@ -25,6 +25,13 @@
+ 
+ #define MIN(a,b) a < b ? a : b
+ 
++#if defined(__GNUC__) || defined(__clang__)
++#define OPGP_KEEP_WRAP_SYMBOL __attribute__((used, externally_visible))
++#else
++#define OPGP_KEEP_WRAP_SYMBOL
++#endif
++
++OPGP_KEEP_WRAP_SYMBOL
+ int __wrap_RAND_bytes(unsigned char *buf, int num) {
+ 	BYTE *__random = (BYTE *) mock();
+ 	check_expected(num);

@@ -1,0 +1,36 @@
+--- a/src/cbortojson.c
++++ b/src/cbortojson.c
+@@ -41,6 +41,22 @@
+ #include <stdlib.h>
+ #include <string.h>
+ 
++#ifndef CBOR_NO_FLOATING_POINT
++static inline bool convertToUint64(double v, uint64_t *absolute)
++{
++    double supremum = -2.0 * INT64_MIN;     /* -2 * (-2^63) == 2^64 */
++    v = fabs(v);
++
++    /* Conversion to an integer type is undefined if the value cannot be
++     * represented, so perform the range check before casting. */
++    if (v >= supremum)
++        return false;
++
++    *absolute = v;
++    return *absolute == v;
++}
++#endif
++
+ /**
+  * \defgroup CborToJson Converting CBOR to JSON
+  * \brief Group of functions used to convert CBOR to JSON.
+@@ -636,8 +652,8 @@
+             status->flags |= r == FP_NAN ? NumberWasNaN :
+                                            NumberWasInfinite | (val < 0 ? NumberWasNegative : 0);
+         } else {
+-            uint64_t ival = (uint64_t)fabs(val);
+-            if ((double)ival == fabs(val)) {
++            uint64_t ival;
++            if (convertToUint64(val, &ival)) {
+                 /* print as integer so we get the full precision */
+                 r = fprintf(out, "%s%" PRIu64, val < 0 ? "-" : "", ival);
+                 status->flags |= TypeWasNotNative;   /* mark this integer number as a double */

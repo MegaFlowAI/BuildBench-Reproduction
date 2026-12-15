@@ -1,0 +1,20 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,4 +1,6 @@
+ #!/usr/bin/make -f
++
++export DEB_BUILD_MAINT_OPTIONS = optimize=-lto
+ 
+ DEB_ENABLE_TESTS = yes
+ DEB_SETUP_BIN_NAME = debian/hlibrary.setup
+--- a/lift-type.cabal
++++ b/lift-type.cabal
+@@ -24,6 +24,8 @@
+       LiftType
+   hs-source-dirs:
+       src
++  ghc-options:
++      -fPIC
+   build-depends:
+       base >=4.10 && <5
+     , template-haskell

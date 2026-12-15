@@ -1,0 +1,20 @@
+--- a/Makefile
++++ b/Makefile
+@@ -36,7 +36,7 @@
+ 	cp doc/index.html doc/build
+ 	echo "Documentation is available in doc/build/"
+ 
+-check: build_c
++check: build
+ 	! command -v sparse || python3 ./check_sparse.py build/compile_commands.json
+ 	# Debian / Ubuntu
+ 	(cd build ; ! command -v run-clang-tidy-4.0.py || ! (run-clang-tidy-4.0.py | grep warning 2>&1))
+@@ -44,7 +44,7 @@
+ 	# Fedora
+ 	(cd build ; [ ! -f /usr/share/clang/run-clang-tidy.py ] || ! (/usr/share/clang/run-clang-tidy.py | grep warning 2>&1))
+ 
+-test: build/build.ninja
++test: build
+ 	(cd build && ninja test)
+ 
+ test_hw:

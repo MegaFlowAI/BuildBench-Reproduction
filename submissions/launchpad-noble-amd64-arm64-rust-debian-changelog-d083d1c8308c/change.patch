@@ -1,0 +1,61 @@
+--- a/src/parse.rs
++++ b/src/parse.rs
+@@ -699,6 +699,42 @@
+     }
+ }
+ 
++fn increment_debian_version(version: &Version) -> Version {
++    let version = version.to_string();
++    let (epoch, rest) = match version.split_once(':') {
++        Some((epoch, rest)) => (Some(epoch), rest),
++        None => (None, version.as_str()),
++    };
++    let (upstream_version, debian_revision) = match rest.rsplit_once('-') {
++        Some((upstream_version, debian_revision)) => (upstream_version, Some(debian_revision)),
++        None => (rest, None),
++    };
++    let debian_revision = match debian_revision {
++        Some(debian_revision) => increment_revision(debian_revision),
++        None => "1".to_string(),
++    };
++    let incremented = match epoch {
++        Some(epoch) => format!("{}:{}-{}", epoch, upstream_version, debian_revision),
++        None => format!("{}-{}", upstream_version, debian_revision),
++    };
++    incremented
++        .parse()
++        .expect("incremented Debian version should be valid")
++}
++
++fn increment_revision(revision: &str) -> String {
++    let digits_start = revision
++        .rfind(|c: char| !c.is_ascii_digit())
++        .map(|index| index + 1)
++        .unwrap_or(0);
++    let (prefix, digits) = revision.split_at(digits_start);
++    if digits.is_empty() {
++        return format!("{}1", revision);
++    }
++    let number: u64 = digits.parse().expect("revision suffix should be numeric");
++    format!("{}{}", prefix, number + 1)
++}
++
+ impl ChangeLog {
+     pub fn new() -> ChangeLog {
+         let mut builder = GreenNodeBuilder::new();
+@@ -739,12 +775,10 @@
+         let package = base_entry
+             .as_ref()
+             .and_then(|first_entry| first_entry.package());
+-        let mut version = base_entry
++        let version = base_entry
+             .as_ref()
+-            .and_then(|first_entry| first_entry.version());
+-        if let Some(version) = version.as_mut() {
+-            version.increment_debian();
+-        }
++            .and_then(|first_entry| first_entry.version())
++            .map(|version| increment_debian_version(&version));
+         EntryBuilder {
+             root: self.0.clone(),
+             package,

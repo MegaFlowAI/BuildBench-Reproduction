@@ -1,0 +1,1301 @@
+--- a/debian/control
++++ b/debian/control
+@@ -8,9 +8,9 @@
+   autoconf2.64, autogen, bison (>= 1:2.3),
+   chrpath, debhelper (>= 9), dpkg-dev (>= 1.14.15), flex, gawk, gettext,
+   gperf (>= 3.0.1), 
+-  binutils-x86-64-linux-gnu (>= 2.30-11) [amd64 arm64 i386 ppc64el x32], binutils-s390x-linux-gnu (>= 2.30-11) [amd64 i386 x32 arm64 ppc64el], binutils-powerpc64le-linux-gnu (>= 2.30-11) [amd64 i386 x32 ppc64 arm64], binutils-aarch64-linux-gnu (>= 2.30-11) [amd64 i386 x32 ppc64el], binutils-arm-linux-gnueabihf (>= 2.30-11) [amd64 i386 x32 arm64 ppc64el], binutils-arm-linux-gnueabi (>= 2.30-11) [amd64 i386 x32 arm64 ppc64el], binutils-i686-linux-gnu (>= 2.30-11) [amd64 arm64 ppc64el x32],
+-  libc6-dev-amd64-cross (>= 2.29) [amd64 arm64 i386 ppc64el x32], libc6-dev-s390x-cross (>= 2.29) [amd64 i386 x32 arm64 ppc64el], libc6-dev-ppc64el-cross (>= 2.29) [amd64 i386 x32 ppc64 arm64], libc6-dev-arm64-cross (>= 2.29) [amd64 i386 x32 ppc64el], libc6-dev-armhf-cross (>= 2.29) [amd64 i386 x32 arm64 ppc64el], libc6-dev-armel-cross (>= 2.29) [amd64 i386 x32 arm64 ppc64el], libc6-dev-i386-cross (>= 2.29) [amd64 arm64 ppc64el x32], libc6-dev-i386-amd64-cross [amd64 arm64 i386 ppc64el x32], libc6-dev-x32-amd64-cross [amd64 arm64 i386 ppc64el x32], libc6-dev-amd64-i386-cross [amd64 arm64 ppc64el x32], libc6-dev-x32-i386-cross [amd64 arm64 ppc64el x32], libc6-dev-s390-s390x-cross [amd64 i386 x32 arm64 ppc64el],
+-  linux-libc-dev-amd64-cross [amd64 arm64 i386 ppc64el x32], linux-libc-dev-s390x-cross [amd64 i386 x32 arm64 ppc64el], linux-libc-dev-ppc64el-cross [amd64 i386 x32 ppc64 arm64], linux-libc-dev-arm64-cross [amd64 i386 x32 ppc64el], linux-libc-dev-armhf-cross [amd64 i386 x32 arm64 ppc64el], linux-libc-dev-armel-cross [amd64 i386 x32 arm64 ppc64el], linux-libc-dev-i386-cross [amd64 arm64 ppc64el x32],
++  binutils-x86-64-linux-gnu (>= 2.30-11) [amd64 arm64 i386 ppc64el x32], binutils-s390x-linux-gnu (>= 2.30-11) [amd64 i386 x32 arm64 ppc64el], binutils-powerpc64le-linux-gnu (>= 2.30-11) [amd64 i386 x32 ppc64 arm64], binutils-aarch64-linux-gnu (>= 2.30-11) [amd64 i386 x32 ppc64el], binutils-arm-linux-gnueabihf (>= 2.30-11) [amd64 i386 x32 arm64 ppc64el], binutils-arm-linux-gnueabi (>= 2.30-11) [amd64 i386 x32 arm64 ppc64el], binutils-powerpc-linux-gnu (>= 2.30-11) [amd64 i386 x32 ppc64el], binutils-i686-linux-gnu (>= 2.30-11) [amd64 arm64 ppc64el x32],
++  libc6-dev-amd64-cross (>= 2.29) [amd64 arm64 i386 ppc64el x32], libc6-dev-s390x-cross (>= 2.29) [amd64 i386 x32 arm64 ppc64el], libc6-dev-ppc64el-cross (>= 2.29) [amd64 i386 x32 ppc64 arm64], libc6-dev-arm64-cross (>= 2.29) [amd64 i386 x32 ppc64el], libc6-dev-armhf-cross (>= 2.29) [amd64 i386 x32 arm64 ppc64el], libc6-dev-armel-cross (>= 2.29) [amd64 i386 x32 arm64 ppc64el], libc6-dev-powerpc-cross (>= 2.29) [amd64 i386 x32 ppc64el], libc6-dev-i386-cross (>= 2.29) [amd64 arm64 ppc64el x32], libc6-dev-armhf-cross [amd64 i386 x32 arm64 ppc64el], libc6-dev-armel-cross [amd64 i386 x32 arm64 ppc64el], libc6-dev-i386-amd64-cross [amd64 arm64 i386 ppc64el x32], libc6-dev-x32-amd64-cross [amd64 arm64 i386 ppc64el x32], libc6-dev-amd64-i386-cross [amd64 arm64 ppc64el x32], libc6-dev-x32-i386-cross [amd64 arm64 ppc64el x32], libc6-dev-s390-s390x-cross [amd64 i386 x32 arm64 ppc64el], libc6-dev-ppc64-powerpc-cross [amd64 i386 x32 ppc64el],
++  linux-libc-dev-amd64-cross [amd64 arm64 i386 ppc64el x32], linux-libc-dev-s390x-cross [amd64 i386 x32 arm64 ppc64el], linux-libc-dev-ppc64el-cross [amd64 i386 x32 ppc64 arm64], linux-libc-dev-arm64-cross [amd64 i386 x32 ppc64el], linux-libc-dev-armhf-cross [amd64 i386 x32 arm64 ppc64el], linux-libc-dev-armel-cross [amd64 i386 x32 arm64 ppc64el], linux-libc-dev-powerpc-cross [amd64 i386 x32 ppc64el], linux-libc-dev-i386-cross [amd64 arm64 ppc64el x32],
+   libisl-dev (>= 0.14-1~), libmpc-dev,
+   libmpfr-dev (>= 2.3.0), libtool, lsb-release, m4, make (>= 3.81),
+   dwz, pkg-config, libgc-dev,
+@@ -2843,6 +2843,31 @@
+  This package contains the headers and static library files necessary for
+  building C programs which use libgcc, libgomp, libquadmath, libssp or libitm.
+ 
++Package: libsfgcc1-armhf-cross
++Architecture: all
++Section: devel
++Priority: optional
++Depends: gcc-9-arm-linux-gnueabihf-base (= ${gcc:Version}), ${dep:libcbiarch}, ${misc:Depends}
++Provides: libsfgcc1-armhf-dcv1
++Description: GCC support library (soft float ABI)
++ Shared version of the support library, a library of internal subroutines
++ that GCC uses to overcome shortcomings of particular machines, or
++ special needs for some languages.
++ .
++ This package contains files for armhf architecture, for use in cross-compile
++ environment.
++
++Package: libsfgcc-9-dev-armhf-cross
++Architecture: all
++Section: libdevel
++Priority: optional
++Recommends: ${dep:libcdev}
++Depends: gcc-9-arm-linux-gnueabihf-base (= ${gcc:Version}), ${dep:libgccbiarch}, ${dep:libsspbiarch}, ${dep:libgompbiarch}, ${dep:libitmbiarch}, ${dep:libatomicbiarch}, ${dep:libbtracebiarch}, ${dep:libasanbiarch}, ${dep:liblsanbiarch}, ${dep:libtsanbiarch}, ${dep:libubsanbiarch}, ${dep:libvtvbiarch}, ${dep:libqmathbiarch}, ${shlibs:Depends}, ${misc:Depends}
++Replaces: gcc-9-multilib (<< ${gcc:SplitVersion})
++Description: GCC support library (soft float ABI development files)
++ This package contains the headers and static library files necessary for
++ building C programs which use libgcc, libgomp, libquadmath, libssp or libitm.
++
+ Package: gcc-9-arm-linux-gnueabihf
+ Architecture: amd64 i386 x32 arm64 ppc64el
+ Section: devel
+@@ -2856,6 +2881,17 @@
+  .
+  This package contains C cross-compiler for armhf architecture.
+ 
++Package: gcc-9-multilib-arm-linux-gnueabihf
++Architecture: amd64 i386 x32 arm64 ppc64el
++Section: devel
++Priority: optional
++Depends: gcc-9-arm-linux-gnueabihf-base (= ${gcc:Version}), gcc-9-arm-linux-gnueabihf (= ${gcc:Version}), ${dep:libcbiarchdev}, ${dep:libgccbiarchdev}, ${shlibs:Depends}, ${misc:Depends}
++Description: GNU C compiler (multilib files)
++ This is the GNU C compiler, a fairly portable optimizing compiler for C.
++ .
++ On architectures with multilib support, the package contains files
++ and dependencies for the non-default multilib architecture(s).
++
+ Package: gcc-9-plugin-dev-arm-linux-gnueabihf
+ Architecture: amd64 i386 x32 arm64 ppc64el
+ Section: devel
+@@ -2894,6 +2930,18 @@
+  .
+  This package contains C++ cross-compiler for armhf architecture.
+ 
++Package: g++-9-multilib-arm-linux-gnueabihf
++Architecture: amd64 i386 x32 arm64 ppc64el
++Section: devel
++Priority: optional
++Depends: gcc-9-arm-linux-gnueabihf-base (= ${gcc:Version}), g++-9-arm-linux-gnueabihf (= ${gcc:Version}), gcc-9-multilib-arm-linux-gnueabihf (= ${gcc:Version}), ${dep:libcxxbiarchdev}, ${shlibs:Depends}, ${misc:Depends}
++Suggests: ${dep:libcxxbiarchdbg}
++Description: GNU C++ compiler (multilib files)
++ This is the GNU C++ compiler, a fairly portable optimizing compiler for C++.
++ .
++ On architectures with multilib support, the package contains files
++ and dependencies for the non-default multilib architecture(s).
++
+ Package: libgomp1-armhf-cross
+ Section: devel
+ Architecture: all
+@@ -2903,6 +2951,15 @@
+  GOMP is an implementation of OpenMP for the C, C++, and Fortran compilers
+  in the GNU Compiler Collection.
+ 
++Package: libsfgomp1-armhf-cross
++Section: devel
++Architecture: all
++Priority: optional
++Depends: gcc-9-arm-linux-gnueabihf-base (= ${gcc:Version}), ${dep:libcbiarch}, ${shlibs:Depends}, ${misc:Depends}
++Description: GCC OpenMP (GOMP) support library (soft float ABI)
++ GOMP is an implementation of OpenMP for the C, C++, and Fortran compilers
++ in the GNU Compiler Collection.
++
+ Package: libatomic1-armhf-cross
+ Section: devel
+ Architecture: all
+@@ -2912,6 +2969,15 @@
+  library providing __atomic built-in functions. When an atomic call cannot
+  be turned into lock-free instructions, GCC will make calls into this library.
+ 
++Package: libsfatomic1-armhf-cross
++Section: devel
++Architecture: all
++Priority: optional
++Depends: gcc-9-arm-linux-gnueabihf-base (= ${gcc:Version}), ${dep:libcbiarch}, ${shlibs:Depends}, ${misc:Depends}
++Description: support library providing __atomic built-in functions (soft float ABI)
++ library providing __atomic built-in functions. When an atomic call cannot
++ be turned into lock-free instructions, GCC will make calls into this library.
++
+ Package: libasan5-armhf-cross
+ Section: devel
+ Architecture: all
+@@ -2921,12 +2987,31 @@
+  AddressSanitizer (ASan) is a fast memory error detector.  It finds
+  use-after-free and {heap,stack,global}-buffer overflow bugs in C/C++ programs.
+ 
++Package: libsfasan5-armhf-cross
++Section: devel
++Architecture: all
++Priority: optional
++Depends: gcc-9-arm-linux-gnueabihf-base (= ${gcc:Version}), ${dep:libcbiarch}, ${shlibs:Depends}, ${misc:Depends}
++Description: AddressSanitizer -- a fast memory error detector (soft float ABI)
++ AddressSanitizer (ASan) is a fast memory error detector.  It finds
++ use-after-free and {heap,stack,global}-buffer overflow bugs in C/C++ programs.
++
+ Package: libubsan1-armhf-cross
+ Section: devel
+ Architecture: all
+ Priority: optional
+ Depends: gcc-9-arm-linux-gnueabihf-base (= ${gcc:Version}), ${shlibs:Depends}, ${misc:Depends}
+ Description: UBSan -- undefined behaviour sanitizer
++ UndefinedBehaviorSanitizer can be enabled via -fsanitize=undefined.
++ Various computations will be instrumented to detect undefined behavior
++ at runtime. Available for C and C++.
++
++Package: libsfubsan1-armhf-cross
++Section: devel
++Architecture: all
++Priority: optional
++Depends: gcc-9-arm-linux-gnueabihf-base (= ${gcc:Version}), ${dep:libcbiarch}, ${shlibs:Depends}, ${misc:Depends}
++Description: UBSan -- undefined behaviour sanitizer (soft float ABI)
+  UndefinedBehaviorSanitizer can be enabled via -fsanitize=undefined.
+  Various computations will be instrumented to detect undefined behavior
+  at runtime. Available for C and C++.
+@@ -2942,6 +3027,18 @@
+  Objective-C++ on platforms supported by the gcc compiler. It uses the
+  gcc backend to generate optimized code.
+ 
++Package: gobjc++-9-multilib-arm-linux-gnueabihf
++Architecture: amd64 i386 x32 arm64 ppc64el
++Section: devel
++Priority: optional
++Depends: gcc-9-arm-linux-gnueabihf-base (= ${gcc:Version}), gobjc++-9-arm-linux-gnueabihf (= ${gcc:Version}), g++-9-multilib-arm-linux-gnueabihf (= ${gcc:Version}), gobjc-9-multilib-arm-linux-gnueabihf (= ${gcc:Version}), ${shlibs:Depends}, ${misc:Depends}
++Description: GNU Objective-C++ compiler (multilib files)
++ This is the GNU Objective-C++ compiler, which compiles Objective-C++ on
++ platforms supported by the gcc compiler.
++ .
++ On architectures with multilib support, the package contains files
++ and dependencies for the non-default multilib architecture(s).
++
+ Package: gobjc-9-arm-linux-gnueabihf
+ Architecture: amd64 i386 x32 arm64 ppc64el
+ Priority: optional
+@@ -2953,6 +3050,18 @@
+  Objective-C on platforms supported by the gcc compiler. It uses the
+  gcc backend to generate optimized code.
+ 
++Package: gobjc-9-multilib-arm-linux-gnueabihf
++Architecture: amd64 i386 x32 arm64 ppc64el
++Section: devel
++Priority: optional
++Depends: gcc-9-arm-linux-gnueabihf-base (= ${gcc:Version}), gobjc-9-arm-linux-gnueabihf (= ${gcc:Version}), gcc-9-multilib-arm-linux-gnueabihf (= ${gcc:Version}), ${dep:libobjcbiarchdev}, ${shlibs:Depends}, ${misc:Depends}
++Description: GNU Objective-C compiler (multilib files)
++ This is the GNU Objective-C compiler, which compiles Objective-C on platforms
++ supported by the gcc compiler.
++ .
++ On architectures with multilib support, the package contains files
++ and dependencies for the non-default multilib architecture(s).
++
+ Package: libobjc4-armhf-cross
+ Section: devel
+ Architecture: all
+@@ -2968,6 +3077,24 @@
+ Depends: gcc-9-arm-linux-gnueabihf-base (= ${gcc:Version}), libgcc-9-dev-armhf-cross (= ${gcc:Version}), libobjc4-armhf-cross (>= ${gcc:Version}), ${shlibs:Depends}, ${misc:Depends}
+ Replaces: gobjc-9 (<< ${gcc:SplitVersion})
+ Description: Runtime library for GNU Objective-C applications (development files)
++ This package contains the headers and static library files needed to build
++ GNU ObjC applications.
++
++Package: libsfobjc4-armhf-cross
++Section: devel
++Architecture: all
++Priority: optional
++Depends: gcc-9-arm-linux-gnueabihf-base (= ${gcc:Version}), ${dep:libcbiarch}, ${shlibs:Depends}, ${misc:Depends}
++Description: Runtime library for GNU Objective-C applications (soft float ABI)
++ Library needed for GNU ObjC applications linked against the shared library.
++
++Package: libsfobjc-9-dev-armhf-cross
++Architecture: all
++Section: libdevel
++Priority: optional
++Depends: gcc-9-arm-linux-gnueabihf-base (= ${gcc:Version}), libsfgcc-9-dev-armhf-cross (= ${gcc:Version}), libsfobjc4-armhf-cross (>= ${gcc:Version}), ${shlibs:Depends}, ${misc:Depends}
++Replaces: gobjc-9-multilib (<< ${gcc:SplitVersion})
++Description: Runtime library for GNU Objective-C applications (soft float development files)
+  This package contains the headers and static library files needed to build
+  GNU ObjC applications.
+ 
+@@ -2982,6 +3109,18 @@
+  Fortran on platforms supported by the gcc compiler. It uses the
+  gcc backend to generate optimized code.
+ 
++Package: gfortran-9-multilib-arm-linux-gnueabihf
++Architecture: amd64 i386 x32 arm64 ppc64el
++Section: devel
++Priority: optional
++Depends: gcc-9-arm-linux-gnueabihf-base (= ${gcc:Version}), gfortran-9-arm-linux-gnueabihf (= ${gcc:Version}), gcc-9-multilib-arm-linux-gnueabihf (= ${gcc:Version}), ${dep:libgfortranbiarchdev}, ${shlibs:Depends}, ${misc:Depends}
++Description: GNU Fortran compiler (multilib files)
++ This is the GNU Fortran compiler, which compiles Fortran on platforms
++ supported by the gcc compiler.
++ .
++ On architectures with multilib support, the package contains files
++ and dependencies for the non-default multilib architecture(s).
++
+ Package: libgfortran5-armhf-cross
+ Section: devel
+ Architecture: all
+@@ -3002,6 +3141,26 @@
+  This package contains the headers and static library files needed to build
+  GNU Fortran applications.
+ 
++Package: libsfgfortran5-armhf-cross
++Section: devel
++Architecture: all
++Priority: optional
++Depends: gcc-9-arm-linux-gnueabihf-base (= ${gcc:Version}), ${dep:libcbiarch}, ${shlibs:Depends}, ${misc:Depends}
++Description: Runtime library for GNU Fortran applications (soft float ABI)
++ Library needed for GNU Fortran applications linked against the
++ shared library.
++
++Package: libsfgfortran-9-dev-armhf-cross
++Architecture: all
++Section: libdevel
++Priority: optional
++Depends: gcc-9-arm-linux-gnueabihf-base (= ${gcc:Version}), libsfgfortran5-armhf-cross, ${shlibs:Depends}, ${misc:Depends}
++Replaces: gfortran-9-multilib (<< ${gcc:SplitVersion})
++Breaks: gfortran-9-multilib (<< ${gcc:SplitVersion})
++Description: Runtime library for GNU Fortran applications (soft float ABI development files)
++ This package contains the headers and static library files needed to build
++ GNU Fortran applications.
++
+ Package: gccgo-9-arm-linux-gnueabihf
+ Architecture: amd64 i386 x32 arm64 ppc64el
+ Priority: optional
+@@ -3050,6 +3209,23 @@
+  This package contains files for armhf architecture, for use in cross-compile
+  environment.
+ 
++Package: libsfstdc++6-armhf-cross
++Architecture: all
++Section: devel
++Priority: optional
++Depends: gcc-9-arm-linux-gnueabihf-base (= ${gcc:Version}), ${shlibs:Depends}, libsfgcc1-armhf-cross, ${misc:Depends}
++Provides: libsfstdc++6-armhf-dcv1
++Description: GNU Standard C++ Library v3 (soft float ABI)
++ This package contains an additional runtime library for C++ programs
++ built with the GNU compiler.
++ .
++ libstdc++-v3 is a complete rewrite from the previous libstdc++-v2, which
++ was included up to g++-2.95. The first version of libstdc++-v3 appeared
++ in g++-3.0.
++ .
++ This package contains files for armhf architecture, for use in cross-compile
++ environment.
++
+ Package: libstdc++-9-dev-armhf-cross
+ Architecture: all
+ Section: devel
+@@ -3078,6 +3254,22 @@
+  use on custom installation floppies and in embedded systems.
+  .
+  Unless you are making one of those, you will not need this package.
++ .
++ This package contains files for armhf architecture, for use in cross-compile
++ environment.
++
++Package: libsfstdc++-9-dev-armhf-cross
++Architecture: all
++Section: devel
++Priority: optional
++Depends: gcc-9-arm-linux-gnueabihf-base (= ${gcc:Version}), libsfgcc-9-dev-armhf-cross (= ${gcc:Version}), libsfstdc++6-armhf-cross (>= ${gcc:Version}), libstdc++6-9-dev (= ${gcc:Version}), ${misc:Depends}
++Description: GNU Standard C++ Library v3 (development files) (armhf)
++ This package contains the headers and static library files necessary for
++ building C++ programs which use libstdc++.
++ .
++ libstdc++-v3 is a complete rewrite from the previous libstdc++-v2, which
++ was included up to g++-2.95. The first version of libstdc++-v3 appeared
++ in g++-3.0.
+  .
+  This package contains files for armhf architecture, for use in cross-compile
+  environment.
+@@ -3093,6 +3285,18 @@
+  It uses the gcc backend to generate optimised code.
+  .
+  This compiler supports D language version 2.
++
++Package: gdc-9-multilib-arm-linux-gnueabihf
++Architecture: amd64 i386 x32 arm64 ppc64el
++Priority: optional
++Depends: gcc-9-arm-linux-gnueabihf-base (= ${gcc:Version}), gdc-9-arm-linux-gnueabihf (= ${gcc:Version}), gcc-9-multilib-arm-linux-gnueabihf (= ${gcc:Version}), ${shlibs:Depends}, ${misc:Depends}
++Provides: d-compiler, d-v2-compiler
++Description: GNU D compiler (version 2), based on the GCC backend (multilib files)
++ This is the GNU D compiler, which compiles D on platforms supported by gcc.
++ It uses the gcc backend to generate optimised code.
++ .
++ On architectures with multilib support, the package contains files
++ and dependencies for the non-default multilib architecture(s).
+ 
+ Package: libgphobos-9-dev-armhf-cross
+ Architecture: all
+@@ -3314,6 +3518,31 @@
+  This package contains the headers and static library files necessary for
+  building C programs which use libgcc, libgomp, libquadmath, libssp or libitm.
+ 
++Package: libhfgcc1-armel-cross
++Architecture: all
++Section: devel
++Priority: optional
++Depends: gcc-9-arm-linux-gnueabi-base (= ${gcc:Version}), ${dep:libcbiarch}, ${misc:Depends}
++Provides: libhfgcc1-armel-dcv1
++Description: GCC support library (hard float ABI)
++ Shared version of the support library, a library of internal subroutines
++ that GCC uses to overcome shortcomings of particular machines, or
++ special needs for some languages.
++ .
++ This package contains files for armel architecture, for use in cross-compile
++ environment.
++
++Package: libhfgcc-9-dev-armel-cross
++Architecture: all
++Section: libdevel
++Priority: optional
++Recommends: ${dep:libcdev}
++Depends: gcc-9-arm-linux-gnueabi-base (= ${gcc:Version}), ${dep:libgccbiarch}, ${dep:libsspbiarch}, ${dep:libgompbiarch}, ${dep:libitmbiarch}, ${dep:libatomicbiarch}, ${dep:libbtracebiarch}, ${dep:libasanbiarch}, ${dep:liblsanbiarch}, ${dep:libtsanbiarch}, ${dep:libubsanbiarch}, ${dep:libvtvbiarch}, ${dep:libqmathbiarch}, ${shlibs:Depends}, ${misc:Depends}
++Replaces: gcc-9-multilib (<< ${gcc:SplitVersion})
++Description: GCC support library (hard float ABI development files)
++ This package contains the headers and static library files necessary for
++ building C programs which use libgcc, libgomp, libquadmath, libssp or libitm.
++
+ Package: gcc-9-arm-linux-gnueabi
+ Architecture: amd64 i386 x32 arm64 ppc64el
+ Section: devel
+@@ -3327,6 +3556,17 @@
+  .
+  This package contains C cross-compiler for armel architecture.
+ 
++Package: gcc-9-multilib-arm-linux-gnueabi
++Architecture: amd64 i386 x32 arm64 ppc64el
++Section: devel
++Priority: optional
++Depends: gcc-9-arm-linux-gnueabi-base (= ${gcc:Version}), gcc-9-arm-linux-gnueabi (= ${gcc:Version}), ${dep:libcbiarchdev}, ${dep:libgccbiarchdev}, ${shlibs:Depends}, ${misc:Depends}
++Description: GNU C compiler (multilib files)
++ This is the GNU C compiler, a fairly portable optimizing compiler for C.
++ .
++ On architectures with multilib support, the package contains files
++ and dependencies for the non-default multilib architecture(s).
++
+ Package: gcc-9-plugin-dev-arm-linux-gnueabi
+ Architecture: amd64 i386 x32 arm64 ppc64el
+ Section: devel
+@@ -3365,6 +3605,18 @@
+  .
+  This package contains C++ cross-compiler for armel architecture.
+ 
++Package: g++-9-multilib-arm-linux-gnueabi
++Architecture: amd64 i386 x32 arm64 ppc64el
++Section: devel
++Priority: optional
++Depends: gcc-9-arm-linux-gnueabi-base (= ${gcc:Version}), g++-9-arm-linux-gnueabi (= ${gcc:Version}), gcc-9-multilib-arm-linux-gnueabi (= ${gcc:Version}), ${dep:libcxxbiarchdev}, ${shlibs:Depends}, ${misc:Depends}
++Suggests: ${dep:libcxxbiarchdbg}
++Description: GNU C++ compiler (multilib files)
++ This is the GNU C++ compiler, a fairly portable optimizing compiler for C++.
++ .
++ On architectures with multilib support, the package contains files
++ and dependencies for the non-default multilib architecture(s).
++
+ Package: libgomp1-armel-cross
+ Section: devel
+ Architecture: all
+@@ -3374,6 +3626,15 @@
+  GOMP is an implementation of OpenMP for the C, C++, and Fortran compilers
+  in the GNU Compiler Collection.
+ 
++Package: libhfgomp1-armel-cross
++Section: devel
++Architecture: all
++Priority: optional
++Depends: gcc-9-arm-linux-gnueabi-base (= ${gcc:Version}), ${dep:libcbiarch}, ${shlibs:Depends}, ${misc:Depends}
++Description: GCC OpenMP (GOMP) support library (hard float ABI)
++ GOMP is an implementation of OpenMP for the C, C++, and Fortran compilers
++ in the GNU Compiler Collection.
++
+ Package: libatomic1-armel-cross
+ Section: devel
+ Architecture: all
+@@ -3383,6 +3644,15 @@
+  library providing __atomic built-in functions. When an atomic call cannot
+  be turned into lock-free instructions, GCC will make calls into this library.
+ 
++Package: libhfatomic1-armel-cross
++Section: devel
++Architecture: all
++Priority: optional
++Depends: gcc-9-arm-linux-gnueabi-base (= ${gcc:Version}), ${dep:libcbiarch}, ${shlibs:Depends}, ${misc:Depends}
++Description: support library providing __atomic built-in functions (hard float ABI)
++ library providing __atomic built-in functions. When an atomic call cannot
++ be turned into lock-free instructions, GCC will make calls into this library.
++
+ Package: libasan5-armel-cross
+ Section: devel
+ Architecture: all
+@@ -3392,12 +3662,31 @@
+  AddressSanitizer (ASan) is a fast memory error detector.  It finds
+  use-after-free and {heap,stack,global}-buffer overflow bugs in C/C++ programs.
+ 
++Package: libhfasan5-armel-cross
++Section: devel
++Architecture: all
++Priority: optional
++Depends: gcc-9-arm-linux-gnueabi-base (= ${gcc:Version}), ${dep:libcbiarch}, ${shlibs:Depends}, ${misc:Depends}
++Description: AddressSanitizer -- a fast memory error detector (hard float ABI)
++ AddressSanitizer (ASan) is a fast memory error detector.  It finds
++ use-after-free and {heap,stack,global}-buffer overflow bugs in C/C++ programs.
++
+ Package: libubsan1-armel-cross
+ Section: devel
+ Architecture: all
+ Priority: optional
+ Depends: gcc-9-arm-linux-gnueabi-base (= ${gcc:Version}), ${shlibs:Depends}, ${misc:Depends}
+ Description: UBSan -- undefined behaviour sanitizer
++ UndefinedBehaviorSanitizer can be enabled via -fsanitize=undefined.
++ Various computations will be instrumented to detect undefined behavior
++ at runtime. Available for C and C++.
++
++Package: libhfubsan1-armel-cross
++Section: devel
++Architecture: all
++Priority: optional
++Depends: gcc-9-arm-linux-gnueabi-base (= ${gcc:Version}), ${dep:libcbiarch}, ${shlibs:Depends}, ${misc:Depends}
++Description: UBSan -- undefined behaviour sanitizer (hard float ABI)
+  UndefinedBehaviorSanitizer can be enabled via -fsanitize=undefined.
+  Various computations will be instrumented to detect undefined behavior
+  at runtime. Available for C and C++.
+@@ -3413,6 +3702,18 @@
+  Objective-C++ on platforms supported by the gcc compiler. It uses the
+  gcc backend to generate optimized code.
+ 
++Package: gobjc++-9-multilib-arm-linux-gnueabi
++Architecture: amd64 i386 x32 arm64 ppc64el
++Section: devel
++Priority: optional
++Depends: gcc-9-arm-linux-gnueabi-base (= ${gcc:Version}), gobjc++-9-arm-linux-gnueabi (= ${gcc:Version}), g++-9-multilib-arm-linux-gnueabi (= ${gcc:Version}), gobjc-9-multilib-arm-linux-gnueabi (= ${gcc:Version}), ${shlibs:Depends}, ${misc:Depends}
++Description: GNU Objective-C++ compiler (multilib files)
++ This is the GNU Objective-C++ compiler, which compiles Objective-C++ on
++ platforms supported by the gcc compiler.
++ .
++ On architectures with multilib support, the package contains files
++ and dependencies for the non-default multilib architecture(s).
++
+ Package: gobjc-9-arm-linux-gnueabi
+ Architecture: amd64 i386 x32 arm64 ppc64el
+ Priority: optional
+@@ -3424,6 +3725,18 @@
+  Objective-C on platforms supported by the gcc compiler. It uses the
+  gcc backend to generate optimized code.
+ 
++Package: gobjc-9-multilib-arm-linux-gnueabi
++Architecture: amd64 i386 x32 arm64 ppc64el
++Section: devel
++Priority: optional
++Depends: gcc-9-arm-linux-gnueabi-base (= ${gcc:Version}), gobjc-9-arm-linux-gnueabi (= ${gcc:Version}), gcc-9-multilib-arm-linux-gnueabi (= ${gcc:Version}), ${dep:libobjcbiarchdev}, ${shlibs:Depends}, ${misc:Depends}
++Description: GNU Objective-C compiler (multilib files)
++ This is the GNU Objective-C compiler, which compiles Objective-C on platforms
++ supported by the gcc compiler.
++ .
++ On architectures with multilib support, the package contains files
++ and dependencies for the non-default multilib architecture(s).
++
+ Package: libobjc4-armel-cross
+ Section: devel
+ Architecture: all
+@@ -3439,6 +3752,24 @@
+ Depends: gcc-9-arm-linux-gnueabi-base (= ${gcc:Version}), libgcc-9-dev-armel-cross (= ${gcc:Version}), libobjc4-armel-cross (>= ${gcc:Version}), ${shlibs:Depends}, ${misc:Depends}
+ Replaces: gobjc-9 (<< ${gcc:SplitVersion})
+ Description: Runtime library for GNU Objective-C applications (development files)
++ This package contains the headers and static library files needed to build
++ GNU ObjC applications.
++
++Package: libhfobjc4-armel-cross
++Section: devel
++Architecture: all
++Priority: optional
++Depends: gcc-9-arm-linux-gnueabi-base (= ${gcc:Version}), ${dep:libcbiarch}, ${shlibs:Depends}, ${misc:Depends}
++Description: Runtime library for GNU Objective-C applications (hard float ABI)
++ Library needed for GNU ObjC applications linked against the shared library.
++
++Package: libhfobjc-9-dev-armel-cross
++Architecture: all
++Section: libdevel
++Priority: optional
++Depends: gcc-9-arm-linux-gnueabi-base (= ${gcc:Version}), libhfgcc-9-dev-armel-cross (= ${gcc:Version}), libhfobjc4-armel-cross (>= ${gcc:Version}), ${shlibs:Depends}, ${misc:Depends}
++Replaces: gobjc-9-multilib (<< ${gcc:SplitVersion})
++Description: Runtime library for GNU Objective-C applications (hard float ABI development files)
+  This package contains the headers and static library files needed to build
+  GNU ObjC applications.
+ 
+@@ -3453,6 +3784,18 @@
+  Fortran on platforms supported by the gcc compiler. It uses the
+  gcc backend to generate optimized code.
+ 
++Package: gfortran-9-multilib-arm-linux-gnueabi
++Architecture: amd64 i386 x32 arm64 ppc64el
++Section: devel
++Priority: optional
++Depends: gcc-9-arm-linux-gnueabi-base (= ${gcc:Version}), gfortran-9-arm-linux-gnueabi (= ${gcc:Version}), gcc-9-multilib-arm-linux-gnueabi (= ${gcc:Version}), ${dep:libgfortranbiarchdev}, ${shlibs:Depends}, ${misc:Depends}
++Description: GNU Fortran compiler (multilib files)
++ This is the GNU Fortran compiler, which compiles Fortran on platforms
++ supported by the gcc compiler.
++ .
++ On architectures with multilib support, the package contains files
++ and dependencies for the non-default multilib architecture(s).
++
+ Package: libgfortran5-armel-cross
+ Section: devel
+ Architecture: all
+@@ -3473,6 +3816,26 @@
+  This package contains the headers and static library files needed to build
+  GNU Fortran applications.
+ 
++Package: libhfgfortran5-armel-cross
++Section: devel
++Architecture: all
++Priority: optional
++Depends: gcc-9-arm-linux-gnueabi-base (= ${gcc:Version}), ${dep:libcbiarch}, ${shlibs:Depends}, ${misc:Depends}
++Description: Runtime library for GNU Fortran applications (hard float ABI)
++ Library needed for GNU Fortran applications linked against the
++ shared library.
++
++Package: libhfgfortran-9-dev-armel-cross
++Architecture: all
++Section: libdevel
++Priority: optional
++Depends: gcc-9-arm-linux-gnueabi-base (= ${gcc:Version}), libhfgfortran5-armel-cross, ${shlibs:Depends}, ${misc:Depends}
++Replaces: gfortran-9-multilib (<< ${gcc:SplitVersion})
++Breaks: gfortran-9-multilib (<< ${gcc:SplitVersion})
++Description: Runtime library for GNU Fortran applications (hard float ABI development files)
++ This package contains the headers and static library files needed to build
++ GNU Fortran applications.
++
+ Package: gccgo-9-arm-linux-gnueabi
+ Architecture: amd64 i386 x32 arm64 ppc64el
+ Priority: optional
+@@ -3521,6 +3884,23 @@
+  This package contains files for armel architecture, for use in cross-compile
+  environment.
+ 
++Package: libhfstdc++6-armel-cross
++Architecture: all
++Section: devel
++Priority: optional
++Depends: gcc-9-arm-linux-gnueabi-base (= ${gcc:Version}), ${shlibs:Depends}, libhfgcc1-armel-cross, ${misc:Depends}
++Provides: libhfstdc++6-armel-dcv1
++Description: GNU Standard C++ Library v3 (hard float ABI)
++ This package contains an additional runtime library for C++ programs
++ built with the GNU compiler.
++ .
++ libstdc++-v3 is a complete rewrite from the previous libstdc++-v2, which
++ was included up to g++-2.95. The first version of libstdc++-v3 appeared
++ in g++-3.0.
++ .
++ This package contains files for armel architecture, for use in cross-compile
++ environment.
++
+ Package: libstdc++-9-dev-armel-cross
+ Architecture: all
+ Section: devel
+@@ -3549,6 +3929,22 @@
+  use on custom installation floppies and in embedded systems.
+  .
+  Unless you are making one of those, you will not need this package.
++ .
++ This package contains files for armel architecture, for use in cross-compile
++ environment.
++
++Package: libhfstdc++-9-dev-armel-cross
++Architecture: all
++Section: devel
++Priority: optional
++Depends: gcc-9-arm-linux-gnueabi-base (= ${gcc:Version}), libhfgcc-9-dev-armel-cross (= ${gcc:Version}), libhfstdc++6-armel-cross (>= ${gcc:Version}), libstdc++6-9-dev (= ${gcc:Version}), ${misc:Depends}
++Description: GNU Standard C++ Library v3 (development files) (armel)
++ This package contains the headers and static library files necessary for
++ building C++ programs which use libstdc++.
++ .
++ libstdc++-v3 is a complete rewrite from the previous libstdc++-v2, which
++ was included up to g++-2.95. The first version of libstdc++-v3 appeared
++ in g++-3.0.
+  .
+  This package contains files for armel architecture, for use in cross-compile
+  environment.
+@@ -3564,6 +3960,18 @@
+  It uses the gcc backend to generate optimised code.
+  .
+  This compiler supports D language version 2.
++
++Package: gdc-9-multilib-arm-linux-gnueabi
++Architecture: amd64 i386 x32 arm64 ppc64el
++Priority: optional
++Depends: gcc-9-arm-linux-gnueabi-base (= ${gcc:Version}), gdc-9-arm-linux-gnueabi (= ${gcc:Version}), gcc-9-multilib-arm-linux-gnueabi (= ${gcc:Version}), ${shlibs:Depends}, ${misc:Depends}
++Provides: d-compiler, d-v2-compiler
++Description: GNU D compiler (version 2), based on the GCC backend (multilib files)
++ This is the GNU D compiler, which compiles D on platforms supported by gcc.
++ It uses the gcc backend to generate optimised code.
++ .
++ On architectures with multilib support, the package contains files
++ and dependencies for the non-default multilib architecture(s).
+ 
+ Package: libgphobos-9-dev-armel-cross
+ Architecture: all
+@@ -3751,6 +4159,669 @@
+ #Description: GNU Modula-2 standard library (n32bit debug symbols)
+ # This is the GNU Modula-2 standard library that comes with the GNU Modula-2 compiler.
+ 
++Package: gcc-9-powerpc-linux-gnu-base
++Architecture: amd64 i386 x32 ppc64el
++Section: devel
++Priority: optional
++Depends: ${misc:Depends}
++Description: GCC, the GNU Compiler Collection (base package)
++ This package contains files common to all languages and libraries
++ contained in the GNU Compiler Collection (GCC).
++
++Package: libgcc1-powerpc-cross
++Architecture: all
++Section: devel
++Priority: optional
++Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}), ${shlibs:Depends}, ${misc:Depends}
++Provides: libgcc1-powerpc-dcv1
++Description: GCC support library
++ Shared version of the support library, a library of internal subroutines
++ that GCC uses to overcome shortcomings of particular machines, or
++ special needs for some languages.
++ .
++ This package contains files for powerpc architecture, for use in cross-compile
++ environment.
++
++Package: libgcc-9-dev-powerpc-cross
++Architecture: all
++Section: libdevel
++Priority: optional
++Recommends: ${dep:libcdev}
++Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}), ${dep:libgcc}, ${dep:libssp}, ${dep:libgomp}, ${dep:libitm}, ${dep:libatomic}, ${dep:libbtrace}, ${dep:libasan}, ${dep:liblsan}, ${dep:libtsan}, ${dep:libubsan}, ${dep:libvtv}${dep:libqmath}, ${dep:libunwinddev}, ${shlibs:Depends}, ${misc:Depends}
++Replaces: gcc-9 (<< ${gcc:SplitVersion})
++Description: GCC support library (development files)
++ This package contains the headers and static library files necessary for
++ building C programs which use libgcc, libgomp, libquadmath, libssp or libitm.
++
++Package: lib64gcc1-powerpc-cross
++Architecture: all
++Section: devel
++Priority: optional
++Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}), ${dep:libcbiarch}, ${misc:Depends}
++Provides: lib64gcc1-powerpc-dcv1
++Conflicts: libgcc1-powerpc-cross (<= 1:3.3-0pre9)
++Description: GCC support library (64bit)
++ Shared version of the support library, a library of internal subroutines
++ that GCC uses to overcome shortcomings of particular machines, or
++ special needs for some languages.
++ .
++ This package contains files for powerpc architecture, for use in cross-compile
++ environment.
++
++Package: lib64gcc-9-dev-powerpc-cross
++Architecture: all
++Section: libdevel
++Priority: optional
++Recommends: ${dep:libcdev}
++Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}), ${dep:libgccbiarch}, ${dep:libsspbiarch}, ${dep:libgompbiarch}, ${dep:libitmbiarch}, ${dep:libatomicbiarch}, ${dep:libbtracebiarch}, ${dep:libasanbiarch}, ${dep:liblsanbiarch}, ${dep:libtsanbiarch}, ${dep:libubsanbiarch}, ${dep:libvtvbiarch}, ${dep:libqmathbiarch}, ${shlibs:Depends}, ${misc:Depends}
++Replaces: gcc-9-multilib (<< ${gcc:SplitVersion})
++Description: GCC support library (64bit development files)
++ This package contains the headers and static library files necessary for
++ building C programs which use libgcc, libgomp, libquadmath, libssp or libitm.
++
++Package: gcc-9-powerpc-linux-gnu
++Architecture: amd64 i386 x32 ppc64el
++Section: devel
++Priority: optional
++Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}), cpp-9-powerpc-linux-gnu (= ${gcc:Version}), binutils-powerpc-linux-gnu (>= ${binutils:Version}), libgcc-9-dev-powerpc-cross (= ${gcc:Version}), ${shlibs:Depends}, ${misc:Depends}
++Recommends: ${dep:libcdev}
++Suggests: ${gcc:multilib}, gcc-9-doc (>= ${gcc:SoftVersion}), gcc-9-locales (>= ${gcc:SoftVersion}), libgcc1-dbg-powerpc-cross, libgomp1-dbg-powerpc-cross, libitm1-dbg-powerpc-cross, libatomic1-dbg-powerpc-cross, libtsan0-dbg-powerpc-cross, libbacktrace1-dbg-powerpc-cross, libquadmath-dbg-powerpc-cross, ${dep:libcloog}, ${dep:gold}
++Provides: c-compiler-powerpc-linux-gnu
++Description: GNU C compiler
++ This is the GNU C compiler, a fairly portable optimizing compiler for C.
++ .
++ This package contains C cross-compiler for powerpc architecture.
++
++Package: gcc-9-multilib-powerpc-linux-gnu
++Architecture: amd64 i386 x32 ppc64el
++Section: devel
++Priority: optional
++Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}), gcc-9-powerpc-linux-gnu (= ${gcc:Version}), ${dep:libcbiarchdev}, ${dep:libgccbiarchdev}, ${shlibs:Depends}, ${misc:Depends}
++Description: GNU C compiler (multilib files)
++ This is the GNU C compiler, a fairly portable optimizing compiler for C.
++ .
++ On architectures with multilib support, the package contains files
++ and dependencies for the non-default multilib architecture(s).
++
++Package: gcc-9-plugin-dev-powerpc-linux-gnu
++Architecture: amd64 i386 x32 ppc64el
++Section: devel
++Priority: optional
++Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}), gcc-9-powerpc-linux-gnu (= ${gcc:Version}), libgmp-dev (>= 2:5.0.1~), ${shlibs:Depends}, ${misc:Depends}
++Description: Files for GNU GCC plugin development.
++ This package contains (header) files for GNU GCC plugin development. It
++ is only used for the development of GCC plugins, but not needed to run
++ plugins.
++
++Package: cpp-9-powerpc-linux-gnu
++Architecture: amd64 i386 x32 ppc64el
++Section: devel
++Priority: optional
++Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}), ${shlibs:Depends}, ${misc:Depends}
++Suggests: gcc-9-locales (>= ${gcc:SoftVersion})
++Replaces: gcc-4.6 (<< 4.6.1-9)
++Description: GNU C preprocessor
++ A macro processor that is used automatically by the GNU C compiler
++ to transform programs before actual compilation.
++ .
++ This package has been separated from gcc for the benefit of those who
++ require the preprocessor but not the compiler.
++ .
++ This package contains preprocessor configured for powerpc architecture.
++
++Package: g++-9-powerpc-linux-gnu
++Architecture: amd64 i386 x32 ppc64el
++Section: devel
++Priority: optional
++Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}), gcc-9-powerpc-linux-gnu (= ${gcc:Version}), libstdc++-9-dev-powerpc-cross (= ${gcc:Version}), ${shlibs:Depends}, ${misc:Depends}
++Provides: c++-compiler-powerpc-linux-gnu, c++abi2-dev
++Suggests: ${gxx:multilib}, gcc-9-doc (>= ${gcc:SoftVersion}), libstdc++6-9-dbg-powerpc-cross
++Description: GNU C++ compiler
++ This is the GNU C++ compiler, a fairly portable optimizing compiler for C++.
++ .
++ This package contains C++ cross-compiler for powerpc architecture.
++
++Package: g++-9-multilib-powerpc-linux-gnu
++Architecture: amd64 i386 x32 ppc64el
++Section: devel
++Priority: optional
++Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}), g++-9-powerpc-linux-gnu (= ${gcc:Version}), gcc-9-multilib-powerpc-linux-gnu (= ${gcc:Version}), ${dep:libcxxbiarchdev}, ${shlibs:Depends}, ${misc:Depends}
++Suggests: ${dep:libcxxbiarchdbg}
++Description: GNU C++ compiler (multilib files)
++ This is the GNU C++ compiler, a fairly portable optimizing compiler for C++.
++ .
++ On architectures with multilib support, the package contains files
++ and dependencies for the non-default multilib architecture(s).
++
++Package: libgomp1-powerpc-cross
++Section: devel
++Architecture: all
++Priority: optional
++Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}), ${shlibs:Depends}, ${misc:Depends}
++Description: GCC OpenMP (GOMP) support library
++ GOMP is an implementation of OpenMP for the C, C++, and Fortran compilers
++ in the GNU Compiler Collection.
++
++Package: lib64gomp1-powerpc-cross
++Section: devel
++Architecture: all
++Priority: optional
++Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}), ${dep:libcbiarch}, ${shlibs:Depends}, ${misc:Depends}
++Description: GCC OpenMP (GOMP) support library (64bit)
++ GOMP is an implementation of OpenMP for the C, C++, and Fortran compilers
++ in the GNU Compiler Collection.
++
++Package: libatomic1-powerpc-cross
++Section: devel
++Architecture: all
++Priority: optional
++Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}), ${shlibs:Depends}, ${misc:Depends}
++Description: support library providing __atomic built-in functions
++ library providing __atomic built-in functions. When an atomic call cannot
++ be turned into lock-free instructions, GCC will make calls into this library.
++
++Package: lib64atomic1-powerpc-cross
++Section: devel
++Architecture: all
++Priority: optional
++Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}), ${dep:libcbiarch}, ${shlibs:Depends}, ${misc:Depends}
++Description: support library providing __atomic built-in functions (64bit)
++ library providing __atomic built-in functions. When an atomic call cannot
++ be turned into lock-free instructions, GCC will make calls into this library.
++
++Package: libasan5-powerpc-cross
++Section: devel
++Architecture: all
++Priority: optional
++Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}), ${shlibs:Depends}, ${misc:Depends}
++Description: AddressSanitizer -- a fast memory error detector
++ AddressSanitizer (ASan) is a fast memory error detector.  It finds
++ use-after-free and {heap,stack,global}-buffer overflow bugs in C/C++ programs.
++
++Package: lib64asan5-powerpc-cross
++Section: devel
++Architecture: all
++Priority: optional
++Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}), ${dep:libcbiarch}, ${shlibs:Depends}, ${misc:Depends}
++Description: AddressSanitizer -- a fast memory error detector (64bit)
++ AddressSanitizer (ASan) is a fast memory error detector.  It finds
++ use-after-free and {heap,stack,global}-buffer overflow bugs in C/C++ programs.
++
++Package: libubsan1-powerpc-cross
++Section: devel
++Architecture: all
++Priority: optional
++Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}), ${shlibs:Depends}, ${misc:Depends}
++Description: UBSan -- undefined behaviour sanitizer
++ UndefinedBehaviorSanitizer can be enabled via -fsanitize=undefined.
++ Various computations will be instrumented to detect undefined behavior
++ at runtime. Available for C and C++.
++
++Package: lib64ubsan1-powerpc-cross
++Section: devel
++Architecture: all
++Priority: optional
++Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}), ${dep:libcbiarch}, ${shlibs:Depends}, ${misc:Depends}
++Description: UBSan -- undefined behaviour sanitizer (64bit)
++ UndefinedBehaviorSanitizer can be enabled via -fsanitize=undefined.
++ Various computations will be instrumented to detect undefined behavior
++ at runtime. Available for C and C++.
++
++Package: gobjc++-9-powerpc-linux-gnu
++Architecture: amd64 i386 x32 ppc64el
++Priority: optional
++Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}), gobjc-9-powerpc-linux-gnu (= ${gcc:Version}), g++-9-powerpc-linux-gnu (= ${gcc:Version}), ${shlibs:Depends}, libobjc-9-dev-powerpc-cross (= ${gcc:Version}), ${misc:Depends}
++Suggests: ${gobjcxx:multilib}, gcc-9-doc (>= ${gcc:SoftVersion})
++Provides: objc++-compiler-powerpc-linux-gnu
++Description: GNU Objective-C++ compiler
++ This is the GNU Objective-C++ compiler, which compiles
++ Objective-C++ on platforms supported by the gcc compiler. It uses the
++ gcc backend to generate optimized code.
++
++Package: gobjc++-9-multilib-powerpc-linux-gnu
++Architecture: amd64 i386 x32 ppc64el
++Section: devel
++Priority: optional
++Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}), gobjc++-9-powerpc-linux-gnu (= ${gcc:Version}), g++-9-multilib-powerpc-linux-gnu (= ${gcc:Version}), gobjc-9-multilib-powerpc-linux-gnu (= ${gcc:Version}), ${shlibs:Depends}, ${misc:Depends}
++Description: GNU Objective-C++ compiler (multilib files)
++ This is the GNU Objective-C++ compiler, which compiles Objective-C++ on
++ platforms supported by the gcc compiler.
++ .
++ On architectures with multilib support, the package contains files
++ and dependencies for the non-default multilib architecture(s).
++
++Package: gobjc-9-powerpc-linux-gnu
++Architecture: amd64 i386 x32 ppc64el
++Priority: optional
++Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}), gcc-9-powerpc-linux-gnu (= ${gcc:Version}), ${dep:libcdev}, ${shlibs:Depends}, libobjc-9-dev-powerpc-cross (= ${gcc:Version}), ${misc:Depends}
++Suggests: ${gobjc:multilib}, gcc-9-doc (>= ${gcc:SoftVersion}), libobjc4-dbg-powerpc-cross
++Provides: objc-compiler-powerpc-linux-gnu
++Description: GNU Objective-C compiler
++ This is the GNU Objective-C compiler, which compiles
++ Objective-C on platforms supported by the gcc compiler. It uses the
++ gcc backend to generate optimized code.
++
++Package: gobjc-9-multilib-powerpc-linux-gnu
++Architecture: amd64 i386 x32 ppc64el
++Section: devel
++Priority: optional
++Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}), gobjc-9-powerpc-linux-gnu (= ${gcc:Version}), gcc-9-multilib-powerpc-linux-gnu (= ${gcc:Version}), ${dep:libobjcbiarchdev}, ${shlibs:Depends}, ${misc:Depends}
++Description: GNU Objective-C compiler (multilib files)
++ This is the GNU Objective-C compiler, which compiles Objective-C on platforms
++ supported by the gcc compiler.
++ .
++ On architectures with multilib support, the package contains files
++ and dependencies for the non-default multilib architecture(s).
++
++Package: libobjc4-powerpc-cross
++Section: devel
++Architecture: all
++Priority: optional
++Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}), ${shlibs:Depends}, ${misc:Depends}
++Description: Runtime library for GNU Objective-C applications
++ Library needed for GNU ObjC applications linked against the shared library.
++
++Package: libobjc-9-dev-powerpc-cross
++Architecture: all
++Section: libdevel
++Priority: optional
++Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}), libgcc-9-dev-powerpc-cross (= ${gcc:Version}), libobjc4-powerpc-cross (>= ${gcc:Version}), ${shlibs:Depends}, ${misc:Depends}
++Replaces: gobjc-9 (<< ${gcc:SplitVersion})
++Description: Runtime library for GNU Objective-C applications (development files)
++ This package contains the headers and static library files needed to build
++ GNU ObjC applications.
++
++Package: lib64objc4-powerpc-cross
++Section: devel
++Architecture: all
++Priority: optional
++Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}), ${dep:libcbiarch}, ${shlibs:Depends}, ${misc:Depends}
++Description: Runtime library for GNU Objective-C applications (64bit)
++ Library needed for GNU ObjC applications linked against the shared library.
++
++Package: lib64objc-9-dev-powerpc-cross
++Architecture: all
++Section: libdevel
++Priority: optional
++Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}), lib64gcc-9-dev-powerpc-cross (= ${gcc:Version}), lib64objc4-powerpc-cross (>= ${gcc:Version}), ${shlibs:Depends}, ${misc:Depends}
++Replaces: gobjc-9-multilib (<< ${gcc:SplitVersion})
++Description: Runtime library for GNU Objective-C applications (64bit development files)
++ This package contains the headers and static library files needed to build
++ GNU ObjC applications.
++
++Package: gfortran-9-powerpc-linux-gnu
++Architecture: amd64 i386 x32 ppc64el
++Priority: optional
++Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}), gcc-9-powerpc-linux-gnu (= ${gcc:Version}), libgfortran-9-dev-powerpc-cross (= ${gcc:Version}), ${dep:libcdev}, ${shlibs:Depends}, ${misc:Depends}
++Provides: fortran95-compiler
++Suggests: ${gfortran:multilib}, gfortran-9-doc, libgfortran5-dbg-powerpc-cross
++Description: GNU Fortran compiler
++ This is the GNU Fortran compiler, which compiles
++ Fortran on platforms supported by the gcc compiler. It uses the
++ gcc backend to generate optimized code.
++
++Package: gfortran-9-multilib-powerpc-linux-gnu
++Architecture: amd64 i386 x32 ppc64el
++Section: devel
++Priority: optional
++Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}), gfortran-9-powerpc-linux-gnu (= ${gcc:Version}), gcc-9-multilib-powerpc-linux-gnu (= ${gcc:Version}), ${dep:libgfortranbiarchdev}, ${shlibs:Depends}, ${misc:Depends}
++Description: GNU Fortran compiler (multilib files)
++ This is the GNU Fortran compiler, which compiles Fortran on platforms
++ supported by the gcc compiler.
++ .
++ On architectures with multilib support, the package contains files
++ and dependencies for the non-default multilib architecture(s).
++
++Package: libgfortran5-powerpc-cross
++Section: devel
++Architecture: all
++Priority: optional
++Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}), ${shlibs:Depends}, ${misc:Depends}
++Description: Runtime library for GNU Fortran applications
++ Library needed for GNU Fortran applications linked against the
++ shared library.
++
++Package: libgfortran-9-dev-powerpc-cross
++Architecture: all
++Section: devel
++Priority: optional
++Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}), libgfortran5-powerpc-cross, ${shlibs:Depends}, ${misc:Depends}
++Replaces: gfortran-9 (<< ${gcc:SplitVersion})
++Breaks: gfortran-9 (<< ${gcc:SplitVersion})
++Description: Runtime library for GNU Fortran applications (development files)
++ This package contains the headers and static library files needed to build
++ GNU Fortran applications.
++
++Package: lib64gfortran5-powerpc-cross
++Section: devel
++Architecture: all
++Priority: optional
++Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}), ${dep:libcbiarch}, ${shlibs:Depends}, ${misc:Depends}
++Description: Runtime library for GNU Fortran applications (64bit)
++ Library needed for GNU Fortran applications linked against the
++ shared library.
++
++Package: lib64gfortran-9-dev-powerpc-cross
++Architecture: all
++Section: libdevel
++Priority: optional
++Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}), lib64gfortran5-powerpc-cross, ${shlibs:Depends}, ${misc:Depends}
++Replaces: gfortran-9-multilib (<< ${gcc:SplitVersion})
++Breaks: gfortran-9-multilib (<< ${gcc:SplitVersion})
++Description: Runtime library for GNU Fortran applications (64bit development files)
++ This package contains the headers and static library files needed to build
++ GNU Fortran applications.
++
++Package: gccgo-9-powerpc-linux-gnu
++Architecture: amd64 i386 x32 ppc64el
++Priority: optional
++Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}), gcc-9-powerpc-linux-gnu (= ${gcc:Version}), libgo-9-dev-powerpc-cross (>= ${gcc:Version}), ${dep:libcdev}, ${shlibs:Depends}, ${misc:Depends}
++Provides: go-compiler
++Suggests: ${go:multilib}, gccgo-9-doc, libgo14-dbg-powerpc-cross
++Description: GNU Go compiler
++ This is the GNU Go compiler, which compiles Go on platforms supported
++ by the gcc compiler. It uses the gcc backend to generate optimized code.
++
++Package: gccgo-9-multilib-powerpc-linux-gnu
++Architecture: amd64 i386 x32 ppc64el
++Section: devel
++Priority: optional
++Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}), gccgo-9-powerpc-linux-gnu (= ${gcc:Version}), gcc-9-multilib-powerpc-linux-gnu (= ${gcc:Version}), ${dep:libgobiarchdev}, ${shlibs:Depends}, ${misc:Depends}
++Suggests: ${dep:libgobiarchdbg}
++Description: GNU Go compiler (multilib files)
++ This is the GNU Go compiler, which compiles Go on platforms supported
++ by the gcc compiler.
++ .
++ On architectures with multilib support, the package contains files
++ and dependencies for the non-default multilib architecture(s).
++
++Package: libgo-9-dev-powerpc-cross
++Architecture: all
++Section: libdevel
++Priority: optional
++Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}), libgcc-9-dev-powerpc-cross (= ${gcc:Version}), libgo14-powerpc-cross (>= ${gcc:Version}), ${shlibs:Depends}, ${misc:Depends}
++Breaks: gccgo-9-powerpc-linux-gnu (<< 9-20190319-1~)
++Replaces: gccgo-9-powerpc-linux-gnu (<< 9-20190319-1~)
++Description: Runtime library for GNU Go applications (development files)
++ This package contains the headers and static library files needed to build
++ GNU Go applications.
++
++Package: lib64go-9-dev-powerpc-cross
++Architecture: all
++Section: libdevel
++Priority: optional
++Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}), lib64gcc-9-dev-powerpc-cross (= ${gcc:Version}), lib64go14-powerpc-cross (>= ${gcc:Version}), ${shlibs:Depends}, ${misc:Depends}
++Breaks: gccgo-9-multilib-powerpc-linux-gnu (<< 9-20190319-1~)
++Replaces: gccgo-9-multilib-powerpc-linux-gnu (<< 9-20190319-1~)
++Description: Runtime library for GNU Go applications (64bit development files)
++ This package contains the headers and static library files needed to build
++ GNU Go applications.
++
++Package: libgo14-powerpc-cross
++Section: devel
++Architecture: all
++Priority: optional
++Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}), ${shlibs:Depends}, ${misc:Depends}
++Description: Runtime library for GNU Go applications
++ Library needed for GNU Go applications linked against the
++ shared library.
++
++Package: lib64go14-powerpc-cross
++Section: devel
++Architecture: all
++Priority: optional
++Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}), ${dep:libcbiarch}, ${shlibs:Depends}, ${misc:Depends}
++Description: Runtime library for GNU Go applications (64bit)
++ Library needed for GNU Go applications linked against the
++ shared library.
++
++Package: libstdc++6-powerpc-cross
++Architecture: all
++Section: devel
++Priority: optional
++Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}), ${dep:libc}, ${shlibs:Depends}, ${misc:Depends}
++Provides: libstdc++6-powerpc-dcv1
++Conflicts: scim (<< 1.4.2-1)
++Description: GNU Standard C++ Library v3
++ This package contains an additional runtime library for C++ programs
++ built with the GNU compiler.
++ .
++ libstdc++-v3 is a complete rewrite from the previous libstdc++-v2, which
++ was included up to g++-2.95. The first version of libstdc++-v3 appeared
++ in g++-3.0.
++ .
++ This package contains files for powerpc architecture, for use in cross-compile
++ environment.
++
++Package: lib64stdc++6-powerpc-cross
++Architecture: all
++Section: devel
++Priority: optional
++Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}), ${shlibs:Depends}, lib64gcc1-powerpc-cross, ${misc:Depends}
++Provides: lib64stdc++6-powerpc-dcv1
++Description: GNU Standard C++ Library v3 (64bit)
++ This package contains an additional runtime library for C++ programs
++ built with the GNU compiler.
++ .
++ libstdc++-v3 is a complete rewrite from the previous libstdc++-v2, which
++ was included up to g++-2.95. The first version of libstdc++-v3 appeared
++ in g++-3.0.
++ .
++ This package contains files for powerpc architecture, for use in cross-compile
++ environment.
++
++Package: libstdc++-9-dev-powerpc-cross
++Architecture: all
++Section: devel
++Priority: optional
++Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}), libgcc-9-dev-powerpc-cross (= ${gcc:Version}), libstdc++6-powerpc-cross (>= ${gcc:Version}), ${dep:libcdev}, ${misc:Depends}
++Provides: libstdc++-dev-powerpc-cross, libstdc++-dev-powerpc-dcv1, libstdc++6-dev-powerpc-dcv1
++Description: GNU Standard C++ Library v3 (development files)
++ This package contains the headers and static library files necessary for
++ building C++ programs which use libstdc++.
++ .
++ libstdc++-v3 is a complete rewrite from the previous libstdc++-v2, which
++ was included up to g++-2.95. The first version of libstdc++-v3 appeared
++ in g++-3.0.
++ .
++ This package contains files for powerpc architecture, for use in cross-compile
++ environment.
++
++Package: libstdc++-9-pic-powerpc-cross
++Architecture: all
++Section: devel
++Priority: optional
++Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}), libstdc++6-powerpc-cross (>= ${gcc:Version}), libstdc++6-9-dev-powerpc-cross (= ${gcc:Version}), ${misc:Depends}
++Provides: libstdc++-pic-powerpc-dcv1
++Description: GNU Standard C++ Library v3 (shared library subset kit)
++ This is used to develop subsets of the libstdc++ shared libraries for
++ use on custom installation floppies and in embedded systems.
++ .
++ Unless you are making one of those, you will not need this package.
++ .
++ This package contains files for powerpc architecture, for use in cross-compile
++ environment.
++
++Package: lib64stdc++-9-dev-powerpc-cross
++Architecture: all
++Section: devel
++Priority: optional
++Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}), lib64gcc-9-dev-powerpc-cross (= ${gcc:Version}), lib64stdc++6-powerpc-cross (>= ${gcc:Version}), libstdc++6-9-dev (= ${gcc:Version}), ${misc:Depends}
++Description: GNU Standard C++ Library v3 (development files) (powerpc)
++ This package contains the headers and static library files necessary for
++ building C++ programs which use libstdc++.
++ .
++ libstdc++-v3 is a complete rewrite from the previous libstdc++-v2, which
++ was included up to g++-2.95. The first version of libstdc++-v3 appeared
++ in g++-3.0.
++ .
++ This package contains files for powerpc architecture, for use in cross-compile
++ environment.
++
++Package: gdc-9-powerpc-linux-gnu
++Architecture: amd64 i386 x32 ppc64el
++Priority: optional
++Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}), g++-9-powerpc-linux-gnu (= ${gcc:Version}),  ${dep:libcdev}, ${shlibs:Depends}, ${misc:Depends}
++Provides: d-compiler, d-v2-compiler
++Suggests: ${gdc:multilib}, libgphobos-dbg-powerpc-cross
++Description: GNU D compiler (version 2), based on the GCC backend
++ This is the GNU D compiler, which compiles D on platforms supported by gcc.
++ It uses the gcc backend to generate optimised code.
++ .
++ This compiler supports D language version 2.
++
++Package: gdc-9-multilib-powerpc-linux-gnu
++Architecture: amd64 i386 x32 ppc64el
++Priority: optional
++Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}), gdc-9-powerpc-linux-gnu (= ${gcc:Version}), gcc-9-multilib-powerpc-linux-gnu (= ${gcc:Version}), ${shlibs:Depends}, ${misc:Depends}
++Provides: d-compiler, d-v2-compiler
++Description: GNU D compiler (version 2), based on the GCC backend (multilib files)
++ This is the GNU D compiler, which compiles D on platforms supported by gcc.
++ It uses the gcc backend to generate optimised code.
++ .
++ On architectures with multilib support, the package contains files
++ and dependencies for the non-default multilib architecture(s).
++
++Package: gnat-9-powerpc-linux-gnu
++Architecture: amd64 i386 x32 ppc64el
++Priority: optional
++Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}), gcc-9-powerpc-linux-gnu (>= ${gcc:SoftVersion}), ${dep:libgnat}, ${dep:libcdev}, ${shlibs:Depends}, ${misc:Depends}
++Description: GNU Ada compiler
++ GNAT is a compiler for the Ada programming language. It produces optimized
++ code on platforms supported by the GNU Compiler Collection (GCC).
++
++Package: libgnat-9-powerpc-cross
++Section: devel
++Architecture: all
++Priority: optional
++Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}), ${shlibs:Depends}, ${misc:Depends}
++Description: runtime for applications compiled with GNAT (shared library)
++ GNAT is a compiler for the Ada programming language. It produces optimized
++ code on platforms supported by the GNU Compiler Collection (GCC).
++
++#Package: gm2-9-multilib-powerpc-linux-gnu
++#Architecture: amd64 i386 x32 ppc64el
++#Priority: optional
++#Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}),
++#  gm2-9-powerpc-linux-gnu (= ${gcc:Version}),
++#  gcc-9-multilib-powerpc-linux-gnu (= ${gcc:Version}),
++#  ${shlibs:Depends}, ${misc:Depends}
++#Provides: m2-compiler
++#Description: GNU Modula-2, based on the GCC backend (multilib files)
++# This is the GNU Modula-2 compiler, which compiles Modula-2 on platforms
++# supported by gcc.  It uses the gcc backend to generate optimised code.
++# .
++# On architectures with multilib support, the package contains files
++# and dependencies for the non-default multilib architecture(s).
++
++#Package: lib64gm2-9-dev-powerpc-cross
++#Architecture: all
++#Section: libdevel
++#Priority: optional
++#Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}),
++#  lib64gcc-9-dev-powerpc-cross (= ${gcc:Version}),
++#  lib64gm2-0-powerpc-cross (>= ${gcc:Version}), ${shlibs:Depends}, ${misc:Depends}
++#Description: GNU Modula-2 standard library (64bit development files)
++# This is the GNU Modula-2 standard library that comes with the GNU Modula-2 compiler.
++
++#Package: lib64gm2-0-powerpc-cross
++#Section: devel
++#Architecture: all
++#Priority: optional
++#Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}), ${dep:libcbiarch}, ${shlibs:Depends}, ${misc:Depends}
++#Description: GNU Modula-2 standard library (64bit runtime library)
++# This is the GNU Modula-2 standard library that comes with the GNU Modula-2 compiler.
++
++#Package: lib64gm2-0-dbg-powerpc-cross
++#Section: debug
++#Architecture: all
++#Priority: optional
++#Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}),
++#  lib64gm2-0-powerpc-cross (= ${gcc:Version}), lib64gcc1-dbg-powerpc-cross, ${misc:Depends}
++#Description: GNU Modula-2 standard library (64bit debug symbols)
++# This is the GNU Modula-2 standard library that comes with the GNU Modula-2 compiler.
++
++#Package: lib32gm2-9-dev-powerpc-cross
++#Architecture: all
++#Section: libdevel
++#Priority: optional
++#Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}),
++#  lib32gcc-9-dev-powerpc-cross (= ${gcc:Version}),
++#  lib32gm2-0-powerpc-cross (>= ${gcc:Version}), ${shlibs:Depends}, ${misc:Depends}
++#Description: GNU Modula-2 standard library (32bit development files)
++# This is the GNU Modula-2 standard library that comes with the GNU Modula-2 compiler.
++
++#Package: lib32gm2-0-powerpc-cross
++#Section: devel
++#Architecture: all
++#Priority: optional
++#Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}), ${dep:libcbiarch}, ${shlibs:Depends}, ${misc:Depends}
++#Description: GNU Modula-2 standard library (32bit runtime library)
++# This is the GNU Modula-2 standard library that comes with the GNU Modula-2 compiler.
++
++#Package: lib32gm2-0-dbg-powerpc-cross
++#Section: debug
++#Architecture: all
++#Priority: optional
++#Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}),
++#  lib32gm2-0-powerpc-cross (= ${gcc:Version}), lib32gcc1-dbg-powerpc-cross, ${misc:Depends}
++#Description: GNU Modula-2 standard library (32bit debug symbols)
++# This is the GNU Modula-2 standard library that comes with the GNU Modula-2 compiler.
++
++#Package: libx32gm2-9-dev-powerpc-cross
++#Architecture: all
++#Section: libdevel
++#Priority: optional
++#Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}),
++#  libx32gcc-9-dev-powerpc-cross (= ${gcc:Version}),
++#  libx32gm2-0-powerpc-cross (>= ${gcc:Version}), ${shlibs:Depends}, ${misc:Depends}
++#Description: GNU Modula-2 standard library (x32bit development files)
++# This is the GNU Modula-2 standard library that comes with the GNU Modula-2 compiler.
++
++#Package: libx32gm2-0-powerpc-cross
++#Section: devel
++#Architecture: all
++#Priority: optional
++#Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}), ${dep:libcbiarch}, ${shlibs:Depends}, ${misc:Depends}
++#Description: GNU Modula-2 standard library (x32bit runtime library)
++# This is the GNU Modula-2 standard library that comes with the GNU Modula-2 compiler.
++
++#Package: libx32gm2-0-dbg-powerpc-cross
++#Section: debug
++#Architecture: all
++#Priority: optional
++#Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}),
++#  libx32gm2-0-powerpc-cross (= ${gcc:Version}), libx32gcc1-dbg-powerpc-cross, ${misc:Depends}
++#Description: GNU Modula-2 standard library (x32bit debug symbols)
++# This is the GNU Modula-2 standard library that comes with the GNU Modula-2 compiler.
++
++#Package: libn32gm2-9-dev-powerpc-cross
++#Architecture: all
++#Section: libdevel
++#Priority: optional
++#Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}),
++#  libn32gcc-9-dev-powerpc-cross (= ${gcc:Version}),
++#  libn32gm2-0-powerpc-cross (>= ${gcc:Version}), ${shlibs:Depends}, ${misc:Depends}
++#Description: GNU Modula-2 standard library (n32bit development files)
++# This is the GNU Modula-2 standard library that comes with the GNU Modula-2 compiler.
++
++#Package: libn32gm2-0-powerpc-cross
++#Section: devel
++#Architecture: all
++#Priority: optional
++#Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}), ${dep:libcbiarch}, ${shlibs:Depends}, ${misc:Depends}
++#Description: GNU Modula-2 standard library (n32bit runtime library)
++# This is the GNU Modula-2 standard library that comes with the GNU Modula-2 compiler.
++
++#Package: libn32gm2-0-dbg-powerpc-cross
++#Section: debug
++#Architecture: all
++#Priority: optional
++#Depends: gcc-9-powerpc-linux-gnu-base (= ${gcc:Version}),
++#  libn32gm2-0-powerpc-cross (= ${gcc:Version}), libn32gcc1-dbg-powerpc-cross, ${misc:Depends}
++#Description: GNU Modula-2 standard library (n32bit debug symbols)
++# This is the GNU Modula-2 standard library that comes with the GNU Modula-2 compiler.
++
+ Package: gcc-9-i686-linux-gnu-base
+ Architecture: amd64 arm64 ppc64el x32
+ Section: devel

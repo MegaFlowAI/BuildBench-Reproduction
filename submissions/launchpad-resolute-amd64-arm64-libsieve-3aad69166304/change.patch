@@ -1,0 +1,63 @@
+--- a/src/sv_parser/Makefile.am
++++ b/src/sv_parser/Makefile.am
+@@ -2,9 +2,18 @@
+ 
+ CFLAGS			= @CFLAGS@ -Wall -I$(top_srcdir)/sv_util -I$(top_srcdir)/sv_parser -I$(top_srcdir)/sv_interface -I$(top_srcdir)/sv_regex -I$(top_srcdir)/sv_include -g
+ LFLAGS			= -s -olex.yy.c
+-YFLAGS			= -d -p$*
++AM_YFLAGS		= -d
++
++BUILT_SOURCES		= addr.h header.h sieve.h
+ 
+ noinst_LTLIBRARIES      = libparser.la
+ libparser_la_SOURCES    = addr.y  addr-lex.l  sieve.y  sieve-lex.l  header.y  header-lex.l  comparator.c
+ libparser_la_LDFLAGS    = -no-undefined
+ 
++addr.lo: addr.h
++addr-lex.lo: addr.h
++sieve.lo: sieve.h
++sieve-lex.lo: sieve.h
++header.lo: header.h
++header-lex.lo: header.h
++
+--- a/src/sv_parser/Makefile.in
++++ b/src/sv_parser/Makefile.in
+@@ -136,7 +136,7 @@
+ STRIP = @STRIP@
+ VERSION = @VERSION@
+ YACC = @YACC@
+-YFLAGS = -d -p$*
++AM_YFLAGS = -d
+ abs_builddir = @abs_builddir@
+ abs_srcdir = @abs_srcdir@
+ abs_top_builddir = @abs_top_builddir@
+@@ -193,6 +193,7 @@
+ noinst_LTLIBRARIES = libparser.la
+ libparser_la_SOURCES = addr.y  addr-lex.l  sieve.y  sieve-lex.l  header.y  header-lex.l  comparator.c
+ libparser_la_LDFLAGS = -no-undefined
++BUILT_SOURCES = addr.h header.h sieve.h
+ all: all-am
+ 
+ .SUFFIXES:
+@@ -250,6 +251,12 @@
+ 	  rm -f header.c; \
+ 	  $(MAKE) $(AM_MAKEFLAGS) header.c; \
+ 	else :; fi
++addr.lo: addr.h
++addr-lex.lo: addr.h
++sieve.lo: sieve.h
++sieve-lex.lo: sieve.h
++header.lo: header.h
++header-lex.lo: header.h
+ libparser.la: $(libparser_la_OBJECTS) $(libparser_la_DEPENDENCIES) 
+ 	$(libparser_la_LINK)  $(libparser_la_OBJECTS) $(libparser_la_LIBADD) $(LIBS)
+ 
+@@ -376,7 +383,7 @@
+ 	done
+ check-am: all-am
+ check: check-am
+-all-am: Makefile $(LTLIBRARIES)
++all-am: Makefile $(LTLIBRARIES) $(BUILT_SOURCES)
+ installdirs:
+ install: install-am
+ install-exec: install-exec-am
