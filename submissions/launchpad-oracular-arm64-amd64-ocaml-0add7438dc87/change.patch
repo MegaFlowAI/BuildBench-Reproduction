@@ -12,7 +12,7 @@
  .PHONY: override_dh_auto_configure
  override_dh_auto_configure: config-stamp ocamlinit-stamp
  
-@@ -135,163 +140,20 @@
+@@ -135,163 +140,59 @@
  	$(MAKE) -f $(CURDIR)/debian/ocamlinit.mk ocamlinit-stamp
  
  .PHONY: override_dh_auto_build
@@ -154,9 +154,8 @@
 -# because some tests do not even finish on mips.
 -SLOW_ARCHITECTURES := armel armhf ia64 mips mipsel powerpc powerpcspe sparc
 +override_dh_auto_build:
-+	$(MAKE) all
-+	$(MAKE) ocamldoc
-+	$(MAKE) -C ocamltest all
++	$(MAKE) -j$(shell nproc) world.opt
++	$(MAKE) -f $(CURDIR)/debian/ocamlinit.mk ocamlinit-build
  
  .PHONY: override_dh_auto_test
  override_dh_auto_test:
@@ -167,25 +166,60 @@
 -	rm -rf testsuite/tests/tool-debugger/find-artifacts/
 -ifneq (,$(filter $(DEB_BUILD_ARCH),$(SLOW_ARCHITECTURES)))
 -	rm -f testsuite/tests/misc-unsafe/almabench.ml
--endif
++ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
++	$(MAKE) -C testsuite all $(IGNORE_TESTS_FAILURE)
+ endif
 -ifeq (,$(DEB_TEST_BUILD_PREFIX))
 -	make tests $(IGNORE_TESTS_FAILURE)
--endif
--endif
-+	$(MAKE) -C testsuite all $(IGNORE_TESTS_FAILURE)
-+	$(MAKE) -C testsuite parallel $(IGNORE_TESTS_FAILURE)
- 
--.PHONY: override_dh_installdocs
--override_dh_installdocs:
--	dh_installdocs --package=ocaml-base --doc-main-package=ocaml
--	dh_installdocs --remaining-packages
--
--override_dh_autoreconf:
--	./tools/autogen
++
 +.PHONY: override_dh_auto_install
 +override_dh_auto_install:
 +	$(MAKE) install
-+	$(MAKE) -C ocamltest install
-+	$(MAKE) install-findlib
-+	$(MAKE) -f $(CURDIR)/debian/ocamlinit.mk ocamlinit
-+	dh_install
++	$(MAKE) -f $(CURDIR)/debian/ocamlinit.mk ocamlinit-install
++	# Install the source tarball
++ifneq (,$(TARBALL_TARGET))
++	install -m 644 $(TARBALL_TARGET) $(INSTDIR)/share/ocaml/$(SRCTARBALL)
+ endif
+-endif
++	# Install the manpages
++	install -d $(INSTDIR)/share/man/man1
++	install -m 644 man/*.1 $(INSTDIR)/share/man/man1
++	# Install the documentation
++	install -d $(INSTDIR)/share/doc/ocaml
++	install -m 644 README.adoc LICENSE Changes $(INSTDIR)/share/doc/ocaml
++	# Install the ld.conf
++	install -d $(INSTDIR)/lib/ocaml
++	install -m 644 debian/ld.conf.in $(INSTDIR)/lib/ocaml/ld.conf
++	# Install the META files
++	install -d $(INSTDIR)/lib/ocaml
++	for f in bigarray bytes seq stdlib-shims uchar; do \
++	  install -m 644 debian/META.$$f $(INSTDIR)/lib/ocaml/META.$$f; \
++	done
++	# Install the OCaml_for_Debian helper
++	install -m 644 debian/OCaml_for_Debian $(INSTDIR)/share/doc/ocaml
+ 
+ .PHONY: override_dh_installdocs
+ override_dh_installdocs:
+-	dh_installdocs --package=ocaml-base --doc-main-package=ocaml
+-	dh_installdocs --remaining-packages
++	dh_installdocs --link-doc=ocaml-base
+ 
+-override_dh_autoreconf:
+-	./tools/autogen
++.PHONY: override_dh_installchangelogs
++override_dh_installchangelogs:
++	dh_installchangelogs Changes
++
++.PHONY: override_dh_ocaml
++override_dh_ocaml:
++	dh_ocaml --runtime-map ocaml-base:ocaml-base-$(OCAML_ABI),ocaml:ocaml-$(OCAML_ABI),libstdlib-ocaml:libstdlib-ocaml-$(OCAML_ABI)
++
++.PHONY: override_dh_makeshlibs
++override_dh_makeshlibs:
++	dh_makeshlibs -Xusr/lib/ocaml
++
++.PHONY: override_dh_strip
++override_dh_strip:
++	dh_strip --no-automatic-dbgsym
++
++.PHONY: override_dh_auto_clean
