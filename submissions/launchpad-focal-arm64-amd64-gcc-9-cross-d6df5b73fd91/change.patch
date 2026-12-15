@@ -1,39 +1,30 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -1,680 +1,3 @@
- #!/usr/bin/make -f
+@@ -16,665 +16,14 @@
  
--, := ,
--space :=
--space +=
--$(space) := 
--$(space) +=
--
--NJOBS =
--# Support parallel=<n> in DEB_BUILD_OPTIONS (see #209008)
--ifneq (,$(filter parallel=%,$(subst $(,), ,$(DEB_BUILD_OPTIONS))))
--  NJOBS := -j $(subst parallel=,,$(filter parallel=%,$(subst $(,),$(space),$(DEB_BUILD_OPTIONS))))
--endif
--
--vendor := $(shell if dpkg-vendor --derives-from Ubuntu; then echo Ubuntu; else echo Debian; fi)
--
--GCC_VER := $(shell dpkg-parsechangelog |egrep ^Source:|cut -f2 -d' '|cut -f2 -d'-')
--
+ GCC_VER := $(shell dpkg-parsechangelog |egrep ^Source:|cut -f2 -d' '|cut -f2 -d'-')
+ 
 -ifeq ($(GCC_VER),4.8)
 -  MIN_VER_GCC      := 4.8.1-16
 -  PPA_VER_GCC      := 4.8.1
 -endif
--
++DEB_HOST_ARCH := $(shell dpkg-architecture -qDEB_HOST_ARCH)
++DEB_HOST_GNU_TYPE := $(shell dpkg-architecture -qDEB_HOST_GNU_TYPE)
++DEB_HOST_ARCH_CPU := $(shell dpkg-architecture -qDEB_HOST_ARCH_CPU)
++DEB_HOST_ARCH_OS := $(shell dpkg-architecture -qDEB_HOST_ARCH_OS)
+ 
 -ifeq ($(GCC_VER),4.9)
 -  MIN_VER_GCC      := 4.9.2-10ubuntu5~
 -  PPA_VER_GCC      := 4.9.2
 -endif
--
++HOST_ARCH := $(DEB_HOST_ARCH)
+ 
 -ifeq ($(GCC_VER),5)
 -  MIN_VER_GCC      := 5.3.1-2~
 -  PPA_VER_GCC      := 5.3.1
 -endif
--
++DEB_NAME_ACT := $(shell dpkg-parsechangelog | egrep '^Source:' | cut -f2 -d' ')
+ 
 -ifeq ($(GCC_VER),6)
 -  MIN_VER_GCC      := 6.1.1-9~
 -  PPA_VER_GCC      := 6.1.1
@@ -681,4 +672,5 @@
 -	$(stamp)mangle-debian-files-arch
 -	$(stamp)mangle-debian-files-indep \
 -	build build-arch build-indep binary binary-arch binary-indep
-+# placeholder for testing tool plumbing
++%:
++	dh $@
