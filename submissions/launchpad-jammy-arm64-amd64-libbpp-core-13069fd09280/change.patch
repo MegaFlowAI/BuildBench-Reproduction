@@ -1,15 +1,11 @@
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -101,23 +101,19 @@
+@@ -101,23 +101,8 @@
  INCLUDE(CPack)
  
  #This adds the 'dist' target
 -ADD_CUSTOM_TARGET(dist COMMAND ${CMAKE_MAKE_PROGRAM} package_source)
-+ADD_CUSTOM_TARGET(dist
-+  COMMAND ${CMAKE_CPACK_COMMAND} --config CPackSourceConfig.cmake
-+  WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
-+  COMMENT "Building source distribution")
- 
+-
 -IF (UNIX)
 -
 -#This creates rpm packages:
@@ -28,14 +24,8 @@
 -if (BUILD_TESTING)
 -  add_subdirectory (test)
 -endif (BUILD_TESTING)
-+#This adds the 'distcheck' target
-+ADD_CUSTOM_TARGET(distcheck
-+  COMMAND ${CMAKE_CPACK_COMMAND} --config CPackSourceConfig.cmake
++ADD_CUSTOM_TARGET(dist
++  COMMAND ${CMAKE_CPACK_COMMAND} --config ${CMAKE_BINARY_DIR}/CPackSourceConfig.cmake
 +  COMMAND ${CMAKE_COMMAND} -E remove_directory ${CMAKE_BINARY_DIR}/_CPack_Packages
-+  COMMAND ${CMAKE_COMMAND} -E tar xfz ${CMAKE_BINARY_DIR}/${CPACK_SOURCE_PACKAGE_FILE_NAME}.tar.gz
-+  COMMAND ${CMAKE_COMMAND} -E chdir ${CMAKE_BINARY_DIR}/${CPACK_SOURCE_PACKAGE_FILE_NAME} ${CMAKE_COMMAND} -DCMAKE_INSTALL_PREFIX=${CMAKE_BINARY_DIR}/_install .
-+  COMMAND ${CMAKE_COMMAND} -E chdir ${CMAKE_BINARY_DIR}/${CPACK_SOURCE_PACKAGE_FILE_NAME} ${CMAKE_BUILD_TYPE} make
-+  COMMAND ${CMAKE_COMMAND} -E chdir ${CMAKE_BINARY_DIR}/${CPACK_SOURCE_PACKAGE_FILE_NAME} make install
-+  COMMAND ${CMAKE_COMMAND} -E remove_directory ${CMAKE_BINARY_DIR}/${CPACK_SOURCE_PACKAGE_FILE_NAME}
-+  WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
-+  COMMENT "Building and checking source distribution")
++  WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
++  )
