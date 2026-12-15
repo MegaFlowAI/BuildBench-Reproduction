@@ -1,0 +1,25 @@
+--- a/include/arch-x86-64.h
++++ b/include/arch-x86-64.h
+@@ -17,6 +17,12 @@
+ #define SYSCALLS32 syscalls_i386
+ #define SYSCALLS64 syscalls_x86_64
+ 
++/*
++ * Note: we must not list %rbp as a clobber here, as the compiler may be
++ * building with -fno-omit-frame-pointer (as Debian/Ubuntu do), in which
++ * case it is illegal to clobber the frame pointer from inline asm.
++ * Instead we save/restore it around the int $0x80 using a memory temporary.
++ */
+ #define DO_32_SYSCALL \
+ 	__asm__ volatile ( \
+ 		"pushq %%rbp\n\t" \
+@@ -31,7 +37,7 @@
+ 		"popq %%r9\n\t" \
+ 		"popq %%r8\n\t" \
+ 		"popq %%rbp\n\t" \
+-		: "=a" (__res) \
++		: "=a" (__res), "=m" (__rbp_save) \
+ 		: "0" (call),"b" ((long)(a1)),"c" ((long)(a2)),"d" ((long)(a3)), "S" ((long)(a4)),"D" ((long)(a5)), "g" ((long)(a6)) \
+-		: "%rbp" /* mark EBP reg as dirty */ \
++		: "memory" \
+ 	);
