@@ -1,0 +1,8 @@
+--- a/debian/patches/series
++++ b/debian/patches/series
+@@ -3,5 +3,4 @@
+ allow-riscv64-build.patch
+ efitools-add-build-support-for-loongarch64.patch
+ sbat-compat.patch
+-fix-ftbfs-lp2083030.patch
+ fix-build-stack-protector.patch
