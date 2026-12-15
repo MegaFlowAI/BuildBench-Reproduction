@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,5 +4,13 @@
+ DEB_DEFAULT_COMPILER = ghc
+ DEB_ENABLE_TESTS = yes
+ 
++# The library uses Template Haskell to splice large string literals
++# (e.g. TypeLevel.Number.Nat.TH).  With the default -fPIC-less dynamic
++# object compilation, ld.gold refuses to link the shared library because
++# the resulting dynamic relocations against those literals may overflow
++# at runtime.  Compile everything as position independent code.
++DEB_SETUP_BIN_NAME = debian/hlibrary.setup
++DEB_GHC_EXTRA_OPTS = -fPIC
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
