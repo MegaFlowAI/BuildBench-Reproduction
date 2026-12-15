@@ -1,0 +1,31 @@
+--- a/cvd/convolution.h
++++ b/cvd/convolution.h
+@@ -509,6 +509,28 @@
+ 	int w = I.size().x;
+ 	int h = I.size().y;
+ 	int swin = 2 * ksize;
++
++	// If the image is too narrow for the separable fast path (the row
++	// convolution requires at least 2*ksize+1 pixels per row), fall back to a
++	// straightforward, bounds-safe direct convolution.
++	if(w <= swin)
++	{
++		for(int y = 0; y < h; y++)
++		{
++			for(int x = 0; x < w; x++)
++			{
++				sum_type hsum = static_cast<sum_type>(I[y][x] * factor);
++				for(int k = 0; k < ksize; k++)
++				{
++					const int xl = std::max(x - k - 1, 0);
++					const int xr = std::min(x + k + 1, w - 1);
++					hsum += (static_cast<sum_type>(I[y][xl]) + static_cast<sum_type>(I[y][xr])) * kernel[k];
++				}
++				out[y][x] = static_cast<T>(hsum);
++			}
++		}
++		return;
++	}
+ 
+ 	std::vector<sum_type> buffer(w * (swin + 1));
+ 	std::vector<sum_type> aligned_rowbuf(w);
