@@ -1,6 +1,6 @@
 --- a/debian/patches/fix_nonx86_port_io.patch
 +++ b/debian/patches/fix_nonx86_port_io.patch
-@@ -0,0 +1,81 @@
+@@ -0,0 +1,80 @@
 +Description: Provide no-op port I/O stubs on non-x86 architectures
 + The inline assembly in io_cpu.h uses x86-only instructions (inb/inw/inl,
 + outb/outw/outl) and <sys/io.h>, which do not exist on architectures such
@@ -8,10 +8,9 @@
 + package builds on those architectures.
 +Author: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
 +Last-Update: 2024-04-10
-+Index: xmbmon-2.05/io_cpu.h
-+===================================================================
-+--- xmbmon-2.05.orig/io_cpu.h
-++++ xmbmon-2.05/io_cpu.h
++
++--- a/io_cpu.h
+++++ b/io_cpu.h
 +@@ -1,6 +1,8 @@
 + #if !defined(__io_cpu_h__)
 + #define	__io_cpu_h__
