@@ -4,4 +4,4 @@
  #!/usr/bin/dh-exec
  
 -units/* usr/lib/${DEB_HOST_MULTIARCH}/fpc/${FPCVERSION}/units/
-+units/*/* usr/lib/${DEB_HOST_MULTIARCH}/fpc/${FPCVERSION}/units/
++units/*/*/* usr/lib/${DEB_HOST_MULTIARCH}/fpc/${FPCVERSION}/units/
