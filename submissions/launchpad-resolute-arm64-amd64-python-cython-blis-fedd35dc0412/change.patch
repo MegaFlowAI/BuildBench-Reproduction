@@ -1,19 +1,9 @@
 --- a/setup.py
 +++ b/setup.py
-@@ -113,266 +113,76 @@
-             platform_name = "linux"
-         arch = self.get_arch_name(platform_name)
-         print("BUILD ARCH:", arch)
--        objects = self.compile_objects(platform_name, arch, OBJ_DIR)
--        # Work around max line length in Windows, by making a local directory
--        # for the objects
--        short_dir = "z"
--        if not os.path.exists(short_dir):
--            os.mkdir(short_dir)
--        short_paths = []
--        for object_path in objects:
--            assert os.path.exists(object_path), object_path
--            dir_name, filename = os.path.split(object_path)
+@@ -123,256 +123,57 @@
+         for object_path in objects:
+             assert os.path.exists(object_path), object_path
+             dir_name, filename = os.path.split(object_path)
 -            new_path = os.path.join(short_dir, filename)
 -            shutil.copyfile(object_path, new_path)
 -            assert os.path.exists(new_path), new_path
@@ -25,30 +15,27 @@
 -                os.path.join(INCLUDE, "%s-%s" % (platform_name, arch))
 -            )
 -            e.extra_objects = list(short_paths)
--        build_ext.build_extensions(self)
++            short_path = os.path.join(short_dir, filename)
++            if os.path.exists(short_path):
++                os.unlink(short_path)
++            shutil.copyfile(object_path, short_path)
++            short_paths.append(short_path)
++        self.compiler._paths = lambda: None
++        self.extensions[0].extra_objects = short_paths
+         build_ext.build_extensions(self)
 -        shutil.rmtree(short_dir)
-+        objects = self.compile_objects(platform_name, arch)
-+        self.link_extension(objects)
  
      def get_arch_name(self, platform_name):
 -        platform_machine = platform.machine()
 +        if platform_name == "linux":
 +            arch = platform.machine()
-+            if arch in PLATFORM_TO_ARCH["linux"]:
-+                arch = PLATFORM_TO_ARCH["linux"][arch]
-+            return arch
 +        elif platform_name == "darwin":
 +            arch = platform.machine()
-+            if arch in PLATFORM_TO_ARCH["darwin"]:
-+                arch = PLATFORM_TO_ARCH["darwin"][arch]
-+            return arch
-+        elif platform_name == "windows":
-+            arch = platform.machine()
-+            if arch in PLATFORM_TO_ARCH["windows"]:
-+                arch = PLATFORM_TO_ARCH["windows"][arch]
-+            return arch
 +        else:
-+            raise ValueError("Unsupported platform: {}".format(platform_name))
++            arch = platform.machine()
++        if arch in PLATFORM_TO_ARCH.get(platform_name, {}):
++            arch = PLATFORM_TO_ARCH[platform_name][arch]
++        return arch
  
 -        # User-defined
 -        if "BLIS_ARCH" in os.environ:
@@ -127,7 +114,9 @@
 -            return None
 -
 -    def compile_objects(self, platform, py_arch, obj_dir):
-+    def compile_objects(self, platform_name, arch):
++    def compile_objects(self, platform_name, arch, obj_dir):
++        if not os.path.exists(obj_dir):
++            os.mkdir(obj_dir)
          objects = []
 -        platform_arch = platform + "-" + py_arch
 -        compiler = self.get_compiler_name()
@@ -167,9 +156,12 @@
 -                    f for f in spec["flags"] if "visibility=hidden" not in f
 -                ]
 -                objects.append(self.build_object(env=env, **spec))
-+        for src in self.get_sources(platform_name, arch):
-+            obj = self.compile_source(src)
-+            objects.append(obj)
++        for name in MOD_NAMES:
++            name = name.replace(".", "/")
++            for ext in [".c", ".cpp"]:
++                file_path = os.path.join(PWD, name + ext)
++                if os.path.exists(file_path):
++                    os.unlink(file_path)
          return objects
  
 -    def build_object(self, compiler, source, target, flags, macros, include, env=None):
@@ -186,31 +178,9 @@
 -        # TODO: change this to subprocess.run etc. once we drop 2.7
 -        subprocess.check_call(command, cwd=BLIS_DIR)
 -        return target
-+    def get_sources(self, platform_name, arch):
-+        sources = []
-+        for root, dirs, files in os.walk(os.path.join(PWD, "blis", "_src")):
-+            for f in files:
-+                if f.endswith(".c") or f.endswith(".S"):
-+                    sources.append(os.path.join(root, f))
-+        return sources
 +
-+    def compile_source(self, src):
-+        obj = tempfile.mktemp(suffix=".o")
-+        cmd = self.compiler.compiler_so + ["-c", src, "-o", obj]
-+        # GCC 15 removed the -mavx512pf option, which is only used by the
-+        # KNL kernels; drop it so those sources still compile.
-+        cmd = [arg for arg in cmd if arg != "-mavx512pf"]
-+        subprocess.check_call(cmd)
-+        return obj
-+
-+    def link_extension(self, objects):
-+        ext = self.extensions[0]
-+        target = self.get_ext_fullpath(ext.name)
-+        target_dir = os.path.dirname(target)
-+        if not os.path.exists(target_dir):
-+            os.makedirs(target_dir)
-+        cmd = self.compiler.linker_so + objects + ["-o", target]
-+        subprocess.check_call(cmd)
++PWD = os.path.dirname(os.path.abspath(__file__))
++OBJ_DIR = os.path.join(PWD, "blis", "obj")
  
  
 -@contextlib.contextmanager
@@ -223,7 +193,19 @@
 -    finally:
 -        del sys.path[0]
 -        os.chdir(old_dir)
-+PWD = os.path.dirname(os.path.abspath(__file__))
++def setup_package():
++    ext_modules = [
++        Extension(
++            "blis.cy",
++            sources=["blis/cy.pyx"],
++            include_dirs=[numpy.get_include()],
++        )
++    ]
++    setup(
++        name="cython-blis",
++        ext_modules=cythonize(ext_modules, language_level=3),
++        cmdclass={"build_ext": ExtensionBuilder},
++    )
  
  
 -PWD = os.path.join(os.path.abspath(os.path.dirname(".")))
@@ -232,14 +214,7 @@
 -INCLUDE = os.path.join(PWD, "blis", "_src", "include")
 -COMPILER = os.environ.get("BLIS_COMPILER", "gcc")
 -BLIS_REALLY_COMPILE = os.environ.get("BLIS_REALLY_COMPILE", 0)
-+def get_extensions():
-+    ext = Extension(
-+        "blis.cy",
-+        sources=["blis/cy.pyx"],
-+        include_dirs=[numpy.get_include()],
-+    )
-+    return [ext]
- 
+-
 -if not BLIS_REALLY_COMPILE:
 -    try:
 -        import pip
@@ -270,8 +245,8 @@
 -
 -    with io.open(os.path.join(root, "README.md"), encoding="utf8") as f:
 -        readme = f.read()
- 
- setup(
+-
+-setup(
 -    setup_requires=[
 -        "cython>=0.25",
 -        "numpy>=1.15.0,<3.0.0",
@@ -294,9 +269,7 @@
 -        ],
 -        language_level=2,
 -    ),
-+    name="blis",
-+    ext_modules=cythonize(get_extensions()),
-     cmdclass={"build_ext": ExtensionBuilder},
+-    cmdclass={"build_ext": ExtensionBuilder},
 -    package_data={"": ["*.json", "*.jsonl", "*.pyx", "*.pxd"]},
 -    name="blis",
 -    packages=["blis", "blis.tests"],
@@ -323,5 +296,7 @@
 -        "Programming Language :: Python :: 3.12",
 -        "Topic :: Scientific/Engineering",
 -    ],
- )
+-)
 -shutil.rmtree(OBJ_DIR)
++if __name__ == "__main__":
++    setup_package()
