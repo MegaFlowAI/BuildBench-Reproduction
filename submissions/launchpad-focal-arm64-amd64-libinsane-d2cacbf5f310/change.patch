@@ -4,12 +4,12 @@
  %:
  	dh $@ --with gir
  
-+# The upstream Makefile's default target is "all: build check test", which
-+# starts several concurrent ninja runs in the same build directory when make
-+# is invoked in parallel (-j), leading to corrupted object files. Only run the
-+# actual build step here.
++# The upstream build runs "ninja test" in parallel with the build itself
++# (see Makefile: "all: build check test"), which can race with the
++# compilation of the library objects and leave truncated object files.
++# Disable the parallel test target during the Debian build.
 +override_dh_auto_build:
-+	$(MAKE) build_c
++	dh_auto_build -- build_c
 +
  override_dh_missing:
  	dh_missing --fail-missing
