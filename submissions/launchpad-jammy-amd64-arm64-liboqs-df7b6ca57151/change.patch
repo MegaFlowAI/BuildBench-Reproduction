@@ -1,0 +1,8 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,4 +1,5 @@
+ #!/usr/bin/make -f
++export DEB_CFLAGS_MAINT_APPEND = -Wno-array-parameter
+ 
+ %:
+ 	dh $@
