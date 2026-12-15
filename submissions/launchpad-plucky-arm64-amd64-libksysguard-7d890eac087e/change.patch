@@ -5,7 +5,7 @@
  
  override_dh_auto_configure:
 -	dh_auto_configure -- -DBUILD_TESTING=OFF
-+	dh_auto_configure -- -DBUILD_TESTING=OFF -DCMAKE_DISABLE_FIND_PACKAGE_KF6Package=OFF
++	dh_auto_configure -- -DBUILD_TESTING=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5
  
  override_dh_auto_test:
  	# Disable dh_auto_test at build time
