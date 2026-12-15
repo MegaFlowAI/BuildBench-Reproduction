@@ -1,0 +1,104 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,18 +2,19 @@
+ # -*- makefile -*-
+ # Copyright © 2010-2019 Stephen Kitt <steve@sk2.org>
+ #
+-# This program is free software: you can redistribute it and/or modify
++# This program is free software; you can redistribute it and/or modify
+ # it under the terms of the GNU Lesser General Public License as
+-# published by the Free Software Foundation, either version 2.1 of the
++# published by the Free Software Foundation; either version 2.1 of the
+ # License, or (at your option) any later version.
+ #
+-# This program is distributed in the hope that it will be useful,
+-# but WITHOUT ANY WARRANTY; without even the implied warranty of
+-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+-# GNU General Public License for more details.
++# This program is distributed in the hope that it will be useful, but
++# WITHOUT ANY WARRANTY; without even the implied warranty of
++# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
++# Lesser General Public License for more details.
+ #
+-# You should have received a copy of the GNU General Public License
+-# along with this program.  If not, see <http://www.gnu.org/licenses/>.
++# You should have received a copy of the GNU Lesser General Public
++# License along with this program; if not, see
++# <http://www.gnu.org/licenses/>.
+ 
+ # Uncomment this to turn on verbose mode.
+ #export DH_VERBOSE=1
+@@ -100,60 +101,33 @@
+ 				$(shell $(dpkg_buildflags_indep_32) --export=cmdline); \
+ 		done; \
+ 	done
+-	for target in $(targets64); do \
++
++override_dh_auto_build-indep:
++	set -e; \
++	for target in $(targets32); do \
+ 		for project in $(gdbserver_projects); do \
+-			mkdir -p $(build_gdbserver_dir)/$$target/$$project; \
+-			cd $(build_gdbserver_dir)/$$target/$$project; \
+-			sh $(upstream_dir)/$$project/configure \
+-				--build=$(DEB_BUILD_GNU_TYPE) \
+-				--host=$$target --target=$$target \
+-				CC=$$target-gcc-posix CXX=$$target-g++-posix \
+-				--disable-werror \
+-				$(shell $(dpkg_buildflags_indep_64) --export=cmdline); \
++			$(MAKE) -C $(build_gdbserver_dir)/$$target/$$project; \
+ 		done; \
+ 	done
+ 
+ override_dh_auto_build-arch:
+ 	set -e; \
+ 	for target in $(targets32) $(targets64); do \
+-		$(shell $(dpkg_buildflags_arch) --export=sh); \
+-		dh_auto_build --parallel -B$(build_gdb_dir)/$$target -- V=1; \
++		$(MAKE) -C $(build_gdb_dir)/$$target; \
+ 	done
+ 
+-override_dh_auto_build-indep:
++override_dh_auto_install-indep:
+ 	set -e; \
+ 	for target in $(targets32); do \
+-		for project in $(gdbserver_projects); do \
+-			$(shell $(dpkg_buildflags_indep_32) --export=sh); \
+-			dh_auto_build --parallel -B$(build_gdbserver_dir)/$$target/$$project -- V=1; \
+-		done; \
+-	done; \
+-	for target in $(targets64); do \
+-		for project in $(gdbserver_projects); do \
+-			$(shell $(dpkg_buildflags_indep_64) --export=sh); \
+-			dh_auto_build --parallel -B$(build_gdbserver_dir)/$$target/$$project -- V=1; \
+-		done; \
++		$(MAKE) -C $(build_gdbserver_dir)/$$target/gdbserver install-gdbserver \
++			DESTDIR=$(top_dir)/debian/tmp; \
+ 	done
+ 
+-override_dh_auto_install:
++override_dh_auto_install-arch:
+ 	set -e; \
+ 	for target in $(targets32) $(targets64); do \
+-		dh_auto_install -B$(build_gdb_dir)/$$target; \
++		$(MAKE) -C $(build_gdb_dir)/$$target install \
++			DESTDIR=$(top_dir)/debian/tmp; \
+ 	done
+-# Drop files which will conflict with other packages
+-	rm -rf debian/tmp/usr/include
+-	rm -rf debian/tmp/usr/lib
+-	rm -rf debian/tmp/usr/share/gdb
+-	rm -rf debian/tmp/usr/share/info
+-	rm -rf debian/tmp/usr/share/locale
+-	rm -rf debian/tmp/usr/share/man
+ 
+-override_dh_installchangelogs:
+-	dh_installchangelogs $(upstream_dir)/ChangeLog
+-
+-override_dh_gencontrol:
+-	dh_gencontrol -- -v$(deb_version) -Vlocal:Version=$(deb_upstream_version) -Vgdb:Version=$(source_version)
+-
+-override_dh_strip-indep:
+-	i686-w64-mingw32-strip debian/gdb-mingw-w64-target/usr/share/win32/*.exe
+-	x86_64-w64-mingw32-strip debian/gdb-mingw-w64-target/usr/share/win64/*.exe
++override_dh_auto_test:
