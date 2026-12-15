@@ -1,0 +1,14 @@
+--- a/.CMake/compiler_opts.cmake
++++ b/.CMake/compiler_opts.cmake
+@@ -117,6 +117,11 @@
+     add_compile_options(-Wformat=2)
+     add_compile_options(-Wfloat-equal)
+     add_compile_options(-Wwrite-strings)
++    # GCC 11+ warns about pointer vs. bounded-array parameter mismatches in the
++    # upstream (pqclean) sources; do not let this new warning break the build.
++    if(CMAKE_C_COMPILER_VERSION VERSION_GREATER_EQUAL "11")
++        add_compile_options(-Wno-error=array-parameter)
++    endif()
+ 
+     if(NOT ${OQS_BUILD_ONLY_LIB})
+         set(THREADS_PREFER_PTHREAD_FLAG ON)
