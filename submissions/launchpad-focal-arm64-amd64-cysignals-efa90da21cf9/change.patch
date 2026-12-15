@@ -1,0 +1,29 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -120,25 +120,4 @@
+ adhoc_dh_auto_install_do = \
+ 	$(if $(wildcard $(CURDIR)/build/dh-stamp-auto_install-$(1)),, \
+ 		PYSETUP_CONFIGURE_FLAGS=$(PYSETUP_CONFIGURE_FLAGS_$(1)) PYBUILD_DESTDIR=$(CURDIR)/debian/tmp/$(1) \
+-		dh_auto_install -- \
+-			--before-install "rmdir {build_dir} && ln -vrsf {build_dir}/../build-$(1) {build_dir}" \
+-			--after-install  "rm -v {build_dir}" $(NEWLINE) \
+-		$(call adhoc_dh_auto_whatever_do_postamble) $(NEWLINE) \
+-		touch $(CURDIR)/build/dh-stamp-auto_install-$(1) $(NEWLINE) \
+-		)
+-
+-## parameter: none
+-adhoc_dh_auto_whatever_do_postamble = \
+-	rm -vf $(patsubst %.in,%,$(wildcard $(CURDIR)/src/cysignals/*.in))
+-
+-
+-PYSETUP_CONFIGURE_FLAGS_bare = '--without-pari'
+-PYSETUP_CONFIGURE_FLAGS_pari = '--with-pari'
+-
+-
+-define NEWLINE
+-
+-
+-endef
+-
+-##################################################################################
++		dh_auto_install -- 
