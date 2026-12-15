@@ -1,8 +1,15 @@
---- a/debian/patches/series
-+++ b/debian/patches/series
-@@ -3,5 +3,4 @@
- allow-riscv64-build.patch
- efitools-add-build-support-for-loongarch64.patch
- sbat-compat.patch
--fix-ftbfs-lp2083030.patch
- fix-build-stack-protector.patch
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,6 +4,12 @@
+ # Uncomment this to turn on verbose mode.
+ export DH_VERBOSE=1
+ 
++# The EFI binaries are freestanding and cannot use the stack protector
++# (they would reference __stack_chk_fail, which is not available).
++# Strip it from the hardening flags injected by dpkg-buildflags.
++DEB_BUILD_MAINT_OPTIONS = hardening=+all,-stackprotector
++export DEB_BUILD_MAINT_OPTIONS
++
+ override_dh_auto_install:
+ 	dh_auto_install -- EFIDIR="debian/efitools/usr/lib/efitools/${DEB_TARGET_MULTIARCH}"
+ 
