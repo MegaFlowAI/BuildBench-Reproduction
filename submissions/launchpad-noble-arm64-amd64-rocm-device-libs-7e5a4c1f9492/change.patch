@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,5 +1,12 @@
+ #!/usr/bin/make -f
+ export DEB_BUILD_MAINT_OPTIONS = hardening=-all
++
++# The hardening flags injected by dpkg-buildflags may contain options that are
++# not understood by the compiler used here (e.g. -fno-cf-protection), so drop
++# the hardening flags entirely for this package.
++export DEB_CFLAGS_MAINT_STRIP = -fcf-protection
++export DEB_CXXFLAGS_MAINT_STRIP = -fcf-protection
++export DEB_FFLAGS_MAINT_STRIP = -fcf-protection
+ 
+ ifneq ($(filter $(DEB_HOST_ARCH),armel mipsel powerpc),)
+ CMAKEFLAGS += -DCMAKE_CXX_STANDARD_LIBRARIES=-latomic
