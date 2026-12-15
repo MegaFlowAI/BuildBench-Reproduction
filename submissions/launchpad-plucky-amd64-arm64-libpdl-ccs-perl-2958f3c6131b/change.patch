@@ -1,12 +1,19 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -1,6 +1,8 @@
+@@ -1,6 +1,15 @@
  #!/usr/bin/make -f
  
 -export DEB_BUILD_MAINT_OPTIONS=hardening=+all
 +export DEB_BUILD_MAINT_OPTIONS=hardening=+all,-implicit
 +export DEB_CFLAGS_MAINT_APPEND=-Wno-error=implicit-function-declaration
 +export DEB_CXXFLAGS_MAINT_APPEND=-Wno-error=implicit-function-declaration
++
++# PDL's Makefile.PL compiles XS/C code with its own compiler invocation, so the
++# dpkg-buildflags hardening flags above do not reach it.  Pass the flag through
++# the environment honoured by ExtUtils::MakeMaker as well.
++export CFLAGS=-g -O2 -Wno-error=implicit-function-declaration
++export CCFLAGS=-g -O2 -Wno-error=implicit-function-declaration
++export OPTIMIZE=-g -O2 -Wno-error=implicit-function-declaration
  
  %:
  	dh $@
