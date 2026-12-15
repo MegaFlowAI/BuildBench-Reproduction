@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,7 +4,9 @@
+ 	dh $@ --with python3,sphinxdoc --buildsystem=pybuild
+ 
+ override_dh_auto_build-indep:
+-	python3 setup.py build_sphinx
++	# The setuptools 'build_sphinx' command was removed in recent
++	# setuptools versions, so invoke sphinx-build directly.
++	dh_auto_build --buildsystem=sphinxdoc
+ 
+ execute_before_dh_auto_build:
+ 	# Rebuild intbitset.c for both arch:all/arch:any build
