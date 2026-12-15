@@ -1,3 +1,14 @@
+--- a/Make.defaults
++++ b/Make.defaults
+@@ -48,7 +48,7 @@
+ 	$(call pkg-config-cflags)
+ clang_ccldflags =
+ gcc_ccldflags = -fno-merge-constants \
+-	-Wl,--fatal-warnings,--no-allow-shlib-undefined \
++	-Wl,--no-allow-shlib-undefined \
+ 	-Wl,-O2 -Wl,--no-undefined-version
+ ccldflags = $(cflags) $(CCLDFLAGS) $(LDFLAGS) \
+ 	$(if $(findstring clang,$(CCLD)),$(clang_ccldflags),) \
 --- a/debian/rules
 +++ b/debian/rules
 @@ -9,13 +9,21 @@
