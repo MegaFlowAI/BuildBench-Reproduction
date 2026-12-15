@@ -1,0 +1,10 @@
+--- a/meson.build
++++ b/meson.build
+@@ -62,6 +62,7 @@
+                         '-Werror',
+                         '-Wcast-align',
+                         '-Wno-error=cast-align',
++                        '-Wno-error=deprecated-declarations',
+                         '-Wmissing-declarations',
+                         '-Wpointer-arith',
+                         '-Wwrite-strings',
