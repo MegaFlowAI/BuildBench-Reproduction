@@ -1,0 +1,15 @@
+--- a/dispatch/ifunc.do
++++ b/dispatch/ifunc.do
+@@ -3,6 +3,12 @@
+ echo 0 > dispatch/ifunc
+ 
+ grep 1 dispatch/tryifunc >/dev/null || exit 0
++
++# On arm64, binutils ld.bfd asserts (elfnn-aarch64.c) when linking a shared
++# library that contains ifunc symbols, so do not enable ifunc there.
++case "`cat compilerarch/C0 2>/dev/null`" in
++  arm64*) exit 0 ;;
++esac
+ scripts/cdcompile dispatch -c ifunc-test.c || exit 0
+ 
+ scripts/cdcompile dispatch -print-prog-name=readelf > dispatch/readelf1 || exit 0

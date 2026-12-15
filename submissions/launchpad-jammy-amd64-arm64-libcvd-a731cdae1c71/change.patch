@@ -1,35 +1,51 @@
 --- a/cvd/convolution.h
 +++ b/cvd/convolution.h
-@@ -509,6 +509,32 @@
- 	int w = I.size().x;
+@@ -510,6 +510,48 @@
  	int h = I.size().y;
  	int swin = 2 * ksize;
-+
-+	// The fast path below requires the image to be at least as large as the
-+	// convolution window in both directions. For smaller images (or empty
-+	// ones) fall back to a straightforward, bounds-safe direct convolution.
+ 
++	// The fast path below assumes that the image is at least as large as the
++	// kernel window in both directions (it reads/writes up to ksize pixels
++	// beyond the image borders). For smaller images fall back to a simple,
++	// bounds-safe separable convolution with clamped (replicated) borders.
 +	if(w < swin || h < swin)
 +	{
-+		if(w <= 0 || h <= 0)
-+			return;
++		std::vector<sum_type> tmp(w * h);
++		// horizontal pass
 +		for(int y = 0; y < h; y++)
 +		{
++			const T* in = I[y];
 +			for(int x = 0; x < w; x++)
 +			{
-+				sum_type hsum = static_cast<sum_type>(I[y][x] * factor);
++				sum_type hsum = static_cast<sum_type>(in[x]) * factor;
 +				for(int k = 0; k < ksize; k++)
 +				{
-+					const int x1 = std::max(x - k - 1, 0);
-+					const int x2 = std::min(x + k + 1, w - 1);
-+					const int y1 = std::max(y - k - 1, 0);
-+					const int y2 = std::min(y + k + 1, h - 1);
-+					hsum += (I[y][x1] + I[y][x2] + I[y1][x] + I[y2][x]) * kernel[k];
++					const int xl = std::max(x - k - 1, 0);
++					const int xr = std::min(x + k + 1, w - 1);
++					hsum += (static_cast<sum_type>(in[xl]) + static_cast<sum_type>(in[xr])) * kernel[k];
 +				}
-+				out[y][x] = static_cast<T>(hsum);
++				tmp[y * w + x] = hsum;
++			}
++		}
++		// vertical pass
++		for(int y = 0; y < h; y++)
++		{
++			T* out_row = out[y];
++			for(int x = 0; x < w; x++)
++			{
++				sum_type vsum = tmp[y * w + x] * factor;
++				for(int k = 0; k < ksize; k++)
++				{
++					const int yt = std::max(y - k - 1, 0);
++					const int yb = std::min(y + k + 1, h - 1);
++					vsum += (tmp[yt * w + x] + tmp[yb * w + x]) * kernel[k];
++				}
++				out_row[x] = static_cast<T>(vsum);
 +			}
 +		}
 +		return;
 +	}
- 
++
  	std::vector<sum_type> buffer(w * (swin + 1));
  	std::vector<sum_type> aligned_rowbuf(w);
+ 	std::vector<sum_type> aligned_outbuf(w);
