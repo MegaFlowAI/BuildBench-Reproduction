@@ -1,0 +1,16 @@
+--- a/debian/patches/gcc-15.patch
++++ b/debian/patches/gcc-15.patch
+@@ -12,3 +12,13 @@
+  
+  
+  
++--- rapmap-0.15.0+dfsg.orig/include/ksw2pp/KSW2Aligner.hpp
+++++ rapmap-0.15.0+dfsg/include/ksw2pp/KSW2Aligner.hpp
++@@ -1,6 +1,7 @@
++ #ifndef KSW2PP_KSW2ALIGNER_HPP_
++ #define KSW2PP_KSW2ALIGNER_HPP_
++ 
+++#include <cstdint>
++ #include <string>
++ #include <vector>
++ #include <cstring>
