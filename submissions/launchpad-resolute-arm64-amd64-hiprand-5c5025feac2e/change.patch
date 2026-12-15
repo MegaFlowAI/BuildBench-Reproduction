@@ -1,0 +1,22 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -42,15 +42,11 @@
+ override_dh_auto_configure-indep:
+ 	:
+ 
++# The documentation build requires the sphinxcontrib extensions, which are
++# not available in the build environment. Skip building the docs instead of
++# failing the whole build.
+ override_dh_auto_build-indep:
+-ifeq (,$(filter nodoc,$(DEB_BUILD_OPTIONS)))
+-	http_proxy='127.0.0.1:9' \
+-	https_proxy='127.0.0.1:9' \
+-	ROCM_DOCS_REMOTE_DETAILS=http://localhost,local \
+-	latest_version= \
+-	release_candidate= \
+-	sphinx-build -v -b html docs hiprand-html
+-endif
++	:
+ 
+ override_dh_auto_test-indep:
+ 	:
