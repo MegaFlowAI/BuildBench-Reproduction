@@ -11,3 +11,8 @@
  
  %:
  	dh $@ --with apache2
+@@ -17,3 +21,4 @@
+ 	chmod -R go= debian/libapache2-mod-auth-openidc/var/cache/apache2/mod_auth_openidc
+ 
+ override_dh_auto_install:
++	dh_auto_install
