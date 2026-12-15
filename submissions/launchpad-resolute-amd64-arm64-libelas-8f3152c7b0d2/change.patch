@@ -83,3 +83,47 @@
 +install(FILES "src/elas.h"
 +        DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 +      
+--- a/debian/control
++++ b/debian/control
+@@ -12,7 +12,7 @@
+ 
+ Package: libelas0
+ Section: non-free/libs
+-Architecture: any
++Architecture: amd64 i386
+ Multi-Arch: same
+ Pre-Depends: ${misc:Pre-Depends}
+ Depends: ${misc:Depends}, ${shlibs:Depends}
+@@ -27,7 +27,7 @@
+ 
+ Package: libelas-dev
+ Section: non-free/libdevel
+-Architecture: any
++Architecture: amd64 i386
+ Multi-Arch: same
+ Depends: ${misc:Depends}, libelas0 (= ${binary:Version})
+ Description: Library for Efficient Large-scale Stereo Matching
+--- a/src/filter.h
++++ b/src/filter.h
+@@ -22,8 +22,10 @@
+ #ifndef __FILTER_H__
+ #define __FILTER_H__
+ 
++#if defined(__SSE2__)
+ #include <emmintrin.h>
+ #include <pmmintrin.h>
++#endif
+ 
+ // define fixed-width datatypes for Visual Studio projects
+ #ifndef _MSC_VER
+@@ -46,8 +48,10 @@
+   // private namespace, public user functions at the bottom of this file
+   namespace detail {
+     void integral_image( const uint8_t* in, int32_t* out, int w, int h );
++#if defined(__SSE2__)
+     void unpack_8bit_to_16bit( const __m128i a, __m128i& b0, __m128i& b1 );
+     void pack_16bit_to_8bit_saturate( const __m128i a0, const __m128i a1, __m128i& b );
++#endif
+     
+     // convolve image with a (1,4,6,4,1) row vector. Result is accumulated into output.
+     // output is scaled by 1/128, then clamped to [-128,128], and finally shifted to [0,255].
