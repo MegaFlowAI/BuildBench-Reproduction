@@ -1,0 +1,30 @@
+--- a/Makefile
++++ b/Makefile
+@@ -109,6 +109,27 @@
+ # compiler to chill
+ mrgingham_pywrap.o: CFLAGS += -Wno-cast-function-type
+ 
++# mrbuild does not always add the numpy include directory to
++# PY_MRBUILD_CFLAGS. Find it ourselves. Prefer asking the Python interpreter,
++# but fall back to the standard system locations when that interpreter cannot
++# be run (as happens during a cross build).
++NUMPY_PYTHON := python3
++ifneq (,$(PYTHON_VERSION_FOR_EXTENSIONS))
++NUMPY_PYTHON := python$(PYTHON_VERSION_FOR_EXTENSIONS)
++endif
++NUMPY_INCLUDE := $(shell $(NUMPY_PYTHON) -c 'import numpy; print(numpy.get_include())' 2>/dev/null)
++ifeq ($(wildcard $(NUMPY_INCLUDE)/numpy/arrayobject.h),)
++NUMPY_HEADER := $(firstword $(wildcard \
++  /usr/include/python$(PYTHON_VERSION_FOR_EXTENSIONS)/numpy/arrayobject.h \
++  /usr/include/python3*/numpy/arrayobject.h \
++  /usr/lib/python3/dist-packages/numpy/*/include/numpy/arrayobject.h \
++  /usr/lib/*/python3/dist-packages/numpy/*/include/numpy/arrayobject.h))
++NUMPY_INCLUDE := $(patsubst %/numpy/arrayobject.h,%,$(NUMPY_HEADER))
++endif
++ifneq ($(NUMPY_INCLUDE),)
++CCXXFLAGS += -I$(NUMPY_INCLUDE)
++endif
++
+ mrgingham_pywrap.o: CCXXFLAGS += $(PY_MRBUILD_CFLAGS)
+ mrgingham_pywrap_cplusplus_bridge.o: CCXXFLAGS += -fPIC
+ mrgingham_pywrap.o: $(addsuffix .h,$(wildcard *.docstring))

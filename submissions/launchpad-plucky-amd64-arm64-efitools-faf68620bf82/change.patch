@@ -1,0 +1,11 @@
+--- a/Make.rules
++++ b/Make.rules
+@@ -57,7 +57,7 @@
+ 
+ ifeq ($(ARCH),aarch64)
+   LDFLAGS += --defsym=EFI_SUBSYSTEM=0x0a
+-  FORMAT = -O binary
++  FORMAT = --target=efi-app-aarch64
+ endif
+ 
+ ifeq ($(ARCH),riscv64)

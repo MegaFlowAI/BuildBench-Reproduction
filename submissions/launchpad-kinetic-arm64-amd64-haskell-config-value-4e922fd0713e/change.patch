@@ -1,0 +1,9 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,4 +1,6 @@
+ #!/usr/bin/make -f
++
++export DEB_BUILD_MAINT_OPTIONS = optimize=-lto
+ 
+ # DEB_ENABLE_TESTS = yes
+ 

@@ -1,0 +1,27 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,4 +1,10 @@
+ #!/usr/bin/make -f
++
++# LTO breaks the OCaml testsuite (type mismatches in generated primitive
++# declarations) and native -output-complete-obj linking, so disable it.
++export DEB_BUILD_MAINT_OPTIONS = hardening=+bindnow optimize=-lto
++export DEB_CFLAGS_MAINT_STRIP = -flto=auto -ffat-lto-objects
++export DEB_LDFLAGS_MAINT_STRIP = -flto=auto -ffat-lto-objects
+ 
+ include /usr/share/dpkg/pkg-info.mk
+ include /usr/share/dpkg/buildflags.mk
+@@ -50,12 +56,11 @@
+ export OCAML_OPT_ARCH
+ export OCAML_STDLIB_DIR
+ 
+-export DEB_BUILD_MAINT_OPTIONS=hardening=+bindnow
+ export CCLINKFLAGS=$(shell dpkg-buildflags --get LDFLAGS)
+ 
+ CONFIGURE_OPTS := \
+   --enable-ocamltest \
+-  --host $(DEB_BUILD_GNU_TYPE)\
++  --host $(DEB_HOST_GNU_TYPE)\
+   -prefix $(DEB_TEST_BUILD_PREFIX)/usr \
+   -libdir $(DEB_TEST_BUILD_PREFIX)$(OCAML_STDLIB_DIR) \
+   -mandir $(DEB_TEST_BUILD_PREFIX)/usr/share/man \

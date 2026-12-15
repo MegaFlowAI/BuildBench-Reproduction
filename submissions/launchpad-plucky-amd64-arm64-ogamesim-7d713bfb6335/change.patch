@@ -1,0 +1,48 @@
+--- a/debian/ogamesim-www.links
++++ b/debian/ogamesim-www.links
+@@ -0,0 +1 @@
++usr/share/ogamesim-www/template/sim.sp.html usr/share/ogamesim-www/template/sim.es.html
+--- a/debian/rules
++++ b/debian/rules
+@@ -27,11 +27,22 @@
+ 
+ DOWNLOAD_URL	:=	'http://www.o-o-d.com/tool/sim/sim.tar.bz2'
+ 
++DEB_HOST_GNU_TYPE	?=	$(shell dpkg-architecture -qDEB_HOST_GNU_TYPE)
++DEB_BUILD_GNU_TYPE	?=	$(shell dpkg-architecture -qDEB_BUILD_GNU_TYPE)
++
++ifeq ($(origin CC),default)
++ifeq ($(DEB_BUILD_GNU_TYPE),$(DEB_HOST_GNU_TYPE))
++CC		:=	gcc
++else
++CC		:=	$(DEB_HOST_GNU_TYPE)-gcc
++endif
++endif
++
+ %:
+ 	dh $@
+ 
+ override_dh_auto_build:
+-	dh_auto_build -D csim -- for_linux
++	dh_auto_build -D csim -- for_linux CC=$(CC)
+ 	cp csim/csim $(SIMULATOR)
+ 	dh_auto_build -D www
+ 	install -m 0755 www/index.cgi .
+@@ -47,14 +58,11 @@
+ 		|sed 's~href="sim\.tar\.bz2"~href="$(DOWNLOAD_URL)"~' \
+ 		> template/$$tmpl; \
+ 	done
++	mkdir -p template/lang
++	cp www/template/lang/*.po template/lang/
++	mv template/lang/sp.po template/lang/es.po
+ 	install -m 0644 csim/csim.6 $(SIMULATOR).6
+ 	perl -pi -e 's/csim/$(SIMULATOR)/g' $(SIMULATOR).6
+-
+-override_dh_install:
+-	dh_install
+-	dh_install -pogamesim-www www/template/lang/*.po usr/share/ogamesim-www/template/lang
+-	mv debian/ogamesim-www/usr/share/ogamesim-www/template/lang/sp.po debian/ogamesim-www/usr/share/ogamesim-www/template/lang/es.po
+-	dh_link -pogamesim-www usr/share/ogamesim-www/template/sim.sp.html usr/share/ogamesim-www/template/sim.es.html
+ 
+ override_dh_auto_clean:
+ 	rm -fr $(CURDIR)/template

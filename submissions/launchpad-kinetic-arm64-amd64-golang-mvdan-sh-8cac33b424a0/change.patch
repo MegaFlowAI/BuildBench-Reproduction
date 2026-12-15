@@ -1,0 +1,17 @@
+--- a/cmd/shfmt/main_test.go
++++ b/cmd/shfmt/main_test.go
+@@ -1,5 +1,14 @@
++//go:build !go1.18
++// +build !go1.18
++
+ // Copyright (c) 2016, Daniel Martí <mvdan@mvdan.cc>
+ // See LICENSE for licensing information
++
++// The go-internal/testscript version available for this release predates
++// Go 1.18's fuzz-target argument to testing.MainStart, so it does not
++// compile on Go 1.18 and later. The shfmt binary and the library packages
++// are still built and tested; these integration scripts can be re-enabled
++// once go-internal is new enough.
+ 
+ package main
+ 

@@ -1,0 +1,125 @@
+--- a/blis/_src/frame/include/bli_x86_asm_macros.h
++++ b/blis/_src/frame/include/bli_x86_asm_macros.h
+@@ -1243,7 +1243,11 @@
+ 
+ #define PREFETCH(_0, _1) INSTR_(prefetcht##_0, _1)
+ #define PREFETCHW0(_0) INSTR_(prefetchw, _0)
++#if defined(__AVX512PF__)
+ #define PREFETCHW1(_0) INSTR_(prefetchwt1, _0)
++#else
++#define PREFETCHW1(_0) PREFETCHW0(_0)
++#endif
+ #define VGATHERPFDPS(_0, _1) INSTR_(vgatherpf##_0##dps, _1)
+ #define VSCATTERPFDPS(_0, _1) INSTR_(vscatterpf##_0##dps, _1)
+ #define VGATHERPFDPD(_0, _1) INSTR_(vgatherpf##_0##dpd, _1)
+--- a/blis/_src/kernels/knl/3/bli_dgemm_knl_asm_24x8.c
++++ b/blis/_src/kernels/knl/3/bli_dgemm_knl_asm_24x8.c
+@@ -40,7 +40,11 @@
+ 
+ #define UNROLL_K 32
+ 
++#if defined(__AVX512PF__)
+ #define SCATTER_PREFETCH_C 1
++#else
++#define SCATTER_PREFETCH_C 0
++#endif
+ 
+ #define PREFETCH_A_L2 0
+ #define PREFETCH_B_L2 0
+--- a/blis/_src/kernels/knl/3/bli_sgemm_knl_asm_24x16.c
++++ b/blis/_src/kernels/knl/3/bli_sgemm_knl_asm_24x16.c
+@@ -40,7 +40,11 @@
+ 
+ #define UNROLL_K 32
+ 
++#if defined(__AVX512PF__)
+ #define SCATTER_PREFETCH_C 1
++#else
++#define SCATTER_PREFETCH_C 0
++#endif
+ 
+ #define PREFETCH_A_L2 0
+ #define PREFETCH_B_L2 0
+--- a/setup.py
++++ b/setup.py
+@@ -185,12 +185,16 @@
+         else:
+             return "generic"
+ 
+-    def _check_compiler_flag(self, flag):
++    def _check_compiler_flag(self, flag, compiler=None):
+         supports_flag = True
+         DEVNULL = os.open(os.devnull, os.O_RDWR)
++        if compiler is None:
++            compiler = self.compiler.compiler
++        if not isinstance(compiler, str):
++            compiler = " ".join(compiler)
+         try:
+             subprocess.check_call(
+-                " ".join(self.compiler.compiler)
++                compiler
+                 + " {flag} -E -xc - -o -".format(flag=flag),
+                 stdin=DEVNULL,
+                 stdout=DEVNULL,
+@@ -216,10 +220,51 @@
+         else:
+             return None
+ 
++    def filter_compiler_flags(self, compiler, flags, cache):
++        if not isinstance(compiler, str):
++            compiler = " ".join(compiler)
++
++        def supports_flag(flag):
++            key = (compiler, flag)
++            if key not in cache:
++                cache[key] = self._check_compiler_flag(flag, compiler=compiler)
++                if not cache[key]:
++                    print("Skipping unsupported compiler option:", flag)
++            return cache[key]
++
++        knl_flags = {
++            "-march=knl",
++            "-mavx512pf",
++            "-mno-avx512pf",
++            "-mavx512er",
++            "-mno-avx512er",
++        }
++        knl_supported = True
++        if any(flag in knl_flags for flag in flags):
++            knl_supported = supports_flag("-march=knl") and supports_flag(
++                "-mavx512pf"
++            )
++
++        filtered = []
++        for flag in flags:
++            if not flag.startswith("-m"):
++                filtered.append(flag)
++                continue
++            if not knl_supported and flag in knl_flags:
++                key = (compiler, flag)
++                if key not in cache:
++                    cache[key] = False
++                    print("Skipping unsupported compiler option:", flag)
++                continue
++            if supports_flag(flag):
++                filtered.append(flag)
++        return filtered
++
+     def compile_objects(self, platform, py_arch, obj_dir):
+         objects = []
+         platform_arch = platform + "-" + py_arch
+         compiler = self.get_compiler_name()
++        flag_cache = {}
+         with open(os.path.join(BLIS_DIR, "make", "%s.jsonl" % platform_arch)) as file_:
+             env = {}
+             for line in file_:
+@@ -255,6 +300,9 @@
+                 spec["flags"] = [
+                     f for f in spec["flags"] if "visibility=hidden" not in f
+                 ]
++                spec["flags"] = self.filter_compiler_flags(
++                    spec["compiler"], spec["flags"], flag_cache
++                )
+                 objects.append(self.build_object(env=env, **spec))
+         return objects
+ 

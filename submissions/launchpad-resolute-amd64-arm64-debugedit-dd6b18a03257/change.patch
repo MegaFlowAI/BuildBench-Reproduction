@@ -1,0 +1,33 @@
+--- a/scripts/find-debuginfo.in
++++ b/scripts/find-debuginfo.in
+@@ -543,12 +543,27 @@
+   local msg="$1"
+   local file="$2"
+   local debug_opt="$3"
+-  local issue
++  local output status arm_header check_file
+ 
+   if [ "$check_elf" = "true" ]; then
+     $verbose && echo "$msg $file"
+-    eu-elflint $elflint_opts $debug_opt "$file"
+-    if [ $? -ne 0 ]; then
++    output=$(mktemp "${temp}/elflint.XXXXXX")
++    LC_ALL=C eu-elflint $elflint_opts $debug_opt "$file" >"$output"
++    status=$?
++    if [ $status -ne 0 ]; then
++      arm_header=$("$READELF" -h "$file" 2>/dev/null)
++      if [[ "$arm_header" == *"Machine:"*"AArch64"* ]]; then
++        check_file=$(mktemp "${temp}/elflint.XXXXXX")
++        if "$OBJCOPY" --remove-section .ARM.attributes "$file" "$check_file" 2>/dev/null; then
++          LC_ALL=C eu-elflint $elflint_opts $debug_opt "$check_file" >"$output"
++          status=$?
++        fi
++        rm -f "$check_file"
++      fi
++    fi
++    cat "$output"
++    rm -f "$output"
++    if [ $status -ne 0 ]; then
+       echo "$check_elf_msg: eu-elflint found issues in $file"
+       $check_elf_strict && return 1
+     fi

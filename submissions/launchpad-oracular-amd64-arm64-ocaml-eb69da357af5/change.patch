@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -52,6 +52,14 @@
+ 
+ export DEB_BUILD_MAINT_OPTIONS=hardening=+bindnow
+ export CCLINKFLAGS=$(shell dpkg-buildflags --get LDFLAGS)
++
++# OCaml 5.2's generated primitive table triggers GCC 14 -Wlto-type-mismatch
++# warnings, and partial linking of LTO objects breaks -output-complete-obj.
++LTO_FLAGS := -flto% -ffat-lto-objects
++export CFLAGS := $(filter-out $(LTO_FLAGS),$(CFLAGS))
++export CXXFLAGS := $(filter-out $(LTO_FLAGS),$(CXXFLAGS))
++export LDFLAGS := $(filter-out $(LTO_FLAGS),$(LDFLAGS))
++export CCLINKFLAGS := $(filter-out $(LTO_FLAGS),$(CCLINKFLAGS))
+ 
+ CONFIGURE_OPTS := \
+   --enable-ocamltest \

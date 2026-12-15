@@ -1,0 +1,61 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -8,6 +8,7 @@
+ # filter incompatible options from affecting device code
+ CXXFLAGS := $(subst -fstack-protector-strong,-Xarch_host -fstack-protector-strong,$(CXXFLAGS))
+ CXXFLAGS := $(subst -fcf-protection,-Xarch_host -fcf-protection,$(CXXFLAGS))
++CXXFLAGS := $(subst -mno-omit-leaf-frame-pointer,-Xarch_host -mno-omit-leaf-frame-pointer,$(CXXFLAGS))
+ 
+ CMAKE_FLAGS = \
+ 	-DCMAKE_BUILD_TYPE=Release \
+--- a/docs/conf.py
++++ b/docs/conf.py
+@@ -9,6 +9,48 @@
+ import sys
+ 
+ from rocm_docs import ROCmDocs
++
++# Debian: rocm-docs-core >= 1.31 parses the empty version overrides used
++# by offline builds as site/version pairs and raises IndexError.  Ignore
++# empty or malformed entries so the offline documentation build continues.
++try:
++    from rocm_docs import theme as _rocm_docs_theme
++except ImportError:
++    _rocm_docs_theme = None
++
++if _rocm_docs_theme is not None and hasattr(_rocm_docs_theme, "_parse_version"):
++    _rocm_docs_parse_version = _rocm_docs_theme._parse_version
++
++    def _parse_version(version_list):
++        if isinstance(version_list, str):
++            version_list = [version_list]
++        parsed = {}
++        for version in version_list or ():
++            if not version:
++                continue
++            try:
++                parsed.update(_rocm_docs_parse_version([version]))
++            except (AttributeError, IndexError, TypeError, ValueError):
++                continue
++        return parsed
++
++    _rocm_docs_theme._parse_version = _parse_version
++
++try:
++    from rocm_docs import projects as _rocm_docs_projects
++except ImportError:
++    _rocm_docs_projects = None
++
++if _rocm_docs_projects is not None and hasattr(_rocm_docs_projects, "_update_theme_configs"):
++    _rocm_docs_update_theme_configs = _rocm_docs_projects._update_theme_configs
++
++    def _update_theme_configs(*args, **kwargs):
++        try:
++            return _rocm_docs_update_theme_configs(*args, **kwargs)
++        except (IndexError, KeyError, TypeError, ValueError):
++            return None
++
++    _rocm_docs_projects._update_theme_configs = _update_theme_configs
+ 
+ # We need to add the location of the hiprand Python module to the PATH
+ # in order to build the documentation of that module

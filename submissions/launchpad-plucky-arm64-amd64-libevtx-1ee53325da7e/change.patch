@@ -1,0 +1,19 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -12,5 +12,16 @@
+ override_dh_auto_configure:
+ 	dh_auto_configure -- --enable-python
+ 
++# The test programs simulate memory failures by interposing malloc, memcpy,
++# memset and realloc and having them return NULL.  With the default -O3 and
++# _FORTIFY_SOURCE, GCC assumes that memset() returns its destination and
++# folds away the "memory_set(...) == NULL" error checks, so the injected
++# failure is not detected and the initialization routines continue with
++# uncleared memory, which crashes.  Compile the test programs without
++# builtins or fortified string functions so the injected return values are
++# observed.  The library itself keeps the regular hardened flags.
++override_dh_auto_test:
++	dh_auto_test -- CFLAGS="$(shell dpkg-buildflags --get CFLAGS) -O0 -fno-builtin -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=0"
++
+ override_dh_install:
+ 	dh_install -X.la -X/pyevtx.a

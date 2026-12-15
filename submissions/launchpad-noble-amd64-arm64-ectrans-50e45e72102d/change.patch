@@ -1,0 +1,52 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -17,6 +17,49 @@
+ ### Find (optional) dependencies 
+ 
+ ecbuild_find_package( NAME fiat REQUIRED )
++
++# Some fiat packages export a Fortran module include directory using the old
++# dh-fortran-mod layout, which no longer exists on all architectures.  Ignore
++# stale absolute paths and add the directory where the fiat modules were
++# actually installed.
++get_target_property( _fiat_include_dirs fiat INTERFACE_INCLUDE_DIRECTORIES )
++set( _fiat_fortran_roots )
++if( _fiat_include_dirs )
++  set( _fiat_valid_include_dirs )
++  foreach( _dir IN LISTS _fiat_include_dirs )
++    if( NOT _dir MATCHES "-NOTFOUND$" )
++      if( _dir MATCHES "^(.*)/fortran/[^/]+/fiat$" )
++        list( APPEND _fiat_fortran_roots "${CMAKE_MATCH_1}/fortran" )
++      endif()
++      if( NOT _dir MATCHES "^/" OR IS_DIRECTORY "${_dir}" )
++        list( APPEND _fiat_valid_include_dirs "${_dir}" )
++      endif()
++    endif()
++  endforeach()
++  set_target_properties( fiat PROPERTIES
++                         INTERFACE_INCLUDE_DIRECTORIES "${_fiat_valid_include_dirs}" )
++endif()
++
++if( CMAKE_INSTALL_FULL_LIBDIR )
++  list( APPEND _fiat_fortran_roots "${CMAKE_INSTALL_FULL_LIBDIR}/fortran" )
++else()
++  list( APPEND _fiat_fortran_roots "${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_LIBDIR}/fortran" )
++endif()
++list( REMOVE_DUPLICATES _fiat_fortran_roots )
++foreach( _root IN LISTS _fiat_fortran_roots )
++  if( _root AND IS_DIRECTORY "${_root}" )
++    file( GLOB_RECURSE _fiat_module_files FOLLOW_SYMLINKS
++          "${_root}/*.mod" )
++    foreach( _file IN LISTS _fiat_module_files )
++      get_filename_component( _dir "${_file}" DIRECTORY )
++      get_filename_component( _name "${_dir}" NAME )
++      if( _name STREQUAL "fiat" )
++        set_property( TARGET fiat APPEND PROPERTY
++                      INTERFACE_INCLUDE_DIRECTORIES "${_dir}" )
++      endif()
++    endforeach()
++  endif()
++endforeach()
+ 
+ ecbuild_add_option( FEATURE MPI 
+                     DESCRIPTION "Support for MPI distributed memory parallelism"

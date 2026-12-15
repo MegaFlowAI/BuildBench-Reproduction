@@ -1,0 +1,175 @@
+--- a/cvd/convolution.h
++++ b/cvd/convolution.h
+@@ -526,53 +526,86 @@
+ 	{
+ 		sum_type* next_row = rows[swin];
+ 		const sum_type* input = getPixelRowTyped(I[i], w, rowbuf);
+-		// beginning of row
+-		for(int j = 0; j < ksize; j++)
+-		{
+-			sum_type hsum = static_cast<sum_type>(input[j] * factor);
+-			for(int k = 0; k < ksize; k++)
+-				hsum += (input[std::max(j - k - 1, 0)] + input[j + k + 1]) * kernel[k];
+-			next_row[j] = hsum;
+-		}
+-		// middle of row
+-		input += ksize;
+-		input = convolveMiddle<sum_type, sum_comp_type>(input, static_cast<sum_comp_type>(factor), &kernel.front(), ksize, w - swin, next_row + ksize);
+-		// end of row
+-		for(int j = w - ksize; j < w; j++, input++)
+-		{
+-			sum_type hsum = static_cast<sum_type>(*input * factor);
+-			const int room = w - j;
+-			for(int k = 0; k < ksize; k++)
+-			{
+-				hsum += (input[-k - 1] + input[std::min(k + 1, room - 1)]) * kernel[k];
+-			}
+-			next_row[j] = hsum;
++		if(w >= swin)
++		{
++			// beginning of row
++			for(int j = 0; j < ksize; j++)
++			{
++				sum_type hsum = static_cast<sum_type>(input[j] * factor);
++				for(int k = 0; k < ksize; k++)
++					hsum += (input[std::max(j - k - 1, 0)] + input[j + k + 1]) * kernel[k];
++				next_row[j] = hsum;
++			}
++			// middle of row
++			input += ksize;
++			input = convolveMiddle<sum_type, sum_comp_type>(input, static_cast<sum_comp_type>(factor), &kernel.front(), ksize, w - swin, next_row + ksize);
++			// end of row
++			for(int j = w - ksize; j < w; j++, input++)
++			{
++				sum_type hsum = static_cast<sum_type>(*input * factor);
++				const int room = w - j;
++				for(int k = 0; k < ksize; k++)
++				{
++					hsum += (input[-k - 1] + input[std::min(k + 1, room - 1)]) * kernel[k];
++				}
++				next_row[j] = hsum;
++			}
++		}
++		else
++		{
++			for(int j = 0; j < w; j++)
++			{
++				sum_type hsum = static_cast<sum_type>(input[j] * factor);
++				for(int k = 0; k < ksize; k++)
++					hsum += (input[std::max(j - k - 1, 0)] + input[std::min(j + k + 1, w - 1)]) * kernel[k];
++				next_row[j] = hsum;
++			}
+ 		}
+ 		// vertical
+-		if(i >= swin)
+-		{
+-			const sum_type* middle_row = rows[ksize];
+-			assign_multiple(middle_row, factor, outbuf, w);
+-			for(int k = 0; k < ksize; k++)
+-			{
+-				const sum_comp_type m = kernel[k];
+-				const sum_type* row1 = rows[ksize - k - 1];
+-				const sum_type* row2 = rows[ksize + k + 1];
+-				add_multiple_of_sum(row1, row2, m, outbuf, w);
+-			}
+-			cast_copy(outbuf, output, w);
+-			output += w;
+-			if(i == h - 1)
++		if(h > swin)
++		{
++			if(i >= swin)
++			{
++				const sum_type* middle_row = rows[ksize];
++				assign_multiple(middle_row, factor, outbuf, w);
++				for(int k = 0; k < ksize; k++)
++				{
++					const sum_comp_type m = kernel[k];
++					const sum_type* row1 = rows[ksize - k - 1];
++					const sum_type* row2 = rows[ksize + k + 1];
++					add_multiple_of_sum(row1, row2, m, outbuf, w);
++				}
++				cast_copy(outbuf, output, w);
++				output += w;
++				if(i == h - 1)
++				{
++					for(int r = 0; r < ksize; r++)
++					{
++						const sum_type* middle_row = rows[ksize + r + 1];
++						assign_multiple(middle_row, factor, outbuf, w);
++						for(int k = 0; k < ksize; k++)
++						{
++							const sum_comp_type m = kernel[k];
++							const sum_type* row1 = rows[ksize + r - k];
++							const sum_type* row2 = rows[std::min(ksize + r + k + 2, swin)];
++							add_multiple_of_sum(row1, row2, m, outbuf, w);
++						}
++						cast_copy(outbuf, output, w);
++						output += w;
++					}
++				}
++			}
++			else if(i == swin - 1)
+ 			{
+ 				for(int r = 0; r < ksize; r++)
+ 				{
+-					const sum_type* middle_row = rows[ksize + r + 1];
++					const sum_type* middle_row = rows[r + 1];
+ 					assign_multiple(middle_row, factor, outbuf, w);
+ 					for(int k = 0; k < ksize; k++)
+ 					{
+ 						const sum_comp_type m = kernel[k];
+-						const sum_type* row1 = rows[ksize + r - k];
+-						const sum_type* row2 = rows[std::min(ksize + r + k + 2, swin)];
++						const sum_type* row1 = rows[std::max(r - k - 1, 0) + 1];
++						const sum_type* row2 = rows[r + k + 2];
+ 						add_multiple_of_sum(row1, row2, m, outbuf, w);
+ 					}
+ 					cast_copy(outbuf, output, w);
+@@ -580,28 +613,30 @@
+ 				}
+ 			}
+ 		}
+-		else if(i == swin - 1)
+-		{
+-			for(int r = 0; r < ksize; r++)
+-			{
+-				const sum_type* middle_row = rows[r + 1];
+-				assign_multiple(middle_row, factor, outbuf, w);
+-				for(int k = 0; k < ksize; k++)
+-				{
+-					const sum_comp_type m = kernel[k];
+-					const sum_type* row1 = rows[std::max(r - k - 1, 0) + 1];
+-					const sum_type* row2 = rows[r + k + 2];
+-					add_multiple_of_sum(row1, row2, m, outbuf, w);
+-				}
+-				cast_copy(outbuf, output, w);
+-				output += w;
+-			}
+-		}
+ 
+ 		sum_type* tmp = rows[0];
+ 		for(int r = 0; r < swin; r++)
+ 			rows[r] = rows[r + 1];
+ 		rows[swin] = tmp;
++	}
++
++	if(h <= swin)
++	{
++		const int first = swin - h;
++		for(int r = 0; r < h; r++)
++		{
++			const sum_type* middle_row = rows[first + r];
++			assign_multiple(middle_row, factor, outbuf, w);
++			for(int k = 0; k < ksize; k++)
++			{
++				const sum_comp_type m = kernel[k];
++				const sum_type* row1 = rows[first + std::max(r - k - 1, 0)];
++				const sum_type* row2 = rows[first + std::min(r + k + 1, h - 1)];
++				add_multiple_of_sum(row1, row2, m, outbuf, w);
++			}
++			cast_copy(outbuf, output, w);
++			output += w;
++		}
+ 	}
+ }
+ 

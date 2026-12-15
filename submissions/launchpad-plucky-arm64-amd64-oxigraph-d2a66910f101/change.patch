@@ -1,0 +1,21 @@
+--- a/oxrocksdb-sys/api/c.cc
++++ b/oxrocksdb-sys/api/c.cc
+@@ -276,11 +276,14 @@
+     rocksdb_transactiondb_t* db, const rocksdb_flushoptions_t* options,
+     rocksdb_column_family_handle_t** column_families, int num_column_families,
+     rocksdb_status_t* statusptr) {
+-  vector<ColumnFamilyHandle*> column_family_handles(num_column_families);
+   for (int i = 0; i < num_column_families; i++) {
+-    column_family_handles[i] = column_families[i]->rep;
+-  }
+-  SaveStatus(statusptr, db->rep->Flush(options->rep, column_family_handles));
++    Status s = db->rep->Flush(options->rep, column_families[i]->rep);
++    if (!s.ok()) {
++      SaveStatus(statusptr, s);
++      return;
++    }
++  }
++  SaveStatus(statusptr, Status::OK());
+ }
+ 
+ void rocksdb_transactiondb_compact_range_cf_opt_with_status(
