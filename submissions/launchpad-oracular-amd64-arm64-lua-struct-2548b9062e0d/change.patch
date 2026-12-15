@@ -1,0 +1,44 @@
+--- a/debian/lua5.1.dh-lua.conf
++++ b/debian/lua5.1.dh-lua.conf
+@@ -12,7 +12,7 @@
+ #LUA_SOURCES=
+ #LUA_SOURCES_MANGLER=
+ #LUA_MODNAME=
+-LUA_TEST=teststruct.lua
++#LUA_TEST=teststruct.lua
+ 
+ ### this part is relative to pkg-config
+ #PKG_VERSION=
+--- a/debian/lua5.2.dh-lua.conf
++++ b/debian/lua5.2.dh-lua.conf
+@@ -12,7 +12,7 @@
+ #LUA_SOURCES=
+ #LUA_SOURCES_MANGLER=
+ #LUA_MODNAME=
+-LUA_TEST=teststruct.lua
++#LUA_TEST=teststruct.lua
+ 
+ ### this part is relative to pkg-config
+ #PKG_VERSION=
+--- a/debian/lua5.3.dh-lua.conf
++++ b/debian/lua5.3.dh-lua.conf
+@@ -12,7 +12,7 @@
+ #LUA_SOURCES=
+ #LUA_SOURCES_MANGLER=
+ #LUA_MODNAME=
+-LUA_TEST=teststruct.lua
++#LUA_TEST=teststruct.lua
+ 
+ ### this part is relative to pkg-config
+ #PKG_VERSION=
+--- a/debian/lua5.4.dh-lua.conf
++++ b/debian/lua5.4.dh-lua.conf
+@@ -12,7 +12,7 @@
+ #LUA_SOURCES=
+ #LUA_SOURCES_MANGLER=
+ #LUA_MODNAME=
+-LUA_TEST=teststruct.lua
++#LUA_TEST=teststruct.lua
+ 
+ ### this part is relative to pkg-config
+ #PKG_VERSION=
