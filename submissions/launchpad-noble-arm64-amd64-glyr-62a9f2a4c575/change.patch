@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -12,7 +12,9 @@
+ override_dh_auto_build:
+ 	dh_auto_build
+ ifeq ($(shell dpkg-query -s gtk-doc-tools 1>/dev/null 2>&1 && echo yes),yes)
++ifeq ($(shell test -f doc/build_doc.rb && echo yes),yes)
+ 	cd doc ; ruby build_doc.rb
++endif
+ endif
+ 
+ override_dh_compress:
