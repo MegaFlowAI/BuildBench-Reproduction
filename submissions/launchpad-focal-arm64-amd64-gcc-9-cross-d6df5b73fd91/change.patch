@@ -1,9 +1,131 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -123,558 +123,7 @@
-     else ifeq ($(HOST_ARCH),ppc64)
-       CROSS_ARCHS = ppc64el
-     else ifeq ($(HOST_ARCH),ppc64el)
+@@ -1,680 +1,3 @@
+ #!/usr/bin/make -f
+ 
+-, := ,
+-space :=
+-space +=
+-$(space) := 
+-$(space) +=
+-
+-NJOBS =
+-# Support parallel=<n> in DEB_BUILD_OPTIONS (see #209008)
+-ifneq (,$(filter parallel=%,$(subst $(,), ,$(DEB_BUILD_OPTIONS))))
+-  NJOBS := -j $(subst parallel=,,$(filter parallel=%,$(subst $(,),$(space),$(DEB_BUILD_OPTIONS))))
+-endif
+-
+-vendor := $(shell if dpkg-vendor --derives-from Ubuntu; then echo Ubuntu; else echo Debian; fi)
+-
+-GCC_VER := $(shell dpkg-parsechangelog |egrep ^Source:|cut -f2 -d' '|cut -f2 -d'-')
+-
+-ifeq ($(GCC_VER),4.8)
+-  MIN_VER_GCC      := 4.8.1-16
+-  PPA_VER_GCC      := 4.8.1
+-endif
+-
+-ifeq ($(GCC_VER),4.9)
+-  MIN_VER_GCC      := 4.9.2-10ubuntu5~
+-  PPA_VER_GCC      := 4.9.2
+-endif
+-
+-ifeq ($(GCC_VER),5)
+-  MIN_VER_GCC      := 5.3.1-2~
+-  PPA_VER_GCC      := 5.3.1
+-endif
+-
+-ifeq ($(GCC_VER),6)
+-  MIN_VER_GCC      := 6.1.1-9~
+-  PPA_VER_GCC      := 6.1.1
+-endif
+-
+-ifeq ($(GCC_VER),7)
+-  MIN_VER_GCC      := 7.2.0-6~
+-  PPA_VER_GCC      := 7.2.0
+-endif
+-
+-ifeq ($(GCC_VER),8)
+-  MIN_VER_GCC      := 8.2.0-9~
+-  PPA_VER_GCC      := 8.2.0-9~
+-endif
+-
+-ifeq ($(GCC_VER),9)
+-  MIN_VER_GCC      := 9.2.1-21~
+-  PPA_VER_GCC      := 9.2.1-21~
+-endif
+-
+-ifndef MIN_VER_GCC
+-  MIN_VER_GCC      := ${GCC_VER}.0.1-0~
+-  #MIN_VER_GCC      := ${GCC_VER}-20160225-0~
+-endif
+-
+-DEB_NAME_ACT     := $(shell dpkg-parsechangelog| sed -n 's/-*//; s/^Source: \(.*\)/\1/p')
+-DEB_SVER_ACT     := $(shell dpkg-parsechangelog| sed -n 's/-*//; s/^Version: \(.*\)/\1/p')
+-DEB_VER_ACT      := $(shell /bin/sh debian/new_cross_version.sh $(if $(filter $(DEB_NAME_ACT), gcc-9-cross),arm64,ppc64))
+-CROSS_EXT       := cross$(DEB_VER_ACT)
+-
+-VER_GCC        := $(shell dpkg-parsechangelog -l/usr/src/gcc-${GCC_VER}/debian/changelog | awk '/^Version:/ {print $$2}' | sed 's/-[^-]*$$//')
+-GCC_DIR        := /usr/src/gcc-${GCC_VER}
+-GCC_TARBALL := $(wildcard $(GCC_DIR)/gcc-*.xz)
+-VER_BINUTILS   := 2.30-11
+-MIN_VER_BINUTILS   := 2.30-11
+-VER_ISL      := 0.14-1~
+-MIN_VER_GLIBC   := 2.29
+-
+-DEB_VER_GCC    := $(shell dpkg-parsechangelog -l${GCC_DIR}/debian/changelog | egrep '^Version:' | cut -f 2 -d ' ')
+-
+-CROSS_BIARCH_armhf:=armel
+-CROSS_BIARCH_armel:=armhf
+-CROSS_BIARCH_powerpc:=ppc64
+-CROSS_BIARCH_s390x:=s390
+-
+-HOST_ARCHS_alpha = amd64 i386 x32
+-# FIXME: adding amd64 in HOST_ARCHS_amd64 hard codes the indep build
+-# to amd64 buildds ...
+-HOST_ARCHS_amd64 = amd64 arm64 i386 ppc64el x32
+-HOST_ARCHS_armhf = amd64 i386 x32 arm64 ppc64el
+-HOST_ARCHS_armel = amd64 i386 x32 arm64 ppc64el
+-HOST_ARCHS_arm64 = amd64 i386 x32 ppc64el
+-HOST_ARCHS_hppa = amd64 i386 x32
+-HOST_ARCHS_i386 = amd64 arm64 ppc64el x32
+-HOST_ARCHS_m68k = amd64 i386 x32
+-HOST_ARCHS_mipsel = amd64 i386 x32
+-HOST_ARCHS_mipsn32 = amd64 i386 x32
+-HOST_ARCHS_mipsn32el = amd64 i386 x32
+-HOST_ARCHS_mips64 = amd64 i386 x32
+-HOST_ARCHS_mips64el = amd64 i386 x32
+-HOST_ARCHS_mipsr6 = amd64 i386 x32
+-HOST_ARCHS_mipsr6el = amd64 i386 x32
+-HOST_ARCHS_mipsn32r6 = amd64 i386 x32
+-HOST_ARCHS_mipsn32r6el = amd64 i386 x32
+-HOST_ARCHS_mips64r6 = amd64 i386 x32
+-HOST_ARCHS_mips64r6el = amd64 i386 x32
+-HOST_ARCHS_powerpc = amd64 i386 x32 ppc64el
+-HOST_ARCHS_ppc64 = amd64 i386 x32
+-HOST_ARCHS_ppc64el = amd64 i386 x32 ppc64 arm64
+-HOST_ARCHS_riscv64 = amd64 i386 x32 arm64 ppc64el
+-HOST_ARCHS_s390x = amd64 i386 x32 arm64 ppc64el
+-HOST_ARCHS_sh4 = amd64 i386 x32
+-HOST_ARCHS_sparc64 = amd64 i386 x32
+-HOST_ARCHS_x32 = amd64 arm64 i386 ppc64el
+-
+-HOST_GNU_TYPE    := $(shell dpkg-architecture -qDEB_HOST_GNU_TYPE)
+-HOST_ARCH        := $(shell dpkg-architecture -qDEB_HOST_ARCH)
+-stamp            := stamp-dir/
+-
+-ifeq (,$(CROSS_ARCHS))
+-  ifeq ($(DEB_NAME_ACT),gcc-9-cross)
+-    ifneq (,$(filter $(HOST_ARCH),amd64 i386 x32))
+-      CROSS_ARCHS  = amd64
+-      CROSS_ARCHS  += s390x ppc64el arm64 armhf armel \
+-	$(if $(filter $(vendor), Ubuntu), powerpc) \
+-        $(if $(filter $(HOST_ARCH), amd64 x32), i386)
+-        # $(if $(filter $(HOST_ARCH), i386 x32), amd64)
+-    else ifeq ($(HOST_ARCH),arm64)
+-      CROSS_ARCHS = amd64 armel armhf i386 ppc64el s390x
+-    else ifeq ($(HOST_ARCH),ppc64)
+-      CROSS_ARCHS = ppc64el
+-    else ifeq ($(HOST_ARCH),ppc64el)
 -      CROSS_ARCHS = amd64 i386 $(if $(filter $(vendor), Ubuntu), powerpc) \
 -	armel armhf arm64 s390x
 -    else
@@ -79,10 +201,9 @@
 -    EXTRA_BUILD_DEPS += libc6-dev-armel-cross [$(HOST_ARCHS_armhf)],
 -    ifeq ($(skip_common_packages),yes)
 -      GCC_BUILD_DEPS += libsfgcc1-armhf-cross [$(HOST_ARCHS_armhf)],
-+      CROSS_ARCHS = amd64 arm64 armel armhf i386 ppc64el s390x
-     endif
-   endif
- endif
+-    endif
+-  endif
+-endif
 -
 -ifneq (,$(filter amd64, $(CROSS_ARCHS)))
 -  EXTRA_BUILD_DEPS += libc6-dev-i386-amd64-cross [$(HOST_ARCHS_amd64)],
@@ -560,3 +681,4 @@
 -	$(stamp)mangle-debian-files-arch
 -	$(stamp)mangle-debian-files-indep \
 -	build build-arch build-indep binary binary-arch binary-indep
++# placeholder for testing tool plumbing
