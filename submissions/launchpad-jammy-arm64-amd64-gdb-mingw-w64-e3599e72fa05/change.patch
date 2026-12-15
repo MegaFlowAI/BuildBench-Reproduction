@@ -1,16 +1,5 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -7,8 +7,8 @@
- # published by the Free Software Foundation, either version 2.1 of the
- # License, or (at your option) any later version.
- #
--# This program is distributed in the hope that it will be useful,
--# but WITHOUT ANY WARRANTY; without even the implied warranty of
-+# This program is distributed in the hope that it will be useful, but
-+# WITHOUT ANY WARRANTY; without even the implied warranty of
- # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- # GNU General Public License for more details.
- #
 @@ -93,14 +93,14 @@
  			$(shell $(dpkg_buildflags_indep) --export=cmdline); \
  	done
@@ -28,7 +17,7 @@
  	set -e; \
  	for target in $(targets); do \
  		$(shell $(dpkg_buildflags_indep) --export=sh); \
-@@ -112,20 +112,4 @@
+@@ -112,20 +112,17 @@
  	for target in $(targets); do \
  		dh_auto_install -B$(build_gdb_dir)/$$target; \
  	done
@@ -39,14 +28,25 @@
 -	rm -rf debian/tmp/usr/share/info
 -	rm -rf debian/tmp/usr/share/locale
 -	rm -rf debian/tmp/usr/share/man
--
++# Drop files which are provided by the gdb package
++	rm -f debian/gdb-mingw-w64/usr/share/man/man1/*-gdb.1
++	rm -rf debian/gdb-mingw-w64/usr/share/gdb
+ 
 -override_dh_installchangelogs:
 -	dh_installchangelogs $(upstream_dir)/ChangeLog
--
++override_dh_auto_install-indep:
++	set -e; \
++	for target in $(targets); do \
++		dh_auto_install -B$(build_gdbserver_dir)/$$target; \
++	done
++# Drop files which are provided by the gdb package
++	rm -f debian/gdb-mingw-w64-target/usr/share/man/man1/*-gdbserver.1
++	rm -rf debian/gdb-mingw-w64-target/usr/share/gdb
+ 
 -override_dh_gencontrol:
 -	dh_gencontrol -- -v$(deb_version) -Vlocal:Version=$(deb_upstream_version) -Vgdb:Version=$(source_version)
 -
 -override_dh_strip-indep:
 -	i686-w64-mingw32-strip debian/gdb-mingw-w64-target/usr/share/win32/*.exe
 -	x86_64-w64-mingw32-strip debian/gdb-mingw-w64-target/usr/share/win64/*.exe
-+# Drop files which will conflict with oth
++override_dh_auto_test:
