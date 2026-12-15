@@ -1,6 +1,6 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -8,9 +8,9 @@
+@@ -8,9 +8,6 @@
  	dh $@ --buildsystem=lua --with lua
  
  override_dh_auto_install:
@@ -10,6 +10,3 @@
  	dh_auto_install
  # Remove usr/include/lua{luaver}/luv.h, so dh_missing doesn't complain
  	rm -f debian/tmp/usr/include/lua*/luv.h
-+
-+override_dh_missing:
-+	dh_missing --list-missing
