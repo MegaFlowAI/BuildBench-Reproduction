@@ -1,0 +1,11 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,3 +3,8 @@
+ # Standard way of building Haskell libraries .
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
++
++# The Haskell objects are compiled without -fPIC, so the shared library
++# cannot be linked with the default gold linker (it rejects the resulting
++# dynamic relocations).  Use the BFD linker instead.
++DEB_SETUP_GHC_CONFIGURE_ARGS += --disable-shared
