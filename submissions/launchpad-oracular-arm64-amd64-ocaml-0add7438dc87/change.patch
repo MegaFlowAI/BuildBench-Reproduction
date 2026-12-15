@@ -1,0 +1,193 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -123,175 +123,26 @@
+ 	rm -Rf debian/$(DISTDIR)
+ endif
+ 
++.PHONY: override_dh_auto_clean
++override_dh_auto_clean:
++	dh_auto_clean
++	$(MAKE) -f $(CURDIR)/debian/ocamlinit.mk ocamlinit-clean
++
+ .PHONY: override_dh_auto_configure
+-override_dh_auto_configure: config-stamp ocamlinit-stamp
+-
+-config-stamp: pre-config-stamp
+-	./configure $(CONFIGURE_OPTS)
+-	sed -r -i '/^CFLAGS/s/-f(file|debug)-prefix-map=[^ ]* //g' Makefile.config
+-	touch $@
+-
+-ocamlinit-stamp: $(TARBALL_TARGET) config-stamp
+-	$(MAKE) -f $(CURDIR)/debian/ocamlinit.mk ocamlinit-stamp
++override_dh_auto_configure: pre-config-stamp
++	dh_auto_configure -- $(CONFIGURE_OPTS)
+ 
+ .PHONY: override_dh_auto_build
+-override_dh_auto_build: build-stamp
+-
+-build-stamp: config-stamp
+-	if test ! -d boot.debian; then \
+-	  cp -xa boot boot.debian; \
+-	fi
+-ifeq ($(BUILDCACHE),)
+-	$(MAKE) world
+-	$(MAKE) -C tools dumpobj
+-ifneq (,$(OCAML_OPT_ARCH))
+-	@echo "Building native compilers"
+-	$(MAKE) opt opt.opt
+-	touch opt-built-stamp
+-endif
+-	@echo "Building manpages"
+-	$(MAKE) manpages
+-else
+-	@echo "===> WARNING: $(BUILDCACHE) detected, compilation skipped! <==="
+-	rsync -a --exclude=debian --exclude=.git $(BUILDCACHE)/ .
+-	rm -f build-stamp install-stamp*
+-endif
+-	touch $@
+-
+-.PHONY: override_dh_auto_clean
+-override_dh_auto_clean:
+-ifneq ($(wildcard $(CURDIR)/Makefile.config),)
+-	$(MAKE) clean
+-endif
+-	$(MAKE) -f $(CURDIR)/debian/ocamlinit.mk ocamlinit-clean
+-# Restore files altered by the build process
+-	if test -d boot.debian; then \
+-	  rm -Rf boot; \
+-	  mv boot.debian boot; \
+-	fi
+-	set -e; for ext in sub guess; do \
+-	  if [ -f debian/config.orig.$$ext ] ; then \
+-	    mv -f debian/config.orig.$$ext build-aux/config.$$ext; \
+-	  fi; \
+-	done
+-# Remaining stuff
+-	-rm -Rf debian/$(SRCTARBALL) $(TESTDIR)
+-
+-execute_after_dh_clean:
+-	rm -f install-stamp-*
+-	rm -f debian/installed-files debian/*.install
+-
+-.PHONY: override_dh_auto_install-arch override_dh_auto_install-indep
+-override_dh_auto_install-arch: install-stamp-arch
+-override_dh_auto_install-indep: install-stamp-indep
+-
+-install-stamp-indep: install-stamp
+-	touch $@
+-
+-install-stamp-arch: install-stamp
+-# Install additional files not handled by dh_install
+-# Beware: dh_install does not handle renamings, please pay attention
+-	set -e; for u in dumpobj; do \
+-	  if [ -f tools/$$u ]; then \
+-	    cp tools/$$u debian/ocaml/usr/bin/ocaml$$u; \
+-	  fi \
+-	done
+-# Install the seq compatibility package (OCaml >= 4.07)
+-	mkdir -p debian/libstdlib-ocaml-dev$(OCAML_STDLIB_DIR)/seq
+-	cp debian/META.seq debian/libstdlib-ocaml-dev$(OCAML_STDLIB_DIR)/seq/META
+-# Install the uchar compatibility package (OCaml >= 4.03)
+-	mkdir -p debian/libstdlib-ocaml-dev$(OCAML_STDLIB_DIR)/uchar
+-	cp debian/META.uchar debian/libstdlib-ocaml-dev$(OCAML_STDLIB_DIR)/uchar/META
+-# Install the stdlib-shims compatibility package (OCaml >= 4.07)
+-	mkdir -p debian/libstdlib-ocaml-dev$(OCAML_STDLIB_DIR)/stdlib-shims
+-	cp debian/META.stdlib-shims debian/libstdlib-ocaml-dev$(OCAML_STDLIB_DIR)/stdlib-shims/META
+-# Install the bigarray compatibility package (OCaml >= 5.2)
+-	mkdir -p debian/libstdlib-ocaml-dev$(OCAML_STDLIB_DIR)/bigarray
+-	cp debian/META.bigarray debian/libstdlib-ocaml-dev$(OCAML_STDLIB_DIR)/bigarray/META
+-# Install the bytes compatibility package (OCaml >= 5.2)
+-	mkdir -p debian/libstdlib-ocaml-dev$(OCAML_STDLIB_DIR)/bytes
+-	cp debian/META.bytes debian/libstdlib-ocaml-dev$(OCAML_STDLIB_DIR)/bytes/META
+-# Remaining stuff
+-	touch $@
+-
+-install-stamp:
+-# Install OCaml
+-	$(MAKE) install DESTDIR=$(CURDIR)/debian/tmp
+-ifeq (,$(DEB_TEST_BUILD_PREFIX))
+-# Remove Debian-specific file
+-	rm -f debian/tmp$(OCAML_STDLIB_DIR)/ld.conf
+-# Remove uninstalled files
+-	rm -f \
+-	  $(INSTDIR)/share/man/man1/ocamlopt.opt.1 \
+-	  $(INSTDIR)/share/man/man1/ocamlc.opt.1
+-ifeq ($(OCAML_HAVE_OCAMLOPT),no)
+-# Remove files that make no sense without ocamlopt
+-	rm -f \
+-	  $(INSTDIR)/share/man/man1/ocamloptp.1 \
+-	  $(INSTDIR)/share/man/man1/ocamlopt.1 \
+-	  $(INSTDIR)/bin/ocamloptp.* \
+-	  $(INSTDIR)/bin/ocamloptp
+-endif
+-# Remove irrelevant files
+-	rm -f \
+-	  $(INSTDIR)/share/doc/ocaml/README.win32.adoc \
+-	  $(INSTDIR)/share/doc/ocaml/LICENSE
+-# Dispatch files with dh_install
+-	find debian/tmp \( -type f -or -type l \) -printf '%P\n' > debian/installed-files
+-	boot/ocamlrun ./ocaml -nostdlib -I debian/tmp$(OCAML_STDLIB_DIR) debian/dispatch.ml
+-	dh_install
+-endif
+-	touch $@
+-
+-.PHONY: override_dh_gencontrol
+-override_dh_gencontrol:
+-	set -e; for u in ocaml-source ocaml-interp ocaml-base ocaml; do \
+-	  echo 'F:OCamlABI=$(OCAML_ABI)' >> debian/$$u.substvars; \
+-	done
+-ifeq (,$(OCAML_OPT_ARCH))
+-	echo 'F:NativeProvides=' >> debian/ocaml.substvars
+-else
+-	echo 'F:NativeProvides=ocaml-native-compilers (= $${binary:Version})' >> debian/ocaml.substvars
+-endif
+-# Create .md5sums files and compute dependencies.
+-	dh_ocaml
+-	dh_gencontrol
+-# Check that OCAML_ABI is correct
+-	if [ "$(OCAML_ABI)" != "$(shell boot/ocamlrun ./ocamlc -version | { read a && echo $${a%%_*}; })" ]; then \
+-	  echo "Please adjust OCAML_ABI in debian/rules"; \
+-	  exit 2; \
+-	fi
+-
+-.PHONY: regenerate
+-regenerate: debian/control
+-	git ls-tree --name-only -r HEAD debian \
+-	  | grep -v '^debian/\(patches/\|source/local-\)' \
+-	> debian/MANIFEST
+-
+-# Architectures where running the test suite completely makes the
+-# whole build last more than 30 minutes on buildds. Originally,
+-# because some tests do not even finish on mips.
+-SLOW_ARCHITECTURES := armel armhf ia64 mips mipsel powerpc powerpcspe sparc
++override_dh_auto_build:
++	dh_auto_build -- world.opt
+ 
+ .PHONY: override_dh_auto_test
+ override_dh_auto_test:
+-ifeq (,$(findstring nocheck,$(DEB_BUILD_OPTIONS)))
+-	: # tries to connect the net
+-	rm -f testsuite/tests/lib-threads/sockets.*
+-	: # FIXME: the following test fails, we temporarily disable it
+-	rm -rf testsuite/tests/tool-debugger/find-artifacts/
+-ifneq (,$(filter $(DEB_BUILD_ARCH),$(SLOW_ARCHITECTURES)))
+-	rm -f testsuite/tests/misc-unsafe/almabench.ml
+-endif
+-ifeq (,$(DEB_TEST_BUILD_PREFIX))
+-	make tests $(IGNORE_TESTS_FAILURE)
+-endif
+-endif
++	dh_auto_test -- $(IGNORE_TESTS_FAILURE)
+ 
+-.PHONY: override_dh_installdocs
+-override_dh_installdocs:
+-	dh_installdocs --package=ocaml-base --doc-main-package=ocaml
+-	dh_installdocs --remaining-packages
++.PHONY: override_dh_auto_install
++override_dh_auto_install:
++	dh_auto_install
++	$(MAKE) -f $(CURDIR)/debian/ocamlinit.mk ocamlinit-install
+ 
+-override_dh_autoreconf:
+-	./tools/autogen
++.PHONY: override_dh_auto_clean
