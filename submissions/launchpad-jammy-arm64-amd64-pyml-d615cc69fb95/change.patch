@@ -1,9 +1,10 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -19,4 +19,5 @@
+@@ -19,4 +19,6 @@
  	rm -f $(DESTDIR)/usr/doc/*/LICENSE*
  
  override_dh_auto_test:
 -	dune runtest -p pyml
++	mkdir -p $(CURDIR)/debian/tmp-home
 +	env -u PYTHONPATH -u PYTHONHOME HOME=$(CURDIR)/debian/tmp-home \
 +		dune runtest -p pyml
