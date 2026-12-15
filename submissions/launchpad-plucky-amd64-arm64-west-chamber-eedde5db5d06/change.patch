@@ -4,7 +4,7 @@
  	dh_install -p$(psource) mconfig usr/src/modules/$(sname)/
  	dh_install -p$(psource) extensions/Kbuild extensions/xt_*.c usr/src/modules/$(sname)/extensions/
  	dh_install -p$(psource) debian/changelog debian/copyright debian/clean debian/modules/* usr/src/modules/$(sname)/debian/
-+	mkdir -p debian/$(psource)/usr/src/modules
++	mkdir -p debian/$(psource)/usr/src
  	tar c \
  		-C debian/$(psource)/usr/src \
  		--numeric-owner --owner=0 --group=0 \
