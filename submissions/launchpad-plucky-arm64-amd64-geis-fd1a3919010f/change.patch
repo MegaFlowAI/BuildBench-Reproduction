@@ -1,5 +1,20 @@
 --- a/configure.ac
 +++ b/configure.ac
+@@ -9,10 +9,10 @@
+ # General Public License as published by the Free Software Foundation; either
+ # version 3 of the License, or (at your option) any later version.
+ #
+-# This library is distributed in the hope that it will be useful, but WITHOUT
+-# ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+-# FOR A PARTICULAR PURPOSE.  See the GNU Lesser General Public License for more
+-# details.
++# This library is distributed in the hope that it will be useful,
++# but WITHOUT ANY WARRANTY; without even the implied warranty of
++# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU Lesser
++# General Public License for more details.
+ #
+ # You should have received a copy of the GNU Lesser General Public License
+ # along with this program; if not, write to the Free Software Foundation, Inc.,
 @@ -65,7 +65,7 @@
  AC_DEFINE([GEIS_UNUSED],[__attribute__((unused))],[symbol is unused])
  
@@ -9,25 +24,20 @@
  
  # Check for TDD tools
  PKG_CHECK_MODULES([CHECK], [check >= 0.9.8],
-@@ -105,33 +105,18 @@
+@@ -105,33 +105,20 @@
                   libgeis/backend/Makefile
                   libgeis/backend/test_fixture/Makefile
                   libgeis/backend/dbus/Makefile
--                 libgeis/backend/grail/Makefile
--                 libgeis/server/Makefile
 +                 libgeis/backend/dbus/com/Makefile
 +                 libgeis/backend/dbus/com/ubuntu/Makefile
 +                 libgeis/backend/dbus/com/ubuntu/geis/Makefile
 +                 libgeis/backend/dbus/com/ubuntu/geis/geis/Makefile
 +                 libgeis/backend/dbus/com/ubuntu/geis/geis/gesture/Makefile
 +                 libgeis/backend/dbus/com/ubuntu/geis/geis/gesture/GEIS/Makefile
-+                 libgeis/backend/dbus/com/ubuntu/geis/geis/gesture/GEIS/gesture/Makefile
-+                 libgeis/backend/dbus/com/ubuntu/geis/geis/gesture/GEIS/gesture/gesture/Makefile
-+                 libgeis/backend/dbus/com/ubuntu/geis/geis/gesture/GEIS/gesture/gesture/gesture/Makefile
-+                 libgeis/backend/dbus/com/ubuntu/geis/geis/gesture/GEIS/gesture/gesture/gesture/gesture/Makefile
-+                 python/Makefile
+                  libgeis/backend/grail/Makefile
+                  libgeis/server/Makefile
                   testsuite/Makefile
--                 testsuite/gtest/Makefile
+                  testsuite/gtest/Makefile
 -                 testsuite/geis-util/Makefile
 -                 testsuite/libgeis/Makefile
 -                 testsuite/geis2/Makefile
@@ -35,12 +45,14 @@
 -                 testsuite/geistest/Makefile
 -                 testsuite/x11_mocks/Makefile
 -                 examples/Makefile
--                 python/Makefile
++                 testsuite/gtest/fixtures/Makefile
+                  python/Makefile
                   tools/Makefile
 -                 tools/geisview/Makefile
 -                 tools/geis-server/Makefile
--                 data/Makefile])
-+                 examples/Makefile])
++                 examples/Makefile
+                  data/Makefile])
++
  AC_OUTPUT
 -
 -bold_green=$(tput bold)$(tput setf 2)
