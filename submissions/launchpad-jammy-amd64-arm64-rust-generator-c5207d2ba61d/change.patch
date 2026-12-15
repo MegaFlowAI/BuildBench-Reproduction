@@ -8,3 +8,49 @@
          _ => {
              panic!("Unsupported architecture: {}", target);
          }
+@@ -65,18 +66,40 @@
+         ("gas", "S")
+     };
+ 
+-    let mut path: PathBuf = "src/detail/asm".into();
++    let path: PathBuf = "src/detail/asm".into();
+     let mut config = cc::Build::new();
+ 
+     if is_win_gnu {
+         config.flag("-x").flag("assembler-with-cpp");
+     }
+ 
+-    let file_name: [&str; 11] = ["asm", "_", arch, "_", abi, "_", format, "_", asm, ".", ext];
+-    let file_name = file_name.concat();
++    // Upstream names the aarch64 assembly source with either the boost-style
++    // alias ("arm64") or the rust target arch ("aarch64"), so accept both.
++    let mut arches: Vec<&str> = vec![arch];
++    if arch == "arm64" {
++        arches.push("aarch64");
++    }
+ 
+-    path.push(file_name);
+-    config.file(path.to_str().unwrap());
++    let mut asm_file: Option<PathBuf> = None;
++    for arch_name in &arches {
++        let file_name: [&str; 11] = ["asm", "_", arch_name, "_", abi, "_", format, "_", asm, ".", ext];
++        let candidate = path.join(file_name.concat());
++        if candidate.exists() {
++            asm_file = Some(candidate);
++            break;
++        }
++    }
++
++    let asm_file = match asm_file {
++        Some(file) => file,
++        None => panic!(
++            "No assembly source found for target {} in {}",
++            target,
++            path.to_str().unwrap()
++        ),
++    };
++
++    config.file(asm_file.to_str().unwrap());
+ 
+     // create the static asm libary
+     config.compile("libasm.a");
