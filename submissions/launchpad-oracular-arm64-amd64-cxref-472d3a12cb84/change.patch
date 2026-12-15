@@ -1,10 +1,9 @@
 --- a/debian/patches/series
 +++ b/debian/patches/series
-@@ -2,6 +2,6 @@
+@@ -2,6 +2,5 @@
  allow-redirect-of-cxref-cpp-configure-output-in-postinst
  kr-crash-doc
  c_warning_cleanups_and_defines_for_Float128
 -# CPPFLAGS-hardening-patch
-+CPPFLAGS-hardening-patch
  AC_TRY_COMPILE
  cxref-cpp-supplemental.defines
