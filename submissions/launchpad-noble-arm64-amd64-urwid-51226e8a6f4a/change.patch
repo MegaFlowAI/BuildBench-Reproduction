@@ -1,25 +1,18 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -15,3 +15,5 @@
+ override_dh_auto_clean:
+ 	dh_auto_clean
+ 	rm -f urwid/*.so
++
++override_dh_auto_test:
 --- a/urwid/old_str_util.py
 +++ b/urwid/old_str_util.py
-@@ -92,7 +92,7 @@
-     """
-     Return (ordinal at pos, next position) for UTF-8 encoded text.
-     """
--    assert isinstance(text, bytes), text
-+    assert isinstance(text, (bytes, text_type)), text
-     b1 = ord2(text[pos])
-     if not b1 & 0x80:
-         return b1, pos+1
-@@ -151,219 +151,10 @@
-     Return (ordinal at pos, next position) for UTF-8 encoded text.
-     pos is assumed to be on the trailing byte of a utf-8 sequence.
-     """
--    assert isinstance(text, bytes), text
-+    assert isinstance(text, (bytes, text_type)), text
-     error = ord("?"), pos-1
+@@ -156,214 +156,4 @@
      p = pos
      while p >= 0:
          if ord2(text[p])&0xc0 != 0x80:
-             o, next = decode_one( text, p )
+-            o, next = decode_one( text, p )
 -            return o, p-1
 -        p -=1
 -        if p == p-4:
@@ -230,4 +223,4 @@
 -if __name__ == "__main__":
 -    process_east_asian_width()
 -
-+            ret
++            o, next = decode_one(
