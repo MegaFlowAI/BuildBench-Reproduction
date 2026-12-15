@@ -1,0 +1,86 @@
+--- a/src/uapi/landlock_i686.rs
++++ b/src/uapi/landlock_i686.rs
+@@ -124,15 +124,11 @@
+ pub type __sum16 = __u16;
+ pub type __wsum = __u32;
+ pub type __poll_t = ::std::os::raw::c_uint;
+-#[doc = " struct landlock_ruleset_attr - Ruleset definition.\n\n Argument of sys_landlock_create_ruleset().\n\n This structure defines a set of *handled access rights*, a set of actions on\n different object types, which should be denied by default when the ruleset is\n enacted.  Vice versa, access rights that are not specifically listed here are\n not going to be denied by this ruleset when it is enacted.\n\n For historical reasons, the %LANDLOCK_ACCESS_FS_REFER right is always denied\n by default, even when its bit is not set in @handled_access_fs.  In order to\n add new rules with this access right, the bit must still be set explicitly\n (cf. `Filesystem flags`_).\n\n The explicit listing of *handled access rights* is required for backwards\n compatibility reasons.  In most use cases, processes that use Landlock will\n *handle* a wide range or all access rights that they know about at build time\n (and that they have tested with a kernel that supported them all).\n\n This structure can grow in future Landlock versions."]
+ #[repr(C)]
+ #[derive(Debug, Copy, Clone)]
+ pub struct landlock_ruleset_attr {
+-    #[doc = " @handled_access_fs: Bitmask of handled filesystem actions\n (cf. `Filesystem flags`_)."]
+     pub handled_access_fs: __u64,
+-    #[doc = " @handled_access_net: Bitmask of handled network actions (cf. `Network\n flags`_)."]
+     pub handled_access_net: __u64,
+-    #[doc = " @scoped: Bitmask of scopes (cf. `Scope flags`_)\n restricting a Landlock domain from accessing outside\n resources (e.g. IPCs)."]
+     pub scoped: __u64,
+ }
+ #[test]
+@@ -147,7 +143,7 @@
+     );
+     assert_eq!(
+         ::std::mem::align_of::<landlock_ruleset_attr>(),
+-        4usize,
++        8usize,
+         "Alignment of landlock_ruleset_attr"
+     );
+     assert_eq!(
+@@ -166,19 +162,10 @@
+         "Offset of field: landlock_ruleset_attr::scoped"
+     );
+ }
+-#[doc = " @LANDLOCK_RULE_PATH_BENEATH: Type of a &struct\n landlock_path_beneath_attr ."]
+-pub const landlock_rule_type_LANDLOCK_RULE_PATH_BENEATH: landlock_rule_type = 1;
+-#[doc = " @LANDLOCK_RULE_NET_PORT: Type of a &struct\n landlock_net_port_attr ."]
+-pub const landlock_rule_type_LANDLOCK_RULE_NET_PORT: landlock_rule_type = 2;
+-#[doc = " enum landlock_rule_type - Landlock rule type\n\n Argument of sys_landlock_add_rule()."]
+-pub type landlock_rule_type = ::std::os::raw::c_uint;
+-#[doc = " struct landlock_path_beneath_attr - Path hierarchy definition\n\n Argument of sys_landlock_add_rule()."]
+-#[repr(C, packed)]
++#[repr(C)]
+ #[derive(Debug, Copy, Clone)]
+ pub struct landlock_path_beneath_attr {
+-    #[doc = " @allowed_access: Bitmask of allowed actions for this file hierarchy\n (cf. `Filesystem flags`_)."]
+     pub allowed_access: __u64,
+-    #[doc = " @parent_fd: File descriptor, preferably opened with ``O_PATH``,\n which identifies the parent directory of a file hierarchy, or just a\n file."]
+     pub parent_fd: __s32,
+ }
+ #[test]
+@@ -188,12 +175,12 @@
+     let ptr = UNINIT.as_ptr();
+     assert_eq!(
+         ::std::mem::size_of::<landlock_path_beneath_attr>(),
+-        12usize,
++        16usize,
+         "Size of landlock_path_beneath_attr"
+     );
+     assert_eq!(
+         ::std::mem::align_of::<landlock_path_beneath_attr>(),
+-        1usize,
++        8usize,
+         "Alignment of landlock_path_beneath_attr"
+     );
+     assert_eq!(
+@@ -207,13 +194,10 @@
+         "Offset of field: landlock_path_beneath_attr::parent_fd"
+     );
+ }
+-#[doc = " struct landlock_net_port_attr - Network port definition\n\n Argument of sys_landlock_add_rule()."]
+ #[repr(C)]
+ #[derive(Debug, Copy, Clone)]
+ pub struct landlock_net_port_attr {
+-    #[doc = " @allowed_access: Bitmask of allowed network actions for a port\n (cf. `Network flags`_)."]
+     pub allowed_access: __u64,
+-    #[doc = " @port: Network port in host endianness.\n\n It should be noted that port 0 passed to :manpage:`bind(2)` will bind\n to an available port from the ephemeral port range.  This can be\n configured with the ``/proc/sys/net/ipv4/ip_local_port_range`` sysctl\n (also used for IPv6).\n\n A Landlock rule with port 0 and the ``LANDLOCK_ACCESS_NET_BIND_TCP``\n right means that requesting to bind on port 0 is allowed and it will\n automatically translate to binding on the related port range."]
+     pub port: __u64,
+ }
+ #[test]
+@@ -228,7 +212,7 @@
+     );
+     assert_eq!(
+         ::std::mem::align_of::<landlock_net_port_attr>(),
+-        4usize,
++        8usize,
+         "Alignment of landlock_net_port_attr"
+     );
+     assert_eq!(
