@@ -1,14 +1,13 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -2,5 +2,11 @@
+@@ -2,5 +2,10 @@
  
  # DEB_ENABLE_TESTS = yes
  
-+# GHC's dynamic objects cannot be linked with -Wl,-Bsymbolic-functions:
-+# the gold linker rejects the resulting dynamic relocations ("requires
-+# dynamic R_X86_64_PC32 reloc ... which may overflow at runtime").
-+# Drop that flag from the LDFLAGS that hlibrary.mk forwards to GHC.
-+DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions
++# GHC's linker cannot handle the LTO flags that dpkg-buildflags adds to
++# LDFLAGS on Ubuntu (e.g. -flto=auto), which makes ld.gold reject the
++# dynamic relocations in the .dyn_o objects. Disable LTO for this package.
++export DEB_BUILD_MAINT_OPTIONS = optimize=-lto
 +
  include /usr/share/cdbs/1/rules/debhelper.mk
  include /usr/share/cdbs/1/class/hlibrary.mk

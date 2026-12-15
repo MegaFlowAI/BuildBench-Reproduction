@@ -1,0 +1,25 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -38,13 +38,21 @@
+ DISABLE_VALGRIND += --no-valgrind
+ endif
+ 
++# The ifunc-based dispatch (STT_GNU_IFUNC symbols in the shared library)
++# makes the GNU ld BFD AArch64 backend abort with an assertion failure
++# (bfd/elfnn-aarch64.c) when linking lib1305.so.1, so fall back to the
++# portable constructor-based dispatch on arm64.
++ifeq ($(DEB_HOST_ARCH), arm64)
++DISABLE_IFUNC += --no-tryifunc
++endif
++
+ override_dh_auto_configure:
+ ifeq (,$(filter nodoc,$(DEB_BUILD_OPTIONS)))
+ 	head -v $(shell find . -name lib1305.3)
+ 	(! command -v pandoc) || autogen/man
+ 	head -v $(shell find . -name lib1305.3)
+ endif
+-	./configure --host=$(ABINAME) --prefix=/usr $(DISABLE_VALGRIND)
++	./configure --host=$(ABINAME) --prefix=/usr $(DISABLE_VALGRIND) $(DISABLE_IFUNC)
+ 
+ override_dh_auto_clean:
+ 	rm -rf ./build
