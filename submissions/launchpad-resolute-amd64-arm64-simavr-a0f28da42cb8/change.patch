@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -22,7 +22,7 @@
+ 	dh_auto_clean
+ 
+ override_dh_auto_build:
+-	dh_auto_build -- RELEASE=1 SIMAVR_VERSION=$(VER) all doc
++	dh_auto_build -- RELEASE=1 SIMAVR_VERSION=$(VER) all
+ 	ln -s /usr/share/arduino/hardware/arduino/bootloaders/atmega/ATmegaBOOT_168_atmega328.hex debian/examples/board_simduino/ATmegaBOOT_168_atmega328.ihex
+ 	tar cf examples.tar \
+ 	  --mode=644 \
+@@ -55,4 +55,3 @@
+ 	  --download-version $(VER) \
+ 	  --check-dirname-level=0 \
+ 	  $(PTH)
+-
