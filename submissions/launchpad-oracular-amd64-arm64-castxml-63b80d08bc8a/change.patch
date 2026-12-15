@@ -1,6 +1,18 @@
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -129,81 +129,34 @@
+@@ -19,6 +19,11 @@
+ include(src/Version.cmake)
+ 
+ include(CTest)
++
++# LLVM/Clang 17 headers require C++17.
++set(CMAKE_CXX_STANDARD 17)
++set(CMAKE_CXX_STANDARD_REQUIRED ON)
++set(CMAKE_CXX_EXTENSIONS OFF)
+ 
+ # Build tree locations.
+ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CastXML_BINARY_DIR}/bin")
+@@ -129,81 +134,25 @@
  else()
    set(CMAKE_CXX_EXTENSIONS OFF)
  endif()
@@ -12,33 +24,22 @@
 -  set(CMAKE_CXX_STANDARD 11)
 +
 +#-----------------------------------------------------------------------------
-+# Compile flags.
++# Compile flags for CastXML.
++set(CastXML_compile_flags)
 +if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
-+  if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND
-+     CMAKE_CXX_COMPILER_VERSION VERSION_LESS 4.8)
-+    message(FATAL_ERROR "GNU C++ compiler is too old.")
-+  endif()
-+  if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND
-+     CMAKE_CXX_COMPILER_VERSION VERSION_LESS 3.4)
-+    message(FATAL_ERROR "Clang C++ compiler is too old.")
-+  endif()
-+  set(CastXML_CXX_STD_FLAG "-std=c++11")
-+  if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND
-+     CMAKE_CXX_COMPILER_VERSION VERSION_LESS 4.9)
-+    set(CastXML_CXX_STD_FLAG "-std=c++1y")
-+  endif()
-+  string(APPEND CMAKE_CXX_FLAGS " ${CastXML_CXX_STD_FLAG}")
++  set(CastXML_compile_flags ${CastXML_compile_flags} -Wall -Wextra -Wno-unused-parameter)
  endif()
  
 -# Reserve ~10MB stack size on Windows, as LLVM upstream does.
 -if(MSVC)
 -  string(APPEND CMAKE_EXE_LINKER_FLAGS " -STACK:10000000")
--endif()
 +#-----------------------------------------------------------------------------
-+# Sources.
-+add_subdirectory(src)
-+add_subdirectory(doc)
-+add_subdirectory(share)
++# Support building with Clang's static analyzer.
++include(CheckCXXCompilerFlag)
++check_cxx_compiler_flag("-Qunused-arguments" CastXML_HAVE_QUNUSED_ARGUMENTS)
++if(CastXML_HAVE_QUNUSED_ARGUMENTS)
++  set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Qunused-arguments")
+ endif()
  
 -add_definitions(${LLVM_DEFINITIONS})
 -include_directories(${CLANG_INCLUDE_DIRS})
@@ -91,11 +92,11 @@
 -  DESTINATION "${CastXML_INSTALL_DATA_DIR}/clang"
 -  )
 -
--add_subdirectory(src)
++#-----------------------------------------------------------------------------
++# Configure the build.
+ add_subdirectory(src)
 -
 -if(BUILD_TESTING)
-+#-----------------------------------------------------------------------------
-+# Tests.
 +if(CASTXML_BUILD_TESTING)
    add_subdirectory(test)
  endif()
