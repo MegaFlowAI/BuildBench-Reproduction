@@ -1,14 +1,12 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -8,6 +8,11 @@
+--- a/setup.py
++++ b/setup.py
+@@ -51,7 +51,8 @@
  
- %:
- 	dh $@ --buildsystem=pybuild
-+
-+# setup.py imports torch at module level, which cannot be imported during
-+# clean in a minimal build environment; skip the upstream clean step entirely.
-+override_dh_auto_clean:
-+	dh_auto_clean --buildsystem=pybuild -- --skip-clean || true
- 
- 
- # If you need to rebuild the Sphinx documentation:
+         info = parallel_info()
+         if ('backend: OpenMP' in info and 'OpenMP not found' not in info
+-                and sys.platform != 'darwin'):
++                and sys.platform != 'darwin'
++                and platform.machine() not in ('aarch64', 'arm64')):
+             extra_compile_args['cxx'] += ['-DAT_PARALLEL_OPENMP']
+             if sys.platform == 'win32':
+                 extra_compile_args['cxx'] += ['/openmp']
