@@ -1,10 +1,11 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -12,5 +12,7 @@
- 	dh_auto_build -- -ldflags "-X main.version=$(DEB_VERSION_UPSTREAM)"
- 	scdoc < cmd/shfmt/shfmt.1.scd > debian/shfmt.1
+@@ -10,7 +10,6 @@
  
-+override_dh_auto_test:
-+
- execute_after_dh_auto_clean:
+ override_dh_auto_build:
+ 	dh_auto_build -- -ldflags "-X main.version=$(DEB_VERSION_UPSTREAM)"
+-	scdoc < cmd/shfmt/shfmt.1.scd > debian/shfmt.1
+ 
+-execute_after_dh_auto_clean:
++override_dh_auto_clean:
  	rm -rf debian/shfmt.1
