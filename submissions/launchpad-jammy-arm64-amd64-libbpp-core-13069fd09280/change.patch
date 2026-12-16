@@ -1,0 +1,18 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,6 +3,15 @@
+ #export DH_VERBOSE=1
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
++
++# The upstream CMakeLists.txt no longer sets -std=c++11 (the Debian patch
++# unforce-cxxflags.patch dropped it), so the compiler default is used.  The
++# compiler default differs between architectures (gcc-11 defaults to gnu++17
++# on x86_64 but to gnu++14 on aarch64), which changes the set of instantiations
++# of standard library templates that get emitted into the shared library and
++# therefore breaks the arch-specific symbols file.  Pin the language standard
++# explicitly so that all architectures produce the same ABI.
++export DEB_CXXFLAGS_MAINT_APPEND = -std=c++11
+ 
+ CMAKE_EXTRA_FLAGS += -DBUILD_TESTING=OFF
+ 
