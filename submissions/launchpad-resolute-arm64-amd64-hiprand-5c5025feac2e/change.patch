@@ -1,22 +1,28 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -42,15 +42,11 @@
- override_dh_auto_configure-indep:
+@@ -9,11 +9,18 @@
+ CXXFLAGS := $(subst -fstack-protector-strong,-Xarch_host -fstack-protector-strong,$(CXXFLAGS))
+ CXXFLAGS := $(subst -fcf-protection,-Xarch_host -fcf-protection,$(CXXFLAGS))
+ 
++# rocm-target-arch may return an empty value on architectures without a
++# default GPU target (e.g. amd64); fall back to building for all targets.
++ROCM_TARGET_ARCH := $(shell rocm-target-arch 2>/dev/null)
++ifeq ($(strip $(ROCM_TARGET_ARCH)),)
++ROCM_TARGET_ARCH := all
++endif
++
+ CMAKE_FLAGS = \
+ 	-DCMAKE_BUILD_TYPE=Release \
+ 	-DCMAKE_SKIP_INSTALL_RPATH=ON \
+ 	-DROCM_SYMLINK_LIBS=OFF \
+-	-DAMDGPU_TARGETS="$(shell rocm-target-arch --sep ';')" \
++	-DAMDGPU_TARGETS="$(subst $(space),;,$(ROCM_TARGET_ARCH))" \
+ 	-DBUILD_FILE_REORG_BACKWARD_COMPATIBILITY=OFF \
+ 	-DENABLE_INLINE_ASM=1
+ ifeq (,$(filter nocheck,$(DEB_BUILD_PROFILES)))
+@@ -63,4 +70,4 @@
  	:
  
-+# The documentation build requires the sphinxcontrib extensions, which are
-+# not available in the build environment. Skip building the docs instead of
-+# failing the whole build.
- override_dh_auto_build-indep:
--ifeq (,$(filter nodoc,$(DEB_BUILD_OPTIONS)))
--	http_proxy='127.0.0.1:9' \
--	https_proxy='127.0.0.1:9' \
--	ROCM_DOCS_REMOTE_DETAILS=http://localhost,local \
--	latest_version= \
--	release_candidate= \
--	sphinx-build -v -b html docs hiprand-html
--endif
-+	:
- 
- override_dh_auto_test-indep:
- 	:
+ override_dh_gencontrol:
+-	dh_gencontrol -- -Vrocm:GPU-Architecture="$(shell rocm-target-arch)"
++	dh_gencontrol -- -Vrocm:GPU-Architecture="$(ROCM_TARGET_ARCH)"
