@@ -1,18 +1,10 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -2,6 +2,7 @@
- 
- export DEB_BUILD_MAINT_OPTIONS = hardening=+all
- export DEB_LDFLAGS_MAINT_APPEND = -Wl,-O1 -Wl,-z,defs
-+export DEB_CFLAGS_MAINT_APPEND = -Wno-error=deprecated-declarations
- export DPKG_GENSYMBOLS_CHECK_LEVEL = 4
- 
- %:
 --- a/meson.build
 +++ b/meson.build
-@@ -61,7 +61,6 @@
+@@ -60,8 +60,8 @@
+                         '-Wall',
                          '-Wextra',
                          '-Werror',
++                        '-Wno-error=cast-align',
                          '-Wcast-align',
 -                        '-Wno-error=cast-align',
                          '-Wmissing-declarations',
