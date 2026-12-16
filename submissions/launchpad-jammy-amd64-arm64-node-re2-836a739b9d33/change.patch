@@ -1,11 +1,15 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -11,7 +11,7 @@
+@@ -11,10 +11,10 @@
  
  override_dh_auto_configure:
  	dh_auto_configure --buildsystem=nodejs
 -	node-gyp configure
-+	node-gyp configure --nodedir=/usr
++	node-gyp configure --nodedir=/usr --arch=$(DEB_HOST_GNU_CPU)
  
  override_dh_auto_build:
- 	node-gyp build
+-	node-gyp build
++	node-gyp build --arch=$(DEB_HOST_GNU_CPU)
+ 
+ override_dh_install:
+ 	dh_install
