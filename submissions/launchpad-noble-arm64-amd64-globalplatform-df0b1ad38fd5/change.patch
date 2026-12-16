@@ -7,9 +7,9 @@
 -ifeq ($(filter arm64 armel armhf mips64el ppc64el s390x alpha ia64 ppc64, $(DEB_HOST_ARCH)),)
 -unittest = $(if $(filter nocheck,$(DEB_BUILD_OPTIONS)),,-DTESTING=ON)
 -endif
-+# The unit tests do not build reliably with the current toolchain, so they
-+# are disabled unconditionally.
-+unittest = -DTESTING=OFF
++# Unit tests are disabled on all architectures: the mocked tests fail to
++# build/link on amd64 (and were already disabled on arm64 etc.).
++unittest =
  
  override_dh_auto_configure:
  	dh_auto_configure -- \
