@@ -1,16 +1,18 @@
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -53,7 +53,9 @@
+@@ -53,8 +53,10 @@
  endif()
  
  
 -check_cxx_source_compiles("#include <math.h>\nint main() { double a=0.5,b=0.5,c=0.5; sincos(a, &b, &c); return 0; }" HAVE_SINCOS)
-+# sincos is a GNU extension; on some platforms (e.g. aarch64 glibc) it is
-+# declared only when _GNU_SOURCE is defined, so the check must define it.
-+check_cxx_source_compiles("#define _GNU_SOURCE 1\n#include <math.h>\nint main() { double a=0.5,b=0.5,c=0.5; sincos(a, &b, &c); return 0; }" HAVE_SINCOS)
- if(HAVE_SINCOS)
+-if(HAVE_SINCOS)
++# sincos is a GNU extension and is not reliably declared on all platforms
++# (e.g. aarch64 glibc without _GNU_SOURCE), so do not rely on it.
++# Always use the portable sin()/cos() fallback in math-utils.h.
++# (HAVE_SINCOS intentionally left undefined)
      add_definitions(-DHAVE_SINCOS)
  endif()
+ if(GSL_FOUND)
 --- a/include/2geom/math-utils.h
 +++ b/include/2geom/math-utils.h
 @@ -97,7 +97,7 @@
