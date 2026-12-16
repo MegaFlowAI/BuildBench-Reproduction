@@ -1,13 +1,12 @@
 --- a/python/_geis_bindings/_geis_bindings.c
 +++ b/python/_geis_bindings/_geis_bindings.c
-@@ -3,7 +3,9 @@
+@@ -3,6 +3,9 @@
  #include <geis/geis.h>
  #include "geis_test_api.h"
  
--
 +#ifndef PyModule_AddStringMacro
 +#define PyModule_AddStringMacro(m, s) PyModule_AddStringConstant(m, #s, s)
 +#endif
+ 
  PyDoc_STRVAR(module_doc,
  	"Low-level python bindings for libgeis.\n"
- 	"Do not use this module directly "
