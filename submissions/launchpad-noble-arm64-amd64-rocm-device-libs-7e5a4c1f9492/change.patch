@@ -1,14 +1,25 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -4,6 +4,11 @@
- ifneq ($(filter $(DEB_HOST_ARCH),armel mipsel powerpc),)
- CMAKEFLAGS += -DCMAKE_CXX_STANDARD_LIBRARIES=-latomic
- endif
-+
-+# Point CMake at the versioned LLVM/Clang installation provided by the
-+# build-dependencies (llvm-17-dev / libclang-17-dev).
-+CMAKEFLAGS += -DLLVM_DIR=/usr/lib/llvm-17/lib/cmake/llvm
-+CMAKEFLAGS += -DClang_DIR=/usr/lib/llvm-17/lib/cmake/clang
+--- a/utils/prepare-builtins/prepare-builtins.cpp
++++ b/utils/prepare-builtins/prepare-builtins.cpp
+@@ -45,7 +45,7 @@
+   cl::ParseCommandLineOptions(argc, argv, "bitcode library builtin preparation tool\n");
  
- %:
- 	dh $@ -Scmake
+   std::string ErrorMessage;
+-  Module *M = nullptr;
++  std::unique_ptr<Module> M;
+ 
+   {
+     ErrorOr<std::unique_ptr<MemoryBuffer>> BufferOrErr =
+@@ -60,7 +60,7 @@
+         ErrorMessage = toString(std::move(Err));
+       }
+       else
+-        M = ModuleOrErr.get().release();
++        M = std::move(ModuleOrErr.get());
+     }
+   }
+ 
+@@ -114,4 +114,3 @@
+   Out->keep();
+   return 0;
+ }
+-
