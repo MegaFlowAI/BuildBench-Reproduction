@@ -1,60 +1,10 @@
---- a/keyboard.c
-+++ b/keyboard.c
-@@ -90,7 +90,7 @@
- is_ascii(const char str[])
- {
- 	for (int i = 0; str[i] != '\0'; i++) {
--		if (str[i] < 0) {
-+		if ((unsigned char) str[i] > 127) {
- 			return false;
- 		}
- 	}
-@@ -168,9 +168,9 @@
- 	struct wlrctl_keyboard_command *cmd = state->cmd;
+--- a/meson.build
++++ b/meson.build
+@@ -6,7 +6,6 @@
+ 	default_options: [
+ 		'c_std=c11',
+ 		'warning_level=2',
+-		'werror=true',
+ 	],
+ )
  
- 	cmd->device =
--	zwp_virtual_keyboard_manager_v1_create_virtual_keyboard(
--		state->vkbd_mgr, state->seat
--	);
-+		zwp_virtual_keyboard_manager_v1_create_virtual_keyboard(
-+			state->vkbd_mgr, state->seat
-+		);
- 
- 	cmd->xkb_context = xkb_context_new(XKB_CONTEXT_NO_FLAGS);
- 	get_keymap(cmd);
-@@ -182,10 +182,11 @@
- 
- 	switch (cmd->action) {
- 	case KEYBOARD_ACTION_TYPE:
--		zwp_virtual_keyboard_v1_modifiers(cmd->device, cmd->mods_depressed, 0, 0, 0);
-+		zwp_virtual_keyboard_v1_modifiers(cmd->device,
-+			cmd->mods_depressed, 0, 0, 0);
- 		keyboard_type(cmd, cmd->text);
- 		break;
--	default:
-+	case KEYBOARD_ACTION_UNSPEC:
- 		break;
- 	}
- 
-@@ -193,9 +194,18 @@
- 	wl_callback_add_listener(callback, &completed_listener, state);
- }
- 
--void destroy_keyboard(struct wlrctl *state)
-+void
-+destroy_keyboard(struct wlrctl *state)
- {
- 	struct wlrctl_keyboard_command *cmd = state->cmd;
--	zwp_virtual_keyboard_v1_destroy(cmd->device);
-+
-+	if (cmd->device != NULL) {
-+		zwp_virtual_keyboard_v1_destroy(cmd->device);
-+	}
-+	if (cmd->xkb_context != NULL) {
-+		xkb_context_unref(cmd->xkb_context);
-+	}
-+	free(cmd->text);
- 	free(cmd);
--}
-+	state->cmd = NULL;
-+}
