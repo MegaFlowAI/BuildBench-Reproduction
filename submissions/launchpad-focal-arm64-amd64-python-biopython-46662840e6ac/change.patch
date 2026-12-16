@@ -1,27 +1,18 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -100,20 +100,12 @@
- override_dh_installdocs-indep:
- 	dh_installdocs -i
- 	find debian -name __pycache__ -type d | xargs rm -rf
--	find debian -name example.fastq.gz
-+	find debian -name example.fastq.gz -delete
- 	# dh_installdocs seems to refuse copying zero length files (for instance Tests/Blast/tab_2226_tblastn_002.txt) but these are needed for the tests as well
- 	cp -a debian/tmp_tests/* $(CURDIR)/debian/python-biopython-doc/usr/share/doc/python-biopython-doc/
- 	find debian -name .cvsignore -delete
- 	# no idea why Doc dir ends up in /usr/share/doc/python-biopython since biopython 1.71 - just move it into right place
--	if [ -d debian/python-biopython-doc/usr/share/doc/python-biopython/Doc ] ; then \
--	    mv debian/python-biopython-doc/usr/share/doc/python-biopython/Doc debian/python-biopython-doc/usr/share/doc/python-biopython-doc/Doc ; \
-+	if [ -d debian/python-biopython-doc/usr/share/doc/python-biopython-doc/Doc ] ; then \
-+	    mv debian/python-biopython-doc/usr/share/doc/python-biopython-doc/Doc/* debian/python-biopython-doc/usr/share/doc/python-biopython-doc/ ; \
-+	    rmdir debian/python-biopython-doc/usr/share/doc/python-biopython-doc/Doc ; \
- 	fi
--	cd debian/python-biopython-doc/usr/share/doc/python-biopython-doc/Doc && make clean
--	find debian/python-biopython-doc/usr/share/doc/python-biopython-doc/Doc -name Makefile -delete
--	find debian/python-biopython-doc/usr/share/doc/python-biopython-doc/Doc -name "*.aux" -delete
--	find debian/python-biopython-doc/usr/share/doc/python-biopython-doc/Doc -name "*.lyx" -delete
--	find debian/python-biopython-doc/usr/share/doc/python-biopython-doc/Doc -type d -empty -delete
--
--override_dh_fixperms:
--	dh_fixperms
--	find debian -name "*.dtd" -exec chmod -x \{\} \;
+@@ -27,11 +27,13 @@
+ # This would not trigger a failure but bloats the build log with irrelevant noise
+ EXCLUDENOTPACKAGED=MSAProbs_tool NACCESS_tool PopGen_GenePop PopGen_GenePop_EasyController XXmotif_tool PDB_ResidueDepth mmtf mmtf_online
+ 
+-# avoid amd64 only tools on other architectures
++# avoid amd64/i386 only tools on other architectures
+ ifeq ($(BUILDARCH),amd64)
+     EXCLUDEARCHamd64=
++else ifeq ($(BUILDARCH),i386)
++    EXCLUDEARCHamd64=
+ else
+-    EXCLUDEARCHamd64=raxml_tool
++    EXCLUDEARCHamd64=raxml_tool phyml_tool
+ endif
+ 
+ # avoid tests requiring data base connections if no server is running while we are doing the build
