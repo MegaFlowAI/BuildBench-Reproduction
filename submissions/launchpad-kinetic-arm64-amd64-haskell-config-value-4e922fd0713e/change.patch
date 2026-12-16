@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,5 +2,11 @@
+ 
+ # DEB_ENABLE_TESTS = yes
+ 
++# GHC only defaults to -fPIC for dynamic objects on some architectures
++# (e.g. aarch64); on x86_64 the dynamic objects must be built with -fPIC
++# explicitly, otherwise linking them (with LTO/gold) fails with
++# "requires dynamic R_X86_64_PC32 reloc ... recompile with -fPIC".
++DEB_GHC_EXTRA_OPTS = -fPIC
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
