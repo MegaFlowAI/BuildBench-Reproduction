@@ -1,12 +1,10 @@
 --- a/setup.py
 +++ b/setup.py
-@@ -51,7 +51,8 @@
+@@ -58,6 +58,7 @@
+             else:
+                 extra_compile_args['cxx'] += ['-fopenmp']
+         else:
++            print('Compiling without OpenMP...')
+             print('Compiling without OpenMP...')
  
-         info = parallel_info()
-         if ('backend: OpenMP' in info and 'OpenMP not found' not in info
--                and sys.platform != 'darwin'):
-+                and sys.platform != 'darwin'
-+                and platform.machine() not in ('aarch64', 'arm64')):
-             extra_compile_args['cxx'] += ['-DAT_PARALLEL_OPENMP']
-             if sys.platform == 'win32':
-                 extra_compile_args['cxx'] += ['/openmp']
+         # Compile for mac arm64
