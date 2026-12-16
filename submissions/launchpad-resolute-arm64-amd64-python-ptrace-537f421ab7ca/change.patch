@@ -1,3 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -28,7 +28,7 @@
+ 
+ override_dh_auto_install:
+ 	dh_auto_install
+-	$(call py3sdo, setup_cptrace.py install --root=$(CURDIR)/debian/python3-ptrace --install-layout=deb)
++	$(call py3sdo, setup_cptrace.py install --root=$(CURDIR)/debian/python3-ptrace)
+ 	# do not install examples as real executables
+ 	rm -rf $(CURDIR)/debian/python3-ptrace/usr/bin
+ 
 --- a/setup_cptrace.py
 +++ b/setup_cptrace.py
 @@ -24,9 +24,7 @@
