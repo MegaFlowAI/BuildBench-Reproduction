@@ -1,7 +1,41 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -3,4 +3,3 @@
- 	dh $@ --buildsystem cargo
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -30,8 +30,15 @@
+     Throughput,
+ };
  
- override_dh_auto_test:
--	dh_auto_test -- test --all
+-#[cfg(not(any(target_arch = "x86_64", target_arch = "x86")))]
+-compile_error!("criterion-cycles-per-byte currently relies on x86 or x86_64.");
++#[cfg(not(any(
++    target_arch = "x86_64",
++    target_arch = "x86",
++    target_arch = "aarch64",
++    target_arch = "arm"
++)))]
++compile_error!(
++    "criterion-cycles-per-byte currently relies on x86, x86_64, aarch64 or arm."
++);
+ 
+ /// `CyclesPerByte` measures clock cycles using the x86 or x86_64 `rdtsc` instruction. `cpb` is
+ /// the preferred measurement for cryptographic algorithms.
+@@ -47,6 +54,20 @@
+     #[cfg(target_arch = "x86")]
+     unsafe {
+         core::arch::x86::_rdtsc()
++    }
++
++    #[cfg(target_arch = "aarch64")]
++    unsafe {
++        let counter: u64;
++        core::arch::asm!("mrs {}, cntvct_el0", out(reg) counter, options(nostack, nomem));
++        counter
++    }
++
++    #[cfg(target_arch = "arm")]
++    unsafe {
++        let counter: u64;
++        core::arch::asm!("mrc p15, 0, {}, c9, c13, 0", out(reg) counter, options(nostack, nomem));
++        counter
+     }
+ }
+ 
