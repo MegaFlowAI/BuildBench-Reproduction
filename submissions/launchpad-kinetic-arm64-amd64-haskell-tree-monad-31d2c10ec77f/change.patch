@@ -1,15 +1,11 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -4,6 +4,12 @@
- DEB_CABAL_PACKAGE = tree-monad
- DEB_DEFAULT_COMPILER = ghc
- 
-+# The shared library is linked with ld.gold, which rejects the dynamic
-+# relocations emitted by GHC for this package ("requires dynamic R_X86_64_PC32
-+# reloc ... which may overflow at runtime; recompile with -fPIC").
-+# Disable the shared-library flavour so only the static library is built.
-+DEB_ENABLE_SHARED = NO
-+
- include /usr/share/cdbs/1/rules/debhelper.mk
- include /usr/share/cdbs/1/class/hlibrary.mk
+--- a/tree-monad.cabal
++++ b/tree-monad.cabal
+@@ -20,7 +20,7 @@
+ library
+   exposed-modules:     Control.Monad.SearchTree
+   other-extensions:    Rank2Types
+-  build-depends:       base >=4.13 && <4.16
++  build-depends:       base >=4.13 && <4.17
+   default-language:    Haskell2010
+   ghc-options:         -Wall
  
