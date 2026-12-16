@@ -1,12 +1,20 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -9,6 +9,9 @@
- %:
- 	dh $@ --with python3 --buildsystem=autoconf
- 
-+override_dh_autoreconf:
-+	dh_autoreconf
-+
- override_dh_auto_configure:
- 	dh_auto_configure -- --enable-python
- 
+--- a/debian/patches/python3-test-fix.patch
++++ b/debian/patches/python3-test-fix.patch
+@@ -7,7 +7,7 @@
+  	if test ${IS_PYTHON_SCRIPT} -eq 0 && test -z ${PYTHON};
+  	then
+ -		local PYTHON=`which python 2> /dev/null`;
+-+		local PYTHON=`which python3 python 2> /dev/null`;
+++		local PYTHON=`which python3 2> /dev/null || which python 2> /dev/null`;
+  
+  		if ! test -x ${PYTHON};
+  		then
+@@ -16,7 +16,7 @@
+  	if test ${IS_PYTHON_SCRIPT} -eq 0 && test -z ${PYTHON};
+  	then
+ -		local PYTHON=`which python 2> /dev/null`;
+-+		local PYTHON=`which python3 python 2> /dev/null`;
+++		local PYTHON=`which python3 2> /dev/null || which python 2> /dev/null`;
+  
+  		if ! test -x ${PYTHON};
+  		then
