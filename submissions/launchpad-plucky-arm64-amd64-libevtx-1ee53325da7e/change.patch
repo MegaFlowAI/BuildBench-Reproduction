@@ -5,7 +5,7 @@
   	then
  -		local PYTHON=`which python 2> /dev/null`;
 -+		local PYTHON=`which python3 python 2> /dev/null`;
-++		local PYTHON=`which python3 2> /dev/null || which python 2> /dev/null`;
+++		local PYTHON=`which python3 2> /dev/null`;
   
   		if ! test -x ${PYTHON};
   		then
@@ -14,7 +14,7 @@
   	then
  -		local PYTHON=`which python 2> /dev/null`;
 -+		local PYTHON=`which python3 python 2> /dev/null`;
-++		local PYTHON=`which python3 2> /dev/null || which python 2> /dev/null`;
+++		local PYTHON=`which python3 2> /dev/null`;
   
   		if ! test -x ${PYTHON};
   		then
