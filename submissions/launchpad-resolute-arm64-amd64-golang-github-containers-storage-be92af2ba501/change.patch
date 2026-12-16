@@ -1,28 +1,11 @@
---- a/debian/patches/0003-TestStoreMultiList-Skip-if-not-running-as-root.patch
-+++ b/debian/patches/0003-TestStoreMultiList-Skip-if-not-running-as-root.patch
-@@ -3,8 +3,8 @@
- Subject: TestStoreMultiList: Skip if not running as root
- 
- ---
-- store_test.go | 4 ++++
-- 1 file changed, 4 insertions(+)
-+ store_test.go | 7 +++++++
-+ 1 file changed, 7 insertions(+)
- 
- diff --git a/store_test.go b/store_test.go
- index 88865b5..e38ed0c 100644
-@@ -18,11 +18,12 @@
-  	"testing"
-  
-  	digest "github.com/opencontainers/go-digest"
--@@ -503,6 +504,9 @@ func TestStoreMultiList(t *testing.T) {
-+@@ -503,6 +504,10 @@ func TestStoreMultiList(t *testing.T) {
-  	require.NoError(t, err)
-  
-  	_, err = store.CreateContainer("Container", nil, "Image", "", "", nil)
--+	if strings.Contains(err.Error(), "operation not permitted") {
-++	if err != nil && (strings.Contains(err.Error(), "operation not permitted") ||
-++		strings.Contains(err.Error(), "error chrooting")) {
- +		t.Skipf("Skipping test: %v", err)
- +	}
-  	require.NoError(t, err)
+--- a/debian/rules
++++ b/debian/rules
+@@ -20,7 +20,7 @@
+ 	  XDG_DATA_HOME=$(CURDIR)/debian/tmp-home/.local/share \
+ 	  XDG_RUNTIME_DIR=$(CURDIR)/debian/tmp-home/run \
+ 	  PATH="$(CURDIR)/_output/bin:$$PATH" \
+-	  DH_GOLANG_EXCLUDES="drivers/aufs drivers/btrfs drivers/devmapper drivers/overlay drivers/vfs drivers/zfs pkg/archive pkg/chrootarchive pkg/idtools pkg/mount pkg/system pkg/unshare pkg/directory pkg/fileutils" \
++	  DH_GOLANG_EXCLUDES="drivers/aufs drivers/btrfs drivers/devmapper drivers/overlay drivers/vfs drivers/zfs pkg/archive pkg/chrootarchive pkg/idtools pkg/mount pkg/system pkg/unshare pkg/directory pkg/fileutils pkg/parsers/kernel" \
+ 	dh_auto_test -v
+ 	rm -rf $(CURDIR)/debian/tmp-home
+ endif
