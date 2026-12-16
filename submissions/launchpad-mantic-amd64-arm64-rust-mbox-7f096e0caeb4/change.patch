@@ -1,3 +1,11 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,4 +3,4 @@
+ 	dh $@ --buildsystem cargo
+ 
+ override_dh_auto_test:
+-	dh_auto_test -- test --all
++	dh_auto_test -- test --all -- --test-threads=1
 --- a/src/internal.rs
 +++ b/src/internal.rs
 @@ -73,7 +73,9 @@
