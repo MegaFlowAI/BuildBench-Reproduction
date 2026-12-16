@@ -5,8 +5,8 @@
  # This can be removed when 3.33 releases
  # See bug#1003003 and https://github.com/Qalculate/libqalculate/issues/378
 -export CFLAGS=-fsigned-char
-+export DEB_CXXFLAGS_MAINT_APPEND = -fsigned-char
 +export DEB_CFLAGS_MAINT_APPEND = -fsigned-char
++export DEB_CXXFLAGS_MAINT_APPEND = -fsigned-char
  
  %:
  	dh $@
