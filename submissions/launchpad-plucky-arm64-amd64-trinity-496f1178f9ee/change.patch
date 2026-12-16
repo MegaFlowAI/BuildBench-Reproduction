@@ -1,9 +1,10 @@
---- a/include/arch-x86-64.h
-+++ b/include/arch-x86-64.h
-@@ -33,5 +33,5 @@
- 		"popq %%rbp\n\t" \
- 		: "=a" (__res) \
- 		: "0" (call),"b" ((long)(a1)),"c" ((long)(a2)),"d" ((long)(a3)), "S" ((long)(a4)),"D" ((long)(a5)), "g" ((long)(a6)) \
--		: "%rbp" /* mark EBP reg as dirty */ \
-+		: "memory" \
- 	);
+--- a/Makefile
++++ b/Makefile
+@@ -72,6 +72,7 @@
+ 		   (i?86*) echo syscalls/x86/*.c \
+ 				syscalls/x86/i386/*.c;; \
+ 		   (s390x*) echo syscalls/s390x/*.c ;; \
++		   (aarch64*|arm64*) echo syscalls/aarch64/*.c ;; \
+ 		   esac)
+ 
+ VERSION_H	:= include/version.h
