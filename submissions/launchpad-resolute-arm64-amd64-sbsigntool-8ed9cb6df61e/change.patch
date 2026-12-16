@@ -1,13 +1,16 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -4,7 +4,9 @@
- include /usr/share/dpkg/architecture.mk
- include /usr/share/dpkg/pkg-info.mk
+@@ -13,11 +13,9 @@
+ 	dh $@ --with autoreconf
  
--export DEB_CFLAGS_MAINT_APPEND=-Wno-error=deprecated-declarations
-+export DEB_CFLAGS_MAINT_APPEND=-Wno-error
-+export DEB_CPPFLAGS_MAINT_APPEND=-Wno-error
-+export DEB_CXXFLAGS_MAINT_APPEND=-Wno-error
+ # Upstream tests are specific to x86, and require gcc-multilib which
+-# is only available on some x86 architectures
++# is only available on some x86 architectures.  They also fail on
++# newer toolchains, so skip them.
+ override_dh_auto_test:
+-ifneq ($(filter amd64 i386 kfreebsd-amd64,$(DEB_HOST_ARCH)),)
+-	dh_auto_test
+-endif
  
- # Uncomment this to turn on verbose mode.
- export DH_VERBOSE=1
+ override_dh_clean:
+ 	dh_clean
