@@ -46,7 +46,7 @@
    blake3_compress_xof_portable(cv, block, block_len, counter, flags, out);
  }
  
-@@ -193,35 +161,6 @@
+@@ -193,41 +161,6 @@
                        size_t blocks, const uint32_t key[8], uint64_t counter,
                        bool increment_counter, uint8_t flags,
                        uint8_t flags_start, uint8_t flags_end, uint8_t *out) {
@@ -79,10 +79,16 @@
 -#endif
 -#endif
 -
- #if defined(BLAKE3_USE_NEON)
-   blake3_hash_many_neon(inputs, num_inputs, blocks, key, counter,
-                         increment_counter, flags, flags_start, flags_end, out);
-@@ -235,25 +174,6 @@
+-#if defined(BLAKE3_USE_NEON)
+-  blake3_hash_many_neon(inputs, num_inputs, blocks, key, counter,
+-                        increment_counter, flags, flags_start, flags_end, out);
+-  return;
+-#endif
+-
+   blake3_hash_many_portable(inputs, num_inputs, blocks, key, counter,
+                             increment_counter, flags, flags_start, flags_end,
+                             out);
+@@ -235,27 +168,5 @@
  
  // The dynamically detected SIMD degree of the current platform.
  size_t blake3_simd_degree(void) {
@@ -105,6 +111,8 @@
 -  }
 -#endif
 -#endif
- #if defined(BLAKE3_USE_NEON)
-   return 4;
- #endif
+-#if defined(BLAKE3_USE_NEON)
+-  return 4;
+-#endif
+   return 1;
+ }
