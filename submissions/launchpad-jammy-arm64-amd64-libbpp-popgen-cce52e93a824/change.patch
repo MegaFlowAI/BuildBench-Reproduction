@@ -1,57 +1,13 @@
---- a/CMakeLists.txt
-+++ b/CMakeLists.txt
-@@ -9,7 +9,7 @@
- project (bpp-popgen CXX)
- 
- # Compile options
--#set (CMAKE_CXX_FLAGS "-std=c++11 -g")
-+set (CMAKE_CXX_FLAGS "-std=c++11 -Wall -Weffc++ -Wshadow -Wconversion")
- 
- IF(NOT CMAKE_BUILD_TYPE)
-   SET(CMAKE_BUILD_TYPE RelWithDebInfo CACHE STRING
-@@ -105,28 +105,21 @@
- SET(CPACK_RESOURCE_FILE_INSTALL "${CMAKE_SOURCE_DIR}/INSTALL.txt")
- SET(CPACK_SOURCE_GENERATOR "TGZ")
- # /!\ This assumes that an external build is used
--SET(CPACK_SOURCE_IGNORE_FILES 
--       "/build/" 
--       "/html/" 
--       "/PopGen.tag" 
--       "/\\\\.git/" 
--       "/\\\\.gitignore" 
--       ${CPACK_SOURCE_IGNORE_FILES}
--       )
--
--SET(CPACK_SOURCE_PACKAGE_FILE_NAME "${CMAKE_PROJECT_NAME}-${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}")
--SET(CPACK_DEBSOURCE_PACKAGE_FILE_NAME "lib${CMAKE_PROJECT_NAME}_${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}.orig")
-+SET(CPACK_SOURCE_IGNORE_FILES
-+  "\\.git"
-+  "\\.gitignore"
-+  "CMakeCache.txt"
-+  "CMakeFiles"
-+  "cmake_install.cmake"
-+  "Makefile"
-+  "install_manifest.txt"
-+  ".*~"
-+  "\\.swp"
-+  "\\.o"
-+  "\\.so"
-+  "\\.a"
-+  "\\.d"
-+  "build"
-+  )
-+SET(CPACK_SOURCE_PACKAGE_FILE_NAME "${CPACK_PACKAGE_NAME}-${CPACK_PACKAGE_VERSION}")
- INCLUDE(CPack)
--
--#This adds the 'dist' target
--ADD_CUSTOM_TARGET(dist COMMAND ${CMAKE_MAKE_PROGRAM} package_source)
--
--IF(NOT NO_DEP_CHECK)
--IF (UNIX)
--
--#This creates rpm packages:
--ADD_CUSTOM_TARGET(rpm rpmbuild -ta ${CPACK_SOURCE_PACKAGE_FILE_NAME}.tar.gz)
--ADD_DEPENDENCIES(rpm dist)
--
--ENDIF()
--ENDIF(NOT NO_DEP_CHECK)
+--- a/debian/rules
++++ b/debian/rules
+@@ -13,6 +13,7 @@
+ 		    --multiarch \
+ 		    --devunversioned \
+ 		    --exclude-la \
+-                    --movedev debian/tmp/usr/include/* usr/include \
+-                    --movedev debian/tmp/usr/lib/*/cmake usr/lib/$(DEB_HOST_MULTIARCH) \
+-                    debian/tmp/usr/lib/*/*.so
++		    --movedev debian/tmp/usr/include/* usr/include \
++		    --movedev debian/tmp/usr/lib/*/cmake usr/lib/$(DEB_HOST_MULTIARCH) \
++		    --override-shlib-depends "libbpp-seq12 (>= 2.4.1), libbpp-core6 (>= 2.4.1)" \
++		    debian/tmp/usr/lib/*/*.so
