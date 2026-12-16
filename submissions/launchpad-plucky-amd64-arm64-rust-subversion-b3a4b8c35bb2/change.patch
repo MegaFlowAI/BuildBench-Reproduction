@@ -1,12 +1,14 @@
 --- a/build.rs
 +++ b/build.rs
-@@ -25,7 +25,8 @@
-             include_paths
-                 .iter()
-                 .map(|path| format!("-I{}", path.display())),
--        );
-+        )
-+        .clang_arg("-D__aarch64__");
+@@ -32,8 +32,9 @@
+     }
  
-     if client_feature_enabled {
-         builder = builder.header(svn_path.join("svn_client.h").to_str().unwrap());
+     // Generate bindings using bindgen
+-    let svn_bindings = builder.generate().expect("Failed to generate bindings");
+-
++    let svn_bindings = builder
++        .generate()
++        .unwrap_or_else(|e| panic!("Failed to generate bindings: {:?}", e));
+     svn_bindings
+         .write_to_file(out_path.join("subversion.rs"))
+         .expect("Failed to write bindings");
