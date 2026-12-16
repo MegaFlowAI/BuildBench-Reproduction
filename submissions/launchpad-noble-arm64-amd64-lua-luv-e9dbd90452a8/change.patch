@@ -1,12 +1,11 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -8,9 +8,6 @@
- 	dh $@ --buildsystem=lua --with lua
+@@ -5,7 +5,7 @@
+ include /usr/share/dpkg/buildflags.mk
+ 
+ %:
+-	dh $@ --buildsystem=lua --with lua
++	dh $@ --buildsystem=lua --with lua --buildsystem=cmake -- -DWITH_SHARED_LIBUV=ON
  
  override_dh_auto_install:
--# Do not install usr/include/lua{luaver}/luv.h, since all the headers get
--# installed to usr/include/lua{luaver}/luv/
--	sed -i '/usr\/include\/lua5\.[1-9]\/luv\.h/d' debian/lua-luv-dev.install
- 	dh_auto_install
- # Remove usr/include/lua{luaver}/luv.h, so dh_missing doesn't complain
- 	rm -f debian/tmp/usr/include/lua*/luv.h
+ # Do not install usr/include/lua{luaver}/luv.h, since all the headers get
