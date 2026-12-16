@@ -1,10 +1,10 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -16,7 +16,6 @@
- override_dh_auto_configure-arch override_dh_auto_configure-indep:
- 	dh_auto_configure \
- 		-- LIBDIR=/usr/lib/$(DEB_HOST_MULTIARCH) \
--		"QMAKE_CXXFLAGS=$(CFLAGS)" \
+@@ -20,7 +20,6 @@
  		CONFIG+=ubuntu-docs \
  			$(CONFIGURE_OPTS) \
  		accounts-qml-module.pro
+-
+ override_dh_install:
+ 	rmdir debian/tmp/usr/share/doc/accounts-qml-module/html/images/
+ 	dh_install -X .gitignore
