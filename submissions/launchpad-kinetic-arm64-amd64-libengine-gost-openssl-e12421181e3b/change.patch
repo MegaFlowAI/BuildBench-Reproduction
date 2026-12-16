@@ -20,3 +20,13 @@
  #  include <x86intrin.h>
  # endif
  #endif
+--- a/gosthash2012.h
++++ b/gosthash2012.h
+@@ -21,7 +21,6 @@
+  * access instructions in this case.
+  */
+ #  define UNALIGNED_SIMD_ACCESS
+-#  pragma message "Use unaligned SIMD memory access"
+ # endif
+ #endif
+ 
