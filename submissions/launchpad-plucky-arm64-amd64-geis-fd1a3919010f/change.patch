@@ -1,56 +1,13 @@
---- a/configure.ac
-+++ b/configure.ac
-@@ -65,7 +65,7 @@
- AC_DEFINE([GEIS_UNUSED],[__attribute__((unused))],[symbol is unused])
+--- a/python/_geis_bindings/_geis_bindings.c
++++ b/python/_geis_bindings/_geis_bindings.c
+@@ -3,7 +3,9 @@
+ #include <geis/geis.h>
+ #include "geis_test_api.h"
  
- AC_SUBST(AM_CFLAGS,
--         "-Wall -Wextra -Werror -Wno-error=pointer-compare -pedantic -std=iso9899:1999 -D_GNU_SOURCE=1")
-+         "-Wall -Wextra -Wno-error=pointer-compare -pedantic -std=iso9899:1999 -D_GNU_SOURCE=1")
- 
- # Check for TDD tools
- PKG_CHECK_MODULES([CHECK], [check >= 0.9.8],
-@@ -96,7 +96,9 @@
- 
- AC_CONFIG_FILES([Makefile
-                  libgeis.pc
-+                 data/Makefile
-                  doc/Makefile
-+                 examples/Makefile
-                  include/Makefile
-                  libs/Makefile
-                  libs/geis-util/Makefile
-@@ -107,31 +109,8 @@
-                  libgeis/backend/dbus/Makefile
-                  libgeis/backend/grail/Makefile
-                  libgeis/server/Makefile
-+                 python/Makefile
-                  testsuite/Makefile
--                 testsuite/gtest/Makefile
--                 testsuite/geis-util/Makefile
--                 testsuite/libgeis/Makefile
--                 testsuite/geis2/Makefile
--                 testsuite/geis1/Makefile
--                 testsuite/geistest/Makefile
--                 testsuite/x11_mocks/Makefile
--                 examples/Makefile
--                 python/Makefile
--                 tools/Makefile
--                 tools/geisview/Makefile
--                 tools/geis-server/Makefile
--                 data/Makefile])
-+                 tools/Makefile])
-+
- AC_OUTPUT
 -
--bold_green=$(tput bold)$(tput setf 2)
--bold_white=$(tput bold)$(tput setf 7)
--reset=$(tput sgr0)
--
--AC_MSG_NOTICE([])
--AC_MSG_NOTICE([ ${bold_green}geis $VERSION${reset}])
--AC_MSG_NOTICE([ ===============================])
--AC_MSG_NOTICE([])
--AC_MSG_NOTICE([ prefix            : ${bold_white}${prefix}${reset}])
--AC_MSG_NOTICE([ integration tests : ${bold_white}${have_xorg_gtest}${reset}])
--AC_MSG_NOTICE([])
--
++#ifndef PyModule_AddStringMacro
++#define PyModule_AddStringMacro(m, s) PyModule_AddStringConstant(m, #s, s)
++#endif
+ PyDoc_STRVAR(module_doc,
+ 	"Low-level python bindings for libgeis.\n"
+ 	"Do not use this module directly "
