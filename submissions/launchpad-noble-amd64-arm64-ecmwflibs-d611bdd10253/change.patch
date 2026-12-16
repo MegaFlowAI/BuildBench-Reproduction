@@ -1,17 +1,62 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -14,6 +14,14 @@
- 	# clean up files we don't want to include
- 	-find . -name .gitignore -exec rm {} \;
+--- a/setup.py
++++ b/setup.py
+@@ -4,13 +4,14 @@
+ # This software is licensed under the terms of the Apache Licence Version 2.0
+ # which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
+ # In applying this licence, ECMWF does not waive the privileges and immunities
+-# granted to it by virtue of its status as an intergovernmental organisation
++# granted by virtue of its status as an intergovernmental organisation
+ # nor does it submit to any jurisdiction.
+ #
  
-+# The upstream test suite imports the freshly built extension module, which
-+# links against the system eccodes/MagPlus libraries.  In the build chroot
-+# those libraries can be out of sync with each other (e.g. libodccore from
-+# odc referencing a symbol not present in the installed eckit), which makes
-+# the import fail with an undefined symbol error.  That is an environment
-+# issue, not a packaging bug, so skip the test run at build time.
-+override_dh_auto_test:
+ import io
+ import os
+ import os.path
++import subprocess
+ import sys
+ 
+ from setuptools import Extension, find_packages, setup
+@@ -28,8 +29,28 @@
+ 
+ assert version
+ 
+-libdir = os.path.realpath("/usr/lib")
+-incdir = os.path.realpath("/usr/include")
 +
- override_dh_fixperms:
- 	dh_fixperms
- 	chrpath -d debian/python3-ecmwflibs/usr/lib/python3/dist-packages/ecmwflibs/_*so
++def _multiarch():
++    try:
++        out = subprocess.check_output(
++            ["dpkg-architecture", "--query", "DEB_HOST_MULTIARCH"],
++            stderr=subprocess.DEVNULL,
++        )
++        return out.decode().strip().split()[-1]
++    except Exception:
++        return None
++
++
++_multiarch_triplet = _multiarch()
++
++libdirs = []
++incdirs = []
++if _multiarch_triplet:
++    libdirs.append(os.path.realpath("/usr/lib/" + _multiarch_triplet))
++    incdirs.append(os.path.realpath("/usr/include/" + _multiarch_triplet))
++libdirs.append(os.path.realpath("/usr/lib"))
++incdirs.append(os.path.realpath("/usr/include"))
++
+ libs = ["eccodes", "MagPlus"]
+ 
+ 
+@@ -40,9 +61,9 @@
+         sources=["ecmwflibs/_ecmwflibs.cc"],
+         language="c++",
+         libraries=libs,
+-        library_dirs=[libdir],
+-        include_dirs=[incdir, os.path.join(incdir, "magics")],
+-        extra_link_args=["-Wl,-rpath," + libdir],
++        library_dirs=libdirs,
++        include_dirs=incdirs + [os.path.join(d, "magics") for d in incdirs],
++        extra_link_args=["-Wl,-rpath," + d for d in libdirs],
+     )
+ ]
+ 
