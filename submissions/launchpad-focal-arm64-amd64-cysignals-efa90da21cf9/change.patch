@@ -1,20 +1,11 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -129,16 +129,4 @@
+@@ -133,7 +133,7 @@
  
- ## parameter: none
- adhoc_dh_auto_whatever_do_postamble = \
--	rm -vf $(patsubst %.in,%,$(wildcard $(CURDIR)/src/cysignals/*.in))
--
--
--PYSETUP_CONFIGURE_FLAGS_bare = '--without-pari'
+ 
+ PYSETUP_CONFIGURE_FLAGS_bare = '--without-pari'
 -PYSETUP_CONFIGURE_FLAGS_pari = '--with-pari'
--
--
--define NEWLINE
--
--
--endef
--
--##################################################################################
-+	rm -vf
++PYSETUP_CONFIGURE_FLAGS_pari = '--with-pari --with-pari-include=/usr/include --with-pari-lib=/usr/lib/x86_64-linux-gnu'
+ 
+ 
+ define NEWLINE
