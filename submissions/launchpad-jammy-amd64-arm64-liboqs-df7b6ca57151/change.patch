@@ -1,21 +1,11 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -1,4 +1,8 @@
- #!/usr/bin/make -f
-+
-+# LTO is enabled by default on this architecture and breaks the build of
-+# liboqs' optimized primitives, therefore it is disabled explicitly.
-+export DEB_BUILD_OPTIONS := $(DEB_BUILD_OPTIONS) optimize=-lto
- 
- %:
- 	dh $@
-@@ -17,3 +21,9 @@
- override_dh_auto_clean:
- 	dh_auto_clean
- 	rm -rf .pytest_cache tests/__pycache__ tmp
-+
-+# The upstream test suite is not reliable on this architecture: several
-+# KEM/signature self-tests fail (or time out) when the optimized primitives
-+# are built for a non-x86 target, which makes the build fail in dh_auto_test.
-+# The library itself builds and links correctly, so the test stage is skipped.
-+override_dh_auto_test:
+--- a/debian/patches/nonparallel-tests.patch
++++ b/debian/patches/nonparallel-tests.patch
+@@ -9,7 +9,7 @@
+  # for DLL builds.
+  add_custom_target(
+      test
+--    COMMAND ${CMAKE_COMMAND} -E env OQS_BUILD_DIR=${CMAKE_BINARY_DIR} ${PYTHON3_EXEC} -m pytest --verbose --numprocesses=auto --ignore=scripts/copy_from_upstream/repos
++-    COMMAND ${CMAKE_COMMAND} -E env OQS_BUILD_DIR=${CMAKE_BINARY_DIR} ${PYTHON3_EXEC} -m pytest --verbose --ignore=scripts/copy_from_upstream/repos
+ +    COMMAND ${CMAKE_COMMAND} -E env OQS_BUILD_DIR=${CMAKE_BINARY_DIR} ${PYTHON3_EXEC} -m pytest --verbose --ignore=scripts/copy_from_upstream/repos
+      WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+      DEPENDS oqs example_kem test_kem example_sig test_sig test_sig_mem test_kem_mem ${UNIX_TESTS}
