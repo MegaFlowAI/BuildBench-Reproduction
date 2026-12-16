@@ -1,3 +1,17 @@
+--- a/configure.ac
++++ b/configure.ac
+@@ -171,10 +171,7 @@
+   echo "MUMPS function (dmumps) was compiled by"
+   echo "( $CC $CFLAGS $MUMPS_INCLUDE conftest.c $checkLIBS )"
+   echo "but failed."
+-  echo "MUMPS packages will be downloaded by wget command."
+-  MUMPS_DIR=`pwd`/mumps/build
+-  MUMPS_INCLUDE="-I${MUMPS_DIR}/include"
+-  MUMPS_LIBS="-L${MUMPS_DIR}/lib -ldmumps -lmumps_common -lpord -L${MUMPS_DIR}/libseq -lmpiseq"
++  AC_MSG_ERROR([MUMPS link failed])
+ fi
+ AC_SUBST(MUMPS_INCLUDE)
+ AC_SUBST(MUMPS_LIBS)
 --- a/debian/rules
 +++ b/debian/rules
 @@ -33,7 +33,7 @@
