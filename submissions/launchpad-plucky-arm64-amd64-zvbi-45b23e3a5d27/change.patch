@@ -1,13 +1,21 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -20,10 +20,3 @@
+--- a/src/io-sim.c
++++ b/src/io-sim.c
+@@ -124,14 +124,16 @@
+ #ifndef HAVE_SINCOS
  
- override_dh_makeshlibs:
- 	dh_makeshlibs -- -v$(PVER) -q
--
--execute_before_dh_clean:
--	find . -name Makefile.in -exec rm -f {} \;
--	rm -f m4/*.m4
--	rm -f config.h.in aclocal.m4 INSTALL
--	rm -f build-aux/compile build-aux/config.guess build-aux/config.sub build-aux/depcomp
--	rm -f build-aux/install-sh build-aux/ltmain.sh build-aux/test-driver build-aux/missing
+ /* This is a GNU extension. */
+-_vbi_inline void
+-sincos				(double			x,
++static void
++_vbi_sincos			(double			x,
+ 				 double *		sinx,
+ 				 double *		cosx)
+ {
+ 	*sinx = sin (x);
+ 	*cosx = cos (x);
+ }
++
++#define sincos(x, sinx, cosx) _vbi_sincos (x, sinx, cosx)
+ 
+ #endif
+ 
