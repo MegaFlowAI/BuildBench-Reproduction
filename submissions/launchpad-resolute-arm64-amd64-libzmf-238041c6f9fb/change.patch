@@ -9,3 +9,8 @@
  
  # main packaging script based on dh7 syntax
  %:
+@@ -35,4 +35,3 @@
+ override_dh_auto_build-indep:
+ 	dh_auto_configure -- $(filter-out --without-docs,$(CONFIGURE_FLAGS))
+ 	$(MAKE) $(NJOBS)
+-
