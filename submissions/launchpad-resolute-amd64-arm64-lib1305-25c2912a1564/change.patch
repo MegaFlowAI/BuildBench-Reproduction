@@ -1,0 +1,11 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -44,7 +44,7 @@
+ 	(! command -v pandoc) || autogen/man
+ 	head -v $(shell find . -name lib1305.3)
+ endif
+-	./configure --host=$(ABINAME) --prefix=/usr $(DISABLE_VALGRIND)
++	./configure --host=$(ABINAME) --prefix=/usr --no-tryifunc $(DISABLE_VALGRIND)
+ 
+ override_dh_auto_clean:
+ 	rm -rf ./build

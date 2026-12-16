@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,5 +2,13 @@
+ 
+ # DEB_ENABLE_TESTS = yes
+ 
++# GHC compiles the dynamic objects (.dyn_o) of Haskell libraries without
++# -fPIC by default.  On x86_64 the default linker (ld.gold) rejects the
++# resulting dynamic relocations ("requires dynamic R_X86_64_PC32 reloc ...
++# which may overflow at runtime; recompile with -fPIC"), so the shared
++# library link fails.  Build the dynamic objects as position independent
++# code and use the BFD linker, which tolerates these relocations.
++DEB_GHC_EXTRA_OPTS := -fPIC -optl-fuse-ld=bfd
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
