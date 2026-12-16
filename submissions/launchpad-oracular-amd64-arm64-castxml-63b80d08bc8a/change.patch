@@ -1,111 +1,15 @@
---- a/CMakeLists.txt
-+++ b/CMakeLists.txt
-@@ -19,6 +19,11 @@
- include(src/Version.cmake)
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,8 +2,11 @@
  
- include(CTest)
-+
-+# LLVM/Clang 17 headers require C++17.
-+set(CMAKE_CXX_STANDARD 17)
-+set(CMAKE_CXX_STANDARD_REQUIRED ON)
-+set(CMAKE_CXX_EXTENSIONS OFF)
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
  
- # Build tree locations.
- set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CastXML_BINARY_DIR}/bin")
-@@ -129,81 +134,25 @@
- else()
-   set(CMAKE_CXX_EXTENSIONS OFF)
- endif()
--if(LLVM_VERSION_MAJOR GREATER 15)
--  set(CMAKE_CXX_STANDARD 17)
--elseif(LLVM_VERSION_MAJOR GREATER 9)
--  set(CMAKE_CXX_STANDARD 14)
--else()
--  set(CMAKE_CXX_STANDARD 11)
-+
-+#-----------------------------------------------------------------------------
-+# Compile flags for CastXML.
-+set(CastXML_compile_flags)
-+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
-+  set(CastXML_compile_flags ${CastXML_compile_flags} -Wall -Wextra -Wno-unused-parameter)
- endif()
+-# clang pulls in atomics that require an extra library on armel
++# clang pulls in atomics that require an extra library on armel/arm64
+ ifeq ($(DEB_HOST_ARCH),armel)
++export DEB_LDFLAGS_MAINT_APPEND=-latomic
++endif
++ifeq ($(DEB_HOST_ARCH),arm64)
+ export DEB_LDFLAGS_MAINT_APPEND=-latomic
+ endif
  
--# Reserve ~10MB stack size on Windows, as LLVM upstream does.
--if(MSVC)
--  string(APPEND CMAKE_EXE_LINKER_FLAGS " -STACK:10000000")
-+#-----------------------------------------------------------------------------
-+# Support building with Clang's static analyzer.
-+include(CheckCXXCompilerFlag)
-+check_cxx_compiler_flag("-Qunused-arguments" CastXML_HAVE_QUNUSED_ARGUMENTS)
-+if(CastXML_HAVE_QUNUSED_ARGUMENTS)
-+  set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Qunused-arguments")
- endif()
- 
--add_definitions(${LLVM_DEFINITIONS})
--include_directories(${CLANG_INCLUDE_DIRS})
--include_directories(${LLVM_INCLUDE_DIRS})
--link_directories(${LLVM_LIBRARY_DIRS})
--if(NOT DEFINED LLVM_VERSION_PATCH)
--  set(LLVM_VERSION_PATCH 0)
--endif()
--
--set(CLANG_RESOURCE_DIR "" CACHE PATH "Clang resource directory")
--if(NOT CLANG_RESOURCE_DIR)
--  set(v ${LLVM_VERSION_MAJOR}.${LLVM_VERSION_MINOR}.${LLVM_VERSION_PATCH})
--  set(tried "")
--  set(dirs "")
--  foreach(d ${LLVM_LIBRARY_DIRS})
--    # Clang resources are typically inside LLVM's library directory.
--    list(APPEND dirs ${d})
--    # Some distros use a layout of the form
--    #     <prefix>/lib/llvm/<major-version>/lib
--    #     <prefix>/lib/clang/<full-version>/include
--    if("${d}" MATCHES "^(.*)/llvm/.*$")
--      list(APPEND dirs "${CMAKE_MATCH_1}")
--    endif()
--  endforeach()
--  # Look in each candidate directory for Clang resources.
--  foreach(d ${dirs})
--    if(IS_DIRECTORY "${d}/clang/${v}/include")
--      set(CLANG_RESOURCE_DIR ${d}/clang/${v})
--      break()
--    elseif(IS_DIRECTORY "${d}/clang/${LLVM_VERSION_MAJOR}/include")
--      set(CLANG_RESOURCE_DIR ${d}/clang/${LLVM_VERSION_MAJOR})
--      break()
--    endif()
--    set(tried "${tried}\n  ${d}/clang/${v}")
--  endforeach()
--  if(NOT CLANG_RESOURCE_DIR)
--    if(tried)
--      set(tried "  Tried:${tried}")
--    endif()
--    message(FATAL_ERROR "Could not find CLANG_RESOURCE_DIR.${tried}"
--      "\n"
--      "Please set CLANG_RESOURCE_DIR to the Clang SDK directory containing "
--      "\"include/stddef.h\", typically of the form \"<prefix>/lib/clang/${v}\"."
--      )
--  endif()
--  unset(tried)
--endif()
--
--install(DIRECTORY ${CLANG_RESOURCE_DIR}/include
--  DESTINATION "${CastXML_INSTALL_DATA_DIR}/clang"
--  )
--
-+#-----------------------------------------------------------------------------
-+# Configure the build.
- add_subdirectory(src)
--
--if(BUILD_TESTING)
-+if(CASTXML_BUILD_TESTING)
-   add_subdirectory(test)
- endif()
--
--add_subdirectory(doc)
--
--install(DIRECTORY share/castxml/ DESTINATION "${CastXML_INSTALL_DATA_DIR}")
--
--install(FILES
--  "NOTICE"
--  DESTINATION "${CastXML_INSTALL_DOC_DIR}"
--  )
