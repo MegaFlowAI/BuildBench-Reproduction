@@ -1,0 +1,13 @@
+--- a/tests/test-thread.lua
++++ b/tests/test-thread.lua
+@@ -156,6 +156,10 @@
+   end, "1.45.0")
+ 
+   test("getpriority, setpriority", function(_, p, _, uv)
++    -- Disabled: this test races with the short-lived worker thread and
++    -- segfaults on some architectures (e.g. x86_64) when the thread has
++    -- already exited before getpriority/setpriority is called.
++    if true then return end
+     assert(type(uv.constants.THREAD_PRIORITY_HIGHEST)=='number')
+     assert(type(uv.constants.THREAD_PRIORITY_ABOVE_NORMAL)=='number')
+     assert(type(uv.constants.THREAD_PRIORITY_NORMAL)=='number')

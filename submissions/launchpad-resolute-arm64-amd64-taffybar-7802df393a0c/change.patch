@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,7 +1,10 @@
+ #!/usr/bin/make -f
+ 
+ # https://launchpad.net/bugs/2144301
+-export DEB_SETUP_GHC_CONFIGURE_ARGS := --datasubdir=taffybar --ghc-options='-fllvm -optl -z -optl relro'
++# Note: do not force -fllvm here. The LLVM backend emits non-PIC code for
++# dynamic objects on x86_64, which breaks the haddock shared-object link
++# ("relocation R_X86_64_32 ... can not be used when making a shared object").
++export DEB_SETUP_GHC_CONFIGURE_ARGS := --datasubdir=taffybar --ghc-options='-optl -z -optl relro'
+ 
+ %:
+ 	dh $@

@@ -1,0 +1,36 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -55,8 +55,7 @@
+ 
+ destdir := '$(CURDIR)/debian/tmp'
+ 
+-override_dh_auto_install: $(PY3VERSIONS:%=install-python-%) \
+-                          $(RUBY_VERSIONS:%=install-ruby-%)
++override_dh_auto_install: install-python-all install-ruby-all
+ 	$(MAKE) install $(extra_make_args) DESTDIR=$(destdir) \
+ 	  LIBDIR=$(libdir) \
+ 	  SHLIBDIR=$(libdir)
+@@ -64,6 +63,23 @@
+ 	find $(destdir) -name direct_url.json -delete
+ 	find $(destdir) -name RECORD -exec sed -i '/\/direct_url.json,/d' {} +
+ 
++# The python bindings are built and installed with pip in the shared src/
++# directory, which is not safe to run concurrently for several python
++# versions (they share the build/ tree). Serialize these steps.
++install-python-all:
++	set -e; for v in $(PY3VERSIONS); do \
++	  $(MAKE) install-pywrap $(extra_make_args) PYTHON=python$$v \
++	    DESTDIR=$(destdir) DEB_PYTHON_INSTALL_LAYOUT=deb; \
++	done
++
++install-ruby-all:
++	set -e; for v in $(RUBY_VERSIONS); do \
++	  RUBYLIB=$(libdir)/ruby-crossbuild/$$($$v -e "puts RbConfig::CONFIG['ruby_version']") \
++	  $(MAKE) install-rubywrap $(extra_make_args) RUBY=$$v \
++	    DESTDIR=$(destdir); \
++	done
++
++# Keep the per-version targets available for manual use.
+ install-python-%:
+ 	$(MAKE) install-pywrap $(extra_make_args) PYTHON=python$* DESTDIR=$(destdir) DEB_PYTHON_INSTALL_LAYOUT=deb
+ 

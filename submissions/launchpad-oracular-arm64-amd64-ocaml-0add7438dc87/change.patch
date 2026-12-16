@@ -1,0 +1,11 @@
+--- a/bytecomp/symtable.ml
++++ b/bytecomp/symtable.ml
+@@ -173,7 +173,7 @@
+ let output_primitive_table outchan =
+   let prim = all_primitives() in
+   for i = 0 to Array.length prim - 1 do
+-    fprintf outchan "extern value %s(void);\n" prim.(i)
++    fprintf outchan "extern value %s();\n" prim.(i)
+   done;
+   fprintf outchan "typedef value (*c_primitive)(void);\n";
+   fprintf outchan "#if defined __cplusplus\n";

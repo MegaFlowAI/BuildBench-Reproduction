@@ -1,0 +1,32 @@
+--- a/SConstruct
++++ b/SConstruct
+@@ -10,9 +10,14 @@
+ # package build, instead relying on CFLAGS/LDFLAGS to specify them when appropriate?
+ cflags = '-std=gnu99 -pedantic -Wall -Werror=format-security -D_FILE_OFFSET_BITS=64 -fvisibility=hidden'
+ cflags += ' -DREGFI_VERSION=\'"%s"\' ' % REGFI_VERSION
+-cflags += '-fPIE ' + os.environ.get('CFLAGS','-fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2')
++cflags += os.environ.get('CFLAGS','-fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2')
+ 
+-linkflags = '-fPIE -pie ' + os.environ.get('LDFLAGS','-z relro -z now')
++linkflags = os.environ.get('LDFLAGS','-z relro -z now')
++
++# Position independent executables: only the programs are built as PIE.
++# Shared libraries must be built from PIC objects and linked without -pie.
++pie_cflags = '-fPIE'
++pie_linkflags = '-fPIE -pie'
+ 
+ lib_src = ['lib/regfi.c',
+            'lib/winsec.c',
+@@ -37,8 +42,10 @@
+ 
+ 
+ # Executables
+-reglookup = env.Program(['src/reglookup.c'])
+-reglookup_recover = env.Program(['src/reglookup-recover.c'])
++pie_env = env.Clone(CFLAGS=cflags + ' ' + pie_cflags,
++                    LINKFLAGS=linkflags + ' ' + pie_linkflags)
++reglookup = pie_env.Program(['src/reglookup.c'])
++reglookup_recover = pie_env.Program(['src/reglookup-recover.c'])
+ 
+ 
+ # Documentation

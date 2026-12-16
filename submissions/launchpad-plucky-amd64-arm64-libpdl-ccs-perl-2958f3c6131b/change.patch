@@ -1,0 +1,11 @@
+--- a/CCS/Ufunc/ccsufunc.pd
++++ b/CCS/Ufunc/ccsufunc.pd
+@@ -340,6 +340,8 @@
+               init_missingOut=>'missingOut = missingVal;',
+               tmp_addmissing =>'if (nMissing > 0) { tmp = tmp && missingVal; }   tmp = !!tmp; /* canonicalize */',
+               tmp_addval     =>'tmp = tmp && $nzvalsIn(NnzIn=>nnzii);',
++              tmp_reset      =>'tmp = !!$nzvalsIn(NnzIn=>nnzii);',
++              tmp_init       =>'tmp = $SIZE(NnzIn) == 0 ? 1 : !!$nzvalsIn(NnzIn=>0);',
+               doc_addmissing => <<'EOMD',
+ 
+ If $N() is specified and greater than zero, $missing() is logically (and)ed

@@ -1,0 +1,18 @@
+--- a/setup.py
++++ b/setup.py
+@@ -254,6 +254,15 @@
+                 # Ensure that symbols are visible to aid debugging and profiling.
+                 spec["flags"] = [
+                     f for f in spec["flags"] if "visibility=hidden" not in f
++                ]
++                # Drop architecture-specific flags that the compiler in use does
++                # not understand (e.g. -mavx512pf / -march=knl on recent GCC,
++                # which removed the Knights Landing support).
++                spec["flags"] = [
++                    f
++                    for f in spec["flags"]
++                    if not f.startswith("-m")
++                    or self._check_compiler_flag(f)
+                 ]
+                 objects.append(self.build_object(env=env, **spec))
+         return objects

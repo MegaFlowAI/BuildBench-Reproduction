@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,5 +5,11 @@
+ DEB_CABAL_PACKAGE = lift-type
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# GHC 9.0's -dynamic-too combined with the profiling way produces dynamic
++# objects that are not compiled with -fPIC, which makes ld.gold fail with
++# "requires dynamic R_X86_64_PC32 reloc ... recompile with -fPIC".
++# Build the profiling way without dynamic objects.
++DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-option=-fno-dynamic-too
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk

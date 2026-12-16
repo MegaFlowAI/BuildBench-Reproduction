@@ -1,0 +1,29 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -47,8 +47,6 @@
+ 	http_proxy='127.0.0.1:9' \
+ 	https_proxy='127.0.0.1:9' \
+ 	ROCM_DOCS_REMOTE_DETAILS=http://localhost,local \
+-	latest_version= \
+-	release_candidate= \
+ 	sphinx-build -v -b html docs hiprand-html
+ endif
+ 
+--- a/docs/conf.py
++++ b/docs/conf.py
+@@ -39,6 +39,15 @@
+ docs_core.run_doxygen(doxygen_root="doxygen", doxygen_path="doxygen/xml")
+ docs_core.setup()
+ 
++# Debian: newer rocm_docs versions parse the version lists from the
++# environment and raise IndexError on empty values. Provide a sane default
++# so that the offline documentation build does not fail.
++import os as _os
++
++for _var in ("latest_version", "release_candidate"):
++    if not _os.environ.get(_var, "").strip():
++        _os.environ[_var] = version_number
++
+ external_projects_current_project = "hiprand"
+ # Debian, offline build
+ external_projects_remote_repository = ""

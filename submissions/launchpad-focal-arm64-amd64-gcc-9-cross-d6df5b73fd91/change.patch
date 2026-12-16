@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -410,6 +410,10 @@
+ 	else \
+ 	  set -x; \
+ 	  echo ${CROSS_ARCH} >gcc/debian/target; \
++	  case "$(CROSS_ARCH)" in \
++	    powerpc*|ppc*) ;; \
++	    *) sed -i -e 's/-msecure-plt//g' gcc/debian/rules ;; \
++	  esac; \
+ 	  cd gcc && \
+ 	    WITH_SYSROOT=/ \
+ 	    PKG_IGNORE_CURRENTLY_BUILDING=1 \

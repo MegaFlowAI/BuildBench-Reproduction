@@ -1,0 +1,178 @@
+--- a/build.rs
++++ b/build.rs
+@@ -27,7 +27,12 @@
+         // "powerpc64" => "ppc64",
+         "x86_64" => "x86_64",
+         _ => {
+-            panic!("Unsupported architecture: {}", target);
++            // No hand-written assembly backend is available for this
++            // architecture. The crate falls back to a portable (pure Rust)
++            // implementation of the context switch, so there is no native
++            // asm library to build here.
++            println!("cargo:rustc-cfg=generator_no_asm");
++            return;
+         }
+     };
+ 
+--- a/src/detail/fallback.rs
++++ b/src/detail/fallback.rs
+@@ -0,0 +1,130 @@
++//! Portable (pure Rust) fallback for architectures that have no hand-written
++//! assembly backend in this crate.
++//!
++//! The real context switch is implemented with the platform's `ucontext`
++//! family (`getcontext`/`makecontext`/`swapcontext`), which is available on
++//! the unix targets we support.  The layout of `Registers` mirrors the
++//! `ucontext_t` so that a `Registers` value can be handed to `swapcontext`
++//! directly.
++
++use std::os::raw::{c_int, c_void};
++
++use crate::detail::{align_down, mut_offset};
++use crate::reg_context::InitFn;
++use crate::stack::Stack;
++
++/// `ucontext_t` is 16-byte aligned on most 64-bit platforms; keep the same
++/// alignment for the opaque register blob.
++#[repr(C, align(16))]
++#[derive(Debug)]
++pub struct Registers {
++    // Large enough for `ucontext_t` on every supported platform
++    // (x86_64: 968 bytes, aarch64: 4560 bytes, ppc64: 1024 bytes, ...).
++    ctx: [u8; 8192],
++}
++
++impl Registers {
++    pub fn new() -> Registers {
++        Registers { ctx: [0; 8192] }
++    }
++
++    #[inline]
++    pub fn prefetch(&self) {
++        // No prefetch instruction available in the portable backend.
++    }
++}
++
++extern "C" {
++    fn getcontext(ucp: *mut c_void) -> c_int;
++    fn makecontext(
++        ucp: *mut c_void,
++        func: extern "C" fn(),
++        argc: c_int,
++        ...
++    );
++    fn swapcontext(oucp: *mut c_void, ucp: *const c_void) -> c_int;
++}
++
++/// Trampoline state for a freshly created generator context.
++///
++/// `makecontext` can only pass `int` arguments, so the real entry point and
++/// its arguments are stashed here and picked up by the trampoline.
++struct StartInfo {
++    fptr: InitFn,
++    arg: usize,
++    arg2: *mut usize,
++}
++
++thread_local! {
++    static START_INFO: std::cell::Cell<*mut StartInfo> = std::cell::Cell::new(std::ptr::null_mut());
++}
++
++extern "C" fn trampoline() {
++    let info = START_INFO.with(|c| c.get());
++    assert!(!info.is_null(), "generator trampoline without start info");
++    let info = unsafe { &*info };
++    let fptr = info.fptr;
++    let arg = info.arg;
++    let arg2 = info.arg2;
++    // The generator entry point never returns.
++    fptr(arg, arg2);
++    unreachable!("generator init function returned");
++}
++
++pub fn initialize_call_frame(
++    regs: &mut Registers,
++    fptr: InitFn,
++    arg: usize,
++    arg2: *mut usize,
++    stack: &Stack,
++) {
++    let sp = align_down(stack.end());
++
++    // Stash the entry point and its arguments for the trampoline.  The
++    // generator is not running yet, so a thread local slot is enough.
++    let info = Box::into_raw(Box::new(StartInfo { fptr, arg, arg2 }));
++    START_INFO.with(|c| c.set(info));
++
++    unsafe {
++        let ucp = regs.ctx.as_mut_ptr() as *mut c_void;
++        if getcontext(ucp) != 0 {
++            panic!("getcontext failed");
++        }
++        // Patch the stack pointer of the freshly captured context.
++        set_stack_pointer(ucp, sp as *mut usize);
++        makecontext(ucp, trampoline, 0);
++    }
++}
++
++pub unsafe fn swap_registers(out_regs: &mut Registers, in_regs: &Registers) {
++    let oucp = out_regs.ctx.as_mut_ptr() as *mut c_void;
++    let ucp = in_regs.ctx.as_ptr() as *const c_void;
++    if swapcontext(oucp, ucp) != 0 {
++        panic!("swapcontext failed");
++    }
++}
++
++/// Overwrite the stack pointer field of a `ucontext_t`.
++///
++/// The offset of `uc_mcontext.sp` differs per architecture, so it is
++/// resolved here for the architectures we know about.
++#[cfg(target_arch = "aarch64")]
++unsafe fn set_stack_pointer(ucp: *mut c_void, sp: *mut usize) {
++    // aarch64: ucontext_t { uc_flags, uc_link, uc_stack (24 bytes),
++    // uc_sigmask (128 bytes), uc_mcontext { fault_address, regs[31], sp, pc } }
++    // sp is at offset 16 + 128 + 8 + 31*8 = 400.
++    let base = ucp as *mut u8;
++    *(base.add(400) as *mut *mut usize) = sp;
++}
++
++#[cfg(target_arch = "x86_64")]
++unsafe fn set_stack_pointer(ucp: *mut c_void, sp: *mut usize) {
++    // x86_64: gregset_t index REG_RSP == 15.
++    let base = ucp as *mut u8;
++    *(base.add(15 * 8) as *mut *mut usize) = sp;
++}
++
++#[cfg(not(any(target_arch = "aarch64", target_arch = "x86_64")))]
++unsafe fn set_stack_pointer(_ucp: *mut c_void, _sp: *mut usize) {
++    panic!("no ucontext stack pointer offset known for this architecture");
++}
+--- a/src/detail/mod.rs
++++ b/src/detail/mod.rs
+@@ -29,6 +29,12 @@
+ #[path = "x86_64_windows.rs"]
+ pub mod asm;
+ 
++// Portable fallback for architectures without a hand-written assembly
++// backend (the build script sets `generator_no_asm` for those targets).
++#[cfg(generator_no_asm)]
++#[path = "fallback.rs"]
++pub mod asm;
++
+ pub use self::asm::{initialize_call_frame, prefetch, swap_registers, Registers};
+ 
+ #[inline]
+--- a/src/stack/mod.rs
++++ b/src/stack/mod.rs
+@@ -14,6 +14,11 @@
+ 
+ #[cfg(all(windows, target_arch = "x86_64"))]
+ #[path = "windows.rs"]
++pub mod sys;
++
++// Portable unix stack allocation for architectures without an asm backend.
++#[cfg(all(unix, generator_no_asm))]
++#[path = "unix.rs"]
+ pub mod sys;
+ 
+ /// Error type returned by stack allocation methods.

@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,4 +1,10 @@
+ #!/usr/bin/make -f
++
++# On aarch64 the BFD linker asserts (elfnn-aarch64.c:9754) when relaxing
++# relocations in the shared library built from non-PIC objects.  Build the
++# objects as PIC and disable linker relaxation for the shared link.
++export DEB_CFLAGS_MAINT_APPEND = -fPIC
++export DEB_LDFLAGS_MAINT_APPEND = -Wl,--no-relax
+ 
+ # export DH_VERBOSE=1
+ 

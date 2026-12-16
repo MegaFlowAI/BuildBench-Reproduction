@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -12,7 +12,10 @@
+ 	export DEB_CFLAGS_MAINT_APPEND=-Wall -Wextra
+ endif
+ export DEB_LDFLAGS_MAINT_APPEND=-Wl,-Bsymbolic-functions
+-export DEB_BUILD_MAINT_OPTIONS=hardening=-all,+format,+relro
++# Do not use "hardening=-all": on architectures where dpkg-buildflags knows
++# about the cf-protection feature (e.g. amd64) it emits -fno-cf-protection,
++# which is not understood by the compiler and breaks the build.
++export DEB_BUILD_MAINT_OPTIONS=hardening=-pie,-stackprotector,-stackclash,-bindnow,+format,+relro
+ 
+ %:
+ 	dh  $@  --with movetousr

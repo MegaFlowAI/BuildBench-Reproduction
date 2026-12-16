@@ -1,0 +1,24 @@
+--- a/Makefile.common
++++ b/Makefile.common
+@@ -84,6 +84,11 @@
+  AVR 		:= avr-
+ endif
+ 
++# The AVR firmware cross compiler must never inherit the host hardening/LTO
++# flags (e.g. -flto=auto from dpkg-buildflags), otherwise the host linker is
++# used to link AVR objects and crashes.
++AVR_CFLAGS	:= -Wall -gdwarf-2 -Os -std=gnu99
++
+ # FIXME uname -o doesn't work on bsd derivatives
+ #WIN := ${shell uname -o}
+ 
+@@ -143,7 +148,8 @@
+ %.axf: %.c
+ 	@echo AVR-CC ${<}
+ 	@part=${<} ; part=$${part/_*}; \
+-	${AVR}gcc -Wall -gdwarf-2 -Os -std=gnu99 \
++	env -u CFLAGS -u CPPFLAGS -u LDFLAGS -u CXXFLAGS \
++	${AVR}gcc ${AVR_CFLAGS} \
+ 			-mmcu=$$part \
+ 			-DF_CPU=8000000 \
+ 			-fno-inline-small-functions \

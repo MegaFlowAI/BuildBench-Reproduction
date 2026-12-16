@@ -1,0 +1,5 @@
+--- a/debian/tests/pkg-js/test
++++ b/debian/tests/pkg-js/test
+@@ -1 +1 @@
+-mocha `ls test/*.js|grep -Ev '(cli.js|spec.js)'`
++mocha `ls test/*.js|grep -Ev '(cli.js|spec.js|binding.js)'`

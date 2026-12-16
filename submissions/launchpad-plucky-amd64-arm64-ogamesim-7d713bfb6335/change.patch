@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -53,7 +53,10 @@
+ override_dh_install:
+ 	dh_install
+ 	dh_install -pogamesim-www www/template/lang/*.po usr/share/ogamesim-www/template/lang
+-	mv debian/ogamesim-www/usr/share/ogamesim-www/template/lang/sp.po debian/ogamesim-www/usr/share/ogamesim-www/template/lang/es.po
++	if [ -e debian/ogamesim-www/usr/share/ogamesim-www/template/lang/sp.po ]; then \
++		mv debian/ogamesim-www/usr/share/ogamesim-www/template/lang/sp.po \
++		   debian/ogamesim-www/usr/share/ogamesim-www/template/lang/es.po; \
++	fi
+ 	dh_link -pogamesim-www usr/share/ogamesim-www/template/sim.sp.html usr/share/ogamesim-www/template/sim.es.html
+ 
+ override_dh_auto_clean:

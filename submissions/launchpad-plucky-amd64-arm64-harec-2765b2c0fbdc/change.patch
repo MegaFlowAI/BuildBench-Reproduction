@@ -1,0 +1,31 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,7 +1,16 @@
+ #!/usr/bin/make -f
+ include /usr/share/dpkg/pkg-info.mk
++include /usr/share/dpkg/architecture.mk
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
++
++# harec's build system expects the Hare architecture name, which differs
++# from the Debian architecture name for some ports.
++DEB_HOST_ARCH_hare := $(shell dpkg-architecture -qDEB_HOST_ARCH | sed \
++	-e 's/^amd64$$/x86_64/' \
++	-e 's/^arm64$$/aarch64/' \
++	-e 's/^riscv64$$/riscv64/' \
++	-e 's/^ppc64el$$/ppc64le/')
+ 
+ %:
+ 	dh $@
+@@ -12,9 +21,10 @@
+ 
+ override_dh_auto_configure:
+ 	cp ./configs/linux.mk ./config.mk
++	sed -i 's/^ARCH = .*/ARCH = $(DEB_HOST_ARCH_hare)/' ./config.mk
+ 
+ override_dh_auto_build:
+-	dh_auto_build -- VERSION=$(DEB_VERSION)
++	dh_auto_build -- VERSION=$(DEB_VERSION) ARCH=$(DEB_HOST_ARCH_hare)
+ 
+ override_dh_auto_install:
+ 	dh_auto_install -- PREFIX=/usr

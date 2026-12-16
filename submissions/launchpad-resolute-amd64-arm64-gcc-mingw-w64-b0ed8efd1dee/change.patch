@@ -1,0 +1,11 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -314,7 +314,7 @@
+ 		$(CONFFLAGS) $(FULLFLAGS) $(UCRTFLAGS) $(FLAGS64)
+ endif
+ 
+-override_dh_auto_build-arch: $(top_dir)/bin/gnat
++override_dh_auto_build-arch:
+ 	set -e; \
+ 	cp $(upstream_dir)/gcc/BASE-VER.orig $(upstream_dir)/gcc/BASE-VER; \
+ 	touch -r $(top_dir)/debian/changelog $(upstream_dir)/gcc/BASE-VER; \
