@@ -1,18 +1,38 @@
---- a/debian/patches/fix-install.patch
-+++ b/debian/patches/fix-install.patch
-@@ -11,11 +11,11 @@
-  # package build, instead relying on CFLAGS/LDFLAGS to specify them when appropriate?
-  cflags = '-std=gnu99 -pedantic -Wall -Werror=format-security -D_FILE_OFFSET_BITS=64 -fvisibility=hidden'
-  cflags += ' -DREGFI_VERSION=\'"%s"\' ' % REGFI_VERSION
---cflags += os.environ.get('CFLAGS','-fPIE -pie -fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2')
--+cflags += '-fPIE ' + os.environ.get('CFLAGS','-fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2')
-+-cflags += '-fPIE ' + os.environ.get('CFLAGS','-fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2')
-++cflags += '-fPIC ' + os.environ.get('CFLAGS','-fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2')
-  
---linkflags = "-fPIC " + os.environ.get('LDFLAGS',"-Wl,-z,relro,-z,now")
--+linkflags = '-fPIE -pie ' + os.environ.get('LDFLAGS','-z relro -z now')
-+-linkflags = '-fPIE -pie ' + os.environ.get('LDFLAGS','-z relro -z now')
-++linkflags = '-fPIC ' + os.environ.get('LDFLAGS','-z relro -z now')
-  
-  lib_src = ['lib/regfi.c',
-             'lib/winsec.c',
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,6 +4,19 @@
+ LIB_R_VERSION=1.0.1
+ 
+ LIBDIR=$(CURDIR)/debian/libregfi1t64
++
++# Multiarch library directory used by the upstream SConstruct install step.
++MULTIARCH_LIBDIR=/usr/lib/$(DEB_HOST_MULTIARCH)
++
++# The upstream install places the shared library under the multiarch directory,
++# so the debhelper link files must reference that path as well.
++DEB_HOST_MULTIARCH ?= $(shell dpkg-architecture -qDEB_HOST_MULTIARCH)
++
++# Rewrite the link files to point at the multiarch location before dh_install.
++override_dh_auto_configure:
++	sed -i 's|usr/lib/libregfi|$(MULTIARCH_LIBDIR)/libregfi|g' \
++		debian/libregfi1t64.links debian/libregfi-dev.links
++	dh_auto_configure
+ 
+ export DOCPATH=$(CURDIR)/debian/reglookup-doc/usr/share/doc/reglookup-doc
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+@@ -17,13 +30,13 @@
+ 	dh_auto_build
+ 
+ override_dh_auto_install:
+-	CFLAGS="$(CPPFLAGS) $(CFLAGS)" PREFIX=/usr DESTDIR=debian/reglookup MANDIR=/usr/share/man LIBDIR=/usr/lib/$(DEB_HOST_MULTIARCH) scons install
++	CFLAGS="$(CPPFLAGS) $(CFLAGS)" PREFIX=/usr DESTDIR=debian/reglookup MANDIR=/usr/share/man LIBDIR=$(MULTIARCH_LIBDIR) scons install
+ 	dh_auto_install
+ 
+ override_dh_install-arch:
+ 	dh_install
+ 	cp $(CURDIR)/lib/libregfi.so \
+-           $(LIBDIR)/usr/lib/libregfi.so.$(LIB_R_VERSION)
++           $(LIBDIR)$(MULTIARCH_LIBDIR)/libregfi.so.$(LIB_R_VERSION)
+ 
+ override_dh_install-indep:
+ 	dh_install
