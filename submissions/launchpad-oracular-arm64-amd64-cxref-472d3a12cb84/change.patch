@@ -1,9 +1,40 @@
---- a/debian/patches/series
-+++ b/debian/patches/series
-@@ -2,6 +2,5 @@
- allow-redirect-of-cxref-cpp-configure-output-in-postinst
- kr-crash-doc
- c_warning_cleanups_and_defines_for_Float128
--# CPPFLAGS-hardening-patch
- AC_TRY_COMPILE
- cxref-cpp-supplemental.defines
+--- a/debian/rules
++++ b/debian/rules
+@@ -118,37 +118,3 @@
+ 	dh_compress -i
+ 	dh_fixperms -i
+ 	dh_installdeb -i
+-	dh_shlibdeps -i
+-	dh_gencontrol -i
+-	dh_md5sums -i
+-	dh_builddeb -i
+-
+-# Build architecture-dependent files here.
+-binary-arch: build install
+-	dh_testdir -a
+-	dh_testroot -a
+-	dh_installdocs -a
+-	dh_installexamples -a
+-	dh_installmenu -a
+-	dh_installemacsen -a
+-#	dh_elpa -a
+-	dh_installcron -a
+-	dh_installman -p cxref debian/cxref-cc.1
+-	dh_installchangelogs ./ChangeLog -a
+-	dh_installdebconf -a
+-	dh_strip -a
+-	dh_link -a
+-	dh_compress -a
+-	dh_fixperms -a
+-	dh_installdeb -a
+-	dh_shlibdeps -a
+-	dh_gencontrol -a
+-	dh_md5sums -a
+-	dh_builddeb -a
+-
+-source diff:                                                                  
+-	@echo >&2 'source and diff are obsolete - use dpkg-source -b'; false
+-
+-binary: binary-indep binary-arch
+-.PHONY: build build-arch build-indep clean binary-indep binary-arch binary
+-
