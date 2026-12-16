@@ -1,81 +1,20 @@
---- a/io_cpu.h
-+++ b/io_cpu.h
-@@ -2,9 +2,15 @@
- #define	__io_cpu_h__
+--- a/debian/control
++++ b/debian/control
+@@ -13,7 +13,7 @@
+ Standards-Version: 4.7.2
  
- #ifdef LINUX				/* LINUX */
-+#if defined(__i386__) || defined(__x86_64__)
- #include <sys/io.h>
- #define   SET_IOPL()	iopl(3)
- #define RESET_IOPL()	iopl(0)
-+#else
-+/* No x86 I/O port access on this architecture. */
-+#define   SET_IOPL()	(-1)
-+#define RESET_IOPL()	(-1)
-+#endif
+ Package: xmbmon
+-Architecture: any
++Architecture: amd64 i386
+ Suggests: mbmon
+ Depends: ${misc:Depends}, ${shlibs:Depends}
+ Description: Hardware monitoring without kernel dependencies (X client)
+@@ -23,7 +23,7 @@
+  This package contains the graphical client.
  
- #elif defined(__svr4__)		/* Solaris for x86 */
- #include <sys/sysi86.h>
-@@ -33,6 +39,8 @@
- /*
-  * These assume GCC is being used with GAS.
-  */
-+
-+#if defined(__i386__) || defined(__x86_64__)
- 
- static __inline__ unsigned char
- my_inb(unsigned short port)
-@@ -76,6 +84,53 @@
- 	__asm__ __volatile__("outl %0,%1" : : "a" (val), "d" (port));
- }
- 
-+#else
-+
-+/* Stubs for architectures without x86 I/O port instructions. */
-+static __inline__ unsigned char
-+my_inb(unsigned short port)
-+{
-+	(void)port;
-+	return 0xff;
-+}
-+
-+static __inline__ unsigned short
-+my_inw(unsigned short port)
-+{
-+	(void)port;
-+	return 0xffff;
-+}
-+
-+static __inline__ unsigned int
-+my_inl(unsigned short port)
-+{
-+	(void)port;
-+	return 0xffffffffU;
-+}
-+
-+static __inline__ void
-+my_outb(unsigned short port, unsigned char val)
-+{
-+	(void)port;
-+	(void)val;
-+}
-+
-+static __inline__ void
-+my_outw(unsigned short port, unsigned short val)
-+{
-+	(void)port;
-+	(void)val;
-+}
-+
-+static __inline__ void
-+my_outl(unsigned short port, unsigned int val)
-+{
-+	(void)port;
-+	(void)val;
-+}
-+
-+#endif
-+
- #define INb(x)	my_inb((x))
- #define INw(x)	my_inw((x))
- #define INl(x)	my_inl((x))
+ Package: mbmon
+-Architecture: any
++Architecture: amd64 i386
+ Pre-Depends: ${misc:Pre-Depends}
+ Depends: ${misc:Depends}, ${shlibs:Depends}
+ Suggests: librrds-perl, xmbmon
