@@ -6,7 +6,7 @@
  	CPU=$(DEB_HOST_GNU_CPU) \
 -	DATA_PATH=/usr/share/games/blastem
 +	DATA_PATH=/usr/share/games/blastem \
-+	$(if $(filter arm64 aarch64,$(DEB_HOST_GNU_CPU)),NEW_CORE=1)
++	$(if $(filter arm64 aarch64,$(DEB_HOST_GNU_CPU)),NEW_CORE=1 NO_Z80=1)
  
  override_dh_auto_test:
  	#FTBFS because of "undefined references"
