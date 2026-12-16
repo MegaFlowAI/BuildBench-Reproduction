@@ -1,6 +1,6 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -13,6 +13,7 @@
+@@ -13,6 +13,6 @@
  		    --multiarch \
  		    --devunversioned \
  		    --exclude-la \
@@ -9,5 +9,4 @@
 -                    debian/tmp/usr/lib/*/*.so
 +		    --movedev debian/tmp/usr/include/* usr/include \
 +		    --movedev debian/tmp/usr/lib/*/cmake usr/lib/$(DEB_HOST_MULTIARCH) \
-+		    --override-shlib-depends "libbpp-seq12 (>= 2.4.1), libbpp-core6 (>= 2.4.1)" \
 +		    debian/tmp/usr/lib/*/*.so
