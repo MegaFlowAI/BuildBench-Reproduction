@@ -1,8 +1,11 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -30,4 +30,5 @@
+@@ -30,4 +30,8 @@
  		-DDYNARMIC_NO_BUNDLED_XBYAK=ON \
  		-DDYNARMIC_NO_BUNDLED_ZYDIS=ON \
  		-DDYNARMIC_TESTS=$(test) \
 +		-DDYNARMIC_WARNINGS_AS_ERRORS=OFF \
  		$(extra_args)
++
++override_dh_auto_build:
++	dh_auto_build -- -j$(shell nproc)
