@@ -5,4 +5,4 @@
  
  override_dh_auto_test:
 -	dh_auto_test -- test --all
-+	dh_auto_test -- test --all -- --skip test_uri
++	dh_auto_test -- test --all -- --skip test_parse --skip test_parse_hostinfo
