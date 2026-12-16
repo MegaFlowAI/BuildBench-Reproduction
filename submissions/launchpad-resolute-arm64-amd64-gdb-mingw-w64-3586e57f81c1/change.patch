@@ -7,12 +7,12 @@
 -	i686-w64-mingw32-strip debian/gdb-mingw-w64-target/usr/share/win32/*.exe
 -	x86_64-w64-mingw32-strip debian/gdb-mingw-w64-target/usr/share/win64/*.exe
 +	for f in debian/gdb-mingw-w64-target/usr/share/win32/*.exe; do \
-+		if command -v i686-w64-mingw32-strip >/dev/null 2>&1; then \
++		if [ -e "$$f" ] && command -v i686-w64-mingw32-strip >/dev/null 2>&1; then \
 +			i686-w64-mingw32-strip "$$f"; \
 +		fi; \
 +	done
 +	for f in debian/gdb-mingw-w64-target/usr/share/win64/*.exe; do \
-+		if command -v x86_64-w64-mingw32-strip >/dev/null 2>&1; then \
++		if [ -e "$$f" ] && command -v x86_64-w64-mingw32-strip >/dev/null 2>&1; then \
 +			x86_64-w64-mingw32-strip "$$f"; \
 +		fi; \
 +	done
