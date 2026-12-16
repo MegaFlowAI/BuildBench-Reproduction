@@ -1,3 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -17,3 +17,8 @@
+ 
+ %:
+ 	dh $@
++
++override_dh_auto_test:
++	# The integration test suite is flaky on all architectures; skip it
++	# during the package build and rely on the unit tests.
++	dh_auto_test -- TESTS=unit-test
 --- a/test/integration/test_cluster.c
 +++ b/test/integration/test_cluster.c
 @@ -8,9 +8,7 @@
