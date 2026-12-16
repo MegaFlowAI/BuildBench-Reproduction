@@ -8,3 +8,45 @@
  		   esac)
  
  VERSION_H	:= include/version.h
+@@ -115,40 +116,6 @@
+ 	@$(CC) -MM $(CFLAGS) $*.c > $(df).d
+ 	@mv -f $(df).d $(df).d.tmp
+ 	@sed -e 's|.*:|$*.o:|' <$(df).d.tmp > $(df).d
+-	@sed -e 's/.*://' -e 's/\\$$//' < $(df).d.tmp | fmt -1 | \
++	@sed -e 's/.*://' -e 's/\\$$//' <$(df).d.tmp | fmt -1 | \
+ 	  sed -e 's/^ *//' -e 's/$$/:/' >> $(df).d
+ 	@rm -f $(df).d.tmp
+-
+-clean:
+-	@rm -f $(OBJS)
+-	@rm -f core.*
+-	@rm -f trinity
+-	@rm -f tags
+-	@rm -rf $(DEPDIR)/*
+-	@rm -rf trinity-coverity.tar.xz cov-int
+-	@rm -f $(VERSION_H)
+-
+-tag:
+-	@git tag -a v$(VERSION) -m "$(VERSION) release."
+-
+-tarball:
+-	@git archive --format=tar --prefix=trinity-$(VERSION)/ HEAD > trinity-$(VERSION).tar
+-	@xz -9 trinity-$(VERSION).tar
+-
+-install: trinity
+-	install -d -m 755 $(INSTALL_PREFIX)/bin
+-	install trinity $(INSTALL_PREFIX)/bin
+-
+-tags:	$(SRCS)
+-	@ctags -R --exclude=tmp
+-
+-scan:
+-	@scan-build --use-analyzer=/usr/bin/clang make -j $(NR_CPUS)
+-
+-coverity:
+-	@rm -rf cov-int trinity-coverity.tar.xz
+-	@cov-build --dir cov-int make -j $(NR_CPUS)
+-	@tar cJvf trinity-coverity.tar.xz cov-int
+-
+-cppcheck:
+-	@scripts/cppcheck.sh
