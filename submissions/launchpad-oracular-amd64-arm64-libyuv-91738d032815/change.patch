@@ -1,11 +1,19 @@
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -110,7 +110,7 @@
+@@ -108,10 +108,12 @@
+     LIST(APPEND ly_lib_parts $<TARGET_OBJECTS:${ly_lib_name}_neon64>)
+ 
      # Enable AArch64 SVE kernels.
-     ADD_LIBRARY(${ly_lib_name}_sve OBJECT
-       ${ly_src_dir}/row_sve.cc)
+-    ADD_LIBRARY(${ly_lib_name}_sve OBJECT
+-      ${ly_src_dir}/row_sve.cc)
 -    TARGET_COMPILE_OPTIONS(${ly_lib_name}_sve PRIVATE -march=armv9-a+sve2)
-+    TARGET_COMPILE_OPTIONS(${ly_lib_name}_sve PRIVATE -march=armv8-a+sve)
-     LIST(APPEND ly_lib_parts $<TARGET_OBJECTS:${ly_lib_name}_sve>)
+-    LIST(APPEND ly_lib_parts $<TARGET_OBJECTS:${ly_lib_name}_sve>)
++    # Debian-specific: SVE kernels are disabled because the SVE2 assembly
++    # requires a newer toolchain than the one used to build this package.
++    # ADD_LIBRARY(${ly_lib_name}_sve OBJECT
++    #   ${ly_src_dir}/row_sve.cc)
++    # TARGET_COMPILE_OPTIONS(${ly_lib_name}_sve PRIVATE -march=armv8-a+sve2)
++    # LIST(APPEND ly_lib_parts $<TARGET_OBJECTS:${ly_lib_name}_sve>)
    endif()
  endif()
+ 
