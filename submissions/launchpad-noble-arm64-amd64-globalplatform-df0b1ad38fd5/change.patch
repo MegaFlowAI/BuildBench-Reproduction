@@ -1,0 +1,41 @@
+--- a/globalplatform/cmake_modules/AddMockedTest.cmake
++++ b/globalplatform/cmake_modules/AddMockedTest.cmake
+@@ -37,7 +37,10 @@
+   cmake_parse_arguments(ADD_MOCKED_TEST "${options}" "${oneValueArgs}"
+     "${multiValueArgs}" ${ARGN} )
+ 
+-  # check if --wrap flag is supported in linker    
++  # check if --wrap flag is supported in linker
++  # Note: the check must actually link a test program, otherwise the flag is
++  # silently accepted by the compiler driver and the failure only shows up
++  # later at link time (e.g. with LTO enabled).
+   CMAKE_PUSH_CHECK_STATE()
+   SET(CMAKE_REQUIRED_FLAGS "-Wl,--wrap=malloc")
+   CHECK_C_COMPILER_FLAG("" WRAP_SUPPORTED)
+@@ -51,14 +54,25 @@
+ 	MESSAGE(WARNING "--wrap linker flag not supported, mocked test not supported.")
+   ENDIF()
+   CMAKE_POP_CHECK_STATE()
++
++  # The mocked symbols are provided by the test sources themselves (e.g.
++  # __wrap_RAND_bytes).  With link time optimization (LTO) the compiler may
++  # inline the call to the real function and drop the reference to the
++  # wrapped symbol, which results in an undefined reference to __wrap_*.
++  # Disable LTO for the mocked test executables to keep the wrapping intact.
++  set(lto_flags "")
++  IF(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
++    set(lto_flags "-fno-lto")
++  ENDIF()
+ 	
+   # define test
+   add_cmocka_test(${name}
+                   SOURCES ${name}.c ${ADD_MOCKED_TEST_SOURCES}
+                   COMPILE_OPTIONS ${DEFAULT_C_COMPILE_FLAGS}
+                                   ${ADD_MOCKED_TEST_COMPILE_OPTIONS}
++                                  ${lto_flags}
+                   LINK_LIBRARIES ${ADD_MOCKED_TEST_LINK_LIBRARIES}
+-                  LINK_OPTIONS ${link_flags} ${ADD_MOCKED_TEST_LINK_OPTIONS})
++                  LINK_OPTIONS ${link_flags} ${lto_flags} ${ADD_MOCKED_TEST_LINK_OPTIONS})
+ 
+   # allow using includes from src/ directory
+   target_include_directories(${name} PRIVATE ${CMAKE_SOURCE_DIR}/src)

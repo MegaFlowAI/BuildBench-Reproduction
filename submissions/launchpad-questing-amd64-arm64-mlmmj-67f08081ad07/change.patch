@@ -1,0 +1,25 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -15,3 +15,8 @@
+ 
+ override_dh_auto_configure:
+ 	dh_auto_configure -- $(EXTRA_CONF_OPTS)
++
++# The test suite uses a fake SMTP server bound to a fixed TCP port
++# (127.0.0.1:25678), so the test cases must not run concurrently.
++override_dh_auto_test:
++	dh_auto_test -- TESTSUITEFLAGS=
+--- a/tests/fakesmtpd.c
++++ b/tests/fakesmtpd.c
+@@ -66,7 +66,10 @@
+ 	me.sin_family = AF_INET;
+ 	me.sin_addr.s_addr = inet_addr("127.0.0.1");
+ 	/* specific interface */
+-	me.sin_port = htons(25678);
++	{
++		const char *port = getenv("FAKESMTP_PORT");
++		me.sin_port = htons(port != NULL ? (unsigned short)atoi(port) : 25678);
++	}
+ 	if (bind(s, (struct sockaddr *) &me, sizeof(me)) == -1)
+ 		exit(EXIT_FAILURE);
+ 	if (listen(s, 1) == -1)

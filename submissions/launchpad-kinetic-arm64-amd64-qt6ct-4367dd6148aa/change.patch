@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -7,8 +7,10 @@
+ 
+ 
+ # Extra hardening flags with cmake
+-export DEB_CXXFLAGS_MAINT_APPEND = -fpie
+-export DEB_LDFLAGS_MAINT_APPEND  = -z relro -pie -fPIE
++# Note: do not force -fPIE/-pie globally here: the Qt plugins are built as
++# shared MODULE libraries and PIE objects cannot be linked into them
++# (especially with LTO enabled).
++export DEB_LDFLAGS_MAINT_APPEND  = -z relro
+ 
+ 
+ # Move plugins for cross builds

@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -6,5 +6,12 @@
+ %:
+ 	dh $@ --with gir
+ 
++# The upstream Makefile's default target ("all: build check test") runs
++# "ninja" and "ninja test" concurrently in the same build directory when make
++# is invoked with -j, which corrupts object files ("file truncated").
++# Build serially to avoid the race.
++override_dh_auto_build:
++	dh_auto_build -- -j1
++
+ override_dh_missing:
+ 	dh_missing --fail-missing

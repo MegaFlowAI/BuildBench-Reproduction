@@ -1,0 +1,50 @@
+--- a/tests/find-debuginfo.at
++++ b/tests/find-debuginfo.at
+@@ -463,6 +463,10 @@
+ AT_SETUP([find-debuginfo check-elf])
+ AT_KEYWORDS([find-debuginfo] [check-elf])
+ FIND_DEBUGINFO_PKG_BUILD_SETUP
++# eu-elflint --gnu doesn't understand all architecture specific sections
++# (for example .ARM.attributes on aarch64), so skip when it reports issues
++# on the plain binaries we just built.
++AT_SKIP_IF([! eu-elflint --gnu subdir_build/foo | grep -q 'No errors'])
+ # We need to set some environment variables for running find-debuginfo
+ # normally set by rpmbuild.
+ AT_CHECK([env RPM_BUILD_DIR=${PWD} \
+@@ -480,6 +484,8 @@
+ AT_SETUP([find-debuginfo check-elf debugdata])
+ AT_KEYWORDS([find-debuginfo] [check-elf] [debugdata])
+ FIND_DEBUGINFO_PKG_BUILD_SETUP
++# See above, eu-elflint --gnu may not understand arch specific sections.
++AT_SKIP_IF([! eu-elflint --gnu subdir_build/foo | grep -q 'No errors'])
+ # We need to set some environment variables for running find-debuginfo
+ # normally set by rpmbuild.
+ #
+@@ -501,6 +507,8 @@
+ # Too new gdb with too old gdb
+ AT_SKIP_IF([test "$GDB_ADD_INDEX_CHECKS_OK" = "no"])
+ FIND_DEBUGINFO_PKG_BUILD_SETUP
++# See above, eu-elflint --gnu may not understand arch specific sections.
++AT_SKIP_IF([! eu-elflint --gnu subdir_build/foo | grep -q 'No errors'])
+ # We need to set some environment variables for running find-debuginfo
+ # normally set by rpmbuild.
+ #
+@@ -525,6 +533,8 @@
+ # Too new gdb with too old gdb
+ AT_SKIP_IF([test "$GDB_ADD_INDEX_CHECKS_OK" = "no"])
+ FIND_DEBUGINFO_PKG_BUILD_SETUP
++# See above, eu-elflint --gnu may not understand arch specific sections.
++AT_SKIP_IF([! eu-elflint --gnu subdir_build/foo | grep -q 'No errors'])
+ # We need to set some environment variables for running find-debuginfo
+ # normally set by rpmbuild.
+ #
+@@ -554,6 +564,9 @@
+ # Make sure eu-elflint --gnu work on the simple input archive.
+ # It might not if llvm is used for example.
+ AT_SKIP_IF([! eu-elflint --gnu ./subdir_ar/archive.a | grep -q 'No errors'])
++# And it might not understand arch specific sections in the members
++# (for example .ARM.attributes on aarch64).
++AT_SKIP_IF([! eu-elflint --gnu subdir_build/foo | grep -q 'No errors'])
+ # We need to set some environment variables for running find-debuginfo
+ # normally set by rpmbuild.
+ AT_CHECK([env RPM_BUILD_DIR=${PWD} \

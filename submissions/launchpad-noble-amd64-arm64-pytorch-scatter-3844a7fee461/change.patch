@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,6 +5,10 @@
+ #export DH_VERBOSE = 1
+ 
+ export PYBUILD_NAME = torch-scatter
++
++# setup.py imports torch at module level, which cannot be loaded in the
++# build chroot (torch._C is unavailable), so avoid running it during clean.
++override_dh_auto_clean:
+ 
+ %:
+ 	dh $@ --buildsystem=pybuild

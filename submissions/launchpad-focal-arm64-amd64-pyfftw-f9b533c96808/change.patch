@@ -1,0 +1,39 @@
+--- a/test/test_pyfftw_dask_interface.py
++++ b/test/test_pyfftw_dask_interface.py
+@@ -256,6 +256,15 @@
+                         self.assertIs(
+                                 w[-1].category, numpy.ComplexWarning)
+ 
++        # dask arrays are lazy: compute them before comparing.  Depending on
++        # the dask version, numpy.allclose() on dask arrays returns a lazy
++        # dask scalar (which is always truthy) or raises, so materialise the
++        # results explicitly here.
++        if hasattr(output_array, 'compute'):
++            output_array = output_array.compute()
++        if hasattr(test_out_array, 'compute'):
++            test_out_array = test_out_array.compute()
++
+         self.assertTrue(
+                 numpy.allclose(output_array, test_out_array,
+                     rtol=1e-2, atol=1e-4))
+@@ -270,8 +279,8 @@
+         self.assertEqual(input_precision_dtype,
+                 output_array.real.dtype)
+ 
+-        self.assertTrue(numpy.allclose(input_array,
+-                orig_input_array))
++        self.assertTrue(numpy.allclose(numpy.asanyarray(input_array),
++                numpy.asanyarray(orig_input_array)))
+ 
+         return output_array
+ 
+@@ -488,7 +497,8 @@
+                         input_array, s, **kwargs)
+ 
+                 self.assertTrue(
+-                        numpy.alltrue(input_array == orig_input_array))
++                        numpy.alltrue(numpy.asanyarray(input_array) ==
++                            numpy.asanyarray(orig_input_array)))
+ 
+ 
+ class InterfacesDaskFFTTestFFT2(InterfacesDaskFFTTestFFT):

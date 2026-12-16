@@ -1,0 +1,26 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -7,8 +7,23 @@
+ #export DH_VERBOSE=1
+ export PYBUILD_NAME=pybigwig
+ 
++# libbigwig-dev only ships a non-PIC static libBigWig.a, which cannot be
++# linked into the Python extension shared object.  Rebuild a PIC static
++# archive from the installed libBigWig sources and link against that.
++PICDIR := $(CURDIR)/debian/pic-libbigwig
++
+ %:
+ 	dh $@ --buildsystem=pybuild
++
++override_dh_auto_build:
++	rm -rf $(PICDIR)
++	mkdir -p $(PICDIR)
++	for f in /usr/include/libBigWig/*.c; do \
++	    $(CC) $(CPPFLAGS) $(CFLAGS) -fPIC -I/usr/include/libBigWig -c $$f \
++	        -o $(PICDIR)/$$(basename $$f .c).o || exit 1; \
++	done
++	$(AR) rcs $(PICDIR)/libBigWig.a $(PICDIR)/*.o
++	LDFLAGS="$$LDFLAGS -L$(PICDIR)" dh_auto_build
+ 
+ override_dh_auto_install:
+ 	dh_auto_install

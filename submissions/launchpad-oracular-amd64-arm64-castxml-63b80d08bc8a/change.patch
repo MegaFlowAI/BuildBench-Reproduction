@@ -1,0 +1,16 @@
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -63,6 +63,13 @@
+   ${LLVM_TARGETS_TO_BUILD}
+   )
+ 
++# Work around llvm-17 header inconsistency on aarch64 where
++# clang/Basic/AttrTokenKinds.inc references __arm_streaming tokens that are
++# only declared in TokenKinds.def under ARM feature guards.
++if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64|ARM64)")
++  add_compile_definitions(__ARM_FEATURE_SVE __ARM_FEATURE_SME)
++endif()
++
+ add_executable(castxml
+   castxml.cxx
+ 

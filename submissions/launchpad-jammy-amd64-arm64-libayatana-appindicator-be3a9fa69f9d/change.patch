@@ -1,0 +1,30 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -47,6 +47,7 @@
+ 	find debian/tmp -name \*.a -exec rm {} \;
+ 	rm -rf debian/tmp/*/usr/lib/mono
+ 	rm -rf debian/tmp/*/usr/share/vala/vapi/ayatana-appindicator*-0.1.deps
++	$(MAKE) -f debian/rules install-gtkdoc
+ 
+ 
+ 	dh_install -plibayatana-appindicator1 --sourcedir=debian/tmp/gtk2
+@@ -63,9 +64,17 @@
+ 	fi
+ 
+ override_dh_install-indep:
+-	mkdir -p debian/tmp/gtk3/usr/share/doc/libayatana-appindicator3-dev/
+-	mv debian/tmp/gtk3/usr/share/gtk-doc/html/libayatana-appindicator3 debian/tmp/gtk3/usr/share/doc/libayatana-appindicator3-dev/html
++	$(MAKE) -f debian/rules install-gtkdoc
+ 	dh_install -plibayatana-appindicator-doc --sourcedir=debian/tmp/gtk3
++
++# Move the generated gtk-doc HTML out of the arch staging dir so that it is
++# either shipped in libayatana-appindicator-doc (binary-indep) or, in an
++# arch-only build, not left behind for dh_missing --fail-missing to trip over.
++install-gtkdoc:
++	if [ -d debian/tmp/gtk3/usr/share/gtk-doc/html/libayatana-appindicator3 ]; then \
++	    mkdir -p debian/tmp/gtk3/usr/share/doc/libayatana-appindicator3-dev/; \
++	    mv debian/tmp/gtk3/usr/share/gtk-doc/html/libayatana-appindicator3 debian/tmp/gtk3/usr/share/doc/libayatana-appindicator3-dev/html; \
++	fi
+ 
+ override_dh_missing-arch:
+ 	dh_missing -plibayatana-appindicator1 --fail-missing --sourcedir=debian/tmp/gtk2

@@ -1,0 +1,42 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -14,8 +14,39 @@
+ override_dh_auto_configure:
+ 	./configure -g
+ 
++# The freshly built 'build/kissat' binary can only be executed when the
++# package is built natively.  In a cross-build it can not be run on the
++# build host (it would crash with SIGSEGV), so fall back to a minimal
++# generated manual page in that case.
+ execute_after_dh_auto_build:
++ifeq ($(DEB_HOST_GNU_TYPE),$(DEB_BUILD_GNU_TYPE))
+ 	help2man --version-string=$(DEB_VERSION_UPSTREAM) --name="Kissat Satisfiability Solver" -N -o kissat.1 build/kissat
++else
++	printf '%s\n' \
++	  '.TH KISSAT 1 "$(shell date -u -d @$(SOURCE_DATE_EPOCH) +%Y-%m-%d 2>/dev/null || date -u +%Y-%m-%d)" "kissat $(DEB_VERSION_UPSTREAM)" "User Commands"' \
++	  '.SH NAME' \
++	  'kissat \- Keep it simple and clean bare metal SAT solver' \
++	  '.SH SYNOPSIS' \
++	  '.B kissat' \
++	  '[\fIoption\fR ...] [\fIdimacs\fR [\fIproof\fR]]' \
++	  '.SH DESCRIPTION' \
++	  'Kissat is a "keep it simple and clean bare metal SAT solver" written in C.' \
++	  'It is a port of CaDiCaL back to C with improved data structures, better' \
++	  'scheduling of inprocessing and optimized algorithms and implementation.' \
++	  '.PP' \
++	  'Run \fBkissat --help\fR for the complete list of command line options.' \
++	  '.SH OPTIONS' \
++	  '.TP' \
++	  '.B \-h' \
++	  'print the list of common command line options' \
++	  '.TP' \
++	  '.B \-\-help' \
++	  'print the complete list of command line options' \
++	  '.TP' \
++	  '.B \-\-version' \
++	  'print version information' \
++	  > kissat.1
++endif
+ 
+ override_dh_auto_test:
+ ifeq (,$(filter, nocheck,$(DEB_BUILD_OPTIONS)))

@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,5 +4,12 @@
+ DEB_DEFAULT_COMPILER = ghc
+ DEB_ENABLE_TESTS = yes
+ 
++# Do not pass the distribution LDFLAGS (notably -flto=auto) to GHC's linker:
++# LTO-compiled dynamic objects can end up with non-PIC relocations which
++# ld.gold rejects ("requires dynamic R_X86_64_PC32 reloc ... recompile with -fPIC").
++DEB_BUILD_MAINT_OPTIONS = hardening=+all lto=-all
++export DEB_BUILD_MAINT_OPTIONS
++DEB_LDFLAGS_MAINT_APPEND =
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
