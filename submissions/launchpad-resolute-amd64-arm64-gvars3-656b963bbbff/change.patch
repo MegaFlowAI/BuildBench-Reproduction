@@ -1,20 +1,35 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -3,6 +3,17 @@
- %:
- 	dh $@
+--- a/gvars3/type_name.h
++++ b/gvars3/type_name.h
+@@ -34,8 +34,25 @@
+ 	  std::string name = bname.substr(0, bname.length()-1);
+ 	#else
+       std::string funcname = std::string(__PRETTY_FUNCTION__);
+-      std::string bname = funcname.substr(funcname.rfind("T = ")+3);
+-	  std::string name = bname.substr(0, bname.find(", "));
++      // GCC emits "T = <type>" on most targets, but some targets (e.g.
++      // aarch64) may emit "with T = <type>" or similar. Locate the "T = "
++      // marker robustly and take the type up to the next comma or closing
++      // bracket.
++      std::string::size_type pos = funcname.rfind("T = ");
++      if(pos == std::string::npos)
++        pos = funcname.rfind("T=");
++      if(pos == std::string::npos)
++        return funcname;
++      pos = funcname.find('=', pos) + 1;
++      while(pos < funcname.size() && funcname[pos] == ' ')
++        ++pos;
++      std::string::size_type end = funcname.find_first_of(",;)", pos);
++      if(end == std::string::npos)
++        end = funcname.size();
++      std::string name = funcname.substr(pos, end - pos);
++      // Trim trailing whitespace
++      while(!name.empty() && (name[name.size()-1] == ' ' || name[name.size()-1] == '\t'))
++        name.erase(name.size()-1);
+ 	#endif
+ #else
+ 	#error no good way of getting a type name
+@@ -65,4 +82,3 @@
  
-+# The upstream build only adds -fPIC for x86_64, which breaks linking the
-+# shared libraries on other architectures (e.g. aarch64: R_AARCH64_ADR_PREL_PG_HI21
-+# against a symbol that may bind externally).  Force position independent code
-+# everywhere.
-+export DEB_BUILD_MAINT_OPTIONS = hardening=+all
-+export DEB_CXXFLAGS_MAINT_APPEND = -fPIC
-+export DEB_CFLAGS_MAINT_APPEND = -fPIC
-+
-+override_dh_auto_configure:
-+	dh_auto_configure -- CXXFLAGS="$(CXXFLAGS) -fPIC" CFLAGS="$(CFLAGS) -fPIC"
-+
- override_dh_auto_install:
- 	dh_auto_install
- 	find debian/tmp -type f -name \*~ -delete
+ 
+ #endif
+-
