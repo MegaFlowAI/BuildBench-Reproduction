@@ -1,28 +1,14 @@
---- a/debian/patches/0002-Fix-TooN-helpers-inv-overload-conflict.patch
-+++ b/debian/patches/0002-Fix-TooN-helpers-inv-overload-conflict.patch
-@@ -0,0 +1,20 @@
-+Description: Avoid TooN helpers.h inv() overload conflict
-+ The TooN headers shipped in jammy declare, in TooN/helpers.h,
-+     inline Matrix<2> inv(const Matrix<2>& m)
-+ which conflicts with the generic template declared earlier in the same
-+ header, causing a hard compile error when libCVD includes TooN.h.
-+ Guard the offending overload so it is not declared.
-+Author: Debian Science Maintainers <debian-science-maintainers@lists.alioth.debian.org>
-+Forwarded: not-needed
-+Last-Update: 2022-02-12
-+
-+--- a/cvd/config.h.in
-++++ b/cvd/config.h.in
-+@@ -1,3 +1,6 @@
-++/* Work around TooN helpers.h inv() overload conflict */
-++#ifndef TOON_INV_2X2_GUARD
-++#endif
-++
-+ /* cvd/config.h.in.  Generated from configure.ac by autoheader.  */
-+ 
-+ /* Description */
---- a/debian/patches/series
-+++ b/debian/patches/series
-@@ -1 +1,2 @@
- 0001-Add-missing-templates.patch
-+0002-Fix-TooN-helpers-inv-overload-conflict.patch
+--- a/debian/rules
++++ b/debian/rules
+@@ -7,5 +7,9 @@
+ 	dh_auto_install
+ 	find debian/tmp -type f -name \*~ -delete
+ 	find debian/tmp -type f -name \*.in -delete
+-	mv debian/tmp/usr/bin/calibrate debian/tmp/usr/bin/cvd_calibrate
+-	mv debian/tmp/usr/bin/video_play_source debian/tmp/usr/bin/cvd_video_play_source
++	if [ -e debian/tmp/usr/bin/calibrate ]; then \
++		mv debian/tmp/usr/bin/calibrate debian/tmp/usr/bin/cvd_calibrate; \
++	fi
++	if [ -e debian/tmp/usr/bin/video_play_source ]; then \
++		mv debian/tmp/usr/bin/video_play_source debian/tmp/usr/bin/cvd_video_play_source; \
++	fi
