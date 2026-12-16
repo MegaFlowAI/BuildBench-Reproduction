@@ -1,3 +1,14 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -64,7 +64,7 @@
+  add_definitions(-DL_ENDIAN)
+ endif()
+ 
+-check_c_source_runs("
++check_c_source_compiles("
+   #ifdef _MSC_VER
+   # include <intrin.h>
+   #else
 --- a/gosthash2012.c
 +++ b/gosthash2012.c
 @@ -12,7 +12,7 @@
