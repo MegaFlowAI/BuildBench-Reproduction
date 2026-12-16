@@ -1,8 +1,11 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -6,3 +6,5 @@
- 	dh $@
+--- a/HippoMocks/hippomocks.h
++++ b/HippoMocks/hippomocks.h
+@@ -103,7 +103,7 @@
+ #elif defined(__APPLE__)
+ #define _HIPPOMOCKS__ENABLE_CFUNC_MOCKING_SUPPORT
+ #endif
+-#elif defined(SOME_ARM) && defined(__GNUC__)
++#elif defined(SOME_ARM) && defined(__GNUC__) && !defined(__aarch64__)
+ #define _HIPPOMOCKS__ENABLE_CFUNC_MOCKING_SUPPORT
  
- override_dh_auto_build:
-+
-+override_dh_auto_test:
+ // This clear-cache is *required*. The tests will fail if you remove it.
