@@ -3,7 +3,7 @@
 @@ -1,5 +1,5 @@
  # Try to optimise for code size a bit
 -QMAKE_CXXFLAGS += -ffunction-sections -fdata-sections -Wl,--gc-sections -flto
-+QMAKE_CXXFLAGS += -ffunction-sections -fdata-sections
++QMAKE_CXXFLAGS += -ffunction-sections -fdata-sections -Wl,--gc-sections
  
  CONFIG += \
      c++11 \
