@@ -1,3 +1,10 @@
+--- a/debian/patches/paths.patch
++++ b/debian/patches/paths.patch
+@@ -15,4 +15,3 @@
+ +incdir = os.path.realpath("/usr/include")
+  libs = ["eccodes", "MagPlus"]
+  
+- 
 --- a/setup.py
 +++ b/setup.py
 @@ -4,13 +4,14 @@
