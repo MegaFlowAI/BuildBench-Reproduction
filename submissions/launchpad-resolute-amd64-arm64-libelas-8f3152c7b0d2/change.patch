@@ -1,120 +1,15 @@
---- a/CMakeLists.txt
-+++ b/CMakeLists.txt
-@@ -1,41 +1,41 @@
--# project
--cmake_minimum_required (VERSION 2.6)
--project (libelas)
--
--# directories
--set (LIBELAS_SRC_DIR src)
--
--# include directory
--include_directories("${LIBELAS_SRC_DIR}")
--
--# everything except main.cpp
--set(LIBELAS_SRC_FILES
--  src/descriptor.cpp
--  src/elas.cpp
--  src/filter.cpp
--  src/matrix.cpp
--  src/triangle.cpp)
--
--# make release version
--set(CMAKE_BUILD_TYPE Release)
--
--# build demo program
--add_executable(elas-demo "src/main.cpp")
--
--set(BUILD_SHARED_LIBS ON)
--add_library( elas ${LIBELAS_SRC_FILES} )
--set_target_properties( elas PROPERTIES
--                       SOVERSION 0
--                       VERSION   0.20150630 )
--
--target_link_libraries(elas-demo elas)
--
--SET(CMAKE_CXX_FLAGS "-Wno-format -Wno-narrowing")
--
--
--include(GNUInstallDirs)
--install(TARGETS elas
--        LIBRARY DESTINATION  ${CMAKE_INSTALL_LIBDIR})
--install(FILES "src/elas.h"
--        DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
--      
-+# project
-+cmake_minimum_required (VERSION 3.5)
-+project (libelas)
-+
-+# directories
-+set (LIBELAS_SRC_DIR src)
-+
-+# include directory
-+include_directories("${LIBELAS_SRC_DIR}")
-+
-+# everything except main.cpp
-+set(LIBELAS_SRC_FILES
-+  src/descriptor.cpp
-+  src/elas.cpp
-+  src/filter.cpp
-+  src/matrix.cpp
-+  src/triangle.cpp)
-+
-+# make release version
-+set(CMAKE_BUILD_TYPE Release)
-+
-+# build demo program
-+add_executable(elas-demo "src/main.cpp")
-+
-+set(BUILD_SHARED_LIBS ON)
-+add_library( elas ${LIBELAS_SRC_FILES} )
-+set_target_properties( elas PROPERTIES
-+                       SOVERSION 0
-+                       VERSION   0.20150630 )
-+
-+target_link_libraries(elas-demo elas)
-+
-+SET(CMAKE_CXX_FLAGS "-Wno-format -Wno-narrowing")
-+
-+
-+include(GNUInstallDirs)
-+install(TARGETS elas
-+        LIBRARY DESTINATION  ${CMAKE_INSTALL_LIBDIR})
-+install(FILES "src/elas.h"
-+        DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
-+      
---- a/debian/control
-+++ b/debian/control
-@@ -8,7 +8,7 @@
- Standards-Version: 4.6.0
- Homepage: http://www.cvlibs.net/software/libelas/
- Vcs-Git: https://salsa.debian.org/science-team/libelas.git
--Vcs-Browser: https://salsa.debian.org/science-team/libelas
-+Vcs-Browser: https://salsa.debian.org/science-team/libelas.git
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,5 +4,12 @@
+ # Uncomment this to turn on verbose mode.
+ #export DH_VERBOSE=1
  
- Package: libelas0
- Section: non-free/libs
---- a/src/filter.h
-+++ b/src/filter.h
-@@ -22,8 +22,10 @@
- #ifndef __FILTER_H__
- #define __FILTER_H__
- 
-+#if defined(__SSE2__)
- #include <emmintrin.h>
- #include <pmmintrin.h>
-+#endif
- 
- // define fixed-width datatypes for Visual Studio projects
- #ifndef _MSC_VER
-@@ -46,8 +48,10 @@
-   // private namespace, public user functions at the bottom of this file
-   namespace detail {
-     void integral_image( const uint8_t* in, int32_t* out, int w, int h );
-+#if defined(__SSE2__)
-     void unpack_8bit_to_16bit( const __m128i a, __m128i& b0, __m128i& b1 );
-     void pack_16bit_to_8bit_saturate( const __m128i a0, const __m128i a1, __m128i& b );
-+#endif
-     
-     // convolve image with a (1,4,6,4,1) row vector. Result is accumulated into output.
-     // output is scaled by 1/128, then clamped to [-128,128], and finally shifted to [0,255].
++# libelas uses x86 SSE2/SSE3 intrinsics unconditionally; only build on x86.
++ifeq ($(DEB_HOST_ARCH_CPU),x86)
++  BUILDABLE = yes
++else
++  BUILDABLE = no
++endif
++
+ %:
+ 	dh $@
