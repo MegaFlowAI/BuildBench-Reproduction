@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,6 +3,11 @@
+ 
+ export DH_VERBOSE=1
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
++
++# GCC 15 makes -Wimplicit-function-declaration an error by default; the
++# upstream sources still rely on implicit declarations in a few places.
++export DEB_CFLAGS_MAINT_APPEND = -Wno-error=implicit-function-declaration
++export CFLAGS = $(shell dpkg-buildflags --get CFLAGS) -Wno-error=implicit-function-declaration
+ 
+ EXTRA_CONF_OPTS =
+ 

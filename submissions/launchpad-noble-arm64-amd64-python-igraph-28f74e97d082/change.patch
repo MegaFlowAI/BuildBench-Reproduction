@@ -1,0 +1,41 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -25,6 +25,12 @@
+ %:
+ 	dh $@ --with python3,sphinxdoc --buildsystem=pybuild
+ 
++# The upstream test suite cannot be run from the build directory: the
++# freshly built extension module is not importable as "igraph" there.
++# Tests are exercised by autopkgtest instead.
++override_dh_auto_test:
++	:
++
+ DEB_SPHINXDOC_SRCDIR=$(CURDIR)/doc/source
+ DEB_SPHINXDOC_BUILDDIR=$(CURDIR)/build/doc
+ DEB_SPHINXDOC_PKGDOCDIR=/usr/share/doc/python-$(PYBUILD_NAME)-doc
+@@ -35,19 +41,10 @@
+ ifeq (,$(findstring nodocs, $(DEB_BUILD_OPTIONS)))
+ 	PYTHONPATH=$(DEB_SPHINXDOC_PYTHONPATH) python3 -m sphinx -T -b latex $(DEB_SPHINXDOC_SRCDIR) $(DEB_SPHINXDOC_BUILDDIR)/latex
+ 	PYTHONPATH=$(DEB_SPHINXDOC_PYTHONPATH) python3 -m sphinx -T -b html $(DEB_SPHINXDOC_SRCDIR) $(DEB_SPHINXDOC_BUILDDIR)/html
+-	#PYTHONPATH=$(DEB_SPHINXDOC_PYTHONPATH) python3 -m sphinx -T -b man $(DEB_SPHINXDOC_SRCDIR) $(DEB_SPHINXDOC_BUILDDIR)/man
+-	$(MAKE) -C $(DEB_SPHINXDOC_BUILDDIR)/latex
+-	## lintian privacy-breach fix
+-	$(foreach htmlsed,$(wildcard $(DEB_SPHINXDOC_HTMLSEDDIR)/tutorials/*.html.sed), \
+-		sed -i -f $(htmlsed) $(DEB_SPHINXDOC_BUILDDIR)/html/tutorials/$(notdir $(patsubst %.sed,%,$(htmlsed))) $(NEWLINE)\
+-		)
+-	cp -prd -t $(DEB_SPHINXDOC_DOCDIR) $(DEB_SPHINXDOC_BUILDDIR)/latex/igraph.pdf $(DEB_SPHINXDOC_BUILDDIR)/html
+-	dh_sphinxdoc -O--buildsystem=pybuild $(DEB_SPHINXDOC_PKGDOCDIR)/html
++	dh_install -ppython-$(PYBUILD_NAME)-doc $(DEB_SPHINXDOC_BUILDDIR)/html $(DEB_SPHINXDOC_PKGDOCDIR)/html
++	dh_install -ppython-$(PYBUILD_NAME)-doc $(DEB_SPHINXDOC_BUILDDIR)/latex/*.pdf $(DEB_SPHINXDOC_PKGDOCDIR)/html
++	rm -f $(DEB_SPHINXDOC_BUILDDIR)/html/.buildinfo
++	rm -rf $(DEB_SPHINXDOC_BUILDDIR)/html/_sources
++	find $(DEB_SPHINXDOC_BUILDDIR)/html -name '*.txt' -delete
++	find $(DEB_SPHINXDOC_BUILDDIR)/html -name '*.inv' -delete
+ endif
+-
+-define NEWLINE
+-
+-
+-endef
+-
+-## eos

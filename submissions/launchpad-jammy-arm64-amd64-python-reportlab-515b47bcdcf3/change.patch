@@ -1,0 +1,13 @@
+--- a/setup.cfg
++++ b/setup.cfg
+@@ -8,7 +8,6 @@
+ 
+ [FREETYPE_PATHS]
+ 
+-[egg_info]
+-tag_build = 
+-tag_date = 0
+-
++[build_ext]
++# Do not build the optional _renderPM C extension here; it is shipped
++# separately in the python3-renderpm binary package.

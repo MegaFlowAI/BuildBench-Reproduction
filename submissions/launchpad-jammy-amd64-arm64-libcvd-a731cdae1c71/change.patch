@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -7,5 +7,9 @@
+ 	dh_auto_install
+ 	find debian/tmp -type f -name \*~ -delete
+ 	find debian/tmp -type f -name \*.in -delete
+-	mv debian/tmp/usr/bin/calibrate debian/tmp/usr/bin/cvd_calibrate
+-	mv debian/tmp/usr/bin/video_play_source debian/tmp/usr/bin/cvd_video_play_source
++	if [ -e debian/tmp/usr/bin/calibrate ]; then \
++		mv debian/tmp/usr/bin/calibrate debian/tmp/usr/bin/cvd_calibrate; \
++	fi
++	if [ -e debian/tmp/usr/bin/video_play_source ]; then \
++		mv debian/tmp/usr/bin/video_play_source debian/tmp/usr/bin/cvd_video_play_source; \
++	fi

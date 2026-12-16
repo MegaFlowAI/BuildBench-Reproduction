@@ -1,0 +1,21 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -6,8 +6,18 @@
+ 
+ export PYBUILD_NAME = torch-sparse
+ 
++# setup.py imports torch at module level, which fails in the clean
++# environment (PyTorch C extensions cannot be loaded there), so do not
++# let pybuild run "setup.py clean"; clean up manually instead.
++export PYBUILD_CLEAN_ARGS = --skip-clean
++
+ %:
+ 	dh $@ --buildsystem=pybuild
++
++override_dh_auto_clean:
++	rm -rf build *.egg-info .pytest_cache
++	find . -name '__pycache__' -type d -prune -exec rm -rf {} +
++	find . -name '*.pyc' -delete
+ 
+ 
+ # If you need to rebuild the Sphinx documentation:

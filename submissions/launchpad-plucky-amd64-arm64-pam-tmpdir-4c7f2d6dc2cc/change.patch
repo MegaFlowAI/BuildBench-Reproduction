@@ -1,0 +1,27 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -7,8 +7,24 @@
+ %:
+ 	dh $@ --with autoreconf
+ 
++# The upstream tarball ships stale object files and libtool artifacts built
++# for a different architecture (x86-64 .o files and .libs/ contents).  Remove
++# them recursively, before anything else runs, so that the build never tries
++# to link objects of the wrong format.
++override_dh_auto_clean:
++	find . -name '*.o' -o -name '*.lo' -o -name '*.la' | xargs -r rm -f
++	find . -name '.libs' -type d -prune -exec rm -rf {} +
++	dh_auto_clean
++
+ override_dh_auto_configure:
++	find . -name '*.o' -o -name '*.lo' -o -name '*.la' | xargs -r rm -f
++	find . -name '.libs' -type d -prune -exec rm -rf {} +
+ 	dh_auto_configure -- --with-pam-dir=/lib/$(DEB_HOST_MULTIARCH)/security 
++
++override_dh_auto_build:
++	find . -name '*.o' -o -name '*.lo' -o -name '*.la' | xargs -r rm -f
++	find . -name '.libs' -type d -prune -exec rm -rf {} +
++	dh_auto_build
+ 
+ override_dh_fixperms:
+ 	dh_fixperms

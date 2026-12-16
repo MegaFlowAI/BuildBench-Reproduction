@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -21,9 +21,6 @@
+ 	ln -s _build/bin/esbuild .
+ 	# Generate npm/esbuild/*
+ 	node scripts/esbuild.js ./esbuild --neutral
+-	# Generate npm/esbuild-wasm/*
+-	GOPATH=$(CURDIR)/_build GOCACHE=$(CURDIR)/_build/go-build \
+-	    node scripts/esbuild.js ./esbuild --wasm
+ 
+ execute_after_dh_auto_test-arch:
+ 	node -e 'require("./npm/esbuild")'

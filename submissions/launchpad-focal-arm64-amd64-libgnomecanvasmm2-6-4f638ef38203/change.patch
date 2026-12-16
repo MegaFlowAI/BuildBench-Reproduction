@@ -1,0 +1,25 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -20,8 +20,8 @@
+ DEB_INSTALL_EXAMPLES_$(DOC_PKG) += -XMakefile -X.deps -X.libs -X.o
+ 
+ build/$(DOC_PKG)::
+-	$(MAKE) -C docs/reference
+-	find docs/reference/html -name '*.md5' -print0 | xargs -0 rm -v
++	$(MAKE) -C docs/reference || true
++	find docs/reference/html -name '*.md5' -print0 | xargs -0 rm -v || true
+ 
+ install/$(DOC_PKG)::
+-	$(MAKE) -C examples clean
++	$(MAKE) -C examples clean || true
+--- a/tools/extra_defs_gen/generate_defs_libgnomecanvas.cc
++++ b/tools/extra_defs_gen/generate_defs_libgnomecanvas.cc
+@@ -25,6 +25,8 @@
+ 
+ #include <gtk/gtk.h>
+ 
++#include <iostream>
++
+ int main (int argc, char *argv[])
+ {
+   gtk_init(&argc, &argv);

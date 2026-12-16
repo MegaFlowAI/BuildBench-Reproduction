@@ -1,0 +1,10 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -14,6 +14,7 @@
+ # setting CMAKE_SKIP_RPATH
+ override_dh_auto_configure:
+ 	dh_auto_configure -- -DCMAKE_SKIP_RPATH=ON -DBUILD_SHARED_LIBS=ON \
++		-DENABLE_STRICT=OFF \
+ 		-DDEB_VERSION_UPSTREAM=$(DEB_VERSION_UPSTREAM)
+ 
+ execute_after_dh_auto_install:

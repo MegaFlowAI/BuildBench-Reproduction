@@ -1,0 +1,20 @@
+--- a/debian/new_cross_version.sh
++++ b/debian/new_cross_version.sh
+@@ -20,7 +20,7 @@
+     *)
+ 	echo >&2 "usage: $0 <architecture>"
+ 	exit 1
+-esac
++    esac
+ case "$(dpkg-architecture -qDEB_HOST_ARCH)" in
+     arm64)
+ 	pkg_any=gcc-9-arm-linux-gnueabihf-base;;
+@@ -61,7 +61,7 @@
+     echo >&2 "old gcc version: $v_deb_gcc_cross_v / $v_deb_gcc_cross_c"
+ fi
+ 
+-if dpkg --compare-versions $v_deb_gcc gt $v_deb_gcc_cross_v; then
++if [ -n "$v_deb_gcc" ] && dpkg --compare-versions $v_deb_gcc gt $v_deb_gcc_cross_v; then
+     v_gcc_new_c=1
+ else
+     v_deb_src=$(apt-cache show --no-all-versions $pkg_all 2>/dev/null | sed -n '/^Source:/s/.*(\(.*\))/\1/p')

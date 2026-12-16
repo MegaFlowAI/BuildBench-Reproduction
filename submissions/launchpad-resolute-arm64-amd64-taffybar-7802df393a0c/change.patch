@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,7 +1,13 @@
+ #!/usr/bin/make -f
+ 
+ # https://launchpad.net/bugs/2144301
+-export DEB_SETUP_GHC_CONFIGURE_ARGS := --datasubdir=taffybar --ghc-options='-fllvm -optl -z -optl relro'
++# https://launchpad.net/bugs/2169956
++# https://launchpad.net/bugs/2169223
++# Drop the build LDFLAGS (-Bsymbolic-functions) that leak into GHC's link
++# options via the X11 package's ld-options, which breaks Template Haskell
++# linking on amd64.  Do not use -fllvm: it triggers haddock LTO relocation
++# errors on amd64 and GHC crashes on ppc64el.
++export DEB_SETUP_GHC_CONFIGURE_ARGS := --datasubdir=taffybar --ghc-options='-optl -Wl,-z,relro'
+ 
+ %:
+ 	dh $@

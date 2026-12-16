@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -10,8 +10,11 @@
+ 	dh $@
+ 
+ override_dh_auto_build:
+-	node scripts/build.js --force --libsass_ext=auto --libsass_cflags="$(CFLAGS)" --libsass_ldflags="$(LDFLAGS)"
+-	
++	LIBSASS_EXT=auto \
++	LIBSASS_CFLAGS="$(CFLAGS)" \
++	LIBSASS_LDFLAGS="$(LDFLAGS)" \
++	node scripts/build.js --force
++
+ override_dh_install:
+ 	dh_install
+ 	for d in docs COPYING LICENSE '*.md' win/libsass.sln '.git*'; do \

@@ -1,0 +1,18 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -27,11 +27,13 @@
+ # This would not trigger a failure but bloats the build log with irrelevant noise
+ EXCLUDENOTPACKAGED=MSAProbs_tool NACCESS_tool PopGen_GenePop PopGen_GenePop_EasyController XXmotif_tool PDB_ResidueDepth mmtf mmtf_online
+ 
+-# avoid amd64 only tools on other architectures
++# avoid amd64/i386 only tools on other architectures
+ ifeq ($(BUILDARCH),amd64)
+     EXCLUDEARCHamd64=
++else ifeq ($(BUILDARCH),i386)
++    EXCLUDEARCHamd64=
+ else
+-    EXCLUDEARCHamd64=raxml_tool
++    EXCLUDEARCHamd64=raxml_tool phyml_tool
+ endif
+ 
+ # avoid tests requiring data base connections if no server is running while we are doing the build

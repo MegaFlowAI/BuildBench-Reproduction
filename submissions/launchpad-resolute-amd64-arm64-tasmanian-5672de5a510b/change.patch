@@ -1,0 +1,40 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,21 +1,29 @@
+ #!/usr/bin/make -f
+ 
++export DEB_BUILD_MAINT_OPTIONS = hardening=+all
++export DEB_CXXFLAGS_MAINT_APPEND = -g -O2
++export DEB_LDFLAGS_MAINT_APPEND = -Wl,--as-needed
++
++# Disable LTO: the heavy C++ template code in Tasmanian does not build
++# reliably with the default -flto=auto on all architectures.
++export DEB_BUILD_MAINT_OPTIONS += optimize=-lto
++
+ %:
+-	dh $@ --buildsystem=cmake
++	dh $@ --buildsystem=cmake --with fortran,python3
+ 
+ override_dh_auto_configure:
+ 	dh_auto_configure -- \
+-		-DCMAKE_SKIP_INSTALL_RPATH=TRUE \
+ 		-DTasmanian_ENABLE_BLAS=ON \
+-		-DBLA_VENDOR=Generic -DBLA_PREFER_PKGCONFIG=TRUE \
++		-DTasmanian_ENABLE_LAPACK=ON \
++		-DTasmanian_ENABLE_MPI=OFF \
+ 		-DTasmanian_ENABLE_OPENMP=ON \
+-		-DTasmanian_TESTS_OMP_NUM_THREADS=4 \
++		-DTasmanian_ENABLE_CUDA=OFF \
++		-DTasmanian_ENABLE_MAGMA=OFF \
++		-DTasmanian_ENABLE_ROCBLAS=OFF \
++		-DTasmanian_ENABLE_MATLAB=OFF \
+ 		-DTasmanian_MATLAB_WORK_FOLDER=/tmp \
+ 		-DTasmanian_ENABLE_FORTRAN=ON \
+ 		-DTasmanian_ENABLE_PYTHON=ON
+ 
+ execute_before_dh_install-arch:
+-	# Do not leave a .mod in /usr/include (it is arch- and compiler-dependent)
+-	# dh_fortran_mod will put it in the right place (see libtasmanian-dev.fortran-mod)
+-	# This rule is made arch-dependent because otherwise arch:all builds fail at dh_missing (see #1095755)
+-	mv debian/tmp/usr/include/*.mod debian/tmp/
++	rm -f debian/tmp/usr/lib/*/libtasmanian*.la

@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -9,6 +9,9 @@
+ %:
+ 	dh $@ --with python3 --buildsystem=autoconf
+ 
++override_dh_autoreconf:
++	dh_autoreconf
++
+ override_dh_auto_configure:
+ 	dh_auto_configure -- --enable-python
+ 

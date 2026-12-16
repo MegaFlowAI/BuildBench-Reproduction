@@ -1,0 +1,48 @@
+--- a/debian/patches/arch-aware-c-source.patch
++++ b/debian/patches/arch-aware-c-source.patch
+@@ -0,0 +1,22 @@
++Description: only compile xxh_x86dispatch.c on x86 architectures
++ ext/xxHash/xxh_x86dispatch.c uses x86-only intrinsics and cannot be
++ compiled on other architectures.  Module::Build picks up every .c file
++ found in the include_dirs, so restrict c_source on non-x86 hosts.
++Author: Debian Perl Group <pkg-perl-maintainers@lists.alioth.debian.org>
++Forwarded: not-needed
++
++--- a/Build.PL
+++++ b/Build.PL
++@@ -22,7 +22,11 @@ my $build = Module::Build->new(
++ 	},
++     needs_compiler => 1,
++     include_dirs   => ['.', 'src', 'ext/xxHash'], # ext/xxHash/tests/collisions/allcodecs
++-    c_source       => ['.', 'src'],
+++    c_source       => [
+++        '.', 'src',
+++        ($Config::Config{archname} =~ /^(x86_64|i[3-6]86)/)
+++            ? 'ext/xxHash' : (),
+++    ],
++     xs_files       => {
++         './xs/xxHash.xs' => './lib/Crypt/xxHash.xs' 
++     },
+--- a/debian/patches/series
++++ b/debian/patches/series
+@@ -1 +1,2 @@
+ debian-changes
++arch-aware-c-source.patch
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,5 +2,15 @@
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+ 
++# xxh_x86dispatch.c only compiles on x86/x86_64; drop it from the build
++# on other architectures (it is picked up from ext/xxHash via c_source).
++DEB_HOST_ARCH ?= $(shell dpkg-architecture -qDEB_HOST_ARCH)
++ifneq (,$(filter $(DEB_HOST_ARCH), amd64 i386))
++else
++	override_dh_auto_build:
++		rm -f ext/xxHash/xxh_x86dispatch.c
++		dh_auto_build
++endif
++
+ %:
+ 	dh $@

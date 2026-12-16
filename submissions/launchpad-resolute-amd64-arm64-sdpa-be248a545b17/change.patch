@@ -1,0 +1,88 @@
+--- a/configure.ac
++++ b/configure.ac
+@@ -143,43 +143,22 @@
+   echo "LAPACK function (dsyev) was compiled by"
+   echo "( $CC $CFLAGS conftest.c $checkLIBS )"
+   echo "but failed."
+-  echo "Please verify config.log to check whether libraries are linked correctrly"
+-  echo "Please install LAPACK"
+-  echo "LAPACK:   http://www.netlib.org/lapack/"
++  echo "(1) Please verify config.log to check whether libraries are linked correctrly"
++  echo "(2) Please install one of your favorite LAPACK"
++  echo "OpenBLAS:  http://xianyi.github.com/OpenBLAS/"
++  echo "LAPACK:    http://www.netlib.org/lapack/"
++  echo "ATLAS:     http://math-atlas.sourceforge.net/"
+   AC_MSG_ERROR([LAPACK link failed])
+ fi
+ 
+-dnl Check whether we can call MUMPS subroutines
+-HAVE_MUMPS=""
+-dnl default lapack name is liblapack, thus we pass -llapack.
+-if test x"$MUMPS_INCLUDE" = x; then
+-  MUMPS_INCLUDE="-I/usr/include"
++dnl Check whether MUMPS is provided by the system (Debian package libmumps-seq-dev).
++dnl When the system MUMPS is used, the bundled mumps/ subdirectory (which would
++dnl download the MUMPS tarball with wget at build time) must not be built.
++HAVE_PACKAGE_MUMPS=""
++if test x"$MUMPS_LIBS" != x; then
++  HAVE_PACKAGE_MUMPS=yes
+ fi
+-if test x"$MUMPS_LIBS" = x; then
+-   dnl MUMPS_LIBS="/usr/lib/libdmumps_seq.a /usr/lib/libmumps_common_seq.a /usr/lib/libmpiseq_seq.a /usr/lib/libpord_seq.a"
+-   MUMPS_LIBS="-ldmumps_seq -lsmumps_seq -lcmumps_seq -lzmumps_seq -lmumps_common_seq -lmpiseq_seq -lpord -lscotch -lscotcherr -lesmumps"
+-fi
+-save_LIBS="$LIBS"
+-AC_FC_FUNC(dmumps)
+-LIBS="$LIBS $MUMPS_LIBS $LAPACK_LIBS $BLAS_LIBS $FCLIBS $PTHREAD_LIBS"
+-checkLIBS=$LIBS
+-AC_CHECK_FUNC($dmumps, [HAVE_MUMPS=yes])
+-LIBS="$save_LIBS"
++AM_CONDITIONAL(HAVE_PACKAGE_MUMPS, test x"$HAVE_PACKAGE_MUMPS" = xyes)
+ 
+-if test x"$HAVE_MUMPS" != xyes; then
+-  echo "MUMPS link failed"
+-  echo "MUMPS function (dmumps) was compiled by"
+-  echo "( $CC $CFLAGS $MUMPS_INCLUDE conftest.c $checkLIBS )"
+-  echo "but failed."
+-  echo "MUMPS packages will be downloaded by wget command."
+-  MUMPS_DIR=`pwd`/mumps/build
+-  MUMPS_INCLUDE="-I${MUMPS_DIR}/include"
+-  MUMPS_LIBS="-L${MUMPS_DIR}/lib -ldmumps -lmumps_common -lpord -L${MUMPS_DIR}/libseq -lmpiseq"
+-fi
+-AC_SUBST(MUMPS_INCLUDE)
+-AC_SUBST(MUMPS_LIBS)
+-AC_SUBST(MUMPS_DIR)
+-AM_CONDITIONAL(HAVE_PACKAGE_MUMPS, [test x"$HAVE_MUMPS" = xyes])
+-
+-AC_CONFIG_FILES([Makefile])
++AC_CONFIG_FILES([Makefile etc/Makefile])
+ AC_OUTPUT
+--- a/debian/rules
++++ b/debian/rules
+@@ -17,21 +17,11 @@
+ 
+ FCFLAGS  += -Wall -fPIC -funroll-all-loops
+ 
+-# For old libatlas-base-dev
+-DEB_CONFIGURE_EXTRA_FLAGS = --with-lapack="/usr/lib/atlas/liblapack.a" --with-blas="/usr/lib/atlas/libblas.a"
+-# For new libatlas-base-dev
+-ifeq ($(shell test -f /usr/lib/$(DEB_HOST_MULTIARCH)/atlas/libblas.a && echo 1),1)
+-	DEB_CONFIGURE_EXTRA_FLAGS = --with-lapack="/usr/lib/$(DEB_HOST_MULTIARCH)/liblapack.a" --with-blas="/usr/lib/$(DEB_HOST_MULTIARCH)/atlas/libblas.a"
+-endif
+-# For new libopenblas-dev
+-ifeq ($(shell test -f /usr/lib/$(DEB_HOST_MULTIARCH)/libopenblas.a && echo 1),1)
+-	DEB_CONFIGURE_EXTRA_FLAGS = --with-lapack="/usr/lib/$(DEB_HOST_MULTIARCH)/openblas/liblapack.a" --with-blas="/usr/lib/$(DEB_HOST_MULTIARCH)/openblas/libblas.a"
+-endif
+-
+-# For new libopenblas-pthread-dev
+-ifeq ($(shell test -f /usr/lib/$(DEB_HOST_MULTIARCH)/openblas-pthread/libblas.a && echo 1),1)
+-	DEB_CONFIGURE_EXTRA_FLAGS = --with-lapack="/usr/lib/$(DEB_HOST_MULTIARCH)/openblas-pthread/liblapack.a" --with-blas="/usr/lib/$(DEB_HOST_MULTIARCH)/openblas-pthread/libblas.a"
+-endif
++# Link against the shared OpenBLAS. libopenblas-pthread-dev provides
++# libopenblas.so / libopenblas.a; the per-variant static archives
++# (openblas-pthread/liblapack.a, openblas-pthread/libblas.a) are no longer
++# shipped, so the old static-archive overrides below are intentionally dropped.
++DEB_CONFIGURE_EXTRA_FLAGS = --with-lapack="-lopenblas" --with-blas="-lopenblas"
+ 
+ MUMPS_LIBS="-ldmumps_seq -lsmumps_seq -lcmumps_seq -lzmumps_seq -lmumps_common_seq -lpord -lscotch -lesmumps -lgfortran -lquadmath"
+ # "/usr/lib/$(DEB_HOST_MULTIARCH)/libdmumps_seq.a /usr/lib/$(DEB_HOST_MULTIARCH)/libmumps_common_seq.a /usr/lib/$(DEB_HOST_MULTIARCH)/libmpiseq_seq.a /usr/lib/$(DEB_HOST_MULTIARCH)/libpord_seq.a -lscotch -lesmumps"

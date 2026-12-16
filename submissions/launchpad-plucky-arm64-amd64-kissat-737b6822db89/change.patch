@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -14,9 +14,6 @@
+ override_dh_auto_configure:
+ 	./configure -g
+ 
+-execute_after_dh_auto_build:
+-	help2man --version-string=$(DEB_VERSION_UPSTREAM) --name="Kissat Satisfiability Solver" -N -o kissat.1 build/kissat
+-
+ override_dh_auto_test:
+ ifeq (,$(filter, nocheck,$(DEB_BUILD_OPTIONS)))
+ # some tests will fail on 32-bit architectures with default settings

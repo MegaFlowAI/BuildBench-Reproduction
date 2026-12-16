@@ -1,0 +1,11 @@
+--- a/debian/patches/nonparallel-tests.patch
++++ b/debian/patches/nonparallel-tests.patch
+@@ -9,7 +9,7 @@
+  # for DLL builds.
+  add_custom_target(
+      test
+--    COMMAND ${CMAKE_COMMAND} -E env OQS_BUILD_DIR=${CMAKE_BINARY_DIR} ${PYTHON3_EXEC} -m pytest --verbose --numprocesses=auto --ignore=scripts/copy_from_upstream/repos
++-    COMMAND ${CMAKE_COMMAND} -E env OQS_BUILD_DIR=${CMAKE_BINARY_DIR} ${PYTHON3_EXEC} -m pytest --verbose --ignore=scripts/copy_from_upstream/repos
+ +    COMMAND ${CMAKE_COMMAND} -E env OQS_BUILD_DIR=${CMAKE_BINARY_DIR} ${PYTHON3_EXEC} -m pytest --verbose --ignore=scripts/copy_from_upstream/repos
+      WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+      DEPENDS oqs example_kem test_kem example_sig test_sig test_sig_mem test_kem_mem ${UNIX_TESTS}

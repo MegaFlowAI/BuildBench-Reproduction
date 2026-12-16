@@ -1,0 +1,11 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,7 +2,7 @@
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+ 
+-#export QT_SELECT=qt6
++export QT_SELECT=qt6
+ 
+ 
+ %:

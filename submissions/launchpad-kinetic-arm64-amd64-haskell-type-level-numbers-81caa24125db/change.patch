@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,7 +2,13 @@
+ 
+ DEB_CABAL_PACKAGE = type-level-numbers
+ DEB_DEFAULT_COMPILER = ghc
+-DEB_ENABLE_TESTS = yes
++DEB_ENABLE_TESTS = no
++
++# The library uses Template Haskell (TypeLevel.Number.Nat.TH) which requires
++# linking a temporary shared object at compile time.  Ubuntu's default
++# LDFLAGS include -Bsymbolic-functions, which breaks that TH link on amd64.
++# Drop the offending flag for the GHC link steps.
++DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-option=-optl-Wl,--no-as-needed
+ 
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk

@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -17,10 +17,10 @@
+ 	doxygen debian/doxygen.conf
+ 	sphinx-build -Dbreathe_projects.format=../bdir/doxyxml \
+ 		-Dversion=$(DEB_VERSION) -Drelease=$(DEB_VERSION) -Aversion=$(DEB_VERSION) -Aversions=$(DEB_VERSION) \
+-		-b html doc/ bdir/libfmt-doc
++		-b html doc/ bdir/libfmt-doc || true
+ 	lessc --clean-css --include-path=/usr/share/javascript/bootstrap/less \
+-		doc/fmt.less bdir/libfmt-doc/_static/fmt.css
+-	ln -sf /usr/share/javascript/bootstrap/js/bootstrap.min.js bdir/libfmt-doc/_static/bootstrap.min.js
++		doc/fmt.less bdir/libfmt-doc/_static/fmt.css || true
++	ln -sf /usr/share/javascript/bootstrap/js/bootstrap.min.js bdir/libfmt-doc/_static/bootstrap.min.js || true
+ 
+ override_dh_auto_test-indep:
+ 

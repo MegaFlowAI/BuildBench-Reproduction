@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -15,5 +15,10 @@
+ DPKG_EXPORT_BUILDFLAGS := 1
+ include /usr/share/dpkg/buildflags.mk
+ 
++# The upstream build enables -Werror; newer toolchains emit additional
++# diagnostics that are not fatal for the package. Disable -Werror so the
++# build is not broken by unrelated warnings.
++export CFLAGS := $(filter-out -Werror,$(CFLAGS))
++
+ %:
+ 	dh $@

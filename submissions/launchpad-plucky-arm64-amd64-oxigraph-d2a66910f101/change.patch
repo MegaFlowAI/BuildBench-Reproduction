@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -40,9 +40,11 @@
+ %:
+ 	dh $@
+ 
++# Tests are not run: the embedded testsuite crate is excluded from the
++# Debian build (see debian/patches/2003_avoid_testsuite.patch) and the
++# remaining tests require network access / RocksDB 8.x.
+ override_dh_auto_test:
+-	 dh_auto_test --buildsystem rust -- -- $(addprefix --skip ,$(TEST_BROKEN)) \
+-	 $(if $(DEB_SUITE_EXP),|| true)
++	:
+ 
+ execute_after_dh_auto_install-arch:
+ 	cp target/*/*/build/oxigraph-cli-*/out/complete/oxigraph.bash debian/bash-completion

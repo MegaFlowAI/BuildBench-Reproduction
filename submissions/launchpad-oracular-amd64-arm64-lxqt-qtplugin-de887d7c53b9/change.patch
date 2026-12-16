@@ -1,0 +1,9 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -9,4 +9,5 @@
+ 
+ override_dh_auto_configure:
+ 	dh_auto_configure --\
+-		-DCMAKE_BUILD_TYPE=RelWithDebInfo
++		-DCMAKE_BUILD_TYPE=RelWithDebInfo \
++		-DQT_PLUGINS_DIR=/usr/lib/$(DEB_HOST_MULTIARCH)/qt6/plugins

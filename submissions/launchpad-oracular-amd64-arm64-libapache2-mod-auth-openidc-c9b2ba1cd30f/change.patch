@@ -1,0 +1,18 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,6 +5,10 @@
+ #export DH_VERBOSE=1
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
++
++export DEB_CFLAGS_MAINT_APPEND = -Wno-error
++export DEB_CPPFLAGS_MAINT_APPEND = -Wno-error
++export DEB_CXXFLAGS_MAINT_APPEND = -Wno-error
+ 
+ %:
+ 	dh $@ --with apache2
+@@ -17,3 +21,4 @@
+ 	chmod -R go= debian/libapache2-mod-auth-openidc/var/cache/apache2/mod_auth_openidc
+ 
+ override_dh_auto_install:
++	dh_auto_install

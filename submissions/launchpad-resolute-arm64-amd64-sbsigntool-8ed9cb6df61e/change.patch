@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,7 +4,9 @@
+ include /usr/share/dpkg/architecture.mk
+ include /usr/share/dpkg/pkg-info.mk
+ 
+-export DEB_CFLAGS_MAINT_APPEND=-Wno-error=deprecated-declarations
++export DEB_CFLAGS_MAINT_APPEND=-Wno-error
++export DEB_CPPFLAGS_MAINT_APPEND=-Wno-error
++export DEB_CXXFLAGS_MAINT_APPEND=-Wno-error
+ 
+ # Uncomment this to turn on verbose mode.
+ export DH_VERBOSE=1

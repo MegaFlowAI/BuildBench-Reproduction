@@ -1,0 +1,19 @@
+--- a/debian/control
++++ b/debian/control
+@@ -2,7 +2,7 @@
+ Maintainer: Debian Science Maintainers <debian-science-maintainers@lists.alioth.debian.org>
+ Uploaders: Drew Parsons <dparsons@debian.org>,
+            Yaroslav Halchenko <debian@onerussian.com>,
+-           Michael Hanke <michael.hanke@gmail.com>,
++           Michael Hanke <michael.hanke@gmail.com>
+ Section: python
+ Priority: optional
+ Build-Depends: debhelper-compat (= 13),
+@@ -10,7 +10,6 @@
+                mpi-default-dev,
+                mpi-default-bin,
+                openssh-client,
+-               cython3-legacy,
+                python3-all-dev,
+                python3-numpy,
+                python3-sphinx,

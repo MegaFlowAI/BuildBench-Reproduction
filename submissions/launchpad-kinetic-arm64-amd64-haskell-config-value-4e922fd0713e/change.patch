@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,3 +4,11 @@
+ 
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
++
++# The shared library is linked with ld.gold, which rejects the dynamic
++# relocations emitted by GHC for the Haskell objects unless they are
++# compiled as position independent code.  Pass -fPIC to GHC through the
++# configure step so that both the library objects and the shared library
++# link use position independent code.
++DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-option=-fPIC
++DEB_GHC_EXTRA_OPTS = -fPIC

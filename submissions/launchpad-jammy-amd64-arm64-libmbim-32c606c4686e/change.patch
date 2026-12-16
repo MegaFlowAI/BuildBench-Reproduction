@@ -1,0 +1,9 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -23,3 +23,6 @@
+ 
+ override_dh_installexamples:
+ 	dh_installexamples -XMakefile
++
++override_dh_makeshlibs:
++	dh_makeshlibs -X/usr/lib/$(DEB_HOST_MULTIARCH)/libmbim-glib.so.4 -- -c4

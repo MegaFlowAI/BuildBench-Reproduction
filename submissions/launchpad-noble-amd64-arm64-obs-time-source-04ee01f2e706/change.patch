@@ -1,0 +1,48 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -8,6 +8,13 @@
+ # Exclude "obs-" from NAME and set a DEST
+ export PLUGIN_NAME=$(shell echo ${DEB_SOURCE} | cut -d"-" -f2-)
+ export PLUGIN_DEST=debian/${DEB_SOURCE}/usr/lib/${DEB_TARGET_MULTIARCH}/obs-plugins
++
++# libobs' pkg-config file leaks CMake generator expressions such as
++#   $<$<AND:$<COMPILE_LANGUAGE:C>,$<BOOL:C_COMPILER_SUPPORTS_OPENMP_SIMD>>:-fopenmp-simd>
++# into Cflags.  Those are CMake-only syntax and are passed verbatim to the
++# C compiler, which makes the build fail.  Strip them from the environment
++# flags so they never reach the compiler.
++strip_genex = $(shell echo '$(1)' | sed -e 's/\$$<[^>]*>//g')
+ 
+ %:
+ 	dh $@
+--- a/meson.build
++++ b/meson.build
+@@ -6,7 +6,29 @@
+ 	dependency('pangocairo'),
+ ]
+ 
++# libobs' pkg-config file leaks CMake generator expressions such as
++#   $<$<AND:$<COMPILE_LANGUAGE:C>,$<BOOL:C_COMPILER_SUPPORTS_OPENMP_SIMD>>:-fopenmp-simd>
++# into Cflags.  These are CMake-only syntax and are passed verbatim to the
++# C compiler by meson, which makes the build fail.  Filter them out.
++cflags = []
++foreach dep : deps
++	foreach flag : dep.get_compile_args()
++		if not flag.contains('$<')
++			cflags += flag
++		endif
++	endforeach
++endforeach
++
++# Also filter any leaked generator expressions coming from the environment
++# (e.g. CFLAGS set by the build system from the same pkg-config output).
++foreach flag : get_option('c_args')
++	if not flag.contains('$<')
++		cflags += flag
++	endif
++endforeach
++
+ shared_library('time-source', 'time-source.c', dependencies : deps,
++	c_args : cflags,
+ 	install : true, install_dir : get_option('libdir') / 'obs-plugins',
+ 	name_prefix : '')
+ 

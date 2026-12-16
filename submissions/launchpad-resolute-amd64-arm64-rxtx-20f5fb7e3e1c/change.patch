@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,7 +1,8 @@
+ #!/usr/bin/make -f
+ 
+-ifneq (,$(filter $(DEB_HOST_ARCH), armel armhf))
++ifneq (,$(filter $(DEB_HOST_ARCH), armel armhf arm64))
+ export DEB_CFLAGS_MAINT_STRIP = -Werror=implicit-function-declaration
++export DEB_CFLAGS_MAINT_APPEND = -Wno-error=implicit-function-declaration
+ endif
+ 
+ %:

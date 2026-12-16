@@ -1,0 +1,21 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -17,15 +17,17 @@
+ override_dh_auto_build:
+ 	dh_auto_build
+ 	for PY in $(shell py3versions -rs); do \
+-		$$PY setup.py build; done
++		$$PY setup.py build --build-base=build-$$PY; done
+ 
+ override_dh_auto_install:
+ 	dh_auto_install
+ 	for PY in $(shell py3versions -rs); do \
+ 		$$PY setup.py install --install-layout=deb \
++		--build-base=build-$$PY \
+ 		--root=$(shell pwd)/debian/tmp; done
+ 	rm -f $(CURDIR)/debian/tmp/usr/share/doc/jsonnet/html/_layout/base.html
+ 
+ override_dh_auto_clean:
+ 	dh_auto_clean -O-Scmake
+ 	dh_auto_clean -O-Smakefile
++	rm -rf build-* jsonnet.egg-info

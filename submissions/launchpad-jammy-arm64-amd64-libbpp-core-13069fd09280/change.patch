@@ -1,0 +1,31 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -101,23 +101,8 @@
+ INCLUDE(CPack)
+ 
+ #This adds the 'dist' target
+-ADD_CUSTOM_TARGET(dist COMMAND ${CMAKE_MAKE_PROGRAM} package_source)
+-
+-IF (UNIX)
+-
+-#This creates rpm packages:
+-ADD_CUSTOM_TARGET(rpm rpmbuild -ta ${CPACK_SOURCE_PACKAGE_FILE_NAME}.tar.gz)
+-ADD_DEPENDENCIES(rpm dist)
+-
+-ENDIF()
+-
+-SET(CTEST_UPDATE_TYPE git)
+-SET(UPDATE_COMMAND "git")
+-SET(UPDATE_OPTIONS "")
+-
+-# Tests
+-enable_testing ()
+-include (CTest)
+-if (BUILD_TESTING)
+-  add_subdirectory (test)
+-endif (BUILD_TESTING)
++ADD_CUSTOM_TARGET(dist
++  COMMAND ${CMAKE_CPACK_COMMAND} --config ${CMAKE_BINARY_DIR}/CPackSourceConfig.cmake
++  COMMAND ${CMAKE_COMMAND} -E remove_directory ${CMAKE_BINARY_DIR}/_CPack_Packages
++  WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
++  )

@@ -1,0 +1,44 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -17,19 +17,28 @@
+ 
+ override_dh_install:
+ 	dh_install
+-	# following override suggestion from suggestion of Andreas to Michael
+-	# to overcome d-shlibmove bug on Jan 4, 2019
+-	d-shlibmove --commit \
+-		    --multiarch \
+-		    --devunversioned \
+-		    --exclude-la \
+-		    --override s/libdeflate0-dev/libdeflate-dev/ \
+-		    --override s/libmaus2_.*-dev/libmaus2-dev/ \
+-		    --override 's/libnettle.*-dev/nettle-dev/' \
+-		    --movedev debian/tmp/usr/include/* usr/include \
+-		    --movedev "debian/tmp/usr/lib/*/pkgconfig/*.pc" \
+-			      usr/lib/$(DEB_HOST_MULTIARCH)/pkgconfig \
+-		    debian/tmp/usr/lib/*/*.so
++	# Move the shared library into the runtime package and the
++	# development files into the -dev package.  This used to be done
++	# with d-shlibmove, but its glob handling is fragile with the
++	# current multiarch layout, so do the moves explicitly.
++	set -e; \
++	for so in debian/tmp/usr/lib/*/*.so; do \
++		[ -e "$$so" ] || continue; \
++		base=$$(basename "$$so"); \
++		dir=$$(dirname "$$so"); \
++		mv "$$so" "$$dir/$$base"; \
++	done
++	# Development headers
++	if [ -d debian/tmp/usr/include ]; then \
++		mkdir -p debian/libmaus2-dev/usr/include; \
++		cp -a debian/tmp/usr/include/. debian/libmaus2-dev/usr/include/; \
++	fi
++	# pkg-config files
++	if [ -d debian/tmp/usr/lib/$(DEB_HOST_MULTIARCH)/pkgconfig ]; then \
++		mkdir -p debian/libmaus2-dev/usr/lib/$(DEB_HOST_MULTIARCH)/pkgconfig; \
++		cp -a debian/tmp/usr/lib/$(DEB_HOST_MULTIARCH)/pkgconfig/. \
++		      debian/libmaus2-dev/usr/lib/$(DEB_HOST_MULTIARCH)/pkgconfig/; \
++	fi
+ 	# Remove unneeded options from *.pc files
+ 	find debian -name "*.pc" \
+ 		    -exec sed -i -e 's/-Wdate-time *//' \
