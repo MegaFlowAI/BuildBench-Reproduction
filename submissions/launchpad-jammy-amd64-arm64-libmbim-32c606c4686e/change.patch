@@ -1,11 +1,9 @@
---- a/debian/control
-+++ b/debian/control
-@@ -12,7 +12,7 @@
-                gobject-introspection,
-                help2man,
-                libgirepository1.0-dev,
--               libglib2.0-dev (>= 2.56),
-+               libglib2.0-dev (>= 2.56)
- Build-Depends-Indep: gtk-doc-tools <!nodoc>,
-                      libglib2.0-doc <!nodoc>
- Standards-Version: 4.6.0
+--- a/debian/rules
++++ b/debian/rules
+@@ -23,3 +23,6 @@
+ 
+ override_dh_installexamples:
+ 	dh_installexamples -XMakefile
++
++override_dh_makeshlibs:
++	dh_makeshlibs -X/usr/lib/$(DEB_HOST_MULTIARCH)/libmbim-glib.so.4 -- -c4
