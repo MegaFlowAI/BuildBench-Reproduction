@@ -1,12 +1,12 @@
---- a/debian/patches/relax-ctor
-+++ b/debian/patches/relax-ctor
-@@ -1,7 +1,5 @@
--Index: subversion/Cargo.toml
--===================================================================
----- subversion.orig/Cargo.toml
--+++ subversion/Cargo.toml
-+--- a/Cargo.toml
-++++ b/Cargo.toml
- @@ -35,7 +35,7 @@ doctest = false
-  version = ">=0.1.14"
-  
+--- a/build.rs
++++ b/build.rs
+@@ -25,7 +25,8 @@
+             include_paths
+                 .iter()
+                 .map(|path| format!("-I{}", path.display())),
+-        );
++        )
++        .clang_arg("-D__aarch64__");
+ 
+     if client_feature_enabled {
+         builder = builder.header(svn_path.join("svn_client.h").to_str().unwrap());
