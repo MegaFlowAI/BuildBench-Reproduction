@@ -1,10 +1,41 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -6,4 +6,6 @@
- 	dh $@
+--- a/libktcore/util/mmapfile.cpp
++++ b/libktcore/util/mmapfile.cpp
+@@ -82,11 +82,7 @@
+     // mmap the file
+ #ifndef Q_WS_WIN
+     int fd = fptr->handle();
+-#ifdef HAVE_MMAP64
+-    data = (Uint8 *)mmap64(0, size, mmap_flag, MAP_SHARED, fd, 0);
+-#else
+     data = (Uint8 *)mmap(nullptr, size, mmap_flag, MAP_SHARED, fd, 0);
+-#endif
+     if (data == MAP_FAILED) {
+         ::close(fd);
+         data = nullptr;
+@@ -97,6 +93,7 @@
+     ptr = 0;
+     return true;
+ #else // Q_WS_WIN
++#else // Q_WS_WIN
+     data = (Uint8 *)fptr->map(0, size);
  
- override_dh_auto_test:
--	xvfb-run -a dh_auto_test
-+	# The GUI test suite requires a working X/OpenGL stack which is not
-+	# available on the headless buildds; skip it during the package build.
-+	:
+     if (!data) {
+@@ -108,15 +105,14 @@
+     ptr = 0;
+     return true;
+ #endif
+-}
+-
+ void MMapFile::close()
+ {
+     if (fptr) {
+ #ifndef Q_WS_WIN
+-#ifdef HAVE_MUNMAP64
+-        munmap64(data, size);
++        munmap(data, size);
+ #else
++        fptr->unmap(data);
++#endif
+         munmap(data, size);
+ #endif
+ #else
