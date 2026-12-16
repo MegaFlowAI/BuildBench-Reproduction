@@ -1,27 +1,8 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -16,12 +16,14 @@
- 
- ifeq ($(DEB_HOST_ARCH), arm64)
-   extra_args := -DDYNARMIC_FRONTENDS=A32
-+  # The test suite requires the full frontend set, which is not built on arm64
-+  test := false
- endif
- 
- override_dh_auto_configure:
- 	dh_auto_configure -- \
- 		-DBUILD_SHARED_LIBS=ON \
--		-DCMAKE_INTERPROCEDURAL_OPTIMIZATION=ON \
-+		-DCMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF \
- 		-DCMAKE_POLICY_DEFAULT_CMP0069=NEW \
- 		-DDYNARMIC_IGNORE_ASSERTS=ON \
- 		-DDYNARMIC_NO_BUNDLED_CATCH=ON \
-@@ -31,3 +33,8 @@
+@@ -30,4 +30,5 @@
+ 		-DDYNARMIC_NO_BUNDLED_XBYAK=ON \
  		-DDYNARMIC_NO_BUNDLED_ZYDIS=ON \
  		-DDYNARMIC_TESTS=$(test) \
++		-DDYNARMIC_WARNINGS_AS_ERRORS=OFF \
  		$(extra_args)
-+
-+override_dh_auto_test:
-+ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
-+	dh_auto_test -- --output-on-failure
-+endif
