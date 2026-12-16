@@ -1,11 +1,12 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -5,7 +5,7 @@
+@@ -3,9 +3,6 @@
+ include /usr/share/dpkg/architecture.mk
+ include /usr/share/dpkg/pkg-info.mk
  export DEB_BUILD_MAINT_OPTIONS = hardening=+all
- 
- # Work around build failure caused by igraph header path changes.
+-
+-# Work around build failure caused by igraph header path changes.
 -export CPATH = /usr/include/$(DEB_HOST_MULTIARCH)/igraph
-+export CPATH = /usr/include/$(DEB_HOST_MULTIARCH)/igraph:/usr/include/igraph
  
  %:
  	dh $@
