@@ -1,10 +1,11 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -39,6 +39,7 @@
- 	dh_install -p$(psource) mconfig usr/src/modules/$(sname)/
- 	dh_install -p$(psource) extensions/Kbuild extensions/xt_*.c usr/src/modules/$(sname)/extensions/
- 	dh_install -p$(psource) debian/changelog debian/copyright debian/clean debian/modules/* usr/src/modules/$(sname)/debian/
-+	mkdir -p debian/$(psource)/usr/src
- 	tar c \
- 		-C debian/$(psource)/usr/src \
- 		--numeric-owner --owner=0 --group=0 \
+--- a/extensions/libxt_CUI.c
++++ b/extensions/libxt_CUI.c
+@@ -29,7 +29,7 @@
+ 	.version       = XTABLES_VERSION,
+ 	.name          = "CUI",
+ 	.revision      = 0,
+-	.family        = PF_INET,
++	.family        = NFPROTO_IPV4,
+ 	.help          = cui_tg_help,
+ 	.parse         = cui_tg_parse,
+ };
