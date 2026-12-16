@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -15,6 +15,12 @@
+ # crossbuild
+ ifneq  ($(DEB_BUILD_GNU_TYPE),$(DEB_HOST_GNU_TYPE))
+ include /usr/share/dpkg/buildtools.mk
++# The upstream build system invokes the compiler through the wrappers in
++# debian/compiler, which use ${CC-cc}.  When cross-building, CC is the
++# target cross compiler, but the LTO objects it produces cannot be linked
++# by the cross linker (bfd assertion failure in elfnn-aarch64.c).  Disable
++# LTO for cross builds.
++export DEB_BUILD_MAINT_OPTIONS := $(DEB_BUILD_MAINT_OPTIONS),lto=-none
+ endif
+ 
+ %:

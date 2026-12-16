@@ -1,0 +1,59 @@
+--- a/cvd/convolution.h
++++ b/cvd/convolution.h
+@@ -499,6 +499,56 @@
+ 	assert(out.size() == I.size());
+ 	int ksize = (int)ceil(sigmas * sigma);
+ 	//std::cerr << "sigma: " << sigma << " kernel: " << ksize << std::endl;
++	// The separable implementation below requires the image to be at least
++	// 2*ksize pixels in both dimensions. For very small images (or large
++	// kernels) fall back to a straightforward, bounds-safe direct convolution.
++	if(ksize <= 0 || I.size().x <= 2 * ksize || I.size().y <= 2 * ksize)
++	{
++		const int w = I.size().x;
++		const int h = I.size().y;
++		if(ksize <= 0 || w <= 0 || h <= 0)
++		{
++			std::copy(I.data(), I.data() + I.totalsize(), out.data());
++			return;
++		}
++		std::vector<sum_comp_type> kernel(ksize);
++		sum_comp_type ksum = sum_comp_type();
++		for(int i = 1; i <= ksize; i++)
++			ksum += (kernel[i - 1] = static_cast<sum_comp_type>(exp(-i * i / (2 * sigma * sigma))));
++		for(int i = 0; i < ksize; i++)
++			kernel[i] /= (2 * ksum + 1);
++		const double factor = 1.0 / (2 * ksum + 1);
++		std::vector<sum_type> tmp(w * h);
++		for(int y = 0; y < h; y++)
++		{
++			for(int x = 0; x < w; x++)
++			{
++				sum_type hsum = static_cast<sum_type>(I[y][x] * factor);
++				for(int k = 0; k < ksize; k++)
++				{
++					const int xl = std::max(x - k - 1, 0);
++					const int xr = std::min(x + k + 1, w - 1);
++					hsum += (I[y][xl] + I[y][xr]) * kernel[k];
++				}
++				tmp[y * w + x] = hsum;
++			}
++		}
++		for(int y = 0; y < h; y++)
++		{
++			for(int x = 0; x < w; x++)
++			{
++				sum_type vsum = static_cast<sum_type>(tmp[y * w + x] * factor);
++				for(int k = 0; k < ksize; k++)
++				{
++					const int yu = std::max(y - k - 1, 0);
++					const int yd = std::min(y + k + 1, h - 1);
++					vsum += (tmp[yu * w + x] + tmp[yd * w + x]) * kernel[k];
++				}
++				out[y][x] = Pixel::scalar_convert<T, sum_type, sum_type>(vsum);
++			}
++		}
++		return;
++	}
+ 	std::vector<sum_comp_type> kernel(ksize);
+ 	sum_comp_type ksum = sum_comp_type();
+ 	for(int i = 1; i <= ksize; i++)
