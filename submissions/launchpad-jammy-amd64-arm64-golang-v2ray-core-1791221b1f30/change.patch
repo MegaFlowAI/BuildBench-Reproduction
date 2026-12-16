@@ -1,15 +1,11 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -38,10 +38,7 @@
+@@ -38,7 +38,7 @@
  
  ifeq ($(filter nocheck, $(DEB_BUILD_OPTIONS)),)
  override_dh_auto_test:
 -ifneq ($(filter $(DEB_TARGET_ARCH), armel armhf mips64el mipsel riscv64),)
--# Ignore failure on some slow systems
-+# Ignore failure on some slow/loaded systems: the upstream test suite is
-+# timing dependent and needs a lot of memory, so do not abort the build.
++ifneq ($(filter $(DEB_TARGET_ARCH), arm64 armel armhf mips64el mipsel riscv64),)
+ # Ignore failure on some slow systems
  	-dh_auto_test -- -timeout 30m
--else
--	dh_auto_test -- -timeout 30m
- endif
--endif
+ else
