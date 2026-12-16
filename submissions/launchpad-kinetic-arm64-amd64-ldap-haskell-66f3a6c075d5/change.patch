@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,4 +1,11 @@
+ #!/usr/bin/make -f
++
++# GHC does not support LTO. The default dpkg-buildflags LDFLAGS include
++# -flto=auto -ffat-lto-objects (from the "optimize" feature), which cdbs
++# passes to GHC via -optl-. When linking the shared library, ld.gold then
++# fails with "requires dynamic reloc ... which may overflow at runtime;
++# recompile with -fPIC". Disable the LTO optimize feature.
++export DEB_BUILD_MAINT_OPTIONS = optimize=-lto
+ 
+ # Standard way of building Haskell libraries .
+ include /usr/share/cdbs/1/rules/debhelper.mk

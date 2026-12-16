@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -25,7 +25,10 @@
+ override_dh_auto_test:
+ ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
+ 	mkdir -p test-home/.local/share # Workaround for jenkins
+-	HOME=$(shell pwd)/test-home dh_auto_test --no-parallel
++	# Increase the QTest per-function timeout: some tests are very slow on
++	# emulated non-native architectures (e.g. arm64) and otherwise hit the
++	# default 300s limit.
++	QTEST_FUNCTION_TIMEOUT=1800000 HOME=$(shell pwd)/test-home dh_auto_test --no-parallel
+ endif
+ 
+ override_dh_missing:

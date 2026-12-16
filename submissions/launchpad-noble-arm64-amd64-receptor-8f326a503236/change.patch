@@ -1,0 +1,21 @@
+--- a/pkg/netceptor/ping_test.go
++++ b/pkg/netceptor/ping_test.go
+@@ -164,8 +164,6 @@
+ 
+ // TestCreatePing tests CreatePing inside ping.go.
+ func TestCreatePing(t *testing.T) {
+-	ctrl, mockNetceptor, mockPacketConn := setupTest(t)
+-
+ 	pingTestCases := []pingTestCaseStruct{
+ 		{
+ 			"NetceptorShutdown Error",
+@@ -308,6 +306,9 @@
+ 	for _, testCase := range pingTestCases {
+ 		ctx := context.Background()
+ 		t.Run(testCase.name, func(t *testing.T) {
++			ctrl, mockNetceptor, mockPacketConn := setupTest(t)
++			// Point the ListenPacket return value at this subtest's mock.
++			testCase.returnListenPacket.packetConn = mockPacketConn
+ 			testCase.setupTestExpects(mockNetceptor, mockPacketConn, testCase)
+ 			if testCase.name == "NetceptorShutdown Error" {
+ 				time.Sleep(time.Second * 1)

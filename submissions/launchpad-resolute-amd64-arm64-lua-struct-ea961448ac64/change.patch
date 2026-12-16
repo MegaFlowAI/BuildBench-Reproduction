@@ -1,0 +1,17 @@
+--- a/struct.c
++++ b/struct.c
+@@ -330,10 +330,13 @@
+       }
+       case 'c': {
+         if (size == 0) {
++          lua_Number nsize;
+           if (n == 0 || !lua_isnumber(L, -1))
+             luaL_error(L, "format 'c0' needs a previous size");
+-          size = lua_tonumber(L, -1);
++          nsize = lua_tonumber(L, -1);
+           lua_pop(L, 1); n--;
++          luaL_argcheck(L, nsize >= 0, 2, "invalid size for 'c0'");
++          size = (size_t)nsize;
+           luaL_argcheck(L, size <= ld - pos, 2, "data string too short");
+         }
+         lua_pushlstring(L, data+pos, size); n++;

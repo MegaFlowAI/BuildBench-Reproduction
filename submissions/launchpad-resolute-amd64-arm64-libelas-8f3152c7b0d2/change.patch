@@ -1,0 +1,179 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -1,5 +1,5 @@
+ # project
+-cmake_minimum_required (VERSION 2.6)
++cmake_minimum_required (VERSION 3.5)
+ project (libelas)
+ 
+ # directories
+--- a/src/descriptor.cpp
++++ b/src/descriptor.cpp
+@@ -21,7 +21,7 @@
+ 
+ #include "descriptor.h"
+ #include "filter.h"
+-#include <emmintrin.h>
++#include "sse2neon_compat.h"
+ 
+ using namespace std;
+ using namespace Elas;
+--- a/src/elas.h
++++ b/src/elas.h
+@@ -29,7 +29,7 @@
+ #include <string.h>
+ #include <stdlib.h>
+ #include <vector>
+-#include <emmintrin.h>
++#include "sse2neon_compat.h"
+ 
+ // define fixed-width datatypes for Visual Studio projects
+ #ifndef _MSC_VER
+--- a/src/filter.h
++++ b/src/filter.h
+@@ -22,8 +22,8 @@
+ #ifndef __FILTER_H__
+ #define __FILTER_H__
+ 
+-#include <emmintrin.h>
+-#include <pmmintrin.h>
++#include "sse2neon_compat.h"
++#include "sse2neon_compat.h"
+ 
+ // define fixed-width datatypes for Visual Studio projects
+ #ifndef _MSC_VER
+--- a/src/sse2neon_compat.h
++++ b/src/sse2neon_compat.h
+@@ -0,0 +1,132 @@
++// Portable SSE2 compatibility shim for non-x86 architectures (e.g. aarch64).
++// Provides the subset of SSE/SSE2 intrinsics used by libelas.
++#ifndef __SSE2NEON_COMPAT_H__
++#define __SSE2NEON_COMPAT_H__
++
++#if defined(__x86_64__) || defined(__i386__) || defined(_M_X64) || defined(_M_IX86)
++  #include <emmintrin.h>
++  #include <pmmintrin.h>
++#else
++  #include <stdlib.h>
++  #include <string.h>
++  #include <stdint.h>
++
++  #if defined(__aarch64__) || defined(__ARM_NEON) || defined(__ARM_NEON__)
++    #include <arm_neon.h>
++    #define LIBELAS_USE_NEON 1
++  #endif
++
++  typedef struct { int16_t v[8]; } __m128i;
++  typedef struct { float v[4]; } __m128;
++
++  static inline void* _mm_malloc(size_t size, size_t align) {
++    void* ptr = NULL;
++    if (align < sizeof(void*)) align = sizeof(void*);
++    if (posix_memalign(&ptr, align, size) != 0) return NULL;
++    return ptr;
++  }
++  static inline void _mm_free(void* ptr) { free(ptr); }
++
++  static inline __m128i _mm_setzero_si128(void) {
++    __m128i r; memset(&r, 0, sizeof(r)); return r;
++  }
++  static inline __m128i _mm_set1_epi16(int16_t a) {
++    __m128i r; for (int i = 0; i < 8; i++) r.v[i] = a; return r;
++  }
++  static inline __m128i _mm_load_si128(const __m128i* p) { return *p; }
++  static inline __m128i _mm_loadu_si128(const __m128i* p) {
++    __m128i r; memcpy(&r, p, sizeof(r)); return r;
++  }
++  static inline void _mm_storeu_si128(__m128i* p, __m128i a) {
++    memcpy(p, &a, sizeof(a));
++  }
++  static inline __m128i _mm_add_epi16(__m128i a, __m128i b) {
++    __m128i r; for (int i = 0; i < 8; i++) r.v[i] = (int16_t)(a.v[i] + b.v[i]); return r;
++  }
++  static inline __m128i _mm_sub_epi16(__m128i a, __m128i b) {
++    __m128i r; for (int i = 0; i < 8; i++) r.v[i] = (int16_t)(a.v[i] - b.v[i]); return r;
++  }
++  static inline __m128i _mm_mullo_epi16(__m128i a, __m128i b) {
++    __m128i r; for (int i = 0; i < 8; i++) r.v[i] = (int16_t)(a.v[i] * b.v[i]); return r;
++  }
++  static inline __m128i _mm_srai_epi16(__m128i a, int count) {
++    __m128i r; for (int i = 0; i < 8; i++) r.v[i] = (int16_t)(a.v[i] >> count); return r;
++  }
++  static inline __m128i _mm_unpacklo_epi8(__m128i a, __m128i b) {
++    __m128i r;
++    const uint8_t* pa = (const uint8_t*)&a;
++    const uint8_t* pb = (const uint8_t*)&b;
++    for (int i = 0; i < 8; i++) {
++      r.v[i] = (int16_t)((uint16_t)pa[i] | ((uint16_t)pb[i] << 8));
++    }
++    return r;
++  }
++  static inline __m128i _mm_unpackhi_epi8(__m128i a, __m128i b) {
++    __m128i r;
++    const uint8_t* pa = (const uint8_t*)&a;
++    const uint8_t* pb = (const uint8_t*)&b;
++    for (int i = 0; i < 8; i++) {
++      r.v[i] = (int16_t)((uint16_t)pa[i+8] | ((uint16_t)pb[i+8] << 8));
++    }
++    return r;
++  }
++  static inline __m128i _mm_packus_epi16(__m128i a, __m128i b) {
++    __m128i r;
++    uint8_t* pr = (uint8_t*)&r;
++    for (int i = 0; i < 8; i++) {
++      int v = a.v[i]; if (v < 0) v = 0; if (v > 255) v = 255;
++      pr[i] = (uint8_t)v;
++    }
++    for (int i = 0; i < 8; i++) {
++      int v = b.v[i]; if (v < 0) v = 0; if (v > 255) v = 255;
++      pr[i+8] = (uint8_t)v;
++    }
++    return r;
++  }
++  static inline __m128i _mm_sad_epu8(__m128i a, __m128i b) {
++    __m128i r; memset(&r, 0, sizeof(r));
++    const uint8_t* pa = (const uint8_t*)&a;
++    const uint8_t* pb = (const uint8_t*)&b;
++    int s0 = 0, s1 = 0;
++    for (int i = 0; i < 8; i++) s0 += abs((int)pa[i] - (int)pb[i]);
++    for (int i = 8; i < 16; i++) s1 += abs((int)pa[i] - (int)pb[i]);
++    r.v[0] = (int16_t)s0;
++    r.v[4] = (int16_t)s1;
++    return r;
++  }
++  static inline int _mm_extract_epi16(__m128i a, int imm) {
++    return (int)(uint16_t)a.v[imm];
++  }
++
++  static inline __m128 _mm_set1_ps(float a) {
++    __m128 r; for (int i = 0; i < 4; i++) r.v[i] = a; return r;
++  }
++  static inline __m128 _mm_load_ps(const float* p) {
++    __m128 r; memcpy(&r, p, sizeof(r)); return r;
++  }
++  static inline void _mm_store_ps(float* p, __m128 a) {
++    memcpy(p, &a, sizeof(a));
++  }
++  static inline __m128 _mm_add_ps(__m128 a, __m128 b) {
++    __m128 r; for (int i = 0; i < 4; i++) r.v[i] = a.v[i] + b.v[i]; return r;
++  }
++  static inline __m128 _mm_sub_ps(__m128 a, __m128 b) {
++    __m128 r; for (int i = 0; i < 4; i++) r.v[i] = a.v[i] - b.v[i]; return r;
++  }
++  static inline __m128 _mm_mul_ps(__m128 a, __m128 b) {
++    __m128 r; for (int i = 0; i < 4; i++) r.v[i] = a.v[i] * b.v[i]; return r;
++  }
++  static inline __m128 _mm_max_ps(__m128 a, __m128 b) {
++    __m128 r; for (int i = 0; i < 4; i++) r.v[i] = a.v[i] > b.v[i] ? a.v[i] : b.v[i]; return r;
++  }
++  static inline __m128 _mm_and_ps(__m128 a, __m128 b) {
++    __m128 r;
++    uint32_t* pr = (uint32_t*)&r;
++    const uint32_t* pa = (const uint32_t*)&a;
++    const uint32_t* pb = (const uint32_t*)&b;
++    for (int i = 0; i < 4; i++) pr[i] = pa[i] & pb[i];
++    return r;
++  }
++#endif
++
++#endif

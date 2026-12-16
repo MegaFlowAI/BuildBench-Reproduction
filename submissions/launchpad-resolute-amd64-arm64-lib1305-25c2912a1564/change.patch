@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -10,6 +10,14 @@
+ # built with either -fstack-clash-protection or -fstack-check.
+ ifeq ($(DEB_TARGET_ARCH), armhf)
+ export DEB_BUILD_MAINT_OPTIONS = hardening=hardening=+all,-stackclash
++endif
++
++# Disable hardening-branch on arm64.
++# On arm64, -mbranch-protection=standard emits pointer authentication
++# instructions (paciasp/autiasp) which trigger a binutils BFD assertion
++# failure (elfnn-aarch64.c) when linking with LTO.
++ifeq ($(DEB_TARGET_ARCH), arm64)
++export DEB_BUILD_MAINT_OPTIONS = hardening=+all,-branch
+ endif
+ 
+ # crossbuild

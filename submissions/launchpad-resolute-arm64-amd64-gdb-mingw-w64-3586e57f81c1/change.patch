@@ -1,0 +1,47 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -49,6 +49,10 @@
+ # We link libstdc++ and libgcc statically to avoid needing the DLLs
+ # Specifying the host architecture ensure dpkg-buildflags doesn't attempt
+ # to use architecture-specific flags irrelevant for i686 or x86_64
++# The mingw-w64 cross-compilers don't understand the Linux-specific
++# no-pie specs files emitted by dpkg-buildflags when PIE is disabled on
++# architectures where the compiler defaults to PIE, so filter them out.
++dpkg_buildflags_indep_filter = sed -e 's|-specs=[^ ]*/no-pie-compile\.specs||g' -e 's|-specs=[^ ]*/no-pie-link\.specs||g'
+ dpkg_buildflags_indep_32 = DEB_HOST_ARCH=i386 DEB_BUILD_MAINT_OPTIONS="hardening=-relro,-bindnow,-pie,-format" DEB_LDFLAGS_MAINT_APPEND="-Xlinker --no-insert-timestamp -static" dpkg-buildflags
+ dpkg_buildflags_indep_64 = DEB_HOST_ARCH=amd64 DEB_BUILD_MAINT_OPTIONS="hardening=-relro,-bindnow,-pie,-format" DEB_LDFLAGS_MAINT_APPEND="-Xlinker --no-insert-timestamp -static" dpkg-buildflags
+ 
+@@ -97,7 +101,7 @@
+ 				--host=$$target --target=$$target \
+ 				CC=$$target-gcc-posix CXX=$$target-g++-posix \
+ 				--disable-werror \
+-				$(shell $(dpkg_buildflags_indep_32) --export=cmdline); \
++				$(shell $(dpkg_buildflags_indep_32) --export=cmdline | $(dpkg_buildflags_indep_filter)); \
+ 		done; \
+ 	done
+ 	for target in $(targets64); do \
+@@ -109,7 +113,7 @@
+ 				--host=$$target --target=$$target \
+ 				CC=$$target-gcc-posix CXX=$$target-g++-posix \
+ 				--disable-werror \
+-				$(shell $(dpkg_buildflags_indep_64) --export=cmdline); \
++				$(shell $(dpkg_buildflags_indep_64) --export=cmdline | $(dpkg_buildflags_indep_filter)); \
+ 		done; \
+ 	done
+ 
+@@ -124,13 +128,13 @@
+ 	set -e; \
+ 	for target in $(targets32); do \
+ 		for project in $(gdbserver_projects); do \
+-			$(shell $(dpkg_buildflags_indep_32) --export=sh); \
++			$(shell $(dpkg_buildflags_indep_32) --export=sh | $(dpkg_buildflags_indep_filter)); \
+ 			dh_auto_build --parallel -B$(build_gdbserver_dir)/$$target/$$project -- V=1; \
+ 		done; \
+ 	done; \
+ 	for target in $(targets64); do \
+ 		for project in $(gdbserver_projects); do \
+-			$(shell $(dpkg_buildflags_indep_64) --export=sh); \
++			$(shell $(dpkg_buildflags_indep_64) --export=sh | $(dpkg_buildflags_indep_filter)); \
+ 			dh_auto_build --parallel -B$(build_gdbserver_dir)/$$target/$$project -- V=1; \
+ 		done; \
+ 	done

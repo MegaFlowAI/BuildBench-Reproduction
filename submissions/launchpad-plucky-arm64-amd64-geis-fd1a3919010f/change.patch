@@ -1,0 +1,58 @@
+--- a/testsuite/x11_mocks/x11_mocks.c
++++ b/testsuite/x11_mocks/x11_mocks.c
+@@ -7,6 +7,7 @@
+ #include <sys/eventfd.h>
+ #include <stdio.h>
+ #include <stdlib.h>
++#include <string.h>
+ #include <unistd.h>
+ 
+ int xmock_xi2_opcode = 42;
+@@ -25,7 +26,11 @@
+ 
+ struct EventQueueItem
+ {
+-  XEvent event;
++  union
++  {
++    XEvent event;
++    XSyncAlarmNotifyEvent alarm_notify;
++  } u;
+   struct EventQueueItem *next;
+ } *xmock_event_queue = NULL;
+ 
+@@ -48,7 +53,11 @@
+ void xmock_add_to_event_queue(const XEvent *event)
+ {
+   struct EventQueueItem *new_item = malloc(sizeof(struct EventQueueItem));
+-  new_item->event = *event;
++  memset(new_item, 0, sizeof(struct EventQueueItem));
++  if (event->type == xmock_xsync_event_base + XSyncAlarmNotify)
++    memcpy(&new_item->u.alarm_notify, event, sizeof(XSyncAlarmNotifyEvent));
++  else
++    memcpy(&new_item->u.event, event, sizeof(XEvent));
+   new_item->next = NULL;
+ 
+   if (!xmock_event_queue)
+@@ -157,7 +166,12 @@
+     ssize_t bytes_read = read(xmock_display->fd, &num, sizeof(num));
+     (void)bytes_read;
+ 
+-    *event_return = xmock_event_queue->event;
++    memset(event_return, 0, sizeof(XEvent));
++    if (xmock_event_queue->u.event.type == xmock_xsync_event_base + XSyncAlarmNotify)
++      memcpy(event_return, &xmock_event_queue->u.alarm_notify,
++             sizeof(XSyncAlarmNotifyEvent));
++    else
++      memcpy(event_return, &xmock_event_queue->u.event, sizeof(XEvent));
+ 
+     struct EventQueueItem *removed_item = xmock_event_queue;
+     xmock_event_queue = xmock_event_queue->next;
+@@ -369,6 +383,7 @@
+   (void)values_mask;
+ 
+   XSyncAlarmNotifyEvent alarm_notify;
++  memset(&alarm_notify, 0, sizeof(alarm_notify));
+   alarm_notify.type = xmock_xsync_event_base + XSyncAlarmNotify;
+   alarm_notify.alarm = _xmock_next_alarm;
+   alarm_notify.counter_value = values->trigger.wait_value;

@@ -1,0 +1,11 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -25,7 +25,7 @@
+ 
+ # avoid testing tools that are not packaged for Debian yet (or will never be packaged since they might be outdated)
+ # This would not trigger a failure but bloats the build log with irrelevant noise
+-EXCLUDENOTPACKAGED=MSAProbs_tool NACCESS_tool PopGen_GenePop PopGen_GenePop_EasyController XXmotif_tool PDB_ResidueDepth mmtf mmtf_online
++EXCLUDENOTPACKAGED=MSAProbs_tool NACCESS_tool PopGen_GenePop PopGen_GenePop_EasyController XXmotif_tool PDB_ResidueDepth mmtf mmtf_online NCBI_BLAST_tools
+ 
+ # avoid amd64 only tools on other architectures
+ ifeq ($(BUILDARCH),amd64)

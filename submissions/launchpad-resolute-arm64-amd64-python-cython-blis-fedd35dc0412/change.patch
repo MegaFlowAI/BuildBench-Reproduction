@@ -1,0 +1,37 @@
+--- a/setup.py
++++ b/setup.py
+@@ -208,6 +208,24 @@
+     def check_header(self, header):
+         return self._check_compiler_flag("-include {header}".format(header=header))
+ 
++    def _filter_supported_flags(self, flags):
++        """Drop compiler flags that the active compiler does not support.
++
++        Newer compilers (e.g. GCC 15) removed support for some older
++        architecture flags such as -mavx512pf / -march=knl.  Filtering them
++        out here keeps the build working instead of failing on the first
++        unsupported flag.
++        """
++        if not hasattr(self, "_flag_support_cache"):
++            self._flag_support_cache = {}
++        supported = []
++        for flag in flags:
++            if flag not in self._flag_support_cache:
++                self._flag_support_cache[flag] = self._check_compiler_flag(flag)
++            if self._flag_support_cache[flag]:
++                supported.append(flag)
++        return supported
++
+     def get_compiler_name(self):
+         if "BLIS_COMPILER" in os.environ:
+             return os.environ["BLIS_COMPILER"]
+@@ -255,6 +273,9 @@
+                 spec["flags"] = [
+                     f for f in spec["flags"] if "visibility=hidden" not in f
+                 ]
++                # Drop flags the compiler no longer supports (e.g. -mavx512pf
++                # and -march=knl were removed in GCC 15).
++                spec["flags"] = self._filter_supported_flags(spec["flags"])
+                 objects.append(self.build_object(env=env, **spec))
+         return objects
+ 

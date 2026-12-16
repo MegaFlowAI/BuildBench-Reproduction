@@ -1,0 +1,24 @@
+Binary file changed: apt/__pycache__/cache.cpython-310.pyc
+--- a/apt/cache.py
++++ b/apt/cache.py
+@@ -185,10 +185,18 @@
+         for d in dirs:
+             if not os.path.exists(rootdir + d):
+                 # print "creating: ", rootdir + d
+-                os.makedirs(rootdir + d)
++                try:
++                    os.makedirs(rootdir + d)
++                except OSError:
++                    # Ignore permission errors, e.g. when running as a
++                    # non-root user with rootdir="/" (LP: #2090000)
++                    pass
+         for f in files:
+             if not os.path.exists(rootdir + f):
+-                open(rootdir + f, "w").close()
++                try:
++                    open(rootdir + f, "w").close()
++                except OSError:
++                    pass
+ 
+     def _run_callbacks(self, name: str) -> None:
+         """internal helper to run a callback"""

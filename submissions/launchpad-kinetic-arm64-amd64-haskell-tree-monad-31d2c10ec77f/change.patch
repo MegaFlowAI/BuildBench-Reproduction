@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,6 +4,10 @@
+ DEB_CABAL_PACKAGE = tree-monad
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# GHC may pick ld.gold as the linker, which fails on dynamic relocations
++# requiring -fPIC when LTO is enabled. Force the default ld.bfd linker.
++DEB_SETUP_GHC_CONFIGURE_ARGS = --ghc-option=-optl-fuse-ld=bfd
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
+ 

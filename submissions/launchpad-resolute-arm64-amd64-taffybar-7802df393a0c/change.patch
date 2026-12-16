@@ -1,0 +1,18 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,7 +1,15 @@
+ #!/usr/bin/make -f
+ 
+ # https://launchpad.net/bugs/2144301
++ifeq ($(DEB_HOST_ARCH),amd64)
++# On x86_64 the LLVM backend generates non-PIC code for dynamic objects,
++# which breaks the shared library link. Disable LTO (the reason the LLVM
++# backend was used) and use the default NCG backend instead.
++export DEB_BUILD_MAINT_OPTIONS := optimize=-lto
++export DEB_SETUP_GHC_CONFIGURE_ARGS := --datasubdir=taffybar
++else
+ export DEB_SETUP_GHC_CONFIGURE_ARGS := --datasubdir=taffybar --ghc-options='-fllvm -optl -z -optl relro'
++endif
+ 
+ %:
+ 	dh $@

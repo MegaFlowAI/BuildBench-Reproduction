@@ -1,0 +1,25 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -120,6 +120,22 @@
+   if(NOT LLVM_ENABLE_RTTI)
+     set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fno-rtti")
+   endif()
++  # On AArch64 the compiler predefines ARM ACLE macros such as
++  # __arm_streaming that expand to attribute syntax.  Clang's
++  # TokenKinds.def uses these identifiers in token pasting, so the
++  # predefined macros must be undefined before including clang headers.
++  # Undefining them is harmless on other architectures.
++  foreach(acle_macro
++      __arm_streaming
++      __arm_streaming_compatible
++      __arm_locally_streaming
++      __arm_new_za
++      __arm_preserves_za
++      __arm_in
++      __arm_out
++      __arm_inout)
++    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -U${acle_macro}")
++  endforeach()
+ elseif(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+   string(APPEND CMAKE_CXX_FLAGS " -Zc:preprocessor")
+ endif()

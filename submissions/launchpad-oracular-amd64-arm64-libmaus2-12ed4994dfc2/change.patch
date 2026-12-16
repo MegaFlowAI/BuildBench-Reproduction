@@ -1,0 +1,39 @@
+--- a/src/libmaus2/arch/CacheLineSize.cpp
++++ b/src/libmaus2/arch/CacheLineSize.cpp
+@@ -43,13 +43,32 @@
+ #if defined(__linux__)
+ static uint64_t getCacheLineSizeLocal()
+ {
+-	FILE *fp = NULL;
+-	fp = fopen("/sys/devices/system/cpu/cpu0/cache/index0/coherency_line_size", "r");
+ 	uint64_t i = 0;
+-	if(fp){
+-		fscanf(fp, "%d", &i);
++
++	/* try to read the cache line size from sysfs */
++	FILE *fp = fopen("/sys/devices/system/cpu/cpu0/cache/index0/coherency_line_size", "r");
++	if ( fp )
++	{
++		unsigned long v = 0;
++		if ( fscanf(fp, "%lu", &v) == 1 )
++			i = static_cast<uint64_t>(v);
+ 		fclose(fp);
+ 	}
++
++	/* fall back to sysconf if sysfs did not give us a usable value */
++	if ( i == 0 )
++	{
++		#if defined(LIBMAUS2_HAVE_SYSCONF) && defined(_SC_LEVEL1_DCACHE_LINESIZE)
++		long const v = sysconf(_SC_LEVEL1_DCACHE_LINESIZE);
++		if ( v > 0 )
++			i = static_cast<uint64_t>(v);
++		#endif
++	}
++
++	/* final fallback: a sane default (64 bytes is the most common cache line size) */
++	if ( i == 0 )
++		i = 64;
++
+ 	return i;
+ }
+ #elif defined(_WIN32)

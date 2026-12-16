@@ -1,0 +1,31 @@
+--- a/Makefile
++++ b/Makefile
+@@ -13,6 +13,13 @@
+ 
+ install: all install-binaries install-sources
+ 
++# The two top-level units share dependency units that are compiled into the
++# same output directory (-FU).  Building them in parallel makes the two fpc
++# processes race on those shared .ppu files, which results in sporadic
++# "Fatal: I/O error: File not found" failures.  Serialize the two targets so
++# that the build is safe even when make is invoked with -j.
++${UNITS_DIR}/pangocairo1.ppu: ${UNITS_DIR}/gtk3.ppu
++
+ ${UNITS_DIR}/%.ppu:%.pas ${SOURCES}
+ 	mkdir -p ${@D}
+ 	fpc $(OPTIONS) $<
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,5 +5,12 @@
+ %:
+ 	dh $@
+ 
++# fpc compiles all units into a single shared output directory (-FU), so a
++# parallel build makes the concurrent fpc processes race on the shared .ppu
++# files, resulting in sporadic "Fatal: I/O error: File not found" failures.
++# Force a serial build.
++override_dh_auto_build:
++	$(MAKE) -j1
++
+ override_dh_auto_install:
+ 	# No 'install' target in Makefile, dependencies handled by dh_install via debian/install.
