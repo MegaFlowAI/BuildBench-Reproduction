@@ -1,11 +1,11 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -133,7 +133,7 @@
- 
- 
- PYSETUP_CONFIGURE_FLAGS_bare = '--without-pari'
--PYSETUP_CONFIGURE_FLAGS_pari = '--with-pari'
-+PYSETUP_CONFIGURE_FLAGS_pari = '--with-pari --with-pari-include=/usr/include --with-pari-lib=/usr/lib/x86_64-linux-gnu'
- 
- 
- define NEWLINE
+--- a/debian/patches/upstream-autotoolization-harden-pari_gp.patch
++++ b/debian/patches/upstream-autotoolization-harden-pari_gp.patch
+@@ -193,7 +193,7 @@
+ +	return (1);
+ +}
+ +]]
+-+)],[],[no_pari=yes],[AC_MSG_WARN([$ac_n "cross compiling; assumed OK... $ac_c])])
+++)],[],[no_pari=yes],[AC_MSG_WARN([$ac_n "cross compiling; assumed OK... $ac_c"])])
+ +
+ +		CPPFLAGS="$ac_save_CPPFLAGS"
+ +		CFLAGS="$ac_save_CFLAGS"
