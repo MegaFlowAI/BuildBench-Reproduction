@@ -14,6 +14,10 @@
                           '-Wwrite-strings',
                           '-Winit-self',
                           '-Wreturn-type',
+--- a/debian/patches/series
++++ b/debian/patches/series
+@@ -1 +0,0 @@
+-Suppress-error-cast-increases-required-alignment-of-targe.patch
 --- a/meson.build
 +++ b/meson.build
 @@ -60,8 +60,8 @@
