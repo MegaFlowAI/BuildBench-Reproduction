@@ -1,6 +1,6 @@
 --- a/src/io-sim.c
 +++ b/src/io-sim.c
-@@ -124,14 +124,16 @@
+@@ -124,14 +124,22 @@
  #ifndef HAVE_SINCOS
  
  /* This is a GNU extension. */
@@ -15,7 +15,13 @@
  	*cosx = cos (x);
  }
 +
-+#define sincos(x, sinx, cosx) _vbi_sincos (x, sinx, cosx)
++#else
++
++#define _vbi_sincos(x, sinx, cosx) sincos (x, sinx, cosx)
++
++#endif
++
++#endif
  
  #endif
  
