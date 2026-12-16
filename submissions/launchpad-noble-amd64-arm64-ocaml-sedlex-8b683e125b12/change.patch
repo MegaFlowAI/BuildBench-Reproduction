@@ -1,14 +1,12 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -9,6 +9,11 @@
- %:
+@@ -10,6 +10,6 @@
  	dh $@ --with ocaml --buildsystem ocaml_dune
  
-+# The inline-test runner links against jane-street-headers, whose installed
-+# .cmxa is not usable as a compilation unit description in this environment.
-+# Skip the upstream test suite during the build; autopkgtests cover it.
-+override_dh_auto_test:
-+
  execute_after_dh_auto_install:
- 	sed -i 's/uchar//g' $(OCAMLFIND_DESTDIR)/sedlex/META
- 	sed -i 's/uchar//g' $(OCAMLFIND_DESTDIR)/sedlex/dune-package
+-	sed -i 's/uchar//g' $(OCAMLFIND_DESTDIR)/sedlex/META
+-	sed -i 's/uchar//g' $(OCAMLFIND_DESTDIR)/sedlex/dune-package
+-	sed -i 's/"uchar"//g' $(OCAMLFIND_DESTDIR)/sedlex/opam
++	for f in $(OCAMLFIND_DESTDIR)/sedlex/META $(OCAMLFIND_DESTDIR)/sedlex/dune-package $(OCAMLFIND_DESTDIR)/sedlex/opam; do \
++		if [ -f "$$f" ]; then sed -i 's/"uchar"//g; s/uchar//g' "$$f"; fi; \
++	done
