@@ -1,0 +1,82 @@
+--- a/configure.ac
++++ b/configure.ac
+@@ -254,6 +254,27 @@
+ fi
+ AC_SUBST([GDB_ADD_INDEX_CHECKS_OK])
+ 
++# eu-elflint --gnu might not understand all architecture specific
++# sections (like .ARM.attributes on aarch64). Check whether it works
++# on a simple compiled binary before running the check-elf tests.
++AC_CACHE_CHECK([whether eu-elflint --gnu works on compiled binaries], ac_cv_eu_elflint_checks_ok, [dnl
++save_CFLAGS="$CFLAGS"
++CFLAGS="$save_CFLAGS -g"
++AC_COMPILE_IFELSE([AC_LANG_SOURCE([[int i=0;]],[[/* empty main */]])],
++  [if eu-elflint --gnu conftest.o 2>&1 | grep -q 'No errors'; \
++     then ac_cv_eu_elflint_checks_ok=yes; \
++     else ac_cv_eu_elflint_checks_ok=no; fi],
++  ac_cv_eu_elflint_checks_ok=no)
++CFLAGS="$save_CFLAGS"
++])
++if test "$ac_cv_eu_elflint_checks_ok" = "yes"; then
++  EU_ELFLINT_CHECKS_OK="yes"
++else
++  AC_MSG_WARN([eu-elflint --gnu cannot check compiled binaries, skipping check-elf tests])
++  EU_ELFLINT_CHECKS_OK="no"
++fi
++AC_SUBST([EU_ELFLINT_CHECKS_OK])
++
+ ENABLE_INLINED_XXHASH=yes
+ AC_ARG_ENABLE(inlined-xxhash,
+ 	AS_HELP_STRING([--disable-inlined-xxhash], [disable the inlined-only version of xxhash library]),
+--- a/tests/atlocal.in
++++ b/tests/atlocal.in
+@@ -15,6 +15,7 @@
+ READELF="@READELF@"
+ READELF_VERSION_OK="@READELF_VERSION_OK@"
+ GDB_ADD_INDEX_CHECKS_OK="@GDB_ADD_INDEX_CHECKS_OK@"
++EU_ELFLINT_CHECKS_OK="@EU_ELFLINT_CHECKS_OK@"
+ 
+ GDWARF_5_FLAG=@GDWARF_5_FLAG@
+ GZ_NONE_FLAG=@GZ_NONE_FLAG@
+--- a/tests/find-debuginfo.at
++++ b/tests/find-debuginfo.at
+@@ -462,6 +462,7 @@
+ # Run find-debuginfo on a small build and check elf file
+ AT_SETUP([find-debuginfo check-elf])
+ AT_KEYWORDS([find-debuginfo] [check-elf])
++AT_SKIP_IF([test "$EU_ELFLINT_CHECKS_OK" = "no"])
+ FIND_DEBUGINFO_PKG_BUILD_SETUP
+ # We need to set some environment variables for running find-debuginfo
+ # normally set by rpmbuild.
+@@ -479,6 +480,7 @@
+ # Run find-debuginfo on a small build and check elf file
+ AT_SETUP([find-debuginfo check-elf debugdata])
+ AT_KEYWORDS([find-debuginfo] [check-elf] [debugdata])
++AT_SKIP_IF([test "$EU_ELFLINT_CHECKS_OK" = "no"])
+ FIND_DEBUGINFO_PKG_BUILD_SETUP
+ # We need to set some environment variables for running find-debuginfo
+ # normally set by rpmbuild.
+@@ -498,6 +500,7 @@
+ # Run find-debuginfo on a small build and check elf file
+ AT_SETUP([find-debuginfo check-elf debugdata gdb-index])
+ AT_KEYWORDS([find-debuginfo] [check-elf] [debugdata] [gdb-index])
++AT_SKIP_IF([test "$EU_ELFLINT_CHECKS_OK" = "no"])
+ # Too new gdb with too old gdb
+ AT_SKIP_IF([test "$GDB_ADD_INDEX_CHECKS_OK" = "no"])
+ FIND_DEBUGINFO_PKG_BUILD_SETUP
+@@ -520,6 +523,7 @@
+ # Run find-debuginfo on a small build and check elf file
+ AT_SETUP([find-debuginfo check-elf debugdata gdb-index dwz])
+ AT_KEYWORDS([find-debuginfo] [check-elf] [debugdata] [gdb-index] [dwz])
++AT_SKIP_IF([test "$EU_ELFLINT_CHECKS_OK" = "no"])
+ # At the moment dwz doesn't support .debug_addr
+ AT_SKIP_IF([test "$DWARF_5_DEBUGADDR" = "yes"])
+ # Too new gdb with too old gdb
+@@ -544,6 +548,7 @@
+ # Run find-debuginfo on a small build, create an archive and check files
+ AT_SETUP([find-debuginfo check-elf ar])
+ AT_KEYWORDS([find-debuginfo] [check-elf] [ar])
++AT_SKIP_IF([test "$EU_ELFLINT_CHECKS_OK" = "no"])
+ # skip if ar too old to support O
+ AT_SKIP_IF([ test -z "`ar 2>&1 | grep -F '[O]'`" ])
+ FIND_DEBUGINFO_PKG_BUILD_SETUP

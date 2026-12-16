@@ -1,0 +1,63 @@
+--- a/src/_igraph/graphobject.c
++++ b/src/_igraph/graphobject.c
+@@ -1864,7 +1864,7 @@
+  * \brief Calculates the radius of an \c igraph.Graph
+  *
+  * \return the radius as a Python integer
+- * \sa igraph_radius
++ * \sa igraph_eccentricity
+  */
+ PyObject *igraphmodule_Graph_radius(igraphmodule_GraphObject * self,
+                                       PyObject * args, PyObject * kwds)
+@@ -1872,6 +1872,8 @@
+   PyObject *mode_o = Py_None, *weights_o = Py_None;
+   igraph_neimode_t mode = IGRAPH_OUT;
+   igraph_real_t radius;
++  igraph_vector_t ecc;
++  igraph_vs_t vs;
+   igraph_vector_t *weights;
+ 
+   static char *kwlist[] = { "mode", "weights", NULL };
+@@ -1888,17 +1890,38 @@
+     return NULL;
+   }
+ 
+-  if (igraph_radius_dijkstra(&self->g, weights, &radius, mode)) {
++  if (igraph_vector_init(&ecc, 0)) {
+     if (weights) {
+       igraph_vector_destroy(weights); free(weights);
+     }
+-    igraphmodule_handle_igraph_error();
+-    return NULL;
+-  }
++    return igraphmodule_handle_igraph_error();
++  }
++
++  igraph_vs_all(&vs);
++
++  if (igraph_eccentricity_dijkstra(&self->g, weights, &ecc, vs, mode)) {
++    if (weights) {
++      igraph_vector_destroy(weights); free(weights);
++    }
++    igraph_vs_destroy(&vs);
++    igraph_vector_destroy(&ecc);
++    igraphmodule_handle_igraph_error();
++    return NULL;
++  }
++
++  igraph_vs_destroy(&vs);
+ 
+   if (weights) {
+     igraph_vector_destroy(weights); free(weights);
+   }
++
++  if (igraph_vector_size(&ecc) == 0) {
++    radius = IGRAPH_NAN;
++  } else {
++    radius = igraph_vector_min(&ecc);
++  }
++
++  igraph_vector_destroy(&ecc);
+ 
+   return igraphmodule_real_t_to_PyObject(radius, IGRAPHMODULE_TYPE_FLOAT_IF_FRACTIONAL_ELSE_INT);
+ }

@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -17,3 +17,9 @@
+ override_dh_fixperms:
+ 	dh_fixperms
+ 	chrpath -d debian/python3-ecmwflibs/usr/lib/python3/dist-packages/ecmwflibs/_*so
++
++override_dh_auto_test:
++	# Skip build-time tests: importing the extension links against
++	# libMagPlus/libeccodes which pull in libodccore, whose ABI may not
++	# match the installed libeckit on the target architecture.
++	# The real tests are run via debian/tests (autopkgtest).

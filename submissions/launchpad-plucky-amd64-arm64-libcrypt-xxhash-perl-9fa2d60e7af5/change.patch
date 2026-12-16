@@ -1,0 +1,20 @@
+--- a/Build.PL
++++ b/Build.PL
+@@ -24,7 +24,7 @@
+ 	},
+     needs_compiler => 1,
+     include_dirs   => ['.', 'src', 'ext/xxHash'], # ext/xxHash/tests/collisions/allcodecs
+-    c_source       => ['.', 'src'],
++    c_source       => ['ext/xxHash/xxhash.c'],
+     xs_files       => {
+         './xs/xxHash.xs' => './lib/Crypt/xxHash.xs' 
+     },
+--- a/debian/patches/compiler-flags.patch
++++ b/debian/patches/compiler-flags.patch
+@@ -58,5 +58,5 @@
+ -    extra_compiler_flags => [@cc_flags],
+ -    extra_linker_flags   => [@cc_flags],
+      include_dirs   => ['.', 'src', 'ext/xxHash'], # ext/xxHash/tests/collisions/allcodecs
+-     c_source       => ['.', 'src'],
++     c_source       => ['ext/xxHash/xxhash.c'],
+      xs_files       => {

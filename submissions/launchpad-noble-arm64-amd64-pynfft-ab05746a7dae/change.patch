@@ -1,0 +1,22 @@
+--- a/pynfft/nfft.pyx
++++ b/pynfft/nfft.pyx
+@@ -34,7 +34,7 @@
+ fftw_init_threads()
+ 
+ # register cleanup callbacks
+-cdef void _cleanup():
++cdef void _cleanup() noexcept:
+     fftw_cleanup()
+     fftw_cleanup_threads()
+ 
+--- a/setup.py
++++ b/setup.py
+@@ -86,7 +86,7 @@
+             **common_extension_args
+             )
+         )
+-    return cythonize(ext_modules)
++    return cythonize(ext_modules, include_path=[package_dir])
+ 
+ 
+ # BEFORE importing distutils, remove MANIFEST. distutils doesn't properly

@@ -1,0 +1,23 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,7 +4,7 @@
+ 	dh $@ --with python3,sphinxdoc --buildsystem=pybuild
+ 
+ override_dh_auto_build-indep:
+-	python3 setup.py build_sphinx
++	sphinx-build -b html -d docs/_build/doctrees docs docs/_build/html
+ 
+ execute_before_dh_auto_build:
+ 	# Rebuild intbitset.c for both arch:all/arch:any build
+--- a/docs/conf.py
++++ b/docs/conf.py
+@@ -19,7 +19,8 @@
+ # add these directories to sys.path here. If the directory is relative to the
+ # documentation root, use os.path.abspath to make it absolute, like shown here.
+ #sys.path.insert(0, os.path.abspath('.'))
+-sys.path.insert(0, os.path.abspath('../src'))
++sys.path.insert(0, os.path.abspath('..'))
++sys.path.insert(0, os.path.abspath('../intbitset'))
+ 
+ 
+ # -- General configuration -----------------------------------------------------

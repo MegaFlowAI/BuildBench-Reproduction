@@ -1,0 +1,31 @@
+--- a/meson.build
++++ b/meson.build
+@@ -1,8 +1,27 @@
+ project('obs-time-source', 'c', version : '0.2',
+ 	default_options : ['buildtype=release', 'warning_level=3'])
+ 
++# libobs.pc (obs-studio 29.x) ships CMake generator expressions in its
++# Cflags (e.g. "$<$<AND:$<COMPILE_LANGUAGE:C>,...>:-fopenmp-simd>").  These
++# are meaningless to a plain C compiler and cause the build to fail, so
++# drop the broken compile args and keep only the valid ones.
++libobs_raw = dependency('libobs')
++
++libobs_cflags = []
++foreach flag : libobs_raw.get_compile_args()
++	if not flag.contains('$<')
++		libobs_cflags += flag
++	endif
++endforeach
++
++libobs_dep = libobs_raw.partial_dependency(compile_args : false)
++libobs_dep = declare_dependency(
++	dependencies : libobs_dep,
++	compile_args : libobs_cflags,
++)
++
+ deps = [
+-	dependency('libobs'),
++	libobs_dep,
+ 	dependency('pangocairo'),
+ ]
+ 

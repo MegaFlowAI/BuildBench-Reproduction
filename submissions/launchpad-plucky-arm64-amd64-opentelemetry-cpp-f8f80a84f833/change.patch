@@ -1,0 +1,55 @@
+--- a/exporters/otlp/test/otlp_http_log_record_exporter_test.cc
++++ b/exporters/otlp/test/otlp_http_log_record_exporter_test.cc
+@@ -78,6 +78,13 @@
+ }
+ 
+ namespace http_client = opentelemetry::ext::http::client;
++
++class ProtobufGlobalSymbolGuard
++{
++public:
++  ProtobufGlobalSymbolGuard() {}
++  ~ProtobufGlobalSymbolGuard() { google::protobuf::ShutdownProtobufLibrary(); }
++};
+ 
+ class OtlpHttpLogRecordExporterTestPeer : public ::testing::Test
+ {
+@@ -602,8 +609,8 @@
+ #  ifdef ENABLE_ASYNC_EXPORT
+ TEST_F(OtlpHttpLogRecordExporterTestPeer, ExportJsonIntegrationTestAsync)
+ {
++  static ProtobufGlobalSymbolGuard global_symbol_guard;
+   ExportJsonIntegrationTestAsync();
+-  google::protobuf::ShutdownProtobufLibrary();
+ }
+ #  endif
+ 
+--- a/exporters/otlp/test/otlp_http_metric_exporter_test.cc
++++ b/exporters/otlp/test/otlp_http_metric_exporter_test.cc
+@@ -85,6 +85,13 @@
+ }
+ 
+ namespace http_client = opentelemetry::ext::http::client;
++
++class ProtobufGlobalSymbolGuard
++{
++public:
++  ProtobufGlobalSymbolGuard() {}
++  ~ProtobufGlobalSymbolGuard() { google::protobuf::ShutdownProtobufLibrary(); }
++};
+ 
+ class OtlpHttpMetricExporterTestPeer : public ::testing::Test
+ {
+@@ -791,11 +798,11 @@
+ // Test exporter configuration options with json_bytes_mapping=JsonBytesMappingKind::kHex
+ TEST_F(OtlpHttpMetricExporterTestPeer, ConfigJsonBytesMappingTest)
+ {
++  static ProtobufGlobalSymbolGuard global_symbol_guard;
+   OtlpHttpMetricExporterOptions opts;
+   opts.json_bytes_mapping = JsonBytesMappingKind::kHex;
+   std::unique_ptr<OtlpHttpMetricExporter> exporter(new OtlpHttpMetricExporter(opts));
+   EXPECT_EQ(GetOptions(exporter).json_bytes_mapping, JsonBytesMappingKind::kHex);
+-  google::protobuf::ShutdownProtobufLibrary();
+ }
+ 
+ #ifndef NO_GETENV

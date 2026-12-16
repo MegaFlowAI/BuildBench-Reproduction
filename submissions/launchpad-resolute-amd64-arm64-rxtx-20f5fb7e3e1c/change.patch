@@ -1,0 +1,68 @@
+--- a/src/RawImp.c
++++ b/src/RawImp.c
+@@ -122,6 +122,7 @@
+                 this function and it turns out to be permissions on the 
+                 device file or bios has the device disabled.
+ ----------------------------------------------------------*/ 
++#if defined(__amd64__) || defined(__i386__)
+ JNIEXPORT jint JNICALL Java_gnu_io_RawPort_open( 
+ 	JNIEnv *env, 
+ 	jobject jobj,
+@@ -241,6 +242,57 @@
+ {
+ 	outl((unsigned) piData ,(unsigned) piPort);
+ }
++
++#else /* !x86: no I/O port access */
++JNIEXPORT jint JNICALL Java_gnu_io_RawPort_open( 
++	JNIEnv *env, 
++	jobject jobj,
++	jint ciAddress 
++	)
++{
++	throw_java_exception( env, IO_EXCEPTION, "open", "I/O port access not supported on this architecture" );
++	return -1;
++}
++
++JNIEXPORT jint JNICALL Java_gnu_io_RawPort_nativeClose( JNIEnv *env,
++	jobject jobj )
++{
++	return 0;
++}
++
++JNIEXPORT jint JNICALL Java_Bus_read8
++  (JNIEnv * env, jobject poObj, jint piPort)
++{
++	return 0;
++}
++
++JNIEXPORT void JNICALL Java_Bus_write8
++  (JNIEnv * env, jobject poObj, jint piData, jint piPort)
++{
++}
++
++JNIEXPORT jint JNICALL Java_Bus_read16
++  (JNIEnv * env, jobject poObj, jint piPort)
++{
++	return 0;
++}
++
++JNIEXPORT void JNICALL Java_Bus_write16
++  (JNIEnv * env, jobject poObj, jint piPort, jint piData)
++{
++}
++
++JNIEXPORT jint JNICALL Java_Bus_read32
++  (JNIEnv * env, jobject poObj, jint piPort)
++{
++	return 0;
++}
++
++JNIEXPORT void JNICALL Java_Bus_write32
++  (JNIEnv * env, jobject poObj, jint piPort, jint piData)
++{
++}
++#endif /* __amd64__ || __i386__ */
+ 
+ /* these need implementation or stumping.  Happy coding */
+ 

@@ -1,0 +1,9 @@
+--- a/kyua.conf.in
++++ b/kyua.conf.in
+@@ -1,4 +1,6 @@
+ syntax(2)
++
++parallelism = 1
+ 
+ test_suites.mlmmj.top_srcdir = "@abs_top_srcdir@"
+ test_suites.mlmmj.top_builddir = "@abs_top_builddir@"

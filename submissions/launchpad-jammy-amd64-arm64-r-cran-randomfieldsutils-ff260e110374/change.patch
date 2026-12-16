@@ -1,0 +1,47 @@
+--- a/src/xport_import.cc
++++ b/src/xport_import.cc
+@@ -138,8 +138,10 @@
+ D_ASSERT_SIMD(avxfile);
+ // D_ASSERT_SIMD(avx512ffile);
+ void loadoptions() {
++#if defined __x86_64__ || defined __i386__ || defined _M_X64 || defined _M_IX86
+   if (!sse)
+     RFERROR("programm does not run on machine that old (even not having sse)\n");
++#endif
+   C_ASSERT_ANYSIMD(xport);
+   C_ASSERT_SIMD(avxfile, avx);
+   C_ASSERT_SIMD(avx2file, avx2);
+--- a/src/zzz_RandomFieldsUtils.h
++++ b/src/zzz_RandomFieldsUtils.h
+@@ -250,12 +250,21 @@
+       return s[Register] & (1 << (Bit));				\
+       }
+ #else
++  #if defined __x86_64__ || defined __i386__ || defined _M_X64 || defined _M_IX86
+   #define AVAILABLE_SIMD static inline bool				\
+       Available(unsigned VARIABLE_IS_NOT_USED B, int VARIABLE_IS_NOT_USED R, \
+ 		int VARIABLE_IS_NOT_USED Bit) {			\
+          ERR("SIMD checks are not available on your system (on MS systems only under Visual Studio). Use 'SERVER' on Linux systems and alike.");  \
+       return false;							\
+-      }						
++      }
++  #else
++  /* Non-x86 architectures (e.g. aarch64) have no x86 cpuid/SIMD. */
++  #define AVAILABLE_SIMD static inline bool				\
++      Available(unsigned VARIABLE_IS_NOT_USED B, int VARIABLE_IS_NOT_USED R, \
++		int VARIABLE_IS_NOT_USED Bit) {			\
++      return false;							\
++      }
++  #endif
+ #endif
+ 
+ 
+@@ -280,6 +289,8 @@
+ #elif defined REQUIRED_SIMD // ! SERVER_CAPACITY
+ //  #warning NO SERVER_CAPACITY given
+   #if REQUIRED_SIMD == 0 // SERVER = nosimd without -mno-sse2
++    #undef ASSERT_AVAILABILITY
++    #define ASSERT_AVAILABILITY(V,W)
+     #define ASSERT_TEXT \
+     "The program was compiled for '%.10s%.5s%.10s' (what should mean 'without SIMD'), but the compiler includes SIMD. ('SERVER=nosimd' has been chosen.)"
+   #elif REQUIRED_SIMD == 1 // SERVER = nosimd and -mno-sse2
