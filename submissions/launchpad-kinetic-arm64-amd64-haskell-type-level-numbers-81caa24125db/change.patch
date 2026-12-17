@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,5 +4,12 @@
+ DEB_DEFAULT_COMPILER = ghc
+ DEB_ENABLE_TESTS = yes
+ 
++# GHC does not support LTO; passing the distribution LDFLAGS
++# (-flto=auto -ffat-lto-objects) to the linker makes ld.gold reject the
++# dynamic objects produced by GHC ("requires dynamic R_X86_64_32 reloc ...
++# recompile with -fPIC").  Drop LTO from the flags used for this build.
++DEB_BUILD_MAINT_OPTIONS = optimize=-lto
++export DEB_BUILD_MAINT_OPTIONS
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
