@@ -1,16 +1,13 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -2,5 +2,13 @@
+@@ -2,5 +2,10 @@
  
  # DEB_ENABLE_TESTS = yes
  
-+# GHC's dynamic objects are compiled with -fPIC, but the LTO flags that
-+# dpkg-buildflags puts in LDFLAGS (-flto=auto -ffat-lto-objects) are passed
-+# through to the linker via -optl.  Linking the dynamic objects with LTO
-+# enabled makes ld.gold reject the dynamic relocations ("requires dynamic
-+# R_X86_64_PC32 reloc ... which may overflow at runtime; recompile with
-+# -fPIC").  Drop the LTO flags from the flags handed to GHC.
-+DEB_BUILD_MAINT_OPTIONS := optimize=-lto
++# GHC's dynamic objects cannot be linked with -Wl,-Bsymbolic-functions
++# (ld.gold: requires dynamic R_X86_64_PC32 reloc ... recompile with -fPIC).
++# Strip it from the LDFLAGS handed to GHC by hlibrary.mk.
++export DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions
 +
  include /usr/share/cdbs/1/rules/debhelper.mk
  include /usr/share/cdbs/1/class/hlibrary.mk
