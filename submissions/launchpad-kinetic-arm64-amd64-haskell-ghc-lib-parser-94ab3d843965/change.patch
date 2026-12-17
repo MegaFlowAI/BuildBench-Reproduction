@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,6 +3,11 @@
+ DEB_SETUP_BIN_NAME = debian/hlibrary.setup
+ DEB_CABAL_PACKAGE = ghc-lib-parser
+ DEB_DEFAULT_COMPILER = ghc
++
++# GHC's dynamic objects cannot be linked with -Bsymbolic-functions: ld.gold
++# then reports "requires dynamic R_X86_64_PC32 reloc ... which may overflow at
++# runtime; recompile with -fPIC". Strip the flag from the effective LDFLAGS.
++export DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions
+ 
+ DEB_BUILD_ARCH ?= $(shell dpkg-architecture -qDEB_BUILD_ARCH)
+ ifneq (,$(filter $(DEB_BUILD_ARCH),arm64 armhf armel))
