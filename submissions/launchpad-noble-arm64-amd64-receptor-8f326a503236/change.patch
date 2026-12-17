@@ -1,0 +1,17 @@
+--- a/pkg/netceptor/ping_test.go
++++ b/pkg/netceptor/ping_test.go
+@@ -76,7 +76,13 @@
+ 			mockPacketConn.EXPECT().WriteTo(gomock.Any(), gomock.Any()).Return(testCase.returnWriteTo.packetLen, testCase.returnWriteTo.err).Times(testCase.returnWriteTo.times)
+ 		},
+ 		"ReadFromReturn": func() {
+-			mockPacketConn.EXPECT().ReadFrom(gomock.Any()).Return(0, testCase.returnReadFrom.address, testCase.returnReadFrom.err).MaxTimes(testCase.returnReadFrom.times)
++			mockPacketConn.EXPECT().ReadFrom(gomock.Any()).DoAndReturn(func([]byte) (int, net.Addr, error) {
++				// Give the other branches of the select in SendPing a chance to
++				// win the race, so that the test is deterministic.
++				time.Sleep(time.Second * 2)
++
++				return 0, testCase.returnReadFrom.address, testCase.returnReadFrom.err
++			}).MaxTimes(testCase.returnReadFrom.times)
+ 		},
+ 		"ReadFromDo": func() {
+ 			mockPacketConn.EXPECT().ReadFrom(gomock.Any()).Do(func([]byte) {

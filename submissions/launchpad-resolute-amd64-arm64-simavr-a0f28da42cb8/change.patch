@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -10,6 +10,11 @@
+ 
+ export DEB_BUILD_MAINT_OPTIONS=hardening=+all
+ export DEB_CFLAGS_MAINT_APPEND=$(shell getconf LFS_CFLAGS)
++
++# The LTO plugin in binutils segfaults while linking the simavr test
++# binaries against the LTO-built libsimavr shared library on some
++# architectures (e.g. arm64). Disable LTO for this package.
++export DEB_BUILD_MAINT_OPTIONS := $(DEB_BUILD_MAINT_OPTIONS) optimize=-lto
+ 
+ MA = /$(shell dpkg-architecture -qDEB_HOST_MULTIARCH)
+ 

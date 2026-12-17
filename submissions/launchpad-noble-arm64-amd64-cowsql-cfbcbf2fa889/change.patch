@@ -1,0 +1,16 @@
+--- a/test/lib/server.c
++++ b/test/lib/server.c
+@@ -16,6 +16,13 @@
+ 	munit_assert_int(*fd, !=, -1);
+ 	rv = connect(*fd, (struct sockaddr *)&addr,
+ 		     sizeof(sa_family_t) + strlen(address + 1) + 1);
++	if (rv != 0) {
++		/* Don't leak the socket descriptor when the connection
++		 * attempt fails (e.g. ECONNREFUSED), otherwise long test
++		 * runs exhaust the process file descriptor table. */
++		close(*fd);
++		*fd = -1;
++	}
+ 	return rv;
+ }
+ 

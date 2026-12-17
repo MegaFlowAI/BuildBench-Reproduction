@@ -1,0 +1,24 @@
+--- a/cvd_src/convolution.cc
++++ b/cvd_src/convolution.cc
+@@ -270,7 +270,9 @@
+ 		}
+ 
+ 		{
+-			const double i_plus = p[1];
++			// p points one element before the start of the row here; the
++			// boundary value is the first pixel of the row (mirror boundary).
++			const double i_plus = in[i][0];
+ 			double y0 = i_plus - (b0 * y1 + b1 * y2 + b2 * y3);
+ 			y3 = y2;
+ 			y2 = y1;
+@@ -339,7 +341,9 @@
+ 		}
+ 
+ 		{
+-			const double i_plus = in[stride];
++			// in points one row before the start of the column here; the
++			// boundary value is the first pixel of the column (mirror boundary).
++			const double i_plus = out[0][i];
+ 			double y0 = i_plus - (b0 * y1 + b1 * y2 + b2 * y3);
+ 			y3 = y2;
+ 			y2 = y1;

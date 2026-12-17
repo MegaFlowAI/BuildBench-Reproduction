@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -6,6 +6,10 @@
+ %:
+ 	dh $@ --with ocaml
+ 
++override_dh_auto_clean:
++	rm -f *.vo *.vok *.vos *.glob *.aux .*.aux
++	dh_auto_clean
++
+ override_dh_auto_build:
+ 	make
+ 	dune build

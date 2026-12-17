@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -18,3 +18,11 @@
+ override_dh_auto_clean:
+ 	dh_auto_clean
+ 	rm -rf docs
++
++# Sphinx copies its static files into docs/_static as a real directory, but
++# dh_linktree wants to replace that path with a symlink to the packaged
++# jquery/underscore copies.  Remove the directory first so the symlinks can
++# be created.
++override_dh_linktree:
++	rm -rf debian/python-pyaudio-doc/usr/share/doc/python-pyaudio-doc/docs/_static
++	dh_linktree

@@ -1,0 +1,10 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -24,6 +24,7 @@
+ 		-DUSE_LIBUV=OFF \
+ 		-DUSE_CUDA=ON \
+         -DGLOO_USE_CUDA_TOOLKIT=ON \
++		-DCMAKE_CUDA_FLAGS="-D__NO_MATH_VECTOR_H__" \
+ 		-DUSE_NCCL=ON \
+ 		-DUSE_ROCM=OFF \
+ 		-DUSE_RCCL=OFF \

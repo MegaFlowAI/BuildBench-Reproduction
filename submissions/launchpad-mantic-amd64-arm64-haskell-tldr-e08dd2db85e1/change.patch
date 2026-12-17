@@ -1,0 +1,69 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -10,8 +10,8 @@
+ 
+ build/tldr:: build-ghc-stamp
+ 
+-install/tldr:: tldr-hs.1
+-
+-tldr-hs.1:
+-	./dist-ghc/build/tldr-hs/tldr-hs --help
+-	help2man -N -o $@ ./dist-ghc/build/tldr-hs/tldr-hs
++# The man page is shipped as a static file in debian/ instead of being
++# generated with help2man: generating it requires running the freshly built
++# tldr-hs binary, which is impossible when cross-building (the binary is
++# built for the target architecture and cannot be executed on the build
++# machine).
+--- a/debian/tldr-hs.1
++++ b/debian/tldr-hs.1
+@@ -0,0 +1,50 @@
++.TH TLDR-HS 1 "2023-06-18" "tldr-hs 0.9.2" "User Commands"
++.SH NAME
++tldr-hs \- Haskell client for tldr pages
++.SH SYNOPSIS
++.B tldr-hs
++[\fIOPTIONS\fR] \fICOMMAND\fR...
++.SH DESCRIPTION
++.B tldr-hs
++is a client for the community-driven
++.I tldr
++pages, which are simplified man pages with practical examples.
++It supports viewing and updating the offline cache of tldr pages.
++.SH OPTIONS
++.TP
++.B \-u\fR, \fB\-\-update
++Update the offline cache of tldr pages.
++.TP
++.B \-\-auto\-update\-interval\fR=\fIDAYS\fR
++Perform an automatic update if the cache is older than
++.IR DAYS .
++.TP
++.B \-a\fR, \fB\-\-about
++Show information about this program.
++.TP
++.B \-p\fR, \fB\-\-platform\fR=\fIPLATFORM\fR
++Prioritize a specific platform while searching.
++Valid values include common, linux, osx, windows, sunos.
++.TP
++.B \-L\fR, \fB\-\-language\fR=\fILOCALE\fR
++Preferred language for the page returned.
++.TP
++.B \-\-color
++Force colored output, overriding the NO_COLOR environment variable.
++.TP
++.B \-\-no\-color
++Disable colored output.
++.TP
++.B \-v\fR, \fB\-\-version
++Show version.
++.TP
++.B \-h\fR, \fB\-\-help
++Show help.
++.SH ENVIRONMENT
++.TP
++.B NO_COLOR
++If set, colored output is disabled unless
++.B \-\-color
++is given.
++.SH SEE ALSO
++The tldr pages project at https://tldr.sh/

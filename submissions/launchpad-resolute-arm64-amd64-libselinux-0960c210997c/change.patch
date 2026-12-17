@@ -1,0 +1,40 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -65,7 +65,7 @@
+ 	find $(destdir) -name RECORD -exec sed -i '/\/direct_url.json,/d' {} +
+ 
+ install-python-%:
+-	$(MAKE) install-pywrap $(extra_make_args) PYTHON=python$* DESTDIR=$(destdir) DEB_PYTHON_INSTALL_LAYOUT=deb
++	$(MAKE) install-pywrap-% $(extra_make_args) PYTHON=python$* DESTDIR=$(destdir) DEB_PYTHON_INSTALL_LAYOUT=deb
+ 
+ install-ruby-%:
+ 	$(ruby_env) \
+--- a/src/Makefile
++++ b/src/Makefile
+@@ -153,7 +153,7 @@
+ endif
+ 
+ pywrap: all selinuxswig_python_exception.i
+-	CFLAGS="$(CPPFLAGS) $(CFLAGS) $(SWIG_CFLAGS)" $(PYTHON) setup.py build_ext
++	CFLAGS="$(CPPFLAGS) $(CFLAGS) $(SWIG_CFLAGS)" $(PYTHON) setup.py build_ext --build-lib build/$(PYPREFIX) --build-temp build/$(PYPREFIX)/temp
+ 
+ rubywrap: all $(SWIGRUBYSO)
+ 
+@@ -202,6 +202,17 @@
+ 	install -m 644 $(SWIGPYOUT) $(DESTDIR)$(PYTHONLIBDIR)/selinux/__init__.py
+ 	ln -sf --relative $(DESTDIR)$(PYTHONLIBDIR)/selinux/_selinux$(PYCEXT) $(DESTDIR)$(PYTHONLIBDIR)/_selinux$(PYCEXT)
+ 
++# Install the python bindings for a single interpreter into its own staging
++# root, so that building/installing for several python versions in parallel
++# does not mix up the extension modules built for each of them.
++install-pywrap-%: pywrap
++	rm -rf build/pyinstall-$(PYPREFIX)
++	CFLAGS="$(CPPFLAGS) $(CFLAGS) $(SWIG_CFLAGS)" $(PYTHON) -m pip install --prefix=$(PREFIX) --root build/pyinstall-$(PYPREFIX) --ignore-installed --no-deps --no-build-isolation $(PYTHON_SETUP_ARGS) .
++	install -m 644 $(SWIGPYOUT) build/pyinstall-$(PYPREFIX)$(PYTHONLIBDIR)/selinux/__init__.py
++	ln -sf --relative build/pyinstall-$(PYPREFIX)$(PYTHONLIBDIR)/selinux/_selinux$(PYCEXT) build/pyinstall-$(PYPREFIX)$(PYTHONLIBDIR)/_selinux$(PYCEXT)
++	test -d $(DESTDIR)$(PYTHONLIBDIR) || install -m 755 -d $(DESTDIR)$(PYTHONLIBDIR)
++	cp -a build/pyinstall-$(PYPREFIX)$(PYTHONLIBDIR)/. $(DESTDIR)$(PYTHONLIBDIR)/
++
+ install-rubywrap: rubywrap
+ 	test -d $(DESTDIR)$(RUBYINSTALL) || install -m 755 -d $(DESTDIR)$(RUBYINSTALL) 
+ 	install -m 755 $(SWIGRUBYSO) $(DESTDIR)$(RUBYINSTALL)/selinux.so

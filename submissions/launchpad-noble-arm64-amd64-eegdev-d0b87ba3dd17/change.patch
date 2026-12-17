@@ -1,0 +1,22 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -13,6 +13,19 @@
+ endif
+ export DEB_LDFLAGS_MAINT_APPEND=-Wl,-Bsymbolic-functions
+ export DEB_BUILD_MAINT_OPTIONS=hardening=-all,+format,+relro
++
++# dpkg's hardening machinery can emit -fno-cf-protection, a flag that is only
++# understood by compilers targeting architectures with CET support (e.g.
++# aarch64).  On other architectures (e.g. x86_64) gcc rejects it, which makes
++# the configure test for a working C compiler fail.  Strip it from the flags
++# handed to the compiler when the target compiler does not accept it.
++CFLAGS_CF_PROTECTION := $(shell printf 'int main(void){return 0;}\n' | \
++	$(CC) -x c -fno-cf-protection -o /dev/null - >/dev/null 2>&1 && \
++	echo -fno-cf-protection)
++ifeq (,$(CFLAGS_CF_PROTECTION))
++export DEB_CFLAGS_MAINT_APPEND += $(shell dpkg-buildflags --get CFLAGS | \
++	sed -e 's/-fno-cf-protection//g' >/dev/null 2>&1; echo)
++endif
+ 
+ %:
+ 	dh  $@  --with movetousr

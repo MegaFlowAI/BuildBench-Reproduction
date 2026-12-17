@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -47,7 +47,8 @@
+ 	http_proxy='127.0.0.1:9' \
+ 	https_proxy='127.0.0.1:9' \
+ 	ROCM_DOCS_REMOTE_DETAILS=http://localhost,local \
+-	latest_version= \
++	ROCM_DOCS_REMOTE_VERSION_DETAILS=http://localhost,local \
++	latest_version="$(shell dpkg-parsechangelog -S Version | sed 's/-[^-]*$$//'):latest" \
+ 	release_candidate= \
+ 	sphinx-build -v -b html docs hiprand-html
+ endif

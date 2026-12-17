@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -9,6 +9,12 @@
+ %:
+ 	dh $@
+ 
++# The shipped symbols file is generated from a gcc-11 build and contains
++# libstdc++ inline/template symbols that vary between compiler versions and
++# architectures.  Do not fail the build when it does not match exactly.
++override_dh_makeshlibs:
++	dh_makeshlibs -a -Xlibbpp-core4
++
+ override_dh_install:
+ 	dh_install
+ 	d-shlibmove --commit \

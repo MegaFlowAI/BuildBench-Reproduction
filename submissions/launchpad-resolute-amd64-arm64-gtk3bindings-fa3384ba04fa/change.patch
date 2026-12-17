@@ -1,0 +1,28 @@
+--- a/Makefile
++++ b/Makefile
+@@ -10,6 +10,10 @@
+  -FE.\
+ 
+ all:${UNITS_DIR}/gtk3.ppu ${UNITS_DIR}/pangocairo1.ppu
++
++# The generated gtk3 unit is huge; compiling it in parallel with the other
++# units makes ppc raise an internal compiler exception on some targets.
++${UNITS_DIR}/gtk3.ppu: ${UNITS_DIR}/pangocairo1.ppu
+ 
+ install: all install-binaries install-sources
+ 
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,5 +5,12 @@
+ %:
+ 	dh $@
+ 
++override_dh_auto_build:
++	# The generated gtk3 unit is very large; compiling it concurrently with
++	# the other units makes the Free Pascal compiler abort with an internal
++	# compiler exception on some architectures (e.g. aarch64).  Build the
++	# units serially to avoid this.
++	dh_auto_build -- -j1
++
+ override_dh_auto_install:
+ 	# No 'install' target in Makefile, dependencies handled by dh_install via debian/install.

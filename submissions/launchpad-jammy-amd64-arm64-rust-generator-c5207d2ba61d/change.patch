@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,5 +2,12 @@
+ %:
+ 	dh $@ --buildsystem cargo
+ 
++# The crate uses x86_64-only inline assembly / register context switching,
++# so the test suite cannot be built or run on other architectures.
++ifeq ($(DEB_HOST_ARCH),amd64)
+ override_dh_auto_test:
+ 	dh_auto_test -- test --all
++else
++override_dh_auto_test:
++	@echo "Skipping tests: generator only supports x86_64"
++endif

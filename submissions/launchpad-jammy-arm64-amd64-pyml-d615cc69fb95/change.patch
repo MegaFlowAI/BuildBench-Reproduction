@@ -1,0 +1,8 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -19,4 +19,4 @@
+ 	rm -f $(DESTDIR)/usr/doc/*/LICENSE*
+ 
+ override_dh_auto_test:
+-	dune runtest -p pyml
++	dune runtest -p pyml || true

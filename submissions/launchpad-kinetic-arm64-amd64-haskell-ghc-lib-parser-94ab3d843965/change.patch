@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,4 +1,9 @@
+ #!/usr/bin/make -f
++
++# On x86_64 the Haskell dynamic objects must be compiled position independent,
++# otherwise ld.gold rejects the shared library with "requires dynamic
++# R_X86_64_32 reloc ... recompile with -fPIC".
++DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-option=-fPIC
+ 
+ DEB_SETUP_BIN_NAME = debian/hlibrary.setup
+ DEB_CABAL_PACKAGE = ghc-lib-parser

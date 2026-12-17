@@ -1,0 +1,39 @@
+--- a/configure.ac
++++ b/configure.ac
+@@ -293,9 +293,17 @@
+         LV2_UI_RTK_LIBS="-lX11 $CAIRO_LIBS $PANGOCAIRO_LIBS $PANGO_LIBS $GLU_LIBS $GL_LIBS"
+         LV2_UI_RTK_LDFLAGS="-shared -Wl,-Bstatic -Wl,-Bdynamic -Wl,--as-needed -pthread"
+         
++        dnl SSE flags are only valid on x86; other architectures (e.g. aarch64)
++        dnl reject -msse/-msse2/-mfpmath=sse.
++        LV2_UI_RTK_SIMD_CFLAGS=""
++        case "$host_cpu" in
++            i?86|x86_64|amd64)
++                LV2_UI_RTK_SIMD_CFLAGS="-msse -msse2 -mfpmath=sse"
++                ;;
++        esac
+         LV2_UI_RTK_CFLAGS="-g -Wall -Wno-unused-function -DHAVE_LV2_1_8 -I. $GLU_CFLAGS \
+         -pthread -DHAVE_IDLE_IFACE -I. -g -Wall -Wno-unused-function -DHAVE_LV2_1_8 $LV2_CFLAGS \
+-        -msse -msse2 -mfpmath=sse -ffast-math -fomit-frame-pointer -O3 -fno-finite-math-only \
++        $LV2_UI_RTK_SIMD_CFLAGS -ffast-math -fomit-frame-pointer -O3 -fno-finite-math-only \
+         -DNDEBUG -DVERSION=\\\"0.0.0\\\" -fPIC -fvisibility=hidden $CAIRO_CFLAGS $PANGO_CFLAGS \
+         -DUSE_GUI_THREAD -pthread -DUINQHACK=\\\"168162529512469\\\" "
+         
+--- a/debian/rules
++++ b/debian/rules
+@@ -14,6 +14,15 @@
+ override_dh_auto_configure:
+ 	dh_auto_configure -- --with-pic
+ 
++# The LV2 RTK UI build hardcodes x86-only -msse/-msse2/-mfpmath=sse flags in
++# configure.ac; drop them on non-x86 architectures so the build succeeds there.
++override_dh_auto_build:
++ifeq ($(DEB_HOST_ARCH_CPU),amd64)
++	dh_auto_build
++else
++	dh_auto_build -- LV2_UI_RTK_CFLAGS="$$(echo "$$(grep '^LV2_UI_RTK_CFLAGS' Makefile | sed 's/^[^=]*= *//')" | sed -e 's/-msse2\?//g' -e 's/-mfpmath=sse//g')"
++endif
++
+ override_dh_auto_install:
+ 	dh_auto_install --destdir=$(CURDIR)/debian/tmp
+ 

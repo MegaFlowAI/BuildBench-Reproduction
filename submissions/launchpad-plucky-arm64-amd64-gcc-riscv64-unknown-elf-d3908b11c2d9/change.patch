@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -31,7 +31,10 @@
+ src_dir=$(upstream_dir)
+ build_dir=build
+ 
+-export DEB_BUILD_MAINT_OPTIONS=hardening=+all,-format
++# -fcf-protection is only supported by a few host targets (x86, aarch64, ...)
++# and is rejected by the riscv64-unknown-elf target compiler used for the
++# self-test during the build, so drop it from the hardening set.
++export DEB_BUILD_MAINT_OPTIONS=hardening=+all,-format,-cf-protection
+ ifeq ($(DEB_BUILD_ARCH),mips64el)
+ export DEB_CFLAGS_APPEND=-mxgot
+ export DEB_CXXFLAGS_APPEND=-mxgot
