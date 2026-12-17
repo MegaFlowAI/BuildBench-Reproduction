@@ -1,0 +1,45 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -17,6 +17,9 @@
+ ### Find (optional) dependencies 
+ 
+ ecbuild_find_package( NAME fiat REQUIRED )
++
++# Drop stale/non-existent include directories from the imported fiat target
++include( ${CMAKE_CURRENT_SOURCE_DIR}/cmake/ectrans_fix_fiat_includes.cmake )
+ 
+ ecbuild_add_option( FEATURE MPI 
+                     DESCRIPTION "Support for MPI distributed memory parallelism"
+--- a/cmake/ectrans_fix_fiat_includes.cmake
++++ b/cmake/ectrans_fix_fiat_includes.cmake
+@@ -0,0 +1,30 @@
++# (C) Copyright 2020- ECMWF.
++#
++# This software is licensed under the terms of the Apache Licence Version 2.0
++# which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
++# In applying this licence, ECMWF does not waive the privileges and immunities
++# granted to it by virtue of its status as an intergovernmental organisation
++# nor does it submit to any jurisdiction.
++
++# Some distributions ship a fiat CMake package whose imported target
++# advertises a Fortran module include directory that does not exist on every
++# architecture (e.g. /usr/lib/<multiarch>/fortran/<triplet>-gfortran-13/fiat).
++# CMake treats a non-existent INTERFACE_INCLUDE_DIRECTORIES entry of an
++# imported target as a fatal error at generate time, so drop such stale
++# entries here before the targets are consumed.
++
++if( TARGET fiat )
++  get_target_property( _ectrans_fiat_incdirs fiat INTERFACE_INCLUDE_DIRECTORIES )
++  if( _ectrans_fiat_incdirs )
++    set( _ectrans_fiat_incdirs_kept "" )
++    foreach( _dir IN LISTS _ectrans_fiat_incdirs )
++      if( EXISTS "${_dir}" )
++        list( APPEND _ectrans_fiat_incdirs_kept "${_dir}" )
++      else()
++        message( STATUS "ectrans: ignoring non-existent fiat include directory: ${_dir}" )
++      endif()
++    endforeach()
++    set_target_properties( fiat PROPERTIES
++                           INTERFACE_INCLUDE_DIRECTORIES "${_ectrans_fiat_incdirs_kept}" )
++  endif()
++endif()

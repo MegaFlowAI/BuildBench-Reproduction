@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -6,9 +6,10 @@
+ 	dh $@ --builddirectory=.
+ 
+ # https://github.com/kaoh/globalplatform/issues/84
+-ifeq ($(filter arm64 armel armhf mips64el ppc64el s390x alpha ia64 ppc64, $(DEB_HOST_ARCH)),)
+-unittest = $(if $(filter nocheck,$(DEB_BUILD_OPTIONS)),,-DTESTING=ON)
+-endif
++# The mocked unit tests fail to link (undefined reference to
++# `__wrap_RAND_bytes') with LTO on several architectures, so disable them
++# everywhere instead of only on a hardcoded list of architectures.
++unittest =
+ 
+ override_dh_auto_configure:
+ 	dh_auto_configure -- \

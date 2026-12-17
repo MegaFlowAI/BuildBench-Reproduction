@@ -1,0 +1,30 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -12,6 +12,19 @@
+ configure_flags += --enable-gtk-doc --enable-gtk-doc-html
+ endif
+ 
++# gtk-doc-tools is only a Build-Depends-Indep (and is not installed for
++# arch-only builds), so gtkdocize may be missing; autoreconf would then fail.
++# Provide a no-op gtkdocize in that case so autoreconf can complete.
++override_dh_autoreconf:
++	@if ! command -v gtkdocize >/dev/null 2>&1; then \
++		mkdir -p debian/autoreconf-shim; \
++		printf '#!/bin/sh\nexit 0\n' > debian/autoreconf-shim/gtkdocize; \
++		chmod +x debian/autoreconf-shim/gtkdocize; \
++		PATH="$(CURDIR)/debian/autoreconf-shim:$$PATH" dh_autoreconf; \
++	else \
++		dh_autoreconf; \
++	fi
++
+ override_dh_auto_configure:
+ 	dh_auto_configure -- --enable-introspection=yes $(configure_flags)
+ 
+@@ -23,3 +36,7 @@
+ 
+ override_dh_installexamples:
+ 	dh_installexamples -XMakefile
++
++override_dh_clean:
++	dh_clean
++	rm -rf debian/autoreconf-shim

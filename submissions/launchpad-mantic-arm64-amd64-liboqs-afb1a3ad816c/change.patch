@@ -1,0 +1,23 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -130,6 +130,20 @@
+             set(OPENSSL_ROOT_DIR "/usr")
+         endif()
+     endif()
++    # Help FindOpenSSL locate the libraries on multiarch Debian/Ubuntu systems,
++    # where they live in /usr/lib/<triplet> rather than /usr/lib.
++    if(NOT OPENSSL_CRYPTO_LIBRARY)
++        find_library(OPENSSL_CRYPTO_LIBRARY
++            NAMES crypto libcrypto
++            PATHS /usr/lib/${CMAKE_LIBRARY_ARCHITECTURE} /usr/lib64 /usr/lib
++            NO_DEFAULT_PATH)
++    endif()
++    if(NOT OPENSSL_SSL_LIBRARY)
++        find_library(OPENSSL_SSL_LIBRARY
++            NAMES ssl libssl
++            PATHS /usr/lib/${CMAKE_LIBRARY_ARCHITECTURE} /usr/lib64 /usr/lib
++            NO_DEFAULT_PATH)
++    endif()
+     find_package(OpenSSL 1.1.1 REQUIRED)
+ endif()
+ 

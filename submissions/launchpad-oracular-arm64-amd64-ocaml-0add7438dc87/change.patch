@@ -1,0 +1,20 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -51,7 +51,16 @@
+ export OCAML_STDLIB_DIR
+ 
+ export DEB_BUILD_MAINT_OPTIONS=hardening=+bindnow
+-export CCLINKFLAGS=$(shell dpkg-buildflags --get LDFLAGS)
++# LTO breaks the testsuite: gcc emits -Wlto-type-mismatch warnings for the
++# runtime stubs (which are compared against empty reference files) and the
++# LTO link of -output-complete-obj objects drops the runtime's assembly
++# symbols.  Strip the LTO flags from the flags used to build and link the
++# testsuite.
++DEB_CFLAGS := $(shell dpkg-buildflags --get CFLAGS | sed -r 's/-flto[^ ]*//g; s/-ffat-lto-objects//g')
++DEB_LDFLAGS := $(shell dpkg-buildflags --get LDFLAGS | sed -r 's/-flto[^ ]*//g; s/-ffat-lto-objects//g')
++export CFLAGS := $(DEB_CFLAGS)
++export LDFLAGS := $(DEB_LDFLAGS)
++export CCLINKFLAGS := $(DEB_LDFLAGS)
+ 
+ CONFIGURE_OPTS := \
+   --enable-ocamltest \

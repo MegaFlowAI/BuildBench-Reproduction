@@ -1,0 +1,30 @@
+--- a/ext/xxHash/xxh_x86dispatch.c
++++ b/ext/xxHash/xxh_x86dispatch.c
+@@ -52,9 +52,16 @@
+ extern "C" {
+ #endif
+ 
++/* On non-x86 targets this optional add-on has nothing to provide: the
++ * dispatcher only exists for x86/x86_64.  Compile the translation unit to an
++ * empty object instead of failing the whole build (the file is picked up by
++ * the build system's *.c glob on every architecture). */
+ #if !(defined(__x86_64__) || defined(__i386__) || defined(_M_IX86) || defined(_M_X64))
+-#  error "Dispatching is currently only supported on x86 and x86_64."
+-#endif
++#  if defined(__GNUC__) || defined(__clang__)
++__attribute__((unused))
++#  endif
++static const int xxh_x86dispatch_not_supported_on_this_arch = 0;
++#else /* x86 / x86_64 */
+ 
+ /*!
+  * @def XXH_X86DISPATCH_ALLOW_AVX
+@@ -764,6 +771,8 @@
+     return XXH_g_dispatch128.update(state, (const xxh_u8*)input, len);
+ }
+ 
++#endif /* x86 / x86_64 */
++
+ #if defined (__cplusplus)
+ }
+ #endif

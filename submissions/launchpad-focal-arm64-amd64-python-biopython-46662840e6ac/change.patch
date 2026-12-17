@@ -1,0 +1,18 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -32,6 +32,15 @@
+     EXCLUDEARCHamd64=
+ else
+     EXCLUDEARCHamd64=raxml_tool
++endif
++
++# On amd64 the external NCBI BLAST+ binaries (blastn, blastp, tblastn) abort
++# with SIGILL (exit code 132) inside the build chroot, which makes the
++# test_NCBI_BLAST_tools test module fail.  Skip it there.
++ifeq ($(BUILDARCH),amd64)
++    EXCLUDEFAILINGTESTS=NCBI_BLAST_tools
++else
++    EXCLUDEFAILINGTESTS=
+ endif
+ 
+ # avoid tests requiring data base connections if no server is running while we are doing the build

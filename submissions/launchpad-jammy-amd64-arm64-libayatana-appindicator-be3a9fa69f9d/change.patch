@@ -1,0 +1,40 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -47,7 +47,14 @@
+ 	find debian/tmp -name \*.a -exec rm {} \;
+ 	rm -rf debian/tmp/*/usr/lib/mono
+ 	rm -rf debian/tmp/*/usr/share/vala/vapi/ayatana-appindicator*-0.1.deps
+-
++	# Move the gtk-doc HTML out of the way of the arch-only dh_missing checks.
++	# In an arch-only build (dpkg-buildpackage -B) override_dh_install-indep
++	# never runs, so the documentation would otherwise be reported as missing.
++	mkdir -p debian/tmp/gtk3/usr/share/doc/libayatana-appindicator3-dev/
++	if [ -d debian/tmp/gtk3/usr/share/gtk-doc/html/libayatana-appindicator3 ]; then \
++	    mv debian/tmp/gtk3/usr/share/gtk-doc/html/libayatana-appindicator3 \
++	       debian/tmp/gtk3/usr/share/doc/libayatana-appindicator3-dev/html; \
++	fi
+ 
+ 	dh_install -plibayatana-appindicator1 --sourcedir=debian/tmp/gtk2
+ 	dh_install -pgir1.2-ayatanaappindicator-0.1 --sourcedir=debian/tmp/gtk2
+@@ -64,7 +71,10 @@
+ 
+ override_dh_install-indep:
+ 	mkdir -p debian/tmp/gtk3/usr/share/doc/libayatana-appindicator3-dev/
+-	mv debian/tmp/gtk3/usr/share/gtk-doc/html/libayatana-appindicator3 debian/tmp/gtk3/usr/share/doc/libayatana-appindicator3-dev/html
++	if [ -d debian/tmp/gtk3/usr/share/gtk-doc/html/libayatana-appindicator3 ]; then \
++	    mv debian/tmp/gtk3/usr/share/gtk-doc/html/libayatana-appindicator3 \
++	       debian/tmp/gtk3/usr/share/doc/libayatana-appindicator3-dev/html; \
++	fi
+ 	dh_install -plibayatana-appindicator-doc --sourcedir=debian/tmp/gtk3
+ 
+ override_dh_missing-arch:
+@@ -72,7 +82,8 @@
+ 	dh_missing -pgir1.2-ayatanaappindicator-0.1 --fail-missing --sourcedir=debian/tmp/gtk2
+ 	dh_missing -plibayatana-appindicator-dev --fail-missing --sourcedir=debian/tmp/gtk2
+ 	dh_missing -plibayatana-appindicator3-1 --fail-missing --sourcedir=debian/tmp/gtk3
+-	dh_missing -plibayatana-appindicator3-dev --fail-missing --sourcedir=debian/tmp/gtk3
++	dh_missing -plibayatana-appindicator3-dev --fail-missing --sourcedir=debian/tmp/gtk3 \
++	    --exclude=usr/share/doc/libayatana-appindicator3-dev/html
+ 	dh_missing -pgir1.2-ayatanaappindicator3-0.1 --fail-missing --sourcedir=debian/tmp/gtk3
+ 	if echo amd64 arm64 armel armhf i386 mipsel ppc64el s390x kfreebsd-amd64 kfreebsd-i386 powerpc ppc64 | grep -q $(DEB_HOST_ARCH); then \
+ 	    dh_missing -plibayatana-appindicator3-0.1-cil --fail-missing --sourcedir=debian/tmp/gtk3; \

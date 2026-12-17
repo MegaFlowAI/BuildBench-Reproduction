@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -152,6 +152,11 @@
+     GCC_PORTS_BUILD=-ports
+   endif
+ endif
++
++# Disable the compiler self-test during cross builds: the freshly built
++# host cc1plus is invoked with the target's specs (e.g. -msecure-plt on
++# powerpc targets) and fails, aborting the build.
++export ENABLE_SELFTEST := no
+ 
+ CROSS_ARCH       = $(subst .,,$(suffix $@))
+ KERNEL_ARCH      = $(KERNEL_ARCH_$(CROSS_ARCH))

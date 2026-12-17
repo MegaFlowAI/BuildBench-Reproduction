@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -6,5 +6,12 @@
+ %:
+ 	dh $@ --with gir
+ 
++# The upstream Makefile's default target ("all") runs "build", "check" and
++# "test" in parallel when make is invoked with -j, and both "build" and
++# "test" drive ninja in the same build directory. That races and can leave
++# truncated object files behind. Build serially instead.
++override_dh_auto_build:
++	dh_auto_build -- -j1
++
+ override_dh_missing:
+ 	dh_missing --fail-missing

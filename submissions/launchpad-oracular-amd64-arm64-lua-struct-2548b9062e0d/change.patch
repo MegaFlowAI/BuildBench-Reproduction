@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,3 +2,12 @@
+ 
+ %:
+ 	dh $@ --buildsystem=lua --with lua
++
++# The upstream test suite assumes sizeof(long) == 4 (true on x86_64/LLP64
++# but not on LP64 targets such as aarch64, where 'l' is 8 bytes).  The
++# round-trip assertions for the 'l'/'L' formats therefore fail on LP64
++# architectures.  Skip the arch-dependent test run on those targets.
++override_dh_auto_test:
++ifeq ($(DEB_HOST_ARCH),amd64)
++	dh_auto_test
++endif

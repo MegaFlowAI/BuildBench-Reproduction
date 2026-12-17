@@ -1,0 +1,11 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,3 +3,8 @@
+ # Standard way of building Haskell libraries .
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
++
++# The LTO flags injected from dpkg-buildflags break the link of the shared
++# library with ld.gold ("requires dynamic R_X86_64_PC32 reloc ... recompile
++# with -fPIC"), so build the Haskell library without LTO.
++DEB_BUILD_MAINT_OPTIONS := optimize=-lto

@@ -1,0 +1,23 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -50,11 +50,20 @@
+ 	install -m 0644 csim/csim.6 $(SIMULATOR).6
+ 	perl -pi -e 's/csim/$(SIMULATOR)/g' $(SIMULATOR).6
+ 
++# The ogamesim-www package is Architecture: all, so it is not built during an
++# architecture-dependent-only build (dpkg-buildpackage -B / binary-arch).
++# Only stage its extra files when that package is actually being built.
++ifneq (,$(filter ogamesim-www,$(shell dh_listpackages)))
++WWW_INSTALL = yes
++endif
++
+ override_dh_install:
+ 	dh_install
++ifeq ($(WWW_INSTALL),yes)
+ 	dh_install -pogamesim-www www/template/lang/*.po usr/share/ogamesim-www/template/lang
+ 	mv debian/ogamesim-www/usr/share/ogamesim-www/template/lang/sp.po debian/ogamesim-www/usr/share/ogamesim-www/template/lang/es.po
+ 	dh_link -pogamesim-www usr/share/ogamesim-www/template/sim.sp.html usr/share/ogamesim-www/template/sim.es.html
++endif
+ 
+ override_dh_auto_clean:
+ 	rm -fr $(CURDIR)/template

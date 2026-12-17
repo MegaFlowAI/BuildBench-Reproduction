@@ -1,0 +1,20 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -7,7 +7,17 @@
+ %:
+ 	dh $@ --with autoreconf
+ 
++# The upstream tarball ships prebuilt object files (built on the host
++# architecture).  They are picked up by make and break the link on other
++# architectures, so remove any stale build artifacts before configuring.
++override_dh_auto_clean:
++	dh_auto_clean
++	rm -f *.o *.lo *.la *.a
++	rm -rf .libs
++
+ override_dh_auto_configure:
++	rm -f *.o *.lo *.la *.a
++	rm -rf .libs
+ 	dh_auto_configure -- --with-pam-dir=/lib/$(DEB_HOST_MULTIARCH)/security 
+ 
+ override_dh_fixperms:

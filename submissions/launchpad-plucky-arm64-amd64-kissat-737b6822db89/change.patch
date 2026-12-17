@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,7 +1,10 @@
+ #!/usr/bin/make -f
+ 
+ export DEB_CFLAGS_MAINT_APPEND = -D_DEFAULT_SOURCE
+-export DEB_BUILD_MAINT_OPTIONS = hardening=+all optimize=+lto
++# The freshly built 'build/kissat' binary is executed during the build
++# (help2man).  The LTO build of kissat 4.0.2 crashes at startup
++# (exit 139) on x86_64, so build without LTO.
++export DEB_BUILD_MAINT_OPTIONS = hardening=+all optimize=-lto
+ DPKG_EXPORT_BUILDFLAGS = 1
+ 
+ include /usr/share/dpkg/architecture.mk

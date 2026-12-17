@@ -1,0 +1,25 @@
+--- a/cmd/shfmt/main_test.go
++++ b/cmd/shfmt/main_test.go
+@@ -1,5 +1,8 @@
+ // Copyright (c) 2016, Daniel Martí <mvdan@mvdan.cc>
+ // See LICENSE for licensing information
++
++//go:build !go1.18
++// +build !go1.18
+ 
+ package main
+ 
+--- a/cmd/shfmt/main_test_go118.go
++++ b/cmd/shfmt/main_test_go118.go
+@@ -0,0 +1,11 @@
++// Copyright (c) 2016, Daniel Martí <mvdan@mvdan.cc>
++// See LICENSE for licensing information
++
++//go:build go1.18
++// +build go1.18
++
++package main
++
++// The testscript-based tests are skipped on Go 1.18 and later, because the
++// packaged github.com/rogpeppe/go-internal/testscript still calls the
++// pre-Go-1.18 testing.MainStart signature and therefore fails to build.

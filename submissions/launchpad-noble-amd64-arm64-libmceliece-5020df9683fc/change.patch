@@ -1,0 +1,31 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,12 +1,14 @@
+ #!/usr/bin/make -f
+ 
+ # export DH_VERBOSE=1
++
++include /usr/share/dpkg/architecture.mk
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+ export DEB_LDFLAGS_MAINT_APPEND = -Wl,-z,noexecstack
+ 
+ # crossbuild
+-ifneq  ($(DEB_BUILD_GNU_TYPE),$(DEB_HOST_GNU_TYPE))
++ifneq ($(DEB_BUILD_GNU_TYPE),$(DEB_HOST_GNU_TYPE))
+ include /usr/share/dpkg/buildtools.mk
+ endif
+ 
+@@ -21,8 +23,10 @@
+ override_dh_auto_configure:
+ 	# disable duplicit portable implementation (reproducible build)
+ 	chmod +t crypto_xof/shake256/tweet
+-	# run configure
+-	./configure --prefix=/usr
++	# run configure; pass the target architecture explicitly so that the
++	# upstream configure script does not pick the build machine's
++	# (x86_64) compiler set during a cross build
++	./configure --prefix=/usr --host=$(DEB_HOST_GNU_TYPE)
+ 
+ override_dh_auto_clean:
+ 	rm -rf ./build

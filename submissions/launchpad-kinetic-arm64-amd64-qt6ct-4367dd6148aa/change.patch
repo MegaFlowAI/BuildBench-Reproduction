@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -6,9 +6,11 @@
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+ 
+ 
+-# Extra hardening flags with cmake
+-export DEB_CXXFLAGS_MAINT_APPEND = -fpie
+-export DEB_LDFLAGS_MAINT_APPEND  = -z relro -pie -fPIE
++# Note: do not force -fpie/-pie globally here. The package builds shared
++# plugin modules (libqt6ct-style.so, libqt6ct.so) which must be compiled
++# with -fPIC and linked without -pie; with LTO the global -fpie/-pie flags
++# make the linker reject the objects ("recompile with -fPIC").
++# dpkg-buildflags already enables PIE for the executables via hardening=+all.
+ 
+ 
+ # Move plugins for cross builds

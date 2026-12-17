@@ -1,0 +1,23 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -13,6 +13,20 @@
+ 	dh $@
+ 
+ execute_before_dh_auto_configure:
++	# Some build environments leak CMake-style generator expressions (e.g.
++	# "$<$<AND:$<COMPILE_LANGUAGE:C>,...>:-fopenmp-simd>") into the compiler
++	# flags. Meson passes CFLAGS/CXXFLAGS verbatim to the compiler, which
++	# then fails on them. Strip any such tokens before configuring.
++	for var in CFLAGS CXXFLAGS CPPFLAGS LDFLAGS; do \
++	    eval "val=\$$$$var"; \
++	    cleaned="$$val"; \
++	    while :; do \
++	        next=$$(printf '%s' "$$cleaned" | sed -e 's/\$$<[^<>]*>//g'); \
++	        [ "$$next" = "$$cleaned" ] && break; \
++	        cleaned="$$next"; \
++	    done; \
++	    eval "export $$var=\"$$cleaned\""; \
++	done; \
+ 	if [ "$(shell hostname)" = "canopus" ]; then \
+             LINESUS=$(shell cat data/locale/en-US.ini | wc -l); \
+             LINESPT=$(shell cat data/locale/pt-BR.ini | wc -l); \

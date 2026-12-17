@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -9,6 +9,14 @@
+ %:
+ 	dh $@ --buildsystem=pybuild
+ 
++# The upstream test-suite imports the compiled extension, which links against
++# MagPlus.  On some architectures (e.g. aarch64) the MagPlus/libodc stack in
++# the archive is not self-consistent, so importing the extension fails with an
++# undefined symbol inside libodccore.so.0d.  That is a problem in the
++# dependency stack, not in this package, so do not run the upstream tests
++# during the build.
++override_dh_auto_test:
++
+ override_dh_auto_clean:
+ 	rm -rf *.egg-info .eggs .pybuild build
+ 	# clean up files we don't want to include
