@@ -1,14 +1,12 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -4,5 +4,11 @@
- DEB_DEFAULT_COMPILER = ghc
- DEB_ENABLE_TESTS = yes
- 
-+# GHC 9.0 on x86_64 emits non-PIC dynamic relocations for some static
-+# closures (e.g. the Template Haskell splice data in
-+# TypeLevel.Number.Nat.TH), which ld.gold rejects when linking the shared
-+# library.  Compile everything with -fPIC so the dynamic objects are valid.
-+DEB_GHC_EXTRA_OPTS = -fPIC
+@@ -1,4 +1,9 @@
+ #!/usr/bin/make -f
 +
- include /usr/share/cdbs/1/rules/debhelper.mk
- include /usr/share/cdbs/1/class/hlibrary.mk
++# GHC's dynamic objects cannot be linked with -Wl,-Bsymbolic-functions
++# (ld.gold: "requires dynamic R_X86_64_PC32 reloc ... which may overflow at
++# runtime; recompile with -fPIC"). Strip it from the LDFLAGS handed to GHC.
++export DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions
+ 
+ DEB_CABAL_PACKAGE = type-level-numbers
+ DEB_DEFAULT_COMPILER = ghc
