@@ -1,0 +1,10 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,6 +1,7 @@
+ #!/usr/bin/make -f
+ 
+ DEB_CABAL_PACKAGE = type-level-numbers
++export DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions
+ DEB_DEFAULT_COMPILER = ghc
+ DEB_ENABLE_TESTS = yes
+ 
