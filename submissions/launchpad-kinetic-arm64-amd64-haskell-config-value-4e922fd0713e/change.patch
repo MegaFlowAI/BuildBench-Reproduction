@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,5 +2,9 @@
+ 
+ # DEB_ENABLE_TESTS = yes
+ 
++# GHC's dynamic objects cannot be linked with -Bsymbolic-functions
++# (ld.gold: "requires dynamic R_X86_64_PC32 reloc ... recompile with -fPIC").
++export DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
