@@ -1,12 +1,13 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -2,5 +2,9 @@
+@@ -1,4 +1,10 @@
+ #!/usr/bin/make -f
++
++# GHC's dynamic objects are not built with -fPIC, so linking them with
++# ld.gold while LTO is enabled (Ubuntu's default LDFLAGS) fails with
++# "requires dynamic R_X86_64_PC32 reloc ... which may overflow at runtime".
++# Disable LTO for this package.
++export DEB_BUILD_MAINT_OPTIONS = optimize=-lto
  
  # DEB_ENABLE_TESTS = yes
  
-+# GHC's dynamic objects cannot be linked with -Bsymbolic-functions
-+# (ld.gold: requires dynamic R_X86_64_PC32 reloc ... recompile with -fPIC).
-+export DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions
-+
- include /usr/share/cdbs/1/rules/debhelper.mk
- include /usr/share/cdbs/1/class/hlibrary.mk
