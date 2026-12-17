@@ -4,7 +4,7 @@
  
  # DEB_ENABLE_TESTS = yes
  
-+# GHC's dynamic objects cannot be linked with -Bsymbolic-functions
++# GHC's dynamic objects cannot be linked with -Wl,-Bsymbolic-functions
 +# (ld.gold: "requires dynamic R_X86_64_PC32 reloc ... recompile with -fPIC").
 +export DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions
 +
