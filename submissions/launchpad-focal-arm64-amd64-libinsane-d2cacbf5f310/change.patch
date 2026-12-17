@@ -1,15 +1,22 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -6,5 +6,12 @@
- %:
- 	dh $@ --with gir
+--- a/Makefile
++++ b/Makefile
+@@ -5,7 +5,9 @@
+ SRCS = $(wildcard src/libinsane/*.c)
+ HEADERS = $(wildcard include/libinsane/*.h)
  
-+# The upstream Makefile's default target ("all: build check test") runs
-+# "ninja" and "ninja test" concurrently in the same build directory when make
-+# is invoked with -j, which corrupts object files ("file truncated").
-+# Build serially to avoid the race.
-+override_dh_auto_build:
-+	dh_auto_build -- -j1
-+
- override_dh_missing:
- 	dh_missing --fail-missing
+-all: build check test
++all: build
++	$(MAKE) check
++	$(MAKE) test
+ 
+ build: build_c build_py
+ 
+@@ -44,7 +46,7 @@
+ 	# Fedora
+ 	(cd build ; [ ! -f /usr/share/clang/run-clang-tidy.py ] || ! (/usr/share/clang/run-clang-tidy.py | grep warning 2>&1))
+ 
+-test: build/build.ninja
++test: build_c
+ 	(cd build && ninja test)
+ 
+ test_hw:

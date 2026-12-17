@@ -1,13 +1,14 @@
 --- a/cvd_src/convolution.cc
 +++ b/cvd_src/convolution.cc
-@@ -339,7 +339,9 @@
+@@ -270,7 +270,10 @@
  		}
  
  		{
--			const double i_plus = in[stride];
-+			// The pointer has already walked past the top row, so the
-+			// boundary sample is the first row of the image, not in[stride].
-+			const double i_plus = out[0][i];
+-			const double i_plus = p[1];
++			// p points one element before the start of the row after the
++			// loops above. For rows narrower than the unrolled step the
++			// loops do not run, so p[1] would be out of bounds; clamp it.
++			const double i_plus = (w > 0) ? in[i][0] : 0.0;
  			double y0 = i_plus - (b0 * y1 + b1 * y2 + b2 * y3);
  			y3 = y2;
  			y2 = y1;
