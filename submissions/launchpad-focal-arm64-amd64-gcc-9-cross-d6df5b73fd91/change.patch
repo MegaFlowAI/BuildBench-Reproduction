@@ -1,0 +1,21 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -97,7 +97,7 @@
+ HOST_ARCHS_mipsn32r6el = amd64 i386 x32
+ HOST_ARCHS_mips64r6 = amd64 i386 x32
+ HOST_ARCHS_mips64r6el = amd64 i386 x32
+-HOST_ARCHS_powerpc = amd64 i386 x32 ppc64el
++HOST_ARCHS_powerpc = amd64 i386 x32 ppc64el arm64
+ HOST_ARCHS_ppc64 = amd64 i386 x32
+ HOST_ARCHS_ppc64el = amd64 i386 x32 ppc64 arm64
+ HOST_ARCHS_riscv64 = amd64 i386 x32 arm64 ppc64el
+@@ -119,7 +119,8 @@
+         $(if $(filter $(HOST_ARCH), amd64 x32), i386)
+         # $(if $(filter $(HOST_ARCH), i386 x32), amd64)
+     else ifeq ($(HOST_ARCH),arm64)
+-      CROSS_ARCHS = amd64 armel armhf i386 ppc64el s390x
++      CROSS_ARCHS = amd64 armel armhf i386 ppc64el s390x \
++	$(if $(filter $(vendor), Ubuntu), powerpc)
+     else ifeq ($(HOST_ARCH),ppc64)
+       CROSS_ARCHS = ppc64el
+     else ifeq ($(HOST_ARCH),ppc64el)

@@ -1,0 +1,22 @@
+--- a/cvd/convolution.h
++++ b/cvd/convolution.h
+@@ -499,6 +499,19 @@
+ 	assert(out.size() == I.size());
+ 	int ksize = (int)ceil(sigmas * sigma);
+ 	//std::cerr << "sigma: " << sigma << " kernel: " << ksize << std::endl;
++	// The kernel is symmetric and has 2*ksize+1 taps, so the image must be
++	// at least 2*ksize+1 pixels wide and high for the border handling below
++	// to stay inside the image. For tiny images (or large sigmas) fall back
++	// to a kernel that fits, instead of reading out of bounds.
++	const int max_ksize = (std::min(I.size().x, I.size().y) - 1) / 2;
++	if(ksize > max_ksize)
++		ksize = max_ksize;
++	if(ksize < 1)
++	{
++		// Image too small for any blurring: just copy the input.
++		std::copy(I.data(), I.data() + I.totalsize(), out.data());
++		return;
++	}
+ 	std::vector<sum_comp_type> kernel(ksize);
+ 	sum_comp_type ksum = sum_comp_type();
+ 	for(int i = 1; i <= ksize; i++)

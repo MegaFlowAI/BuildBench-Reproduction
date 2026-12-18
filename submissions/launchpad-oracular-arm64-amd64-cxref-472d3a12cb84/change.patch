@@ -1,0 +1,33 @@
+--- a/cpp/Makefile.in
++++ b/cpp/Makefile.in
+@@ -116,5 +116,6 @@
+ cxref-cpp.defines : cxref-cpp-configure
+ 	./cxref-cpp-configure $(CC) -o $@
+ 	! [ -e ../debian/cxref-cpp-supplement.defines ] || cat ../debian/cxref-cpp-supplement.defines >> $@
++	! [ -e cxref-cpp-supplement.defines ] || cat cxref-cpp-supplement.defines >> $@
+ 
+ ########
+--- a/debian/rules
++++ b/debian/rules
+@@ -37,6 +37,11 @@
+ 	./configure --prefix=/usr --mandir=/usr/share/man --enable-us-paper \
+ 		--datadir=/etc
+ 	! [ -e debian/cxref-cpp-supplement.defines.$(DEB_HOST_ARCH) ] || cp debian/cxref-cpp-supplement.defines.$(DEB_HOST_ARCH) debian/cxref-cpp-supplement.defines
++#	The supplemental defines are appended to the generated cxref-cpp.defines
++#	file, so they must also be passed to the cxref-cpp used while building
++#	the documentation (the build-time copy does not read the installed one).
++	! [ -e debian/cxref-cpp-supplement.defines ] || \
++		cp debian/cxref-cpp-supplement.defines cpp/cxref-cpp-supplement.defines
+ 	$(MAKE) 
+ 
+ 	touch build-stamp
+@@ -53,7 +58,8 @@
+ 	cxref.function cxref.include cxref.apdx.html cxref.apdx.tex cxref.typedef cxref.variable \
+ 	cxref.aux cxref.dvi cxref.log cxref.toc cxref.html cxref.sty cxref.tex fonts.sty page.sty \
+         README_c.tex config.log
+-	rm -f src/README.man doc/README.dvi doc/FAQ.html debian/cxref-cpp-supplement.defines
++	rm -f src/README.man doc/README.dvi doc/FAQ.html debian/cxref-cpp-supplement.defines \
++		cpp/cxref-cpp-supplement.defines
+ 	rm -f cpp/foo.c doc/README.c.html doc/README.c.rtf doc/README.c.sgml doc/README.c.src.html \
+ 		doc/README.ps doc/README_c.tex
+ 	debconf-updatepo

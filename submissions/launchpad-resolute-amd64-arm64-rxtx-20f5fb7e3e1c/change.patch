@@ -1,0 +1,117 @@
+--- a/src/RawImp.c
++++ b/src/RawImp.c
+@@ -75,8 +75,9 @@
+ #include <string.h>
+ #include <stdlib.h>
+ #include <errno.h>
+-#if defined (__amd64__) || defined(__i386__)
++#if defined (__amd64__) || defined(__i386__) || defined(__x86_64__)
+ #include <sys/io.h>
++#define RXTX_HAVE_PORT_IO 1
+ #endif
+ #include <sys/ioctl.h>
+ #include <sys/param.h>
+@@ -128,12 +129,20 @@
+ 	jint ciAddress 
+ 	)
+ {
++#ifdef RXTX_HAVE_PORT_IO
+ 	if(ioperm(ciAddress, 3, 1))
+ 		goto fail;
+ 	return (0);
+ fail:
+ 	throw_java_exception( env, IO_EXCEPTION, "open", strerror( errno ) );
+ 	return -1;
++#else
++	/* Direct port I/O is only available on x86 architectures. */
++	(void) ciAddress;
++	throw_java_exception( env, IO_EXCEPTION, "open",
++		"raw port I/O is not supported on this architecture" );
++	return -1;
++#endif
+ }
+ 
+ /*----------------------------------------------------------
+@@ -149,12 +158,19 @@
+ {
+ 	int ciAddress = get_java_var( env, jobj,"ciAddress","I" );
+ 
++#ifdef RXTX_HAVE_PORT_IO
+ 	if(ioperm(ciAddress, 3, 0))
+ 		goto fail;
+ 	return(0);
+ fail:
+ 	throw_java_exception( env, IO_EXCEPTION, "close", "failed" );
+ 	return -1;
++#else
++	(void) ciAddress;
++	throw_java_exception( env, IO_EXCEPTION, "close",
++		"raw port I/O is not supported on this architecture" );
++	return -1;
++#endif
+ }
+ 
+ /*----------------------------------------------------------
+@@ -168,7 +184,12 @@
+ JNIEXPORT jint JNICALL Java_Bus_read8
+   (JNIEnv * env, jobject poObj, jint piPort)
+ {
++#ifdef RXTX_HAVE_PORT_IO
+ 	return (jint) inb((unsigned) piPort);
++#else
++	(void) env; (void) poObj; (void) piPort;
++	return -1;
++#endif
+ }
+ 
+ /*----------------------------------------------------------
+@@ -182,7 +203,11 @@
+ JNIEXPORT void JNICALL Java_Bus_write8
+   (JNIEnv * env, jobject poObj, jint piData, jint piPort)
+ {
++#ifdef RXTX_HAVE_PORT_IO
+ 	outb((unsigned char) piData ,(unsigned) piPort);
++#else
++	(void) env; (void) poObj; (void) piData; (void) piPort;
++#endif
+ }
+ 
+ /*----------------------------------------------------------
+@@ -196,7 +221,12 @@
+ JNIEXPORT jint JNICALL Java_Bus_read16
+   (JNIEnv * env, jobject poObj, jint piPort)
+ {
++#ifdef RXTX_HAVE_PORT_IO
+ 	return (jint) inw((unsigned) piPort);
++#else
++	(void) env; (void) poObj; (void) piPort;
++	return -1;
++#endif
+ }
+ /*----------------------------------------------------------
+ RawPort.Java_Bus_write16
+@@ -209,7 +239,11 @@
+ JNIEXPORT void JNICALL Java_Bus_write16
+   (JNIEnv * env, jobject poObj, jint piPort, jint piData)
+ {
++#ifdef RXTX_HAVE_PORT_IO
+ 	outb((unsigned short) piData ,(unsigned) piPort);
++#else
++	(void) env; (void) poObj; (void) piPort; (void) piData;
++#endif
+ }
+ 
+ /*----------------------------------------------------------
+@@ -223,7 +257,12 @@
+ JNIEXPORT jint JNICALL Java_Bus_read32
+   (JNIEnv * env, jobject poObj, jint piPort)
+ {
++#ifdef RXTX_HAVE_PORT_IO
+ 	return (jint) inl((unsigned) piPort);
++#else
++	(void) env; (void) poObj; (void) piPort;
++	return -1;
++#endif
+ }
+ 
+ 

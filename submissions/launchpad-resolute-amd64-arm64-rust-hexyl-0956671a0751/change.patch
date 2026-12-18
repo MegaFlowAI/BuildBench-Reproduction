@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -19,3 +19,10 @@
+ 
+ override_dh_dwz:
+ 	dh_dwz -Xusr/share/cargo/registry
++
++# The crate ships a prebuilt x86_64 ELF test fixture
++# (tests/examples/hello_world_elf64) inside the cargo registry copy installed
++# into librust-hexyl-dev. It is not a build product of this package and cannot
++# be stripped on non-x86 architectures, so exclude the registry from stripping.
++override_dh_strip:
++	dh_strip -Xusr/share/cargo/registry

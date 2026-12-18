@@ -1,0 +1,18 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -13,6 +13,15 @@
+ endif
+ export DEB_LDFLAGS_MAINT_APPEND=-Wl,-Bsymbolic-functions
+ export DEB_BUILD_MAINT_OPTIONS=hardening=-all,+format,+relro
++# The hardening hardening feature is only supported by the x86
++# toolchain; on other architectures dpkg-buildflags emits
++# -fno-cf-protection which gcc rejects.  Drop it when the compiler does
++# not understand the flag.
++CF_PROTECTION_FLAG := $(shell echo 'int main(void){return 0;}' | \
++	$(CC) -x c - -fcf-protection -o /dev/null >/dev/null 2>&1 && echo yes)
++ifneq ($(CF_PROTECTION_FLAG),yes)
++export DEB_BUILD_MAINT_OPTIONS := $(subst +cf-protection,,$(DEB_BUILD_MAINT_OPTIONS))
++endif
+ 
+ %:
+ 	dh  $@  --with movetousr

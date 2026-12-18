@@ -1,0 +1,22 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -10,6 +10,19 @@
+ # be compatible with older distros for now, so I still set this manually
+ export PKG_CONFIG := $(DEB_HOST_GNU_TYPE)-pkg-config
+ export DEB_BUILD_MAINT_OPTIONS=hardening=+all
++
++# mrbuild discovers the numpy include directory by running the host python
++# interpreter, which does not work when cross-building (the host python cannot
++# import the target-architecture numpy). Point it at the multiarch numpy
++# headers directly so mrgingham_pywrap.c can find numpy/arrayobject.h.
++NUMPY_INCLUDE := $(shell for d in \
++    /usr/include/numpy \
++    /usr/lib/$(DEB_HOST_MULTIARCH)/python3*/dist-packages/numpy/core/include \
++    /usr/lib/python3/dist-packages/numpy/core/include \
++    /usr/lib/$(DEB_HOST_MULTIARCH)/python3*/dist-packages/numpy/_core/include; do \
++      if [ -f "$$d/numpy/arrayobject.h" ] || [ -f "$$d/arrayobject.h" ]; then echo "$$d"; break; fi; \
++    done)
++export PY_MRBUILD_CFLAGS += $(if $(NUMPY_INCLUDE),-I$(NUMPY_INCLUDE))
+ 
+ %:
+ 	dh $@ --with python3

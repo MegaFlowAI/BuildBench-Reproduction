@@ -1,0 +1,37 @@
+--- a/meson.build
++++ b/meson.build
+@@ -1,10 +1,34 @@
+ project('obs-time-source', 'c', version : '0.2',
+ 	default_options : ['buildtype=release', 'warning_level=3'])
++
++# Some distributions ship a libobs.pc whose Cflags contain CMake generator
++# expressions (e.g. "$<$<AND:$<COMPILE_LANGUAGE:C>,$<BOOL:C_COMPILER_SUPPORTS_OPENMP_SIMD>>:-fopenmp-simd>").
++# Those are meaningless for a plain compiler invocation and make the build fail,
++# so drop any flag that is a generator expression.
++filtered_cflags = []
++foreach flag : get_option('c_args')
++  if not flag.contains('$<')
++    filtered_cflags += flag
++  endif
++endforeach
++add_project_arguments(filtered_cflags, language : 'c')
+ 
+ deps = [
+ 	dependency('libobs'),
+ 	dependency('pangocairo'),
+ ]
++
++foreach d : deps
++  dflags = []
++  foreach flag : d.get_compile_args()
++    if not flag.contains('$<')
++      dflags += flag
++    endif
++  endforeach
++  if dflags.length() > 0
++    add_project_arguments(dflags, language : 'c')
++  endif
++endforeach
+ 
+ shared_library('time-source', 'time-source.c', dependencies : deps,
+ 	install : true, install_dir : get_option('libdir') / 'obs-plugins',

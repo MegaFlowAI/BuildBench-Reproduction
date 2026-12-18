@@ -1,0 +1,12 @@
+--- a/Makefile
++++ b/Makefile
+@@ -9,7 +9,8 @@
+  -FU${UNITS_DIR}\
+  -FE.\
+ 
+-all:${UNITS_DIR}/gtk3.ppu ${UNITS_DIR}/pangocairo1.ppu
++all:${UNITS_DIR}/gtk3.ppu
++	${MAKE} ${UNITS_DIR}/pangocairo1.ppu
+ 
+ install: all install-binaries install-sources
+ 

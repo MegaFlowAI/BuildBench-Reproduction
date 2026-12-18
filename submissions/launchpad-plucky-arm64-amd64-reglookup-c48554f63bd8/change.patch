@@ -1,0 +1,25 @@
+--- a/SConstruct
++++ b/SConstruct
+@@ -12,7 +12,10 @@
+ cflags += ' -DREGFI_VERSION=\'"%s"\' ' % REGFI_VERSION
+ cflags += os.environ.get('CFLAGS','-fPIE -pie -fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2')
+ 
+-linkflags = "-fPIE -pie " + os.environ.get('LDFLAGS','-z relro -z now')
++# PIE flags must only be applied when linking executables, never when linking
++# shared objects (which require -fPIC and break with LTO otherwise).
++pieflags = "-fPIE -pie "
++linkflags = os.environ.get('LDFLAGS','-z relro -z now')
+ 
+ lib_src = ['lib/regfi.c',
+            'lib/winsec.c',
+@@ -37,8 +40,8 @@
+ 
+ 
+ # Executables
+-reglookup = env.Program(['src/reglookup.c'])
+-reglookup_recover = env.Program(['src/reglookup-recover.c'])
++reglookup = env.Program(['src/reglookup.c'], LINKFLAGS=pieflags + linkflags)
++reglookup_recover = env.Program(['src/reglookup-recover.c'], LINKFLAGS=pieflags + linkflags)
+ 
+ 
+ # Documentation

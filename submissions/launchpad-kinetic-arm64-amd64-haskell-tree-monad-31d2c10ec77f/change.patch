@@ -1,0 +1,26 @@
+--- a/tree-monad.cabal
++++ b/tree-monad.cabal
+@@ -22,7 +22,7 @@
+   other-extensions:    Rank2Types
+   build-depends:       base >=4.13 && <4.16
+   default-language:    Haskell2010
+-  ghc-options:         -Wall
++  ghc-options:         -Wall -fPIC
+ 
+ source-repository head
+   type:     git
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,6 +4,12 @@
+ DEB_CABAL_PACKAGE = tree-monad
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# Build position-independent code so that the dynamic objects can be
++# linked with ld.gold (avoids "requires dynamic reloc ... recompile with
++# -fPIC" errors on x86_64).
++DEB_GHC_EXTRA_OPTS = -fPIC
++DEB_CABAL_EXTRA_OPTS = --ghc-option=-fPIC
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
+ 

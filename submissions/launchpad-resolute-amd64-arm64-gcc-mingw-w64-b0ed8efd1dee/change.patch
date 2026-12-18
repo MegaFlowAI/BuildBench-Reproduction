@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -315,6 +315,9 @@
+ endif
+ 
+ override_dh_auto_build-arch: $(top_dir)/bin/gnat
++# Do not leak host hardening flags (e.g. -mbranch-protection on aarch64)
++# into the target compiler used to build target libraries.
++	unset CFLAGS CXXFLAGS CPPFLAGS LDFLAGS BOOT_CFLAGS CFLAGS_FOR_TARGET CXXFLAGS_FOR_TARGET; \
+ 	set -e; \
+ 	cp $(upstream_dir)/gcc/BASE-VER.orig $(upstream_dir)/gcc/BASE-VER; \
+ 	touch -r $(top_dir)/debian/changelog $(upstream_dir)/gcc/BASE-VER; \

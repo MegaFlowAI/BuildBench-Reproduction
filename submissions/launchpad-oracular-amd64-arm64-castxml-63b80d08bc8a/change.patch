@@ -1,0 +1,19 @@
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -85,4 +85,16 @@
+ 
+ set_property(SOURCE Utils.cxx APPEND PROPERTY COMPILE_DEFINITIONS
+   "CASTXML_INSTALL_DATA_DIR=\"${CastXML_INSTALL_DATA_DIR}\"")
++
++# Clang's installed headers (AttrTokenKinds.inc / TokenKinds.def) expand
++# KEYWORD_ATTRIBUTE(__arm_streaming) unconditionally, but the corresponding
++# kw___arm_streaming token is only declared when the compiler predefines the
++# ARM SVE/streaming feature macros.  On AArch64 hosts the compiler predefines
++# __ARM_FEATURE_SVE, which makes the Clang headers inconsistent and breaks the
++# build.  Undefine it for CastXML's own translation units so the headers expand
++# the same way on every host architecture.
++if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64|ARM64)")
++  add_compile_options(-U__ARM_FEATURE_SVE -U__ARM_FEATURE_SVE2
++                      -U__ARM_FEATURE_SME -U__ARM_FEATURE_SME2)
++endif()
+ install(TARGETS castxml DESTINATION ${CastXML_INSTALL_RUNTIME_DIR})

@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -18,3 +18,11 @@
+ override_dh_auto_clean:
+ 	dh_auto_clean
+ 	rm -rf docs
++
++# dh-linktree replaces docs/_static with a symlink to the packaged
++# libjs-jquery / libjs-underscore files, but sphinx already created
++# docs/_static as a real directory.  Remove it first so that the
++# symlink can be created.
++override_dh_linktree:
++	rm -rf debian/python-pyaudio-doc/usr/share/doc/python-pyaudio-doc/docs/_static
++	dh_linktree

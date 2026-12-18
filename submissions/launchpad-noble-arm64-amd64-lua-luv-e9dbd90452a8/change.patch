@@ -1,0 +1,13 @@
+--- a/tests/test-thread.lua
++++ b/tests/test-thread.lua
+@@ -167,6 +167,10 @@
+       local self = _uv.thread_self()
+       local priority = assert(self:getpriority())
+       print('priority in thread', priority)
++      -- keep the thread alive until the main thread is done inspecting it,
++      -- otherwise the thread may exit and its tid become invalid, which makes
++      -- uv_thread_getpriority/setpriority fail (or crash) on some platforms.
++      _uv.sleep(500)
+     end)
+ 
+     local priority = assert(thread:getpriority())

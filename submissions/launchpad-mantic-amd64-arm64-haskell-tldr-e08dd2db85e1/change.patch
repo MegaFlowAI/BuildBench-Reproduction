@@ -1,0 +1,18 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -10,8 +10,14 @@
+ 
+ build/tldr:: build-ghc-stamp
+ 
++# The man page is generated from the freshly built executable.  It has to be
++# present before dh_installman runs for the tldr-hs binary package, so hook its
++# generation into the build and into the per-package install targets.
++build/tldr:: tldr-hs.1
++
+ install/tldr:: tldr-hs.1
++install/tldr-hs:: tldr-hs.1
+ 
+-tldr-hs.1:
++tldr-hs.1: dist-ghc/build/tldr-hs/tldr-hs
+ 	./dist-ghc/build/tldr-hs/tldr-hs --help
+ 	help2man -N -o $@ ./dist-ghc/build/tldr-hs/tldr-hs

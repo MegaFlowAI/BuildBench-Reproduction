@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,3 +3,10 @@
+ # Standard way of building Haskell libraries .
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
++
++# haskell-devscripts passes dpkg-buildflags' LDFLAGS to GHC via -optl.
++# On Ubuntu kinetic those contain -flto=auto/-ffat-lto-objects, which makes
++# GHC link the .dyn_o objects through LTO; ld.gold then fails with
++# "requires dynamic R_X86_64_PC32 reloc ... which may overflow at runtime".
++# Drop the LTO flags before they reach GHC.
++export DEB_BUILD_MAINT_OPTIONS := optimize=-lto

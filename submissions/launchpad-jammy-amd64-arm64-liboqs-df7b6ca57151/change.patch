@@ -1,0 +1,24 @@
+--- a/.CMake/compiler_opts.cmake
++++ b/.CMake/compiler_opts.cmake
+@@ -112,6 +112,10 @@
+     add_compile_options(-Wall)
+     add_compile_options(-Wextra)
+     add_compile_options(-Wpedantic)
++    # GCC >= 11 warns about array parameters declared with a size in the
++    # definition but as plain pointers in the prototype. This is harmless and
++    # occurs in the vendored PQClean aarch64 sources, so do not fail on it.
++    add_compile_options(-Wno-array-parameter)
+     add_compile_options(-Wstrict-prototypes)
+     add_compile_options(-Wshadow)
+     add_compile_options(-Wformat=2)
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,6 +5,8 @@
+ 
+ override_dh_auto_configure:
+ 	dh_auto_configure -- -DBUILD_SHARED_LIBS=ON \
++		-DOQS_DIST_BUILD=ON \
++		-DOQS_OPT_TARGET=generic \
+ 		-DOQS_ENABLE_KEM_hqc_128=OFF \
+ 		-DOQS_ENABLE_KEM_hqc_192=OFF \
+ 		-DOQS_ENABLE_KEM_hqc_256=OFF \
