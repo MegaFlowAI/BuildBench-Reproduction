@@ -1,0 +1,71 @@
+--- a/src/_igraph/preamble.h
++++ b/src/_igraph/preamble.h
+@@ -32,4 +32,8 @@
+ #define PY_SSIZE_T_CLEAN
+ #include <Python.h>
+ 
++/* Local fallback for igraph_radius_dijkstra() when building against an
++ * older system libigraph that does not provide it. */
++#include "radius_compat.h"
++
+ #endif /* PYTHON_IGRAPH_PREAMBLE_H */
+--- a/src/_igraph/radius_compat.h
++++ b/src/_igraph/radius_compat.h
+@@ -0,0 +1,57 @@
++/* vim:set ts=4 sw=2 sts=2 et:  */
++/*
++   IGraph library.
++   Copyright (C) 2006-2023  Tamas Nepusz <ntamas@gmail.com>
++
++   Compatibility shim for igraph_radius_dijkstra().
++
++   igraph_radius_dijkstra() was only added in igraph 0.10.3.  When the
++   Python extension is built against an older system libigraph (for
++   instance the 0.10.2 shipped in Ubuntu noble), the declaration is
++   missing from the headers and the symbol is missing from the shared
++   library, which results in an undefined symbol at import time.
++   Provide a local fallback implementation in that case.
++*/
++
++#ifndef IGRAPH_PYTHON_RADIUS_COMPAT_H
++#define IGRAPH_PYTHON_RADIUS_COMPAT_H
++
++#include <igraph.h>
++#include <igraph/igraph_version.h>
++
++#if !defined(IGRAPH_VERSION_MAJOR) || \
++    (IGRAPH_VERSION_MAJOR == 0 && IGRAPH_VERSION_MINOR < 10) || \
++    (IGRAPH_VERSION_MAJOR == 0 && IGRAPH_VERSION_MINOR == 10 && \
++     IGRAPH_VERSION_PATCH < 3)
++#define IGRAPH_PYTHON_NEED_RADIUS_DIJKSTRA_FALLBACK 1
++#endif
++
++#ifdef IGRAPH_PYTHON_NEED_RADIUS_DIJKSTRA_FALLBACK
++
++static igraph_error_t igraph_radius_dijkstra(const igraph_t *graph,
++                                             const igraph_vector_t *weights,
++                                             igraph_real_t *radius,
++                                             igraph_neimode_t mode) {
++  igraph_vector_t ecc;
++  igraph_error_t ret;
++
++  if (igraph_vcount(graph) == 0) {
++    *radius = IGRAPH_NAN;
++    return IGRAPH_SUCCESS;
++  }
++
++  IGRAPH_VECTOR_INIT_FINALLY(&ecc, igraph_vcount(graph));
++  ret = igraph_eccentricity_dijkstra(graph, &ecc, igraph_vss_all(), mode,
++                                     weights);
++  if (ret == IGRAPH_SUCCESS) {
++    *radius = igraph_vector_min(&ecc);
++  }
++  igraph_vector_destroy(&ecc);
++  IGRAPH_FINALLY_CLEAN(1);
++
++  return ret;
++}
++
++#endif /* IGRAPH_PYTHON_NEED_RADIUS_DIJKSTRA_FALLBACK */
++
++#endif /* IGRAPH_PYTHON_RADIUS_COMPAT_H */

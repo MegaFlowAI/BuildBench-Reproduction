@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -7,6 +7,14 @@
+ #export DH_VERBOSE=1
+ export PYBUILD_NAME=pybigwig
+ 
++# libbigwig-dev ships a static libBigWig.a that is not built with -fPIC,
++# which cannot be linked into the Python extension shared object.
++# Link against the shared libBigWig.so from libbigwig0t64 instead.
++LIBBIGWIG_SO := $(firstword $(wildcard /usr/lib/$(DEB_HOST_MULTIARCH)/libBigWig.so*))
++ifneq ($(LIBBIGWIG_SO),)
++export LDFLAGS += $(LIBBIGWIG_SO)
++endif
++
+ %:
+ 	dh $@ --buildsystem=pybuild
+ 

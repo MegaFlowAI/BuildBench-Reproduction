@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -35,7 +35,11 @@
+ 	dh_auto_clean
+ 	dh_auto_clean -- distclean
+ 
+-execute_after_dh_install:
++# west-chamber-source and west-chamber-dkms are Architecture: all, so dh_install
++# only processes them during the binary-indep pass.  Running these installs from
++# execute_after_dh_install (which also runs for binary-arch) is a no-op there and
++# leaves the staging directories missing, breaking the tarball creation below.
++execute_after_dh_install-indep:
+ 	dh_install -p$(psource) mconfig usr/src/modules/$(sname)/
+ 	dh_install -p$(psource) extensions/Kbuild extensions/xt_*.c usr/src/modules/$(sname)/extensions/
+ 	dh_install -p$(psource) debian/changelog debian/copyright debian/clean debian/modules/* usr/src/modules/$(sname)/debian/

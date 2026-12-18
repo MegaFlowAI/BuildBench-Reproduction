@@ -1,0 +1,81 @@
+--- a/setup.py
++++ b/setup.py
+@@ -5,31 +5,32 @@
+ import sys
+ from itertools import product
+ 
+-import torch
+ from setuptools import find_packages, setup
+-from torch.__config__ import parallel_info
+-from torch.utils.cpp_extension import (CUDA_HOME, BuildExtension, CppExtension,
+-                                       CUDAExtension)
+ 
+ __version__ = '2.1.1'
+ URL = 'https://github.com/rusty1s/pytorch_scatter'
+-
+-WITH_CUDA = False
+-if torch.cuda.is_available():
+-    WITH_CUDA = CUDA_HOME is not None or torch.version.hip
+-suffices = ['cpu', 'cuda'] if WITH_CUDA else ['cpu']
+-if os.getenv('FORCE_CUDA', '0') == '1':
+-    suffices = ['cuda', 'cpu']
+-if os.getenv('FORCE_ONLY_CUDA', '0') == '1':
+-    suffices = ['cuda']
+-if os.getenv('FORCE_ONLY_CPU', '0') == '1':
+-    suffices = ['cpu']
+ 
+ BUILD_DOCS = os.getenv('BUILD_DOCS', '0') == '1'
+ WITH_SYMBOLS = os.getenv('WITH_SYMBOLS', '0') == '1'
+ 
+ 
+ def get_extensions():
++    import torch
++    from torch.__config__ import parallel_info
++    from torch.utils.cpp_extension import (CUDA_HOME, CppExtension,
++                                           CUDAExtension)
++
++    WITH_CUDA = False
++    if torch.cuda.is_available():
++        WITH_CUDA = CUDA_HOME is not None or torch.version.hip
++    suffices = ['cpu', 'cuda'] if WITH_CUDA else ['cpu']
++    if os.getenv('FORCE_CUDA', '0') == '1':
++        suffices = ['cuda', 'cpu']
++    if os.getenv('FORCE_ONLY_CUDA', '0') == '1':
++        suffices = ['cuda']
++    if os.getenv('FORCE_ONLY_CPU', '0') == '1':
++        suffices = ['cpu']
++
+     extensions = []
+ 
+     extensions_dir = osp.join('csrc')
+@@ -114,8 +115,16 @@
+ 
+ # work-around hipify abs paths
+ include_package_data = True
+-if torch.cuda.is_available() and torch.version.hip:
+-    include_package_data = False
++cmdclass = {}
++if not BUILD_DOCS:
++    import torch
++    from torch.utils.cpp_extension import BuildExtension
++    if torch.cuda.is_available() and torch.version.hip:
++        include_package_data = False
++    cmdclass = {
++        'build_ext':
++        BuildExtension.with_options(no_python_abi_suffix=True, use_ninja=False)
++    }
+ 
+ setup(
+     name='torch_scatter',
+@@ -132,10 +141,7 @@
+         'test': test_requires,
+     },
+     ext_modules=get_extensions() if not BUILD_DOCS else [],
+-    cmdclass={
+-        'build_ext':
+-        BuildExtension.with_options(no_python_abi_suffix=True, use_ninja=False)
+-    },
++    cmdclass=cmdclass,
+     packages=find_packages(),
+     include_package_data=include_package_data,
+ )

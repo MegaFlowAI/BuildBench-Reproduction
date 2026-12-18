@@ -1,0 +1,18 @@
+--- a/transport/internet/headers/http/http_test.go
++++ b/transport/internet/headers/http/http_test.go
+@@ -67,8 +67,13 @@
+ 	reader := HeaderReader{}
+ 	_, err := reader.Read(bytes.NewReader(payload))
+ 
+-	if err != nil && !(strings.HasPrefix(err.Error(), "invalid") || strings.HasPrefix(err.Error(), "malformed")) {
+-		t.Error("unknown error ", err)
++	// A nil error is a valid outcome here: the reader returns (nil, nil) when
++	// the header is consumed and no payload remains. Only inspect the error
++	// text when an error was actually returned, to avoid a nil dereference.
++	if err != nil {
++		if !(strings.HasPrefix(err.Error(), "invalid") || strings.HasPrefix(err.Error(), "malformed")) {
++			t.Error("unknown error ", err)
++		}
+ 	}
+ }
+ 

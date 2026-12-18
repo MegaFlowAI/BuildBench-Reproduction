@@ -1,0 +1,20 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -14,6 +14,17 @@
+ 
+ %:
+ 	dh $@
++
++# The testRank and testdnarank test programs exhaust the available memory
++# on some architectures (see Launchpad #2088011: arm64, armhf, s390x),
++# which makes the build fail in dh_auto_test. Skip those two tests there.
++HOST_ARCH := $(shell dpkg-architecture -qDEB_HOST_ARCH)
++MEMHUNGRY_ARCHS := arm64 armhf s390x
++
++ifeq ($(filter $(HOST_ARCH),$(MEMHUNGRY_ARCHS)),$(HOST_ARCH))
++override_dh_auto_test:
++	dh_auto_test -- TESTSUITEFLAGS="$(TESTSUITEFLAGS) -k testRank.sh -k testdnarank.sh"
++endif
+ 
+ override_dh_install:
+ 	dh_install

@@ -1,0 +1,29 @@
+--- a/build.rs
++++ b/build.rs
+@@ -27,7 +27,14 @@
+         // "powerpc64" => "ppc64",
+         "x86_64" => "x86_64",
+         _ => {
+-            panic!("Unsupported architecture: {}", target);
++            // This crate only ships x86_64 assembly; on other architectures
++            // there is nothing to assemble, so skip building the asm library
++            // instead of aborting the build.
++            println!(
++                "cargo:warning=generator: no assembly support for {}, skipping asm build",
++                target
++            );
++            return;
+         }
+     };
+ 
+--- a/debian/control
++++ b/debian/control
+@@ -23,7 +23,7 @@
+ Rules-Requires-Root: no
+ 
+ Package: librust-generator-dev
+-Architecture: any
++Architecture: amd64
+ Multi-Arch: same
+ Depends:
+  ${misc:Depends},

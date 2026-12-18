@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -18,12 +18,12 @@
+ # comgr and hipcc rely on device-libs, so we have to build it first before config these 2 packages
+ override_dh_auto_configure:
+ 	dh_auto_configure --buildsystem=cmake --sourcedir=amd/device-libs --builddir=build.device-libs \
+-				-- $(DEVICE_LIBS_CONFIG_FLAGS)
++				-- -DCMAKE_INSTALL_LIBDIR=lib/$(DEB_HOST_MULTIARCH) $(DEVICE_LIBS_CONFIG_FLAGS)
+ 	dh_auto_build --builddir=build.device-libs
+ 
+ 	dh_auto_configure --buildsystem=cmake --sourcedir=amd/comgr --builddir=build.comgr \
+ 				-- -DCMAKE_PREFIX_PATH="/usr/lib/llvm-20" \
+-				-DAMDDeviceLibs_DIR="$(CURDIR)/build.device-libs/lib/x86_64-linux-gnu/cmake/AMDDeviceLibs" \
++				-DAMDDeviceLibs_DIR="$(CURDIR)/build.device-libs/lib/$(DEB_HOST_MULTIARCH)/cmake/AMDDeviceLibs" \
+ 				-DBUILD_TESTING=OFF -DCOMGR_BUILD_SHARED_LIBS=ON \
+ 				-DBUILD_FILE_REORG_BACKWARD_COMPATIBILITY=OFF
+ 

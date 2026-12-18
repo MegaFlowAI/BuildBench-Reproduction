@@ -1,0 +1,41 @@
+--- a/pkg/netceptor/ping_test.go
++++ b/pkg/netceptor/ping_test.go
+@@ -76,11 +76,21 @@
+ 			mockPacketConn.EXPECT().WriteTo(gomock.Any(), gomock.Any()).Return(testCase.returnWriteTo.packetLen, testCase.returnWriteTo.err).Times(testCase.returnWriteTo.times)
+ 		},
+ 		"ReadFromReturn": func() {
+-			mockPacketConn.EXPECT().ReadFrom(gomock.Any()).Return(0, testCase.returnReadFrom.address, testCase.returnReadFrom.err).MaxTimes(testCase.returnReadFrom.times)
++			mockPacketConn.EXPECT().ReadFrom(gomock.Any()).DoAndReturn(func([]byte) (int, net.Addr, error) {
++				// Give SendPing time to reach its select statement, so that the
++				// result of this read is not racing with the other select cases.
++				time.Sleep(time.Millisecond * 200)
++
++				return 0, testCase.returnReadFrom.address, testCase.returnReadFrom.err
++			}).MaxTimes(testCase.returnReadFrom.times)
+ 		},
+ 		"ReadFromDo": func() {
+-			mockPacketConn.EXPECT().ReadFrom(gomock.Any()).Do(func([]byte) {
++			mockPacketConn.EXPECT().ReadFrom(gomock.Any()).DoAndReturn(func([]byte) (int, net.Addr, error) {
++				// Block until SendPing has timed out and returned, so that the
++				// timeout case is not racing with this read completing.
+ 				time.Sleep(time.Second * 11)
++
++				return 0, testCase.returnReadFrom.address, testCase.returnReadFrom.err
+ 			}).Times(testCase.returnReadFrom.times)
+ 		},
+ 		"ReadFromDoAndReturn": func() {
+@@ -91,7 +101,13 @@
+ 			}).MaxTimes(testCase.returnReadFrom.times)
+ 		},
+ 		"ContextReturn": func() {
+-			mockNetceptor.EXPECT().Context().Return(testCase.returnContext.ctx).MaxTimes(testCase.returnContext.times)
++			mockNetceptor.EXPECT().Context().DoAndReturn(func() context.Context {
++				// Give SendPing time to reach its select statement, so that the
++				// context result is not racing with the other select cases.
++				time.Sleep(time.Millisecond * 200)
++
++				return testCase.returnContext.ctx
++			}).MaxTimes(testCase.returnContext.times)
+ 		},
+ 		"ContextDoAndReturn": func() {
+ 			mockNetceptor.EXPECT().Context().DoAndReturn(func() context.Context {

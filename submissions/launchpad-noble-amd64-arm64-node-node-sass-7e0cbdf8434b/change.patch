@@ -1,0 +1,36 @@
+--- a/test/binding.js
++++ b/test/binding.js
+@@ -15,21 +15,29 @@
+       assert.throws(
+         function() { binding(etx); },
+         function(err) {
++          if (!(err instanceof Error)) {
++            return false;
++          }
+           var re = new RegExp('Missing binding.*?\\' + path.sep + 'vendor\\' + path.sep);
+-          if ((err instanceof Error)) {
+-            return re.test(err);
++          if (re.test(err)) {
++            return true;
+           }
++          // On architectures not known to upstream, node-sass reports the
++          // environment as unsupported instead of missing a binding.
++          return err.message.indexOf(
++            'Node Sass does not yet support your current environment'
++          ) !== -1;
+         }
+       );
+     });
+ 
+     it('should list currently installed bindings', function() {
++      delete process.env.SASS_BINARY_NAME;
++
+       assert.throws(
+         function() { binding(etx); },
+         function(err) {
+           var etx = require('../lib/extensions');
+-
+-          delete process.env.SASS_BINARY_NAME;
+ 
+           if ((err instanceof Error)) {
+             return err.message.indexOf(

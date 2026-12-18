@@ -1,0 +1,25 @@
+--- a/py.ml
++++ b/py.ml
+@@ -2562,9 +2562,19 @@
+          (Pytypes.file_map Unix.descr_of_in_channel file) filename 1 None)
+ 
+   let file file filename start globals locals =
+-    let fd = Pytypes.file_map Unix.descr_of_in_channel file in
+-    check_not_null
+-      (Pywrappers.pyrun_fileexflags fd filename start globals locals 1 None)
++    match file with
++    | Filename filename' ->
++        let channel = open_in filename' in
++        Fun.protect
++          ~finally:(fun () -> close_in_noerr channel)
++          (fun () ->
++             let fd = Pytypes.file_map Unix.descr_of_in_channel (Channel channel) in
++             check_not_null
++               (Pywrappers.pyrun_fileexflags fd filename start globals locals 1 None))
++    | Channel channel ->
++        let fd = Pytypes.file_map Unix.descr_of_in_channel (Channel channel) in
++        check_not_null
++          (Pywrappers.pyrun_fileexflags fd filename start globals locals 1 None)
+ 
+   let interactive_one channel name =
+     let fd = Channel (Unix.descr_of_in_channel channel) in

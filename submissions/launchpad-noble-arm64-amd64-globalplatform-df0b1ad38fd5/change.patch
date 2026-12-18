@@ -1,0 +1,58 @@
+--- a/globalplatform/src/CMakeLists.txt
++++ b/globalplatform/src/CMakeLists.txt
+@@ -139,17 +139,19 @@
+     IF(UNIX AND NOT APPLE)
+       add_mocked_test(scp03Test
+         SOURCES scp03Test.c testUtil.c ${SOURCES}
+-        COMPILE_OPTIONS -I${PCSC_INCLUDE_DIRS}
++        COMPILE_OPTIONS -I${PCSC_INCLUDE_DIRS} -DOPGP_TEST_MOCK_RAND_BYTES
+         MOCKS RAND_bytes
+         LINK_LIBRARIES ${LIBRARIES})
+ 
+       add_mocked_test(scp02Test
+         SOURCES scp02Test.c testUtil.c ${SOURCES}
++        COMPILE_OPTIONS -DOPGP_TEST_MOCK_RAND_BYTES
+         MOCKS RAND_bytes
+         LINK_LIBRARIES ${LIBRARIES})
+ 
+       add_mocked_test(scp01Test
+         SOURCES scp01Test.c testUtil.c ${SOURCES}
++        COMPILE_OPTIONS -DOPGP_TEST_MOCK_RAND_BYTES
+         MOCKS RAND_bytes
+         LINK_LIBRARIES ${LIBRARIES})
+     ENDIF(UNIX AND NOT APPLE)
+--- a/globalplatform/src/testUtil.c
++++ b/globalplatform/src/testUtil.c
+@@ -31,6 +31,15 @@
+ 	memcpy(buf, __random,  num);
+ 	return 1;
+ }
++
++#if defined(OPGP_TEST_MOCK_RAND_BYTES)
++/* The mocked tests redirect RAND_bytes to __wrap_RAND_bytes at compile time
++   (see testUtil.h), so the linker --wrap option is not needed. Provide the
++   real symbol as well, in case the linker still resolves it. */
++int __real_RAND_bytes(unsigned char *buf, int num) {
++	return __wrap_RAND_bytes(buf, num);
++}
++#endif
+ 	  
+ void hex_to_byte_array(OPGP_CSTRING hexString, PBYTE buffer, PDWORD bufferLength) {
+ 	OPGP_CSTRING pos = hexString;
+--- a/globalplatform/src/testUtil.h
++++ b/globalplatform/src/testUtil.h
+@@ -33,6 +33,14 @@
+ 
+ //#define RAND_bytes __wrap_RAND_bytes
+ 
++// With LTO the linker --wrap option is not applied reliably (the call to
++// RAND_bytes gets inlined/renamed before the wrap happens), so redirect the
++// call at compile time for the mocked tests instead.
++#if defined(OPGP_TEST_MOCK_RAND_BYTES)
++#include <openssl/rand.h>
++#define RAND_bytes __wrap_RAND_bytes
++#endif
++
+ #include "globalplatform/globalplatform.h"
+ 
+ void mock_setup();

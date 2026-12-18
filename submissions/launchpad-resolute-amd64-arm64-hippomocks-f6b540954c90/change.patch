@@ -1,0 +1,40 @@
+--- a/HippoMocks/hippomocks.h
++++ b/HippoMocks/hippomocks.h
+@@ -87,8 +87,14 @@
+ 
+ #if defined(_M_IX86) || defined(__i386__) || defined(i386) || defined(_X86_) || defined(__THW_INTEL) ||  defined(__x86_64__) || defined(_M_X64)
+ #define SOME_X86
+-#elif defined(arm) || defined(__arm__) || defined(ARM) || defined(_ARM_) || defined(__aarch64__)
++#elif defined(arm) || defined(__arm__) || defined(ARM) || defined(_ARM_)
+ #define SOME_ARM
++#elif defined(__aarch64__)
++/* AArch64 is not supported by the runtime code patching below: the ARM
++   instruction sequences emitted for SOME_ARM are 32-bit ARM only and would
++   be executed as illegal instructions on AArch64.  Keep the arch macro
++   distinct so that no bogus machine code is written. */
++#define SOME_ARM64
+ #endif
+ 
+ #if defined(__x86_64__) || defined(_M_X64)
+@@ -108,6 +114,10 @@
+ 
+ // This clear-cache is *required*. The tests will fail if you remove it.
+ extern "C" void __clear_cache(char *beg, char *end);
++#elif defined(SOME_ARM64)
++/* No runtime code patching support for AArch64: leave
++   _HIPPOMOCKS__ENABLE_CFUNC_MOCKING_SUPPORT undefined so that the
++   x86/ARM-only machine code patching is not used. */
+ #endif
+ 
+ #if defined(__GNUC__) && !defined(__EXCEPTIONS)
+--- a/HippoMocksTest/Framework.cpp
++++ b/HippoMocksTest/Framework.cpp
+@@ -20,6 +20,8 @@
+         try {
+             t->Run();
+             s++;
++        } catch (BaseException &e) {
++            printf("Test %s failed with exception: %s\n", t->name.c_str(), e.what());
+         } catch (std::exception &e) {
+             printf("Test %s failed with exception: %s\n", t->name.c_str(), e.what());
+         } catch (int e) {

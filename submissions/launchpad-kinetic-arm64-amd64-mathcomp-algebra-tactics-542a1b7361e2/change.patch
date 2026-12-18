@@ -1,0 +1,94 @@
+--- a/debian/control
++++ b/debian/control
+@@ -5,7 +5,7 @@
+ Priority: optional
+ Standards-Version: 4.6.1
+ Rules-Requires-Root: no
+-Build-Depends: coq,
++Build-Depends: coq (>= 8.15.1+dfsg-2),
+                debhelper-compat (= 13),
+                dh-ocaml,
+                libcoq-elpi,
+@@ -17,6 +17,7 @@
+ Package: libcoq-mathcomp-algebra-tactics
+ Architecture: any
+ Depends: coq-${F:CoqABI}, libcoq-elpi, libcoq-mathcomp-zify, ${misc:Depends}
++Breaks: libcoq-mathcomp-ssreflect (<< 1.14.0-9build1)
+ Provides: ${ocaml:Provides}
+ Suggests: ocaml-findlib
+ Description: Ring and field tactics for Mathematical Components
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,18 +4,69 @@
+ include /usr/share/ocaml/ocamlvars.mk
+ include /usr/share/coq/coqvars.mk
+ 
++# Private, ABI-consistent copy of the Coq libraries (mathcomp) used when the
++# precompiled ones shipped by the distribution were built against a different
++# Coq than the one installed in the build environment.
++LOCAL_COQ_LIB := $(CURDIR)/debian/local-coq-lib
++LOCAL_COQ_CONTRIB := $(LOCAL_COQ_LIB)$(COQLIB)/user-contrib
++
+ %:
+ 	dh $@ --with ocaml
+ 
++# Check whether the precompiled mathcomp libraries can be used with the
++# installed Coq.  A mismatch (e.g. coq from -proposed vs. mathcomp from the
++# release pocket) makes Coq fail with "makes inconsistent assumptions over
++# library Coq.Init.Ltac".
++define coq_libs_ok
++	printf 'From mathcomp Require Import ssreflect.\n' > debian/.coq-abi-check.v; \
++	coqc -q debian/.coq-abi-check.v >/dev/null 2>&1; \
++	rc=$$?; rm -f debian/.coq-abi-check.v debian/.coq-abi-check.vo \
++		debian/.coq-abi-check.glob debian/.coq-abi-check.vok \
++		debian/.coq-abi-check.vos; \
++	exit $$rc
++endef
++
++# Rebuild the mathcomp libraries from source into $(LOCAL_COQ_LIB) so that
++# they are compiled with the very same Coq as the one used to build this
++# package.  The sources are fetched with apt-get source (network access is
++# available in the build environment); if that is not possible we fall back
++# to the precompiled libraries.
++define rebuild_mathcomp
++	set -e; \
++	rm -rf $(LOCAL_COQ_LIB); mkdir -p $(LOCAL_COQ_LIB)/src; \
++	cd $(LOCAL_COQ_LIB)/src; \
++	apt-get source --download-only mathcomp-ssreflect mathcomp-fingroup mathcomp-algebra; \
++	for d in $$(ls -d mathcomp-*/ | sort); do \
++		( cd $$d && \
++		  if [ -f Makefile.coq ] || [ -f Make ]; then \
++		    $(MAKE) -f Makefile.coq 2>/dev/null || $(MAKE); \
++		    $(MAKE) install DESTDIR=$(LOCAL_COQ_LIB) COQLIBINSTALL=$(LOCAL_COQ_CONTRIB) 2>/dev/null || \
++		    $(MAKE) install DESTDIR=$(LOCAL_COQ_LIB); \
++		  fi ); \
++	done
++endef
++
+ override_dh_auto_build:
+-	make
++	@if $(call coq_libs_ok); then \
++		echo "Precompiled mathcomp libraries are ABI-compatible with Coq."; \
++	else \
++		echo "Precompiled mathcomp libraries are ABI-incompatible with Coq; rebuilding from source."; \
++		$(call rebuild_mathcomp) || true; \
++	fi
++	@if [ -d $(LOCAL_COQ_CONTRIB)/mathcomp ]; then \
++		COQLIB_EXTRA="-R $(LOCAL_COQ_CONTRIB)/mathcomp mathcomp"; \
++	fi; \
++	$(MAKE) COQFLAGS="$$COQLIB_EXTRA"
+ 
+ override_dh_auto_install:
+-	make install DESTDIR=$(CURDIR)/debian/tmp
++	$(MAKE) install DESTDIR=$(CURDIR)/debian/tmp
+ 
+ override_dh_auto_test:
+ ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
+-	make test-suite
++	@if [ -d $(LOCAL_COQ_CONTRIB)/mathcomp ]; then \
++		COQLIB_EXTRA="-R $(LOCAL_COQ_CONTRIB)/mathcomp mathcomp"; \
++	fi; \
++	$(MAKE) test-suite COQFLAGS="$$COQLIB_EXTRA"
+ endif
+ 
+ override_dh_gencontrol:

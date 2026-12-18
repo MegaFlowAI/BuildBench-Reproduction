@@ -1,0 +1,35 @@
+--- a/include/arch-x86-64.h
++++ b/include/arch-x86-64.h
+@@ -17,21 +17,28 @@
+ #define SYSCALLS32 syscalls_i386
+ #define SYSCALLS64 syscalls_x86_64
+ 
++/*
++ * Note: %rbp must not be used here.  It is reserved by the compiler as the
++ * frame pointer when building with -fno-omit-frame-pointer (the default on
++ * Ubuntu), and using it in inline asm is a hard error there.
++ * %r12 is callee-saved and free for us to use as the scratch register that
++ * carries the 6th syscall argument (the 32-bit ABI takes it in %ebp).
++ */
+ #define DO_32_SYSCALL \
+ 	__asm__ volatile ( \
+-		"pushq %%rbp\n\t" \
++		"pushq %%r12\n\t" \
+ 		"pushq %%r8\n\t" \
+ 		"pushq %%r9\n\t" \
+ 		"pushq %%r10\n\t" \
+ 		"pushq %%r11\n\t" \
+-		"movq %7, %%rbp\n\t" \
++		"movq %7, %%r12\n\t" \
+ 		"int $0x80\n\t" \
+ 		"popq %%r11\n\t" \
+ 		"popq %%r10\n\t" \
+ 		"popq %%r9\n\t" \
+ 		"popq %%r8\n\t" \
+-		"popq %%rbp\n\t" \
++		"popq %%r12\n\t" \
+ 		: "=a" (__res) \
+ 		: "0" (call),"b" ((long)(a1)),"c" ((long)(a2)),"d" ((long)(a3)), "S" ((long)(a4)),"D" ((long)(a5)), "g" ((long)(a6)) \
+-		: "%rbp" /* mark EBP reg as dirty */ \
++		: "%r12", "memory" /* mark r12 as dirty, syscall clobbers memory */ \
+ 	);

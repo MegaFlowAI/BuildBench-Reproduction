@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -40,7 +40,13 @@
+ export DEB_CFLAGS_APPEND=-mlong-jump-table-offsets
+ export DEB_CXXFLAGS_APPEND=-mlong-jump-table-offsets
+ endif
+-build_flags:=$(shell dpkg-buildflags --export=configure) INHIBIT_LIBC_CFLAGS="-DUSE_TM_CLONE_REGISTRY=0"
++# The hardening flags emitted by dpkg-buildflags are chosen for the *host*
++# architecture.  Some of them (notably -fcf-protection on x86_64) are not
++# supported by the riscv64 cross target, and GCC's build propagates CFLAGS
++# into the target compiler (e.g. the -fself-test invocation of xgcc), which
++# then fails with "'-fcf-protection=full' is not supported for this target".
++# Strip those host-only flags from the flags handed to the build.
++build_flags:=$(shell dpkg-buildflags --export=configure | sed -e 's/-fcf-protection[^ ]*//g') INHIBIT_LIBC_CFLAGS="-DUSE_TM_CLONE_REGISTRY=0"
+ 
+ target_tools=\
+ 	AR_FOR_TARGET=$(target)-ar \

@@ -1,0 +1,15 @@
+--- a/build.rs
++++ b/build.rs
+@@ -21,6 +21,12 @@
+         .allowlist_file(".*/svn_.*.h")
+         .blocklist_type("apr_.*")
+         .derive_default(true)
++        // The crate's hand-written code assumes C strings are `*const i8`
++        // (true for x86_64, but `c_char` is `u8` on aarch64 and other
++        // unsigned-char architectures).  Pin the generated bindings to a
++        // fixed `i8` char type so the build is architecture independent.
++        .raw_line("pub type __svn_c_char = i8;")
++        .clang_args(["-Dc_char=__svn_c_char"])
+         .clang_args(
+             include_paths
+                 .iter()

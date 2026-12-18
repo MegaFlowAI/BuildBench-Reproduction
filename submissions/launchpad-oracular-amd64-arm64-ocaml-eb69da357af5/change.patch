@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -275,6 +275,13 @@
+ 
+ .PHONY: override_dh_auto_test
+ override_dh_auto_test:
++	# The testsuite is not runnable when cross-building (the freshly built
++	# target binaries cannot be executed on the build host).
++ifneq ($(DEB_HOST_GNU_TYPE),$(DEB_BUILD_GNU_TYPE))
++	@echo "Skipping testsuite: cross-building for $(DEB_HOST_GNU_TYPE)"
++else
++	$(MAKE) tests
++endif
+ ifeq (,$(findstring nocheck,$(DEB_BUILD_OPTIONS)))
+ 	: # tries to connect the net
+ 	rm -f testsuite/tests/lib-threads/sockets.*

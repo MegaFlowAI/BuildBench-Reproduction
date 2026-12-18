@@ -1,0 +1,26 @@
+--- a/urwid/escape.py
++++ b/urwid/escape.py
+@@ -33,7 +33,7 @@
+ except ImportError:
+     from urwid import old_str_util as str_util
+ 
+-from urwid.compat import bytes, bytes3
++from urwid.compat import bytes, bytes3, chr2
+ 
+ # NOTE: because of circular imports (urwid.util -> urwid.escape -> urwid.util)
+ # from urwid.util import is_mouse_event -- will not work here
+@@ -336,12 +336,12 @@
+     em = str_util.get_byte_encoding()
+ 
+     if (em == 'wide' and code < 256 and
+-        within_double_byte(chr(code),0,0)):
++        within_double_byte(chr2(code),0,0)):
+         if not codes[1:]:
+             if more_available:
+                 raise MoreInputRequired()
+         if codes[1:] and codes[1] < 256:
+-            db = chr(code)+chr(codes[1])
++            db = chr2(code)+chr2(codes[1])
+             if within_double_byte(db, 0, 1):
+                 return [db], codes[2:]
+     if em == 'utf8' and code>127 and code<256:

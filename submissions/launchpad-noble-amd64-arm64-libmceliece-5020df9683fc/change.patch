@@ -1,0 +1,25 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,6 +4,13 @@
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+ export DEB_LDFLAGS_MAINT_APPEND = -Wl,-z,noexecstack
++
++# binutils' aarch64 BFD backend asserts (elfnn-aarch64.c) when linking the
++# ifunc-based dispatch objects into the shared library; use the BFD linker
++# without the problematic relaxation on that architecture.
++ifneq (,$(filter arm64,$(DEB_HOST_ARCH)))
++export DEB_LDFLAGS_MAINT_APPEND += -Wl,--no-relax
++endif
+ 
+ # crossbuild
+ ifneq  ($(DEB_BUILD_GNU_TYPE),$(DEB_HOST_GNU_TYPE))
+@@ -22,7 +29,7 @@
+ 	# disable duplicit portable implementation (reproducible build)
+ 	chmod +t crypto_xof/shake256/tweet
+ 	# run configure
+-	./configure --prefix=/usr
++	./configure --prefix=/usr --host=$(DEB_HOST_GNU_TYPE)
+ 
+ override_dh_auto_clean:
+ 	rm -rf ./build

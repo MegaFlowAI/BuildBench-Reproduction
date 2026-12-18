@@ -1,0 +1,18 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,12 +3,9 @@
+ include /usr/share/dpkg/architecture.mk
+ 
+ export DH_VERBOSE = 1
+-export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+-
+-
+-# Extra hardening flags with cmake
+-export DEB_CXXFLAGS_MAINT_APPEND = -fpie
+-export DEB_LDFLAGS_MAINT_APPEND  = -z relro -pie -fPIE
++# LTO breaks linking of the plugin modules (relocations against Qt6 data
++# symbols in read-only sections), so build without LTO.
++export DEB_BUILD_MAINT_OPTIONS = hardening=+all optimize=-lto
+ 
+ 
+ # Move plugins for cross builds
