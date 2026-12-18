@@ -1,0 +1,28 @@
+--- a/Make.rules
++++ b/Make.rules
+@@ -52,21 +52,22 @@
+ 
+ ifeq ($(ARCH),arm)
+   LDFLAGS += --defsym=EFI_SUBSYSTEM=0x0a
+-  FORMAT = -O binary
++  FORMAT = --target=efi-app-arm
+ endif
+ 
+ ifeq ($(ARCH),aarch64)
+   LDFLAGS += --defsym=EFI_SUBSYSTEM=0x0a
+-  FORMAT = -O binary
++  FORMAT = --target=efi-app-aarch64
+ endif
+ 
+ ifeq ($(ARCH),riscv64)
+   LDFLAGS += --defsym=EFI_SUBSYSTEM=0x0a
+-  FORMAT = -O binary
++  FORMAT = --target=efi-app-riscv64
+ endif
+ 
+ ifeq ($(ARCH),loongarch64)
+   LDFLAGS += --defsym=EFI_SUBSYSTEM=0x0a
++  FORMAT = --target=efi-app-loongarch64
+ endif
+ 
+ %.efi: %.so

@@ -1,0 +1,22 @@
+--- a/Makefile
++++ b/Makefile
+@@ -9,10 +9,13 @@
+  -FU${UNITS_DIR}\
+  -FE.\
+ 
+-all:${UNITS_DIR}/gtk3.ppu ${UNITS_DIR}/pangocairo1.ppu
++all:${UNITS_DIR}/gtk3.ppu ${UNITS_DIR}/pangocairo1.ppu ${UNITS_DIR}/harfbuzz0.ppu
+ 
+ install: all install-binaries install-sources
+ 
++# Units are compiled one at a time (no parallel fpc invocations): the compiler
++# writes its unit output into the shared ${UNITS_DIR}, so concurrent runs race
++# on the same files and can fail with internal compiler errors.
+ ${UNITS_DIR}/%.ppu:%.pas ${SOURCES}
+ 	mkdir -p ${@D}
+ 	fpc $(OPTIONS) $<
+@@ -27,3 +30,4 @@
+ 	${RM} -r units
+ 
+ .PHONY: clean
++.NOTPARALLEL:

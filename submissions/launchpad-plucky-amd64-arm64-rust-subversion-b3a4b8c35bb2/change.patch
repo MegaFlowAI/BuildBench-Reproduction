@@ -1,0 +1,26 @@
+--- a/build.rs
++++ b/build.rs
+@@ -6,6 +6,12 @@
+     include_paths: &[&std::path::Path],
+ ) {
+     let client_feature_enabled = std::env::var("CARGO_FEATURE_CLIENT").is_ok();
++
++    // Make sure bindgen (libclang) parses the headers for the *target* we are
++    // compiling for, not for the build host. Otherwise target dependent types
++    // such as `c_char` (i8 on x86_64, u8 on aarch64) are generated with the
++    // wrong signedness and the generated bindings do not match the crate.
++    let target = std::env::var("TARGET").unwrap_or_default();
+ 
+     let mut builder = bindgen::Builder::default()
+         .header(svn_path.join("svn_dirent_uri.h").to_str().unwrap())
+@@ -26,6 +32,10 @@
+                 .iter()
+                 .map(|path| format!("-I{}", path.display())),
+         );
++
++    if !target.is_empty() {
++        builder = builder.clang_arg(format!("--target={}", target));
++    }
+ 
+     if client_feature_enabled {
+         builder = builder.header(svn_path.join("svn_client.h").to_str().unwrap());

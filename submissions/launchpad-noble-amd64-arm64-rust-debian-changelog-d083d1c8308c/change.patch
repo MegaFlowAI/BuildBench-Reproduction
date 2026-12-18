@@ -1,0 +1,13 @@
+--- a/src/parse.rs
++++ b/src/parse.rs
+@@ -743,7 +743,9 @@
+             .as_ref()
+             .and_then(|first_entry| first_entry.version());
+         if let Some(version) = version.as_mut() {
+-            version.increment_debian();
++            version = version.increment_debian();
++            // NOTE: debversion 0.2.1 provides `increment_debian` as a
++            // by-value builder method returning a new `Version`.
+         }
+         EntryBuilder {
+             root: self.0.clone(),

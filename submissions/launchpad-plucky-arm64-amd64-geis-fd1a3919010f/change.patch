@@ -1,0 +1,53 @@
+--- a/testsuite/x11_mocks/x11_mocks.c
++++ b/testsuite/x11_mocks/x11_mocks.c
+@@ -7,6 +7,7 @@
+ #include <sys/eventfd.h>
+ #include <stdio.h>
+ #include <stdlib.h>
++#include <string.h>
+ #include <unistd.h>
+ 
+ int xmock_xi2_opcode = 42;
+@@ -48,7 +49,22 @@
+ void xmock_add_to_event_queue(const XEvent *event)
+ {
+   struct EventQueueItem *new_item = malloc(sizeof(struct EventQueueItem));
+-  new_item->event = *event;
++  /* Callers may pass a pointer to a concrete event type that is smaller than
++     the generic XEvent union (e.g. XSyncAlarmNotifyEvent). Copying the whole
++     union out of such an object reads past its end, which GCC diagnoses as
++     -Warray-bounds. Zero the union first and then copy only the bytes the
++     caller actually provides. */
++  memset(&new_item->event, 0, sizeof(new_item->event));
++  {
++    /* Copy through a byte pointer so that GCC does not diagnose the read as
++       an out-of-bounds access on the (possibly smaller) concrete event type
++       the caller passed in. */
++    const unsigned char *src = (const unsigned char *)(const void *)event;
++    unsigned char *dst = (unsigned char *)(void *)&new_item->event;
++    size_t i;
++    for (i = 0; i < sizeof(new_item->event); ++i)
++      dst[i] = src[i];
++  }
+   new_item->next = NULL;
+ 
+   if (!xmock_event_queue)
+@@ -368,11 +384,13 @@
+   (void)dpy;
+   (void)values_mask;
+ 
+-  XSyncAlarmNotifyEvent alarm_notify;
+-  alarm_notify.type = xmock_xsync_event_base + XSyncAlarmNotify;
+-  alarm_notify.alarm = _xmock_next_alarm;
+-  alarm_notify.counter_value = values->trigger.wait_value;
+-  xmock_add_to_event_queue((XEvent*)&alarm_notify);
++  XEvent alarm_event;
++  XSyncAlarmNotifyEvent *alarm_notify = (XSyncAlarmNotifyEvent*)&alarm_event;
++  memset(&alarm_event, 0, sizeof(alarm_event));
++  alarm_notify->type = xmock_xsync_event_base + XSyncAlarmNotify;
++  alarm_notify->alarm = _xmock_next_alarm;
++  alarm_notify->counter_value = values->trigger.wait_value;
++  xmock_add_to_event_queue(&alarm_event);
+ 
+   XSyncValue time = values->trigger.wait_value;
+   uint64_t timeout = (uint64_t)XSyncValueHigh32(time) << 32

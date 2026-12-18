@@ -1,0 +1,37 @@
+--- a/configure
++++ b/configure
+@@ -169,12 +169,21 @@
+ 
+ compilerversionline = {}
+ compilers = {}
++# Debian cross-build support: honour the compiler and flags selected by
++# dpkg-buildflags / debhelper (CC, CFLAGS, CPPFLAGS, LDFLAGS) instead of
++# hardcoding the host compiler from compilers/default.
++envcc = os.environ.get('CC','').strip()
++envflags = ' '.join(x for x in (os.environ.get('CFLAGS',''),
++                                os.environ.get('CPPFLAGS',''),
++                                os.environ.get('LDFLAGS','')) if x.strip())
+ for arch in sorted(os.listdir('compilers')):
+   if arch.endswith('.c'): continue
+   if arch == 'default' or arch == host or arch.startswith('%s+' % host):
+     with open('compilers/%s' % arch) as f:
+       for c in f.readlines():
+         c = c.strip()
++        if arch == 'default' and envcc:
++          c = envcc + (' ' + envflags if envflags else '')
+         cv = compilerversion(c)
+         if cv == None:
+           log('skipping %s compiler %s' % (arch,c))
+--- a/debian/rules
++++ b/debian/rules
+@@ -21,8 +21,8 @@
+ override_dh_auto_configure:
+ 	# disable duplicit portable implementation (reproducible build)
+ 	chmod +t crypto_xof/shake256/tweet
+-	# run configure
+-	./configure --prefix=/usr
++	# run configure (pass the target compiler so cross builds work)
++	CC="$(DEB_HOST_GNU_TYPE)-gcc" ./configure --prefix=/usr --host=$(DEB_HOST_GNU_TYPE) --notrim
+ 
+ override_dh_auto_clean:
+ 	rm -rf ./build

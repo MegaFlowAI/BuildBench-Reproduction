@@ -1,0 +1,22 @@
+--- a/debian/control
++++ b/debian/control
+@@ -16,7 +16,7 @@
+ Vcs-Git: https://salsa.debian.org/games-team/blastem.git
+ 
+ Package: blastem
+-Architecture: any
++Architecture: any-amd64 any-i386
+ Depends: ${misc:Depends}, ${shlibs:Depends}
+ Description: Fast and accurate Genesis emulator
+  BlastEm is a highly precise multi-system emulator that emulates
+--- a/debian/rules
++++ b/debian/rules
+@@ -7,6 +7,8 @@
+ %:
+ 	dh $@
+ 
++# BlastEm's JIT backend only exists for x86/x86_64 (gen_x86.c/backend_x86.c),
++# so the package is restricted to those architectures in debian/control.
+ override_dh_auto_build:
+ 	dh_auto_build -- HOST_ZLIB=1 CONFIG_PATH=/etc/blastem \
+ 	CPU=$(DEB_HOST_GNU_CPU) \

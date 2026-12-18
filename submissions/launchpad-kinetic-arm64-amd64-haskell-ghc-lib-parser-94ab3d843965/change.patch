@@ -1,0 +1,18 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,10 +4,11 @@
+ DEB_CABAL_PACKAGE = ghc-lib-parser
+ DEB_DEFAULT_COMPILER = ghc
+ 
+-DEB_BUILD_ARCH ?= $(shell dpkg-architecture -qDEB_BUILD_ARCH)
+-ifneq (,$(filter $(DEB_BUILD_ARCH),arm64 armhf armel))
+-       DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-options="-O0 -optc--param -optcggc-min-expand=10"
+-endif
++# Compiling this package with the default -O2 makes GHC 9.0.2 emit dynamic
++# relocations against local symbols in the .dyn_o objects, which ld.gold
++# rejects ("requires dynamic R_X86_64_PC32 reloc ... recompile with -fPIC").
++# Build with -O0 (and reduced gcc memory usage) on every architecture.
++DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-options="-O0 -optc--param -optcggc-min-expand=10"
+ 
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk

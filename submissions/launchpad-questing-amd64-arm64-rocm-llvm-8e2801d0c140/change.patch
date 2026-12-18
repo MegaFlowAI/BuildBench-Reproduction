@@ -1,0 +1,21 @@
+--- a/amd/device-libs/cmake/Packages.cmake
++++ b/amd/device-libs/cmake/Packages.cmake
+@@ -1,4 +1,7 @@
+-set(PACKAGE_PREFIX ${CMAKE_INSTALL_LIBDIR}/cmake/AMDDeviceLibs)
++# The build-tree package is written to a fixed, architecture-independent
++# location so that consumers (e.g. amd/comgr) can point AMDDeviceLibs_DIR at
++# it without having to know the multiarch libdir of the build.
++set(PACKAGE_PREFIX lib/cmake/AMDDeviceLibs)
+ 
+ # Generate the build-tree package.
+ # We know the absolute path to the build tree, so we leave
+@@ -17,6 +20,9 @@
+ 
+ 
+ set(install_path_suffix "amdgcn/bitcode")
++
++# The install-tree package lives in the multiarch libdir.
++set(PACKAGE_PREFIX ${CMAKE_INSTALL_LIBDIR}/cmake/AMDDeviceLibs)
+ 
+ # Generate the install-tree package.
+ # We do not know the absolute path to the intall tree until we are installed,

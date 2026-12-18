@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -10,6 +10,13 @@
+ # be compatible with older distros for now, so I still set this manually
+ export PKG_CONFIG := $(DEB_HOST_GNU_TYPE)-pkg-config
+ export DEB_BUILD_MAINT_OPTIONS=hardening=+all
++
++# mrbuild's python detection looks for the numpy headers via the python
++# interpreter it is told to use. When cross-building (or when the default
++# python3 is not the one we're building the extension for), that lookup can
++# come up empty, leaving numpy/arrayobject.h unfound. Point it at the numpy
++# include directory explicitly.
++export PY_MRBUILD_CFLAGS := $(shell python3 -c 'import numpy; print("-I" + numpy.get_include())' 2>/dev/null)
+ 
+ %:
+ 	dh $@ --with python3

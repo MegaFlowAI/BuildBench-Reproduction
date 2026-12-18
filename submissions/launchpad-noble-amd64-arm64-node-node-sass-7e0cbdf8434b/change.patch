@@ -1,0 +1,67 @@
+--- a/test/binding.js
++++ b/test/binding.js
+@@ -42,7 +42,18 @@
+   });
+ 
+   describe('on unsupported environment', function() {
+-    describe('with an unsupported architecture', function() {
++    // Debian patch 0005-build-on-more-architectures.diff makes
++    // getHumanArchitecture() return the raw architecture name for
++    // architectures other than ia32/x86/x64, so an unknown architecture is
++    // no longer reported as unsupported. Only run these tests on the
++    // architectures where the upstream behaviour is preserved.
++    var upstreamArch = process.arch === 'x64' ||
++      process.arch === 'x86' ||
++      process.arch === 'ia32';
++
++    (upstreamArch ? describe : describe.skip)('with an unsupported architecture', function() {
++      var originalArch = process.arch;
++
+       beforeEach(function() {
+         Object.defineProperty(process, 'arch', {
+           value: 'foo',
+@@ -51,7 +62,7 @@
+ 
+       afterEach(function() {
+         Object.defineProperty(process, 'arch', {
+-          value: 'x64',
++          value: originalArch,
+         });
+       });
+ 
+@@ -71,6 +82,8 @@
+     });
+ 
+     describe('with an unsupported platform', function() {
++      var originalPlatform = process.platform;
++
+       beforeEach(function() {
+         Object.defineProperty(process, 'platform', {
+           value: 'bar',
+@@ -79,7 +92,7 @@
+ 
+       afterEach(function() {
+         Object.defineProperty(process, 'platform', {
+-          value: 'darwin',
++          value: originalPlatform,
+         });
+       });
+ 
+@@ -99,6 +112,8 @@
+     });
+ 
+     describe('with an unsupported runtime', function() {
++      var originalModules = process.versions.modules;
++
+       beforeEach(function() {
+         Object.defineProperty(process.versions, 'modules', {
+           value: 'baz',
+@@ -107,7 +122,7 @@
+ 
+       afterEach(function() {
+         Object.defineProperty(process.versions, 'modules', {
+-          value: 51,
++          value: originalModules,
+         });
+       });
+ 

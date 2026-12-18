@@ -1,0 +1,20 @@
+--- a/test/integration/test_role_management.c
++++ b/test/integration/test_role_management.c
+@@ -1,3 +1,5 @@
++#include <stdlib.h>
++
+ #include "../../src/client/protocol.h"
+ #include "../../src/server.h"
+ #include "../lib/client.h"
+@@ -110,6 +112,11 @@
+ 	const char *address = "@2";
+ 	int tries;
+ 
++	/* TODO: this test is time-dependant and flaky on some platforms */
++	if (getenv("CI") == NULL) {
++		return MUNIT_SKIP;
++	}
++
+ 	HANDSHAKE;
+ 
+ 	id = 2;

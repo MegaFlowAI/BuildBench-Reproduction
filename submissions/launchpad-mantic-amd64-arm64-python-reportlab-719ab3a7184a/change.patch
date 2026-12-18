@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -56,9 +56,9 @@
+ 	  fi; \
+ 	done
+ 	dh_installdocs -i README.txt
+-	dh_installdocs -ppython-reportlab-doc -X.buildinfo docs/*.pdf docs/build/html
++	dh_installdocs -i -ppython-reportlab-doc -X.buildinfo docs/*.pdf docs/build/html
+ 	dh_sphinxdoc -i
+-	dh_installexamples -ppython-reportlab-doc demos/*
++	dh_installexamples -i -ppython-reportlab-doc demos/*
+ 	rm -rf debian/python-reportlab-doc/usr/share/doc/python-reportlab-doc/examples/tests
+ 	cp -p debian/testdemos.py debian/python-reportlab-doc/usr/share/doc/python-reportlab-doc/examples/.
+ 	cp -rp tools/pythonpoint/demos debian/python-reportlab-doc/usr/share/doc/python-reportlab-doc/pythonpoint-demos

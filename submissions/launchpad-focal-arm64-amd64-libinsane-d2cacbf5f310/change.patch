@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -6,5 +6,13 @@
+ %:
+ 	dh $@ --with gir
+ 
++# The upstream Makefile's default target ("all: build check test") runs
++# "ninja" and "ninja test" in the same build directory. Under "make -jN"
++# (dh_auto_build) those two ninja invocations run concurrently and race on
++# the same object files, which results in truncated .o files and link
++# failures. Build serially instead.
++override_dh_auto_build:
++	dh_auto_build --no-parallel
++
+ override_dh_missing:
+ 	dh_missing --fail-missing

@@ -1,0 +1,23 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,14 +2,18 @@
+ 
+ # export DH_VERBOSE=1
+ 
+-export DEB_BUILD_MAINT_OPTIONS = hardening=+all
++# Disable LTO: the upstream build system links the shared library by
++# invoking the compiler directly on the object files, and on arm64 the
++# binutils BFD linker asserts (elfnn-aarch64.c) when linking LTO fat
++# objects together with the ELF package-metadata note.
++export DEB_BUILD_MAINT_OPTIONS = hardening=+all,lto=-none
+ export DEB_LDFLAGS_MAINT_APPEND = -Wl,-z,noexecstack
+ 
+ # Disable hardening-stackclash on armhf.
+ # On armhf, valgrind test dies with a SIGSEGV when
+ # built with either -fstack-clash-protection or -fstack-check.
+ ifeq ($(DEB_TARGET_ARCH), armhf)
+-export DEB_BUILD_MAINT_OPTIONS = hardening=hardening=+all,-stackclash
++export DEB_BUILD_MAINT_OPTIONS = hardening=+all,-stackclash,lto=-none
+ endif
+ 
+ # crossbuild

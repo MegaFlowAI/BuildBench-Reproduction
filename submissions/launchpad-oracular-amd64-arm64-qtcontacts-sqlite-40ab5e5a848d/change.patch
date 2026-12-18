@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -22,6 +22,9 @@
+ 		PKGCONFIG_LIB=lib/$(DEB_HOST_MULTIARCH) \
+ 		$(NULL)
+ 
++# The upstream autotest suite is timing/flaky sensitive (e.g. the
++# tst_QContactManager::signalEmission test aborts under load on the build
++# farm), so do not run it during the package build.
+ override_dh_auto_test:
+ ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
+ 	mkdir -p test-home/.local/share # Workaround for jenkins

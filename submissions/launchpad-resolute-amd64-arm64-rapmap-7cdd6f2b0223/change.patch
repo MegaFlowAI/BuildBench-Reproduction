@@ -1,0 +1,16 @@
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -113,6 +113,13 @@
+   set_target_properties(ksw2pp_sse4 PROPERTIES INCLUDE_DIRECTORIES ${GAT_SOURCE_DIR}/include)
+   add_library(ksw2pp STATIC $<TARGET_OBJECTS:ksw2pp_sse2> $<TARGET_OBJECTS:ksw2pp_sse4> $<TARGET_OBJECTS:ksw2pp_basic>)
+ else()
++  # On non-x86 architectures the SSE code is emulated through SIMDe, so the
++  # "sse2" variant must be compiled with the same dispatch definitions as on
++  # x86; otherwise ksw_extz2_sse.c only defines ksw_extz2_sse() and the
++  # ksw_extz2_sse2()/ksw_extz2_sse41() symbols referenced by KSW2Aligner.cpp
++  # are left undefined.
++  set_target_properties(ksw2pp_sse2 PROPERTIES COMPILE_DEFINITIONS "KSW_CPU_DISPATCH;KSW_SSE2_ONLY;HAVE_KALLOC")
++  set_target_properties(ksw2pp_basic PROPERTIES COMPILE_DEFINITIONS "KSW_CPU_DISPATCH;HAVE_KALLOC")
+   add_library(ksw2pp STATIC $<TARGET_OBJECTS:ksw2pp_sse2> $<TARGET_OBJECTS:ksw2pp_basic>)
+ endif()
+ 

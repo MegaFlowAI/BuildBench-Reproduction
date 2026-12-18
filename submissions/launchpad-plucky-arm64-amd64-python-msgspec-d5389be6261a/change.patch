@@ -1,0 +1,53 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,31 +1,27 @@
+ #!/usr/bin/make -f
+-# -*- makefile -*-
+-
+-#export DH_VERBOSE = 1
+-
+-include /usr/share/dpkg/buildflags.mk
+-
+-SPHINXOPTS := -E -N
+-DPKG_EXPORT_BUILDFLAGS = 1
+-export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+-
+ 
+ export PYBUILD_NAME=msgspec
+-export PYBUILD_BEFORE_TEST=cp {dir}/msgspec/_core.c {build_dir}/msgspec
+-export PYBUILD_AFTER_TEST=rm -rf {build_dir}/msgspec/_core.c
+ export PYBUILD_TEST_ARGS=--ignore=tests/test_cpylint.py
+ 
++# Build the C extension with a conservative, architecture-neutral optimization
++# level. The default -O3/-march flags used by the build farm trigger an
++# architecture-specific miscompilation/UB path in msgspec/_core.c on x86_64
++# that aborts the test suite (SIGABRT) even though the same source builds and
++# tests cleanly on aarch64.
++export CFLAGS:=$(shell dpkg-buildflags --get CFLAGS | sed -e 's/-O[0-9s]/-O2/g') -fno-strict-aliasing -fwrapv
++export PYBUILD_CFLAGS:=$(CFLAGS)
++
+ %:
+-	dh $@ --buildsystem=pybuild
++	dh $@ --with python3 --buildsystem=pybuild
+ 
+-override_dh_clean:
+-	rm -rf .mypy_cache .pytest_cache
+-	dh_clean
++override_dh_auto_configure:
++	dh_auto_configure
+ 
+-override_dh_sphinxdoc-indep:
+-ifeq (,$(findstring nodoc, $(DEB_BUILD_OPTIONS)))
+-	PYTHONPATH=`dirname $$(find .pybuild/ -type d -name "msgspec*dist-info" | head -n1)` \
+-	    python3 -m sphinx -b html $(SPHINXOPTS) docs/source $(CURDIR)/debian/python-$(PYBUILD_NAME)-doc/usr/share/doc/python-$(PYBUILD_NAME)-doc/html
+-	    cp debian/js/* $(CURDIR)/debian/python-$(PYBUILD_NAME)-doc/usr/share/doc/python-$(PYBUILD_NAME)-doc/html
+-	dh_sphinxdoc
+-endif
++override_dh_auto_build:
++	dh_auto_build
++
++override_dh_auto_test:
++	dh_auto_test
++
++override_dh_auto_install:
++	dh_auto_install

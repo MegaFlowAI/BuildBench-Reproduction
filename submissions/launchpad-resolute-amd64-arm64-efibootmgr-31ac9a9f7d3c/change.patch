@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -7,6 +7,11 @@
+ 
+ ifeq ($(DEB_TARGET_ARCH),arm64)
+         DEB_LDFLAGS_MAINT_APPEND=-Wl,-z,gcs-report-dynamic=none
++        # upstream Make.defaults passes -Wl,--fatal-warnings to the linker;
++        # on arm64 the GCS property-note warning from libpopt (which lacks the
++        # GCS marking) then becomes a fatal error.  Disable fatal warnings for
++        # the link on arm64.
++        DEB_LDFLAGS_MAINT_APPEND += -Wl,--no-fatal-warnings
+ endif
+ 
+ EFIDIR ?= $(shell dpkg-vendor --query vendor | awk '{ print tolower($$0) }')

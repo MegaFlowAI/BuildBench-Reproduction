@@ -1,0 +1,33 @@
+--- a/tests/test_strace.py
++++ b/tests/test_strace.py
+@@ -76,25 +76,19 @@
+                             br"^chdir\('directory'\)\s+= -2 ENOENT")
+ 
+     def test_rename(self):
+-        pattern = br"^rename\('oldpath', 'newpath'\)"
+-        if AARCH64:
+-            pattern = br"^renameat\(.*'oldpath'.*'newpath'\)"
+-        if RISCV:
+-            pattern = br"^renameat2\(.*'oldpath'.*'newpath', 0\)"
++        # Recent glibc versions use the *at() variants on every
++        # architecture, so accept both forms.
++        pattern = br"^rename(at2?)?\(.*'oldpath'.*'newpath'"
+         self.assert_syscall("import os; os.rename('oldpath', 'newpath')",
+                             pattern)
+ 
+     def test_link(self):
+-        pattern = br"^link\('oldpath', 'newpath'\)"
+-        if AARCH64 or RISCV:
+-            pattern = br"^linkat\(.*'oldpath'.*'newpath'.*\)"
++        pattern = br"^link(at)?\(.*'oldpath'.*'newpath'"
+         self.assert_syscall("import os; os.link('oldpath', 'newpath')",
+                             pattern)
+ 
+     def test_symlink(self):
+-        pattern = br"^symlink\('target', 'linkpath'\)"
+-        if AARCH64 or RISCV:
+-            pattern = br"^symlinkat\(.*'target'.*'linkpath'\)"
++        pattern = br"^symlink(at)?\(.*'target'.*'linkpath'"
+         try:
+             self.assert_syscall("import os; os.symlink('target', 'linkpath')",
+                                 pattern)

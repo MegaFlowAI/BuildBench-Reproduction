@@ -1,0 +1,29 @@
+--- a/configure.ac
++++ b/configure.ac
+@@ -36,7 +36,7 @@
+ # rely on $CFLAGS because these cannot be processed by flexlink (and are not
+ # passed)
+ mkexe_cmd='$(CC)'
+-mkexe_cflags='$(OC_CFLAGS) $(filter-out -fdebug-prefix-map=% -ffile-prefix-map=%,\$(CFLAGS))'
++mkexe_cflags='$(OC_CFLAGS) $(filter-out -fdebug-prefix-map=% -ffile-prefix-map=% -flto%,\$(CFLAGS))'
+ mkexe_extra_flags=''
+ mkexe_via_cc_extra_cmd=''
+ mkexe_ldflags_prefix=''
+@@ -2555,7 +2555,7 @@
+ 
+ oc_cflags="$common_cflags $internal_cflags"
+ oc_cppflags="$common_cppflags $internal_cppflags"
+-ocamlc_cflags="$ocamlc_cflags $common_cflags $sharedlib_cflags $(printf "%s" "$CFLAGS" | sed -r -e 's/-fdebug-prefix-map=\S+//' -e 's/-ffile-prefix-map=\S+//')"
++ocamlc_cflags="$ocamlc_cflags $common_cflags $sharedlib_cflags $(printf "%s" "$CFLAGS" | sed -r -e 's/-fdebug-prefix-map=\S+//' -e 's/-ffile-prefix-map=\S+//' -e 's/-flto(=[^ ]*)?//g')"
+ ocamlc_cppflags="$common_cppflags $CPPFLAGS"
+ 
+ AS_CASE([$host],
+@@ -2652,7 +2652,7 @@
+   mkexe_exp="$mkexe_cmd_exp"
+   AS_IF([test -n "$mkexe_cflags"],
+     [mkexe="$mkexe $mkexe_cflags"
+-    mkexe_exp="$mkexe_exp $common_cflags $(printf "%s" "$CFLAGS" | sed -r -e 's/-fdebug-prefix-map=\S+//' -e 's/-ffile-prefix-map=\S+//')"])
++    mkexe_exp="$mkexe_exp $common_cflags $(printf "%s" "$CFLAGS" | sed -r -e 's/-fdebug-prefix-map=\S+//' -e 's/-ffile-prefix-map=\S+//' -e 's/-flto(=[^ ]*)?//g')"])
+   AS_IF([test -n "$mkexe_extra_flags"],
+     [mkexe="$mkexe $mkexe_extra_flags"
+     mkexe_exp="$mkexe_exp $mkexe_extra_flags"])

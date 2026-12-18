@@ -1,0 +1,11 @@
+--- a/debian/lua5.1.dh-lua.conf
++++ b/debian/lua5.1.dh-lua.conf
+@@ -2,7 +2,7 @@
+ PKG_NAME=struct
+ 
+ ### things relative to the C library part
+-CLIB_CFLAGS=-D_POSIX_SOURCE -DSTRUCT_INT="long long"
++CLIB_CFLAGS=-D_POSIX_SOURCE -DSTRUCT_INT="long long" -DSTRUCT_INT_IS_LONG_LONG
+ #CLIB_LDFLAGS=
+ CLIB_OBJS=struct.lo
+ #LUA_MODNAME_CPART=

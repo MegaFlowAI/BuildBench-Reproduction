@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,3 +4,11 @@
+ 
+ %:
+ 	dh $@
++
++# ext/xxHash/xxh_x86dispatch.c is an x86-only add-on and #errors out on any
++# other architecture, so drop it from the build there.
++ifeq (,$(filter amd64 i386,$(DEB_HOST_ARCH)))
++override_dh_auto_configure:
++	sed -i -e "s|'ext/xxHash'|()|" Build.PL
++	dh_auto_configure
++endif

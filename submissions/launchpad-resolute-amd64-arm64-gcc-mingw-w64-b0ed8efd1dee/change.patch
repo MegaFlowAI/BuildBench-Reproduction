@@ -1,0 +1,21 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -204,6 +204,18 @@
+ # https://gcc.gnu.org/bugzilla/show_bug.cgi?id=55930 for details)
+ CONFFLAGS += \
+ 	--enable-dependency-tracking
++# The target libraries (libgcc, libstdc++, ...) are built with the
++# freshly built cross compiler, which is a native binary on the build
++# machine.  When the build machine is not x86, the hardening flags
++# computed for the target (e.g. -mbranch-protection=none on arm64) are
++# meaningless for that compiler and make it fail to compile anything,
++# so don't pass any target flags to the target libraries.
++# (See the CFLAGS_FOR_TARGET/CXXFLAGS_FOR_TARGET/LDFLAGS_FOR_TARGET
++# assignments below.)
++CONFFLAGS += \
++	CFLAGS_FOR_TARGET= \
++	CXXFLAGS_FOR_TARGET= \
++	LDFLAGS_FOR_TARGET=
+ # Use the most compatible path for sed (e.g. non-usrmerge).
+ CONFFLAGS += \
+ 	SED=/bin/sed

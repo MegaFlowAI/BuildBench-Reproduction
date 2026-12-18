@@ -1,0 +1,20 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,10 +1,13 @@
+ #!/usr/bin/make -f
+ 
+ %:
+-	dh $@
++	dh $@ --buildsystem=cmake
+ 
++# On some architectures (e.g. aarch64) the compiler emits calls to
++# __atomic_* builtins that live in libatomic.  Link it explicitly so that
++# the shared libraries resolve all symbols with -Wl,--no-undefined.
+ override_dh_auto_configure:
+ 	dh_auto_configure -- \
+-		-DKDSoap_QT6=ON \
+-		-DKDSoap_EXAMPLES=OFF \
+-		-DKDSoap_DOCS=$(if $(filter libkdsoap-doc, $(shell dh_listpackages)),ON,OFF)
++		-DCMAKE_EXE_LINKER_FLAGS="-latomic" \
++		-DCMAKE_SHARED_LINKER_FLAGS="-latomic" \
++		-DCMAKE_MODULE_LINKER_FLAGS="-latomic"

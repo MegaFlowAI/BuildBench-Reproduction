@@ -1,0 +1,34 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -36,9 +36,14 @@
+ 	dh_auto_clean -- distclean
+ 
+ execute_after_dh_install:
+-	dh_install -p$(psource) mconfig usr/src/modules/$(sname)/
+-	dh_install -p$(psource) extensions/Kbuild extensions/xt_*.c usr/src/modules/$(sname)/extensions/
+-	dh_install -p$(psource) debian/changelog debian/copyright debian/clean debian/modules/* usr/src/modules/$(sname)/debian/
++	# Stage the module source tree by hand: dh_install would skip the
++	# Architecture: all package $(psource) when only binary-arch is built
++	# (e.g. "dpkg-buildpackage -B" on a buildd).
++	install -d debian/$(psource)/usr/src/modules/$(sname)/extensions
++	install -d debian/$(psource)/usr/src/modules/$(sname)/debian
++	cp -a mconfig debian/$(psource)/usr/src/modules/$(sname)/
++	cp -a extensions/Kbuild extensions/xt_*.c debian/$(psource)/usr/src/modules/$(sname)/extensions/
++	cp -a debian/changelog debian/copyright debian/clean debian/modules/* debian/$(psource)/usr/src/modules/$(sname)/debian/
+ 	tar c \
+ 		-C debian/$(psource)/usr/src \
+ 		--numeric-owner --owner=0 --group=0 \
+@@ -50,9 +55,10 @@
+ 		modules | bzip2 -9 > debian/$(psource)/usr/src/$(sname).tar.bz2
+ 	tar tfv debian/$(psource)/usr/src/$(sname).tar.bz2
+ 
+-	# DKMS
+-	dh_install -p$(dkmssource) mconfig usr/src/$(dkmssname)/
+-	dh_install -p$(dkmssource) extensions/Kbuild extensions/xt_*.c usr/src/$(dkmssname)/extensions/
++	# DKMS (staged by hand for the same reason as above)
++	install -d debian/$(dkmssource)/usr/src/$(dkmssname)/extensions
++	cp -a mconfig debian/$(dkmssource)/usr/src/$(dkmssname)/
++	cp -a extensions/Kbuild extensions/xt_*.c debian/$(dkmssource)/usr/src/$(dkmssname)/extensions/
+ 	echo 'ccflags-y += -I$${XTABLESDIR}/extensions' >> debian/$(dkmssource)/usr/src/$(dkmssname)/extensions/Kbuild
+ 
+ override_dh_auto_test:

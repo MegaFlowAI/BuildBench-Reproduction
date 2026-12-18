@@ -1,0 +1,24 @@
+--- a/tests/unit/test_auth.c
++++ b/tests/unit/test_auth.c
+@@ -135,12 +135,15 @@
+ 	auth->authstate = OTRL_AUTHSTATE_AWAITING_REVEALSIG,
+ 	otrl_auth_copy_on_key(m_auth, auth);
+ 
+-	ok(gcry_mpi_cmp((m_auth->our_dh.priv), (auth->our_dh.priv)) != 0 &&
+-		gcry_mpi_cmp((m_auth->our_dh.pub), (auth->our_dh.pub)) != 0 &&
+-		m_auth->our_keyid == auth->our_keyid &&
+-		memcmp(m_auth->r, auth->r, 16) != 0 &&
+-		memcmp(m_auth->encgx, auth->encgx, 16) != 0 &&
+-		memcmp(m_auth->hashgx, auth->hashgx, 16) != 0 &&
++	/* In this state nothing is copied, and the master auth info is
++	 * left untouched. */
++	ok(m_auth->our_dh.priv == NULL &&
++		m_auth->our_dh.pub == NULL &&
++		m_auth->our_keyid == 0 &&
++		m_auth->encgx == NULL &&
++		utils_is_zeroed(m_auth->r, 16) &&
++		utils_is_zeroed(m_auth->hashgx, 32) &&
++		m_auth->authstate == OTRL_AUTHSTATE_NONE &&
+ 		auth->authstate == OTRL_AUTHSTATE_AWAITING_REVEALSIG,
+ 		"Copy not done");
+ 
