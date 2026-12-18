@@ -1,0 +1,37 @@
+--- a/scripts/esbuild.js
++++ b/scripts/esbuild.js
+@@ -109,6 +109,18 @@
+   const replace = (toReplace, replacement) => {
+     if (wasm_exec_js.indexOf(toReplace) === -1) throw new Error(`Failed to find ${JSON.stringify(toReplace)} in Go JS shim code`);
+     wasm_exec_js = wasm_exec_js.replace(toReplace, replacement);
++  }
++  // Newer versions of Go (1.18+) no longer contain "global.fs = fs;" in
++  // wasm_exec.js. Normalize the shim so the patch below applies to both the
++  // old and the new layout.
++  if (wasm_exec_js.indexOf('global.fs = fs;') === -1) {
++    if (wasm_exec_js.indexOf('globalThis.fs = fs;') !== -1) {
++      wasm_exec_js = wasm_exec_js.replace('globalThis.fs = fs;', 'global.fs = fs;');
++    } else if (wasm_exec_js.indexOf('globalThis.fs = require("fs");') !== -1) {
++      wasm_exec_js = wasm_exec_js.replace('globalThis.fs = require("fs");', 'global.fs = fs;');
++    } else if (wasm_exec_js.indexOf('globalThis.fs = require(\'fs\');') !== -1) {
++      wasm_exec_js = wasm_exec_js.replace('globalThis.fs = require(\'fs\');', 'global.fs = fs;');
++    }
+   }
+   replace('global.fs = fs;', `
+     global.fs = Object.assign({}, fs, {
+@@ -136,10 +148,14 @@
+       },
+     });
+   `);
+-  replace('// End of polyfills for common API.', `
++  // The "// End of polyfills for common API." marker was removed in newer Go
++  // releases (1.18+). Only apply this patch when the marker is present.
++  if (wasm_exec_js.indexOf('// End of polyfills for common API.') !== -1) {
++    replace('// End of polyfills for common API.', `
+     // Make sure Go sees the shadowed "fs" global
+     const { fs } = global;
+   `);
++  }
+   fs.writeFileSync(path.join(npmWasmDir, 'wasm_exec.js'), wasm_exec_js);
+ 
+   // Generate "npm/esbuild-wasm/lib/main.js"

@@ -1,0 +1,18 @@
+--- a/tests/evtx_test_memory.h
++++ b/tests/evtx_test_memory.h
+@@ -28,7 +28,14 @@
+ extern "C" {
+ #endif
+ 
+-#if defined( HAVE_GNU_DL_DLSYM ) && defined( __GNUC__ ) && !defined( LIBEVTX_DLL_IMPORT ) && !defined( __arm__ ) && !defined( __clang__ ) && !defined( __CYGWIN__ ) && !defined( __hppa__ ) && !defined( __loongarch__ ) && !defined( __mips__ ) && !defined( __riscv ) && !defined( __sparc__ ) && !defined( HAVE_ASAN )
++/* The memory failure injection tests interpose malloc/memset/memcpy/realloc.
++ * This only works when the compiler does not replace those calls with
++ * builtins. With optimization enabled (e.g. -O3, as used by the Debian
++ * build) GCC folds them into builtins, so the interposed functions are
++ * bypassed and the failure injection tests crash. Only enable the
++ * interposition when compiling without optimization.
++ */
++#if defined( HAVE_GNU_DL_DLSYM ) && defined( __GNUC__ ) && !defined( LIBEVTX_DLL_IMPORT ) && !defined( __arm__ ) && !defined( __clang__ ) && !defined( __CYGWIN__ ) && !defined( __hppa__ ) && !defined( __loongarch__ ) && !defined( __mips__ ) && !defined( __riscv ) && !defined( __sparc__ ) && !defined( HAVE_ASAN ) && !defined( __OPTIMIZE__ )
+ #define HAVE_EVTX_TEST_MEMORY		1
+ #endif
+ 

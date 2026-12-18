@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -10,4 +10,10 @@
+ 	# seems that the means above do not work ... may be since configure is called later again.
+ 	# so just hack in the wanted SERVER_FLAG
+ 	sed -i 's/^\(MY_PKG_FLAGS.*\)$${SERVER_FLAG}/\1-DREQUIRED_SIMD=0/' configure
++	# On non-x86 architectures there is no cpuid instruction, so the package
++	# cannot detect SIMD capabilities at run time.  Without a SERVER setting
++	# the run-time check aborts in .onLoad ("SIMD checks are not available on
++	# your system").  Use SERVER=noflags, which disables the SIMD availability
++	# assertions (REQUIRED_SIMD=3) instead of REQUIRED_SIMD=0.
++	sed -i 's/-DREQUIRED_SIMD=0/-DREQUIRED_SIMD=3/' configure
+ endif

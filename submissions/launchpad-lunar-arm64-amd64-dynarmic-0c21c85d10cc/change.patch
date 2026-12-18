@@ -1,0 +1,95 @@
+--- a/src/dynarmic/common/x64_disassemble.cpp
++++ b/src/dynarmic/common/x64_disassemble.cpp
+@@ -9,11 +9,56 @@
+ #include <fmt/printf.h>
+ #include <mcl/stdint.hpp>
+ 
++// Zydis v4 renamed ZYDIS_ADDRESS_WIDTH_* to ZYDIS_STACK_WIDTH_* and changed
++// ZydisDecoderDecodeFull's signature. Support both v3 and v4 headers.
++#if defined(ZYDIS_VERSION_MAJOR) && ZYDIS_VERSION_MAJOR >= 4
++#define DYNARMIC_ZYDIS_V4 1
++#elif defined(ZYDIS_VERSION) && (ZYDIS_VERSION >> 16) >= 4
++#define DYNARMIC_ZYDIS_V4 1
++#endif
++
+ namespace Dynarmic::Common {
++
++namespace {
++
++#ifdef DYNARMIC_ZYDIS_V4
++constexpr ZydisStackWidth kStackWidth = ZYDIS_STACK_WIDTH_64;
++#else
++constexpr ZydisAddressWidth kStackWidth = ZYDIS_ADDRESS_WIDTH_64;
++#endif
++
++bool DecodeFull(ZydisDecoder* decoder, const void* buffer, size_t length,
++                ZydisDecodedInstruction* instruction, ZydisDecodedOperand* operands) {
++#ifdef DYNARMIC_ZYDIS_V4
++    return ZYAN_SUCCESS(ZydisDecoderDecodeFull(decoder, buffer, length, instruction, operands));
++#else
++    if (!ZYAN_SUCCESS(ZydisDecoderDecodeBuffer(decoder, buffer, length, instruction))) {
++        return false;
++    }
++    for (ZyanU8 i = 0; i < instruction->operand_count; ++i) {
++        if (!ZYAN_SUCCESS(ZydisDecoderDecodeOperand(decoder, buffer, length, instruction, i, &operands[i]))) {
++            return false;
++        }
++    }
++    return true;
++#endif
++}
++
++ZyanU8 VisibleOperandCount(const ZydisDecodedInstruction& instruction) {
++#ifdef DYNARMIC_ZYDIS_V4
++    return instruction.operand_count_visible;
++#else
++    // Zydis v3 has no operand_count_visible; the visible operands are the
++    // leading ones, so fall back to the total operand count.
++    return instruction.operand_count;
++#endif
++}
++
++}  // namespace
+ 
+ void DumpDisassembledX64(const void* ptr, size_t size) {
+     ZydisDecoder decoder;
+-    ZydisDecoderInit(&decoder, ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64);
++    ZydisDecoderInit(&decoder, ZYDIS_MACHINE_MODE_LONG_64, kStackWidth);
+ 
+     ZydisFormatter formatter;
+     ZydisFormatterInit(&formatter, ZYDIS_FORMATTER_STYLE_INTEL);
+@@ -21,11 +66,11 @@
+     size_t offset = 0;
+     ZydisDecodedInstruction instruction;
+     ZydisDecodedOperand operands[ZYDIS_MAX_OPERAND_COUNT];
+-    while (ZYAN_SUCCESS(ZydisDecoderDecodeFull(&decoder, static_cast<const char*>(ptr) + offset, size - offset, &instruction, operands))) {
++    while (DecodeFull(&decoder, static_cast<const char*>(ptr) + offset, size - offset, &instruction, operands)) {
+         fmt::print("{:016x}  ", (u64)ptr + offset);
+ 
+         char buffer[256];
+-        ZydisFormatterFormatInstruction(&formatter, &instruction, operands, instruction.operand_count_visible, buffer, sizeof(buffer), reinterpret_cast<u64>(ptr) + offset, ZYAN_NULL);
++        ZydisFormatterFormatInstruction(&formatter, &instruction, operands, VisibleOperandCount(instruction), buffer, sizeof(buffer), reinterpret_cast<u64>(ptr) + offset, ZYAN_NULL);
+         puts(buffer);
+ 
+         offset += instruction.length;
+@@ -35,7 +80,7 @@
+ std::vector<std::string> DisassembleX64(const void* ptr, size_t size) {
+     std::vector<std::string> result;
+     ZydisDecoder decoder;
+-    ZydisDecoderInit(&decoder, ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64);
++    ZydisDecoderInit(&decoder, ZYDIS_MACHINE_MODE_LONG_64, kStackWidth);
+ 
+     ZydisFormatter formatter;
+     ZydisFormatterInit(&formatter, ZYDIS_FORMATTER_STYLE_INTEL);
+@@ -43,9 +88,9 @@
+     size_t offset = 0;
+     ZydisDecodedInstruction instruction;
+     ZydisDecodedOperand operands[ZYDIS_MAX_OPERAND_COUNT];
+-    while (ZYAN_SUCCESS(ZydisDecoderDecodeFull(&decoder, static_cast<const char*>(ptr) + offset, size - offset, &instruction, operands))) {
++    while (DecodeFull(&decoder, static_cast<const char*>(ptr) + offset, size - offset, &instruction, operands)) {
+         char buffer[256];
+-        ZydisFormatterFormatInstruction(&formatter, &instruction, operands, instruction.operand_count_visible, buffer, sizeof(buffer), reinterpret_cast<u64>(ptr) + offset, ZYAN_NULL);
++        ZydisFormatterFormatInstruction(&formatter, &instruction, operands, VisibleOperandCount(instruction), buffer, sizeof(buffer), reinterpret_cast<u64>(ptr) + offset, ZYAN_NULL);
+ 
+         result.push_back(fmt::format("{:016x}  {}", (u64)ptr + offset, buffer));
+ 

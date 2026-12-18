@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -573,6 +573,14 @@
+ 
+ build: $(stamp)build
+ $(stamp)build: $(foreach arch,$(CROSS_ARCHS),$(addsuffix .$(arch),$(stamp)build-gcc))
++
++# When the host architecture differs from the build architecture (cross
++# build), the C++ frontend self-test invokes the freshly built xgcc with
++# target flags that the host assembler does not understand (e.g.
++# '-msecure-plt' on x86_64).  Disable the self-tests in that case.
++ifneq ($(DEB_HOST_GNU_CPU),$(DEB_BUILD_GNU_CPU))
++$(stamp)build-gcc.%: EXTRA_CONFIGURE_FLAGS += --disable-selftest
++endif
+ 	@echo START $@
+ 	touch $@
+ 

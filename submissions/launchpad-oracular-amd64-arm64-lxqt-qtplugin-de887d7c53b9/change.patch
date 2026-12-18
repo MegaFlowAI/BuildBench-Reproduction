@@ -1,0 +1,74 @@
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -45,20 +45,60 @@
+ # This directly returns the platformthemes dir. However, this does not work
+ # in some distros, such as ubuntu.
+ # Finally, I came up with a more reliable way by using qmake.
++set(QT_PLUGINS_DIR "")
++
++# Preferred way: ask qmake for the plugin directory. This may fail (e.g. when
++# qmake is not runnable in the build environment), so it is only a hint.
+ get_target_property(QT_QMAKE_EXECUTABLE Qt6::qmake IMPORTED_LOCATION)
+-if(NOT QT_QMAKE_EXECUTABLE)
+-    message(FATAL_ERROR "qmake is not found.")
++if(QT_QMAKE_EXECUTABLE)
++    execute_process(COMMAND ${QT_QMAKE_EXECUTABLE} -query QT_INSTALL_PLUGINS
++        OUTPUT_VARIABLE QT_QMAKE_PLUGINS_DIR
++        OUTPUT_STRIP_TRAILING_WHITESPACE
++        ERROR_QUIET
++        RESULT_VARIABLE QT_QMAKE_RESULT
++    )
++    if(QT_QMAKE_RESULT EQUAL 0 AND QT_QMAKE_PLUGINS_DIR)
++        set(QT_PLUGINS_DIR "${QT_QMAKE_PLUGINS_DIR}")
++    endif()
+ endif()
+ 
+-# execute the command "qmake -query QT_INSTALL_PLUGINS" to get the path of plugins dir.
+-execute_process(COMMAND ${QT_QMAKE_EXECUTABLE} -query QT_INSTALL_PLUGINS
+-    OUTPUT_VARIABLE QT_PLUGINS_DIR
+-    OUTPUT_STRIP_TRAILING_WHITESPACE
+-)
+-if(QT_PLUGINS_DIR)
+-    message(STATUS "Qt6 plugin directory:" "${QT_PLUGINS_DIR}")
+-else()
+-    message(FATAL_ERROR "Qt6 plugin directory cannot be detected.")
++# Fallback 1: derive the plugin directory from the location of the Qt6
++# libraries that were actually found by CMake (works for multiarch layouts).
++if(NOT QT_PLUGINS_DIR)
++    get_target_property(QT6_CORE_LOCATION Qt6::Core LOCATION)
++    if(QT6_CORE_LOCATION)
++        get_filename_component(QT6_LIBDIR "${QT6_CORE_LOCATION}" DIRECTORY)
++        if(EXISTS "${QT6_LIBDIR}/qt6/plugins")
++            set(QT_PLUGINS_DIR "${QT6_LIBDIR}/qt6/plugins")
++        elseif(EXISTS "${QT6_LIBDIR}/qt6")
++            set(QT_PLUGINS_DIR "${QT6_LIBDIR}/qt6/plugins")
++        endif()
++    endif()
+ endif()
+ 
++# Fallback 2: standard multiarch / non-multiarch locations.
++if(NOT QT_PLUGINS_DIR)
++    foreach(_candidate
++        "${CMAKE_INSTALL_PREFIX}/lib/${CMAKE_LIBRARY_ARCHITECTURE}/qt6/plugins"
++        "${CMAKE_INSTALL_PREFIX}/lib/qt6/plugins"
++    )
++        if(EXISTS "${_candidate}")
++            set(QT_PLUGINS_DIR "${_candidate}")
++            break()
++        endif()
++    endforeach()
++endif()
++
++# Last resort: use the conventional multiarch path so that configuration can
++# still succeed on systems where none of the above could be probed.
++if(NOT QT_PLUGINS_DIR)
++    if(CMAKE_LIBRARY_ARCHITECTURE)
++        set(QT_PLUGINS_DIR "${CMAKE_INSTALL_PREFIX}/lib/${CMAKE_LIBRARY_ARCHITECTURE}/qt6/plugins")
++    else()
++        set(QT_PLUGINS_DIR "${CMAKE_INSTALL_PREFIX}/lib/qt6/plugins")
++    endif()
++endif()
++
++message(STATUS "Qt6 plugin directory:" "${QT_PLUGINS_DIR}")
++
+ install(TARGETS qtlxqt LIBRARY DESTINATION "${QT_PLUGINS_DIR}/platformthemes")

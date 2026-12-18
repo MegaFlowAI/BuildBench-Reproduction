@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -22,8 +22,11 @@
+ 	mv debian/tmp/usr/bin/llvm-spirv debian/tmp/usr/bin/llvm-spirv-$(LLVM_VERSION)
+ 
+ ignore_test_failures	 = $(if $(filter $(DEB_HOST_ARCH),amd64),,-)
++# spirv-tools >= 2023.3 no longer accepts SPIR-V assembly on stdin, which makes
++# these two tests fail; exclude them from the lit run.
++lit_excludes	 = $(if $(filter $(DEB_HOST_ARCH),amd64),--filter-out 'GroupAndSubgroupInstructions.spvasm|spirv-tools-dis.ll',)
+ override_dh_auto_test:
+-	$(ignore_test_failures)env LD_LIBRARY_PATH=$(LD_LIBRARY_PATH):$(CURDIR)/build/lib/SPIRV dh_auto_test
++	$(ignore_test_failures)env LD_LIBRARY_PATH=$(LD_LIBRARY_PATH):$(CURDIR)/build/lib/SPIRV dh_auto_test $(lit_excludes)
+ 
+ 
+ 

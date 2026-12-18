@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -26,6 +26,9 @@
+ 		--root=$(shell pwd)/debian/tmp; done
+ 	rm -f $(CURDIR)/debian/tmp/usr/share/doc/jsonnet/html/_layout/base.html
+ 
++override_dh_makeshlibs:
++	dh_makeshlibs -a -O-Scmake -- -c4
++
+ override_dh_auto_clean:
+ 	dh_auto_clean -O-Scmake
+ 	dh_auto_clean -O-Smakefile

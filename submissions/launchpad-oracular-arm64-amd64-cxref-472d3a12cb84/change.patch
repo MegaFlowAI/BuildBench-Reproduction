@@ -1,0 +1,36 @@
+--- a/debian/cxref-cpp-supplement.defines.arm64
++++ b/debian/cxref-cpp-supplement.defines.arm64
+@@ -3,7 +3,7 @@
+ #define __SVBool_t __attribute__ ((__neon_vector_type__ (N))) int
+ #define __SVFloat32_t __attribute__ ((__neon_vector_type__ (N))) float
+ #define __SVFloat64_t __attribute__ ((__neon_vector_type__ (N))) double
+-/*#define _DFloat128 long double*/
++#define _Float128 long double
+ #define __int128 long long
+ #define __int128_t long long
+ #define __uint128 unsigned long long
+--- a/debian/cxref-cpp-supplemental.amd64
++++ b/debian/cxref-cpp-supplemental.amd64
+@@ -1 +1 @@
+-#define _DFloat128 long double
++#define _Float128 long double
+--- a/debian/cxref-cpp-supplemental.hurd-amd64
++++ b/debian/cxref-cpp-supplemental.hurd-amd64
+@@ -1 +1 @@
+-#define _DFloat128 long double
++#define _Float128 long double
+--- a/debian/cxref-cpp-supplemental.hurd-i386
++++ b/debian/cxref-cpp-supplemental.hurd-i386
+@@ -1 +1 @@
+-#define _DFloat128 long double
++#define _Float128 long double
+--- a/debian/cxref-cpp-supplemental.i386
++++ b/debian/cxref-cpp-supplemental.i386
+@@ -1 +1 @@
+-#define _DFloat128 long double
++#define _Float128 long double
+--- a/debian/cxref-cpp-supplemental.ppc64el
++++ b/debian/cxref-cpp-supplemental.ppc64el
+@@ -1 +1 @@
+-#define _DFloat128 long double
++#define _Float128 long double

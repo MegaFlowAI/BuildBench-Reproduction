@@ -1,0 +1,36 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,7 +5,12 @@
+ SHELL := /bin/sh
+ CC = gcc
+ 
+-VERSION=$(shell dpkg-parsechangelog 2>/dev/null | perl -ne 'print "$$1_DEB" if /^Version:\s+(.*)/')
++# The version string compiled into the binary must be the upstream version
++# (e.g. 1.6.16), not the Debian revision.  debian/rules used to export a
++# VERSION containing the full changelog version with a "_DEB" suffix, which
++# overrode the VERSION from config.h and made the build-time self check fail.
++VERSION=$(shell dpkg-parsechangelog 2>/dev/null \
++	  | sed -n -e 's/^Version: \([[:digit:]]\+:\)*\([^+-]*\).*/\2/p')
+ 
+ export VERSION
+ # --------------------------------------------------------------
+@@ -39,6 +44,9 @@
+ build: build-stamp
+ build-stamp:
+ 	dh_testdir
++	# Build the program first (dh_auto_build runs configure and make), then
++	# verify that the version compiled into the binary matches the changelog.
++	CFLAGS="-DDEBIAN" dh build
+ 	./tmpreaper -h 2>&1 | grep 'tmpreaper -- Version: '$(debian_version)-DEB || (echo "You forgot to fix the VERSION in configure.ac!"; exit 1)
+ 	touch build-stamp
+ 
+@@ -80,8 +88,7 @@
+ 
+ binary: binary-arch
+ 
+-build-arch:
+-	CFLAGS="-DDEBIAN" dh build-arch
++build-arch: build-stamp
+ 
+ %:
+ 	dh $@

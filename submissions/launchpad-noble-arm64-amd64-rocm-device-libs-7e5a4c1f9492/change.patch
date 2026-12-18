@@ -1,0 +1,19 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,5 +1,16 @@
+ #!/usr/bin/make -f
++# The package only builds LLVM bitcode for the amdgcn target; the host
++# compiler is used solely for the prepare-builtins helper.  Do not request
++# hardening flags that the host compiler may not understand (e.g.
++# -fno-cf-protection, which is only accepted by newer GCC on x86).
+ export DEB_BUILD_MAINT_OPTIONS = hardening=-all
++
++# Drop control-flow-protection flags that the host compiler does not support.
++# dpkg-buildflags may emit -fcf-protection / -fno-cf-protection depending on
++# the architecture and dpkg version; the latter is rejected by GCC < 14.
++CFLAGS := $(shell echo '$(CFLAGS)' | sed -e 's/-fno-cf-protection//g' -e 's/-fcf-protection//g')
++CXXFLAGS := $(shell echo '$(CXXFLAGS)' | sed -e 's/-fno-cf-protection//g' -e 's/-fcf-protection//g')
++export CFLAGS CXXFLAGS
+ 
+ ifneq ($(filter $(DEB_HOST_ARCH),armel mipsel powerpc),)
+ CMAKEFLAGS += -DCMAKE_CXX_STANDARD_LIBRARIES=-latomic

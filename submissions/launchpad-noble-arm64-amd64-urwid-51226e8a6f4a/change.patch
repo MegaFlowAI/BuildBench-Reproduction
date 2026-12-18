@@ -1,0 +1,16 @@
+--- a/urwid/old_str_util.py
++++ b/urwid/old_str_util.py
+@@ -290,6 +290,13 @@
+     return start_offs+1
+ 
+ def within_double_byte(text, line_start, pos):
++    # Accept text (str) as well as bytes: callers such as urwid.escape pass
++    # single characters produced by chr().  Encode to UTF-8 bytes so the
++    # byte-oriented logic below keeps working.
++    if isinstance(text, text_type):
++        text = text.encode("utf-8")
++        if pos >= len(text):
++            return 0
+     """Return whether pos is within a double-byte encoded character.
+ 
+     text -- byte string in question

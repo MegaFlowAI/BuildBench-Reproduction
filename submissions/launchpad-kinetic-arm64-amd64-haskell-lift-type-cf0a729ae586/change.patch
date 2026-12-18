@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,5 +5,13 @@
+ DEB_CABAL_PACKAGE = lift-type
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# The shared library link of the dynamic objects fails on x86_64 with
++# "requires dynamic R_X86_64_PC32 reloc ... recompile with -fPIC" when the
++# objects are built without position independent code.  Make sure GHC emits
++# PIC code for the dynamic way on this architecture.
++ifeq ($(DEB_HOST_ARCH),amd64)
++DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-option=-fPIC
++endif
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk

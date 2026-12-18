@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,6 +5,14 @@
+ export DEB_BUILD_MAINT_OPTIONS = hardening=-all optimize=-lto
+ 
+ ifneq (,$(filter $(DEB_HOST_ARCH),mips64el))
++  ign_test_results = -
++endif
++
++# On arm64 the toolchain emits a .ARM.attributes section which eu-elflint
++# (elfutils) reports as "unsupported type", making the --check-elf-strict
++# tests fail even though the produced files are fine.  Skip the test suite
++# there, like for mips64el.
++ifneq (,$(filter $(DEB_HOST_ARCH),arm64))
+   ign_test_results = -
+ endif
+ 

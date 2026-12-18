@@ -1,0 +1,27 @@
+--- a/debian/control
++++ b/debian/control
+@@ -10,7 +10,7 @@
+  pkg-config,
+  dh-python,
+  python3-sphinx,
+- libigraph-dev,
++ cmake,
+  python3-all-dev,
+  python3-setuptools,
+  python3-numpy,
+--- a/debian/rules
++++ b/debian/rules
+@@ -11,7 +11,12 @@
+ DEB_PYTHON_SITE_PKG=/usr/lib/python$(PY3DOTVERSION)/dist-packages
+ 
+ ## see README.md for furhter information (2023/09/18)
+-export IGRAPH_USE_PKG_CONFIG=1
++## Note: do NOT use the system libigraph via pkg-config. The system
++## libigraph in the archive may be older than the C core that this
++## python-igraph release requires (e.g. igraph_radius_dijkstra() is
++## missing from libigraph 0.10.2), which results in an extension module
++## with undefined symbols. Let setup.py build the vendored C core instead.
++unexport IGRAPH_USE_PKG_CONFIG
+ 
+ # Work around #920337. This is a temporary fix addressing a bug
+ # in python3-stdlib-extensions, should be removed as soon as it

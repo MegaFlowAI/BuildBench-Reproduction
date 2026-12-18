@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,4 +1,9 @@
+ #!/usr/bin/make -f
++# Ada (gnat) host tools fail to link on aarch64 due to non-PIC objects in
++# libcommon-target.a; disable Ada when building on aarch64 hosts.
++ifeq ($(DEB_HOST_ARCH),aarch64)
++  ADA_DISABLE := 1
++endif
+ 
+ , := ,
+ space := $(EMPTY) $(EMPTY)

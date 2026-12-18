@@ -1,0 +1,67 @@
+--- a/setup.py
++++ b/setup.py
+@@ -30,7 +30,7 @@
+ 
+ libdir = os.path.realpath("/usr/lib")
+ incdir = os.path.realpath("/usr/include")
+-libs = ["eccodes", "MagPlus"]
++libs = ["eccodes"]
+ 
+ 
+ # https://docs.python.org/3/distutils/apiref.html
+--- a/ecmwflibs/__init__.py
++++ b/ecmwflibs/__init__.py
+@@ -178,6 +178,29 @@
+     """Returns the list of libraries and their version."""
+     v = {"ecmwflibs": __version__}
+     v.update(_versions())
++    if "magics" not in v:
++        # Magics++ is not linked into the extension (linking libMagPlus pulls in
++        # libodccore, which is not loadable on all architectures), so report the
++        # version from the installed Magics++ headers when available.
++        try:
++            import re
++
++            for _hdr in (
++                "/usr/include/magics/magics_config.h",
++                "/usr/include/magics/magics_version.h",
++            ):
++                try:
++                    with open(_hdr) as _f:
++                        _m = re.search(
++                            r'#define\s+MAGICS_VERSION_STR\s+"([^"]+)"', _f.read()
++                        )
++                except OSError:
++                    continue
++                if _m:
++                    v["magics"] = _m.group(1)
++                    break
++        except Exception:
++            pass
+     return v
+ 
+ 
+--- a/ecmwflibs/_ecmwflibs.cc
++++ b/ecmwflibs/_ecmwflibs.cc
+@@ -2,18 +2,13 @@
+ #include <Python.h>
+ 
+ #include <eccodes.h>
+-#include <magics_config.h>
+-
+-extern "C" const char* knowndrivers_();
+ 
+ static PyObject* versions(PyObject *self, PyObject *args) {
+     long s = grib_get_api_version(); // Force linking
+-    auto p = knowndrivers_();
++    (void)s;
+ 
+-
+-    return Py_BuildValue("{s:s,s:s}",
+-        "eccodes", ECCODES_VERSION_STR,
+-        "magics", MAGICS_VERSION_STR);
++    return Py_BuildValue("{s:s}",
++        "eccodes", ECCODES_VERSION_STR);
+ }
+ 
+ static PyMethodDef ecmwflibs_methods[] = {

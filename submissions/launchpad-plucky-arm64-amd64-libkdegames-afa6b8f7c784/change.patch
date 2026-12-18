@@ -1,0 +1,11 @@
+--- a/debian/libkdegames6-6.symbols
++++ b/debian/libkdegames6-6.symbols
+@@ -369,7 +369,7 @@
+  _ZNK27KGameRenderedGraphicsObject6offsetEv@Base 4:24.08.2
+  _ZNK27KGameRenderedGraphicsObject8containsERK7QPointF@Base 4:24.08.2
+  _ZNK27KGameRenderedGraphicsObject9fixedSizeEv@Base 4:24.08.2
+- (arch=amd64)_ZSt19piecewise_construct@Base 4:24.08.2
++ (optional=amd64)_ZSt19piecewise_construct@Base 4:24.08.2
+  _ZTI10KGameClock@Base 4:24.08.2
+  _ZTI10KGameSound@Base 4:24.08.2
+  _ZTI10KGameTheme@Base 4:24.08.2

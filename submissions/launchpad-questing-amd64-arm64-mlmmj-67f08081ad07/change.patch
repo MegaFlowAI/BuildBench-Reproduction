@@ -1,0 +1,37 @@
+--- a/src/init_sockfd.c
++++ b/src/init_sockfd.c
+@@ -52,10 +52,11 @@
+ 	}
+ 
+ 	for (curai = ai; curai != NULL; curai = curai->ai_next) {
+-		if ((sd = socket(ai->ai_family, ai->ai_socktype, ai->ai_protocol)) < 0) {
++		if ((sd = socket(curai->ai_family, curai->ai_socktype,
++				 curai->ai_protocol)) < 0) {
+ 			continue;
+ 		}
+-		if (connect(sd, ai->ai_addr, ai->ai_addrlen) != 0) {
++		if (connect(sd, curai->ai_addr, curai->ai_addrlen) != 0) {
+ 			close(sd);
+ 			sd = -1;
+ 			continue;
+--- a/src/send_mail.c
++++ b/src/send_mail.c
+@@ -357,13 +357,17 @@
+ 	int sockfd;
+ 	char *relayhost = NULL, *smtphelo;
+ 	unsigned short smtpport = ctrlushort(ml->ctrlfd, "smtpport", 25);
++	/* When no relayhost is configured, mlmmj talks to the local MTA on
++	 * loopback.  Use the literal loopback address so that the connection
++	 * does not depend on how "localhost" resolves (e.g. to ::1 only). */
++	const char *default_relayhost = "127.0.0.1";
+ 
+ 	if (rhost != NULL)
+ 		relayhost = xstrdup(rhost);
+ 	if (relayhost == NULL)
+ 		relayhost = ctrlvalue(ml->ctrlfd, "relayhost");
+ 	if (relayhost == NULL)
+-		relayhost = xstrdup(RELAYHOST);
++		relayhost = xstrdup(default_relayhost);
+ 	smtphelo = ctrlvalue(ml->ctrlfd, "smtphelo");
+ 	if (smtphelo == NULL)
+ 		smtphelo = hostnamestr();

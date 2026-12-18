@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -12,6 +12,13 @@
+ configure_flags += --enable-gtk-doc --enable-gtk-doc-html
+ endif
+ 
++# gtk-doc-tools is only available for the indep build (Build-Depends-Indep),
++# so gtkdocize is not present when building arch-only packages.  Skip the
++# gtkdocize invocation in that case; the generated gtk-doc.make is shipped in
++# the source tarball.
++override_dh_autoreconf:
++	dh_autoreconf -- --exclude=gtkdocize
++
+ override_dh_auto_configure:
+ 	dh_auto_configure -- --enable-introspection=yes $(configure_flags)
+ 

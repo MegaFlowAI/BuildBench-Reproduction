@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,5 +4,11 @@
+ DEB_DEFAULT_COMPILER = ghc
+ DEB_ENABLE_TESTS = yes
+ 
++# GHC 9.0.2 drops -fPIC for the dynamic way when Template Haskell is used
++# (-fexternal-interpreter), which makes the shared library link fail on
++# x86_64 with "requires dynamic R_X86_64_PC32 reloc ... recompile with -fPIC".
++# Force position independent code for all ways.
++DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-option=-fPIC
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk

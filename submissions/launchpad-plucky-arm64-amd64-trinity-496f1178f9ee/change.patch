@@ -1,0 +1,14 @@
+--- a/Makefile
++++ b/Makefile
+@@ -107,6 +107,11 @@
+ 	$(QUIET_CC)$(CC) $(CFLAGS) $(LDFLAGS) -o trinity $(OBJS) $(LDLIBS)
+ 	@mkdir -p tmp
+ 
++# The 32-on-64 syscall asm in include/arch-x86-64.h clobbers %rbp, which gcc
++# refuses to allow when the frame pointer is kept (e.g. Ubuntu's default
++# -fno-omit-frame-pointer hardening flag).  Build this one file without it.
++syscall.o: CFLAGS += -fomit-frame-pointer
++
+ df = $(DEPDIR)/$(*D)/$(*F)
+ 
+ %.o : %.c | $(VERSION_H)

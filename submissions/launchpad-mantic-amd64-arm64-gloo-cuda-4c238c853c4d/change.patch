@@ -1,0 +1,10 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -23,6 +23,7 @@
+ 		-DUSE_MPI=ON \
+ 		-DUSE_LIBUV=OFF \
+ 		-DUSE_CUDA=ON \
++		-DCMAKE_CUDA_HOST_COMPILER=$(CXX) \
+         -DGLOO_USE_CUDA_TOOLKIT=ON \
+ 		-DUSE_NCCL=ON \
+ 		-DUSE_ROCM=OFF \

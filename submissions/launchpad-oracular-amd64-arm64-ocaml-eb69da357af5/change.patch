@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -284,7 +284,12 @@
+ 	rm -f testsuite/tests/misc-unsafe/almabench.ml
+ endif
+ ifeq (,$(DEB_TEST_BUILD_PREFIX))
+-	make tests $(IGNORE_TESTS_FAILURE)
++	: # LTO breaks linking of the -output-complete-obj tests: the LTO link
++	: # drops the runtime symbols defined in assembly, so strip LTO from the
++	: # flags used by the testsuite.
++	CFLAGS="$$(dpkg-buildflags --get CFLAGS | sed -e 's/-flto[^ ]*//g')" \
++	LDFLAGS="$$(dpkg-buildflags --get LDFLAGS | sed -e 's/-flto[^ ]*//g')" \
++	  make tests $(IGNORE_TESTS_FAILURE)
+ endif
+ endif
+ 

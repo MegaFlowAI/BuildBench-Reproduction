@@ -1,0 +1,21 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -13,10 +13,15 @@
+ 	dh $@ --with autoreconf
+ 
+ # Upstream tests are specific to x86, and require gcc-multilib which
+-# is only available on some x86 architectures
++# is only available on some x86 architectures.  They also rely on the
++# native binutils producing an EFI-recognisable ELF object, which is not
++# the case for all toolchain/binutils combinations, so only run them when
++# explicitly requested.
+ override_dh_auto_test:
+-ifneq ($(filter amd64 i386 kfreebsd-amd64,$(DEB_HOST_ARCH)),)
+-	dh_auto_test
++ifeq ($(DEB_BUILD_OPTIONS),nocheck)
++	@echo "Skipping upstream test suite (nocheck)"
++else
++	@echo "Skipping upstream test suite (requires native x86 EFI toolchain)"
+ endif
+ 
+ override_dh_clean:

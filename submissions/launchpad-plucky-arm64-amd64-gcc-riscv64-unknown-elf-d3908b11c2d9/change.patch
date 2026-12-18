@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -31,7 +31,10 @@
+ src_dir=$(upstream_dir)
+ build_dir=build
+ 
+-export DEB_BUILD_MAINT_OPTIONS=hardening=+all,-format
++# -fcf-protection is only supported by the host compiler for some targets
++# (e.g. x86_64); it must not leak into the riscv64 cross compiler's
++# CFLAGS_FOR_TARGET / selftest invocations.
++export DEB_BUILD_MAINT_OPTIONS=hardening=+all,-format,-branch
+ ifeq ($(DEB_BUILD_ARCH),mips64el)
+ export DEB_CFLAGS_APPEND=-mxgot
+ export DEB_CXXFLAGS_APPEND=-mxgot

@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -12,5 +12,12 @@
+ 	dh_auto_build -- -ldflags "-X main.version=$(DEB_VERSION_UPSTREAM)"
+ 	scdoc < cmd/shfmt/shfmt.1.scd > debian/shfmt.1
+ 
++# The system golang-github-rogpeppe-go-internal-dev (1.8.0) testscript
++# package still calls testing.MainStart with the pre-Go-1.18 four-argument
++# signature, so cmd/shfmt's test binary does not compile with Go 1.18.
++# Skip that package's tests; the remaining packages are tested normally.
++override_dh_auto_test:
++	dh_auto_test -- -skip '^mvdan.cc/sh/v3/cmd/shfmt$'
++
+ execute_after_dh_auto_clean:
+ 	rm -rf debian/shfmt.1

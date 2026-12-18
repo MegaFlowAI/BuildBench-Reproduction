@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -55,6 +55,10 @@
+ 
+ destdir := '$(CURDIR)/debian/tmp'
+ 
++# The python install targets all run pip/setup.py in the same src/ directory,
++# so they must not run in parallel (they share build/ and the built extensions).
++.NOTPARALLEL: $(PY3VERSIONS:%=install-python-%) $(RUBY_VERSIONS:%=install-ruby-%)
++
+ override_dh_auto_install: $(PY3VERSIONS:%=install-python-%) \
+                           $(RUBY_VERSIONS:%=install-ruby-%)
+ 	$(MAKE) install $(extra_make_args) DESTDIR=$(destdir) \

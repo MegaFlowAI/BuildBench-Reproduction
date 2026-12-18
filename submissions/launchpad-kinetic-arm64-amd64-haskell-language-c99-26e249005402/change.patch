@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,5 +5,10 @@
+ DEB_CABAL_PACKAGE = language-c99
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# dpkg-buildflags injects -flto=auto into LDFLAGS; passing it to the linker
++# for the GHC shared library makes ld.gold reject the non-PIC dynamic
++# relocations in the .dyn_o objects.  Drop LTO from the linker flags.
++DEB_LDFLAGS_MAINT_STRIP = -flto=auto -ffat-lto-objects
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
