@@ -1,32 +1,32 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -4,10 +4,13 @@
- 	dh $@ --buildsystem R
- 
- ifeq (,$(filter $(DEB_HOST_ARCH), amd64 i386 x82))
-+# On architectures without CPUID (arm64, armel, armhf, mips64el, mipsel,
-+# ppc64el, s390x, ...) the package's run-time SIMD detection is unavailable
-+# and .onLoad() aborts.  Build with SERVER=nosimd so that no SIMD
-+# availability check is compiled in.
- override_dh_auto_configure:
--	# Enable linking on arm64, armel, armhf, mips64el, mipsel, ppc64el and s390x and others
--	dh_auto_configure -- --configure-args=-DREQUIRED_SIMD=0
--	# seems that the means above do not work ... may be since configure is called later again.
--	# so just hack in the wanted SERVER_FLAG
--	sed -i 's/^\(MY_PKG_FLAGS.*\)$${SERVER_FLAG}/\1-DREQUIRED_SIMD=0/' configure
-+	dh_auto_configure -- --configure-args="SERVER=nosimd"
-+	# configure is re-run later by R CMD INSTALL, so patch the generated
-+	# script as well to force the wanted SERVER_FLAG.
-+	sed -i 's/^\(MY_PKG_FLAGS.*\)\${SERVER_FLAG}/\1-DREQUIRED_SIMD=0/' configure
- endif
---- a/src/zzz_RandomFieldsUtils.h
-+++ b/src/zzz_RandomFieldsUtils.h
-@@ -253,7 +253,7 @@
+--- a/inst/include/zzz_RandomFieldsUtils.h
++++ b/inst/include/zzz_RandomFieldsUtils.h
+@@ -250,10 +250,12 @@
+       return s[Register] & (1 << (Bit));				\
+       }
+ #else
++  /* No cpuid instruction available (e.g. non-x86 architectures such as
++     aarch64): report that no x86 SIMD instruction set is available
++     instead of aborting at load time. */
    #define AVAILABLE_SIMD static inline bool				\
        Available(unsigned VARIABLE_IS_NOT_USED B, int VARIABLE_IS_NOT_USED R, \
  		int VARIABLE_IS_NOT_USED Bit) {			\
 -         ERR("SIMD checks are not available on your system (on MS systems only under Visual Studio). Use 'SERVER' on Linux systems and alike.");  \
-+         /* No CPUID on this architecture (e.g. arm64): report no SIMD */ \
+       return false;							\
+       }						
+ #endif
+--- a/src/zzz_RandomFieldsUtils.h
++++ b/src/zzz_RandomFieldsUtils.h
+@@ -250,10 +250,12 @@
+       return s[Register] & (1 << (Bit));				\
+       }
+ #else
++  /* No cpuid instruction available (e.g. non-x86 architectures such as
++     aarch64): report that no x86 SIMD instruction set is available
++     instead of aborting at load time. */
+   #define AVAILABLE_SIMD static inline bool				\
+       Available(unsigned VARIABLE_IS_NOT_USED B, int VARIABLE_IS_NOT_USED R, \
+ 		int VARIABLE_IS_NOT_USED Bit) {			\
+-         ERR("SIMD checks are not available on your system (on MS systems only under Visual Studio). Use 'SERVER' on Linux systems and alike.");  \
        return false;							\
        }						
  #endif

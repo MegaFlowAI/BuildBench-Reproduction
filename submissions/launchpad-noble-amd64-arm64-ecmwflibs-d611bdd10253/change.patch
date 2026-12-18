@@ -1,15 +1,26 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -9,6 +9,12 @@
- %:
- 	dh $@ --buildsystem=pybuild
+--- a/setup.py
++++ b/setup.py
+@@ -30,7 +30,7 @@
  
-+# The upstream test suite imports the compiled extension, which pulls in the
-+# Magics/ODC shared libraries. Those are not usable in the build chroot on all
-+# architectures (e.g. libodccore.so.0d has unresolved symbols on arm64), so the
-+# tests cannot be run here. They are exercised by the autopkgtests instead.
-+override_dh_auto_test:
-+
- override_dh_auto_clean:
- 	rm -rf *.egg-info .eggs .pybuild build
- 	# clean up files we don't want to include
+ libdir = os.path.realpath("/usr/lib")
+ incdir = os.path.realpath("/usr/include")
+-libs = ["eccodes", "MagPlus"]
++libs = ["eccodes"]
+ 
+ 
+ # https://docs.python.org/3/distutils/apiref.html
+--- a/ecmwflibs/_ecmwflibs.cc
++++ b/ecmwflibs/_ecmwflibs.cc
+@@ -4,11 +4,9 @@
+ #include <eccodes.h>
+ #include <magics_config.h>
+ 
+-extern "C" const char* knowndrivers_();
+-
+ static PyObject* versions(PyObject *self, PyObject *args) {
+     long s = grib_get_api_version(); // Force linking
+-    auto p = knowndrivers_();
++    (void)s;
+ 
+ 
+     return Py_BuildValue("{s:s,s:s}",

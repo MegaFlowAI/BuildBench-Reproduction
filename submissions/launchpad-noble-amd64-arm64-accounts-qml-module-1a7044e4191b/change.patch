@@ -5,8 +5,8 @@
  
  override_dh_install:
 -	rmdir debian/tmp/usr/share/doc/accounts-qml-module/html/images/
-+	# The API docs (and their html/images/ subdirectory) are only built and
-+	# installed when the docs are enabled; skip the cleanup when they are not.
++	# The documentation (and thus the html/images directory) is only built
++	# in non-cross builds, where CONFIG+=no_docs is not passed to qmake.
 +	if [ -d debian/tmp/usr/share/doc/accounts-qml-module/html/images ]; then \
 +		rmdir debian/tmp/usr/share/doc/accounts-qml-module/html/images; \
 +	fi

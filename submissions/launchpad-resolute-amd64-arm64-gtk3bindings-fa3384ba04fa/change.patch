@@ -1,0 +1,16 @@
+--- a/Makefile
++++ b/Makefile
+@@ -10,6 +10,13 @@
+  -FE.\
+ 
+ all:${UNITS_DIR}/gtk3.ppu ${UNITS_DIR}/pangocairo1.ppu
++
++# The Free Pascal compiler is not safe to run concurrently in the same
++# output directory: parallel invocations race while writing/reading the
++# shared unit files and can abort with an internal compiler exception
++# ("Compilation raised exception internally" / "Fatal: I/O error").
++# Serialize the compilation steps.
++.NOTPARALLEL:
+ 
+ install: all install-binaries install-sources
+ 

@@ -16,7 +16,7 @@
   _ZN9QtPrivate25QMetaTypeInterfaceWrapperIN9KSysGuard10SensorInfoEE8metaTypeE@Base 4:6.1.0
   (optional=templinst|subst)_ZN9QtPrivate30q_relocate_overlap_n_left_moveIPN9KSysGuard10SensorDataE{qptrdiff}EEvT_T0_S4_@Base 4:6.1.0
 - (optional=templinst|subst)_ZN9QtPrivate30q_relocate_overlap_n_left_moveISt16reverse_iteratorIPN9KSysGuard10SensorDataEE{qptrdiff}EEvT_T0_S6_@Base 4:6.1.0
-+ (optional=templinst|subst|arch=!amd64)_ZN9QtPrivate30q_relocate_overlap_n_left_moveISt16reverse_iteratorIPN9KSysGuard10SensorDataEE{qptrdiff}EEvT_T0_S6_@Base 4:6.1.0
++ (optional=templinst|subst|arch=arm64)_ZN9QtPrivate30q_relocate_overlap_n_left_moveISt16reverse_iteratorIPN9KSysGuard10SensorDataEE{qptrdiff}EEvT_T0_S6_@Base 4:6.1.0
   _ZNK28OrgKdeKsystemstats1Interface10metaObjectEv@Base 4:6.1.0
   _ZNK9KSysGuard11SysFsSensor10metaObjectEv@Base 4:6.1.0
   _ZNK9KSysGuard11SystemStats13DBusInterface10metaObjectEv@Base 4:6.1.0
@@ -27,7 +27,7 @@
   _ZNK9KSysGuard9Processes18isHistoryAvailableEv@Base 4:6.1.0
   _ZNK9KSysGuard9Processes9lastErrorEv@Base 4:6.1.0
 - (arch=!ppc64el)_ZNKSt10filesystem7__cxx114path8filenameEv@Base 4:6.2.5
-+ (optional=arch=!ppc64el)_ZNKSt10filesystem7__cxx114path8filenameEv@Base 4:6.2.5
++ (optional=templinst|arch=!ppc64el)_ZNKSt10filesystem7__cxx114path8filenameEv@Base 4:6.2.5
   (optional=templinst|arch=ppc64el)_ZNSt8_Rb_treeI7QStringSt4pairIKS0_8QVariantESt10_Select1stIS4_ESt4lessIS0_ESaIS4_EE22_M_emplace_hint_uniqueIJRKSt21piecewise_construct_tSt5tupleIJRS2_EESF_IJRKS3_EEEEESt17_Rb_tree_iteratorIS4_ESt23_Rb_tree_const_iteratorIS4_EDpOT_@Base 4:6.1.0
   (optional=templinst)_ZNSt8_Rb_treeI7QStringSt4pairIKS0_8QVariantESt10_Select1stIS4_ESt4lessIS0_ESaIS4_EE24_M_get_insert_unique_posERS2_@Base 4:6.1.0
   (optional=templinst)_ZNSt8_Rb_treeI7QStringSt4pairIKS0_8QVariantESt10_Select1stIS4_ESt4lessIS0_ESaIS4_EE29_M_get_insert_hint_unique_posESt23_Rb_tree_const_iteratorIS4_ERS2_@Base 4:6.1.0

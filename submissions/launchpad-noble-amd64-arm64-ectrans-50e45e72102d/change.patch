@@ -1,27 +1,25 @@
---- a/CMakeLists.txt
-+++ b/CMakeLists.txt
-@@ -17,6 +17,24 @@
- ### Find (optional) dependencies 
+--- a/debian/rules
++++ b/debian/rules
+@@ -22,13 +22,21 @@
+ ARCH_NO_OMP:= riscv64 sparc64
+ ENABLE_OMP:=  $(if $(filter $(DEB_TARGET_ARCH), $(ARCH_NO_OMP)),Off,On)
  
- ecbuild_find_package( NAME fiat REQUIRED )
++# fiat's CMake config derives its Fortran module directory from the
++# Fortran compiler name. Under cross-compilation that name carries the
++# target triplet (e.g. aarch64-linux-gnu-gfortran-13), which does not
++# match the directory shipped by libfiat-dev. Point CMake at the real
++# module directory instead.
++FIAT_MODDIR:=$(shell ls -d /usr/lib/$(DEB_HOST_MULTIARCH)/fortran/*/fiat 2>/dev/null | head -n 1)
 +
-+# Some libfiat-dev packages advertise a Fortran module include directory in
-+# their exported CMake target that does not exist on every architecture
-+# (e.g. /usr/lib/<multiarch>/fortran/<triplet>-gfortran-13/fiat). CMake treats
-+# such a non-existent INTERFACE_INCLUDE_DIRECTORIES entry as a fatal error at
-+# generate time, so drop any stale entries here.
-+if( TARGET fiat )
-+  get_target_property( _fiat_incdirs fiat INTERFACE_INCLUDE_DIRECTORIES )
-+  if( _fiat_incdirs )
-+    set( _fiat_incdirs_clean "" )
-+    foreach( _d IN LISTS _fiat_incdirs )
-+      if( _d MATCHES "^\\$<" OR EXISTS "${_d}" )
-+        list( APPEND _fiat_incdirs_clean "${_d}" )
-+      endif()
-+    endforeach()
-+    set_target_properties( fiat PROPERTIES INTERFACE_INCLUDE_DIRECTORIES "${_fiat_incdirs_clean}" )
-+  endif()
-+endif()
+ BUILD_FLAGS = \
+ 	-DENABLE_DOCS=On \
+ 	-DENABLE_MKL=Off \
+ 	-DENABLE_MPI=On \
+ 	-DENABLE_FFTW=On \
+ 	-DENABLE_OMP=$(ENABLE_OMP) \
+-	-DENABLE_FORTRAN=On 
++	-DENABLE_FORTRAN=On \
++	$(if $(FIAT_MODDIR),-Dfiat_MODULE_DIR=$(FIAT_MODDIR))
  
- ecbuild_add_option( FEATURE MPI 
-                     DESCRIPTION "Support for MPI distributed memory parallelism"
+ # Test suite requires 4 processors. Fake it
+ export OMPI_MCA_rmaps_base_oversubscribe=1

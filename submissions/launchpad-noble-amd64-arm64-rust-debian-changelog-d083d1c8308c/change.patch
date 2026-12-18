@@ -1,57 +1,47 @@
 --- a/src/parse.rs
 +++ b/src/parse.rs
-@@ -699,6 +699,50 @@
+@@ -699,6 +699,40 @@
      }
  }
  
-+/// Increment the Debian revision of a version, in the same way as `dch` does.
++/// Increment the Debian revision of a version, e.g. `1.0-1` -> `1.0-2`.
 +///
 +/// This is a local reimplementation of `debversion::Version::increment_debian`,
-+/// which is not available in the debversion 0.2.1 that is packaged in the
-+/// distribution.
++/// which is only available in debversion >= 0.2.2.
 +fn increment_debian(version: &mut Version) {
-+    let text = version.to_string();
-+    let (epoch, rest) = match text.split_once(':') {
++    let s = version.to_string();
++    let (epoch, rest) = match s.split_once(':') {
 +        Some((epoch, rest)) => (Some(epoch.to_string()), rest.to_string()),
-+        None => (None, text),
++        None => (None, s.clone()),
 +    };
 +    let (upstream, revision) = match rest.rsplit_once('-') {
 +        Some((upstream, revision)) => (upstream.to_string(), Some(revision.to_string())),
-+        None => (rest, None),
++        None => (rest.clone(), None),
 +    };
 +    let new_revision = match revision {
-+        Some(revision) => {
-+            let (prefix, number) = match revision.rfind(|c: char| !c.is_ascii_digit()) {
-+                Some(idx) => (
-+                    revision[..=idx].to_string(),
-+                    revision[idx + 1..].to_string(),
-+                ),
-+                None => (String::new(), revision),
-+            };
-+            match number.parse::<u64>() {
-+                Ok(n) => format!("{}{}", prefix, n + 1),
-+                Err(_) => format!("{}.1", revision),
-+            }
-+        }
++        Some(revision) => match revision.parse::<u64>() {
++            Ok(n) => (n + 1).to_string(),
++            Err(_) => format!("{}+1", revision),
++        },
 +        None => "1".to_string(),
 +    };
-+    let mut new_text = String::new();
++    let mut new_version = String::new();
 +    if let Some(epoch) = epoch {
-+        new_text.push_str(&epoch);
-+        new_text.push(':');
++        new_version.push_str(&epoch);
++        new_version.push(':');
 +    }
-+    new_text.push_str(&upstream);
-+    new_text.push('-');
-+    new_text.push_str(&new_revision);
-+    if let Ok(new_version) = new_text.parse::<Version>() {
-+        *version = new_version;
++    new_version.push_str(&upstream);
++    new_version.push('-');
++    new_version.push_str(&new_revision);
++    if let Ok(parsed) = Version::from_str(&new_version) {
++        *version = parsed;
 +    }
 +}
 +
  impl ChangeLog {
      pub fn new() -> ChangeLog {
          let mut builder = GreenNodeBuilder::new();
-@@ -743,7 +787,7 @@
+@@ -743,7 +777,7 @@
              .as_ref()
              .and_then(|first_entry| first_entry.version());
          if let Some(version) = version.as_mut() {

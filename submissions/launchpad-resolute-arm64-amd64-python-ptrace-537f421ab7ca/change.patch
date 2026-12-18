@@ -7,8 +7,8 @@
 -        pattern = br"^link\('oldpath', 'newpath'\)"
 -        if AARCH64 or RISCV:
 -            pattern = br"^linkat\(.*'oldpath'.*'newpath'.*\)"
-+        # Depending on the architecture and libc version, os.link() may use
-+        # either the link() or the linkat() syscall.
++        # Recent glibc versions implement link() using the linkat() syscall
++        # on all architectures, so accept both syscalls.
 +        pattern = br"^(link\('oldpath', 'newpath'\)|linkat\(.*'oldpath'.*'newpath'.*\))"
          self.assert_syscall("import os; os.link('oldpath', 'newpath')",
                              pattern)

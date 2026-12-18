@@ -1,12 +1,10 @@
 --- a/doc/conf.py
 +++ b/doc/conf.py
-@@ -116,7 +116,12 @@
+@@ -116,7 +116,10 @@
      html_theme = 'sphinx_rtd_theme'
  
  def setup(app):
 -    app.add_stylesheet('fix_rtd.css')
-+    # Sphinx >= 1.8 renamed add_stylesheet() to add_css_file(), and the old
-+    # name was removed in Sphinx 4.0.
 +    if hasattr(app, 'add_css_file'):
 +        app.add_css_file('fix_rtd.css')
 +    else:

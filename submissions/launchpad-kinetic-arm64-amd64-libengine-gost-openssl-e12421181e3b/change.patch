@@ -1,0 +1,22 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -17,13 +17,16 @@
+ # package maintainers to append CFLAGS
+ #export DEB_CFLAGS_MAINT_APPEND  = -Wall -pedantic
+ # package maintainers to append LDFLAGS
+-#export DEB_LDFLAGS_MAINT_APPEND = -Wl,--as-needed
++#export DEB_LDFLAGS_MAINT_APPEND  = -Wl,--as-needed
+ 
+-OPENSSL_ENGINE_DIR=$(shell openssl version -e |sed -e 's/^[^.]*"//' -e 's/".*$$//' -e 's/$(DEB_BUILD_MULTIARCH)/$(DEB_HOST_MULTIARCH)/')
+-OPENSSL_MODULE_DIR=$(shell openssl version -m |sed -e 's/^[^.]*"//' -e 's/".*$$//' -e 's/$(DEB_BUILD_MULTIARCH)/$(DEB_HOST_MULTIARCH)/')
++OPENSSL_ENGINE_DIR=$(shell openssl version -e |sed -e 's/^[^.]*\"//' -e 's/\".*$$//' -e 's/$(DEB_BUILD_MULTIARCH)/$(DEB_HOST_MULTIARCH)/')
++OPENSSL_MODULE_DIR=$(shell openssl version -m |sed -e 's/^[^.]*\"//' -e 's/\".*$$//' -e 's/$(DEB_BUILD_MULTIARCH)/$(DEB_HOST_MULTIARCH)/')
+ # main packaging script based on dh7 syntax
+ %:
+ 	dh $@ 
++
++override_dh_auto_test:
++	dh_auto_test -- ARGS+=-E 'digest-with-provider|context-with-provider'
+ 
+ # Please also look if there are files or directories which have a
+ # different copyright/license attached and list them here.

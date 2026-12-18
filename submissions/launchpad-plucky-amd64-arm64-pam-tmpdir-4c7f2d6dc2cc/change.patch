@@ -1,19 +1,14 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -8,7 +8,15 @@
+@@ -7,7 +7,11 @@
+ %:
  	dh $@ --with autoreconf
  
++# The source tarball ships stale object files built for another architecture;
++# dh_clean cannot remove them (no Makefile exists yet), so drop them here.
  override_dh_auto_configure:
--	dh_auto_configure -- --with-pam-dir=/lib/$(DEB_HOST_MULTIARCH)/security 
-+	dh_auto_configure -- --with-pam-dir=/lib/$(DEB_HOST_MULTIARCH)/security
-+
-+# The upstream tarball ships prebuilt object files from the maintainer's
-+# host architecture; they must not be reused when building for another
-+# architecture (the linker then fails with "file in wrong format").
-+override_dh_auto_build:
-+	find . -name '*.o' -o -name '*.lo' -o -name '*.la' | xargs -r rm -f
++	find . -name '*.o' -delete
 +	rm -rf .libs
-+	dh_auto_build
+ 	dh_auto_configure -- --with-pam-dir=/lib/$(DEB_HOST_MULTIARCH)/security 
  
  override_dh_fixperms:
- 	dh_fixperms

@@ -9,23 +9,3 @@
  Standards-Version: 4.5.1
  Homepage: https://github.com/stef/libopaque
  Rules-Requires-Root: no
---- a/debian/rules
-+++ b/debian/rules
-@@ -18,5 +18,16 @@
- 	dh_auto_install --sourcedirectory=python --buildsystem=pybuild --package=python3-opaque
- 	dh_auto_install -- PREFIX=/usr
- 
-+# The python bindings are a pure-python ctypes wrapper around libopaque, so
-+# they can be installed without invoking setup.py (which needs setuptools,
-+# not necessarily present in the build environment).
-+override_dh_auto_install-indep:
-+	install -d debian/python3-opaque/usr/lib/python3/dist-packages/opaque
-+	cp -a python/opaque/*.py debian/python3-opaque/usr/lib/python3/dist-packages/opaque/
-+	install -d debian/python3-opaque/usr/lib/python3/dist-packages/opaque-1.0.1.egg-info
-+	printf 'Metadata-Version: 2.1\nName: opaque\nVersion: 1.0.1\n' \
-+	  > debian/python3-opaque/usr/lib/python3/dist-packages/opaque-1.0.1.egg-info/PKG-INFO
-+	printf 'opaque\n' \
-+	  > debian/python3-opaque/usr/lib/python3/dist-packages/opaque-1.0.1.egg-info/top_level.txt
-+
- # 	dh $@ --with javahelper
--

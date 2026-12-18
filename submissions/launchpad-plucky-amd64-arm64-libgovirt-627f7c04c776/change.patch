@@ -33,14 +33,13 @@
  	context = g_main_context_new ();
  	mock_httpd->loop = g_main_loop_new (context, TRUE);
  	g_main_context_unref (context);
-@@ -216,6 +228,14 @@
+@@ -216,6 +228,13 @@
  
  	mock_httpd->thread = g_thread_new ("simple-soup-httpd",
  					   govirt_httpd_run, mock_httpd);
 +
-+	/* Wait until the server is actually listening, otherwise the client
-+	 * may connect before the listening sockets are set up and get
-+	 * "Connection refused". */
++	/* Wait until the server thread has bound the socket and is listening,
++	 * otherwise the client may connect before the server is ready. */
 +	g_mutex_lock (&mock_httpd->mutex);
 +	while (!mock_httpd->started)
 +		g_cond_wait (&mock_httpd->cond, &mock_httpd->mutex);
@@ -48,3 +47,11 @@
  }
  
  
+@@ -250,5 +269,7 @@
+ 	g_thread_join (mock_httpd->thread);
+ 	g_hash_table_unref (mock_httpd->requests);
+ 	g_main_loop_unref (mock_httpd->loop);
++	g_mutex_clear (&mock_httpd->mutex);
++	g_cond_clear (&mock_httpd->cond);
+ 	g_free (mock_httpd);
+ }

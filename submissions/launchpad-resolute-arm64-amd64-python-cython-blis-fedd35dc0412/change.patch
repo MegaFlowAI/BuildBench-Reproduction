@@ -1,18 +1,17 @@
---- a/setup.py
-+++ b/setup.py
-@@ -254,6 +254,15 @@
-                 # Ensure that symbols are visible to aid debugging and profiling.
-                 spec["flags"] = [
-                     f for f in spec["flags"] if "visibility=hidden" not in f
-+                ]
-+                # Drop architecture-specific flags that the compiler in use does
-+                # not understand (e.g. -mavx512pf / -march=knl on recent GCC,
-+                # which removed the Knights Landing support).
-+                spec["flags"] = [
-+                    f
-+                    for f in spec["flags"]
-+                    if not f.startswith("-m")
-+                    or self._check_compiler_flag(f)
-                 ]
-                 objects.append(self.build_object(env=env, **spec))
-         return objects
+--- a/debian/rules
++++ b/debian/rules
+@@ -6,5 +6,14 @@
+ 
+ export DEB_BUILD_MAINT_OPTIONS=hardening=+all
+ 
++# The vendored BLIS kernel set is selected at build time by probing the
++# compiler for -march=skylake-avx512 / -march=znver*.  On x86_64 the default
++# "x86_64" kernel set contains KNL kernels built with -march=knl -mavx512pf,
++# which recent GCC no longer accepts.  Use the kernel set that avoids those
++# instructions instead.
++ifeq ($(DEB_HOST_ARCH),amd64)
++export BLIS_ARCH=x86_64_no_skx
++endif
++
+ %:
+ 	dh $@ --buildsystem=pybuild

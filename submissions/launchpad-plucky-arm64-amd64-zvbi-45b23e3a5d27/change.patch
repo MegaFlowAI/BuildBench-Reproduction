@@ -1,14 +1,13 @@
 --- a/test/test-common.cc
 +++ b/test/test-common.cc
-@@ -70,8 +70,17 @@
+@@ -70,8 +70,16 @@
  
  	p_end = p + (n_bytes & ~3);
  
 -	for (; p < p_end; p += 4)
 -		* ((uint32_t *) p) = mrand48 ();
-+	/* Store byte-wise: casting an arbitrary uint8_t pointer to
-+	   uint32_t * is undefined behaviour (unaligned access) and
-+	   miscompiles with -O3 / LTO on strict-alignment targets. */
++	/* Write byte-wise: casting p to uint32_t * may be unaligned
++	   (e.g. on x86_64 where unaligned 32-bit stores can fault). */
 +	for (; p < p_end; p += 4) {
 +		x = mrand48 ();
 +

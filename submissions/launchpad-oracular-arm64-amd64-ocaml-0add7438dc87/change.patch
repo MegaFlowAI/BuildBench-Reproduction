@@ -1,11 +1,14 @@
---- a/bytecomp/symtable.ml
-+++ b/bytecomp/symtable.ml
-@@ -173,7 +173,7 @@
- let output_primitive_table outchan =
-   let prim = all_primitives() in
-   for i = 0 to Array.length prim - 1 do
--    fprintf outchan "extern value %s(void);\n" prim.(i)
-+    fprintf outchan "extern value %s();\n" prim.(i)
-   done;
-   fprintf outchan "typedef value (*c_primitive)(void);\n";
-   fprintf outchan "#if defined __cplusplus\n";
+--- a/debian/rules
++++ b/debian/rules
+@@ -51,6 +51,11 @@
+ export OCAML_STDLIB_DIR
+ 
+ export DEB_BUILD_MAINT_OPTIONS=hardening=+bindnow
++# Do not use LTO for the build: the OCaml runtime is linked into objects
++# produced by `ocamlopt -output-complete-obj` and the testsuite links those
++# with the C compiler, where Ubuntu's default -flto=auto breaks the link
++# (undefined references to runtime symbols).
++export DEB_BUILD_MAINT_OPTIONS := $(DEB_BUILD_MAINT_OPTIONS) optimize=-lto
+ export CCLINKFLAGS=$(shell dpkg-buildflags --get LDFLAGS)
+ 
+ CONFIGURE_OPTS := \

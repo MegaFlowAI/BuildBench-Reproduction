@@ -1,10 +1,26 @@
 --- a/setup.py
 +++ b/setup.py
-@@ -5,21 +5,30 @@
+@@ -5,21 +5,41 @@
  import sys
  from itertools import product
  
 -import torch
+ from setuptools import find_packages, setup
+-from torch.__config__ import parallel_info
+-from torch.utils.cpp_extension import (
+-    CUDA_HOME,
+-    BuildExtension,
+-    CppExtension,
+-    CUDAExtension,
+-)
++
++# Importing torch is only needed to build the extensions.  In particular the
++# `clean` command (run by pybuild/dh_auto_clean) must not require a working
++# PyTorch installation, since importing torch can fail in minimal build
++# environments.  Defer the import and tolerate failures for non-build commands.
++_CLEAN_ONLY = len(sys.argv) > 1 and sys.argv[1] in (
++    'clean', 'egg_info', '--version', '--name', '--help', '--help-commands')
++
 +try:
 +    import torch
 +    from torch.__config__ import parallel_info
@@ -14,51 +30,49 @@
 +        CppExtension,
 +        CUDAExtension,
 +    )
-+except ImportError:  # e.g. `setup.py clean` on a host without usable torch
++    _HAS_TORCH = True
++except Exception as _exc:  # pragma: no cover
++    if not _CLEAN_ONLY:
++        raise
 +    torch = None
 +    CUDA_HOME = None
-+    BuildExtension = CppExtension = CUDAExtension = None
-+
-+    def parallel_info():
-+        return ''
-+
- from setuptools import find_packages, setup
--from torch.__config__ import parallel_info
--from torch.utils.cpp_extension import (
--    CUDA_HOME,
--    BuildExtension,
--    CppExtension,
--    CUDAExtension,
--)
++    parallel_info = None
++    BuildExtension = None
++    CppExtension = None
++    CUDAExtension = None
++    _HAS_TORCH = False
  
  __version__ = '0.6.18'
  URL = 'https://github.com/rusty1s/pytorch_sparse'
  
  WITH_CUDA = False
 -if torch.cuda.is_available():
-+if torch is not None and torch.cuda.is_available():
++if _HAS_TORCH and torch.cuda.is_available():
      WITH_CUDA = CUDA_HOME is not None or torch.version.hip
  suffices = ['cpu', 'cuda'] if WITH_CUDA else ['cpu']
  if os.getenv('FORCE_CUDA', '0') == '1':
-@@ -141,7 +150,7 @@
+@@ -141,7 +161,7 @@
  
  # work-around hipify abs paths
  include_package_data = True
 -if torch.cuda.is_available() and torch.version.hip:
-+if torch is not None and torch.cuda.is_available() and torch.version.hip:
++if _HAS_TORCH and torch.cuda.is_available() and torch.version.hip:
      include_package_data = False
  
  setup(
-@@ -164,10 +173,10 @@
+@@ -164,10 +184,11 @@
      extras_require={
          'test': test_requires,
      },
 -    ext_modules=get_extensions() if not BUILD_DOCS else [],
-+    ext_modules=get_extensions() if (not BUILD_DOCS and torch is not None) else [],
-     cmdclass={
-         'build_ext': BuildExtension.with_options(no_python_abi_suffix=True)
+-    cmdclass={
+-        'build_ext': BuildExtension.with_options(no_python_abi_suffix=True)
 -    },
-+    } if BuildExtension is not None else {},
++    ext_modules=get_extensions() if (_HAS_TORCH and not BUILD_DOCS) else [],
++    cmdclass=(
++        {'build_ext': BuildExtension.with_options(no_python_abi_suffix=True)}
++        if _HAS_TORCH else {}
++    ),
      packages=find_packages(),
      include_package_data=include_package_data,
  )

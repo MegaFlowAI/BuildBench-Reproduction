@@ -1,24 +1,28 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -16,6 +16,11 @@
- 	cd third-party; ln -s /usr/src/googletest googletest
+@@ -6,6 +6,16 @@
  ifneq (,$(shell command -v nvcc))
- 	# CUDA
-+	# On arm64, glibc's <bits/math-vector.h> declares SVE/SIMD vector types
-+	# (__Float32x4_t, __SVFloat32_t, ...) that nvcc's host compiler pass
-+	# cannot parse, which breaks CUDA compiler identification.  Disable
-+	# those declarations for the CUDA host pass.
-+	CUDA_ARCH_FLAGS = $(if $(filter arm64 aarch64,$(DEB_HOST_ARCH)),-D__ARM_FEATURE_SVE=0 -D__ARM_FEATURE_SVE2=0 -D__ARM_FEATURE_SVE_BITS=0 -D__ARM_FEATURE_SIMD32=0)
- 	dh_auto_configure -- \
- 		-DCMAKE_BUILD_TYPE=RelWithDebInfo \
- 		-DUSE_REDIS=ON \
-@@ -29,7 +34,8 @@
+ export CC = cuda-gcc
+ export CXX = cuda-g++
++endif
++
++# nvcc's cudafe++ frontend cannot parse the SVE/NEON vector types declared in
++# glibc's <bits/math-vector.h> on non-x86 architectures, which makes CMake's
++# enable_language(CUDA) compiler identification fail.  Fall back to the legacy
++# FindCUDA based build (GLOO_USE_CUDA_TOOLKIT=OFF) there.
++ifneq (,$(filter $(DEB_HOST_ARCH), amd64 i386))
++GLOO_USE_CUDA_TOOLKIT = ON
++else
++GLOO_USE_CUDA_TOOLKIT = OFF
+ endif
+ 
+ %:
+@@ -23,7 +33,7 @@
+ 		-DUSE_MPI=ON \
+ 		-DUSE_LIBUV=OFF \
+ 		-DUSE_CUDA=ON \
+-        -DGLOO_USE_CUDA_TOOLKIT=ON \
++        -DGLOO_USE_CUDA_TOOLKIT=$(GLOO_USE_CUDA_TOOLKIT) \
+ 		-DUSE_NCCL=ON \
+ 		-DUSE_ROCM=OFF \
  		-DUSE_RCCL=OFF \
- 		-DBUILD_TEST=OFF \
- 		-DBUILD_BENCHMARK=OFF \
--		-DBUILD_SHARED_LIBS=ON
-+		-DBUILD_SHARED_LIBS=ON \
-+		-DCMAKE_CUDA_FLAGS="$(CUDA_ARCH_FLAGS)"
- else ifneq (,$(shell command -v hipcc))
- 	# ROCm
- 	false

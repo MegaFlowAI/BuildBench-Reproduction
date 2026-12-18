@@ -1,14 +1,48 @@
---- a/cvd_src/convolution.cc
-+++ b/cvd_src/convolution.cc
-@@ -270,7 +270,10 @@
+--- a/cvd/convolution.h
++++ b/cvd/convolution.h
+@@ -535,18 +535,35 @@
+ 			next_row[j] = hsum;
  		}
- 
- 		{
--			const double i_plus = p[1];
-+			// p points one element before the start of the row after the
-+			// loops above. For rows narrower than the unrolled step the
-+			// loops do not run, so p[1] would be out of bounds; clamp it.
-+			const double i_plus = (w > 0) ? in[i][0] : 0.0;
- 			double y0 = i_plus - (b0 * y1 + b1 * y2 + b2 * y3);
- 			y3 = y2;
- 			y2 = y1;
+ 		// middle of row
+-		input += ksize;
+-		input = convolveMiddle<sum_type, sum_comp_type>(input, static_cast<sum_comp_type>(factor), &kernel.front(), ksize, w - swin, next_row + ksize);
+-		// end of row
+-		for(int j = w - ksize; j < w; j++, input++)
+-		{
+-			sum_type hsum = static_cast<sum_type>(*input * factor);
+-			const int room = w - j;
+-			for(int k = 0; k < ksize; k++)
++		if(w > swin)
++		{
++			input += ksize;
++			input = convolveMiddle<sum_type, sum_comp_type>(input, static_cast<sum_comp_type>(factor), &kernel.front(), ksize, w - swin, next_row + ksize);
++			// end of row
++			for(int j = w - ksize; j < w; j++, input++)
+ 			{
+-				hsum += (input[-k - 1] + input[std::min(k + 1, room - 1)]) * kernel[k];
++				sum_type hsum = static_cast<sum_type>(*input * factor);
++				const int room = w - j;
++				for(int k = 0; k < ksize; k++)
++				{
++					hsum += (input[-k - 1] + input[std::min(k + 1, room - 1)]) * kernel[k];
++				}
++				next_row[j] = hsum;
+ 			}
+-			next_row[j] = hsum;
++		}
++		else
++		{
++			// Image is too narrow for the fast path: the whole row is
++			// treated as a boundary row, clamping all accesses to [0, w-1].
++			for(int j = 0; j < w; j++)
++			{
++				sum_type hsum = static_cast<sum_type>(input[j] * factor);
++				for(int k = 0; k < ksize; k++)
++				{
++					hsum += (input[std::max(j - k - 1, 0)] + input[std::min(j + k + 1, w - 1)]) * kernel[k];
++				}
++				next_row[j] = hsum;
++			}
+ 		}
+ 		// vertical
+ 		if(i >= swin)

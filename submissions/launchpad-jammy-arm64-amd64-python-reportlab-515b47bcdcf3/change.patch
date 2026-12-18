@@ -1,15 +1,12 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -21,11 +21,17 @@
+@@ -21,11 +21,14 @@
  	touch $@
  
  # needs installed python-imaging, python-renderpm
-+# NB: the build/lib.* directory is named after the interpreter used by
-+# setup.py (e.g. lib.linux-x86_64-3.9), which need not match $(VER3) when
-+# several python3 versions are built.  Use the first existing build dir and
-+# fall back to the in-tree src directory.
-+DOC_PYTHONPATH = $(firstword $(wildcard $(CURDIR)/build/lib.*-*-*) $(CURDIR)/src)
-+
++# Use the build/lib.* directory actually produced by the build step; the
++# python3 version used for the build may differ from /usr/bin/python3.
++DOC_PYTHONPATH = $(firstword $(wildcard $(CURDIR)/build/lib.*-*-$(VER3)) $(wildcard $(CURDIR)/build/lib.*-*))
  build-doc-stamp:
  	set -x; \
  	cd docs \

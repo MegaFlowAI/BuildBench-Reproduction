@@ -1,102 +1,50 @@
 --- a/src/ksw2pp/KSW2Aligner.cpp
 +++ b/src/ksw2pp/KSW2Aligner.cpp
-@@ -7,6 +7,87 @@
- */
- 
- namespace ksw2pp {
-+
-+// On architectures where the SSE2/SSE4.1 code paths are not available (i.e.
-+// anything that is not x86), the ksw2 sources are compiled through SIMDe and
-+// export the generic entry points (ksw_extz2_sse, ksw_extd2_sse, ...) instead
-+// of the ksw_extz2_sse2 / ksw_extz2_sse41 variants.  Provide thin wrappers so
-+// that the rest of this file can keep calling the SSE-named entry points.
-+#if !defined(__SSE2__) && !defined(__SSE4_1__)
-+extern "C" {
-+int ksw_gg2_sse(void *km, int qlen, const uint8_t *query, int tlen,
-+                const uint8_t *target, int8_t m, const int8_t *mat, int8_t q,
-+                int8_t e, int w, int *m_cigar_, int *n_cigar_,
-+                uint32_t **cigar_);
-+void ksw_extz2_sse(void *km, int qlen, const uint8_t *query, int tlen,
-+                   const uint8_t *target, int8_t m, const int8_t *mat,
-+                   int8_t q, int8_t e, int w, int zdrop, int end_bonus,
-+                   int flag, ksw_extz_t *ez);
-+void ksw_extd2_sse(void *km, int qlen, const uint8_t *query, int tlen,
-+                   const uint8_t *target, int8_t m, const int8_t *mat,
-+                   int8_t q, int8_t e, int8_t q2, int8_t e2, int w, int zdrop,
-+                   int end_bonus, int flag, ksw_extz_t *ez);
-+void ksw_extf2_sse(void *km, int qlen, const uint8_t *query, int tlen,
-+                   const uint8_t *target, int8_t mch, int8_t mis, int8_t e,
-+                   int w, int xdrop, ksw_extz_t *ez);
-+}
-+
-+static inline void ksw_extz2_sse2(void *km, int qlen, const uint8_t *query,
-+                                  int tlen, const uint8_t *target, int8_t m,
-+                                  const int8_t *mat, int8_t q, int8_t e, int w,
-+                                  int zdrop, int end_bonus, int flag,
-+                                  ksw_extz_t *ez) {
-+  ksw_extz2_sse(km, qlen, query, tlen, target, m, mat, q, e, w, zdrop,
-+                end_bonus, flag, ez);
-+}
-+
-+static inline void ksw_extz2_sse41(void *km, int qlen, const uint8_t *query,
-+                                   int tlen, const uint8_t *target, int8_t m,
-+                                   const int8_t *mat, int8_t q, int8_t e, int w,
-+                                   int zdrop, int end_bonus, int flag,
-+                                   ksw_extz_t *ez) {
-+  ksw_extz2_sse(km, qlen, query, tlen, target, m, mat, q, e, w, zdrop,
-+                end_bonus, flag, ez);
-+}
-+
-+static inline void ksw_extd2_sse2(void *km, int qlen, const uint8_t *query,
-+                                  int tlen, const uint8_t *target, int8_t m,
-+                                  const int8_t *mat, int8_t q, int8_t e,
-+                                  int8_t q2, int8_t e2, int w, int zdrop,
-+                                  int end_bonus, int flag, ksw_extz_t *ez) {
-+  ksw_extd2_sse(km, qlen, query, tlen, target, m, mat, q, e, q2, e2, w, zdrop,
-+                end_bonus, flag, ez);
-+}
-+
-+static inline void ksw_extd2_sse41(void *km, int qlen, const uint8_t *query,
-+                                   int tlen, const uint8_t *target, int8_t m,
-+                                   const int8_t *mat, int8_t q, int8_t e,
-+                                   int8_t q2, int8_t e2, int w, int zdrop,
-+                                   int end_bonus, int flag, ksw_extz_t *ez) {
-+  ksw_extd2_sse(km, qlen, query, tlen, target, m, mat, q, e, q2, e2, w, zdrop,
-+                end_bonus, flag, ez);
-+}
-+
-+static inline void ksw_extf2_sse2(void *km, int qlen, const uint8_t *query,
-+                                  int tlen, const uint8_t *target, int8_t mch,
-+                                  int8_t mis, int8_t e, int w, int xdrop,
-+                                  ksw_extz_t *ez) {
-+  ksw_extf2_sse(km, qlen, query, tlen, target, mch, mis, e, w, xdrop, ez);
-+}
-+
-+static inline void ksw_extf2_sse41(void *km, int qlen, const uint8_t *query,
-+                                   int tlen, const uint8_t *target, int8_t mch,
-+                                   int8_t mis, int8_t e, int w, int xdrop,
-+                                   ksw_extz_t *ez) {
-+  ksw_extf2_sse(km, qlen, query, tlen, target, mch, mis, e, w, xdrop, ez);
-+}
+@@ -219,15 +219,21 @@
+   int8_t e = config_.gape;
+   int w = config_.bandwidth;
+   int z = config_.dropoff;
++#if defined(__SSE4_1__)
+   if (haveSSE41) {
+     ksw_extz2_sse41(kalloc_allocator_.get(), qlen, query_.data(), tlen,
+                 target_.data(), config_.alphabetSize, mat_.data(), q, e, w, z,
+                 config_.end_bonus, config_.flag, ez);
+-  } else if (haveSSE2) {
++  } else
 +#endif
-+
-+// On non-x86 architectures there is no CPUID-based dispatch: the SIMDe
-+// emulated SSE code is always available, so report SSE4.1 support.
-+#if defined(__SSE2__) || defined(__SSE4_1__)
-+#define KSW2PP_HAVE_X86_SIMD 1
++#if defined(__SSE2__)
++  if (haveSSE2) {
+     ksw_extz2_sse2(kalloc_allocator_.get(), qlen, query_.data(), tlen,
+                   target_.data(), config_.alphabetSize, mat_.data(), q, e, w, z,
+                   config_.end_bonus, config_.flag, ez);
+-  } else {
++  } else
 +#endif
- 
- // The following is from ksw2_dispatch.c : https://github.com/lh3/minimap2/blob/master/ksw2_dispatch.c
- #define SIMD_SSE     0x1
-@@ -40,6 +121,11 @@
- int x86_simd(void)
- {
- 	int flag = 0, cpuid[4], max_id;
-+#ifndef KSW2PP_HAVE_X86_SIMD
-+	// No x86 CPUID on this architecture; the SIMDe-based code paths are
-+	// always usable, so advertise SSE2 and SSE4.1 support.
-+	return SIMD_SSE | SIMD_SSE2 | SIMD_SSE3 | SIMD_SSSE3 | SIMD_SSE4_1;
++  {
+     ksw_extz(kalloc_allocator_.get(), qlen, query_.data(), tlen,
+              target_.data(), config_.alphabetSize, mat_.data(), q, e, w, z,
+              config_.flag, ez);
+@@ -354,15 +360,21 @@
+   int8_t e = config_.gape;
+   int w = config_.bandwidth;
+   int z = config_.dropoff;
++#if defined(__SSE4_1__)
+   if (haveSSE41) {
+     ksw_extz2_sse41(kalloc_allocator_.get(), qlen, query_, tlen, target_,
+                 config_.alphabetSize, mat_.data(), q, e, w, z, config_.end_bonus, config_.flag,
+                 ez);
+-  } else if (haveSSE2) {
++  } else
 +#endif
- 	__cpuidex(cpuid, 0, 0);
- 	max_id = cpuid[0];
- 	if (max_id == 0) return 0;
++#if defined(__SSE2__)
++  if (haveSSE2) {
+     ksw_extz2_sse2(kalloc_allocator_.get(), qlen, query_, tlen, target_,
+                   config_.alphabetSize, mat_.data(), q, e, w, z, config_.end_bonus, config_.flag,
+                   ez);
+-  } else {
++  } else
++#endif
++  {
+     ksw_extz(kalloc_allocator_.get(), qlen, query_, tlen, target_,
+                    config_.alphabetSize, mat_.data(), q, e, w, z, config_.flag,
+                    ez);

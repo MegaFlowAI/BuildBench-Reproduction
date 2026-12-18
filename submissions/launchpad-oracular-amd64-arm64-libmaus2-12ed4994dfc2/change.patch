@@ -1,63 +1,40 @@
 --- a/src/libmaus2/arch/CacheLineSize.cpp
 +++ b/src/libmaus2/arch/CacheLineSize.cpp
-@@ -43,13 +43,31 @@
- #if defined(__linux__)
- static uint64_t getCacheLineSizeLocal()
- {
--	FILE *fp = NULL;
--	fp = fopen("/sys/devices/system/cpu/cpu0/cache/index0/coherency_line_size", "r");
+@@ -47,9 +47,14 @@
+ 	fp = fopen("/sys/devices/system/cpu/cpu0/cache/index0/coherency_line_size", "r");
  	uint64_t i = 0;
--	if(fp){
+ 	if(fp){
 -		fscanf(fp, "%d", &i);
--		fclose(fp);
-+
-+	/* try the sysfs entries of the first few CPUs, as cpu0 may be offline
-+	 * or the sysfs cache information may not be available in a container
-+	 * or build chroot */
-+	for ( unsigned int cpu = 0; cpu < 8 && i == 0; ++cpu )
-+	{
-+		char fn[256];
-+		snprintf(fn, sizeof(fn), "/sys/devices/system/cpu/cpu%u/cache/index0/coherency_line_size", cpu);
-+
-+		FILE * fp = fopen(fn, "r");
-+		if ( fp )
-+		{
-+			unsigned long v = 0;
-+			if ( fscanf(fp, "%lu", &v) == 1 )
-+				i = v;
-+			fclose(fp);
-+		}
++		if ( fscanf(fp, "%lu", &i) != 1 )
++			i = 0;
+ 		fclose(fp);
  	}
-+
-+	/* fall back to a sane default if the cache line size could not be
-+	 * determined (a value of 0 would make aligned allocation fail) */
++	/* fall back to a sane default if the value could not be determined
++	 * (e.g. sysfs not mounted in a build chroot) */
 +	if ( i == 0 )
 +		i = 64;
-+
  	return i;
  }
  #elif defined(_WIN32)
 --- a/src/libmaus2/autoarray/AutoArray.hpp
 +++ b/src/libmaus2/autoarray/AutoArray.hpp
-@@ -330,7 +330,10 @@
+@@ -330,7 +330,9 @@
  			{
  				try
  				{
 -					std::size_t const cachelinesize = libmaus2::arch::CacheLineSize::getCacheLineSize();
 +					std::size_t cachelinesize = libmaus2::arch::CacheLineSize::getCacheLineSize();
-+					/* guard against a failed cache line size detection (0) */
 +					if ( cachelinesize == 0 )
 +						cachelinesize = 64;
  					return new(std::align_val_t{cachelinesize}) N[n];
  
  				}
-@@ -351,7 +354,10 @@
+@@ -351,7 +353,9 @@
  
  			static void deallocate(N * array)
  			{
 -				::std::size_t const cachelinesize = libmaus2::arch::CacheLineSize::getCacheLineSize();
 +				::std::size_t cachelinesize = libmaus2::arch::CacheLineSize::getCacheLineSize();
-+				/* guard against a failed cache line size detection (0) */
 +				if ( cachelinesize == 0 )
 +					cachelinesize = 64;
  				::operator delete[](array,std::align_val_t{cachelinesize});

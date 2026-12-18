@@ -1,16 +1,24 @@
---- a/src/CMakeLists.txt
-+++ b/src/CMakeLists.txt
-@@ -63,6 +63,13 @@
-   ${LLVM_TARGETS_TO_BUILD}
-   )
+--- a/debian/control
++++ b/debian/control
+@@ -9,6 +9,7 @@
+                help2man <!nodoc>,
+                libclang-17-dev,
+                llvm-17-dev,
++               clang-17,
+                libmlir-17-dev,
+                mlir-17-tools,
+                clang-tools-17,
+--- a/debian/rules
++++ b/debian/rules
+@@ -7,6 +7,11 @@
+ export DEB_LDFLAGS_MAINT_APPEND=-latomic
+ endif
  
-+# Work around llvm-17 header inconsistency on aarch64 where
-+# clang/Basic/AttrTokenKinds.inc references __arm_streaming tokens that are
-+# only declared in TokenKinds.def under ARM feature guards.
-+if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64|ARM64)")
-+  add_compile_definitions(__ARM_FEATURE_SVE __ARM_FEATURE_SME)
-+endif()
 +
- add_executable(castxml
-   castxml.cxx
++# Build with clang: GCC's preprocessor cannot handle the clang headers
++# (e.g. TokenKinds.def token pasting for __arm_streaming on aarch64).
++export CC = clang-17
++export CXX = clang++-17
+ 
+ CMAKE_FLAGS = -DCastXML_INSTALL_DOC_DIR:STRING=/usr/share/doc/castxml
  

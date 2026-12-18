@@ -1,11 +1,10 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -1,4 +1,9 @@
+@@ -1,4 +1,8 @@
  #!/usr/bin/make -f
 +
-+# Disable LTO: dpkg-buildflags' -flto=auto/-ffat-lto-objects are passed to
-+# GHC via -optl- and break the shared library link (ld.gold dynamic reloc
-+# errors against .dyn_o objects).
++# LTO breaks the GHC dynamic library link (non-PIC dynamic relocations
++# against Haskell symbols in the .dyn_o objects), so disable it.
 +export DEB_BUILD_MAINT_OPTIONS = optimize=-lto
  
  DEB_ENABLE_TESTS = yes

@@ -6,10 +6,10 @@
          # this resets the rootdir apt_pkg.config to ensure it does not
 -        # "pollute" the later tests
 -        apt.cache.Cache(rootdir="/")
-+        # "pollute" the later tests. We must not use apt.cache.Cache(rootdir="/")
-+        # here, as that tries to create /etc/apt/sources.list and friends,
-+        # which fails when the tests are run as an unprivileged user.
-+        self.resetConfig()
++        # "pollute" the later tests. Do not construct a Cache with
++        # rootdir="/" here: that tries to create /etc/apt/sources.list
++        # and fails with PermissionError when running as non-root.
++        testcommon.TestCase.setUp(self)
          shutil.rmtree(self.chroot_path)
  
      def test_survive_reqreinst(self):

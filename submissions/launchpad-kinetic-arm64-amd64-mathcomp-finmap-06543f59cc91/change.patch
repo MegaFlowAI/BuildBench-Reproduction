@@ -5,7 +5,7 @@
  Proof.
  move=> AsubB; rewrite -!(@disjoint_fsub (B `|` C)) ?fsetSU //.
 -by apply: disjoint_trans; rewrite subset_fsub.
-+by apply: fdisjointWl; rewrite subset_fsub.
++by apply: fdisjoint_trans; rewrite subset_fsub.
  Qed.
  Notation fdisjoint_trans := fdisjointWl.
  

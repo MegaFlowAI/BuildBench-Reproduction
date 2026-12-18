@@ -1,12 +1,20 @@
 --- a/Make.rules
 +++ b/Make.rules
-@@ -57,7 +57,8 @@
+@@ -52,17 +52,14 @@
+ 
+ ifeq ($(ARCH),arm)
+   LDFLAGS += --defsym=EFI_SUBSYSTEM=0x0a
+-  FORMAT = -O binary
+ endif
  
  ifeq ($(ARCH),aarch64)
    LDFLAGS += --defsym=EFI_SUBSYSTEM=0x0a
 -  FORMAT = -O binary
-+  # Keep the PE/COFF (efi-app-aarch64) output format: a raw binary (-O binary)
-+  # has no DOS/PE header and cannot be signed by sbsign.
  endif
  
  ifeq ($(ARCH),riscv64)
+   LDFLAGS += --defsym=EFI_SUBSYSTEM=0x0a
+-  FORMAT = -O binary
+ endif
+ 
+ ifeq ($(ARCH),loongarch64)

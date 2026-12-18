@@ -1,24 +1,14 @@
---- a/Makefile.common
-+++ b/Makefile.common
-@@ -84,6 +84,11 @@
-  AVR 		:= avr-
- endif
+--- a/debian/rules
++++ b/debian/rules
+@@ -10,6 +10,11 @@
  
-+# The AVR firmware cross compiler must never inherit the host hardening/LTO
-+# flags (e.g. -flto=auto from dpkg-buildflags), otherwise the host linker is
-+# used to link AVR objects and crashes.
-+AVR_CFLAGS	:= -Wall -gdwarf-2 -Os -std=gnu99
+ export DEB_BUILD_MAINT_OPTIONS=hardening=+all
+ export DEB_CFLAGS_MAINT_APPEND=$(shell getconf LFS_CFLAGS)
 +
- # FIXME uname -o doesn't work on bsd derivatives
- #WIN := ${shell uname -o}
++# The upstream build system links the test binaries with the host compiler
++# against the freshly built shared library; with -flto=auto the linker
++# segfaults while doing the LTO link of these test programs, so disable LTO.
++export DEB_BUILD_MAINT_OPTIONS:=$(DEB_BUILD_MAINT_OPTIONS) optimize=-lto
  
-@@ -143,7 +148,8 @@
- %.axf: %.c
- 	@echo AVR-CC ${<}
- 	@part=${<} ; part=$${part/_*}; \
--	${AVR}gcc -Wall -gdwarf-2 -Os -std=gnu99 \
-+	env -u CFLAGS -u CPPFLAGS -u LDFLAGS -u CXXFLAGS \
-+	${AVR}gcc ${AVR_CFLAGS} \
- 			-mmcu=$$part \
- 			-DF_CPU=8000000 \
- 			-fno-inline-small-functions \
+ MA = /$(shell dpkg-architecture -qDEB_HOST_MULTIARCH)
+ 

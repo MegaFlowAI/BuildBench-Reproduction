@@ -6,7 +6,7 @@
    }
 -  replace('global.fs = fs;', `
 -    global.fs = Object.assign({}, fs, {
-+  // Go 1.18 renamed "global" to "globalThis" in wasm_exec.js, so accept either
++  // Go 1.18 and later use "globalThis.fs = fs;" instead of "global.fs = fs;"
 +  const fsGlobal = wasm_exec_js.indexOf('global.fs = fs;') !== -1 ? 'global' : 'globalThis';
 +  replace(fsGlobal + '.fs = fs;', `
 +    ${fsGlobal}.fs = Object.assign({}, fs, {

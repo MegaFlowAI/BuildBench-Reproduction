@@ -1,24 +1,13 @@
---- a/configure.ac
-+++ b/configure.ac
-@@ -131,7 +131,20 @@
- AM_PATH_PYTHON([], [], [PYTHON=python])
- 
- dnl Documentation
--GTK_DOC_CHECK(1.0)
-+dnl gtk-doc-tools is only needed for the (arch:all) documentation package, so
-+dnl allow building without it (e.g. arch-only builds where it is not installed).
-+m4_ifdef([GTK_DOC_CHECK], [GTK_DOC_CHECK(1.0)], [
-+    AC_ARG_ENABLE([gtk-doc],
-+                  [AS_HELP_STRING([--enable-gtk-doc], [use gtk-doc to build documentation [[default=no]]])])
-+    AC_ARG_ENABLE([gtk-doc-html],
-+                  [AS_HELP_STRING([--enable-gtk-doc-html], [build documentation in html format [[default=no]]])])
-+    enable_gtk_doc=no
-+    enable_gtk_doc_html=no
-+    AM_CONDITIONAL([ENABLE_GTK_DOC], [false])
-+    AM_CONDITIONAL([GTK_DOC_USE_LIBTOOL], [false])
-+    AM_CONDITIONAL([GTK_DOC_BUILD_HTML], [false])
-+    AM_CONDITIONAL([GTK_DOC_BUILD_PDF], [false])
-+])
- 
- dnl GObject Introspection
- GOBJECT_INTROSPECTION_CHECK([0.9.6])
+--- a/debian/control
++++ b/debian/control
+@@ -13,8 +13,8 @@
+                help2man,
+                libgirepository1.0-dev,
+                libglib2.0-dev (>= 2.56),
+-Build-Depends-Indep: gtk-doc-tools <!nodoc>,
+-                     libglib2.0-doc <!nodoc>
++               gtk-doc-tools <!nodoc>,
++Build-Depends-Indep: libglib2.0-doc <!nodoc>
+ Standards-Version: 4.6.0
+ Rules-Requires-Root: no
+ Vcs-Git: https://salsa.debian.org/DebianOnMobile-team/libmbim.git

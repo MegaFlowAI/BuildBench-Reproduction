@@ -1,13 +1,10 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -410,6 +410,10 @@
- 	else \
- 	  set -x; \
- 	  echo ${CROSS_ARCH} >gcc/debian/target; \
-+	  case "$(CROSS_ARCH)" in \
-+	    powerpc*|ppc*) ;; \
-+	    *) sed -i -e 's/-msecure-plt//g' gcc/debian/rules ;; \
-+	  esac; \
- 	  cd gcc && \
- 	    WITH_SYSROOT=/ \
- 	    PKG_IGNORE_CURRENTLY_BUILDING=1 \
+@@ -417,6 +417,7 @@
+ 	    WITHOUT_LANG="hppa64 jit nvptx" \
+ 	    $(if $(filter $(HOST_ARCH),$(CROSS_ARCH)),FORCE_CROSS_LAYOUT=yes WITH_BOOTSTRAP=off) \
+ 	    GCC_PORTS_BUILD=$(GCC_PORTS_BUILD) \
++	    $(if $(filter armel armhf,$(CROSS_ARCH)),DEB_BUILD_OPTIONS="$${DEB_BUILD_OPTIONS} noopt") \
+ 	    dpkg-buildpackage $(if $(filter $(HOST_ARCH),$(CROSS_ARCH)),$(subst -b,-A,$(dbp_flag)),$(dbp_flag)) -uc -us -d; \
+ 	fi
+ 	touch $@

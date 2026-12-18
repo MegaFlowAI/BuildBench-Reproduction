@@ -1,24 +1,32 @@
---- a/debian/control
-+++ b/debian/control
-@@ -5,10 +5,10 @@
- Priority: optional
- Standards-Version: 4.6.0
- Rules-Requires-Root: no
--Build-Depends: coq,
-+Build-Depends: coq (<< 8.15~),
-                debhelper-compat (= 13),
-                dh-ocaml,
--               libcoq-mathcomp-ssreflect,
-+               libcoq-mathcomp-ssreflect (<< 1.15~),
-                ocaml-dune
- Vcs-Browser: https://salsa.debian.org/ocaml-team/mathcomp-bigenough
- Vcs-Git: https://salsa.debian.org/ocaml-team/mathcomp-bigenough.git
-@@ -16,7 +16,7 @@
+--- a/coq-mathcomp-bigenough.opam
++++ b/coq-mathcomp-bigenough.opam
+@@ -21,7 +21,7 @@
+ build: [make "-j%{jobs}%"]
+ install: [make "install"]
+ depends: [
+-  "coq" {(>= "8.10" & < "8.15~") | (= "dev")}
++  "coq" {(>= "8.10") | (= "dev")}
+   "coq-mathcomp-ssreflect" {>= "1.6"}
+ ]
  
- Package: libcoq-mathcomp-bigenough
- Architecture: any
--Depends: coq, libcoq-mathcomp-ssreflect, ${misc:Depends}
-+Depends: coq (<< 8.15~), libcoq-mathcomp-ssreflect (<< 1.15~), ${misc:Depends}
- Provides: ${ocaml:Provides}
- Suggests: ocaml-findlib
- Description: epsilon - N reasoning for Mathematical Components
+--- a/debian/rules
++++ b/debian/rules
+@@ -6,10 +6,16 @@
+ %:
+ 	dh $@ --with ocaml
+ 
++# The installed mathcomp .vo files must be compiled with the same Coq
++# toolchain that we use to build this package.  Pick the coq binaries that
++# match the installed libcoq-mathcomp-ssreflect, falling back to the default
++# coq on PATH.
++COQBIN := $(shell dirname $$(command -v coqc 2>/dev/null || echo /usr/bin/coqc))/
++
+ override_dh_auto_build:
+-	make
++	$(MAKE) COQBIN=$(COQBIN)
+ 	dune build
+ 
+ override_dh_auto_install:
+-	make install DESTDIR=$(CURDIR)/debian/tmp
++	$(MAKE) COQBIN=$(COQBIN) install DESTDIR=$(CURDIR)/debian/tmp
+ 	dune install --destdir $(CURDIR)/debian/tmp

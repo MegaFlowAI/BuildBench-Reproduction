@@ -1,51 +1,33 @@
 --- a/io_cpu.h
 +++ b/io_cpu.h
-@@ -1,10 +1,27 @@
+@@ -1,7 +1,72 @@
  #if !defined(__io_cpu_h__)
  #define	__io_cpu_h__
  
 -#ifdef LINUX				/* LINUX */
-+#include <sys/types.h>
-+
 +/*
-+ * Direct I/O port access (inb/outb and iopl()) only exists on x86.
-+ * On other architectures (e.g. arm64) the hardware monitoring methods
-+ * that need it cannot work, so provide stubs that fail cleanly at
-+ * run time instead of breaking the build.
++ * Direct I/O port access (inb/outb and friends) only exists on x86.
++ * On every other architecture there is no sys/io.h and no such
++ * instruction, so provide stubs that make the hardware probing fail
++ * cleanly instead of breaking the build.
 + */
-+#if defined(LINUX) && (defined(__i386__) || defined(__x86_64__))
-+#define HAVE_IO_PORTS 1
++#if defined(__aarch64__) || defined(__arm64__)
++#define NO_IO_PORTS 1
 +#endif
 +
-+#if defined(LINUX) && defined(HAVE_IO_PORTS)	/* LINUX on x86 */
- #include <sys/io.h>
- #define   SET_IOPL()	iopl(3)
- #define RESET_IOPL()	iopl(0)
++#ifdef NO_IO_PORTS
 +
-+#elif defined(LINUX)				/* LINUX on non-x86 */
 +#include <errno.h>
-+#define   SET_IOPL()	(-1)
-+#define RESET_IOPL()	do { } while (0)
- 
- #elif defined(__svr4__)		/* Solaris for x86 */
- #include <sys/sysi86.h>
-@@ -33,6 +50,62 @@
- /*
-  * These assume GCC is being used with GAS.
-  */
 +
-+#if defined(LINUX) && !defined(HAVE_IO_PORTS)
-+/*
-+ * Non-x86 Linux: there are no I/O ports to poke at.  Keep the interface
-+ * so that the rest of the sources still compile, but make every access
-+ * fail (reads return all-ones, which is what an absent device reads as).
-+ */
++#define   SET_IOPL()	(-1)
++#define RESET_IOPL()	((void)0)
++
 +static __inline__ unsigned char
 +my_inb(unsigned short port)
 +{
 +	(void)port;
 +	errno = ENOSYS;
-+	return 0xFF;
++	return (unsigned char)0xFF;
 +}
 +
 +static __inline__ unsigned short
@@ -53,7 +35,7 @@
 +{
 +	(void)port;
 +	errno = ENOSYS;
-+	return 0xFFFF;
++	return (unsigned short)0xFFFF;
 +}
 +
 +static __inline__ unsigned int
@@ -61,7 +43,7 @@
 +{
 +	(void)port;
 +	errno = ENOSYS;
-+	return 0xFFFFFFFFU;
++	return (unsigned int)0xFFFFFFFF;
 +}
 +
 +static __inline__ void
@@ -88,15 +70,24 @@
 +	errno = ENOSYS;
 +}
 +
-+#else	/* real x86 I/O port access */
++#elif defined(LINUX)			/* LINUX */
+ #include <sys/io.h>
+ #define   SET_IOPL()	iopl(3)
+ #define RESET_IOPL()	iopl(0)
+@@ -29,6 +94,8 @@
+ #endif
  
- static __inline__ unsigned char
- my_inb(unsigned short port)
-@@ -76,6 +149,8 @@
+ extern int iopl_counter;
++
++#ifndef NO_IO_PORTS
+ 
+ /*
+  * These assume GCC is being used with GAS.
+@@ -76,6 +143,8 @@
  	__asm__ __volatile__("outl %0,%1" : : "a" (val), "d" (port));
  }
  
-+#endif	/* x86 I/O port access */
++#endif	/* !NO_IO_PORTS */
 +
  #define INb(x)	my_inb((x))
  #define INw(x)	my_inw((x))

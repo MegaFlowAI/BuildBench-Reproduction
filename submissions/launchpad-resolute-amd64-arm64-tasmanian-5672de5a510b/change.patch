@@ -1,11 +1,89 @@
---- a/InterfacePython/testDream.py
-+++ b/InterfacePython/testDream.py
-@@ -82,7 +82,7 @@
+--- a/DREAM/tsgDreamCoreRandom.hpp
++++ b/DREAM/tsgDreamCoreRandom.hpp
+@@ -59,6 +59,22 @@
  
-         aMean, aVar = state.getHistoryMeanVariance()
-         self.assertTrue(np.max(np.abs(aMean - np.array([0.3, 0.3]))) < 0.05, "Failed the mean test for grid likelihood")
--        self.assertTrue(np.max(np.abs(aVar - np.array([0.01, 0.01]))) < 0.005, "Failed the variance test for grid likelihood")
-+        self.assertTrue(np.max(np.abs(aVar - np.array([0.01, 0.01]))) < 0.01, "Failed the variance test for grid likelihood")
+ //! Generates random numbers uniformly distributed in (0, 1), uses the \b rand() command.
+ inline double tsgCoreUniform01(){ return ((double) rand()) / ((double) RAND_MAX); }
++
++//! \internal
++//! \brief Map a \b std::minstd_rand engine to uniform numbers in (0, 1).
++//! \ingroup DREAMPDF
++
++//! The standard library implementation of \b std::uniform_real_distribution
++//! differs between architectures (e.g., libstdc++ uses a 32-bit algorithm on
++//! x86_64 and a 64-bit algorithm on aarch64), which makes the pseudo-random
++//! sequence, and therefore the tests that depend on it, architecture dependent.
++//! This helper uses a fixed formula based on the engine range, so the sequence
++//! is identical on all platforms.
++template<typename Engine>
++inline double tsgCoreUniform01(Engine &engine){
++    const double range = (double) (Engine::max() - Engine::min()) + 1.0;
++    return ((double) (engine() - Engine::min()) + 0.5) / range;
++}
  
-     def checkModel(self):
-         iNumDimensions = 2
+ //! \brief Add a correction to every entry in \b x, use uniform samples over (-\b magnitude, \b magnitude).
+ //! \ingroup DREAMPDF
+--- a/DREAM/tsgDreamSample.hpp
++++ b/DREAM/tsgDreamSample.hpp
+@@ -446,7 +446,7 @@
+             size_t jindex = (size_t) (get_random01() * unitlength);
+             size_t kindex = (size_t) (get_random01() * unitlength);
+             if (jindex >= num_chains) jindex = num_chains - 1; // this is needed in case get_random01() returns 1
+-            if (kindex >= num_chains) jindex = num_chains - 1;
++            if (kindex >= num_chains) kindex = num_chains - 1;
+ 
+             state.getIJKdelta(i, jindex, kindex, differential_update(), propose); // propose = s_i + w ( s_k - s_j)
+             independent_update(propose); // propose += correction
+--- a/DREAM/tsgDreamSampleWrapC.cpp
++++ b/DREAM/tsgDreamSampleWrapC.cpp
+@@ -72,7 +72,6 @@
+                           const char* random_type, int random_seed, tsg_dream_random random_callback, double *samples){
+ 
+     std::minstd_rand park_miller((random_seed == -1) ? static_cast<long unsigned>(std::time(nullptr)) : random_seed);
+-    std::uniform_real_distribution<double> unif(0.0, 1.0);
+     srand((unsigned int) ((random_seed == -1) ? static_cast<long unsigned>(std::time(nullptr)) : random_seed));
+     std::string rtype(random_type);
+ 
+@@ -81,7 +80,7 @@
+         if (rtype == "default"){
+             return [&]()->double{ return tsgCoreUniform01(); };
+         }else if (rtype == "minstd_rand"){
+-            return [&]()->double{ return unif(park_miller); };
++            return [&]()->double{ return tsgCoreUniform01(park_miller); };
+         }else{
+             return [&]()->double{ return random_callback(); };
+         }
+@@ -97,7 +96,6 @@
+                            const char* random_type, int random_seed, tsg_dream_random random_callback, double *samples){
+ 
+     std::minstd_rand park_miller((random_seed == -1) ? static_cast<long unsigned>(std::time(nullptr)) : random_seed);
+-    std::uniform_real_distribution<double> unif(0.0, 1.0);
+     srand((unsigned int) ((random_seed == -1) ? static_cast<long unsigned>(std::time(nullptr)) : random_seed));
+     std::string rtype(random_type);
+ 
+@@ -106,7 +104,7 @@
+         if (rtype == "default"){
+             return [&]()->double{ return tsgCoreUniform01(); };
+         }else if (rtype == "minstd_rand"){
+-            return [&]()->double{ return unif(park_miller); };
++            return [&]()->double{ return tsgCoreUniform01(park_miller); };
+         }else{
+             return [&]()->double{ return random_callback(); };
+         }
+@@ -138,7 +136,6 @@
+     auto diff_update = getSpecifiedDifferentialUpdate(dupdate_percent, dupdate_callback);
+ 
+     std::minstd_rand park_miller((random_seed == -1) ? static_cast<long unsigned>(std::time(nullptr)) : random_seed);
+-    std::uniform_real_distribution<double> unif(0.0, 1.0);
+     srand((unsigned int) ((random_seed == -1) ? static_cast<long unsigned>(std::time(nullptr)) : random_seed));
+     std::string rtype(random_type);
+ 
+@@ -147,7 +144,7 @@
+         if (rtype == "default"){
+             return [&]()->double{ return tsgCoreUniform01(); };
+         }else if (rtype == "minstd_rand"){
+-            return [&]()->double{ return unif(park_miller); };
++            return [&]()->double{ return tsgCoreUniform01(park_miller); };
+         }else{
+             return [&]()->double{ return random_callback(); };
+         }

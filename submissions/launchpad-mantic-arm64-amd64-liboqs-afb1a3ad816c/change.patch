@@ -1,8 +1,11 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -4,7 +4,10 @@
+@@ -3,8 +3,13 @@
+ %:
  	dh $@
  
++DEB_HOST_MULTIARCH ?= $(shell dpkg-architecture -qDEB_HOST_MULTIARCH)
++
  override_dh_auto_configure:
 -	dh_auto_configure -- -DBUILD_SHARED_LIBS=ON -GNinja
 +	dh_auto_configure -- -DBUILD_SHARED_LIBS=ON -GNinja \

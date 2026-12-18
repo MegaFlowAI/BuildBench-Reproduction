@@ -1,24 +1,51 @@
+--- a/syscall.c
++++ b/syscall.c
+@@ -37,6 +37,9 @@
+ 	unsigned long a4, unsigned long a5, unsigned long a6)
+ {
+ 	long __res = 0;
++	/* scratch register used by DO_32_SYSCALL to hold the 6th argument
++	 * without ever clobbering %rbp (which may be the frame pointer). */
++	long __scratch = 0;
+ 
+ #if defined(DO_32_SYSCALL)
+ 	/* If we have CONFIG_IA32_EMULATION unset, we will segfault.
 --- a/include/arch-x86-64.h
 +++ b/include/arch-x86-64.h
-@@ -17,6 +17,12 @@
+@@ -17,21 +17,22 @@
  #define SYSCALLS32 syscalls_i386
  #define SYSCALLS64 syscalls_x86_64
  
 +/*
-+ * Note: we must not list %rbp in the clobber list, gcc rejects that when
-+ * frame pointers are enabled (-fno-omit-frame-pointer, as used by the
-+ * distro hardening flags).  Instead we save/restore it inside the asm
-+ * itself, and pass the 6th argument via a register that is free to use.
++ * Do a 32-bit (i386) syscall from 64-bit code.
++ *
++ * The i386 ABI passes the 6th argument in %ebp, but %rbp may be in use as a
++ * frame pointer (eg. when built with -fno-omit-frame-pointer), and GCC will
++ * refuse to compile an asm that clobbers it in that case.  So we never touch
++ * %rbp: we stash the 6th argument in a scratch register, swap it into %rbp
++ * only for the duration of the 'int $0x80' instruction, and restore the
++ * original %rbp value immediately afterwards.
 + */
  #define DO_32_SYSCALL \
  	__asm__ volatile ( \
- 		"pushq %%rbp\n\t" \
-@@ -32,6 +38,6 @@
- 		"popq %%r8\n\t" \
- 		"popq %%rbp\n\t" \
- 		: "=a" (__res) \
+-		"pushq %%rbp\n\t" \
+-		"pushq %%r8\n\t" \
+-		"pushq %%r9\n\t" \
+-		"pushq %%r10\n\t" \
+-		"pushq %%r11\n\t" \
+-		"movq %7, %%rbp\n\t" \
++		"xchgq %7, %%rbp\n\t" \
+ 		"int $0x80\n\t" \
+-		"popq %%r11\n\t" \
+-		"popq %%r10\n\t" \
+-		"popq %%r9\n\t" \
+-		"popq %%r8\n\t" \
+-		"popq %%rbp\n\t" \
+-		: "=a" (__res) \
 -		: "0" (call),"b" ((long)(a1)),"c" ((long)(a2)),"d" ((long)(a3)), "S" ((long)(a4)),"D" ((long)(a5)), "g" ((long)(a6)) \
 -		: "%rbp" /* mark EBP reg as dirty */ \
-+		: "0" (call),"b" ((long)(a1)),"c" ((long)(a2)),"d" ((long)(a3)), "S" ((long)(a4)),"D" ((long)(a5)), "r" ((long)(a6)) \
++		"xchgq %7, %%rbp\n\t" \
++		: "=a" (__res), "=r" (__scratch) \
++		: "0" (call),"b" ((long)(a1)),"c" ((long)(a2)),"d" ((long)(a3)), "S" ((long)(a4)),"D" ((long)(a5)), "1" ((long)(a6)) \
 +		: "memory" \
  	);

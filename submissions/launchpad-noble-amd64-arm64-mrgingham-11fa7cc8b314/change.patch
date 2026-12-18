@@ -5,22 +5,12 @@
  mrgingham_pywrap.o: CFLAGS += -Wno-cast-function-type
  
 -mrgingham_pywrap.o: CCXXFLAGS += $(PY_MRBUILD_CFLAGS)
-+# The python wrapper includes numpy headers. mrbuild normally provides the
-+# python include flags in PY_MRBUILD_CFLAGS, but the numpy include directory
-+# must be added explicitly (it is not always reported by the build system,
-+# notably when cross-building).
-+PY_NUMPY_CFLAGS := $(shell python3 -c 'import numpy; print("-I" + numpy.get_include())' 2>/dev/null)
-+mrgingham_pywrap.o: CCXXFLAGS += $(PY_MRBUILD_CFLAGS) $(PY_NUMPY_CFLAGS)
++# mrbuild's PY_MRBUILD_CFLAGS does not always include the numpy include
++# directory (e.g. when numpy is only installed for the default python, or in
++# cross/native builds where the interpreter lookup fails). Ask python directly
++# for the numpy headers so the extension always finds numpy/arrayobject.h.
++NUMPY_INCLUDE := $(shell python3 -c "import numpy; print(numpy.get_include())" 2>/dev/null)
++mrgingham_pywrap.o: CCXXFLAGS += $(PY_MRBUILD_CFLAGS) $(if $(NUMPY_INCLUDE),-I$(NUMPY_INCLUDE))
  mrgingham_pywrap_cplusplus_bridge.o: CCXXFLAGS += -fPIC
  mrgingham_pywrap.o: $(addsuffix .h,$(wildcard *.docstring))
  
---- a/debian/rules
-+++ b/debian/rules
-@@ -21,6 +21,7 @@
- # because the build system will see it's done already
- override_dh_auto_build:
- 	export VERSION=$(shell echo $(DEB_VERSION) | sed "s/-.*//");	\
-+	export PY_NUMPY_CFLAGS=$$(python3 -c 'import numpy; print("-I" + numpy.get_include())' 2>/dev/null); \
- 	for v in `py3versions -s | sed s/python//g`; do			\
- 	  rm -f *pywrap*.o;						\
- 	  PYTHON_VERSION_FOR_EXTENSIONS=$$v dh_auto_build;		\

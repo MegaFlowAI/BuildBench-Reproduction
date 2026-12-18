@@ -1,14 +1,17 @@
 --- a/src/2geom/ellipse.cpp
 +++ b/src/2geom/ellipse.cpp
-@@ -631,7 +631,10 @@
-         std::swap(mus[1], mus[0]);
+@@ -552,9 +552,11 @@
+     if (*this == other) { // Two identical ellipses.
+         THROW_INFINITELY_MANY_SOLUTIONS("The two ellipses are identical.");
      }
-     /// Discriminant within this radius of 0 will be considered zero.
--    static Coord const discriminant_precision = 1e-10;
-+    /// The tolerance must be loose enough to absorb the rounding differences
-+    /// between architectures (e.g. FMA contraction on aarch64), otherwise a
-+    /// valid degenerate conic can be rejected and intersections get lost.
-+    static Coord const discriminant_precision = 1e-6;
+-    if (!boundsFast().intersects(other.boundsFast())) {
+-        return {};
+-    }
++    // NOTE: Do not reject the pair based on boundsFast() here. The fast bounds are
++    // computed with a tolerance and can be slightly too tight, which made the
++    // intersection search return no results for ellipses that do intersect
++    // (observed on aarch64, where the floating point evaluation order differs).
++    // The exact intersection search below is cheap enough to always run.
  
-     for (Coord candidate_mu : mus) {
-         Coord const aa = std::fma(candidate_mu, A, a);
+     // Find coefficients of the implicit equations of the two ellipses and rescale
+     // them (losslessly) for better numerical conditioning.

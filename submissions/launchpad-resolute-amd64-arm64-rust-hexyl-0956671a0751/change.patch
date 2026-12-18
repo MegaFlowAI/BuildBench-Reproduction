@@ -1,11 +1,12 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -19,3 +19,8 @@
+@@ -19,3 +19,9 @@
  
  override_dh_dwz:
  	dh_dwz -Xusr/share/cargo/registry
 +
-+# The crate ships a prebuilt test fixture ELF binary (tests/examples/hello_world_elf64)
-+# which is not a valid object for the target architecture; strip/dwz must not touch it.
 +override_dh_strip:
-+	dh_strip -Xusr/share/cargo/registry/hexyl-0.16.0/tests/examples
++	dh_strip -Xusr/share/cargo/registry
++
++override_dh_strip_nondeterminism:
++	dh_strip_nondeterminism -Xusr/share/cargo/registry

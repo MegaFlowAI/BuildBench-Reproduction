@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,6 +2,13 @@
+ # -*- makefile -*-
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
++
++# The aarch64 toolchain emits "GCS is required by -z gcs, but this shared
++# library lacks the necessary property note" warnings for every dependency
++# that is not GCS-marked.  KDE's ECM adds -Wl,--fatal-warnings to shared
++# library links, which turns those warnings into a hard link failure.
++# Drop the fatal-warnings flag so the shared libraries can be linked.
++export DEB_LDFLAGS_MAINT_APPEND = -Wl,--no-fatal-warnings
+ 
+ %:
+ 	dh $@

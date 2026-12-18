@@ -1,6 +1,6 @@
 --- a/src/lib.rs
 +++ b/src/lib.rs
-@@ -30,8 +30,14 @@
+@@ -30,8 +30,15 @@
      Throughput,
  };
  
@@ -9,28 +9,41 @@
 +#[cfg(not(any(
 +    target_arch = "x86_64",
 +    target_arch = "x86",
-+    target_arch = "aarch64"
++    target_arch = "aarch64",
++    target_arch = "arm"
 +)))]
 +compile_error!(
-+    "criterion-cycles-per-byte currently relies on x86, x86_64 or aarch64."
++    "criterion-cycles-per-byte currently relies on x86, x86_64, aarch64 or arm."
 +);
  
  /// `CyclesPerByte` measures clock cycles using the x86 or x86_64 `rdtsc` instruction. `cpb` is
  /// the preferred measurement for cryptographic algorithms.
-@@ -47,6 +53,16 @@
+@@ -47,6 +54,28 @@
      #[cfg(target_arch = "x86")]
      unsafe {
          core::arch::x86::_rdtsc()
 +    }
 +
-+    // On aarch64 there is no `rdtsc`; the generic timer counter
-+    // (`cntvct_el0`) is the closest equivalent and is readable from
-+    // userspace on Linux.
++    // On aarch64/arm there is no rdtsc; use the generic timer counter, which is
++    // a monotonically increasing cycle-ish counter available in EL0.
 +    #[cfg(target_arch = "aarch64")]
 +    unsafe {
 +        let value: u64;
-+        core::arch::asm!("mrs {}, cntvct_el0", out(reg) value, options(nostack, preserves_flags));
++        core::arch::asm!("mrs {}, cntvct_el0", out(reg) value, options(nomem, nostack, preserves_flags));
 +        value
++    }
++
++    #[cfg(target_arch = "arm")]
++    unsafe {
++        let lo: u32;
++        let hi: u32;
++        core::arch::asm!(
++            "mrrc p15, 0, {0}, {1}, c14",
++            out(reg) lo,
++            out(reg) hi,
++            options(nomem, nostack, preserves_flags)
++        );
++        ((hi as u64) << 32) | (lo as u64)
      }
  }
  

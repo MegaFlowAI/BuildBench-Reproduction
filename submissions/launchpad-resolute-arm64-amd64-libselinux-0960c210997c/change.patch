@@ -1,36 +1,69 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -55,8 +55,7 @@
+@@ -12,8 +12,8 @@
+ # for cross compilation
+ ifneq ($(DEB_HOST_GNU_TYPE),$(DEB_BUILD_GNU_TYPE))
+   export _PYTHON_SYSCONFIGDATA_NAME=_sysconfigdata__$(DEB_HOST_MULTIARCH)
+-  # When ruby_env is expanded, $* is the ruby interpreter.
+-  ruby_env = RUBYLIB=$(libdir)/ruby-crossbuild/$$($* -e "puts RbConfig::CONFIG['ruby_version']")
++  # When ruby_env is expanded, $(1) is the ruby interpreter.
++  ruby_env = RUBYLIB=$(libdir)/ruby-crossbuild/$$($(1) -e "puts RbConfig::CONFIG['ruby_version']")
+ endif
  
+ include /usr/share/dpkg/buildopts.mk
+@@ -42,46 +42,30 @@
+ extra_make_args := ARCH=$(patsubst i%86,i386,$(DEB_HOST_GNU_CPU))
+ extra_make_args += USE_PCRE2=y
+ 
+-override_dh_auto_build: $(PY3VERSIONS:%=build-python-%) $(RUBY_VERSIONS:%=build-ruby-%) build-all
++override_dh_auto_build: build-all
++	$(foreach py,$(PY3VERSIONS),$(MAKE) pywrap $(extra_make_args) PYTHON=python$(py) &&) true
++	$(foreach rb,$(RUBY_VERSIONS),$(call ruby_env,$(rb)) $(MAKE) rubywrap $(extra_make_args) RUBY=$(rb) &&) true
+ 
+ build-all:
+ 	$(MAKE) all $(extra_make_args)
+ 
+-build-python-%: build-all
+-	$(MAKE) pywrap $(extra_make_args) PYTHON=python$*
+-
+-build-ruby-%: build-all
+-	$(ruby_env) $(MAKE) rubywrap $(extra_make_args) RUBY=$*
+-
  destdir := '$(CURDIR)/debian/tmp'
  
 -override_dh_auto_install: $(PY3VERSIONS:%=install-python-%) \
 -                          $(RUBY_VERSIONS:%=install-ruby-%)
-+override_dh_auto_install: install-python-all install-ruby-all
++override_dh_auto_install:
  	$(MAKE) install $(extra_make_args) DESTDIR=$(destdir) \
  	  LIBDIR=$(libdir) \
  	  SHLIBDIR=$(libdir)
-@@ -64,6 +63,23 @@
++	$(foreach py,$(PY3VERSIONS),$(MAKE) install-pywrap $(extra_make_args) PYTHON=python$(py) DESTDIR=$(destdir) DEB_PYTHON_INSTALL_LAYOUT=deb &&) true
++	$(foreach rb,$(RUBY_VERSIONS),$(call ruby_env,$(rb)) $(MAKE) install-rubywrap $(extra_make_args) RUBY=$(rb) DESTDIR=$(destdir) &&) true
+   # Patch the python installations.
  	find $(destdir) -name direct_url.json -delete
  	find $(destdir) -name RECORD -exec sed -i '/\/direct_url.json,/d' {} +
  
-+# The python bindings are built and installed with pip in the shared src/
-+# directory, which is not safe to run concurrently for several python
-+# versions (they share the build/ tree). Serialize these steps.
-+install-python-all:
-+	set -e; for v in $(PY3VERSIONS); do \
-+	  $(MAKE) install-pywrap $(extra_make_args) PYTHON=python$$v \
-+	    DESTDIR=$(destdir) DEB_PYTHON_INSTALL_LAYOUT=deb; \
-+	done
-+
-+install-ruby-all:
-+	set -e; for v in $(RUBY_VERSIONS); do \
-+	  RUBYLIB=$(libdir)/ruby-crossbuild/$$($$v -e "puts RbConfig::CONFIG['ruby_version']") \
-+	  $(MAKE) install-rubywrap $(extra_make_args) RUBY=$$v \
-+	    DESTDIR=$(destdir); \
-+	done
-+
-+# Keep the per-version targets available for manual use.
- install-python-%:
- 	$(MAKE) install-pywrap $(extra_make_args) PYTHON=python$* DESTDIR=$(destdir) DEB_PYTHON_INSTALL_LAYOUT=deb
+-install-python-%:
+-	$(MAKE) install-pywrap $(extra_make_args) PYTHON=python$* DESTDIR=$(destdir) DEB_PYTHON_INSTALL_LAYOUT=deb
+-
+-install-ruby-%:
+-	$(ruby_env) \
+-	$(MAKE) install-rubywrap $(extra_make_args) RUBY=$* DESTDIR=$(destdir)
+-
+ execute_before_dh_installdeb-arch:
+ 	sed -e"s/#DEB_HOST_MULTIARCH#/$(DEB_HOST_MULTIARCH)/g" debian/libselinux1.triggers.in > debian/libselinux1.triggers
  
+-override_dh_auto_clean: $(PY3VERSIONS:%=clean-python-%) \
+-                        $(RUBY_VERSIONS:%=clean-ruby-%)
++override_dh_auto_clean:
++	$(foreach py,$(PY3VERSIONS),$(MAKE) clean-pywrap $(extra_make_args) PYTHON=python$(py) || true;)
++	$(foreach rb,$(RUBY_VERSIONS),$(call ruby_env,$(rb)) $(MAKE) clean-rubywrap $(extra_make_args) RUBY=$(rb) || true;)
+ 	rm -f utils/getpolicyload
+ 	$(MAKE) distclean $(extra_make_args) PYTHON=true
+-
+-clean-python-%:
+-	$(MAKE) clean-pywrap $(extra_make_args) PYTHON=python$*
+-
+-clean-ruby-%:
+-	$(ruby_env) \
+-	$(MAKE) clean-rubywrap $(extra_make_args) RUBY=$*
