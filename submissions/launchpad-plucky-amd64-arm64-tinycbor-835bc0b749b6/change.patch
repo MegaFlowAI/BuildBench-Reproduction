@@ -1,0 +1,97 @@
+--- a/src/cborinternal_p.h
++++ b/src/cborinternal_p.h
+@@ -98,6 +98,39 @@
+ #  endif
+ #endif /* CBOR_NO_HALF_FLOAT_TYPE */
+ 
++#ifndef CBOR_NO_FLOATING_POINT
++static inline bool convertToUint64(double v, uint64_t *absolute)
++{
++    double supremum;
++    v = fabs(v);
++
++    /* C11 standard section 6.3.1.4 "Real floating and integer" says:
++     *
++     *  1 When a finite value of real floating type is converted to an integer
++     *    type other than _Bool, the fractional part is discarded (i.e., the
++     *    value is truncated toward zero). If the value of the integral part
++     *    cannot be represented by the integer type, the behavior is undefined.
++     *
++     * So we must perform a range check that v <= UINT64_MAX, but we can't use
++     * UINT64_MAX + 1.0 because the standard continues:
++     *
++     *  2 When a value of integer type is converted to a real floating type, if
++     *    the value being converted can be represented exactly in the new type,
++     *    it is unchanged. If the value being converted is in the range of
++     *    values that can be represented but cannot be represented exactly, the
++     *    result is either the nearest higher or nearest lower representable
++     *    value, chosen in an implementation-defined manner.
++     */
++    supremum = -2.0 * INT64_MIN;     /* -2 * (- 2^63) == 2^64 */
++    if (v >= supremum)
++        return false;
++
++    /* Now we can convert, these two conversions cannot be UB */
++    *absolute = v;
++    return *absolute == v;
++}
++#endif
++
+ #ifndef CBOR_INTERNAL_API
+ #  define CBOR_INTERNAL_API
+ #endif
+--- a/src/cborpretty.c
++++ b/src/cborpretty.c
+@@ -144,39 +144,6 @@
+  * \value CborPrettyDefaultFlags                Default conversion flags.
+  */
+ 
+-#ifndef CBOR_NO_FLOATING_POINT
+-static inline bool convertToUint64(double v, uint64_t *absolute)
+-{
+-    double supremum;
+-    v = fabs(v);
+-
+-    /* C11 standard section 6.3.1.4 "Real floating and integer" says:
+-     *
+-     *  1 When a finite value of real floating type is converted to an integer
+-     *    type other than _Bool, the fractional part is discarded (i.e., the
+-     *    value is truncated toward zero). If the value of the integral part
+-     *    cannot be represented by the integer type, the behavior is undefined.
+-     *
+-     * So we must perform a range check that v <= UINT64_MAX, but we can't use
+-     * UINT64_MAX + 1.0 because the standard continues:
+-     *
+-     *  2 When a value of integer type is converted to a real floating type, if
+-     *    the value being converted can be represented exactly in the new type,
+-     *    it is unchanged. If the value being converted is in the range of
+-     *    values that can be represented but cannot be represented exactly, the
+-     *    result is either the nearest higher or nearest lower representable
+-     *    value, chosen in an implementation-defined manner.
+-     */
+-    supremum = -2.0 * INT64_MIN;     /* -2 * (- 2^63) == 2^64 */
+-    if (v >= supremum)
+-        return false;
+-
+-    /* Now we can convert, these two conversions cannot be UB */
+-    *absolute = v;
+-    return *absolute == v;
+-}
+-#endif
+-
+ static void printRecursionLimit(CborStreamFunction stream, void *out)
+ {
+     stream(out, "<nesting too deep, recursion stopped>");
+--- a/src/cbortojson.c
++++ b/src/cbortojson.c
+@@ -636,8 +636,8 @@
+             status->flags |= r == FP_NAN ? NumberWasNaN :
+                                            NumberWasInfinite | (val < 0 ? NumberWasNegative : 0);
+         } else {
+-            uint64_t ival = (uint64_t)fabs(val);
+-            if ((double)ival == fabs(val)) {
++            uint64_t ival;
++            if (convertToUint64(val, &ival)) {
+                 /* print as integer so we get the full precision */
+                 r = fprintf(out, "%s%" PRIu64, val < 0 ? "-" : "", ival);
+                 status->flags |= TypeWasNotNative;   /* mark this integer number as a double */
