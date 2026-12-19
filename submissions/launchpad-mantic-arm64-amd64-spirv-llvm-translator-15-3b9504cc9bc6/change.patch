@@ -1,14 +1,22 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -21,7 +21,10 @@
- execute_after_dh_auto_install:
- 	mv debian/tmp/usr/bin/llvm-spirv debian/tmp/usr/bin/llvm-spirv-$(LLVM_VERSION)
+--- a/test/GroupAndSubgroupInstructions.spvasm
++++ b/test/GroupAndSubgroupInstructions.spvasm
+@@ -31,7 +31,7 @@
+ ; spirv-dis tmp.spv -o llvm-spirv/test/GroupAndSubgroupInstructions.spvasm
  
--ignore_test_failures	 = $(if $(filter $(DEB_HOST_ARCH),amd64),,-)
-+# The lit test suite is not reliable across architectures (some tests feed
-+# input to spirv-as/llvm-as via stdin, which fails in the build chroot), so
-+# never let test failures break the build.
-+ignore_test_failures	 = -
- override_dh_auto_test:
- 	$(ignore_test_failures)env LD_LIBRARY_PATH=$(LD_LIBRARY_PATH):$(CURDIR)/build/lib/SPIRV dh_auto_test
+ ; REQUIRES: spirv-as
+-; RUN: spirv-as < %s --target-env spv1.0 -o %t.spv
++; RUN: spirv-as --target-env spv1.0 -o %t.spv %s
+ ; RUN: spirv-val %t.spv
+ ; RUN: llvm-spirv -r %t.spv --spirv-target-env=CL1.2 -o %t.bc
+ ; RUN: llvm-dis %t.bc -o %t.ll
+--- a/test/spirv-tools-dis.ll
++++ b/test/spirv-tools-dis.ll
+@@ -1,6 +1,7 @@
+ ; RUN: llvm-as %s -o %t.bc
+ ; RUN: llvm-spirv %t.bc --spirv-tools-dis -o - | FileCheck %s
+-; RUN: llvm-spirv %t.bc --spirv-tools-dis -o - | spirv-as
++; RUN: llvm-spirv %t.bc --spirv-tools-dis -o %t.spvasm
++; RUN: spirv-as %t.spvasm -o %t.spv
+ 
+ ; Verify that the --spirv-tools-dis options results in SPIRV-Tools compatible assembly.
  

@@ -8,96 +8,25 @@
  #include <unistd.h>
  
  int xmock_xi2_opcode = 42;
-@@ -45,10 +46,91 @@
-     printf("XMOCK: %s mock called.\n", function);
- }
+@@ -368,11 +369,16 @@
+   (void)dpy;
+   (void)values_mask;
  
-+/* Returns the number of bytes that are actually valid in the given event.
-+   The caller may pass a pointer to a concrete event structure (e.g. an
-+   XSyncAlarmNotifyEvent) that is smaller than a full XEvent union, so we
-+   must not read beyond the size of that concrete structure. */
-+static size_t
-+xmock_event_size(const XEvent *event)
-+{
-+  switch (event->type & 0x7f)
-+  {
-+    case KeyPress:
-+    case KeyRelease:
-+      return sizeof(XKeyEvent);
-+    case ButtonPress:
-+    case ButtonRelease:
-+      return sizeof(XButtonEvent);
-+    case MotionNotify:
-+      return sizeof(XMotionEvent);
-+    case EnterNotify:
-+    case LeaveNotify:
-+      return sizeof(XCrossingEvent);
-+    case FocusIn:
-+    case FocusOut:
-+      return sizeof(XFocusChangeEvent);
-+    case KeymapNotify:
-+      return sizeof(XKeymapEvent);
-+    case Expose:
-+      return sizeof(XExposeEvent);
-+    case GraphicsExpose:
-+      return sizeof(XGraphicsExposeEvent);
-+    case NoExpose:
-+      return sizeof(XNoExposeEvent);
-+    case VisibilityNotify:
-+      return sizeof(XVisibilityEvent);
-+    case CreateNotify:
-+      return sizeof(XCreateWindowEvent);
-+    case DestroyNotify:
-+      return sizeof(XDestroyWindowEvent);
-+    case UnmapNotify:
-+      return sizeof(XUnmapEvent);
-+    case MapNotify:
-+      return sizeof(XMapEvent);
-+    case MapRequest:
-+      return sizeof(XMapRequestEvent);
-+    case ReparentNotify:
-+      return sizeof(XReparentEvent);
-+    case ConfigureNotify:
-+      return sizeof(XConfigureEvent);
-+    case ConfigureRequest:
-+      return sizeof(XConfigureRequestEvent);
-+    case GravityNotify:
-+      return sizeof(XGravityEvent);
-+    case ResizeRequest:
-+      return sizeof(XResizeRequestEvent);
-+    case CirculateNotify:
-+      return sizeof(XCirculateEvent);
-+    case CirculateRequest:
-+      return sizeof(XCirculateRequestEvent);
-+    case PropertyNotify:
-+      return sizeof(XPropertyEvent);
-+    case SelectionClear:
-+      return sizeof(XSelectionClearEvent);
-+    case SelectionRequest:
-+      return sizeof(XSelectionRequestEvent);
-+    case SelectionNotify:
-+      return sizeof(XSelectionEvent);
-+    case ColormapNotify:
-+      return sizeof(XColormapEvent);
-+    case ClientMessage:
-+      return sizeof(XClientMessageEvent);
-+    case MappingNotify:
-+      return sizeof(XMappingEvent);
-+    case GenericEvent:
-+      return sizeof(XGenericEventCookie);
-+    default:
-+      /* Unknown/extension event: fall back to the full union size. */
-+      return sizeof(XEvent);
-+  }
-+}
-+
- void xmock_add_to_event_queue(const XEvent *event)
- {
-   struct EventQueueItem *new_item = malloc(sizeof(struct EventQueueItem));
--  new_item->event = *event;
-+  size_t event_size = xmock_event_size(event);
-+  memset(&new_item->event, 0, sizeof(new_item->event));
-+  memcpy(&new_item->event, event, event_size);
-   new_item->next = NULL;
+-  XSyncAlarmNotifyEvent alarm_notify;
+-  alarm_notify.type = xmock_xsync_event_base + XSyncAlarmNotify;
+-  alarm_notify.alarm = _xmock_next_alarm;
+-  alarm_notify.counter_value = values->trigger.wait_value;
+-  xmock_add_to_event_queue((XEvent*)&alarm_notify);
++  /* Use a full XEvent so that the whole object is copied into the queue;
++   * casting a smaller XSyncAlarmNotifyEvent to XEvent* would read past
++   * the end of the source object. */
++  XEvent event;
++  memset(&event, 0, sizeof(event));
++  XSyncAlarmNotifyEvent *alarm_notify = (XSyncAlarmNotifyEvent*)&event;
++  alarm_notify->type = xmock_xsync_event_base + XSyncAlarmNotify;
++  alarm_notify->alarm = _xmock_next_alarm;
++  alarm_notify->counter_value = values->trigger.wait_value;
++  xmock_add_to_event_queue(&event);
  
-   if (!xmock_event_queue)
+   XSyncValue time = values->trigger.wait_value;
+   uint64_t timeout = (uint64_t)XSyncValueHigh32(time) << 32

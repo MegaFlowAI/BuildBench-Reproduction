@@ -1,13 +1,45 @@
+--- a/coq-mathcomp-bigenough.opam
++++ b/coq-mathcomp-bigenough.opam
+@@ -21,7 +21,7 @@
+ build: [make "-j%{jobs}%"]
+ install: [make "install"]
+ depends: [
+-  "coq" {(>= "8.10" & < "8.15~") | (= "dev")}
++  "coq" {(>= "8.10") | (= "dev")}
+   "coq-mathcomp-ssreflect" {>= "1.6"}
+ ]
+ 
+--- a/meta.yml
++++ b/meta.yml
+@@ -35,7 +35,7 @@
+ 
+ supported_coq_versions:
+   text: '8.10 or later'
+-  opam: '{(>= "8.10" & < "8.15~") | (= "dev")}'
++  opam: '{(>= "8.10") | (= "dev")}'
+ 
+ dependencies:
+ - opam:
 --- a/debian/rules
 +++ b/debian/rules
-@@ -6,6 +6,10 @@
+@@ -3,13 +3,18 @@
+ include /usr/share/dpkg/pkg-info.mk
+ include /usr/share/ocaml/ocamlvars.mk
+ 
++# Make sure the Coq toolchain used to compile the library is the one
++# shipped by the coq package, so that the .vo files we produce are
++# consistent with the ones from libcoq-mathcomp-ssreflect.
++COQBIN := /usr/bin/
++
  %:
  	dh $@ --with ocaml
  
-+override_dh_auto_clean:
-+	rm -f *.vo *.vok *.vos *.glob *.aux .*.aux
-+	dh_auto_clean
-+
  override_dh_auto_build:
- 	make
+-	make
++	$(MAKE) COQBIN=$(COQBIN)
  	dune build
+ 
+ override_dh_auto_install:
+-	make install DESTDIR=$(CURDIR)/debian/tmp
++	$(MAKE) COQBIN=$(COQBIN) install DESTDIR=$(CURDIR)/debian/tmp
+ 	dune install --destdir $(CURDIR)/debian/tmp

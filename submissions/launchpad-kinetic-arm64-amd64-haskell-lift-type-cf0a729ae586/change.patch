@@ -1,13 +1,16 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -5,5 +5,10 @@
+@@ -5,5 +5,13 @@
  DEB_CABAL_PACKAGE = lift-type
  DEB_DEFAULT_COMPILER = ghc
  
-+# GHC's dynamic objects are not built with LTO; passing the distro LTO
-+# LDFLAGS (-flto=auto) to the linker makes ld.gold fail with
-+# "requires dynamic R_X86_64_PC32 reloc ... recompile with -fPIC".
-+DEB_BUILD_MAINT_OPTIONS = optimize=-lto
++# Ubuntu's default LDFLAGS contain -flto=auto / -ffat-lto-objects.  Passing
++# those to the linker for GHC's dynamic objects (which are not compiled with
++# LTO/PIC support) makes ld.gold fail with
++#   "requires dynamic R_X86_64_PC32 reloc ... recompile with -fPIC".
++# Strip the LTO flags from the flags handed to GHC.
++LDFLAGS := $(shell echo "$(LDFLAGS)" | sed -e 's/-flto=auto//g' -e 's/-ffat-lto-objects//g')
++export LDFLAGS
 +
  include /usr/share/cdbs/1/rules/debhelper.mk
  include /usr/share/cdbs/1/class/hlibrary.mk

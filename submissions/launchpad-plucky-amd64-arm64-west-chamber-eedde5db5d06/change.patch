@@ -1,12 +1,47 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -36,6 +36,9 @@
+@@ -36,9 +36,26 @@
  	dh_auto_clean -- distclean
  
  execute_after_dh_install:
+-	dh_install -p$(psource) mconfig usr/src/modules/$(sname)/
+-	dh_install -p$(psource) extensions/Kbuild extensions/xt_*.c usr/src/modules/$(sname)/extensions/
+-	dh_install -p$(psource) debian/changelog debian/copyright debian/clean debian/modules/* usr/src/modules/$(sname)/debian/
 +	# west-chamber-source and west-chamber-dkms are Architecture: all, so
-+	# dh_install skips them during binary-arch.  Stage their files explicitly
-+	# so that the tarball below can always be created.
- 	dh_install -p$(psource) mconfig usr/src/modules/$(sname)/
- 	dh_install -p$(psource) extensions/Kbuild extensions/xt_*.c usr/src/modules/$(sname)/extensions/
- 	dh_install -p$(psource) debian/changelog debian/copyright debian/clean debian/modules/* usr/src/modules/$(sname)/debian/
++	# dh_install skips them when only the arch-dependent packages are built
++	# (binary-arch).  Stage their payload explicitly in that case.
++	if [ ! -d debian/$(psource)/usr/src ]; then \
++		install -d debian/$(psource)/usr/src/modules/$(sname)/extensions \
++			debian/$(psource)/usr/src/modules/$(sname)/debian; \
++		cp -a mconfig debian/$(psource)/usr/src/modules/$(sname)/; \
++		cp -a extensions/Kbuild extensions/xt_*.c \
++			debian/$(psource)/usr/src/modules/$(sname)/extensions/; \
++		cp -a debian/changelog debian/copyright debian/clean debian/modules/* \
++			debian/$(psource)/usr/src/modules/$(sname)/debian/; \
++	fi
++	if [ ! -d debian/$(dkmssource)/usr/src ]; then \
++		install -d debian/$(dkmssource)/usr/src/$(dkmssname)/extensions; \
++		cp -a mconfig debian/$(dkmssource)/usr/src/$(dkmssname)/; \
++		cp -a extensions/Kbuild extensions/xt_*.c \
++			debian/$(dkmssource)/usr/src/$(dkmssname)/extensions/; \
++		echo 'ccflags-y += -I$${XTABLESDIR}/extensions' \
++			>> debian/$(dkmssource)/usr/src/$(dkmssname)/extensions/Kbuild; \
++	fi
+ 	tar c \
+ 		-C debian/$(psource)/usr/src \
+ 		--numeric-owner --owner=0 --group=0 \
+@@ -51,9 +68,11 @@
+ 	tar tfv debian/$(psource)/usr/src/$(sname).tar.bz2
+ 
+ 	# DKMS
+-	dh_install -p$(dkmssource) mconfig usr/src/$(dkmssname)/
+-	dh_install -p$(dkmssource) extensions/Kbuild extensions/xt_*.c usr/src/$(dkmssname)/extensions/
+-	echo 'ccflags-y += -I$${XTABLESDIR}/extensions' >> debian/$(dkmssource)/usr/src/$(dkmssname)/extensions/Kbuild
++	if [ -d debian/$(dkmssource) ]; then \
++		dh_install -p$(dkmssource) mconfig usr/src/$(dkmssname)/; \
++		dh_install -p$(dkmssource) extensions/Kbuild extensions/xt_*.c usr/src/$(dkmssname)/extensions/; \
++		echo 'ccflags-y += -I$${XTABLESDIR}/extensions' >> debian/$(dkmssource)/usr/src/$(dkmssname)/extensions/Kbuild; \
++	fi
+ 
+ override_dh_auto_test:
+ 

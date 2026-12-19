@@ -1,30 +1,35 @@
+--- a/configure.ac
++++ b/configure.ac
+@@ -131,7 +131,14 @@
+ AM_PATH_PYTHON([], [], [PYTHON=python])
+ 
+ dnl Documentation
+-GTK_DOC_CHECK(1.0)
++dnl Only require gtk-doc when it is actually available; this keeps
++dnl arch-only builds working when gtk-doc-tools is not installed.
++m4_ifdef([GTK_DOC_CHECK], [
++  GTK_DOC_CHECK(1.0)
++], [
++  AC_MSG_WARN([gtk-doc macros not found, disabling documentation])
++  enable_gtk_doc=no
++])
+ 
+ dnl GObject Introspection
+ GOBJECT_INTROSPECTION_CHECK([0.9.6])
 --- a/debian/rules
 +++ b/debian/rules
-@@ -12,6 +12,19 @@
+@@ -12,6 +12,14 @@
  configure_flags += --enable-gtk-doc --enable-gtk-doc-html
  endif
  
-+# gtk-doc-tools is only a Build-Depends-Indep (and is not installed for
-+# arch-only builds), so gtkdocize may be missing; autoreconf would then fail.
-+# Provide a no-op gtkdocize in that case so autoreconf can complete.
-+override_dh_autoreconf:
-+	@if ! command -v gtkdocize >/dev/null 2>&1; then \
-+		mkdir -p debian/autoreconf-shim; \
-+		printf '#!/bin/sh\nexit 0\n' > debian/autoreconf-shim/gtkdocize; \
-+		chmod +x debian/autoreconf-shim/gtkdocize; \
-+		PATH="$(CURDIR)/debian/autoreconf-shim:$$PATH" dh_autoreconf; \
-+	else \
-+		dh_autoreconf; \
-+	fi
++# gtk-doc-tools is only a Build-Depends-Indep; when it is not installed
++# (e.g. arch-only builds) autoreconf must not try to run gtkdocize.
++ifneq ($(shell command -v gtkdocize 2>/dev/null),)
++export DH_AUTORECONF_ARGS = 
++else
++export DH_AUTORECONF_ARGS = --exclude=gtkdocize
++endif
 +
  override_dh_auto_configure:
  	dh_auto_configure -- --enable-introspection=yes $(configure_flags)
  
-@@ -23,3 +36,7 @@
- 
- override_dh_installexamples:
- 	dh_installexamples -XMakefile
-+
-+override_dh_clean:
-+	dh_clean
-+	rm -rf debian/autoreconf-shim

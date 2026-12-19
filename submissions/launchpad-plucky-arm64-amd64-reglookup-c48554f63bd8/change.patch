@@ -9,14 +9,21 @@
  
  lib_src = ['lib/regfi.c',
             'lib/winsec.c',
---- a/debian/patches/fix-install.patch
-+++ b/debian/patches/fix-install.patch
-@@ -10,7 +10,7 @@
-  cflags += os.environ.get('CFLAGS','-fPIE -pie -fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2')
-  
- -linkflags = "-fPIC " + os.environ.get('LDFLAGS',"-Wl,-z,relro,-z,now")
--+linkflags = "-fPIE -pie " + os.environ.get('LDFLAGS','-z relro -z now')
-++linkflags = "-fPIC " + os.environ.get('LDFLAGS','-z relro -z now')
-  
-  lib_src = ['lib/regfi.c',
-             'lib/winsec.c',
+@@ -33,12 +33,14 @@
+ # Libraries
+ libregfi_static = env.Library(lib_src)
+ libregfi = env.SharedLibrary(lib_src, LIBS=['m','pthread', 'talloc'], 
+-                             SHLIBVERSION=ABI_VERSION)
++                             SHLIBVERSION=ABI_VERSION,
++                             LINKFLAGS='-fPIC ' + os.environ.get('LDFLAGS','-z relro -z now'))
+ 
+ 
+ # Executables
+-reglookup = env.Program(['src/reglookup.c'])
+-reglookup_recover = env.Program(['src/reglookup-recover.c'])
++pieflags = '-fPIE -pie ' + os.environ.get('LDFLAGS','-z relro -z now')
++reglookup = env.Program(['src/reglookup.c'], LINKFLAGS=pieflags)
++reglookup_recover = env.Program(['src/reglookup-recover.c'], LINKFLAGS=pieflags)
+ 
+ 
+ # Documentation

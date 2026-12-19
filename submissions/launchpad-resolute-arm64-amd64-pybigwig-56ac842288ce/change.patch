@@ -1,0 +1,39 @@
+--- a/setup.py
++++ b/setup.py
+@@ -9,6 +9,36 @@
+ srcs = ["pyBigWig.c"]
+ 
+ libs=["BigWig", "m", "z"]
++
++# Prefer the shared libBigWig when it is available: the static archive shipped
++# by libbigwig-dev is not guaranteed to be built with -fPIC, which makes the
++# link of this Python extension module fail on some architectures.
++def _has_shared_bigwig():
++    import os
++    dirs = ["/usr/lib", "/usr/lib64", "/usr/local/lib"]
++    for multiarch in ("x86_64-linux-gnu", "aarch64-linux-gnu",
++                      "arm-linux-gnueabihf", "powerpc64le-linux-gnu",
++                      "s390x-linux-gnu", "riscv64-linux-gnu",
++                      "i386-linux-gnu"):
++        dirs.append("/usr/lib/" + multiarch)
++    for d in dirs:
++        for name in ("libBigWig.so", "libBigWig.so.0"):
++            if os.path.exists(os.path.join(d, name)):
++                return True
++    # Fall back to asking the compiler where the library lives.
++    try:
++        out = subprocess.check_output(
++            ["cc", "-print-file-name=libBigWig.so"], stderr=subprocess.DEVNULL)
++        out = out.decode().strip()
++        if out and os.path.exists(out):
++            return True
++    except Exception:
++        pass
++    return False
++
++if _has_shared_bigwig():
++    # Force the linker to pick libBigWig.so instead of libBigWig.a
++    libs[0] = ":libBigWig.so"
+ 
+ # do not link to python on mac, see https://github.com/deeptools/pyBigWig/issues/58
+ if 'dynamic_lookup' not in (sysconfig.get_config_var('LDSHARED') or ''):

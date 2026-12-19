@@ -1,13 +1,12 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -4,6 +4,11 @@
+@@ -4,6 +4,10 @@
  DEB_CABAL_PACKAGE = tree-monad
  DEB_DEFAULT_COMPILER = ghc
  
-+# Ensure the dynamic way is compiled position independent so that the
-+# shared library links on architectures (e.g. x86_64) where non-PIC
-+# relocations against Haskell closure symbols overflow at link time.
-+DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-option=-fPIC
++# Ensure the dynamic way is compiled position-independent so that the
++# linker does not reject non-PIC relocations in *.dyn_o on x86_64.
++DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-option=-optc-fPIC
 +
  include /usr/share/cdbs/1/rules/debhelper.mk
  include /usr/share/cdbs/1/class/hlibrary.mk

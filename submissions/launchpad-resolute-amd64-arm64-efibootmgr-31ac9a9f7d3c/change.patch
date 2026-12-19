@@ -1,10 +1,20 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -7,6 +7,7 @@
+@@ -6,7 +6,7 @@
+ export DH_OPTIONS=-v
  
  ifeq ($(DEB_TARGET_ARCH),arm64)
-         DEB_LDFLAGS_MAINT_APPEND=-Wl,-z,gcs-report-dynamic=none
-+        export LDFLAGS += -Wl,-z,gcs-report-dynamic=none
+-        DEB_LDFLAGS_MAINT_APPEND=-Wl,-z,gcs-report-dynamic=none
++        export DEB_LDFLAGS_MAINT_APPEND=-Wl,-z,gcs-report-dynamic=none
  endif
  
  EFIDIR ?= $(shell dpkg-vendor --query vendor | awk '{ print tolower($$0) }')
+@@ -15,7 +15,7 @@
+ 	dh $@
+ 
+ override_dh_auto_build:
+-	dh_auto_build  -- EFIDIR=$(EFIDIR)
++	dh_auto_build  -- EFIDIR=$(EFIDIR) LDFLAGS="$(LDFLAGS) $(DEB_LDFLAGS_MAINT_APPEND)"
+ 
+ # upstream build installs into /usr/sbin ignoring target directory;
+ # since the install step is not actually needed just skip it

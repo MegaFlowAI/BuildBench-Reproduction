@@ -1,14 +1,21 @@
---- a/tests/Makefile.am
-+++ b/tests/Makefile.am
-@@ -34,6 +34,11 @@
- 	$(LD) $(EFILDFLAGS) -nostdlib -L /usr/lib -L /usr/lib64 -L $(CRTPATH) -shared -Bsymbolic $(CRTPATH)/crt0-efi-$(EFI_ARCH).o -T elf_$(EFI_ARCH)_efi.lds $< -o $@ -lefi -lgnuefi
+--- a/debian/rules
++++ b/debian/rules
+@@ -13,10 +13,17 @@
+ 	dh $@ --with autoreconf
  
- AM_CFLAGS=-fpic -I/usr/include/efi -I/usr/include/efi/$(EFI_ARCH)
-+
-+# The test object is post-processed with objcopy, which cannot read LTO
-+# objects, so make sure it is compiled as a plain ELF object.
-+AM_CFLAGS += -fno-lto
-+AM_LDFLAGS = -fno-lto
+ # Upstream tests are specific to x86, and require gcc-multilib which
+-# is only available on some x86 architectures
++# is only available on some x86 architectures.  They also build a
++# gnu-efi test binary with the host compiler and objcopy it to the
++# efi-app-$(EFI_ARCH) target, which fails when the build is not a
++# native x86 build (e.g. cross-building for amd64 on an aarch64 host).
+ override_dh_auto_test:
+ ifneq ($(filter amd64 i386 kfreebsd-amd64,$(DEB_HOST_ARCH)),)
++ifneq ($(DEB_BUILD_ARCH),$(DEB_HOST_ARCH))
++	@echo "Skipping upstream tests: cross build ($(DEB_BUILD_ARCH) -> $(DEB_HOST_ARCH))"
++else
+ 	dh_auto_test
++endif
+ endif
  
- %.rsa: Makefile
- 	openssl genrsa -out $@ 2048
+ override_dh_clean:

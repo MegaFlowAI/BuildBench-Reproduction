@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -102,6 +102,10 @@
+ export $(BUILDFLAGS) $(patsubst %,%_FOR_TARGET,$(BUILDFLAGS))
+ $(foreach flag,$(BUILDFLAGS),$(eval $(flag) := $(shell $(dpkg_buildflags_host) --get $(flag))))
+ $(foreach flag,$(BUILDFLAGS),$(eval $(flag)_FOR_TARGET := $(shell $(dpkg_buildflags_target) --get $(flag))))
++# dpkg-buildflags for the target is derived from the host architecture's
++# hardening flags; drop host-only AArch64 flags which the mingw-w64
++# (i686/x86_64) target compiler rejects.
++$(foreach flag,$(BUILDFLAGS),$(eval $(flag)_FOR_TARGET := $(filter-out -mbranch-protection=%,$($(flag)_FOR_TARGET))))
+ CFLAGS += -Wall
+ CFLAGS_FOR_TARGET += -Wall
+ CXXFLAGS += -Wall

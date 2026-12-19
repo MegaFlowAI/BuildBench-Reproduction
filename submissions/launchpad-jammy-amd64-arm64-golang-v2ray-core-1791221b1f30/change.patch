@@ -1,13 +1,16 @@
 --- a/transport/internet/headers/http/http_test.go
 +++ b/transport/internet/headers/http/http_test.go
-@@ -67,7 +67,9 @@
+@@ -67,7 +67,12 @@
  	reader := HeaderReader{}
  	_, err := reader.Read(bytes.NewReader(payload))
  
 -	if err != nil && !(strings.HasPrefix(err.Error(), "invalid") || strings.HasPrefix(err.Error(), "malformed")) {
 +	if err == nil {
-+		t.Error("expected error for long request header, but got nil")
-+	} else if !(strings.HasPrefix(err.Error(), "invalid") || strings.HasPrefix(err.Error(), "malformed")) {
++		// The random payload may happen to contain the header ending, in
++		// which case Read succeeds and there is no error to inspect.
++		return
++	}
++	if !(strings.HasPrefix(err.Error(), "invalid") || strings.HasPrefix(err.Error(), "malformed")) {
  		t.Error("unknown error ", err)
  	}
  }

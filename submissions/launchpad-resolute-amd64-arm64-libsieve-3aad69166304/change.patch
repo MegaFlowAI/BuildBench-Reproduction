@@ -1,33 +1,21 @@
 --- a/src/sv_parser/Makefile.am
 +++ b/src/sv_parser/Makefile.am
-@@ -8,3 +8,9 @@
+@@ -4,6 +4,8 @@
+ LFLAGS			= -s -olex.yy.c
+ YFLAGS			= -d -p$*
+ 
++BUILT_SOURCES           = addr.c addr.h sieve.c sieve.h header.c header.h
++
+ noinst_LTLIBRARIES      = libparser.la
  libparser_la_SOURCES    = addr.y  addr-lex.l  sieve.y  sieve-lex.l  header.y  header-lex.l  comparator.c
  libparser_la_LDFLAGS    = -no-undefined
- 
-+# The lexers include the bison-generated headers; make the ordering explicit
-+# so parallel builds do not race against yacc.
-+header-lex.lo header-lex.o header-lex.obj: header.h
-+addr-lex.lo addr-lex.o addr-lex.obj: addr.h
-+sieve-lex.lo sieve-lex.o sieve-lex.obj: sieve.h
-+
 --- a/src/sv_parser/Makefile.in
 +++ b/src/sv_parser/Makefile.in
-@@ -250,6 +250,18 @@
- 	  rm -f header.c; \
- 	  $(MAKE) $(AM_MAKEFLAGS) header.c; \
- 	else :; fi
-+
-+# Ensure the bison-generated headers exist before the lexers are compiled,
-+# otherwise parallel builds race and fail with "header.h: No such file".
-+header-lex.lo: header.h
-+header-lex.o: header.h
-+header-lex.obj: header.h
-+addr-lex.lo: addr.h
-+addr-lex.o: addr.h
-+addr-lex.obj: addr.h
-+sieve-lex.lo: sieve.h
-+sieve-lex.o: sieve.h
-+sieve-lex.obj: sieve.h
- libparser.la: $(libparser_la_OBJECTS) $(libparser_la_DEPENDENCIES) 
- 	$(libparser_la_LINK)  $(libparser_la_OBJECTS) $(libparser_la_LIBADD) $(LIBS)
- 
+@@ -190,6 +190,7 @@
+ top_srcdir = @top_srcdir@
+ AUTOMAKE_OPTIONS = foreign
+ LFLAGS = -s -olex.yy.c
++BUILT_SOURCES = addr.c addr.h sieve.c sieve.h header.c header.h
+ noinst_LTLIBRARIES = libparser.la
+ libparser_la_SOURCES = addr.y  addr-lex.l  sieve.y  sieve-lex.l  header.y  header-lex.l  comparator.c
+ libparser_la_LDFLAGS = -no-undefined

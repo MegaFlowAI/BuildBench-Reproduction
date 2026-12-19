@@ -1,10 +1,21 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -24,6 +24,7 @@
+@@ -6,6 +6,10 @@
+ ifneq (,$(shell command -v nvcc))
+ export CC = cuda-gcc
+ export CXX = cuda-g++
++# nvcc's cudafe++ frontend cannot parse the SVE vector types used by
++# glibc's <bits/math-vector.h> on aarch64, so make nvcc use the same
++# wrapper host compiler as the rest of the build.
++export CUDAHOSTCXX = cuda-g++
+ endif
+ 
+ %:
+@@ -24,6 +28,7 @@
  		-DUSE_LIBUV=OFF \
  		-DUSE_CUDA=ON \
          -DGLOO_USE_CUDA_TOOLKIT=ON \
-+		-DCMAKE_CUDA_FLAGS="-D__NO_MATH_VECTOR_H__" \
++		-DCMAKE_CUDA_HOST_COMPILER=cuda-g++ \
  		-DUSE_NCCL=ON \
  		-DUSE_ROCM=OFF \
  		-DUSE_RCCL=OFF \

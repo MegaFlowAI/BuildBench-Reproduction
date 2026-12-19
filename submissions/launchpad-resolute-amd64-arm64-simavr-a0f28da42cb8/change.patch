@@ -1,14 +1,10 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -10,6 +10,11 @@
- 
- export DEB_BUILD_MAINT_OPTIONS=hardening=+all
- export DEB_CFLAGS_MAINT_APPEND=$(shell getconf LFS_CFLAGS)
-+
-+# The LTO plugin in binutils segfaults while linking the simavr test
-+# binaries against the LTO-built libsimavr shared library on some
-+# architectures (e.g. arm64). Disable LTO for this package.
-+export DEB_BUILD_MAINT_OPTIONS := $(DEB_BUILD_MAINT_OPTIONS) optimize=-lto
- 
- MA = /$(shell dpkg-architecture -qDEB_HOST_MULTIARCH)
- 
+--- a/Makefile.common
++++ b/Makefile.common
+@@ -143,6 +143,7 @@
+ %.axf: %.c
+ 	@echo AVR-CC ${<}
+ 	@part=${<} ; part=$${part/_*}; \
++	env -u CFLAGS -u CPPFLAGS -u LDFLAGS -u LFLAGS -u CXXFLAGS \
+ 	${AVR}gcc -Wall -gdwarf-2 -Os -std=gnu99 \
+ 			-mmcu=$$part \
+ 			-DF_CPU=8000000 \

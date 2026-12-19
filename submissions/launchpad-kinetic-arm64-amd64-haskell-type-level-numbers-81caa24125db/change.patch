@@ -1,24 +1,14 @@
---- a/type-level-numbers.cabal
-+++ b/type-level-numbers.cabal
-@@ -43,7 +43,7 @@
- 
- 
- Library
--  ghc-options:     -Wall
-+  ghc-options:     -Wall -optc-fPIC -opta-fPIC
-   Build-Depends:   base >=3 && <5,
-                    template-haskell > 2.0
-   Exposed-modules: TypeLevel.Number.Classes
 --- a/debian/rules
 +++ b/debian/rules
-@@ -4,5 +4,10 @@
+@@ -4,5 +4,11 @@
  DEB_DEFAULT_COMPILER = ghc
  DEB_ENABLE_TESTS = yes
  
-+# Ensure dynamic objects are compiled as position independent code so that
-+# the shared library links on x86_64 (ld.gold rejects non-PIC relocations
-+# against static data such as string literals in TypeLevel.Number.Nat.TH).
-+DEB_GHC_EXTRA_OPTS = -optc-fPIC -opta-fPIC
++# GHC cannot link the non-PIC dynamic objects produced by the Haskell
++# buildsystem when the linker is invoked with -flto=auto (as injected by
++# dpkg-buildflags on Ubuntu).  Drop the LTO flags from the LDFLAGS that
++# cdbs forwards to GHC via -optl-*.
++DEB_LDFLAGS_MAINT_STRIP = -flto=auto -ffat-lto-objects
 +
  include /usr/share/cdbs/1/rules/debhelper.mk
  include /usr/share/cdbs/1/class/hlibrary.mk

@@ -1,23 +1,39 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -33,7 +33,7 @@
- 	DEB_CONFIGURE_EXTRA_FLAGS = --with-lapack="/usr/lib/$(DEB_HOST_MULTIARCH)/openblas-pthread/liblapack.a" --with-blas="/usr/lib/$(DEB_HOST_MULTIARCH)/openblas-pthread/libblas.a"
- endif
+--- a/configure.ac
++++ b/configure.ac
+@@ -164,6 +164,18 @@
+ LIBS="$LIBS $MUMPS_LIBS $LAPACK_LIBS $BLAS_LIBS $FCLIBS $PTHREAD_LIBS"
+ checkLIBS=$LIBS
+ AC_CHECK_FUNC($dmumps, [HAVE_MUMPS=yes])
++dnl Retry with the Fortran runtime appended (some linkers need it after the
++dnl MUMPS archives) and with the scotch error library added.
++if test x"$HAVE_MUMPS" != xyes; then
++  LIBS="$save_LIBS $MUMPS_LIBS $LAPACK_LIBS $BLAS_LIBS $PTHREAD_LIBS $FCLIBS"
++  checkLIBS=$LIBS
++  AC_CHECK_FUNC($dmumps, [HAVE_MUMPS=yes])
++fi
++if test x"$HAVE_MUMPS" != xyes; then
++  LIBS="$save_LIBS $MUMPS_LIBS -lscotcherr -lscotcherrexit $LAPACK_LIBS $BLAS_LIBS $PTHREAD_LIBS $FCLIBS"
++  checkLIBS=$LIBS
++  AC_CHECK_FUNC($dmumps, [HAVE_MUMPS=yes])
++fi
+ LIBS="$save_LIBS"
  
--MUMPS_LIBS="-ldmumps_seq -lsmumps_seq -lcmumps_seq -lzmumps_seq -lmumps_common_seq -lpord -lscotch -lesmumps -lgfortran -lquadmath"
-+MUMPS_LIBS="-ldmumps_seq -lsmumps_seq -lcmumps_seq -lzmumps_seq -lmumps_common_seq -lpord -lscotch -lscotcherr -lesmumps -lgfortran -lquadmath"
- # "/usr/lib/$(DEB_HOST_MULTIARCH)/libdmumps_seq.a /usr/lib/$(DEB_HOST_MULTIARCH)/libmumps_common_seq.a /usr/lib/$(DEB_HOST_MULTIARCH)/libmpiseq_seq.a /usr/lib/$(DEB_HOST_MULTIARCH)/libpord_seq.a -lscotch -lesmumps"
- DEB_CONFIGURE_EXTRA_FLAGS += --with-mumps-libs=$(MUMPS_LIBS)
+ if test x"$HAVE_MUMPS" != xyes; then
+--- a/mumps/Makefile
++++ b/mumps/Makefile
+@@ -50,7 +50,14 @@
+ 	@echo "By wget command, downloading a file from"
+ 	@echo "http://ftp.de.debian.org/debian/pool/main/m/mumps/${MUMPS_TAR_FILE}"
+ 	@echo "If fail, you manually put the file into " `pwd` "directory."
+-	wget http://ftp.de.debian.org/debian/pool/main/m/mumps/${MUMPS_TAR_FILE}
++	@if command -v wget >/dev/null 2>&1; then \
++		wget http://ftp.de.debian.org/debian/pool/main/m/mumps/${MUMPS_TAR_FILE}; \
++	else \
++		echo "wget is not available; cannot download ${MUMPS_TAR_FILE}."; \
++		echo "Please install the system MUMPS development package (libmumps-seq-dev)"; \
++		echo "so that configure detects MUMPS and this directory is not built."; \
++		exit 1; \
++	fi
  
-@@ -61,6 +61,11 @@
- override_dh_auto_configure:
- 	autoreconf -fi
- 	dh_auto_configure -- $(DEB_CONFIGURE_EXTRA_FLAGS)
-+	# The MUMPS link test in configure must succeed, otherwise the build
-+	# falls back to downloading the MUMPS tarball with wget (not available
-+	# in the build environment).  Fail early with a clear message instead.
-+	grep -q '^MUMPS_LIBS = -L' Makefile || \
-+	  { echo "ERROR: configure did not detect the system MUMPS libraries"; exit 1; }
- 
- override_dh_auto_install:
- 	# Default install
+ distclean: 
+ 	rm -rf build ${MUMPS_TAR_FILE}

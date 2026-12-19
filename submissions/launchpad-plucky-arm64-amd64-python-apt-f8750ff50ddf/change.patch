@@ -1,24 +1,44 @@
---- a/apt/cache.py
-+++ b/apt/cache.py
-@@ -185,10 +185,19 @@
-         for d in dirs:
-             if not os.path.exists(rootdir + d):
-                 # print "creating: ", rootdir + d
--                os.makedirs(rootdir + d)
-+                try:
-+                    os.makedirs(rootdir + d)
-+                except OSError:
-+                    # Ignore errors, e.g. when rootdir is "/" and we are
-+                    # not running as root: the directories already exist
-+                    # in that case anyway.
-+                    pass
-         for f in files:
-             if not os.path.exists(rootdir + f):
--                open(rootdir + f, "w").close()
-+                try:
-+                    open(rootdir + f, "w").close()
-+                except OSError:
-+                    pass
+--- a/tests/test_lp659438.py
++++ b/tests/test_lp659438.py
+@@ -21,6 +21,7 @@
  
-     def _run_callbacks(self, name: str) -> None:
-         """internal helper to run a callback"""
+ __author__ = "Sebastian Heinlein <devel@glatzor.de>"
+ 
++import logging
+ import os
+ import shutil
+ import tempfile
+@@ -32,6 +33,20 @@
+ import apt
+ 
+ 
++def can_write_etc_apt():
++    """Check whether /etc/apt/sources.list can be created/written.
++
++    tearDown() resets the configuration by creating a Cache with
++    rootdir="/", which requires creating /etc/apt/sources.list. This
++    only works when running as root (or with a writable /etc/apt).
++    """
++    if not os.access("/etc/apt", os.W_OK):
++        return False
++    if os.path.exists("/etc/apt/sources.list"):
++        return os.access("/etc/apt/sources.list", os.W_OK)
++    return True
++
++
+ class RegressionTestCase(testcommon.TestCase):
+     """Test suite for LP: #981896, LP: #659438
+     'Cannot locate a file for package X'
+@@ -39,6 +54,12 @@
+ 
+     def setUp(self):
+         testcommon.TestCase.setUp(self)
++        if not can_write_etc_apt():
++            logging.warning(
++                "skipping '%s' because /etc/apt is not writable"
++                % self.id()
++            )
++            self.skipTest("/etc/apt is not writable")
+         apt_pkg.config.clear("APT::Update::Post-Invoke")
+         apt_pkg.config.clear("APT::Update::Post-Invoke-Success")
+         self.chroot_path = chroot_path = tempfile.mkdtemp()

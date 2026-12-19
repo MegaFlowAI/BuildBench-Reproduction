@@ -1,16 +1,14 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -1,5 +1,13 @@
+@@ -1,5 +1,11 @@
  #!/usr/bin/make -f
  export DEB_BUILD_MAINT_OPTIONS = hardening=-all
 +
-+# dpkg-buildflags on amd64 adds -fno-cf-protection (from the "future"
-+# hardening feature), which is not understood by the compiler used here.
-+# Drop it so that the CMake compiler sanity check succeeds.
++# dpkg-buildflags on amd64 adds -fno-cf-protection (cf-protection hardening),
++# which is not understood by the compiler used for the CMake compiler check.
++# This package only builds LLVM bitcode, so drop the flag entirely.
 +DEB_CFLAGS_MAINT_STRIP = -fno-cf-protection
 +DEB_CXXFLAGS_MAINT_STRIP = -fno-cf-protection
-+DEB_CPPFLAGS_MAINT_STRIP = -fno-cf-protection
-+DEB_LDFLAGS_MAINT_STRIP = -fno-cf-protection
  
  ifneq ($(filter $(DEB_HOST_ARCH),armel mipsel powerpc),)
  CMAKEFLAGS += -DCMAKE_CXX_STANDARD_LIBRARIES=-latomic

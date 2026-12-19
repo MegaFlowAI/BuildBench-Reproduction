@@ -8,10 +8,10 @@
 -    set(CMAKE_SHARED_LINKER_FLAGS "-Wl,--fatal-warnings ${CMAKE_SHARED_LINKER_FLAGS}")
 -    set(CMAKE_MODULE_LINKER_FLAGS "-Wl,--fatal-warnings ${CMAKE_MODULE_LINKER_FLAGS}")
 +    # Linker warnings should be treated as errors.
-+    # On aarch64, binutils >= 2.45 emits GCS property-note warnings for
-+    # system libraries (Qt6, libstdc++, glibc) that lack the marking, which
-+    # would turn every shared library link into a hard failure.
-+    if(NOT CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64)$")
++    # On aarch64 the toolchain emits "-z gcs" property-note warnings for
++    # system libraries that lack the GCS marking; those are not actionable
++    # here, so do not make them fatal on that architecture.
++    if(NOT CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64)")
 +        set(CMAKE_SHARED_LINKER_FLAGS "-Wl,--fatal-warnings ${CMAKE_SHARED_LINKER_FLAGS}")
 +        set(CMAKE_MODULE_LINKER_FLAGS "-Wl,--fatal-warnings ${CMAKE_MODULE_LINKER_FLAGS}")
 +    endif()

@@ -1,21 +1,22 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -32,6 +32,14 @@
+@@ -32,6 +32,15 @@
  ABINAME=amd64
  endif
  
-+# GNU IFUNC dispatch is not usable on every architecture: the aarch64
-+# BFD linker aborts with an assertion failure (elfnn-aarch64.c) when
-+# linking the shared library with IFUNC relocations.  Fall back to the
-+# portable constructor-based dispatch on those architectures.
-+ifneq (,$(filter $(DEB_HOST_ARCH), arm64 armhf armel))
-+DISABLE_IFUNC = --no-tryifunc
++# Disable IFUNC dispatch when cross-building: the aarch64 binutils
++# linker (ld.bfd) hits an assertion failure in elfnn-aarch64.c when
++# linking the shared library with the generated IFUNC symbols.
++# Upstream supports --no-tryifunc, which falls back to constructor-based
++# run-time dispatch.
++ifneq ($(DEB_BUILD_GNU_TYPE),$(DEB_HOST_GNU_TYPE))
++DISABLE_IFUNC += --no-tryifunc
 +endif
 +
  COMMAND_VALGRIND = $(shell command -v valgrind)
  
  ifeq ($(filter /usr/bin/valgrind,$(COMMAND_VALGRIND)),)
-@@ -44,7 +52,7 @@
+@@ -44,7 +53,7 @@
  	(! command -v pandoc) || autogen/man
  	head -v $(shell find . -name lib1305.3)
  endif

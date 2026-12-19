@@ -1,15 +1,11 @@
---- a/evtxtools/message_handle.c
-+++ b/evtxtools/message_handle.c
-@@ -156,6 +156,12 @@
- on_error:
- 	if( *message_handle != NULL )
- 	{
-+		if( ( *message_handle )->mui_resource_file_cache != NULL )
-+		{
-+			libfcache_cache_free(
-+			 &( ( *message_handle )->mui_resource_file_cache ),
-+			 NULL );
-+		}
- 		if( ( *message_handle )->resource_file_cache != NULL )
- 		{
- 			libfcache_cache_free(
+--- a/tests/evtx_test_memory.h
++++ b/tests/evtx_test_memory.h
+@@ -28,7 +28,7 @@
+ extern "C" {
+ #endif
+ 
+-#if defined( HAVE_GNU_DL_DLSYM ) && defined( __GNUC__ ) && !defined( LIBEVTX_DLL_IMPORT ) && !defined( __arm__ ) && !defined( __clang__ ) && !defined( __CYGWIN__ ) && !defined( __hppa__ ) && !defined( __loongarch__ ) && !defined( __mips__ ) && !defined( __riscv ) && !defined( __sparc__ ) && !defined( HAVE_ASAN )
++#if defined( HAVE_GNU_DL_DLSYM ) && defined( __GNUC__ ) && !defined( LIBEVTX_DLL_IMPORT ) && !defined( __arm__ ) && !defined( __clang__ ) && !defined( __CYGWIN__ ) && !defined( __hppa__ ) && !defined( __loongarch__ ) && !defined( __mips__ ) && !defined( __riscv ) && !defined( __sparc__ ) && !defined( __x86_64__ ) && !defined( __amd64__ ) && !defined( HAVE_ASAN )
+ #define HAVE_EVTX_TEST_MEMORY		1
+ #endif
+ 

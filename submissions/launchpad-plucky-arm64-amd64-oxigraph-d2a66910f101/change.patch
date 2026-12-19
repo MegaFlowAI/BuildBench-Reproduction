@@ -1,28 +1,32 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -32,10 +32,24 @@
- # * test_backup test_secondary:
- #   expect linking against RocksDB 8.x
- #   <https://github.com/oxigraph/oxigraph/issues/914>
-+# * on-disk store tests:
-+#   abort with "ColumnFamilySet::~ColumnFamilySet(): Assertion `last_ref'
-+#   failed" when linked against RocksDB 9.x
-+#   <https://github.com/oxigraph/oxigraph/issues/914>
- TEST_BROKEN = \
-  test_backup \
-  test_backward_compatibility \
-- test_secondary
-+ test_secondary \
-+ test_load_graph_on_disk \
-+ test_bulk_load_graph_on_disk \
-+ test_snapshot_isolation_iterator_on_disk \
-+ test_bulk_load_on_existing_delete_overrides_the_delete_on_disk \
-+ test_open_bad_dir \
-+ test_bad_stt_open \
-+ test_bad_backup \
-+ test_backup_on_in_memory \
-+ test_read_only \
-+ test_open_read_only_bad_dir
- 
- %:
- 	dh $@
+--- a/lib/oxigraph/src/storage/rocksdb_wrapper.rs
++++ b/lib/oxigraph/src/storage/rocksdb_wrapper.rs
+@@ -86,10 +86,14 @@
+ impl Drop for RwDbHandler {
+     fn drop(&mut self) {
+         unsafe {
++            // The DB must be closed before the column family handles are
++            // destroyed: RocksDB keeps references to the column family set
++            // until the DB is closed, and destroying the handles first trips
++            // the `last_ref` assertion in ColumnFamilySet::~ColumnFamilySet().
++            rocksdb_transactiondb_close(self.db);
+             for cf_handle in &self.cf_handles {
+                 rocksdb_column_family_handle_destroy(*cf_handle);
+             }
+-            rocksdb_transactiondb_close(self.db);
+             for cf_option in &self.cf_options {
+                 rocksdb_options_destroy(*cf_option);
+             }
+@@ -123,10 +127,12 @@
+ impl Drop for RoDbHandler {
+     fn drop(&mut self) {
+         unsafe {
++            // Close the DB first so that all column family references held by
++            // RocksDB are released before the handles are destroyed.
++            rocksdb_close(self.db);
+             for cf_handle in &self.cf_handles {
+                 rocksdb_column_family_handle_destroy(*cf_handle);
+             }
+-            rocksdb_close(self.db);
+             for cf_option in &self.cf_options {
+                 rocksdb_options_destroy(*cf_option);
+             }

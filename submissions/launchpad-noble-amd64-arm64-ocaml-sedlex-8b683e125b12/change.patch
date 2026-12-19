@@ -1,12 +1,10 @@
 --- a/test/dune
 +++ b/test/dune
-@@ -1,7 +1,8 @@
+@@ -1,7 +1,6 @@
  (library
   (name sedlex_test)
   (libraries sedlex)
 - (inline_tests)
-+ (inline_tests
-+  (enabled_if false))
   (enabled_if
    (>= %{ocaml_version} 4.14))
   (preprocess

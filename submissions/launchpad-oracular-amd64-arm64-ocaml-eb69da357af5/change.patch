@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -51,6 +51,10 @@
+ export OCAML_STDLIB_DIR
+ 
+ export DEB_BUILD_MAINT_OPTIONS=hardening=+bindnow
++# LTO breaks the OCaml build: the testsuite compares compiler output and
++# -Wlto-type-mismatch warnings (and LTO symbol resolution in
++# -output-complete-obj links) make many tests fail.
++export DEB_BUILD_MAINT_OPTIONS:=$(DEB_BUILD_MAINT_OPTIONS) optimize=-lto
+ export CCLINKFLAGS=$(shell dpkg-buildflags --get LDFLAGS)
+ 
+ CONFIGURE_OPTS := \

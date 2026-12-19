@@ -1,30 +1,11 @@
 --- a/src/parse.rs
 +++ b/src/parse.rs
-@@ -743,7 +743,26 @@
+@@ -743,7 +743,7 @@
              .as_ref()
              .and_then(|first_entry| first_entry.version());
          if let Some(version) = version.as_mut() {
 -            version.increment_debian();
-+            let mut v = version.to_string();
-+            match v.rfind('-') {
-+                Some(idx) => {
-+                    let (base, rev) = v.split_at(idx);
-+                    let rev = &rev[1..];
-+                    let next = match rev.rsplit_once('.') {
-+                        Some((head, tail)) => match tail.parse::<u32>() {
-+                            Ok(n) => format!("{}.{}", head, n + 1),
-+                            Err(_) => format!("{}.1", rev),
-+                        },
-+                        None => match rev.parse::<u32>() {
-+                            Ok(n) => (n + 1).to_string(),
-+                            Err(_) => format!("{}.1", rev),
-+                        },
-+                    };
-+                    v = format!("{}-{}", base, next);
-+                }
-+                None => v.push_str("-1"),
-+            }
-+            *version = v.parse().unwrap_or_else(|_| version.clone());
++            version.increment_debian_version();
          }
          EntryBuilder {
              root: self.0.clone(),

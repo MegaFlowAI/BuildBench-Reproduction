@@ -1,20 +1,13 @@
 --- a/CCS/Ufunc/ccsufunc.pd
 +++ b/CCS/Ufunc/ccsufunc.pd
-@@ -319,7 +319,7 @@
- ##--------------------------------------------------------------
- ## Operations: Accumulators (Ufuncs): or
- ccs_accum_def('or', 'logical "or"',
--              tmp_type       => 'char',
-+              tmp_type       => 'int',
-               init_missingOut=>'missingOut = missingVal;',
-               tmp_addmissing =>'if (nMissing > 0) { tmp = tmp || missingVal; }   tmp = !!tmp; /* canonicalize */',
-               tmp_addval     =>'tmp = tmp || $nzvalsIn(NnzIn=>nnzii);',
-@@ -336,7 +336,7 @@
- ##--------------------------------------------------------------
- ## Operations: Accumulators (Ufuncs): and
- ccs_accum_def('and', 'logical "and"',
--              tmp_type       => 'char',
-+              tmp_type       => 'int',
+@@ -340,6 +340,10 @@
                init_missingOut=>'missingOut = missingVal;',
                tmp_addmissing =>'if (nMissing > 0) { tmp = tmp && missingVal; }   tmp = !!tmp; /* canonicalize */',
                tmp_addval     =>'tmp = tmp && $nzvalsIn(NnzIn=>nnzii);',
++              ##-- NOTE: the generic accumulator loop resets 'tmp' from the *next* input value
++              ##   on every index change, which is wrong for logical "and" (the identity
++              ##   element is 1, not the next value).  Reset to the identity instead.
++              tmp_reset      =>'tmp = 1;',
+               doc_addmissing => <<'EOMD',
+ 
+ If $N() is specified and greater than zero, $missing() is logically (and)ed

@@ -1,12 +1,16 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -1,4 +1,9 @@
- #!/usr/bin/make -f
-+
-+# On x86_64 the Haskell dynamic objects must be compiled position independent,
-+# otherwise ld.gold rejects the shared library with "requires dynamic
-+# R_X86_64_32 reloc ... recompile with -fPIC".
-+DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-option=-fPIC
+@@ -9,5 +9,13 @@
+        DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-options="-O0 -optc--param -optcggc-min-expand=10"
+ endif
  
- DEB_SETUP_BIN_NAME = debian/hlibrary.setup
- DEB_CABAL_PACKAGE = ghc-lib-parser
++# GHC's dynamic objects are not compiled with -fPIC on all architectures, so
++# passing the distribution LTO flags (-flto=auto -ffat-lto-objects) to the
++# linker makes ld.gold reject the resulting dynamic relocations
++# ("requires dynamic R_X86_64_PC32 reloc ... recompile with -fPIC").
++# Drop the LTO flags from the LDFLAGS handed to the Haskell build.
++DEB_LDFLAGS_MAINT_APPEND = -Wl,-z,relro
++DEB_LDFLAGS_MAINT_STRIP = -flto=auto -ffat-lto-objects
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk

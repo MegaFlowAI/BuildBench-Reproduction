@@ -1,11 +1,12 @@
 --- a/src/crc32c/crc32c_config.h
 +++ b/src/crc32c/crc32c_config.h
-@@ -12,7 +12,12 @@
+@@ -12,7 +12,13 @@
  #define HAVE_BUILTIN_PREFETCH 1
  
  // Define to 1 if targeting X86 and the compiler has the _mm_prefetch intrinsic.
++// The _mm_prefetch intrinsic (and its <xmmintrin.h> header) only exists on x86,
++// so it must not be enabled on other architectures such as aarch64.
 +#if defined(__aarch64__) || defined(__arm64__)
-+/* ARM targets have no x86 SSE intrinsics; use __builtin_prefetch instead. */
 +#define HAVE_MM_PREFETCH 0
 +#else
  #define HAVE_MM_PREFETCH 1

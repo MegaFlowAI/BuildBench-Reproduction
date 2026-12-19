@@ -1,39 +1,11 @@
---- a/source/str_util.c
-+++ b/source/str_util.c
-@@ -481,8 +481,7 @@
- 
-     if (PyUnicode_Check(text))  //text_py is unicode string
-     {
--        ustr = PyUnicode_AS_UNICODE(text);
--        return (Py_GetWidth((long int)ustr[offs]) == 2);
-+        return (Py_GetWidth((long int)PyUnicode_READ_CHAR(text, offs)) == 2);
-     }
- 
- #ifndef PYTHON3
-@@ -660,11 +659,10 @@
- 
-     if (PyUnicode_Check(text))  //text_py is unicode string
-     {
--        ustr = PyUnicode_AS_UNICODE(text);
-         screencols = 0;
-  
-         for(i=start_offs; i<end_offs; i++) 
--            screencols += Py_GetWidth(ustr[i]);
-+            screencols += Py_GetWidth(PyUnicode_READ_CHAR(text, i));
- 
-         return screencols;
-     }
-@@ -746,12 +744,11 @@
- 
-     if (PyUnicode_Check(text))  //text_py is unicode string
-     {
--        ustr = PyUnicode_AS_UNICODE(text);
-         screencols = 0;
-  
-         for(i=start_offs; i<end_offs; i++)
-         {
--            width = Py_GetWidth(ustr[i]);
-+            width = Py_GetWidth(PyUnicode_READ_CHAR(text, i));
-             
-             if (width+screencols > pref_col)
-             {
+--- a/urwid/old_str_util.py
++++ b/urwid/old_str_util.py
+@@ -92,6 +92,8 @@
+     """
+     Return (ordinal at pos, next position) for UTF-8 encoded text.
+     """
++    if isinstance(text, text_type):
++        text = text.encode("utf-8")
+     assert isinstance(text, bytes), text
+     b1 = ord2(text[pos])
+     if not b1 & 0x80:

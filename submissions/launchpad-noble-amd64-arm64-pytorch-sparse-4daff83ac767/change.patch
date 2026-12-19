@@ -1,114 +1,16 @@
---- a/setup.py
-+++ b/setup.py
-@@ -5,30 +5,17 @@
- import sys
- from itertools import product
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,6 +5,13 @@
+ #export DH_VERBOSE = 1
  
--import torch
- from setuptools import find_packages, setup
--from torch.__config__ import parallel_info
--from torch.utils.cpp_extension import (
--    CUDA_HOME,
--    BuildExtension,
--    CppExtension,
--    CUDAExtension,
--)
+ export PYBUILD_NAME = torch-sparse
 +
-+# NOTE: torch is imported lazily inside the functions below.  Importing torch
-+# at module level breaks `python setup.py clean` (and any other command that
-+# does not need the extension modules) when the current working directory is
-+# the source tree, because torch then picks up its own `torch/_C` directory
-+# instead of the compiled C extensions.
++# setup.py imports torch at module level, which fails in the build chroot
++# (torch._C cannot be loaded there).  Cleaning does not need torch at all.
++override_dh_auto_clean:
++	rm -rf build dist *.egg-info .pytest_cache
++	find . -name '__pycache__' -type d -prune -exec rm -rf {} +
++	find . -name '*.so' -type f -delete
  
- __version__ = '0.6.18'
- URL = 'https://github.com/rusty1s/pytorch_sparse'
- 
--WITH_CUDA = False
--if torch.cuda.is_available():
--    WITH_CUDA = CUDA_HOME is not None or torch.version.hip
--suffices = ['cpu', 'cuda'] if WITH_CUDA else ['cpu']
--if os.getenv('FORCE_CUDA', '0') == '1':
--    suffices = ['cuda', 'cpu']
--if os.getenv('FORCE_ONLY_CUDA', '0') == '1':
--    suffices = ['cuda']
--if os.getenv('FORCE_ONLY_CPU', '0') == '1':
--    suffices = ['cpu']
--
- BUILD_DOCS = os.getenv('BUILD_DOCS', '0') == '1'
- 
- WITH_METIS = True if os.getenv('WITH_METIS', '0') == '1' else False
-@@ -37,7 +24,29 @@
- WITH_SYMBOLS = True if os.getenv('WITH_SYMBOLS', '0') == '1' else False
- 
- 
-+def get_suffices():
-+    import torch
-+    from torch.utils.cpp_extension import CUDA_HOME
-+
-+    with_cuda = False
-+    if torch.cuda.is_available():
-+        with_cuda = CUDA_HOME is not None or torch.version.hip
-+    suffices = ['cpu', 'cuda'] if with_cuda else ['cpu']
-+    if os.getenv('FORCE_CUDA', '0') == '1':
-+        suffices = ['cuda', 'cpu']
-+    if os.getenv('FORCE_ONLY_CUDA', '0') == '1':
-+        suffices = ['cuda']
-+    if os.getenv('FORCE_ONLY_CPU', '0') == '1':
-+        suffices = ['cpu']
-+    return suffices
-+
-+
- def get_extensions():
-+    import torch
-+    from torch.__config__ import parallel_info
-+    from torch.utils.cpp_extension import CppExtension, CUDAExtension
-+
-+    suffices = get_suffices()
-     extensions = []
- 
-     extensions_dir = osp.join('csrc')
-@@ -141,8 +150,29 @@
- 
- # work-around hipify abs paths
- include_package_data = True
--if torch.cuda.is_available() and torch.version.hip:
--    include_package_data = False
-+
-+
-+def get_cmdclass():
-+    from torch.utils.cpp_extension import BuildExtension
-+    return {
-+        'build_ext': BuildExtension.with_options(no_python_abi_suffix=True)
-+    }
-+
-+
-+def needs_torch():
-+    """Whether this invocation actually needs torch (and the C extensions)."""
-+    if BUILD_DOCS:
-+        return False
-+    # `setup.py clean`, `--version`, `--name`, ... do not need the extensions.
-+    return any(arg in ('build', 'build_ext', 'install', 'develop', 'bdist_wheel',
-+                       'bdist_egg', 'egg_info', 'editable_wheel')
-+               for arg in sys.argv[1:])
-+
-+
-+if needs_torch():
-+    import torch
-+    if torch.cuda.is_available() and torch.version.hip:
-+        include_package_data = False
- 
- setup(
-     name='torch_sparse',
-@@ -164,10 +194,8 @@
-     extras_require={
-         'test': test_requires,
-     },
--    ext_modules=get_extensions() if not BUILD_DOCS else [],
--    cmdclass={
--        'build_ext': BuildExtension.with_options(no_python_abi_suffix=True)
--    },
-+    ext_modules=get_extensions() if needs_torch() else [],
-+    cmdclass=get_cmdclass() if needs_torch() else {},
-     packages=find_packages(),
-     include_package_data=include_package_data,
- )
+ %:
+ 	dh $@ --buildsystem=pybuild

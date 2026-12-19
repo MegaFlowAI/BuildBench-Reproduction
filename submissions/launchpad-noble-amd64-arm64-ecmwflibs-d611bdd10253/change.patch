@@ -1,15 +1,27 @@
+--- a/setup.py
++++ b/setup.py
+@@ -30,7 +30,11 @@
+ 
+ libdir = os.path.realpath("/usr/lib")
+ incdir = os.path.realpath("/usr/include")
+-libs = ["eccodes", "MagPlus"]
++# Only link against eccodes: MagPlus drags in libodccore/libeckit whose
++# ABI is not guaranteed to match the installed eckit, which makes the
++# extension unloadable at import time.  The magics headers are still used
++# for MAGICS_VERSION_STR.
++libs = ["eccodes"]
+ 
+ 
+ # https://docs.python.org/3/distutils/apiref.html
 --- a/debian/rules
 +++ b/debian/rules
-@@ -9,6 +9,14 @@
+@@ -9,6 +9,11 @@
  %:
  	dh $@ --buildsystem=pybuild
  
-+# The upstream test-suite imports the compiled extension, which links against
-+# MagPlus.  On some architectures (e.g. aarch64) the MagPlus/libodc stack in
-+# the archive is not self-consistent, so importing the extension fails with an
-+# undefined symbol inside libodccore.so.0d.  That is a problem in the
-+# dependency stack, not in this package, so do not run the upstream tests
-+# during the build.
++# The upstream unittest suite imports the compiled extension, which links
++# against the system ECMWF libraries; skip it at build time (autopkgtest
++# covers the import).
 +override_dh_auto_test:
 +
  override_dh_auto_clean:

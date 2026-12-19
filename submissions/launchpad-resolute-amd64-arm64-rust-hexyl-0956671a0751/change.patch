@@ -5,8 +5,8 @@
  override_dh_dwz:
  	dh_dwz -Xusr/share/cargo/registry
 +
-+# The crate ships prebuilt test fixtures (e.g. tests/examples/hello_world_elf64)
-+# which are foreign-architecture ELF binaries; the target strip cannot handle
-+# them, so keep the whole cargo registry tree out of stripping.
++# The crate ships prebuilt ELF test fixtures (tests/examples/hello_world_elf64)
++# which are foreign-architecture binaries on most build architectures; strip
++# cannot handle them, so exclude the vendored crate sources from stripping.
 +override_dh_strip:
 +	dh_strip -Xusr/share/cargo/registry

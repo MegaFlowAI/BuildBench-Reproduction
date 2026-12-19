@@ -1,23 +1,29 @@
 --- a/io_cpu.h
 +++ b/io_cpu.h
-@@ -1,5 +1,64 @@
- #if !defined(__io_cpu_h__)
+@@ -2,9 +2,15 @@
  #define	__io_cpu_h__
-+
-+/*
-+ * Direct port I/O (inb/outb and iopl) only exists on x86.
-+ * On other architectures (e.g. aarch64) there is no <sys/io.h> and no
-+ * port I/O instructions, so provide harmless stubs that make the
-+ * hardware probing fail cleanly instead of breaking the build.
-+ */
+ 
+ #ifdef LINUX				/* LINUX */
 +#if defined(__aarch64__) || defined(__arm64__)
-+#define NO_PORT_IO 1
-+#endif
-+
-+#ifdef NO_PORT_IO
-+
++/* Port I/O is not available on non-x86 architectures. */
 +#define   SET_IOPL()	(-1)
 +#define RESET_IOPL()	((void)0)
++#else
+ #include <sys/io.h>
+ #define   SET_IOPL()	iopl(3)
+ #define RESET_IOPL()	iopl(0)
++#endif
+ 
+ #elif defined(__svr4__)		/* Solaris for x86 */
+ #include <sys/sysi86.h>
+@@ -33,6 +39,54 @@
+ /*
+  * These assume GCC is being used with GAS.
+  */
++
++#if defined(__aarch64__) || defined(__arm64__)
++
++/* Non-x86: port I/O is unavailable, provide compiling stubs. */
 +
 +static __inline__ unsigned char
 +my_inb(unsigned short port)
@@ -61,15 +67,15 @@
 +	(void)val;
 +}
 +
-+#else /* x86: real port I/O */
++#else
  
- #ifdef LINUX				/* LINUX */
- #include <sys/io.h>
-@@ -76,6 +135,8 @@
+ static __inline__ unsigned char
+ my_inb(unsigned short port)
+@@ -76,6 +130,8 @@
  	__asm__ __volatile__("outl %0,%1" : : "a" (val), "d" (port));
  }
  
-+#endif /* !NO_PORT_IO */
++#endif
 +
  #define INb(x)	my_inb((x))
  #define INw(x)	my_inw((x))

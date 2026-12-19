@@ -1,131 +1,3 @@
---- a/src/client.rs
-+++ b/src/client.rs
-@@ -21,7 +21,7 @@
- extern "C" fn wrap_filter_callback(
-     baton: *mut std::ffi::c_void,
-     filtered: *mut crate::generated::svn_boolean_t,
--    local_abspath: *const i8,
-+    local_abspath: *const crate::c_char,
-     dirent: *const crate::generated::svn_io_dirent2_t,
-     _pool: *mut apr::apr_pool_t,
- ) -> *mut svn_error_t {
-@@ -165,7 +165,7 @@
- 
- extern "C" fn wrap_info_receiver2(
-     baton: *mut std::ffi::c_void,
--    abspath_or_url: *const i8,
-+    abspath_or_url: *const crate::c_char,
-     info: *const crate::generated::svn_client_info2_t,
-     _scatch_pool: *mut apr::apr_pool_t,
- ) -> *mut crate::generated::svn_error_t {
-@@ -561,14 +561,14 @@
-         });
-         let changelists = changelists.as_ref().map(|cl| {
-             cl.iter()
--                .map(|cl| cl.as_ptr() as *const i8)
-+                .map(|cl| cl.as_ptr() as *const crate::c_char)
-                 .collect::<apr::tables::ArrayHeader<_>>()
-         });
- 
-         unsafe {
-             let receiver = Box::into_raw(Box::new(receiver));
-             let err = svn_client_proplist4(
--                target.as_ptr() as *const i8,
-+                target.as_ptr() as *const crate::c_char,
-                 &options.peg_revision.into(),
-                 &options.revision.into(),
-                 options.depth.into(),
-@@ -610,7 +610,7 @@
-             let commit_callback = Box::into_raw(Box::new(commit_callback));
-             let err = svn_client_import5(
-                 path.as_ptr(),
--                url.as_ptr() as *const i8,
-+                url.as_ptr() as *const crate::c_char,
-                 depth.into(),
-                 no_ignore.into(),
-                 no_autoprops.into(),
-@@ -642,7 +642,7 @@
-         unsafe {
-             let err = svn_client_export5(
-                 &mut revnum,
--                from_path_or_url.as_ptr() as *const i8,
-+                from_path_or_url.as_ptr() as *const crate::c_char,
-                 to_path.as_ptr(),
-                 &options.peg_revision.into(),
-                 &options.revision.into(),
-@@ -727,7 +727,7 @@
-             let err = svn_client_status6(
-                 &mut revnum,
-                 &mut *self.0,
--                path.as_ptr() as *const i8,
-+                path.as_ptr() as *const crate::c_char,
-                 &options.revision.into(),
-                 options.depth.into(),
-                 options.get_all.into(),
-@@ -868,7 +868,7 @@
-                 known_targets
-                     .into_iter()
-                     .map(|s| s.as_ptr())
--                    .collect::<apr::tables::ArrayHeader<*const i8>>()
-+                    .collect::<apr::tables::ArrayHeader<*const crate::c_char>>()
-                     .as_ptr(),
-                 &mut *self.0,
-                 keep_last_origpath_on_truepath_collision.into(),
-@@ -877,11 +877,14 @@
-         };
-         Error::from_raw(err)?;
-         let targets = unsafe {
--            apr::tables::ArrayHeader::<*const i8>::from_raw_parts(&std::rc::Rc::new(pool), targets)
-+            apr::tables::ArrayHeader::<*const crate::c_char>::from_raw_parts(
-+                &std::rc::Rc::new(pool),
-+                targets,
-+            )
-         };
-         Ok(targets
-             .iter()
--            .map(|s| unsafe { std::ffi::CStr::from_ptr(*s as *const i8) })
-+            .map(|s| unsafe { std::ffi::CStr::from_ptr(*s as *const crate::c_char) })
-             .map(|s| s.to_str().unwrap().to_owned())
-             .collect::<Vec<_>>())
-     }
-@@ -1054,7 +1057,7 @@
-     ) -> Result<std::path::PathBuf, Error> {
-         let mut pool = std::rc::Rc::new(Pool::default());
-         let path = path.as_canonical_dirent(std::rc::Rc::get_mut(&mut pool).unwrap());
--        let mut wc_root: *const i8 = std::ptr::null();
-+        let mut wc_root: *const crate::c_char = std::ptr::null();
-         unsafe {
-             let err = crate::generated::svn_client_get_wc_root(
-                 &mut wc_root,
-@@ -1097,7 +1100,7 @@
-     pub fn url_from_path<'a>(&mut self, path: impl AsCanonicalUri<'a>) -> Result<String, Error> {
-         let mut pool = Pool::default();
-         let path = path.as_canonical_uri(&mut pool);
--        let mut url: *const i8 = std::ptr::null();
-+        let mut url: *const crate::c_char = std::ptr::null();
-         unsafe {
-             let err = crate::generated::svn_client_url_from_path2(
-                 &mut url,
-@@ -1114,8 +1117,8 @@
-     pub fn get_repos_root(&mut self, path_or_url: &str) -> Result<(String, String), Error> {
-         let pool = Pool::default();
-         let path_or_url = std::ffi::CString::new(path_or_url).unwrap();
--        let mut repos_root: *const i8 = std::ptr::null();
--        let mut repos_uuid: *const i8 = std::ptr::null();
-+        let mut repos_root: *const crate::c_char = std::ptr::null();
-+        let mut repos_uuid: *const crate::c_char = std::ptr::null();
-         unsafe {
-             let err = crate::generated::svn_client_get_repos_root(
-                 &mut repos_root,
-@@ -1410,7 +1413,7 @@
- impl Conflict {
-     pub fn prop_get_description(&mut self) -> Result<String, Error> {
-         let pool = apr::pool::Pool::new();
--        let mut description: *const i8 = std::ptr::null_mut();
-+        let mut description: *const crate::c_char = std::ptr::null_mut();
-         let err = unsafe {
-             crate::generated::svn_client_conflict_prop_get_description(
-                 &mut description,
 --- a/src/dirent.rs
 +++ b/src/dirent.rs
 @@ -3,7 +3,7 @@
@@ -181,21 +53,60 @@
      }
  }
  
+--- a/src/io.rs
++++ b/src/io.rs
+@@ -243,7 +243,7 @@
+         let err = unsafe {
+             crate::generated::svn_stream_read_full(
+                 self.0.as_mut_ptr(),
+-                buf.as_mut_ptr() as *mut i8,
++                buf.as_mut_ptr() as *mut crate::c_char,
+                 &mut len,
+             )
+         };
+@@ -266,7 +266,7 @@
+         let err = unsafe {
+             crate::generated::svn_stream_read2(
+                 self.0.as_mut_ptr(),
+-                buf.as_mut_ptr() as *mut i8,
++                buf.as_mut_ptr() as *mut crate::c_char,
+                 &mut len,
+             )
+         };
 --- a/src/lib.rs
 +++ b/src/lib.rs
-@@ -25,6 +25,12 @@
+@@ -25,6 +25,11 @@
  use std::str::FromStr;
  
  pub use version::Version;
 +
-+/// The C `char` type as generated by bindgen for the target platform.
-+/// This is `i8` on x86_64 and `u8` on aarch64 (and other platforms where
-+/// `char` is unsigned), so all FFI string pointers must use this alias
-+/// instead of a hardcoded `i8`.
-+pub type c_char = std::ffi::c_char;
++/// Platform C `char` type, matching what bindgen emits for `char` in the
++/// generated bindings (`::std::os::raw::c_char`). This is `i8` on x86_64 and
++/// `u8` on aarch64, so hardcoding `i8` breaks non-x86 targets.
++pub type c_char = std::os::raw::c_char;
  
  #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, std::hash::Hash)]
  pub struct Revnum(generated::svn_revnum_t);
+--- a/src/string.rs
++++ b/src/string.rs
+@@ -37,7 +37,7 @@
+             let cstr = s.as_ptr();
+             let len = s.len();
+             let ptr = unsafe {
+-                crate::generated::svn_string_ncreate(cstr as *const i8, len, pool.as_mut_ptr())
++                crate::generated::svn_string_ncreate(cstr as *const crate::c_char, len, pool.as_mut_ptr())
+             };
+             Ok::<_, crate::Error>(ptr)
+         })
+@@ -58,7 +58,7 @@
+             let cstr = s.as_ptr();
+             let len = s.len();
+             let ptr = unsafe {
+-                crate::generated::svn_string_ncreate(cstr as *const i8, len, pool.as_mut_ptr())
++                crate::generated::svn_string_ncreate(cstr as *const crate::c_char, len, pool.as_mut_ptr())
+             };
+             Ok::<_, crate::Error>(ptr)
+         })
 --- a/src/uri.rs
 +++ b/src/uri.rs
 @@ -3,7 +3,7 @@

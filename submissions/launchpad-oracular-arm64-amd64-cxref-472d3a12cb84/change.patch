@@ -3,13 +3,3 @@
 @@ -1 +1,2 @@
  #define _DFloat128 long double
 +#define _Float128 long double
---- a/debian/rules
-+++ b/debian/rules
-@@ -37,6 +37,7 @@
- 	./configure --prefix=/usr --mandir=/usr/share/man --enable-us-paper \
- 		--datadir=/etc
- 	! [ -e debian/cxref-cpp-supplement.defines.$(DEB_HOST_ARCH) ] || cp debian/cxref-cpp-supplement.defines.$(DEB_HOST_ARCH) debian/cxref-cpp-supplement.defines
-+	! [ -e debian/cxref-cpp-supplemental.$(DEB_HOST_ARCH) ] || cat debian/cxref-cpp-supplemental.$(DEB_HOST_ARCH) >> debian/cxref-cpp-supplement.defines
- 	$(MAKE) 
- 
- 	touch build-stamp

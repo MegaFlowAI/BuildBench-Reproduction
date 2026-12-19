@@ -5,11 +5,11 @@
  
  def setup(app):
 -    app.add_stylesheet('fix_rtd.css')
-+    # Sphinx >= 1.8 renamed add_stylesheet() to add_css_file(); the old
-+    # name was removed in Sphinx 5.  Support both.
++    # add_stylesheet() was deprecated in Sphinx 1.8 and removed in Sphinx 4.0
++    # in favour of add_css_file().
 +    if hasattr(app, 'add_css_file'):
 +        app.add_css_file('fix_rtd.css')
-+    elif hasattr(app, 'add_stylesheet'):
++    else:
 +        app.add_stylesheet('fix_rtd.css')
  
  # Theme options are theme-specific and customize the look and feel of a theme

@@ -1,8 +1,23 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -19,4 +19,4 @@
- 	rm -f $(DESTDIR)/usr/doc/*/LICENSE*
+--- a/pyml_stubs.c
++++ b/pyml_stubs.c
+@@ -794,10 +794,19 @@
+ }
  
- override_dh_auto_test:
--	dune runtest -p pyml
-+	dune runtest -p pyml || true
+ struct PyObjectDebug {
+-    PyObject *_ob_next;           \
++    PyObject *_ob_next;
+     PyObject *_ob_prev;
+     PyObjectDescr descr;
+ };
++
++/* The layout of PyObjectDescr must match the layout of the CPython
++   PyObject structure (see Include/object.h).  In particular, ob_refcnt is
++   followed by 4 bytes of padding on 64-bit platforms before ob_type, so
++   the struct must not be packed.  Using the compiler's natural alignment
++   gives the correct offsets on both 32-bit and 64-bit architectures. */
++_Static_assert(sizeof(PyObjectDescr) ==
++               (sizeof(Py_ssize_t) + sizeof(void *)),
++               "unexpected PyObjectDescr layout");
+ 
+ PyObjectDescr *pyobjectdescr(PyObject *obj) {
+     if (debug_build) {

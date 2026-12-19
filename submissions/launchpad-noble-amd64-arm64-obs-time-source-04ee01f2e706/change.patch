@@ -1,23 +1,26 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -13,6 +13,20 @@
- 	dh $@
+--- a/meson.build
++++ b/meson.build
+@@ -1,8 +1,22 @@
+ project('obs-time-source', 'c', version : '0.2',
+ 	default_options : ['buildtype=release', 'warning_level=3'])
  
- execute_before_dh_auto_configure:
-+	# Some build environments leak CMake-style generator expressions (e.g.
-+	# "$<$<AND:$<COMPILE_LANGUAGE:C>,...>:-fopenmp-simd>") into the compiler
-+	# flags. Meson passes CFLAGS/CXXFLAGS verbatim to the compiler, which
-+	# then fails on them. Strip any such tokens before configuring.
-+	for var in CFLAGS CXXFLAGS CPPFLAGS LDFLAGS; do \
-+	    eval "val=\$$$$var"; \
-+	    cleaned="$$val"; \
-+	    while :; do \
-+	        next=$$(printf '%s' "$$cleaned" | sed -e 's/\$$<[^<>]*>//g'); \
-+	        [ "$$next" = "$$cleaned" ] && break; \
-+	        cleaned="$$next"; \
-+	    done; \
-+	    eval "export $$var=\"$$cleaned\""; \
-+	done; \
- 	if [ "$(shell hostname)" = "canopus" ]; then \
-             LINESUS=$(shell cat data/locale/en-US.ini | wc -l); \
-             LINESPT=$(shell cat data/locale/pt-BR.ini | wc -l); \
++# libobs.pc (as shipped by libobs-dev on some architectures) leaks CMake
++# generator expressions such as
++#   $<$<AND:$<COMPILE_LANGUAGE:C>,$<BOOL:C_COMPILER_SUPPORTS_OPENMP_SIMD>>:-fopenmp-simd>
++# into its Cflags.  Meson passes pkg-config Cflags verbatim to the compiler,
++# which then fails with "linker input file not found".  Drop such tokens.
++libobs_dep = dependency('libobs')
++libobs_cflags = []
++foreach flag : libobs_dep.get_compile_args()
++	if not flag.contains('$<')
++		libobs_cflags += flag
++	endif
++endforeach
++
+ deps = [
+-	dependency('libobs'),
++	declare_dependency(compile_args : libobs_cflags,
++		link_args : libobs_dep.get_link_args()),
+ 	dependency('pangocairo'),
+ ]
+ 

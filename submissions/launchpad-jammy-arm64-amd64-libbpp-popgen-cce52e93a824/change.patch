@@ -25,7 +25,7 @@
   _ZNK3bpp20AbstractCoreSequence7getNameB5cxx11Ev@Base 2.4.1
   _ZNK3bpp20AbstractOutputStream12getPrecisionEv@Base 2.4.1
   _ZNK3bpp20AbstractOutputStream27isScientificNotationEnabledEv@Base 2.4.1
-@@ -935,11 +937,12 @@
+@@ -935,11 +937,13 @@
   _ZNSt12_Vector_baseImSaImEED2Ev@Base 2.4.1
   _ZNSt13_Bvector_baseISaIbEE13_M_deallocateEv@Base 2.4.1
   _ZNSt3mapINSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEEdSt4lessIS5_ESaISt4pairIKS5_dEEEixEOS5_@Base 2.4.1
@@ -36,10 +36,11 @@
   _ZNSt6vectorIN3bpp9LocusInfoESaIS1_EE17_M_realloc_insertIJS1_EEEvN9__gnu_cxx17__normal_iteratorIPS1_S3_EEDpOT_@Base 2.4.1
 - _ZNSt6vectorINSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEESaIS5_EE12emplace_backIJS5_EEEvDpOT_@Base 2.4.1
 + (optional)_ZNSt6vectorINSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEESaIS5_EE12emplace_backIJS5_EEEvDpOT_@Base 2.4.1
++ _ZNSt6vectorINSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEESaIS5_EE12emplace_backIJS5_EEERS5_DpOT_@Base 2.4.1-5
   _ZNSt6vectorINSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEESaIS5_EE17_M_default_appendEm@Base 2.4.1
   _ZNSt6vectorINSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEESaIS5_EE17_M_realloc_insertIJRKS5_EEEvN9__gnu_cxx17__normal_iteratorIPS5_S7_EEDpOT_@Base 2.4.1
   _ZNSt6vectorINSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEESaIS5_EE17_M_realloc_insertIJS5_EEEvN9__gnu_cxx17__normal_iteratorIPS5_S7_EEDpOT_@Base 2.4.1
-@@ -982,6 +985,8 @@
+@@ -982,6 +986,8 @@
   _ZNSt6vectorImSaImEE17_M_realloc_insertIJRKmEEEvN9__gnu_cxx17__normal_iteratorIPmS1_EEDpOT_@Base 2.4.1
   _ZNSt6vectorImSaImEE17_M_realloc_insertIJmEEEvN9__gnu_cxx17__normal_iteratorIPmS1_EEDpOT_@Base 2.4.1
   _ZNSt6vectorImSaImEE8_M_eraseEN9__gnu_cxx17__normal_iteratorIPmS1_EE@Base 2.4.1
@@ -48,7 +49,7 @@
   _ZNSt7__cxx1115basic_stringbufIcSt11char_traitsIcESaIcEED0Ev@Base 2.4.1
   _ZNSt7__cxx1115basic_stringbufIcSt11char_traitsIcESaIcEED1Ev@Base 2.4.1
   _ZNSt7__cxx1115basic_stringbufIcSt11char_traitsIcESaIcEED2Ev@Base 2.4.1
-@@ -1343,6 +1348,7 @@
+@@ -1343,6 +1349,7 @@
   _ZTv0_n56_N3bpp4Site11setPositionEi@Base 2.4.1
   _ZTv0_n56_NK3bpp15BasicSymbolList4sizeEv@Base 2.4.1
   _ZTv0_n56_NK3bpp25AbstractSequenceContainer8toStringERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE@Base 2.4.1

@@ -4,7 +4,7 @@
  {%- endmacro %}
  
  {%- macro css() %}
-+    {%- if style is defined and style %}
++    {%- if style is defined %}
      <link rel="stylesheet" href="{{ pathto('_static/' + style, 1) }}" type="text/css" />
 +    {%- endif %}
      <link rel="stylesheet" href="{{ pathto('_static/pygments.css', 1) }}" type="text/css" />

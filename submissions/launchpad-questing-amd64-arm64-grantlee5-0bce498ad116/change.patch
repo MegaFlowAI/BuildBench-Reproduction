@@ -6,9 +6,9 @@
    if (NOT APPLE)
 -    set ( CMAKE_SHARED_LINKER_FLAGS "-Wl,--fatal-warnings -Wl,--no-undefined ${CMAKE_SHARED_LINKER_FLAGS}")
 -    set ( CMAKE_MODULE_LINKER_FLAGS "-Wl,--fatal-warnings -Wl,--no-undefined ${CMAKE_MODULE_LINKER_FLAGS}")
-+    # Do not use -Wl,--fatal-warnings: newer binutils emit non-fatal warnings
-+    # (e.g. missing GNU property notes / GCS marking on aarch64 system
-+    # libraries) which would otherwise abort the link.
++    # Do not use -Wl,--fatal-warnings: on aarch64 the linker emits GCS
++    # property-note warnings for system libraries (libc, libstdc++, Qt),
++    # which would otherwise abort every shared library link.
 +    set ( CMAKE_SHARED_LINKER_FLAGS "-Wl,--no-undefined ${CMAKE_SHARED_LINKER_FLAGS}")
 +    set ( CMAKE_MODULE_LINKER_FLAGS "-Wl,--no-undefined ${CMAKE_MODULE_LINKER_FLAGS}")
    endif ()

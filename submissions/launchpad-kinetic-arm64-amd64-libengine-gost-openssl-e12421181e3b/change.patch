@@ -1,51 +1,37 @@
---- a/gost_prov_cipher.c
-+++ b/gost_prov_cipher.c
-@@ -98,6 +98,8 @@
- {
-     OSSL_PARAM *p;
- 
-+    if (c == NULL)
-+        return 0;
-     if (((p = OSSL_PARAM_locate(params, "blocksize")) != NULL
-          && !OSSL_PARAM_set_size_t(p, EVP_CIPHER_block_size(c)))
-         || ((p = OSSL_PARAM_locate(params, "ivlen")) != NULL
 --- a/gost_prov_digest.c
 +++ b/gost_prov_digest.c
-@@ -95,6 +95,8 @@
+@@ -109,14 +109,20 @@
  {
-     OSSL_PARAM *p;
+     GOST_CTX *gctx = vgctx;
  
-+    if (d == NULL)
-+        return 0;
-     if (((p = OSSL_PARAM_locate(params, "blocksize")) != NULL
-          && !OSSL_PARAM_set_size_t(p, EVP_MD_block_size(d)))
-         || ((p = OSSL_PARAM_locate(params, "size")) != NULL
---- a/libprov/err.c
-+++ b/libprov/err.c
-@@ -84,13 +84,15 @@
- 
- void proverr_new_error(const struct proverr_functions_st *handle)
- {
--  handle->core_new_error(handle->core);
-+  if (handle != NULL && handle->core_new_error != NULL)
-+    handle->core_new_error(handle->core);
+-    return EVP_DigestInit_ex(gctx->dctx, gctx->digest, gctx->provctx->e) > 0;
++    /*
++     * The digest is a legacy EVP_MD created with EVP_MD_meth_new().  Passing
++     * the provider's ENGINE here makes OpenSSL try to resolve the digest
++     * through that engine, which is not registered for these digests and
++     * leads to a NULL dereference.  Use the legacy method directly instead.
++     */
++    return EVP_DigestInit_ex(gctx->dctx, gctx->digest, NULL) > 0;
  }
  
- void proverr_set_error_debug(const struct proverr_functions_st *handle,
-                              const char *file, int line, const char *func)
+ static int digest_update(void *vgctx, const unsigned char *in, size_t inl)
  {
--  handle->core_set_error_debug(handle->core, file, line, func);
-+  if (handle != NULL && handle->core_set_error_debug != NULL)
-+    handle->core_set_error_debug(handle->core, file, line, func);
+     GOST_CTX *gctx = vgctx;
+ 
+-    return EVP_DigestUpdate(gctx->dctx, in, (int)inl) > 0;
++    return EVP_DigestUpdate(gctx->dctx, in, inl) > 0;
  }
  
- void proverr_set_error(const struct proverr_functions_st *handle,
-@@ -98,6 +100,8 @@
- {
-   va_list ap;
+ static int digest_final(void *vgctx,
+--- a/gost_prov_mac.c
++++ b/gost_prov_mac.c
+@@ -88,8 +88,7 @@
  
-+  if (handle == NULL || handle->core_vset_error == NULL)
-+    return;
-   va_start(ap, fmt);
-   handle->core_vset_error(handle->core, reason, fmt, ap);
-   va_end(ap);
+         if (gctx->digest == NULL
+             || gctx->dctx == NULL
+-            || EVP_DigestInit_ex(gctx->dctx, gctx->digest,
+-                                 gctx->provctx->e) <= 0) {
++            || EVP_DigestInit_ex(gctx->dctx, gctx->digest, NULL) <= 0) {
+             mac_freectx(gctx);
+             gctx = NULL;
+         }

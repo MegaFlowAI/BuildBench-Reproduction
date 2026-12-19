@@ -1,26 +1,21 @@
---- a/debian/control
-+++ b/debian/control
-@@ -5,10 +5,10 @@
- Priority: optional
- Standards-Version: 4.6.0
- Rules-Requires-Root: no
--Build-Depends: coq,
-+Build-Depends: coq (>= 8.15),
-                debhelper-compat (= 13),
-                dh-ocaml,
--               libcoq-mathcomp-ssreflect,
-+               libcoq-mathcomp-ssreflect (>= 1.14),
-                ocaml-dune
- Vcs-Browser: https://salsa.debian.org/ocaml-team/mathcomp-finmap
- Vcs-Git: https://salsa.debian.org/ocaml-team/mathcomp-finmap.git
 --- a/debian/rules
 +++ b/debian/rules
-@@ -7,7 +7,7 @@
+@@ -6,8 +6,16 @@
+ %:
  	dh $@ --with ocaml
  
++# Build with the upstream coq_makefile based Makefile instead of dune.
++# dune's Coq support can resolve a Coq library path that does not match the
++# one the system coqc / libcoq-mathcomp-ssreflect were compiled against,
++# which results in:
++#   "Compiled library mathcomp.ssreflect.ssreflect ... makes inconsistent
++#    assumptions over library Coq.Init.Ltac"
++# The coq_makefile based build uses the system coqc and its own COQLIB, so
++# the produced .vo files are consistent with the installed ssreflect.
  override_dh_auto_build:
 -	dune build @all
-+	dune build @all --profile release
++	$(MAKE) all
  
  override_dh_auto_install:
- 	dune install --destdir=$(CURDIR)/debian/tmp
+-	dune install --destdir=$(CURDIR)/debian/tmp
++	$(MAKE) install COQINSTALLPREFIX=$(CURDIR)/debian/tmp

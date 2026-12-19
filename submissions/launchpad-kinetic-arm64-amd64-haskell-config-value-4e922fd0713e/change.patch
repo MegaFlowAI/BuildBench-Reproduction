@@ -4,11 +4,11 @@
  
  # DEB_ENABLE_TESTS = yes
  
-+# The LTO flags injected by dpkg-buildflags (-flto=auto) are passed to GHC
-+# via -optl and make ld.gold reject the dynamic relocations in the .dyn_o
-+# objects ("requires dynamic R_X86_64_PC32 reloc ... recompile with -fPIC").
-+# Drop them for the Haskell build.
-+DEB_BUILD_MAINT_OPTIONS = optimize=-lto
++# GHC cannot link its shared libraries when the distribution LDFLAGS
++# contain LTO options (-flto=auto -ffat-lto-objects): ld.gold then
++# rejects the dynamic relocations in the .dyn_o objects.  Drop the LTO
++# flags before hlibrary.mk forwards LDFLAGS to GHC via -optl.
++DEB_BUILD_MAINT_OPTIONS := optimize=-lto
 +
  include /usr/share/cdbs/1/rules/debhelper.mk
  include /usr/share/cdbs/1/class/hlibrary.mk
