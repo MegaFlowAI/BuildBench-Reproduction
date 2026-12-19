@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -47,6 +47,11 @@
+ 	find debian/tmp -name \*.a -exec rm {} \;
+ 	rm -rf debian/tmp/*/usr/lib/mono
+ 	rm -rf debian/tmp/*/usr/share/vala/vapi/ayatana-appindicator*-0.1.deps
++	# The gtk-doc HTML is shipped by the arch:all package
++	# libayatana-appindicator-doc, which is only handled in
++	# override_dh_install-indep. Drop it here so that arch-only builds
++	# (dpkg-buildpackage -B / binary-arch) do not fail in dh_missing.
++	rm -rf debian/tmp/*/usr/share/gtk-doc
+ 
+ 
+ 	dh_install -plibayatana-appindicator1 --sourcedir=debian/tmp/gtk2

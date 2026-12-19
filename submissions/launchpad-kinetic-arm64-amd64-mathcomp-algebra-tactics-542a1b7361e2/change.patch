@@ -1,0 +1,19 @@
+--- a/debian/control
++++ b/debian/control
+@@ -5,11 +5,13 @@
+ Priority: optional
+ Standards-Version: 4.6.1
+ Rules-Requires-Root: no
+-Build-Depends: coq,
++Build-Depends: coq (>= 8.15.1+dfsg-2),
+                debhelper-compat (= 13),
+                dh-ocaml,
+-               libcoq-elpi,
+-               libcoq-mathcomp-zify
++               libcoq-elpi (>= 1.14.0-2),
++               libcoq-mathcomp-algebra (>= 1.14.0-9build1),
++               libcoq-mathcomp-ssreflect (>= 1.14.0-9build1),
++               libcoq-mathcomp-zify (>= 1.2.0+1.12+8.13-2)
+ Vcs-Browser: https://salsa.debian.org/ocaml-team/mathcomp-algebra-tactics
+ Vcs-Git: https://salsa.debian.org/ocaml-team/mathcomp-algebra-tactics.git
+ Homepage: https://github.com/math-comp/algebra-tactics

@@ -1,0 +1,16 @@
+--- a/tests/Test/Copilot/Compile/C99.hs
++++ b/tests/Test/Copilot/Compile/C99.hs
+@@ -819,11 +819,11 @@
+ formatC Int8   = "%d"
+ formatC Int16  = "%d"
+ formatC Int32  = "%d"
+-formatC Int64  = "%ld"
++formatC Int64  = "%" ++ "PRId64"
+ formatC Word8  = "%d"
+ formatC Word16 = "%d"
+ formatC Word32 = "%d"
+-formatC Word64 = "%ld"
++formatC Word64 = "%" ++ "PRIu64"
+ formatC Float  = "%f"
+ formatC Double = "%lf"
+ formatC _      = error

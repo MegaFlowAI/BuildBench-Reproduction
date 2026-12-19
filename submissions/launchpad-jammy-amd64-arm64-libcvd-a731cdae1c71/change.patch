@@ -1,0 +1,15 @@
+--- a/cvd_src/noarch/convolve_gaussian.cc
++++ b/cvd_src/noarch/convolve_gaussian.cc
+@@ -8,7 +8,11 @@
+ void convolveGaussian(const BasicImage<float>& I, BasicImage<float>& out, double sigma, double sigmas)
+ {
+ 	int ksize = (int)ceil(sigma * sigmas);
+-	if(ksize > 6)
++	// The generic FIR implementation requires the image to be wider than the
++	// kernel window (2*ksize); otherwise it reads/writes outside the row
++	// buffers. Fall back to the recursive (van Vliet) blur, which handles
++	// arbitrary image sizes, in that case.
++	if(ksize > 6 || I.size().x <= 2 * ksize || I.size().y <= 2 * ksize)
+ 	{
+ 		double b[3];
+ 		compute_van_vliet_b(sigma, b);

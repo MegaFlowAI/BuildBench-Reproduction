@@ -1,0 +1,10 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -40,6 +40,7 @@
+ 	$(call adhoc_dh_auto_test_do,bare)
+ 
+ override_dh_prep-indep:
++	chmod +x $(CURDIR)/src/scripts/cysignals-CSI
+ 	help2man $(H2MFLAGS) -s 1 \
+ 			-n "debugger information extractor for Python processes" \
+ 			-o cysignals-CSI.1 \

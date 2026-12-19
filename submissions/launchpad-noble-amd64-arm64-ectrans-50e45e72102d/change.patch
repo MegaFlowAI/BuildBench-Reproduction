@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -15,7 +15,13 @@
+ 
+ DEB_CFLAGS_MAINT_APPEND= -I$(CURDIR)/src -I$(CURDIR)/obj-$(DEB_HOST_MULTIARCH)/src
+ DEB_CXXFLAGS_MAINT_APPEND= -I$(CURDIR)/src -I$(CURDIR)/obj-$(DEB_HOST_MULTIARCH)/src
++# The Fortran module directory reported by dh-fortran-mod can be a
++# non-existent path on some architectures (e.g. aarch64), which makes
++# CMake fail when it validates the INTERFACE_INCLUDE_DIRECTORIES of the
++# imported fiat target. Only add it if it actually exists.
++ifneq ($(wildcard $(FMODDIR)),)
+ DEB_FFLAGS_MAINT_APPEND= -I$(FMODDIR)
++endif
+ 
+ #
+ # OMP Doesn't appear to work on these archs

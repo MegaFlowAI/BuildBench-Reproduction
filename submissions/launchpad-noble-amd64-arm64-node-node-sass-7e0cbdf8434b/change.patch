@@ -1,0 +1,17 @@
+--- a/test/binding.js
++++ b/test/binding.js
+@@ -24,12 +24,12 @@
+     });
+ 
+     it('should list currently installed bindings', function() {
++      delete process.env.SASS_BINARY_NAME;
++
+       assert.throws(
+         function() { binding(etx); },
+         function(err) {
+           var etx = require('../lib/extensions');
+-
+-          delete process.env.SASS_BINARY_NAME;
+ 
+           if ((err instanceof Error)) {
+             return err.message.indexOf(

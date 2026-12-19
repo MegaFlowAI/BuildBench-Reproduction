@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,5 +4,9 @@
+ DEB_DEFAULT_COMPILER = ghc
+ DEB_ENABLE_TESTS = yes
+ 
++# Compile with -fPIC so that the dynamic objects can be linked into the
++# shared library (ld.gold rejects non-PIC relocations against CAFs).
++DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-option=-fPIC
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk

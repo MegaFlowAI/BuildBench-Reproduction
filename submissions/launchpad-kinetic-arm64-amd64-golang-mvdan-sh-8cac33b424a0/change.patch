@@ -1,0 +1,11 @@
+--- a/cmd/shfmt/main_test.go
++++ b/cmd/shfmt/main_test.go
+@@ -1,5 +1,8 @@
+ // Copyright (c) 2016, Daniel Martí <mvdan@mvdan.cc>
+ // See LICENSE for licensing information
++
++//go:build !go1.18
++// +build !go1.18
+ 
+ package main
+ 

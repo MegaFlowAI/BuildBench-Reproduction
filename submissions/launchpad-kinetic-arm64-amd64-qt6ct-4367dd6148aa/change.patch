@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -6,9 +6,10 @@
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+ 
+ 
+-# Extra hardening flags with cmake
+-export DEB_CXXFLAGS_MAINT_APPEND = -fpie
+-export DEB_LDFLAGS_MAINT_APPEND  = -z relro -pie -fPIE
++# Do not force -fpie/-pie globally: it breaks LTO links of the plugin
++# shared objects ("relocation R_X86_64_PC32 against symbol ... can not be
++# used when making a shared object").  dh's default hardening already
++# builds the executable as PIE.
+ 
+ 
+ # Move plugins for cross builds

@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -11,6 +11,13 @@
+ 
+ %:
+ 	dh $@
++
++# On some architectures (e.g. arm64) libobs' pkg-config file leaks CMake
++# generator expressions coming from libsimde-dev (SIMDE_ENABLE_OPENMP).
++# Meson passes them verbatim to the compiler, which then fails.  Strip any
++# such token from the pkg-config cflags before meson runs.
++PKG_CONFIG_LIBOBS_CFLAGS := $(shell pkg-config --exists libobs 2>/dev/null && pkg-config --cflags libobs | tr ' ' '\n' | grep -v '\$$<' | tr '\n' ' ')
++export PKG_CONFIG_LIBOBS_CFLAGS
+ 
+ execute_before_dh_auto_configure:
+ 	if [ "$(shell hostname)" = "canopus" ]; then \

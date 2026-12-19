@@ -1,0 +1,16 @@
+--- a/transport/internet/headers/http/http.go
++++ b/transport/internet/headers/http/http.go
+@@ -116,6 +116,13 @@
+ 		h.req = req
+ 	}
+ 
++	// A nil request without error means the header block does not contain a
++	// valid HTTP request line, so it cannot match the expected request.
++	if h.req == nil || h.req.URL == nil {
++		buffer.Release()
++		return nil, ErrHeaderMisMatch
++	}
++
+ 	// Check req
+ 	path := h.req.URL.Path
+ 	hasThisURI := false

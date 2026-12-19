@@ -1,0 +1,15 @@
+--- a/Makefile
++++ b/Makefile
+@@ -109,7 +109,11 @@
+ # compiler to chill
+ mrgingham_pywrap.o: CFLAGS += -Wno-cast-function-type
+ 
+-mrgingham_pywrap.o: CCXXFLAGS += $(PY_MRBUILD_CFLAGS)
++# The numpy headers live in a directory that is not on the default include
++# path. Ask python for it explicitly (this works for cross builds too, since
++# the target python is what's installed in the build environment)
++NUMPY_CFLAGS := $(shell python3 -c 'import numpy; print("-I" + numpy.get_include())' 2>/dev/null)
++mrgingham_pywrap.o: CCXXFLAGS += $(PY_MRBUILD_CFLAGS) $(NUMPY_CFLAGS)
+ mrgingham_pywrap_cplusplus_bridge.o: CCXXFLAGS += -fPIC
+ mrgingham_pywrap.o: $(addsuffix .h,$(wildcard *.docstring))
+ 
