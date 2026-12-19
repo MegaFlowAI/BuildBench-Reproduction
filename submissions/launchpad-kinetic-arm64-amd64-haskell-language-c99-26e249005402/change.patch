@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,5 +5,10 @@
+ DEB_CABAL_PACKAGE = language-c99
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# GHC 9.0 on x86_64 links the dynamic objects with ld.gold, which rejects
++# non-PIC dynamic relocations (R_X86_64_32) in .dyn_o files.  Compile the
++# dynamic objects as position-independent code.
++DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-option=-fPIC
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk

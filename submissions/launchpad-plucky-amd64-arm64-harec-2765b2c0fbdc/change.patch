@@ -1,0 +1,21 @@
+--- a/configs/linux.mk
++++ b/configs/linux.mk
+@@ -4,7 +4,7 @@
+ 
+ # variables used during build
+ PLATFORM = linux
+-ARCH = x86_64
++ARCH ?= x86_64
+ HARECFLAGS =
+ QBEFLAGS =
+ ASFLAGS =
+--- a/debian/rules
++++ b/debian/rules
+@@ -12,6 +12,7 @@
+ 
+ override_dh_auto_configure:
+ 	cp ./configs/linux.mk ./config.mk
++	echo 'ARCH = $(DEB_HOST_GNU_CPU)' >> ./config.mk
+ 
+ override_dh_auto_build:
+ 	dh_auto_build -- VERSION=$(DEB_VERSION)

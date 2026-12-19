@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,5 +2,10 @@
+ 
+ # DEB_ENABLE_TESTS = yes
+ 
++# GHC does not default to -fPIC on x86_64 (unlike aarch64), so the dynamic
++# objects (.dyn_o) used for the shared library must be compiled with -fPIC
++# explicitly, otherwise ld.gold rejects the dynamic relocations.
++DEB_GHC_EXTRA_OPTS = -fPIC
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk

@@ -1,0 +1,41 @@
+--- a/pkg/netceptor/ping_test.go
++++ b/pkg/netceptor/ping_test.go
+@@ -37,12 +37,10 @@
+ 		mockUnreachableMessage,
+ 		"test",
+ 	}
+-	channel := make(chan netceptor.UnreachableNotification)
++	channel := make(chan netceptor.UnreachableNotification, 1)
++	channel <- mockUnreachableNotification
+ 
+ 	mockPacketConn.EXPECT().SubscribeUnreachable(gomock.Any()).Return(channel)
+-	go func() {
+-		channel <- mockUnreachableNotification
+-	}()
+ }
+ 
+ // checkPing checks TestPing tests by comparing return values to expected values.
+@@ -76,12 +74,20 @@
+ 			mockPacketConn.EXPECT().WriteTo(gomock.Any(), gomock.Any()).Return(testCase.returnWriteTo.packetLen, testCase.returnWriteTo.err).Times(testCase.returnWriteTo.times)
+ 		},
+ 		"ReadFromReturn": func() {
+-			mockPacketConn.EXPECT().ReadFrom(gomock.Any()).Return(0, testCase.returnReadFrom.address, testCase.returnReadFrom.err).MaxTimes(testCase.returnReadFrom.times)
++			mockPacketConn.EXPECT().ReadFrom(gomock.Any()).DoAndReturn(func([]byte) (int, net.Addr, error) {
++				// Give SendPing time to reach its select so the result is
++				// delivered deterministically instead of racing the timeout.
++				time.Sleep(100 * time.Millisecond)
++
++				return 0, testCase.returnReadFrom.address, testCase.returnReadFrom.err
++			}).MaxTimes(testCase.returnReadFrom.times)
+ 		},
+ 		"ReadFromDo": func() {
+-			mockPacketConn.EXPECT().ReadFrom(gomock.Any()).Do(func([]byte) {
++			mockPacketConn.EXPECT().ReadFrom(gomock.Any()).DoAndReturn(func([]byte) (int, net.Addr, error) {
+ 				time.Sleep(time.Second * 11)
+-			}).Times(testCase.returnReadFrom.times)
++
++				return 0, testCase.returnReadFrom.address, testCase.returnReadFrom.err
++			}).MaxTimes(testCase.returnReadFrom.times)
+ 		},
+ 		"ReadFromDoAndReturn": func() {
+ 			mockPacketConn.EXPECT().ReadFrom(gomock.Any()).DoAndReturn(func([]byte) (int, net.Addr, error) {

@@ -1,0 +1,38 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -40,7 +40,24 @@
+ export DEB_CFLAGS_APPEND=-mlong-jump-table-offsets
+ export DEB_CXXFLAGS_APPEND=-mlong-jump-table-offsets
+ endif
+-build_flags:=$(shell dpkg-buildflags --export=configure) INHIBIT_LIBC_CFLAGS="-DUSE_TM_CLONE_REGISTRY=0"
++
++# The hardening flags emitted by dpkg-buildflags are host-architecture
++# specific (e.g. -fcf-protection on x86, -mbranch-protection on arm64).
++# They must only be used to build the host-side compiler binaries; if they
++# leak into the target (riscv64-unknown-elf) compiler's built-in specs, the
++# target cc1 rejects them ("'-fcf-protection=full' is not supported for this
++# target").  Keep them for the host build, but strip them from the flags
++# handed to the target compiler.
++host_build_flags:=$(shell dpkg-buildflags --export=configure)
++target_build_flags:=$(shell dpkg-buildflags --export=configure | sed \
++	-e 's/-fcf-protection[^ ]*//g' \
++	-e 's/-fstack-clash-protection//g' \
++	-e 's/-fstack-protector-strong//g' \
++	-e 's/-fno-omit-frame-pointer//g' \
++	-e 's/-mno-omit-leaf-frame-pointer//g' \
++	-e 's/-mbranch-protection[^ ]*//g' \
++	-e 's/-mharden-sls[^ ]*//g')
++build_flags:=$(host_build_flags) INHIBIT_LIBC_CFLAGS="-DUSE_TM_CLONE_REGISTRY=0"
+ 
+ target_tools=\
+ 	AR_FOR_TARGET=$(target)-ar \
+@@ -96,7 +113,8 @@
+ 	$(host_tools) \
+ 	$(target_tools) \
+ 	$(build_flags) \
+-	CFLAGS_FOR_TARGET='-Os -mcmodel=medany' CXXFLAGS_FOR_TARGET='-Os -mcmodel=medany'
++	CFLAGS_FOR_TARGET='-Os -mcmodel=medany' CXXFLAGS_FOR_TARGET='-Os -mcmodel=medany' \
++	$(target_build_flags)
+ 
+ %:
+ 	dh $@ -D$(src_dir) -B$(build_dir)

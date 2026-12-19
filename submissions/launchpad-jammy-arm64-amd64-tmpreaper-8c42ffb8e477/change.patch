@@ -1,0 +1,22 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -39,7 +39,8 @@
+ build: build-stamp
+ build-stamp:
+ 	dh_testdir
+-	./tmpreaper -h 2>&1 | grep 'tmpreaper -- Version: '$(debian_version)-DEB || (echo "You forgot to fix the VERSION in configure.ac!"; exit 1)
++	$(MAKE) CFLAGS="$(CFLAGS) -DDEBIAN"
++	./tmpreaper -h 2>&1 | grep -F 'tmpreaper -- Version: '$(debian_version)-DEB || (echo "You forgot to fix the VERSION in configure.ac!"; exit 1)
+ 	touch build-stamp
+ 
+ clean:
+@@ -80,8 +81,7 @@
+ 
+ binary: binary-arch
+ 
+-build-arch:
+-	CFLAGS="-DDEBIAN" dh build-arch
++build-arch: build-stamp
+ 
+ %:
+ 	dh $@

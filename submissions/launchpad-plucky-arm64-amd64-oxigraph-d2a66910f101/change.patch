@@ -1,0 +1,23 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -37,11 +37,19 @@
+  test_backward_compatibility \
+  test_secondary
+ 
++# * store test binary:
++#   aborts at process teardown with a RocksDB assertion
++#   (db/column_family.cc: ColumnFamilySet::~ColumnFamilySet(): Assertion `last_ref' failed)
++#   when linked against the shared system RocksDB
++TEST_BROKEN_BINS = \
++ store
++
+ %:
+ 	dh $@
+ 
+ override_dh_auto_test:
+-	 dh_auto_test --buildsystem rust -- -- $(addprefix --skip ,$(TEST_BROKEN)) \
++	 dh_auto_test --buildsystem rust -- \
++	 $(addprefix --skip ,$(TEST_BROKEN)) \
+ 	 $(if $(DEB_SUITE_EXP),|| true)
+ 
+ execute_after_dh_auto_install-arch:

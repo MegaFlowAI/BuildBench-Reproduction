@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,3 +3,9 @@
+ # Standard way of building Haskell libraries .
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
++
++# GHC's linker (ld.gold) cannot handle the LTO flags that Ubuntu's
++# dpkg-buildflags puts into LDFLAGS; they get passed to GHC via -optl- and
++# make the link of the shared library fail with "requires dynamic R_X86_64_PC32
++# reloc ... recompile with -fPIC".  Drop them for the Haskell build.
++DEB_BUILD_MAINT_OPTIONS := optimize=-lto

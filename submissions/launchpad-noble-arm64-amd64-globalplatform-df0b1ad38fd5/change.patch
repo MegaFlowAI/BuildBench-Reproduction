@@ -1,0 +1,29 @@
+--- a/globalplatform/cmake_modules/AddCMockaTest.cmake
++++ b/globalplatform/cmake_modules/AddCMockaTest.cmake
+@@ -114,9 +114,8 @@
+     endif()
+ 
+     if (DEFINED _add_cmocka_test_LINK_OPTIONS)
+-        set_target_properties(${_TARGET_NAME}
+-            PROPERTIES LINK_FLAGS
+-            ${_add_cmocka_test_LINK_OPTIONS}
++        target_link_options(${_TARGET_NAME}
++            PRIVATE ${_add_cmocka_test_LINK_OPTIONS}
+         )
+     endif()
+ 
+--- a/globalplatform/cmake_modules/AddMockedTest.cmake
++++ b/globalplatform/cmake_modules/AddMockedTest.cmake
+@@ -51,7 +51,11 @@
+ 	MESSAGE(WARNING "--wrap linker flag not supported, mocked test not supported.")
+   ENDIF()
+   CMAKE_POP_CHECK_STATE()
+-	
++
++  IF(NOT WRAP_SUPPORTED)
++    return()
++  ENDIF()
++
+   # define test
+   add_cmocka_test(${name}
+                   SOURCES ${name}.c ${ADD_MOCKED_TEST_SOURCES}

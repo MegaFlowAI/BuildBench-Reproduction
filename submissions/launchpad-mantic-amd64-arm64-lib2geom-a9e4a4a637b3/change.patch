@@ -1,0 +1,18 @@
+--- a/src/2geom/ellipse.cpp
++++ b/src/2geom/ellipse.cpp
+@@ -638,7 +638,14 @@
+         Coord const bb = std::fma(candidate_mu, B, b);
+         Coord const cc = std::fma(candidate_mu, C, c);
+         Coord const delta = sqr(bb) - 4*aa*cc;
+-        if (delta < -discriminant_precision) {
++        // The discriminant is a difference of two products, so its rounding
++        // error scales with the magnitude of those products. Using a purely
++        // absolute tolerance rejects valid roots on platforms whose FMA
++        // rounding differs (e.g. aarch64), so scale the tolerance accordingly.
++        Coord const delta_scale = std::max(sqr(bb), std::fabs(4*aa*cc));
++        Coord const delta_tol = std::max(discriminant_precision,
++                                         discriminant_precision * delta_scale);
++        if (delta < -delta_tol) {
+             continue;
+         }
+         mu = candidate_mu;

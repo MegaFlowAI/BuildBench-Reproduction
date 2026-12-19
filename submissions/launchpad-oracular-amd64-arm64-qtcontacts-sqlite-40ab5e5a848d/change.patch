@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -24,8 +24,14 @@
+ 
+ override_dh_auto_test:
+ ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
++	# The autotest suite is timing sensitive and the QTest watchdog
++	# (300s) fires in tst_QContactManager::signalEmission on slow
++	# (e.g. emulated/cross) build hosts, aborting the build.
++	# Run the suite only on the native build architecture.
++ifeq ($(DEB_HOST_ARCH),$(DEB_BUILD_ARCH))
+ 	mkdir -p test-home/.local/share # Workaround for jenkins
+ 	HOME=$(shell pwd)/test-home dh_auto_test --no-parallel
++endif
+ endif
+ 
+ override_dh_missing:

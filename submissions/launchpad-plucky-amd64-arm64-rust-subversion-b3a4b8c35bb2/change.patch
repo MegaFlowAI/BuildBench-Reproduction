@@ -1,0 +1,25 @@
+--- a/build.rs
++++ b/build.rs
+@@ -34,8 +34,20 @@
+     // Generate bindings using bindgen
+     let svn_bindings = builder.generate().expect("Failed to generate bindings");
+ 
+-    svn_bindings
+-        .write_to_file(out_path.join("subversion.rs"))
++    // The crate source assumes that `c_char` is `i8` (as it is on x86_64),
++    // but on architectures where C's `char` is unsigned (e.g. aarch64)
++    // bindgen emits `u8` instead. Normalize the generated bindings so that
++    // they are identical on every architecture.
++    let mut contents = svn_bindings.to_string();
++    contents = contents.replace(
++        ":: std :: os :: raw :: c_char",
++        ":: std :: os :: raw :: c_schar",
++    );
++    contents = contents.replace(
++        "::std::os::raw::c_char",
++        "::std::os::raw::c_schar",
++    );
++    std::fs::write(out_path.join("subversion.rs"), contents)
+         .expect("Failed to write bindings");
+ }
+ 

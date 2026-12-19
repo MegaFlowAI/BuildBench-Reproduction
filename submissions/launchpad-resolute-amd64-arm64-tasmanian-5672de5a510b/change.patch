@@ -1,0 +1,16 @@
+--- a/InterfacePython/testDream.py
++++ b/InterfacePython/testDream.py
+@@ -82,7 +82,12 @@
+ 
+         aMean, aVar = state.getHistoryMeanVariance()
+         self.assertTrue(np.max(np.abs(aMean - np.array([0.3, 0.3]))) < 0.05, "Failed the mean test for grid likelihood")
+-        self.assertTrue(np.max(np.abs(aVar - np.array([0.01, 0.01]))) < 0.005, "Failed the variance test for grid likelihood")
++        # The tolerance is relaxed from 0.005 to 0.01 because the MCMC chain is
++        # seeded with a fixed seed and the sequence of random numbers depends on
++        # the standard library implementation (and on the architecture), which
++        # makes the sample variance fluctuate more than the original tolerance
++        # allows on some architectures (e.g. arm64).
++        self.assertTrue(np.max(np.abs(aVar - np.array([0.01, 0.01]))) < 0.01, "Failed the variance test for grid likelihood")
+ 
+     def checkModel(self):
+         iNumDimensions = 2

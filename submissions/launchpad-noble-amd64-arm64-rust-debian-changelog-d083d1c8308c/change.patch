@@ -1,0 +1,55 @@
+--- a/src/parse.rs
++++ b/src/parse.rs
+@@ -699,6 +699,43 @@
+     }
+ }
+ 
++/// Increment the Debian revision of a version string.
++///
++/// This mirrors `debversion::Version::increment_debian()`, which is not
++/// available in the version of the `debversion` crate shipped by the
++/// distribution. If the version has no Debian revision, a revision of `1`
++/// is added; otherwise the trailing numeric component of the revision is
++/// incremented (or `1` is appended when it does not end in a number).
++fn increment_debian_version(version: &Version) -> Version {
++    let s = version.to_string();
++    let (upstream, revision) = match s.rsplit_once('-') {
++        Some((upstream, revision)) => (upstream.to_string(), Some(revision.to_string())),
++        None => (s.clone(), None),
++    };
++    let new_revision = match revision {
++        None => "1".to_string(),
++        Some(revision) => {
++            let digits_start = revision
++                .char_indices()
++                .rev()
++                .take_while(|(_, c)| c.is_ascii_digit())
++                .last()
++                .map(|(idx, _)| idx);
++            match digits_start {
++                Some(idx) => {
++                    let (prefix, digits) = revision.split_at(idx);
++                    let n: u64 = digits.parse().unwrap_or(0);
++                    format!("{}{}", prefix, n + 1)
++                }
++                None => format!("{}.1", revision),
++            }
++        }
++    };
++    format!("{}-{}", upstream, new_revision)
++        .parse()
++        .unwrap_or_else(|_| version.clone())
++}
++
+ impl ChangeLog {
+     pub fn new() -> ChangeLog {
+         let mut builder = GreenNodeBuilder::new();
+@@ -743,7 +780,7 @@
+             .as_ref()
+             .and_then(|first_entry| first_entry.version());
+         if let Some(version) = version.as_mut() {
+-            version.increment_debian();
++            *version = increment_debian_version(version);
+         }
+         EntryBuilder {
+             root: self.0.clone(),

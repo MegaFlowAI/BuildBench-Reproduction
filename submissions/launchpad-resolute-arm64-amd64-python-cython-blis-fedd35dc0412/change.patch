@@ -1,0 +1,15 @@
+--- a/setup.py
++++ b/setup.py
+@@ -254,6 +254,12 @@
+                 # Ensure that symbols are visible to aid debugging and profiling.
+                 spec["flags"] = [
+                     f for f in spec["flags"] if "visibility=hidden" not in f
++                ]
++                # Drop flags that the compiler in use does not understand.
++                # Newer GCC (>= 15) removed the KNL-only -mavx512pf option,
++                # which the vendored BLIS make specs pass for the KNL kernels.
++                spec["flags"] = [
++                    f for f in spec["flags"] if self._check_compiler_flag(f)
+                 ]
+                 objects.append(self.build_object(env=env, **spec))
+         return objects

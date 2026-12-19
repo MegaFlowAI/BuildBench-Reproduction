@@ -1,0 +1,11 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -29,7 +29,7 @@
+ 
+ # avoid amd64 only tools on other architectures
+ ifeq ($(BUILDARCH),amd64)
+-    EXCLUDEARCHamd64=
++    EXCLUDEARCHamd64=NCBI_BLAST_tools
+ else
+     EXCLUDEARCHamd64=raxml_tool
+ endif

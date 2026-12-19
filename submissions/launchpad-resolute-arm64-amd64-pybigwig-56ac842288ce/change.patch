@@ -1,0 +1,46 @@
+--- a/setup.py
++++ b/setup.py
+@@ -8,7 +8,34 @@
+ 
+ srcs = ["pyBigWig.c"]
+ 
+-libs=["BigWig", "m", "z"]
++libs=["m", "z"]
++
++# The static libBigWig.a shipped by libbigwig-dev is not built with -fPIC
++# on every architecture (e.g. amd64), so it cannot be linked into the Python
++# extension shared object.  Prefer the shared library when it is available.
++def _find_shared_bigwig():
++    import os
++    candidates = []
++    for var in ("LIBDIR", "LIBPL"):
++        d = sysconfig.get_config_var(var)
++        if d:
++            candidates.append(d)
++    multiarch = sysconfig.get_config_var("MULTIARCH")
++    if multiarch:
++        candidates.append("/usr/lib/" + multiarch)
++    candidates.extend(["/usr/lib", "/usr/lib64", "/usr/local/lib"])
++    for d in candidates:
++        p = os.path.join(d, "libBigWig.so")
++        if os.path.exists(p):
++            return p
++    return None
++
++_shared_bigwig = _find_shared_bigwig()
++extra_objects = []
++if _shared_bigwig is not None:
++    extra_objects.append(_shared_bigwig)
++else:
++    libs.append("BigWig")
+ 
+ # do not link to python on mac, see https://github.com/deeptools/pyBigWig/issues/58
+ if 'dynamic_lookup' not in (sysconfig.get_config_var('LDSHARED') or ''):
+@@ -60,6 +87,7 @@
+                     sources = srcs,
+                     libraries = libs,
+                     library_dirs = additional_libs, 
++                    extra_objects = extra_objects,
+                     define_macros = defines,
+                     include_dirs = include_dirs)
+ 

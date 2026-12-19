@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,7 +3,9 @@
+ include /usr/share/dpkg/architecture.mk
+ 
+ export DH_VERBOSE = 1
+-export DEB_BUILD_MAINT_OPTIONS = hardening=+all
++# LTO breaks the link of the Qt plugin shared objects (relocations against
++# Qt6 data symbols in read-only sections), so disable it.
++export DEB_BUILD_MAINT_OPTIONS = hardening=+all optimize=-lto
+ 
+ 
+ # Extra hardening flags with cmake

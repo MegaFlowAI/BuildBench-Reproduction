@@ -1,0 +1,26 @@
+--- a/tests/Test/Copilot/Compile/C99.hs
++++ b/tests/Test/Copilot/Compile/C99.hs
+@@ -157,8 +157,9 @@
+           , "void nop () {"
+           , "}"
+           , ""
+-          , "void main () {"
++          , "int main (void) {"
+           , "  step();"
++          , "  return 0;"
+           , "}"
+           ]
+ 
+@@ -184,6 +185,12 @@
+     removeDirectory testDir
+ 
+     return $ r && r2
++
++-- | On some architectures (e.g. aarch64) the exit status of a program whose
++-- main() is declared void is undefined, so the generated test programs must
++-- return 0 explicitly.
++mainReturnZero :: String
++mainReturnZero = "int main(void) { return 0; }"
+ 
+   where
+ 

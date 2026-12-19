@@ -1,0 +1,8 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -57,4 +57,4 @@
+ 	dh_auto_install -S none --sourcedirectory=opentracker-ipv4
+ 	dh_auto_install -S none --sourcedirectory=opentracker-ipv6
+ 
+-	rmdir debian/opentracker-common/usr/bin
++	rmdir --ignore-fail-on-non-empty debian/opentracker-common/usr/bin 2>/dev/null || true

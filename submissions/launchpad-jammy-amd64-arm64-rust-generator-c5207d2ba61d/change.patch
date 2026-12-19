@@ -1,0 +1,159 @@
+--- a/build.rs
++++ b/build.rs
+@@ -27,7 +27,13 @@
+         // "powerpc64" => "ppc64",
+         "x86_64" => "x86_64",
+         _ => {
+-            panic!("Unsupported architecture: {}", target);
++            // No hand written assembly is shipped for this architecture.
++            // The crate falls back to a portable (ucontext based) context
++            // switch implementation in that case, so there is nothing to
++            // assemble here.
++            println!("cargo:rustc-cfg=generator_no_asm");
++            println!("cargo:rustc-cfg=generator_arch_{}", target.split('-').next().unwrap());
++            return;
+         }
+     };
+ 
+--- a/src/detail/mod.rs
++++ b/src/detail/mod.rs
+@@ -29,6 +29,11 @@
+ #[path = "x86_64_windows.rs"]
+ pub mod asm;
+ 
++// Portable fallback for architectures without hand written assembly
++#[cfg(all(unix, not(target_arch = "x86_64")))]
++#[path = "unix_fallback.rs"]
++pub mod asm;
++
+ pub use self::asm::{initialize_call_frame, prefetch, swap_registers, Registers};
+ 
+ #[inline]
+--- a/src/detail/unix_fallback.rs
++++ b/src/detail/unix_fallback.rs
+@@ -0,0 +1,112 @@
++//! Portable (ucontext based) context switch for architectures without
++//! hand written assembly.
++//!
++//! This is used on every unix architecture except x86_64, where the
++//! crate ships its own assembly implementation.
++
++use std::mem::MaybeUninit;
++use std::os::raw::c_void;
++
++use crate::detail::{align_down, mut_offset};
++use crate::reg_context::InitFn;
++use crate::stack::Stack;
++
++/// glibc's `ucontext_t` is 968 bytes on 64 bit and 364 bytes on 32 bit
++/// architectures. Reserve a generous amount of space so that the exact
++/// size of the platform's `ucontext_t` never matters.
++const UC_SIZE: usize = 1024;
++
++#[repr(C)]
++#[derive(Debug)]
++pub struct Registers {
++    uc: [usize; UC_SIZE / std::mem::size_of::<usize>()],
++}
++
++impl Registers {
++    pub fn new() -> Registers {
++        Registers {
++            uc: [0; UC_SIZE / std::mem::size_of::<usize>()],
++        }
++    }
++
++    #[inline]
++    pub fn prefetch(&self) {
++        // nothing to prefetch without architecture specific code
++    }
++}
++
++extern "C" {
++    fn getcontext(ucp: *mut c_void) -> i32;
++    fn setcontext(ucp: *const c_void) -> i32;
++    fn makecontext(
++        ucp: *mut c_void,
++        func: extern "C" fn(),
++        argc: i32,
++        ...
++    );
++    fn swapcontext(oucp: *mut c_void, ucp: *const c_void) -> i32;
++}
++
++/// trampoline used by `makecontext`, the real entry point is stored in a
++/// thread local slot right before the context is switched to.
++thread_local! {
++    static ENTRY: std::cell::Cell<Option<(InitFn, usize, *mut usize)>> =
++        std::cell::Cell::new(None);
++}
++
++extern "C" fn trampoline() {
++    let (f, arg, arg2) = ENTRY
++        .with(|e| e.replace(None))
++        .expect("generator: missing context entry point");
++    f(arg, arg2)
++}
++
++pub unsafe fn swap_registers(out_regs: *mut Registers, in_regs: *const Registers) {
++    swapcontext(
++        out_regs as *mut c_void,
++        in_regs as *const c_void,
++    );
++}
++
++pub fn initialize_call_frame(
++    regs: &mut Registers,
++    fptr: InitFn,
++    arg: usize,
++    arg2: *mut usize,
++    stack: &Stack,
++) {
++    let sp = align_down(stack.end());
++
++    unsafe {
++        // zero the context and let the system fill in the defaults
++        std::ptr::write_bytes(regs.uc.as_mut_ptr() as *mut u8, 0, UC_SIZE);
++        getcontext(regs.uc.as_mut_ptr() as *mut c_void);
++
++        // the stack grows downwards, leave a little room for alignment
++        let uc_stack = regs.uc.as_mut_ptr() as *mut usize;
++        // uc_stack is the third field of ucontext_t on glibc:
++        //   uc_flags (1 word), uc_link (1 word), uc_stack (stack_t: 3 words)
++        // stack_t = { void *ss_sp; int ss_flags; size_t ss_size; }
++        let ss_sp = uc_stack.add(2) as *mut *mut c_void;
++        let ss_flags = uc_stack.add(3) as *mut i32;
++        let ss_size = uc_stack.add(4) as *mut usize;
++
++        *ss_sp = stack.begin() as *mut c_void;
++        *ss_flags = 0;
++        *ss_size = stack.len();
++
++        // remember the entry point for the trampoline
++        ENTRY.with(|e| e.set(Some((fptr, arg, arg2))));
++
++        makecontext(
++            regs.uc.as_mut_ptr() as *mut c_void,
++            trampoline,
++            0,
++        );
++
++        // keep the stack pointer aligned, the trampoline does not need
++        // any arguments on the stack
++        let _ = sp;
++        let _ = mut_offset(sp, 0);
++    }
++}
+--- a/src/stack/mod.rs
++++ b/src/stack/mod.rs
+@@ -9,6 +9,10 @@
+ use std::ptr;
+ 
+ #[cfg(all(unix, target_arch = "x86_64"))]
++#[path = "unix.rs"]
++pub mod sys;
++
++#[cfg(all(unix, not(target_arch = "x86_64")))]
+ #[path = "unix.rs"]
+ pub mod sys;
+ 

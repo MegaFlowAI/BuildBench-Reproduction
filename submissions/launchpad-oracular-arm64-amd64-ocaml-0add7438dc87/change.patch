@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -50,7 +50,12 @@
+ export OCAML_OPT_ARCH
+ export OCAML_STDLIB_DIR
+ 
+-export DEB_BUILD_MAINT_OPTIONS=hardening=+bindnow
++# OCaml's runtime is assembled/linked in ways that are incompatible with
++# GCC LTO: the test suite (and any program linking the runtime objects)
++# fails with undefined references to symbols defined in assembly files
++# (caml_callback_asm, caml_frametable, caml_raise_exception, ...) because
++# LTO drops them.  Disable LTO for this package.
++export DEB_BUILD_MAINT_OPTIONS=hardening=+bindnow optimize=-lto
+ export CCLINKFLAGS=$(shell dpkg-buildflags --get LDFLAGS)
+ 
+ CONFIGURE_OPTS := \
