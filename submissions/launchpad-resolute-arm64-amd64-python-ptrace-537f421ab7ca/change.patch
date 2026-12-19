@@ -1,0 +1,19 @@
+--- a/tests/test_strace.py
++++ b/tests/test_strace.py
+@@ -11,6 +11,7 @@
+     os.path.join(os.path.dirname(__file__), '..', 'strace.py'))
+ 
+ AARCH64 = (getattr(os.uname(), 'machine', None) == 'aarch64')
++X86_64 = (getattr(os.uname(), 'machine', None) in ('x86_64', 'amd64'))
+ RISCV = (getattr(os.uname(), 'machine', None).startswith('riscv'))
+ 
+ 
+@@ -86,7 +87,7 @@
+ 
+     def test_link(self):
+         pattern = br"^link\('oldpath', 'newpath'\)"
+-        if AARCH64 or RISCV:
++        if AARCH64 or X86_64 or RISCV:
+             pattern = br"^linkat\(.*'oldpath'.*'newpath'.*\)"
+         self.assert_syscall("import os; os.link('oldpath', 'newpath')",
+                             pattern)

@@ -1,0 +1,12 @@
+--- a/apt/cache.py
++++ b/apt/cache.py
+@@ -146,7 +146,8 @@
+                 )
+             # create required dirs/files when run with special rootdir
+             # automatically
+-            self._check_and_create_required_dirs(rootdir)
++            if rootdir != "/":
++                self._check_and_create_required_dirs(rootdir)
+             # Call InitSystem so the change to Dir::State::Status is actually
+             # recognized (LP: #320665)
+             apt_pkg.init_system()
