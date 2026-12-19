@@ -1,0 +1,42 @@
+--- a/setup.py
++++ b/setup.py
+@@ -173,10 +173,13 @@
+         supports_znver2 = self.check_compiler_arch("znver2")
+         supports_znver3 = self.check_compiler_arch("znver3")
+         supports_skx = self.check_compiler_arch("skylake-avx512")
+-
+-        if supports_znver3 and supports_skx:
++        supports_knl = self.check_compiler_arch("knl") and self._check_compiler_flag(
++            "-mavx512pf"
++        )
++
++        if supports_znver3 and supports_skx and supports_knl:
+             return "x86_64"
+-        elif supports_znver2 and supports_skx:
++        elif supports_znver2 and supports_skx and supports_knl:
+             return "x86_64_no_zen3"
+         elif supports_znver1 and supports_skx:
+             return "x86_64_no_zen2"
+@@ -220,6 +223,7 @@
+         objects = []
+         platform_arch = platform + "-" + py_arch
+         compiler = self.get_compiler_name()
++        flag_cache = {}
+         with open(os.path.join(BLIS_DIR, "make", "%s.jsonl" % platform_arch)) as file_:
+             env = {}
+             for line in file_:
+@@ -255,6 +259,14 @@
+                 spec["flags"] = [
+                     f for f in spec["flags"] if "visibility=hidden" not in f
+                 ]
++                # Drop flags that the selected compiler does not recognize.
++                supported_flags = []
++                for flag in spec["flags"]:
++                    if flag not in flag_cache:
++                        flag_cache[flag] = self._check_compiler_flag(flag)
++                    if flag_cache[flag]:
++                        supported_flags.append(flag)
++                spec["flags"] = supported_flags
+                 objects.append(self.build_object(env=env, **spec))
+         return objects
+ 
