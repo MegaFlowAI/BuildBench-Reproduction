@@ -1,0 +1,56 @@
+--- a/cmake/Cuda.cmake
++++ b/cmake/Cuda.cmake
+@@ -182,6 +182,15 @@
+ endif()
+ 
+ if(GLOO_USE_CUDA_TOOLKIT)
++  # On aarch64, glibc's <bits/math-vector.h> uses NEON/SVE vector types that
++  # nvcc's front end does not know about. Force-include a header defining
++  # them so that <math.h> can be preprocessed by nvcc.
++  if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64|ARM64)")
++    # Note: nvcc only accepts the joined form here, since the flags are
++    # converted to a space separated string below.
++    list(APPEND GLOO_NVCC_FLAGS
++      "-include${CMAKE_CURRENT_LIST_DIR}/cuda_aarch64_mathvec.h")
++  endif()
+   # Convert list to space-separated string
+   string(REPLACE ";" " " CMAKE_CUDA_FLAGS "${GLOO_NVCC_FLAGS}")
+ else()
+--- a/cmake/cuda_aarch64_mathvec.h
++++ b/cmake/cuda_aarch64_mathvec.h
+@@ -0,0 +1,35 @@
++/*
++ * Workaround for building CUDA code on aarch64 with nvcc.
++ *
++ * glibc's <bits/math-vector.h> (pulled in by <math.h>) declares the
++ * vectorized math entry points using the ACLE/NEON/SVE vector types
++ * (__Float32x4_t, __Float64x2_t, __SVFloat32_t, __SVFloat64_t, __SVBool_t).
++ * Those types are only defined by the compiler when the corresponding
++ * architecture extensions are enabled, and nvcc's cudafe++ front end does
++ * not know about them at all, so preprocessing <math.h> fails with
++ *
++ *   error: identifier "__Float32x4_t" is undefined
++ *
++ * Defining the types here (this header is force-included into every CUDA
++ * compilation unit) makes the declarations in <bits/math-vector.h> parse.
++ * The declarations are never used by gloo, so dummy types are sufficient.
++ */
++#ifndef GLOO_CUDA_AARCH64_MATHVEC_H_
++#define GLOO_CUDA_AARCH64_MATHVEC_H_
++
++#if defined(__aarch64__) && defined(__CUDACC__)
++
++#if !defined(__ARM_NEON) && !defined(__ARM_NEON__)
++typedef float __Float32x4_t __attribute__((__vector_size__(16)));
++typedef double __Float64x2_t __attribute__((__vector_size__(16)));
++#endif
++
++#if !defined(__ARM_FEATURE_SVE)
++typedef float __SVFloat32_t __attribute__((__vector_size__(16)));
++typedef double __SVFloat64_t __attribute__((__vector_size__(16)));
++typedef signed char __SVBool_t __attribute__((__vector_size__(16)));
++#endif
++
++#endif /* __aarch64__ && __CUDACC__ */
++
++#endif /* GLOO_CUDA_AARCH64_MATHVEC_H_ */

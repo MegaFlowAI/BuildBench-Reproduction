@@ -1,0 +1,53 @@
+--- a/include/arch-x86-64.h
++++ b/include/arch-x86-64.h
+@@ -17,21 +17,33 @@
+ #define SYSCALLS32 syscalls_i386
+ #define SYSCALLS64 syscalls_x86_64
+ 
++/*
++ * 32-bit syscall trampoline.
++ *
++ * The i386 ABI wants the 6th argument in %ebp, but on x86-64 %rbp is the
++ * frame pointer and cannot be named in inline asm when the compiler is
++ * built with -fno-omit-frame-pointer (the Ubuntu default).  Instead of
++ * clobbering %rbp, stash the 6th argument in a memory slot, load it into
++ * %ebp only for the duration of the int $0x80, and restore the original
++ * %rbp afterwards.  %rbp is therefore never listed as an asm operand or
++ * clobber, so the compiler is free to keep using it as the frame pointer.
++ */
+ #define DO_32_SYSCALL \
+-	__asm__ volatile ( \
+-		"pushq %%rbp\n\t" \
+-		"pushq %%r8\n\t" \
+-		"pushq %%r9\n\t" \
+-		"pushq %%r10\n\t" \
+-		"pushq %%r11\n\t" \
+-		"movq %7, %%rbp\n\t" \
+-		"int $0x80\n\t" \
+-		"popq %%r11\n\t" \
+-		"popq %%r10\n\t" \
+-		"popq %%r9\n\t" \
+-		"popq %%r8\n\t" \
+-		"popq %%rbp\n\t" \
+-		: "=a" (__res) \
+-		: "0" (call),"b" ((long)(a1)),"c" ((long)(a2)),"d" ((long)(a3)), "S" ((long)(a4)),"D" ((long)(a5)), "g" ((long)(a6)) \
+-		: "%rbp" /* mark EBP reg as dirty */ \
+-	);
++	{ \
++		unsigned long __a6 = (unsigned long)(a6); \
++		__asm__ volatile ( \
++			"pushq %%rbp\n\t" \
++			"movq %[a6], %%rbp\n\t" \
++			"int $0x80\n\t" \
++			"popq %%rbp\n\t" \
++			: "=a" (__res) \
++			: "0" (call), \
++			  "b" ((long)(a1)), \
++			  "c" ((long)(a2)), \
++			  "d" ((long)(a3)), \
++			  "S" ((long)(a4)), \
++			  "D" ((long)(a5)), \
++			  [a6] "m" (__a6) \
++			: "memory", "cc" \
++		); \
++	}

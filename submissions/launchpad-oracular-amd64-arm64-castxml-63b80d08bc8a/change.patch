@@ -1,0 +1,95 @@
+--- a/src/Detect.cxx
++++ b/src/Detect.cxx
+@@ -17,6 +17,16 @@
+ #include "Detect.h"
+ #include "Options.h"
+ #include "Utils.h"
++
++// Work around a Clang 17 header bug: on AArch64 targets
++// clang/Basic/AttrTokenKinds.inc expands KEYWORD_ATTRIBUTE(__arm_streaming)
++// into a token name that does not exist in clang::tok, which breaks
++// compilation of any translation unit including clang/Basic/TokenKinds.h.
++// Defining the keyword macro away before the Clang headers are included
++// keeps the generated token list consistent.
++#if defined(__aarch64__) || defined(__arm64__)
++#  define __arm_streaming __arm_streaming_unused
++#endif
+ 
+ #include "llvm/Config/llvm-config.h"
+ 
+--- a/src/Output.cxx
++++ b/src/Output.cxx
+@@ -17,6 +17,16 @@
+ #include "Output.h"
+ #include "Options.h"
+ #include "Utils.h"
++
++// Work around a Clang 17 header bug: on AArch64 targets
++// clang/Basic/AttrTokenKinds.inc expands KEYWORD_ATTRIBUTE(__arm_streaming)
++// into a token name that does not exist in clang::tok, which breaks
++// compilation of any translation unit including clang/Basic/TokenKinds.h.
++// Defining the keyword macro away before the Clang headers are included
++// keeps the generated token list consistent.
++#if defined(__aarch64__) || defined(__arm__)
++#  define __arm_streaming __arm_streaming_unused
++#endif
+ 
+ #include "llvm/Config/llvm-config.h"
+ 
+--- a/src/RunClang.cxx
++++ b/src/RunClang.cxx
+@@ -18,6 +18,16 @@
+ #include "Options.h"
+ #include "Output.h"
+ #include "Utils.h"
++
++// Work around a Clang 17 header bug: on AArch64 targets
++// clang/Basic/AttrTokenKinds.inc expands KEYWORD_ATTRIBUTE(__arm_streaming)
++// into a token name that does not exist in clang::tok, which breaks
++// compilation of any translation unit including clang/Basic/TokenKinds.h.
++// Defining the keyword macro away before the Clang headers are included
++// keeps the generated token list consistent.
++#if defined(__aarch64__) || defined(__arm__)
++#  define __arm_streaming __arm_streaming_unused
++#endif
+ 
+ #include "llvm/Config/llvm-config.h"
+ 
+--- a/src/Utils.cxx
++++ b/src/Utils.cxx
+@@ -16,6 +16,16 @@
+ 
+ #include "Utils.h"
+ #include "Version.h"
++
++// Work around a Clang 17 header bug: on AArch64 targets
++// clang/Basic/AttrTokenKinds.inc expands KEYWORD_ATTRIBUTE(__arm_streaming)
++// into a token name that does not exist in clang::tok, which breaks
++// compilation of any translation unit including clang/Basic/TokenKinds.h.
++// Defining the keyword macro away before the Clang headers are included
++// keeps the generated token list consistent.
++#if defined(__aarch64__) || defined(__arm64__)
++#  define __arm_streaming __arm_streaming_unused
++#endif
+ 
+ #include "llvm/Config/llvm-config.h"
+ 
+--- a/src/castxml.cxx
++++ b/src/castxml.cxx
+@@ -18,6 +18,16 @@
+ #include "Options.h"
+ #include "RunClang.h"
+ #include "Utils.h"
++
++// Work around a Clang 17 header bug: on AArch64 targets
++// clang/Basic/AttrTokenKinds.inc expands KEYWORD_ATTRIBUTE(__arm_streaming)
++// into a token name that does not exist in clang::tok, which breaks
++// compilation of any translation unit including clang/Basic/TokenKinds.h.
++// Defining the keyword macro away before the Clang headers are included
++// keeps the generated token list consistent.
++#if defined(__aarch64__) || defined(__arm__)
++#  define __arm_streaming __arm_streaming_unused
++#endif
+ 
+ #include "llvm/Config/llvm-config.h"
+ 

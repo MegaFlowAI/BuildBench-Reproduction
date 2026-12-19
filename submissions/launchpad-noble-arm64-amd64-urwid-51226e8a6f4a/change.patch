@@ -1,0 +1,25 @@
+--- a/source/str_util.c
++++ b/source/str_util.c
+@@ -28,8 +28,22 @@
+ #define ENC_WIDE 2
+ #define ENC_NARROW 3
+ 
++/* Python 3.12 removed the deprecated PyUnicode_AS_UNICODE macro.  Use the
++   supported PyUnicode_AsUCS4Copy() accessor there instead; it returns a
++   freshly allocated buffer that has to be released with PyMem_Free(). */
++#if PY_MAJOR_VERSION >= 3 && PY_MINOR_VERSION >= 12
++#define URWID_USE_UCS4_COPY 1
++#endif
++
+ #if PY_MAJOR_VERSION >= 3
+ #define PYTHON3
++#endif
++
++/* Python 3.12 removed the deprecated PyUnicode_AS_UNICODE macro; the
++   replacement PyUnicode_AsUCS4Copy() returns a freshly allocated buffer
++   that must be released with PyMem_Free(). */
++#if PY_MAJOR_VERSION >= 3 && PY_MINOR_VERSION >= 12
++#define URWID_USE_UCS4_COPY 1
+ #endif
+ 
+ #if PY_MAJOR_VERSION == 2 && PY_MINOR_VERSION < 5

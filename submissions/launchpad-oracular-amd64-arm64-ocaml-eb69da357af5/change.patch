@@ -1,0 +1,18 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -52,6 +52,15 @@
+ 
+ export DEB_BUILD_MAINT_OPTIONS=hardening=+bindnow
+ export CCLINKFLAGS=$(shell dpkg-buildflags --get LDFLAGS)
++
++# LTO breaks the OCaml testsuite: the generated camlprim.c stubs trigger
++# -Wlto-type-mismatch warnings, and objects produced by -output-complete-obj
++# fail to link with undefined references to runtime symbols when LTO is
++# enabled.  Strip the LTO flags from the flags used to build and link the
++# test programs.
++NO_LTO_FLAGS = $(filter-out -flto% -ffat-lto-objects,$(1))
++export CFLAGS := $(call NO_LTO_FLAGS,$(shell dpkg-buildflags --get CFLAGS))
++export LDFLAGS := $(call NO_LTO_FLAGS,$(shell dpkg-buildflags --get LDFLAGS))
+ 
+ CONFIGURE_OPTS := \
+   --enable-ocamltest \

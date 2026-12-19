@@ -1,0 +1,98 @@
+--- a/io_cpu.h
++++ b/io_cpu.h
+@@ -1,10 +1,26 @@
+ #if !defined(__io_cpu_h__)
+ #define	__io_cpu_h__
+ 
+-#ifdef LINUX				/* LINUX */
++#if defined(LINUX) && defined(__has_include)
++#if __has_include(<sys/io.h>)
++#define	HAVE_X86_PORTIO	1
++#else
++#define	HAVE_X86_PORTIO	0
++#endif
++#else
++#define	HAVE_X86_PORTIO	0
++#endif
++
++#ifdef LINUX	/* LINUX */
++#if HAVE_X86_PORTIO
+ #include <sys/io.h>
+ #define   SET_IOPL()	iopl(3)
+ #define RESET_IOPL()	iopl(0)
++#else
++/* Port I/O is only available on x86; provide harmless stubs elsewhere. */
++#define   SET_IOPL()	0
++#define RESET_IOPL()	0
++#endif
+ 
+ #elif defined(__svr4__)		/* Solaris for x86 */
+ #include <sys/sysi86.h>
+@@ -33,6 +49,52 @@
+ /*
+  * These assume GCC is being used with GAS.
+  */
++
++#if defined(LINUX) && !HAVE_X86_PORTIO
++
++static __inline__ unsigned char
++my_inb(unsigned short port)
++{
++	(void)port;
++	return 0;
++}
++
++static __inline__ unsigned short
++my_inw(unsigned short port)
++{
++	(void)port;
++	return 0;
++}
++
++static __inline__ unsigned int
++my_inl(unsigned short port)
++{
++	(void)port;
++	return 0;
++}
++
++static __inline__ void
++my_outb(unsigned short port, unsigned char val)
++{
++	(void)port;
++	(void)val;
++}
++
++static __inline__ void
++my_outw(unsigned short port, unsigned short val)
++{
++	(void)port;
++	(void)val;
++}
++
++static __inline__ void
++my_outl(unsigned short port, unsigned int val)
++{
++	(void)port;
++	(void)val;
++}
++
++#else
+ 
+ static __inline__ unsigned char
+ my_inb(unsigned short port)
+@@ -76,6 +138,8 @@
+ 	__asm__ __volatile__("outl %0,%1" : : "a" (val), "d" (port));
+ }
+ 
++#endif /* LINUX && !HAVE_X86_PORTIO */
++
+ #define INb(x)	my_inb((x))
+ #define INw(x)	my_inw((x))
+ #define INl(x)	my_inl((x))
+@@ -84,4 +148,4 @@
+ #define OUTl(x,y)	my_outl((x),(y))
+ #define WAIT	my_outb(0xEB,0x00)
+ 
+-#endif	/*__io_cpu_h__*/
++#endif	/*__io_cpu_h__ */

@@ -1,0 +1,36 @@
+--- a/meson.build
++++ b/meson.build
+@@ -1,10 +1,29 @@
+ project('obs-time-source', 'c', version : '0.2',
+ 	default_options : ['buildtype=release', 'warning_level=3'])
+ 
+-deps = [
+-	dependency('libobs'),
+-	dependency('pangocairo'),
+-]
++# libobs' pkg-config file leaks CMake generator expressions in its Cflags, e.g.
++#   $<$<AND:$<COMPILE_LANGUAGE:C>,$<BOOL:C_COMPILER_SUPPORTS_OPENMP_SIMD>>:-fopenmp-simd>
++# Meson passes those strings verbatim to the compiler, which then fails with
++# "linker input file not found". Filter them out of the compile arguments.
++deps = []
++foreach dep_name : ['libobs', 'pangocairo']
++	dep = dependency(dep_name)
++	raw_args = dep.get_compile_args()
++	clean_args = []
++	foreach a : raw_args
++		if not a.contains('$<')
++			clean_args += a
++		endif
++	endforeach
++	if clean_args.length() != raw_args.length()
++		message('Dropping CMake generator expressions from @0@ cflags'.format(dep_name))
++	endif
++	deps += declare_dependency(
++		compile_args : clean_args,
++		link_args : dep.get_link_args(),
++		dependencies : dep,
++	)
++endforeach
+ 
+ shared_library('time-source', 'time-source.c', dependencies : deps,
+ 	install : true, install_dir : get_option('libdir') / 'obs-plugins',

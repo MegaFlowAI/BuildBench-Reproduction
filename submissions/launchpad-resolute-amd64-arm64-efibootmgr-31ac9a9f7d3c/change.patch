@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -7,6 +7,10 @@
+ 
+ ifeq ($(DEB_TARGET_ARCH),arm64)
+         DEB_LDFLAGS_MAINT_APPEND=-Wl,-z,gcs-report-dynamic=none
++        # upstream's Make.defaults uses LDFLAGS (not DEB_LDFLAGS_MAINT_APPEND)
++        # in ccldflags, and adds -Wl,--fatal-warnings; without this the GCS
++        # warning about libpopt lacking the property note becomes a hard error.
++        export LDFLAGS += -Wl,-z,gcs-report-dynamic=none
+ endif
+ 
+ EFIDIR ?= $(shell dpkg-vendor --query vendor | awk '{ print tolower($$0) }')

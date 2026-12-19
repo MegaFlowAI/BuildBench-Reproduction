@@ -1,0 +1,18 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,6 +2,15 @@
+ # -*- makefile -*-
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
++
++# KDECMakeSettings adds -Wl,--fatal-warnings to the shared library link lines.
++# On aarch64 the linker emits "GCS is required by -z gcs" property-note
++# warnings for the (unmarked) system/KF6 dependencies, and --fatal-warnings
++# turns those warnings into a hard link failure.  Drop --fatal-warnings from
++# the shared-library link flags so the link succeeds on aarch64.
++override_dh_auto_configure:
++	dh_auto_configure -- \
++		-DCMAKE_SHARED_LINKER_FLAGS="-Wl,--no-undefined"
+ 
+ %:
+ 	dh $@

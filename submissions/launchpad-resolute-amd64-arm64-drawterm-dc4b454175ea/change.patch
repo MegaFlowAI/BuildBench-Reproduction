@@ -1,0 +1,66 @@
+--- a/Make.unix
++++ b/Make.unix
+@@ -19,5 +19,5 @@
+ all: default
+ 
+ libmachdep.a:
+-	arch=`uname -m|sed 's/i.86/386/;s/Power Macintosh/power/; s/x86_64/amd64/'`; \
++	arch=`uname -m|sed 's/i.86/386/;s/Power Macintosh/power/; s/x86_64/amd64/; s/aarch64/aarch64/'`; \
+ 	(cd posix-$$arch &&  make)
+--- a/posix-aarch64/Makefile
++++ b/posix-aarch64/Makefile
+@@ -0,0 +1,17 @@
++ROOT=..
++include ../Make.config
++LIB=../libmachdep.a
++
++OFILES=\
++	getcallerpc.$O\
++	md5block.$O\
++	sha1block.$O\
++	tas.$O
++
++default: $(LIB)
++$(LIB): $(OFILES)
++	$(AR) r $(LIB) $(OFILES)
++	$(RANLIB) $(LIB)
++
++%.$O: %.c
++	$(CC) $(CFLAGS) $*.c
+--- a/posix-aarch64/getcallerpc.c
++++ b/posix-aarch64/getcallerpc.c
+@@ -0,0 +1,8 @@
++#include "u.h"
++#include "libc.h"
++
++uintptr
++getcallerpc(void *a)
++{
++	return ((uintptr*)a)[-1];
++}
+--- a/posix-aarch64/tas.c
++++ b/posix-aarch64/tas.c
+@@ -0,0 +1,23 @@
++#include "u.h"
++#include "libc.h"
++
++/*
++ * Portable test-and-set for aarch64.  The old ARMv5/ARMv7 inline
++ * assembly (swp / ldrex+strex) is not available on AArch64, so use
++ * the C11 atomic exchange instead.
++ */
++int
++tas(long *x)
++{
++	int v;
++
++	v = __atomic_exchange_n((int*)x, 1, __ATOMIC_SEQ_CST);
++	switch(v) {
++	case 0:
++	case 1:
++		return v;
++	default:
++		print("canlock: corrupted 0x%lux\n", v);
++		return 1;
++	}
++}

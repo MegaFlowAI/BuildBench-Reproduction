@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,5 +5,9 @@
+ DEB_CABAL_PACKAGE = lift-type
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# GHC cannot link Haskell objects built with GCC LTO flags; drop them from
++# LDFLAGS so they are not forwarded to GHC via -optl.
++LDFLAGS := $(shell dpkg-buildflags --get LDFLAGS | sed -e 's/-flto=[^ ]*//g' -e 's/-ffat-lto-objects//g')
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk

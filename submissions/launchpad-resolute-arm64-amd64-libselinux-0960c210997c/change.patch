@@ -1,0 +1,24 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -55,6 +55,10 @@
+ 
+ destdir := '$(CURDIR)/debian/tmp'
+ 
++# setuptools/pip share src/build and src/selinux.egg-info between the
++# per-interpreter runs, so they must not run concurrently.
++.NOTPARALLEL:
++
+ override_dh_auto_install: $(PY3VERSIONS:%=install-python-%) \
+                           $(RUBY_VERSIONS:%=install-ruby-%)
+ 	$(MAKE) install $(extra_make_args) DESTDIR=$(destdir) \
+@@ -64,6 +68,10 @@
+ 	find $(destdir) -name direct_url.json -delete
+ 	find $(destdir) -name RECORD -exec sed -i '/\/direct_url.json,/d' {} +
+ 
++# The python bindings are built and installed through setuptools/pip, which
++# uses a shared build/ directory and selinux.egg-info in src/.  Running the
++# per-interpreter installs in parallel makes them clobber each other, so
++# serialize them (see the .NOTPARALLEL below).
+ install-python-%:
+ 	$(MAKE) install-pywrap $(extra_make_args) PYTHON=python$* DESTDIR=$(destdir) DEB_PYTHON_INSTALL_LAYOUT=deb
+ 

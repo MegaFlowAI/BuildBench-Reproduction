@@ -1,0 +1,18 @@
+--- a/Makefile
++++ b/Makefile
+@@ -109,6 +109,15 @@
+ # compiler to chill
+ mrgingham_pywrap.o: CFLAGS += -Wno-cast-function-type
+ 
++# mrbuild normally provides the numpy include flags in PY_MRBUILD_CFLAGS. That
++# can come back empty (e.g. when the numpy headers aren't found by mrbuild's
++# probe), which makes the build fail with "numpy/arrayobject.h: No such file or
++# directory". So I compute the numpy include directory myself as a fallback.
++NUMPY_INCLUDE := $(shell python3 -c 'import numpy; print(numpy.get_include())' 2>/dev/null)
++ifneq (,$(NUMPY_INCLUDE))
++  PY_MRBUILD_CFLAGS += -I$(NUMPY_INCLUDE)
++endif
++
+ mrgingham_pywrap.o: CCXXFLAGS += $(PY_MRBUILD_CFLAGS)
+ mrgingham_pywrap_cplusplus_bridge.o: CCXXFLAGS += -fPIC
+ mrgingham_pywrap.o: $(addsuffix .h,$(wildcard *.docstring))

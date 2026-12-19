@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,5 +1,9 @@
+ #!/usr/bin/make -f
+-export DEB_BUILD_MAINT_OPTIONS = hardening=-all
++# Hardening is disabled: this package only builds LLVM bitcode for the
++# amdgcn target, so host hardening flags are meaningless.  The "future"
++# feature must be disabled explicitly as well, because dpkg-buildflags
++# emits -fno-cf-protection for it, which gcc-13 does not understand.
++export DEB_BUILD_MAINT_OPTIONS = hardening=-all,-future
+ 
+ ifneq ($(filter $(DEB_HOST_ARCH),armel mipsel powerpc),)
+ CMAKEFLAGS += -DCMAKE_CXX_STANDARD_LIBRARIES=-latomic

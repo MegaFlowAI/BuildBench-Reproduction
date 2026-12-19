@@ -1,0 +1,27 @@
+--- a/src/locale.rs
++++ b/src/locale.rs
+@@ -87,17 +87,19 @@
+ 
+ #[test]
+ fn locale() {
++    let empty = [0 as c_char; 3];
++
+     let l = Locale::new("");
+-    assert_eq!([0i8; 3], l.language);
+-    assert_eq!([0i8; 3], l.country);
++    assert_eq!(empty, l.language);
++    assert_eq!(empty, l.country);
+ 
+     let l = Locale::none();
+-    assert_eq!([0i8; 3], l.language);
+-    assert_eq!([0i8; 3], l.country);
++    assert_eq!(empty, l.language);
++    assert_eq!(empty, l.country);
+ 
+     let l = Locale::new("Ab");
+     assert_eq!(['A' as c_char, 'b' as c_char, 0], l.language);
+-    assert_eq!([0i8; 3], l.country);
++    assert_eq!(empty, l.country);
+ 
+     let l = Locale::new("Ab-X");
+     assert_eq!(['A' as c_char, 'b' as c_char, 0], l.language);

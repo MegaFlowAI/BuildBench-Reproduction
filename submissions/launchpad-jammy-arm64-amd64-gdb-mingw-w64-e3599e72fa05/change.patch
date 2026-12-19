@@ -1,0 +1,10 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -76,6 +76,7 @@
+ 			--prefix=/usr --enable-lto \
+ 			--with-system-readline --with-system-zlib \
+ 			--enable-tui --with-expat --with-python=python3 \
++			--without-libgmp --without-libmpfr \
+ 			--target=$$target --disable-werror \
+ 			$(shell $(dpkg_buildflags_arch) --export=cmdline); \
+ 	done

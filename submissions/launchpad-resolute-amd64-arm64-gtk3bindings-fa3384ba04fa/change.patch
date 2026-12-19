@@ -1,0 +1,13 @@
+--- a/Makefile
++++ b/Makefile
+@@ -10,6 +10,10 @@
+  -FE.\
+ 
+ all:${UNITS_DIR}/gtk3.ppu ${UNITS_DIR}/pangocairo1.ppu
++
++# The two top-level units share the same output directory (-FU) and compile
++# the same dependency units, so they must not be built concurrently.
++.NOTPARALLEL:
+ 
+ install: all install-binaries install-sources
+ 

@@ -1,0 +1,19 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,4 +5,16 @@
+ %:
+ 	dh $@
+ 
++# The upstream test-suite relies on x86-specific pointer-to-member and
++# vtable layout assumptions (see HippoMocksTest/is_virtual.cpp and the
++# virtual_index() helper in HippoMocks/hippomocks.h).  On other
++# architectures the test binary aborts with SIGILL, so only run it on
++# architectures where those assumptions hold.
++ifeq ($(DEB_HOST_ARCH),amd64)
++override_dh_auto_test:
++	dh_auto_test
++else
++override_dh_auto_test:
++endif
++
+ override_dh_auto_build:

@@ -1,0 +1,34 @@
+--- a/lib/extensions.js
++++ b/lib/extensions.js
+@@ -43,7 +43,7 @@
+     case 'ia32': return '32-bit';
+     case 'x86': return '32-bit';
+     case 'x64': return '64-bit';
+-    default: return arch || process.arch;
++    default: return false;
+   }
+ }
+ 
+--- a/test/errors.js
++++ b/test/errors.js
+@@ -9,10 +9,8 @@
+       return 'Windows';
+     } else if (process.platform === 'darwin') {
+       return 'OS X';
+-    } else if (process.platform === 'linux') {
+-      return 'Linux';
+     }
+-    return process.platform;
++    return '';
+   }
+ 
+   function getCurrentArchitecture() {
+@@ -21,7 +19,7 @@
+     } else if (process.arch === 'x64') {
+       return '64-bit';
+     }
+-    return process.arch;
++    return '';
+   }
+ 
+   function getCurrentEnvironment() {

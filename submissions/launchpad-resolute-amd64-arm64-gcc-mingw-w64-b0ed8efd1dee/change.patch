@@ -1,0 +1,9 @@
+--- a/debian/control.base
++++ b/debian/control.base
+@@ -1,5 +1,5 @@
+ Package: gcc-mingw-w64-base
+-Architecture: any
++Architecture: all
+ Multi-Arch: foreign
+ Depends: ${misc:Depends}
+ Built-Using: gcc-@@VERSION@@ (= ${gcc:Version})

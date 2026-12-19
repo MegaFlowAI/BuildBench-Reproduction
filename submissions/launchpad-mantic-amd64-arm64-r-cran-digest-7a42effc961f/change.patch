@@ -1,0 +1,39 @@
+--- a/src/crc32c/crc32c_prefetch.h
++++ b/src/crc32c/crc32c_prefetch.h
+@@ -10,7 +10,17 @@
+ 
+ #include "crc32c/crc32c_config.h"
+ 
+-#if HAVE_MM_PREFETCH
++// The _mm_prefetch intrinsic (and <xmmintrin.h>) is only available on x86
++// targets, so restrict its use to those architectures even though the
++// bundled crc32c_config.h unconditionally defines HAVE_MM_PREFETCH.
++#if HAVE_MM_PREFETCH && (defined(_M_X64) || defined(_M_IX86) || \
++                         defined(__x86_64__) || defined(__i386__))
++#define CRC32C_USE_MM_PREFETCH 1
++#else
++#define CRC32C_USE_MM_PREFETCH 0
++#endif
++
++#if CRC32C_USE_MM_PREFETCH
+ 
+ #if defined(_MSC_VER)
+ #include <intrin.h>
+@@ -18,7 +28,7 @@
+ #include <xmmintrin.h>
+ #endif  // defined(_MSC_VER)
+ 
+-#endif  // HAVE_MM_PREFETCH
++#endif  // CRC32C_USE_MM_PREFETCH
+ 
+ namespace crc32c {
+ 
+@@ -29,7 +39,7 @@
+   // which maps to the best instruction on the target architecture.
+   __builtin_prefetch(reinterpret_cast<const char*>(address), 0 /* Read only. */,
+                      0 /* No temporal locality. */);
+-#elif HAVE_MM_PREFETCH
++#elif CRC32C_USE_MM_PREFETCH
+   // Visual Studio doesn't implement __builtin_prefetch, but exposes the
+   // PREFETCHNTA instruction via the _mm_prefetch intrinsic.
+   _mm_prefetch(reinterpret_cast<const char*>(address), _MM_HINT_NTA);

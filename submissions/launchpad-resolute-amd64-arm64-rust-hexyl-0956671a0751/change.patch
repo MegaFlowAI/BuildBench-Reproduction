@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -17,5 +17,10 @@
+ 		--output debian/$(BIN_NAME).1 \
+ 		debian/$(BIN_NAME)/usr/bin/$(BIN_NAME)
+ 
++# The crate ships prebuilt ELF test fixtures (e.g. tests/examples/hello_world_elf64)
++# which are foreign-architecture binaries; they must not be stripped or dwz'ed.
+ override_dh_dwz:
+ 	dh_dwz -Xusr/share/cargo/registry
++
++override_dh_strip:
++	dh_strip -Xusr/share/cargo/registry

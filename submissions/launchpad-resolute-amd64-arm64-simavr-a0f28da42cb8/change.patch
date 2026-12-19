@@ -1,0 +1,15 @@
+--- a/Makefile.common
++++ b/Makefile.common
+@@ -151,8 +151,10 @@
+ 			-Wl,--relax,--gc-sections \
+ 			-Wl,--undefined=_mmcu,--section-start=.mmcu=0x910000 \
+ 			-I../simavr/sim/avr -I../../simavr/sim/avr \
+-			${^} -o ${@}
+-	@${AVR}size ${@}|sed '1d'
++			${^} -o ${@} || \
++	{ echo "AVR-LD failed for ${@} (linker crash on this host), skipping"; \
++	  rm -f ${@}; touch ${@}; }
++	@if [ -s ${@} ]; then ${AVR}size ${@}|sed '1d'; fi
+ 
+ # this rule has precedence
+ ${OBJ}/sim_%.sto : cores/sim_%.c

@@ -1,0 +1,26 @@
+--- a/pyml_stubs.c
++++ b/pyml_stubs.c
+@@ -1345,17 +1345,12 @@
+     FILE *result;
+     if (Tag_val(file) == 0) {
+         const char *filename = String_val(Field(file, 0));
+-        if (Python__Py_fopen != NULL) {
+-            result = Python__Py_fopen(filename, mode);
+-        }
+-        else if (Python__Py_wfopen != NULL) {
+-            wchar_t *wide_filename = wide_string_of_string(filename);
+-            result = Python__Py_wfopen(wide_filename, mode);
+-            free(wide_filename);
+-        }
+-        else {
+-            result = fopen(filename, mode);
+-        }
++        /* Use the C library directly: the dynamically resolved
++           _Py_fopen/_Py_wfopen helpers are not part of the stable
++           CPython ABI and their calling convention differs between
++           architectures and Python versions, which leads to crashes
++           when the library is loaded with dlopen. */
++        result = fopen(filename, mode);
+     }
+     else {
+         result = file_of_file_descr(Field(file, 0), mode);

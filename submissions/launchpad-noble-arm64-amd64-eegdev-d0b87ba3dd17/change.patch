@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -13,6 +13,11 @@
+ endif
+ export DEB_LDFLAGS_MAINT_APPEND=-Wl,-Bsymbolic-functions
+ export DEB_BUILD_MAINT_OPTIONS=hardening=-all,+format,+relro
++
++# Drop hardening flags that are not understood by the target compiler
++# (e.g. aarch64-only flags leaking into an x86_64 build).
++DEB_CFLAGS_MAINT_APPEND := $(filter-out -fno-cf-protection -fcf-protection -mno-omit-leaf-frame-pointer -momit-leaf-frame-pointer,$(DEB_CFLAGS_MAINT_APPEND))
++export DEB_CFLAGS_MAINT_APPEND
+ 
+ %:
+ 	dh  $@  --with movetousr

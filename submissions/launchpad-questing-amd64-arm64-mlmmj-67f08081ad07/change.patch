@@ -1,0 +1,11 @@
+--- a/kyua.conf.in
++++ b/kyua.conf.in
+@@ -1,4 +1,8 @@
+ syntax(2)
++
++# The functional tests spawn a fake SMTP server that binds a fixed port
++# (127.0.0.1:25678), so test cases must not run concurrently.
++test_suites.kyua.parallel_test_cases = 1
+ 
+ test_suites.mlmmj.top_srcdir = "@abs_top_srcdir@"
+ test_suites.mlmmj.top_builddir = "@abs_top_builddir@"

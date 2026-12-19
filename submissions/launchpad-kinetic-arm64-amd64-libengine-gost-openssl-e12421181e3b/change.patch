@@ -1,0 +1,132 @@
+--- a/gost_prov_digest.c
++++ b/gost_prov_digest.c
+@@ -51,6 +51,8 @@
+ {
+     GOST_CTX *gctx = vgctx;
+ 
++    if (gctx == NULL)
++        return;
+     /*
+      * We don't free gctx->digest here.
+      * That will be done by the provider teardown, via
+@@ -94,6 +96,7 @@
+ static int digest_get_params(EVP_MD *d, OSSL_PARAM params[])
+ {
+     OSSL_PARAM *p;
++    int ret = 1;
+ 
+     if (((p = OSSL_PARAM_locate(params, "blocksize")) != NULL
+          && !OSSL_PARAM_set_size_t(p, EVP_MD_block_size(d)))
+@@ -101,14 +104,16 @@
+             && !OSSL_PARAM_set_size_t(p, EVP_MD_size(d)))
+         || ((p = OSSL_PARAM_locate(params, "xof")) != NULL
+             && !OSSL_PARAM_set_size_t(p, EVP_MD_flags(d) & EVP_MD_FLAG_XOF)))
++        ret = 0;
++    return ret;
++}
++
++static int digest_init(void *vgctx, const OSSL_PARAM unused_params[])
++{
++    GOST_CTX *gctx = vgctx;
++
++    if (gctx->digest == NULL)
+         return 0;
+-    return 1;
+-}
+-
+-static int digest_init(void *vgctx, const OSSL_PARAM unused_params[])
+-{
+-    GOST_CTX *gctx = vgctx;
+-
+     return EVP_DigestInit_ex(gctx->dctx, gctx->digest, gctx->provctx->e) > 0;
+ }
+ 
+@@ -145,7 +150,9 @@
+     static OSSL_FUNC_digest_get_params_fn name##_get_params;            \
+     static int name##_get_params(OSSL_PARAM *params)                    \
+     {                                                                   \
+-        return digest_get_params(GOST_init_digest(&name), params);      \
++        EVP_MD *md = GOST_init_digest(&name);                           \
++        int ret = md != NULL ? digest_get_params(md, params) : 0;       \
++        return ret;                                                     \
+     }                                                                   \
+     static OSSL_FUNC_digest_newctx_fn name##_newctx;                    \
+     static void *name##_newctx(void *provctx)                           \
+--- a/gost_prov_mac.c
++++ b/gost_prov_mac.c
+@@ -66,6 +66,8 @@
+ {
+     GOST_CTX *gctx = vgctx;
+ 
++    if (gctx == NULL)
++        return;
+     /*
+      * We don't free gctx->digest here.
+      * That will be done by the provider teardown, via
+@@ -190,6 +192,8 @@
+ {
+     OSSL_PARAM *p = NULL;
+ 
++    if (descriptor == NULL)
++        return 0;
+     if (((p = OSSL_PARAM_locate(params, "size")) != NULL
+          && !OSSL_PARAM_set_size_t(p, descriptor->initial_mac_size))
+         || ((p = OSSL_PARAM_locate(params, "keylen")) != NULL
+@@ -202,6 +206,10 @@
+ {
+     GOST_CTX *gctx = mctx;
+     OSSL_PARAM *p = NULL;
++    const EVP_MD *md;
++
++    if (gctx == NULL)
++        return 0;
+ 
+     if ((p = OSSL_PARAM_locate(params, "size")) != NULL
+         && !OSSL_PARAM_set_size_t(p, gctx->mac_size))
+@@ -215,10 +223,13 @@
+             return 0;
+     }
+ 
+-    if ((p = OSSL_PARAM_locate(params, "xof")) != NULL
+-        && (!(EVP_MD_flags(EVP_MD_CTX_md(gctx->dctx)) & EVP_MD_FLAG_XOF)
+-            || !OSSL_PARAM_set_int(p, gctx->xof_mode)))
+-        return 0;
++    if ((p = OSSL_PARAM_locate(params, "xof")) != NULL) {
++        md = EVP_MD_CTX_md(gctx->dctx);
++        if (md == NULL
++            || !(EVP_MD_flags(md) & EVP_MD_FLAG_XOF)
++            || !OSSL_PARAM_set_int(p, gctx->xof_mode))
++            return 0;
++    }
+ 
+     return 1;
+ }
+@@ -227,6 +238,10 @@
+ {
+     GOST_CTX *gctx = mctx;
+     const OSSL_PARAM *p = NULL;
++    const EVP_MD *md;
++
++    if (gctx == NULL)
++        return 0;
+ 
+     if ((p = OSSL_PARAM_locate_const(params, "size")) != NULL
+         && !OSSL_PARAM_get_size_t(p, &gctx->mac_size))
+@@ -244,10 +259,13 @@
+         if (ret <= 0 && ret != -2)
+             return 0;
+     }
+-    if ((p = OSSL_PARAM_locate_const(params, "xof")) != NULL
+-        && (!(EVP_MD_flags(EVP_MD_CTX_md(gctx->dctx)) & EVP_MD_FLAG_XOF)
+-            || !OSSL_PARAM_get_int(p, &gctx->xof_mode)))
+-        return 0;
++    if ((p = OSSL_PARAM_locate_const(params, "xof")) != NULL) {
++        md = EVP_MD_CTX_md(gctx->dctx);
++        if (md == NULL
++            || !(EVP_MD_flags(md) & EVP_MD_FLAG_XOF)
++            || !OSSL_PARAM_get_int(p, &gctx->xof_mode))
++            return 0;
++    }
+     if ((p = OSSL_PARAM_locate_const(params, "key-mesh")) != NULL) {
+         size_t key_mesh = 0;
+         int i_cipher_key_mesh = 0, *p_cipher_key_mesh = NULL;
