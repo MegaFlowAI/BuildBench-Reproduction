@@ -1,0 +1,11 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,4 +1,8 @@
+ #!/usr/bin/make -f
++
++# GHC's dynamic objects are not compatible with the LTO flags enabled by
++# default in dpkg-buildflags; ld.gold rejects their relocations as non-PIC.
++export DEB_BUILD_MAINT_OPTIONS = optimize=-lto
+ 
+ DEB_SETUP_BIN_NAME = debian/hlibrary.setup
+ DEB_CABAL_PACKAGE = tree-monad

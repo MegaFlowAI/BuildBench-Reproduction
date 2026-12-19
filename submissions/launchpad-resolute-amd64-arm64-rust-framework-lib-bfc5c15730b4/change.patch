@@ -1,85 +1,60 @@
-Deleted file: .cargo_vcs_info.json
-Deleted file: .pc/.quilt_patches
-Deleted file: .pc/.quilt_series
-Deleted file: .pc/.version
-Deleted file: .pc/applied-patches
-Deleted file: .pc/drop-uefi.patch/Cargo.toml
-Deleted file: .pc/drop-windows.patch/Cargo.toml
-Deleted file: .pc/relax-clap-verbosity-flag.patch/Cargo.toml
-Deleted file: .pc/relax-spin.patch/Cargo.toml
-Deleted file: Cargo.lock
-Deleted file: Cargo.toml
-Deleted file: Cargo.toml.orig
-Deleted file: README.md
-Deleted file: build.rs
-Deleted file: debian/cargo-checksum.json
-Deleted file: debian/changelog
-Deleted file: debian/control
-Deleted file: debian/copyright
-Deleted file: debian/copyright.debcargo.hint
-Deleted file: debian/debcargo.toml
-Deleted file: debian/patches/drop-uefi.patch
-Deleted file: debian/patches/drop-windows.patch
-Deleted file: debian/patches/relax-clap-verbosity-flag.patch
-Deleted file: debian/patches/relax-spin.patch
-Deleted file: debian/patches/series
-Deleted file: debian/rules
-Deleted file: debian/source/format
-Deleted file: debian/tests/control
-Deleted file: debian/watch
-Deleted file: src/audio_card.rs
-Deleted file: src/camera.rs
-Deleted file: src/capsule.rs
-Deleted file: src/capsule_content.rs
-Deleted file: src/ccgx/binary.rs
-Deleted file: src/ccgx/device.rs
-Deleted file: src/ccgx/hid.rs
-Deleted file: src/ccgx/mod.rs
-Deleted file: src/chromium_ec/command.rs
-Deleted file: src/chromium_ec/commands.rs
-Deleted file: src/chromium_ec/cros_ec.rs
-Deleted file: src/chromium_ec/i2c_passthrough.rs
-Deleted file: src/chromium_ec/input_deck.rs
-Deleted file: src/chromium_ec/mod.rs
-Deleted file: src/chromium_ec/portio.rs
-Deleted file: src/chromium_ec/portio_hwio.rs
-Deleted file: src/chromium_ec/portio_mec.rs
-Deleted file: src/chromium_ec/protocol.rs
-Deleted file: src/chromium_ec/windows.rs
-Deleted file: src/commandline/clap_std.rs
-Deleted file: src/commandline/mod.rs
-Deleted file: src/commandline/uefi.rs
-Deleted file: src/csme.rs
-Deleted file: src/ec_binary.rs
-Deleted file: src/esrt/mod.rs
-Deleted file: src/fw_uefi/fs.rs
-Deleted file: src/fw_uefi/mod.rs
-Deleted file: src/inputmodule.rs
-Deleted file: src/lib.rs
-Deleted file: src/nvme.rs
-Deleted file: src/os_specific.rs
-Deleted file: src/parade_retimer.rs
-Deleted file: src/power.rs
-Deleted file: src/smbios.rs
-Deleted file: src/touchpad.rs
-Deleted file: src/touchscreen.rs
-Deleted file: src/touchscreen_win.rs
-Deleted file: src/usbhub.rs
-Deleted file: src/util.rs
-Deleted file: test_bins/README.md
-Deleted file: test_bins/adl-ec-0.0.1.bin
-Deleted file: test_bins/adl-pd-0.1.33.bin
-Deleted file: test_bins/adl-smbios.bin
-Deleted file: test_bins/amd-fl13-ec-3.05.bin
-Deleted file: test_bins/amd-fl16-ec-3.03.bin
-Deleted file: test_bins/dogwood-pd-0.0E.bin
-Deleted file: test_bins/dp-pd-3.0.17.100.bin
-Deleted file: test_bins/fl16-ai300-pd-0.0.22.bin
-Deleted file: test_bins/fl16-pd-0.0.03.bin
-Deleted file: test_bins/gn22-pd-0.0.22.bin
-Deleted file: test_bins/iris-smbios.bin
-Deleted file: test_bins/marigold-smbios.bin
-Deleted file: test_bins/mtl-pd-0.0.A.bin
-Deleted file: test_bins/sunflower-smbios.bin
-Deleted file: test_bins/tgl-pd-3.8.0.bin
-Deleted file: test_bins/winux.bin
+--- a/src/chromium_ec/portio.rs
++++ b/src/chromium_ec/portio.rs
+@@ -5,7 +5,10 @@
+ use alloc::vec;
+ use alloc::vec::Vec;
+ use core::convert::TryInto;
+-#[cfg(target_os = "linux")]
++#[cfg(all(
++    target_os = "linux",
++    any(target_arch = "x86", target_arch = "x86_64")
++))]
+ use libc::ioperm;
+ use log::Level;
+ #[cfg(target_os = "linux")]
+@@ -109,7 +112,10 @@
+         return true;
+     }
+ 
+-    #[cfg(target_os = "linux")]
++    #[cfg(all(
++        target_os = "linux",
++        any(target_arch = "x86", target_arch = "x86_64")
++    ))]
+     unsafe {
+         // 8 for request/response header, 0xFF for response
+         let res = ioperm(EC_LPC_ADDR_HOST_ARGS as u64, 8 + 0xFF, 1);
+--- a/src/chromium_ec/portio_mec.rs
++++ b/src/chromium_ec/portio_mec.rs
+@@ -5,11 +5,17 @@
+ use log::Level;
+ 
+ use super::portio_hwio::{Io, Pio};
+-#[cfg(target_os = "linux")]
++#[cfg(all(
++    target_os = "linux",
++    any(target_arch = "x86", target_arch = "x86_64")
++))]
+ use libc::ioperm;
+ 
+ // I/O addresses for host command
+-#[cfg(target_os = "linux")]
++#[cfg(all(
++    target_os = "linux",
++    any(target_arch = "x86", target_arch = "x86_64")
++))]
+ const EC_LPC_ADDR_HOST_DATA: u16 = 0x200;
+ 
+ const MEC_EC_BYTE_ACCESS: u16 = 0x00;
+@@ -23,7 +29,10 @@
+ const _MEC_LPC_DATA_REGISTER3: u16 = 0x0807;
+ 
+ pub fn init() -> bool {
+-    #[cfg(target_os = "linux")]
++    #[cfg(all(
++        target_os = "linux",
++        any(target_arch = "x86", target_arch = "x86_64")
++    ))]
+     unsafe {
+         let res = ioperm(EC_LPC_ADDR_HOST_DATA as u64, 8, 1);
+         if res != 0 {

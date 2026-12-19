@@ -1,20 +1,18 @@
-Deleted file: .pc/.quilt_patches
-Deleted file: .pc/.quilt_series
-Deleted file: .pc/.version
-Deleted file: .pc/applied-patches
-Deleted file: debian/changelog
-Deleted file: debian/control
-Deleted file: debian/copyright
-Deleted file: debian/lua-struct.lintian-overrides
-Deleted file: debian/lua5.1.dh-lua.conf
-Deleted file: debian/lua5.2.dh-lua.conf
-Deleted file: debian/lua5.3.dh-lua.conf
-Deleted file: debian/lua5.4.dh-lua.conf
-Deleted file: debian/not-installed
-Deleted file: debian/rules
-Deleted file: debian/source/format
-Deleted file: debian/watch
-Deleted file: makefile
-Deleted file: struct.c
-Deleted file: struct.html
-Deleted file: teststruct.lua
+--- a/struct.c
++++ b/struct.c
+@@ -330,10 +330,14 @@
+       }
+       case 'c': {
+         if (size == 0) {
++          lua_Number len;
+           if (n == 0 || !lua_isnumber(L, -1))
+             luaL_error(L, "format 'c0' needs a previous size");
+-          size = lua_tonumber(L, -1);
++          len = lua_tonumber(L, -1);
+           lua_pop(L, 1); n--;
++          luaL_argcheck(L, len >= 0 && len <= (lua_Number)(ld - pos), 2,
++                        "data string too short");
++          size = (size_t)len;
+           luaL_argcheck(L, size <= ld - pos, 2, "data string too short");
+         }
+         lua_pushlstring(L, data+pos, size); n++;
