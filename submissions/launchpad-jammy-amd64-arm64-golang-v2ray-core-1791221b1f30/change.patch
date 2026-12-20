@@ -20,20 +20,9 @@
  		h.req = req
 --- a/transport/internet/headers/http/linkedreadRequest.go
 +++ b/transport/internet/headers/http/linkedreadRequest.go
-@@ -3,9 +3,12 @@
- import (
- 	"bufio"
- 	"net/http"
--
--	_ "unsafe" // required to use //go:linkname
+@@ -8,4 +8,4 @@
  )
  
--//go:linkname readRequest net/http.readRequest
+ //go:linkname readRequest net/http.readRequest
 -func readRequest(b *bufio.Reader, deleteHostHeader bool) (req *http.Request, err error)
-+// readRequest parses an HTTP request. It relies on the exported
-+// http.ReadRequest, which is equivalent to net/http's internal
-+// readRequest(..., false), instead of go:linkname-ing the unexported
-+// function whose signature/ABI differs across Go releases.
-+func readRequest(b *bufio.Reader) (*http.Request, error) {
-+	return http.ReadRequest(b)
-+}
++func readRequest(b *bufio.Reader) (req *http.Request, err error)

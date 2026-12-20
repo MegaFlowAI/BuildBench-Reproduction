@@ -1,11 +1,10 @@
 --- a/debian/control
 +++ b/debian/control
-@@ -9,12 +9,12 @@
- Build-Depends: debhelper-compat (= 13),
+@@ -10,11 +10,11 @@
                 pkg-config,
                 autoconf-archive,
-+               gtk-doc-tools,
                 gobject-introspection,
++               gtk-doc-tools,
                 help2man,
                 libgirepository1.0-dev,
                 libglib2.0-dev (>= 2.56),

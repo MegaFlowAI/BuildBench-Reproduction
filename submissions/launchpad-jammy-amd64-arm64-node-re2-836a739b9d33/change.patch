@@ -1,14 +1,6 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -5,6 +5,7 @@
- #export DH_VERBOSE=1
- 
- export DEB_BUILD_MAINT_OPTIONS = hardening=+all
-+DEB_HOST_MULTIARCH ?= $(shell dpkg-architecture -qDEB_HOST_MULTIARCH)
- 
- %:
- 	dh $@
-@@ -22,4 +23,4 @@
+@@ -22,4 +22,4 @@
  
  override_dh_fixperms:
  	dh_fixperms

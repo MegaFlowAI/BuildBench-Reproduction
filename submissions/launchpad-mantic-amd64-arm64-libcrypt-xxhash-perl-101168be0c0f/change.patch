@@ -1,17 +1,27 @@
 --- a/ext/xxHash/xxh_x86dispatch.c
 +++ b/ext/xxHash/xxh_x86dispatch.c
-@@ -47,6 +47,8 @@
-  * @defgroup dispatch x86 Dispatcher
+@@ -48,12 +48,10 @@
   * @{
   */
-+
-+#if defined(__x86_64__) || defined(__i386__) || defined(_M_IX86) || defined(_M_X64)
  
++#if defined(__x86_64__) || defined(__i386__) || defined(_M_IX86) || defined(_M_X64)
++
  #if defined (__cplusplus)
  extern "C" {
-@@ -768,3 +770,5 @@
+-#endif
+-
+-#if !(defined(__x86_64__) || defined(__i386__) || defined(_M_IX86) || defined(_M_X64))
+-#  error "Dispatching is currently only supported on x86 and x86_64."
+ #endif
+ 
+ /*!
+@@ -767,4 +765,9 @@
+ #if defined (__cplusplus)
  }
  #endif
- /*! @} */
 +
-+#endif /* x86 target */
++#else
++/* xxh_x86dispatch.c is only supported on x86 and x86_64 targets. */
++typedef int XXH_x86dispatch_not_x86_t;
++#endif /* defined(__x86_64__) || defined(__i386__) || defined(_M_IX86) || defined(_M_X64) */
+ /*! @} */
