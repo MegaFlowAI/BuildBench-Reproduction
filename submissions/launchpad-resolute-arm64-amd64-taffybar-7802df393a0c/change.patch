@@ -1,0 +1,11 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,7 +1,7 @@
+ #!/usr/bin/make -f
+ 
+ # https://launchpad.net/bugs/2144301
+-export DEB_SETUP_GHC_CONFIGURE_ARGS := --datasubdir=taffybar --ghc-options='-fllvm -optl -z -optl relro'
++export DEB_SETUP_GHC_CONFIGURE_ARGS := --datasubdir=taffybar --ghc-options='-fllvm -fPIC -optl -z -optl relro'
+ 
+ %:
+ 	dh $@
