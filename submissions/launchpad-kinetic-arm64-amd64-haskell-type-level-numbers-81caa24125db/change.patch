@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,4 +1,12 @@
+ #!/usr/bin/make -f
++
++# Ubuntu's default hardening LDFLAGS include -Wl,-Bsymbolic-functions.
++# haskell-devscripts forwards LDFLAGS to GHC via -optl, and that flag
++# overrides the -Wl,-Bsymbolic which GHC uses when linking the temporary
++# shared objects needed for Template Haskell.  On amd64 this leaves GHC
++# closure data symbols interposable and ld rejects the resulting
++# R_X86_64_PC32 relocations, so strip the flag from LDFLAGS.
++export DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions
+ 
+ DEB_CABAL_PACKAGE = type-level-numbers
+ DEB_DEFAULT_COMPILER = ghc

@@ -1,0 +1,37 @@
+--- a/lib/extensions.js
++++ b/lib/extensions.js
+@@ -43,7 +43,25 @@
+     case 'ia32': return '32-bit';
+     case 'x86': return '32-bit';
+     case 'x64': return '64-bit';
+-    default: return arch || process.arch;
++    case 'arm': return 'arm';
++    case 'arm64': return 'arm64';
++    case 'mips': return 'mips';
++    case 'mipsel': return 'mipsel';
++    case 'mips64': return 'mips64';
++    case 'mips64el': return 'mips64el';
++    case 'ppc': return 'ppc';
++    case 'ppc64': return 'ppc64';
++    case 'ppc64le': return 'ppc64le';
++    case 's390': return 's390';
++    case 's390x': return 's390x';
++    case 'riscv64': return 'riscv64';
++    case 'loong64': return 'loong64';
++    case 'sparc64': return 'sparc64';
++    case 'ia64': return 'ia64';
++    case 'alpha': return 'alpha';
++    case 'hppa': return 'hppa';
++    case 'sh4': return 'sh4';
++    default: return false;
+   }
+ }
+ 
+@@ -83,6 +101,7 @@
+     case 93: return 'Node.js 16.x';
+     case 102: return 'Node.js 17.x';
+     case 108: return 'Node.js 18.x';
++    case 109: return 'Node.js 18.x';
+     case 111: return 'Node.js 19.x';
+     default: return false;
+   }

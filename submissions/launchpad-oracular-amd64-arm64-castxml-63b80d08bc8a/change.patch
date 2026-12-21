@@ -1,0 +1,40 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -120,6 +120,18 @@
+   if(NOT LLVM_ENABLE_RTTI)
+     set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fno-rtti")
+   endif()
++  # GCC 14 on aarch64 predefines the ACLE keyword attributes as macros.
++  # Their expansion conflicts with Clang's builtin keyword tokens used by
++  # the Clang headers we compile against.
++  string(APPEND CMAKE_CXX_FLAGS
++    " -U__arm_streaming"
++    " -U__arm_streaming_compatible"
++    " -U__arm_locally_streaming"
++    " -U__arm_new"
++    " -U__arm_preserves"
++    " -U__arm_in"
++    " -U__arm_out"
++    " -U__arm_inout")
+ elseif(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+   string(APPEND CMAKE_CXX_FLAGS " -Zc:preprocessor")
+ endif()
+--- a/src/Detect.cxx
++++ b/src/Detect.cxx
+@@ -80,6 +80,16 @@
+ static void fixPredefines(Options& opts)
+ {
+   // Remove any detected conflicting definition of a Clang builtin macro.
++  // GCC 14 on aarch64 defines the ACLE keyword attributes as macros,
++  // which conflict with Clang's builtin keyword tokens.
++  fixPredefines(opts.Predefines, "#define __arm_streaming ");
++  fixPredefines(opts.Predefines, "#define __arm_streaming_compatible ");
++  fixPredefines(opts.Predefines, "#define __arm_locally_streaming ");
++  fixPredefines(opts.Predefines, "#define __arm_new(");
++  fixPredefines(opts.Predefines, "#define __arm_preserves(");
++  fixPredefines(opts.Predefines, "#define __arm_in(");
++  fixPredefines(opts.Predefines, "#define __arm_out(");
++  fixPredefines(opts.Predefines, "#define __arm_inout(");
+   fixPredefines(opts.Predefines, "#define __bool ");
+   fixPredefines(opts.Predefines, "#define __builtin_vsx_");
+   fixPredefines(opts.Predefines, "#define __has_");

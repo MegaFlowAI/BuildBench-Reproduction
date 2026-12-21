@@ -1,0 +1,35 @@
+--- a/src/_igraph/graphobject.c
++++ b/src/_igraph/graphobject.c
+@@ -1888,10 +1888,29 @@
+     return NULL;
+   }
+ 
+-  if (igraph_radius_dijkstra(&self->g, weights, &radius, mode)) {
+-    if (weights) {
++  if (weights) {
++    igraph_vector_t eccentricities;
++    igraph_vs_t vs;
++
++    if (igraph_vector_init(&eccentricities, 0)) {
+       igraph_vector_destroy(weights); free(weights);
+-    }
++      igraphmodule_handle_igraph_error();
++      return NULL;
++    }
++    igraph_vs_all(&vs);
++    if (igraph_eccentricity_dijkstra(&self->g, weights, &eccentricities, vs, mode)) {
++      igraph_vs_destroy(&vs);
++      igraph_vector_destroy(&eccentricities);
++      igraph_vector_destroy(weights); free(weights);
++      igraphmodule_handle_igraph_error();
++      return NULL;
++    }
++    igraph_vs_destroy(&vs);
++    radius = igraph_vector_size(&eccentricities) > 0
++      ? igraph_vector_min(&eccentricities)
++      : IGRAPH_NAN;
++    igraph_vector_destroy(&eccentricities);
++  } else if (igraph_radius(&self->g, &radius, mode)) {
+     igraphmodule_handle_igraph_error();
+     return NULL;
+   }

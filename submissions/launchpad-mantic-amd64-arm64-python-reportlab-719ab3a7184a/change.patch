@@ -1,0 +1,20 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -22,7 +22,16 @@
+ 	rm -rf src/reportlab.egg-info
+ 	dh_clean
+ 
+-override_dh_auto_install:
++# All the files shipped by this source package belong to architecture: all
++# binary packages (python3-reportlab and python-reportlab-doc).  The
++# architecture: any binary packages are empty transitional packages.
++# During a binary-arch-only build (dpkg-buildpackage -B, e.g. cross builds)
++# the architecture: all packages are not part of the build, so installing
++# into their staging directories must be skipped.
++override_dh_auto_install-arch:
++	: # nothing to install in the transitional architecture: any packages
++
++override_dh_auto_install-indep:
+ 	python3 setup.py install \
+ 		$(setup_options) \
+ 		--root $(CURDIR)/debian/python3-reportlab \

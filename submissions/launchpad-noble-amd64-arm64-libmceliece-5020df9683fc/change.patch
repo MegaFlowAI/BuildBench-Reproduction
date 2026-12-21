@@ -1,0 +1,53 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -18,11 +18,13 @@
+ # $CC, $CFLAGS, $CPPFLAGS and $LDFLAGS
+ export PATH := $(shell pwd)/debian/compiler:$(PATH)
+ 
++host_gnu_type := $(or $(DEB_HOST_GNU_TYPE),$(shell dpkg-architecture -qDEB_HOST_GNU_TYPE))
++
+ override_dh_auto_configure:
+ 	# disable duplicit portable implementation (reproducible build)
+ 	chmod +t crypto_xof/shake256/tweet
+ 	# run configure
+-	./configure --prefix=/usr
++	./configure --prefix=/usr --host=$(host_gnu_type)
+ 
+ override_dh_auto_clean:
+ 	rm -rf ./build
+--- a/scripts-build/dispatch
++++ b/scripts-build/dispatch
+@@ -85,6 +85,24 @@
+   if which == 'resolver':
+     shortfun = '_'.join(fun[1:])
+     pshortfun = '_'.join([o,p]+fun[2:])
++    if len(selected) == 1 and selected[0][0] == 'default':
++      a,i,c = selected[0]
++      namedparams = args.split(',')
++      callparams = []
++      for j in range(len(namedparams)):
++        if namedparams[j][-1] != '*':
++          namedparams[j] += ' '
++        namedparams[j] += 'arg%d'%j
++        callparams += ['arg%d'%j]
++      print('%s mceliece_%s(%s)' % (rettype,pshortfun,','.join(namedparams)))
++      print('{')
++      call = 'mceliece_%s_%s_%s_%s_%s(%s)' % (o,p,sanitize(i),c,shortfun,','.join(callparams))
++      if rettype == 'void':
++        print('  %s;' % call)
++      else:
++        print('  return %s;' % call)
++      print('}')
++      return
+     print('void *mceliece_auto_%s(void)' % (pshortfun))
+   elif which == 'implementation':
+     print('const char *mceliece_%s_%s_implementation(void)' % (o,p))
+@@ -116,7 +134,7 @@
+   if goal == 'auto':
+     print('extern %s mceliece_%s(%s) __attribute__((visibility("default")));' % (rettype,pshortfun,args))
+   else:
+-    print('extern %s mceliece_%s(%s);' % (rettype,pshortfun,args))
++    print('extern %s mceliece_%s(%s) __attribute__((visibility("default")));' % (rettype,pshortfun,args))
+     print('extern %s (*mceliece_dispatch_%s(long long))(%s) __attribute__((visibility("default")));' % (rettype,pshortfun,args))
+   print('')
+   for i,c in impls:

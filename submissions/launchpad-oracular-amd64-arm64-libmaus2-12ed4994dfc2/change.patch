@@ -1,0 +1,75 @@
+--- a/src/libmaus2/arch/CacheLineSize.cpp
++++ b/src/libmaus2/arch/CacheLineSize.cpp
+@@ -16,6 +16,7 @@
+     along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+ #include <libmaus2/arch/CacheLineSize.hpp>
++#include <limits>
+ #include <stdexcept>
+ #include <stdio.h>
+ 
+@@ -37,19 +38,44 @@
+ std::atomic<int> libmaus2::arch::CacheLineSize::cachelinesizeinitcomplete(0);
+ std::atomic<unsigned int> libmaus2::arch::CacheLineSize::cachelinesize(0);
+ 
++static uint64_t const defaultCacheLineSize = 64;
++
++static bool isValidCacheLineSize(uint64_t const v)
++{
++	return
++		v >= sizeof(void *) &&
++		v <= static_cast<uint64_t>(std::numeric_limits<unsigned int>::max()) &&
++		(v & (v - 1)) == 0;
++}
++
+ /**
+  * @return size of a (level 1) cache line in bytes
+  **/
+ #if defined(__linux__)
+ static uint64_t getCacheLineSizeLocal()
+ {
+-	FILE *fp = NULL;
+-	fp = fopen("/sys/devices/system/cpu/cpu0/cache/index0/coherency_line_size", "r");
+ 	uint64_t i = 0;
+-	if(fp){
+-		fscanf(fp, "%d", &i);
++	FILE * fp = fopen("/sys/devices/system/cpu/cpu0/cache/index0/coherency_line_size", "r");
++	if ( fp )
++	{
++		unsigned long long value = 0;
++		if ( fscanf(fp, "%llu", &value) == 1 )
++			i = static_cast<uint64_t>(value);
+ 		fclose(fp);
+ 	}
++
++	#if defined(LIBMAUS2_HAVE_SYSCONF) && defined(_SC_LEVEL1_DCACHE_LINESIZE)
++	if ( ! isValidCacheLineSize(i) )
++	{
++		long const sysconfsize = sysconf(_SC_LEVEL1_DCACHE_LINESIZE);
++		if ( sysconfsize > 0 )
++			i = static_cast<uint64_t>(sysconfsize);
++	}
++	#endif
++
++	if ( ! isValidCacheLineSize(i) )
++		i = defaultCacheLineSize;
++
+ 	return i;
+ }
+ #elif defined(_WIN32)
+@@ -114,7 +140,14 @@
+ 
+ 	if ( ! cachelinesizeinitcomplete.load() )
+ 	{
+-		cachelinesize.store(getCacheLineSizeLocal());
++		uint64_t const detected = getCacheLineSizeLocal();
++		cachelinesize.store(
++			static_cast<unsigned int>(
++				isValidCacheLineSize(detected)
++					? detected
++					: defaultCacheLineSize
++			)
++		);
+ 		cachelinesizeinitcomplete.store(1);
+ 	}
+ 

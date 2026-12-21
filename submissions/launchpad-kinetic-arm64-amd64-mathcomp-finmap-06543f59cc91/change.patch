@@ -1,0 +1,26 @@
+--- a/finmap.v
++++ b/finmap.v
+@@ -2070,8 +2070,9 @@
+ Lemma fdisjointWl A B C :
+   A `<=` B -> [disjoint B & C] -> [disjoint A & C].
+ Proof.
+-move=> AsubB; rewrite -!(@disjoint_fsub (B `|` C)) ?fsetSU //.
+-by apply: disjoint_trans; rewrite subset_fsub.
++move=> /fsubsetP AsubB /fdisjointP BdisjC.
++apply/fdisjointP => a aA.
++exact: BdisjC a (AsubB a aA).
+ Qed.
+ Notation fdisjoint_trans := fdisjointWl.
+ 
+@@ -2087,8 +2088,9 @@
+ 
+ Lemma fdisjoint1X x A : [disjoint [fset x] & A] = (x \notin A).
+ Proof.
+-rewrite -(@disjoint_fsub (x |` A)) //.
+-by rewrite (@eq_disjoint1 _ [` fset1U1 _ _]) ?inE =>// ?; rewrite !inE.
++apply/idP/idP=> [disj|xNA].
++  exact: (fdisjointP disj) x (fset11 x).
++by apply/fdisjointP => a; rewrite in_fset1 => /eqP ->.
+ Qed.
+ 
+ Lemma fdisjointX1 x A : [disjoint A & [fset x]] = (x \notin A).

@@ -1,9 +1,24 @@
-Deleted file: debian/changelog
-Deleted file: debian/control
-Deleted file: debian/copyright
-Deleted file: debian/gdb-mingw-w64-target.install
-Deleted file: debian/gdb-mingw-w64.install
-Deleted file: debian/gdb-mingw-w64.links
-Deleted file: debian/rules
-Deleted file: debian/source/format
-Deleted file: debian/source/lintian-overrides
+--- a/debian/rules
++++ b/debian/rules
+@@ -80,7 +80,9 @@
+ 			$(shell $(dpkg_buildflags_arch) --export=cmdline); \
+ 	done
+ 
+-# We're only interested in gdbserver but we need to build everything
++# We're only interested in gdbserver; build it and its dependencies
++# without configuring or building gdb for the MinGW host (which would
++# require a MinGW-hosted GMP).
+ override_dh_auto_configure-indep: unpack-stamp
+ 	set -e; \
+ 	for target in $(targets); do \
+@@ -104,7 +106,9 @@
+ 	set -e; \
+ 	for target in $(targets); do \
+ 		$(shell $(dpkg_buildflags_indep) --export=sh); \
+-		dh_auto_build --parallel -B$(build_gdbserver_dir)/$$target -- V=1; \
++		for module in intl libiberty gnulib gdbsupport gdbserver; do \
++			dh_auto_build --parallel -B$(build_gdbserver_dir)/$$target -- all-$$module V=1; \
++		done; \
+ 	done
+ 
+ override_dh_auto_install:

@@ -1,0 +1,23 @@
+--- a/meson.build
++++ b/meson.build
+@@ -1,8 +1,19 @@
+ project('obs-time-source', 'c', version : '0.2',
+ 	default_options : ['buildtype=release', 'warning_level=3'])
+ 
++libobs = dependency('libobs')
++libobs_args = []
++foreach arg : libobs.get_compile_args()
++	if not arg.startswith('$<')
++		libobs_args += [arg]
++	endif
++endforeach
++
+ deps = [
+-	dependency('libobs'),
++	declare_dependency(
++		compile_args : libobs_args,
++		link_args : libobs.get_link_args(),
++	),
+ 	dependency('pangocairo'),
+ ]
+ 

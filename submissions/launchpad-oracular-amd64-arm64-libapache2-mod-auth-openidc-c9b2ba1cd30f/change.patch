@@ -1,92 +1,175 @@
-Deleted file: .clang-format
-Deleted file: .github/ISSUE_TEMPLATE/config.yml
-Deleted file: .github/workflows/build.yml
-Deleted file: .github/workflows/codeql-analysis.yml
-Deleted file: .github/workflows/issues.yml
-Deleted file: .gitignore
-Deleted file: .pc/.quilt_patches
-Deleted file: .pc/.quilt_series
-Deleted file: .pc/.version
-Deleted file: .pc/applied-patches
-Deleted file: AUTHORS
-Deleted file: ChangeLog
-Deleted file: INSTALL
-Deleted file: LICENSE.txt
-Deleted file: Makefile.am
-Deleted file: README.md
-Deleted file: SECURITY.md
-Deleted file: auth_openidc.conf
-Deleted file: autogen.sh
-Deleted file: configure.ac
-Deleted file: debian/NEWS
-Deleted file: debian/auth_openidc.load
-Deleted file: debian/changelog
-Deleted file: debian/clean
-Deleted file: debian/control
-Deleted file: debian/copyright
-Deleted file: debian/dirs
-Deleted file: debian/docs
-Deleted file: debian/gbp.conf
-Deleted file: debian/libapache2-mod-auth-openidc.apache2
-Deleted file: debian/lintian-overrides
-Deleted file: debian/rules
-Deleted file: debian/salsa-ci.yml
-Deleted file: debian/source/format
-Deleted file: debian/tests/control
-Deleted file: debian/upstream/metadata
-Deleted file: debian/watch
-Deleted file: src/.gitignore
-Deleted file: src/cache/.gitignore
-Deleted file: src/cache/cache.h
-Deleted file: src/cache/common.c
-Deleted file: src/cache/file.c
-Deleted file: src/cache/memcache.c
-Deleted file: src/cache/redis.c
-Deleted file: src/cache/redis.h
-Deleted file: src/cache/shm.c
-Deleted file: src/config.c
-Deleted file: src/const.h
-Deleted file: src/handle/.gitignore
-Deleted file: src/handle/authz.c
-Deleted file: src/handle/content.c
-Deleted file: src/handle/discovery.c
-Deleted file: src/handle/handle.h
-Deleted file: src/handle/info.c
-Deleted file: src/handle/jwks.c
-Deleted file: src/handle/logout.c
-Deleted file: src/handle/refresh.c
-Deleted file: src/handle/request.c
-Deleted file: src/handle/request_uri.c
-Deleted file: src/handle/response.c
-Deleted file: src/handle/revoke.c
-Deleted file: src/handle/session_management.c
-Deleted file: src/handle/userinfo.c
-Deleted file: src/http.c
-Deleted file: src/http.h
-Deleted file: src/jose.c
-Deleted file: src/jose.h
-Deleted file: src/metadata.c
-Deleted file: src/metrics.c
-Deleted file: src/metrics.h
-Deleted file: src/mod_auth_openidc.c
-Deleted file: src/mod_auth_openidc.h
-Deleted file: src/oauth.c
-Deleted file: src/parse.c
-Deleted file: src/parse.h
-Deleted file: src/pcre_subst.c
-Deleted file: src/pcre_subst.h
-Deleted file: src/proto.c
-Deleted file: src/session.c
-Deleted file: src/util.c
-Deleted file: test/.gitignore
-Deleted file: test/certificate.pem
-Deleted file: test/eccert.pem
-Deleted file: test/ecpriv.key
-Deleted file: test/open-redirect-payload-list.txt
-Deleted file: test/post_preserve.template
-Deleted file: test/post_restore.template
-Deleted file: test/private.pem
-Deleted file: test/public.pem
-Deleted file: test/stub.c
-Deleted file: test/test-cmd.c
-Deleted file: test/test.c
+--- a/auth_openidc.conf
++++ b/auth_openidc.conf
+@@ -321,7 +321,7 @@
+ # The algorithm that the OP should use to encrypt the Content Encryption Key that is used to encrypt the id_token.
+ # When not defined the default (by spec) is that the OP does not encrypt the id_token.
+ # NB: this can be overridden on a per-OP basis in the .conf file using the key: id_token_encrypted_response_alg
+-#OIDCIDTokenEncryptedResponseAlg [RSA1_5|A128KW|A256KW|RSA-OAEP]
++#OIDCIDTokenEncryptedResponseAlg [A128KW|A256KW|RSA-OAEP]
+ 
+ # The algorithm that the OP should use to encrypt to the id_token with the Content Encryption Key.
+ # If OIDCIDTokenEncryptedResponseAlg is specified, the default for this value is A128CBC-HS256.
+@@ -339,7 +339,7 @@
+ # The algorithm that the OP should use to encrypt the Content Encryption Key that is used to encrypt the UserInfo response.
+ # When not defined the default (by spec) is that the OP does not encrypt the response.
+ # NB: this can be overridden on a per-OP basis in the .conf file using the key: userinfo_encrypted_response_alg
+-#OIDCUserInfoEncryptedResponseAlg [RSA1_5|A128KW|A256KW|RSA-OAEP]
++#OIDCUserInfoEncryptedResponseAlg [A128KW|A256KW|RSA-OAEP]
+ 
+ # The algorithm that the OP should use to encrypt to encrypt the UserInfo response with the Content Encryption Key
+ # If OIDCUserInfoEncryptedResponseAlg is specified, the default for this value is A128CBC-HS256.
+--- a/src/config.c
++++ b/src/config.c
+@@ -2949,7 +2949,7 @@
+ 				oidc_set_encrypted_response_alg,
+ 				(void *)APR_OFFSETOF(oidc_cfg, provider.id_token_encrypted_response_alg),
+ 				RSRC_CONF,
+-				"The algorithm that the OP should use to encrypt the Content Encryption Key that is used to encrypt the id_token (used only in dynamic client registration); must be one of [RSA1_5|A128KW|A256KW|RSA-OAEP]"),
++				"The algorithm that the OP should use to encrypt the Content Encryption Key that is used to encrypt the id_token (used only in dynamic client registration); must be one of [A128KW|A256KW|RSA-OAEP]"),
+ 		AP_INIT_TAKE1(OIDCIDTokenEncryptedResponseEnc,
+ 				oidc_set_encrypted_response_enc,
+ 				(void *)APR_OFFSETOF(oidc_cfg, provider.id_token_encrypted_response_enc),
+@@ -2964,7 +2964,7 @@
+ 				oidc_set_encrypted_response_alg,
+ 				(void *)APR_OFFSETOF(oidc_cfg, provider.userinfo_encrypted_response_alg),
+ 				RSRC_CONF,
+-				"The algorithm that the OP should use to encrypt the Content Encryption Key that is used to encrypt the UserInfo response (used only in dynamic client registration); must be one of [RSA1_5|A128KW|A256KW|RSA-OAEP]"),
++				"The algorithm that the OP should use to encrypt the Content Encryption Key that is used to encrypt the UserInfo response (used only in dynamic client registration); must be one of [A128KW|A256KW|RSA-OAEP]"),
+ 		AP_INIT_TAKE1(OIDCUserInfoEncryptedResponseEnc,
+ 				oidc_set_encrypted_response_enc,
+ 				(void *)APR_OFFSETOF(oidc_cfg, provider.userinfo_encrypted_response_enc),
+--- a/src/jose.c
++++ b/src/jose.c
+@@ -226,7 +226,7 @@
+ 	if ((_oidc_strcmp(alg, CJOSE_HDR_ALG_A128KW) == 0) || (_oidc_strcmp(alg, CJOSE_HDR_ALG_A192KW) == 0) ||
+ 	    (_oidc_strcmp(alg, CJOSE_HDR_ALG_A256KW) == 0))
+ 		return CJOSE_JWK_KTY_OCT;
+-	if ((_oidc_strcmp(alg, CJOSE_HDR_ALG_RSA1_5) == 0) || (_oidc_strcmp(alg, CJOSE_HDR_ALG_RSA_OAEP) == 0))
++	if (_oidc_strcmp(alg, CJOSE_HDR_ALG_RSA_OAEP) == 0)
+ 		return CJOSE_JWK_KTY_RSA;
+ 	return -1;
+ }
+@@ -611,7 +611,6 @@
+  */
+ apr_array_header_t *oidc_jose_jwe_supported_algorithms(apr_pool_t *pool) {
+ 	apr_array_header_t *result = apr_array_make(pool, 4, sizeof(const char *));
+-	APR_ARRAY_PUSH(result, const char *) = CJOSE_HDR_ALG_RSA1_5;
+ 	APR_ARRAY_PUSH(result, const char *) = CJOSE_HDR_ALG_A128KW;
+ 	APR_ARRAY_PUSH(result, const char *) = CJOSE_HDR_ALG_A192KW;
+ 	APR_ARRAY_PUSH(result, const char *) = CJOSE_HDR_ALG_A256KW;
+--- a/test/test.c
++++ b/test/test.c
+@@ -778,16 +778,15 @@
+ static char *test_plaintext_decrypt(apr_pool_t *pool) {
+ 
+ 	// from http://tools.ietf.org/html/draft-ietf-jose-json-web-encryption-30
+-	// A.2.  Example JWE using RSAES-PKCS1-V1_5 and AES_128_CBC_HMAC_SHA_256
+-	char *s = apr_pstrdup(
+-	    pool, "eyJhbGciOiJSU0ExXzUiLCJlbmMiOiJBMTI4Q0JDLUhTMjU2In0"
+-		  ".UGhIOguC7IuEvf_NPVaXsGMoLOmwvc1GyqlIKOK1nN94nHPoltGRhWhw7Zx0-kFm1NJn8LE9XShH59_"
+-		  "i8J0PH5ZZyNfGy2xGdULU7sHNF6Gp2vPLgNZ__deLKxGHZ7PcHALUzoOegEI-8E66jX2E4zyJKx-YxzZIItRzC5hlRirb6Y5Cl_"
+-		  "p-ko3YvkkysZIFNPccxRU7qve1WYPxqbb2Yw8kZqa2rMWI5ng8OtvzlV7elprCbuPhcCdZ6XDP0_F8rkXds2vE4X-"
+-		  "ncOIM8hAYHHi29NX0mcKiRaD0-D-ljQTP-cFPgwCp6X-nZZd9OHBv-B3oWh2TbqmScqXMR4gp_A"
+-		  ".AxY8DCtDaGlsbGljb3RoZQ"
+-		  ".KDlTtXchhZTGufMYmOYGS4HffxPSUrfmqCHXaI9wOGY"
+-		  ".9hH0vgRfYgPnAHOd8stkvw");
++	// A.2.  Example JWE using RSAES-OAEP and AES_128_CBC_HMAC_SHA_256
++	char *s = apr_pstrdup(pool, "eyJhbGciOiJSU0EtT0FFUCIsImVuYyI6IkExMjhDQkMtSFMyNTYifQ.UA6jPgeP5"
++				    "7mFv0HjEZGse0CMjWoRyiCzow0X25rxMiSGtWD79yjuujlhSeqoGg3h7fEZNtlq5"
++				    "glnDJC735QchG5ZOo-omg2YfvgyjRaSfULzJMDwAdMo8tWvXu_hNm1QDLAroY8nC"
++				    "ji0ZA48dcDRrlYxba-M1gqi_ZeqHyd967fLA_TFm1aXkrollgtpGY0ZsP91_fz-Y"
++				    "21FatUrbw1_yZP_VMbLjTfVSRJXGhryw5x95N31uYrEA8567E2Q-ZAgXA6vhbwyC"
++				    "1kGRqeKUwB5FH4M1mlv47IUCgzBiKOhtTIQsimFyWabg2zhXYz1BZNEnFqFPNiPI"
++				    "2Srx_PMCQlU1A.AxY8DCtDaGlsbGljb3RoZQ.KDlTtXchhZTGufMYmOYGS4HffxP"
++				    "SUrfmqCHXaI9wOGY.eJyZW1oH6Thf3m3ZhjpmLg");
+ 
+ 	char *k = "{\"kty\":\"RSA\","
+ 		  "\"n\":"
+@@ -830,28 +829,21 @@
+ static char *test_plaintext_decrypt2(apr_pool_t *pool) {
+ 
+ 	// http://tools.ietf.org/html/draft-ietf-jose-cookbook-08#section-5.1.5
+-	// 5.1.  Key Encryption using RSA v1.5 and AES-HMAC-SHA2
+-	char *s = apr_pstrdup(pool, "eyJhbGciOiJSU0ExXzUiLCJraWQiOiJmcm9kby5iYWdnaW5zQGhvYmJpdG9uLm"
+-				    "V4YW1wbGUiLCJlbmMiOiJBMTI4Q0JDLUhTMjU2In0"
+-				    "."
+-				    "laLxI0j-nLH-_BgLOXMozKxmy9gffy2gTdvqzfTihJBuuzxg0V7yk1WClnQePF"
+-				    "vG2K-pvSlWc9BRIazDrn50RcRai__3TDON395H3c62tIouJJ4XaRvYHFjZTZ2G"
+-				    "Xfz8YAImcc91Tfk0WXC2F5Xbb71ClQ1DDH151tlpH77f2ff7xiSxh9oSewYrcG"
+-				    "TSLUeeCt36r1Kt3OSj7EyBQXoZlN7IxbyhMAfgIe7Mv1rOTOI5I8NQqeXXW8Vl"
+-				    "zNmoxaGMny3YnGir5Wf6Qt2nBq4qDaPdnaAuuGUGEecelIO1wx1BpyIfgvfjOh"
+-				    "MBs9M8XL223Fg47xlGsMXdfuY-4jaqVw"
+-				    "."
+-				    "bbd5sTkYwhAIqfHsx8DayA"
+-				    "."
+-				    "0fys_TY_na7f8dwSfXLiYdHaA2DxUjD67ieF7fcVbIR62JhJvGZ4_FNVSiGc_r"
+-				    "aa0HnLQ6s1P2sv3Xzl1p1l_o5wR_RsSzrS8Z-wnI3Jvo0mkpEEnlDmZvDu_k8O"
+-				    "WzJv7eZVEqiWKdyVzFhPpiyQU28GLOpRc2VbVbK4dQKPdNTjPPEmRqcaGeTWZV"
+-				    "yeSUvf5k59yJZxRuSvWFf6KrNtmRdZ8R4mDOjHSrM_s8uwIFcqt4r5GX8TKaI0"
+-				    "zT5CbL5Qlw3sRc7u_hg0yKVOiRytEAEs3vZkcfLkP6nbXdC_PkMdNS-ohP78T2"
+-				    "O6_7uInMGhFeX4ctHG7VelHGiT93JfWDEQi5_V9UN1rhXNrYu-0fVMkZAKX3VW"
+-				    "i7lzA6BP430m"
+-				    "."
+-				    "kvKuFBXHe5mQr4lqgobAUg");
++	// 5.1.  Key Encryption using RSA-OAEP and AES-HMAC-SHA2
++	char *s = apr_pstrdup(pool, "eyJhbGciOiJSU0EtT0FFUCIsImtpZCI6ImZyb2RvLmJhZ2dpbnNAaG9iYml0b24u"
++				    "ZXhhbXBsZSIsImVuYyI6IkExMjhDQkMtSFMyNTYifQ.InogjmOiQLcF9blNCT0uU"
++				    "rmOr8h9V6k9DrGcg2PrwWTLA5_qfWa-w0fiTji2DKVJwjgUdDuhjb1UVf-HGETvb"
++				    "uW_EZAJa0T6YZdHXQfoAFPN8rwxyJwogB9Uy82rmlNhaNrrtAvK9-en-nAMhuDxE"
++				    "CAjuXUHLUWegUr6XEDHysUTEeUcPvH-_1Ft9B2H94mHnSZSWXp0GFEqZFYTTosKa"
++				    "Jr-RnL5gQgre9tXGLajPWBnZYwhhDv9xl3cQ2k8597jiX_fAfTMzEIpWGmryBOvR"
++				    "GkPJkqFXkrFHyTdyvyLMCsQEzXy3r4apezzerO97oVp6b6jzV3JFY6X27nFo3gtE"
++				    "g.bbd5sTkYwhAIqfHsx8DayA.0fys_TY_na7f8dwSfXLiYdHaA2DxUjD67ieF7fc"
++				    "VbIR62JhJvGZ4_FNVSiGc_raa0HnLQ6s1P2sv3Xzl1p1l_o5wR_RsSzrS8Z-wnI3"
++				    "Jvo0mkpEEnlDmZvDu_k8OWzJv7eZVEqiWKdyVzFhPpiyQU28GLOpRc2VbVbK4dQK"
++				    "PdNTjPPEmRqcaGeTWZVyeSUvf5k59yJZxRuSvWFf6KrNtmRdZ8R4mDOjHSrM_s8u"
++				    "wIFcqt4r5GX8TKaI0zT5CbL5Qlw3sRc7u_hg0yKVOiRytEAEs3vZkcfLkP6nbXdC"
++				    "_PkMdNS-ohP78T2O6_7uInMGhFeX4ctHG7VelHGiT93JfWDEQi5_V9UN1rhXNrYu"
++				    "-0fVMkZAKX3VWi7lzA6BP430m.JVsM5h2TBBzjQZg_YlM7OQ");
+ 
+ 	char *k = "{"
+ 		  "\"kty\": \"RSA\","
+@@ -964,26 +956,23 @@
+ 
+ 	// https://tools.ietf.org/html/draft-ietf-oauth-json-web-token-32#appendix-A.1
+ 	// A.2.  Example Nested JWT
+-	char *s = apr_pstrdup(pool, "eyJhbGciOiJSU0ExXzUiLCJlbmMiOiJBMTI4Q0JDLUhTMjU2IiwiY3R5IjoiSldU"
+-				    "In0."
+-				    "g_hEwksO1Ax8Qn7HoN-BVeBoa8FXe0kpyk_XdcSmxvcM5_P296JXXtoHISr_DD_M"
+-				    "qewaQSH4dZOQHoUgKLeFly-9RI11TG-_Ge1bZFazBPwKC5lJ6OLANLMd0QSL4fYE"
+-				    "b9ERe-epKYE3xb2jfY1AltHqBO-PM6j23Guj2yDKnFv6WO72tteVzm_2n17SBFvh"
+-				    "DuR9a2nHTE67pe0XGBUS_TK7ecA-iVq5COeVdJR4U4VZGGlxRGPLRHvolVLEHx6D"
+-				    "YyLpw30Ay9R6d68YCLi9FYTq3hIXPK_-dmPlOUlKvPr1GgJzRoeC9G5qCvdcHWsq"
+-				    "JGTO_z3Wfo5zsqwkxruxwA."
+-				    "UmVkbW9uZCBXQSA5ODA1Mg."
+-				    "VwHERHPvCNcHHpTjkoigx3_ExK0Qc71RMEParpatm0X_qpg-w8kozSjfNIPPXiTB"
+-				    "BLXR65CIPkFqz4l1Ae9w_uowKiwyi9acgVztAi-pSL8GQSXnaamh9kX1mdh3M_TT"
+-				    "-FZGQFQsFhu0Z72gJKGdfGE-OE7hS1zuBD5oEUfk0Dmb0VzWEzpxxiSSBbBAzP10"
+-				    "l56pPfAtrjEYw-7ygeMkwBl6Z_mLS6w6xUgKlvW6ULmkV-uLC4FUiyKECK4e3WZY"
+-				    "Kw1bpgIqGYsw2v_grHjszJZ-_I5uM-9RA8ycX9KqPRp9gc6pXmoU_-27ATs9XCvr"
+-				    "ZXUtK2902AUzqpeEUJYjWWxSNsS-r1TJ1I-FMJ4XyAiGrfmo9hQPcNBYxPz3GQb2"
+-				    "8Y5CLSQfNgKSGt0A4isp1hBUXBHAndgtcslt7ZoQJaKe_nNJgNliWtWpJ_ebuOpE"
+-				    "l8jdhehdccnRMIwAmU1n7SPkmhIl1HlSOpvcvDfhUN5wuqU955vOBvfkBOh5A11U"
+-				    "zBuo2WlgZ6hYi9-e3w29bR0C2-pp3jbqxEDw3iWaf2dc5b-LnR0FEYXvI_tYk5rd"
+-				    "_J9N0mg0tQ6RbpxNEMNoA9QWk5lgdPvbh9BaO195abQ."
+-				    "AVO9iT5AV4CzvDJCdhSFlQ");
++	char *s = apr_pstrdup(pool, "eyJhbGciOiJSU0EtT0FFUCIsImVuYyI6IkExMjhDQkMtSFMyNTYiLCJjdHkiOiJK"
++				    "V1QifQ.I0PpUgwzUyAY6HUgkVXaD4jU3wK72r-hvLEhA8tzUi1uqUxDzvKudnkzb"
++				    "9TIDDafHXZVZW7gEiW60vlRoN4cTdmIBzeWLmwnnEkca-URuGfhM1KMOOr-O1DKh"
++				    "AQDw-hdHEQURZRUxnCQ49K3fhG64M9QqTr2S9fl1X55a4NiTlhfw-rC_lPV-nWcu"
++				    "tzA2ptCw3DIPSSBTO31tTh8waGgv3gP6Yrwg09RLeRQbi4PzSNOOaoHFAkF08MBB"
++				    "s6Y2FZU1Ddw0AzkmA6A4SoMrEetC5NEv2gBsyupn2mUYW1-EASJCymuK7AgwfH9O"
++				    "XCHvhez1lxDc7iTKPomLmVVCxtljw.UmVkbW9uZCBXQSA5ODA1Mg.VwHERHPvCNc"
++				    "HHpTjkoigx3_ExK0Qc71RMEParpatm0X_qpg-w8kozSjfNIPPXiTBBLXR65CIPkF"
++				    "qz4l1Ae9w_uowKiwyi9acgVztAi-pSL8GQSXnaamh9kX1mdh3M_TT-FZGQFQsFhu"
++				    "0Z72gJKGdfGE-OE7hS1zuBD5oEUfk0Dmb0VzWEzpxxiSSBbBAzP10l56pPfAtrjE"
++				    "Yw-7ygeMkwBl6Z_mLS6w6xUgKlvW6ULmkV-uLC4FUiyKECK4e3WZYKw1bpgIqGYs"
++				    "w2v_grHjszJZ-_I5uM-9RA8ycX9KqPRp9gc6pXmoU_-27ATs9XCvrZXUtK2902AU"
++				    "zqpeEUJYjWWxSNsS-r1TJ1I-FMJ4XyAiGrfmo9hQPcNBYxPz3GQb28Y5CLSQfNgK"
++				    "SGt0A4isp1hBUXBHAndgtcslt7ZoQJaKe_nNJgNliWtWpJ_ebuOpEl8jdhehdccn"
++				    "RMIwAmU1n7SPkmhIl1HlSOpvcvDfhUN5wuqU955vOBvfkBOh5A11UzBuo2WlgZ6h"
++				    "Yi9-e3w29bR0C2-pp3jbqxEDw3iWaf2dc5b-LnR0FEYXvI_tYk5rd_J9N0mg0tQ6"
++				    "RbpxNEMNoA9QWk5lgdPvbh9BaO195abQ.8N3VvsflTmI7sAEBrGoRcw");
+ 
+ 	char *ek = "{\"kty\":\"RSA\","
+ 		   "\"n\":"

@@ -1,0 +1,149 @@
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -40,21 +40,133 @@
+ )
+ 
+ 
+-# there is no standard way to get the plugin dir of Qt5 with cmake
+-# The best way is get_target_property(QT_PLUGINS_DIR Qt5::QGtk2ThemePlugin LOCATION).
+-# This directly returns the platformthemes dir. However, this does not work
+-# in some distros, such as ubuntu.
+-# Finally, I came up with a more reliable way by using qmake.
+-get_target_property(QT_QMAKE_EXECUTABLE Qt6::qmake IMPORTED_LOCATION)
+-if(NOT QT_QMAKE_EXECUTABLE)
+-    message(FATAL_ERROR "qmake is not found.")
++# Determine the target Qt6 plugin directory without executing qmake.
++# Relying on qmake breaks when it is unavailable, renamed (qmake6), or
++# built for the host architecture in cross builds. Qt6 exports its install
++# directories through Qt6::Core properties and CMake variables instead.
++set(QT_PLUGINS_DIR "")
++
++if(TARGET Qt6::Core)
++    get_target_property(_qt6_install_plugins Qt6::Core QT6_INSTALL_PLUGINS)
++    get_target_property(_qt6_install_prefix Qt6::Core QT6_INSTALL_PREFIX)
++endif()
++if(NOT _qt6_install_plugins OR _qt6_install_plugins MATCHES "-NOTFOUND$")
++    if(DEFINED QT6_INSTALL_PLUGINS)
++        set(_qt6_install_plugins "${QT6_INSTALL_PLUGINS}")
++    else()
++        set(_qt6_install_plugins "")
++    endif()
++endif()
++if(NOT _qt6_install_prefix OR _qt6_install_prefix MATCHES "-NOTFOUND$")
++    if(DEFINED QT6_INSTALL_PREFIX)
++        set(_qt6_install_prefix "${QT6_INSTALL_PREFIX}")
++    else()
++        set(_qt6_install_prefix "${CMAKE_INSTALL_PREFIX}")
++    endif()
+ endif()
+ 
+-# execute the command "qmake -query QT_INSTALL_PLUGINS" to get the path of plugins dir.
+-execute_process(COMMAND ${QT_QMAKE_EXECUTABLE} -query QT_INSTALL_PLUGINS
+-    OUTPUT_VARIABLE QT_PLUGINS_DIR
+-    OUTPUT_STRIP_TRAILING_WHITESPACE
+-)
++if(_qt6_install_plugins)
++    if(IS_ABSOLUTE "${_qt6_install_plugins}")
++        set(QT_PLUGINS_DIR "${_qt6_install_plugins}")
++    elseif(IS_ABSOLUTE "${_qt6_install_prefix}")
++        set(QT_PLUGINS_DIR "${_qt6_install_prefix}/${_qt6_install_plugins}")
++    else()
++        set(QT_PLUGINS_DIR "${CMAKE_INSTALL_PREFIX}/${_qt6_install_plugins}")
++    endif()
++endif()
++
++# Fall back to the directory containing Qt6Core: Qt6 plugins live in
++# <libdir>/qt6/plugins (or <libdir>/plugins) on Linux distributions.
++if(NOT QT_PLUGINS_DIR AND TARGET Qt6::Core)
++    set(_qt6_core_location "")
++    get_target_property(_qt6_core_location Qt6::Core IMPORTED_LOCATION)
++    if(NOT _qt6_core_location OR _qt6_core_location MATCHES "-NOTFOUND$")
++        foreach(_qt6_config RELEASE RELWITHDEBINFO DEBUG MINSIZEREL NOCONFIG)
++            get_target_property(_qt6_core_location Qt6::Core IMPORTED_LOCATION_${_qt6_config})
++            if(_qt6_core_location AND NOT _qt6_core_location MATCHES "-NOTFOUND$")
++                break()
++            endif()
++            set(_qt6_core_location "")
++        endforeach()
++    endif()
++    if(_qt6_core_location)
++        get_filename_component(_qt6_core_libdir "${_qt6_core_location}" DIRECTORY)
++        set(_qt6_core_libdir_check "${_qt6_core_libdir}")
++        if(CMAKE_SYSROOT AND NOT CMAKE_SYSROOT STREQUAL "/")
++            string(LENGTH "${CMAKE_SYSROOT}" _qt6_sysroot_len)
++            string(LENGTH "${_qt6_core_libdir}" _qt6_libdir_len)
++            if(_qt6_libdir_len GREATER _qt6_sysroot_len)
++                string(SUBSTRING "${_qt6_core_libdir}" 0 ${_qt6_sysroot_len} _qt6_core_prefix)
++                if(_qt6_core_prefix STREQUAL CMAKE_SYSROOT)
++                    string(SUBSTRING "${_qt6_core_libdir}" ${_qt6_sysroot_len} -1 _qt6_core_libdir_install)
++                    set(_qt6_core_libdir "${_qt6_core_libdir_install}")
++                endif()
++            endif()
++        endif()
++        if(EXISTS "${_qt6_core_libdir_check}/qt6/plugins")
++            set(QT_PLUGINS_DIR "${_qt6_core_libdir}/qt6/plugins")
++        elseif(EXISTS "${_qt6_core_libdir_check}/plugins")
++            set(QT_PLUGINS_DIR "${_qt6_core_libdir}/plugins")
++        endif()
++    endif()
++endif()
++
++# Fall back to qmake only for native builds on Qt versions that do not
++# export the install directory. In cross builds qmake may target the host.
++if(NOT QT_PLUGINS_DIR AND NOT CMAKE_CROSSCOMPILING)
++    set(_qt6_qmake_candidates "")
++    if(TARGET Qt6::qmake)
++        get_target_property(_qt6_qmake_exe Qt6::qmake IMPORTED_LOCATION)
++        if(_qt6_qmake_exe AND NOT _qt6_qmake_exe MATCHES "-NOTFOUND$")
++            list(APPEND _qt6_qmake_candidates "${_qt6_qmake_exe}")
++        endif()
++        foreach(_qt6_config RELEASE RELWITHDEBINFO DEBUG MINSIZEREL NOCONFIG)
++            get_target_property(_qt6_qmake_exe Qt6::qmake IMPORTED_LOCATION_${_qt6_config})
++            if(_qt6_qmake_exe AND NOT _qt6_qmake_exe MATCHES "-NOTFOUND$")
++                list(APPEND _qt6_qmake_candidates "${_qt6_qmake_exe}")
++            endif()
++        endforeach()
++    endif()
++    find_program(_qt6_qmake_tool NAMES qmake6 qmake)
++    if(_qt6_qmake_tool)
++        list(APPEND _qt6_qmake_candidates "${_qt6_qmake_tool}")
++    endif()
++    list(REMOVE_DUPLICATES _qt6_qmake_candidates)
++    foreach(_qt6_qmake_exe IN LISTS _qt6_qmake_candidates)
++        if(EXISTS "${_qt6_qmake_exe}")
++            execute_process(COMMAND "${_qt6_qmake_exe}" -query QT_INSTALL_PLUGINS
++                OUTPUT_VARIABLE _qt6_qmake_plugins
++                ERROR_QUIET
++                OUTPUT_STRIP_TRAILING_WHITESPACE
++                RESULT_VARIABLE _qt6_qmake_result
++            )
++            if("${_qt6_qmake_result}" STREQUAL "0" AND _qt6_qmake_plugins)
++                set(QT_PLUGINS_DIR "${_qt6_qmake_plugins}")
++                break()
++            endif()
++        endif()
++    endforeach()
++endif()
++
++# Last resort: Debian-style multiarch plugin directory, using the target
++# install libdir (e.g. lib/aarch64-linux-gnu) rather than the host's.
++if(NOT QT_PLUGINS_DIR AND DEFINED CMAKE_INSTALL_FULL_LIBDIR)
++    set(QT_PLUGINS_DIR "${CMAKE_INSTALL_FULL_LIBDIR}/qt6/plugins")
++endif()
++
++# Install destinations are relative to DESTDIR, so strip a sysroot prefix
++# if one of the exported paths happens to include it.
++if(QT_PLUGINS_DIR AND CMAKE_SYSROOT AND NOT CMAKE_SYSROOT STREQUAL "/")
++    string(LENGTH "${CMAKE_SYSROOT}" _qt6_sysroot_len)
++    string(LENGTH "${QT_PLUGINS_DIR}" _qt6_plugins_len)
++    if(_qt6_plugins_len GREATER _qt6_sysroot_len)
++        string(SUBSTRING "${QT_PLUGINS_DIR}" 0 ${_qt6_sysroot_len} _qt6_plugins_prefix)
++        if(_qt6_plugins_prefix STREQUAL CMAKE_SYSROOT)
++            string(SUBSTRING "${QT_PLUGINS_DIR}" ${_qt6_sysroot_len} -1 QT_PLUGINS_DIR)
++        endif()
++    endif()
++endif()
++
+ if(QT_PLUGINS_DIR)
+     message(STATUS "Qt6 plugin directory:" "${QT_PLUGINS_DIR}")
+ else()

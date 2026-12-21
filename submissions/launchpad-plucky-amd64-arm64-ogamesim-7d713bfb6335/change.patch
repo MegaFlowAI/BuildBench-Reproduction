@@ -1,0 +1,24 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -27,6 +27,9 @@
+ 
+ DOWNLOAD_URL	:=	'http://www.o-o-d.com/tool/sim/sim.tar.bz2'
+ 
++binary binary-arch binary-indep:
++	DH_BUILD_SEQUENCE=$@ dh $@
++
+ %:
+ 	dh $@
+ 
+@@ -52,9 +55,11 @@
+ 
+ override_dh_install:
+ 	dh_install
++ifneq ($(DH_BUILD_SEQUENCE),binary-arch)
+ 	dh_install -pogamesim-www www/template/lang/*.po usr/share/ogamesim-www/template/lang
+ 	mv debian/ogamesim-www/usr/share/ogamesim-www/template/lang/sp.po debian/ogamesim-www/usr/share/ogamesim-www/template/lang/es.po
+ 	dh_link -pogamesim-www usr/share/ogamesim-www/template/sim.sp.html usr/share/ogamesim-www/template/sim.es.html
++endif
+ 
+ override_dh_auto_clean:
+ 	rm -fr $(CURDIR)/template

@@ -1,0 +1,53 @@
+--- a/src/parse.rs
++++ b/src/parse.rs
+@@ -5,6 +5,41 @@
+ use debversion::Version;
+ use rowan::ast::AstNode;
+ use std::str::FromStr;
++
++fn increment_version_component(component: &str) -> String {
++    let bytes = component.as_bytes();
++    let end = match bytes.iter().rposition(|byte| byte.is_ascii_digit()) {
++        Some(end) => end,
++        None => return format!("{}.1", component),
++    };
++    let mut start = end;
++    while start > 0 && bytes[start - 1].is_ascii_digit() {
++        start -= 1;
++    }
++    match component[start..=end].parse::<u64>() {
++        Ok(number) => format!(
++            "{}{}{}",
++            &component[..start],
++            number + 1,
++            &component[end + 1..]
++        ),
++        Err(_) => format!("{}.1", component),
++    }
++}
++
++fn increment_debian_version(version: &Version) -> Version {
++    let version_string = version.to_string();
++    let incremented = match version_string.rfind('-') {
++        Some(hyphen) => {
++            let (prefix, debian_revision) = version_string.split_at(hyphen + 1);
++            format!("{}{}", prefix, increment_version_component(debian_revision))
++        }
++        None => increment_version_component(&version_string),
++    };
++    incremented
++        .parse::<Version>()
++        .expect("incremented Debian version should be valid")
++}
+ 
+ #[derive(Debug, Clone, PartialEq, Eq, Hash, Default, PartialOrd, Ord)]
+ pub enum Urgency {
+@@ -743,7 +778,7 @@
+             .as_ref()
+             .and_then(|first_entry| first_entry.version());
+         if let Some(version) = version.as_mut() {
+-            version.increment_debian();
++            *version = increment_debian_version(version);
+         }
+         EntryBuilder {
+             root: self.0.clone(),

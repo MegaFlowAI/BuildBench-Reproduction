@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -50,7 +50,9 @@
+ export OCAML_OPT_ARCH
+ export OCAML_STDLIB_DIR
+ 
+-export DEB_BUILD_MAINT_OPTIONS=hardening=+bindnow
++# OCaml's custom runtime prototypes and -output-complete-obj partial links are
++# incompatible with LTO.
++export DEB_BUILD_MAINT_OPTIONS=hardening=+bindnow optimize=-lto
+ export CCLINKFLAGS=$(shell dpkg-buildflags --get LDFLAGS)
+ 
+ CONFIGURE_OPTS := \

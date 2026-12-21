@@ -1,0 +1,106 @@
+--- a/configure.in
++++ b/configure.in
+@@ -19,17 +19,13 @@
+ 	i?86-*-freebsd*)
+   		CC=cc
+ 		;;
+-	i?86-*-linux-*)
+-  		CC=gcc
++	*-*-linux-*)
+ 		HOSTDEF="-DLINUX"
+ 		;;
+ 	i?86-*-netbsd* | i?86-*-openbsd*)
+   		CC=cc
+ 		HOSTDEF="-DNETBSD"
+ 		ADDLIBS="-li386"
+-		;;
+-	*)
+-  		CC=gcc
+ 		;;
+ esac
+ 
+--- a/io_cpu.h
++++ b/io_cpu.h
+@@ -1,5 +1,12 @@
+ #if !defined(__io_cpu_h__)
+ #define	__io_cpu_h__
++
++/*
++ * x86 targets have an I/O port space accessible through in/out instructions
++ * and iopl().  Other architectures (e.g. aarch64) have no port I/O; keep the
++ * same interface but report failure and return inactive values there.
++ */
++#if defined(__i386__) || defined(__x86_64__) || defined(__amd64__)
+ 
+ #ifdef LINUX				/* LINUX */
+ #include <sys/io.h>
+@@ -76,6 +83,69 @@
+ 	__asm__ __volatile__("outl %0,%1" : : "a" (val), "d" (port));
+ }
+ 
++#else /* !x86: no port I/O space (aarch64 and other architectures) */
++
++extern int iopl_counter;
++
++static __inline__ int
++my_set_iopl(void)
++{
++	return -1;
++}
++
++static __inline__ int
++my_reset_iopl(void)
++{
++	return -1;
++}
++
++static __inline__ unsigned char
++my_inb(unsigned short port)
++{
++	(void) port;
++	return 0xFF;
++}
++
++static __inline__ unsigned short
++my_inw(unsigned short port)
++{
++	(void) port;
++	return 0xFFFF;
++}
++
++static __inline__ unsigned int
++my_inl(unsigned short port)
++{
++	(void) port;
++	return 0xFFFFFFFFU;
++}
++
++static __inline__ void
++my_outb(unsigned short port, unsigned char val)
++{
++	(void) port;
++	(void) val;
++}
++
++static __inline__ void
++my_outw(unsigned short port, unsigned short val)
++{
++	(void) port;
++	(void) val;
++}
++
++static __inline__ void
++my_outl(unsigned short port, unsigned int val)
++{
++	(void) port;
++	(void) val;
++}
++
++#define   SET_IOPL()	my_set_iopl()
++#define RESET_IOPL()	my_reset_iopl()
++
++#endif /* x86 */
++
+ #define INb(x)	my_inb((x))
+ #define INw(x)	my_inw((x))
+ #define INl(x)	my_inl((x))

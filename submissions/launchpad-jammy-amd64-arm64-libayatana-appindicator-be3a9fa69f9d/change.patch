@@ -1,111 +1,35 @@
-Deleted file: .build.yml
-Deleted file: .pc/.quilt_patches
-Deleted file: .pc/.quilt_series
-Deleted file: .pc/.version
-Deleted file: .pc/applied-patches
-Deleted file: .travis.yml
-Deleted file: AUTHORS
-Deleted file: CMakeLists.txt
-Deleted file: COPYING
-Deleted file: COPYING.LGPL.2.1
-Deleted file: ChangeLog
-Deleted file: NEWS
-Deleted file: README
-Deleted file: bindings/CMakeLists.txt
-Deleted file: bindings/mono/ApplicationIndicatorCustom.cs.in
-Deleted file: bindings/mono/AssemblyInfo.cs
-Deleted file: bindings/mono/CMakeLists.txt
-Deleted file: bindings/mono/TestAyatanaIndicator.cs
-Deleted file: bindings/mono/app-indicator.sources.xml.in
-Deleted file: bindings/mono/ayatana-appindicator-sharp-0.1.pc.in
-Deleted file: bindings/mono/ayatana-appindicator-sharp.dll.config
-Deleted file: bindings/mono/ayatana-appindicator-sharp.snk
-Deleted file: bindings/mono/ayatana-appindicator3-sharp-0.1.pc.in
-Deleted file: bindings/mono/ayatana-appindicator3-sharp.dll.config
-Deleted file: bindings/mono/ayatana-appindicator3-sharp.snk
-Deleted file: bindings/mono/examples/AyatanaIndicatorExample.cs
-Deleted file: bindings/mono/examples/CMakeLists.txt
-Deleted file: bindings/mono/examples/ayatana-indicator-example.in
-Deleted file: bindings/mono/libayatana-appindicator-api.metadata
-Deleted file: bindings/mono/libayatana-appindicator3-api.metadata
-Deleted file: bindings/mono/policy.0.0.ayatana-appindicator-sharp.config.in
-Deleted file: bindings/mono/policy.0.0.ayatana-appindicator3-sharp.config.in
-Deleted file: bindings/mono/policy.0.1.ayatana-appindicator-sharp.config.in
-Deleted file: bindings/mono/policy.0.1.ayatana-appindicator3-sharp.config.in
-Deleted file: bindings/vala/CMakeLists.txt
-Deleted file: bindings/vala/ayatana-appindicator-0.1-custom.vala
-Deleted file: bindings/vala/ayatana-appindicator3-0.1.deps
-Deleted file: bindings/vala/examples/CMakeLists.txt
-Deleted file: bindings/vala/examples/ayatana-indicator-example.vala
-Deleted file: cmake/FindGObjectIntrospection.cmake
-Deleted file: cmake/FindVala.cmake
-Deleted file: cmake/UseGObjectIntrospection.cmake
-Deleted file: cmake/UseVala.cmake
-Deleted file: debian/changelog
-Deleted file: debian/control
-Deleted file: debian/copyright
-Deleted file: debian/copyright.in
-Deleted file: debian/gir1.2-ayatanaappindicator-0.1.install
-Deleted file: debian/gir1.2-ayatanaappindicator3-0.1.install
-Deleted file: debian/libayatana-appindicator-dev.install
-Deleted file: debian/libayatana-appindicator-doc.doc-base
-Deleted file: debian/libayatana-appindicator-doc.install
-Deleted file: debian/libayatana-appindicator-doc.links
-Deleted file: debian/libayatana-appindicator0.1-cil-dev.install
-Deleted file: debian/libayatana-appindicator0.1-cil.examples
-Deleted file: debian/libayatana-appindicator0.1-cil.install
-Deleted file: debian/libayatana-appindicator0.1-cil.installcligac
-Deleted file: debian/libayatana-appindicator1.install
-Deleted file: debian/libayatana-appindicator1.symbols
-Deleted file: debian/libayatana-appindicator3-0.1-cil-dev.install
-Deleted file: debian/libayatana-appindicator3-0.1-cil.install
-Deleted file: debian/libayatana-appindicator3-0.1-cil.installcligac
-Deleted file: debian/libayatana-appindicator3-1.install
-Deleted file: debian/libayatana-appindicator3-1.symbols
-Deleted file: debian/libayatana-appindicator3-dev.examples
-Deleted file: debian/libayatana-appindicator3-dev.install
-Deleted file: debian/patches/README
-Deleted file: debian/rules
-Deleted file: debian/source/format
-Deleted file: debian/upstream/metadata
-Deleted file: debian/upstream/signing-key.asc
-Deleted file: debian/watch
-Deleted file: docs/CMakeLists.txt
-Deleted file: docs/reference/CMakeLists.txt
-Deleted file: docs/reference/libayatana-appindicator-docs.sgml.in
-Deleted file: docs/reference/libayatana-appindicator-overrides.txt
-Deleted file: docs/reference/libayatana-appindicator-sections.txt
-Deleted file: docs/reference/libayatana-appindicator.types
-Deleted file: docs/reference/scangobj.sh.in
-Deleted file: docs/reference/version.xml.in
-Deleted file: example/CMakeLists.txt
-Deleted file: example/simple-client-test-icon.png
-Deleted file: example/simple-client-vala.vala
-Deleted file: example/simple-client.c
-Deleted file: src/AyatanaAppIndicator-0.1.metadata
-Deleted file: src/AyatanaAppIndicator3-0.1.metadata
-Deleted file: src/CMakeLists.txt
-Deleted file: src/app-indicator-enum-types.c.in
-Deleted file: src/app-indicator-enum-types.h.in
-Deleted file: src/app-indicator.c
-Deleted file: src/app-indicator.h
-Deleted file: src/application-service-marshal.list
-Deleted file: src/ayatana-appindicator-0.1.pc.in
-Deleted file: src/ayatana-appindicator3-0.1.pc.in
-Deleted file: src/dbus-shared.h
-Deleted file: src/generate-id.c
-Deleted file: src/generate-id.h
-Deleted file: src/notification-item.xml
-Deleted file: src/notification-watcher.xml
-Deleted file: tests/CMakeLists.txt
-Deleted file: tests/run-xvfb.sh
-Deleted file: tests/test-defines.h
-Deleted file: tests/test-libappindicator-dbus-client.c
-Deleted file: tests/test-libappindicator-dbus-server.c
-Deleted file: tests/test-libappindicator-fallback-item.c
-Deleted file: tests/test-libappindicator-fallback-watcher.c
-Deleted file: tests/test-libappindicator-status-client.c
-Deleted file: tests/test-libappindicator-status-server.c
-Deleted file: tests/test-libappindicator.c
-Deleted file: tests/test-libappindicator.desktop
-Deleted file: tests/test-simple-app.c
+--- a/debian/rules
++++ b/debian/rules
+@@ -41,6 +41,12 @@
+ 
+ doinstall-%:
+ 	dh_auto_install --builddirectory=build/$* --destdir=debian/tmp/$*
++	if [ -d debian/tmp/$*/usr/share/gtk-doc/html/libayatana-appindicator3 ]; then \
++	    rm -rf debian/tmp/doc/usr/share/doc/libayatana-appindicator3-dev; \
++	    mkdir -p debian/tmp/doc/usr/share/doc/libayatana-appindicator3-dev; \
++	    mv debian/tmp/$*/usr/share/gtk-doc/html/libayatana-appindicator3 \
++	       debian/tmp/doc/usr/share/doc/libayatana-appindicator3-dev/html; \
++	fi
+ 
+ override_dh_install-arch:
+ 	find debian/tmp -name \*.la -exec rm {} \;
+@@ -63,9 +69,7 @@
+ 	fi
+ 
+ override_dh_install-indep:
+-	mkdir -p debian/tmp/gtk3/usr/share/doc/libayatana-appindicator3-dev/
+-	mv debian/tmp/gtk3/usr/share/gtk-doc/html/libayatana-appindicator3 debian/tmp/gtk3/usr/share/doc/libayatana-appindicator3-dev/html
+-	dh_install -plibayatana-appindicator-doc --sourcedir=debian/tmp/gtk3
++	dh_install -plibayatana-appindicator-doc --sourcedir=debian/tmp/doc
+ 
+ override_dh_missing-arch:
+ 	dh_missing -plibayatana-appindicator1 --fail-missing --sourcedir=debian/tmp/gtk2
+@@ -82,7 +86,7 @@
+ 	fi
+ 
+ override_dh_missing-indep:
+-	dh_missing -plibayatana-appindicator-doc --fail-missing --sourcedir=debian/tmp/gtk3
++	dh_missing -plibayatana-appindicator-doc --fail-missing --sourcedir=debian/tmp/doc
+ 
+ override_dh_link-indep:
+ 	dh_link -plibayatana-appindicator-doc

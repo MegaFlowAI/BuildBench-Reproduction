@@ -1,0 +1,88 @@
+--- a/source/str_util.c
++++ b/source/str_util.c
+@@ -476,13 +476,22 @@
+ static int Py_IsWideChar(PyObject *text, Py_ssize_t offs)
+ {
+     const unsigned char *str;
++#if PY_VERSION_HEX < 0x03030000
+     Py_UNICODE *ustr;
++#endif
+     Py_ssize_t ret[2], str_len;
+ 
+     if (PyUnicode_Check(text))  //text_py is unicode string
+     {
++#if PY_VERSION_HEX >= 0x03030000
++        Py_UCS4 ch = PyUnicode_ReadChar(text, offs);
++        if (ch == (Py_UCS4)-1 && PyErr_Occurred())
++            return -1;
++        return (Py_GetWidth((long int)ch) == 2);
++#else
+         ustr = PyUnicode_AS_UNICODE(text);
+         return (Py_GetWidth((long int)ustr[offs]) == 2);
++#endif
+     }
+ 
+ #ifndef PYTHON3
+@@ -656,15 +665,29 @@
+     unsigned char * str;
+     Py_ssize_t i, ret[2], str_len;
+     int screencols;
++#if PY_VERSION_HEX >= 0x03030000
++    Py_UCS4 ch;
++#else
+     Py_UNICODE *ustr;
++#endif
+ 
+     if (PyUnicode_Check(text))  //text_py is unicode string
+     {
++        screencols = 0;
++
++#if PY_VERSION_HEX >= 0x03030000
++        for(i=start_offs; i<end_offs; i++)
++        {
++            ch = PyUnicode_ReadChar(text, i);
++            if (ch == (Py_UCS4)-1 && PyErr_Occurred())
++                return -1;
++            screencols += Py_GetWidth((long int)ch);
++        }
++#else
+         ustr = PyUnicode_AS_UNICODE(text);
+-        screencols = 0;
+- 
+         for(i=start_offs; i<end_offs; i++) 
+             screencols += Py_GetWidth(ustr[i]);
++#endif
+ 
+         return screencols;
+     }
+@@ -742,16 +765,29 @@
+     unsigned char * str;
+     Py_ssize_t i, dummy[2], str_len;
+     int screencols, width;
++#if PY_VERSION_HEX >= 0x03030000
++    Py_UCS4 ch;
++#else
+     Py_UNICODE *ustr;
++#endif
+ 
+     if (PyUnicode_Check(text))  //text_py is unicode string
+     {
++        screencols = 0;
++#if PY_VERSION_HEX < 0x03030000
+         ustr = PyUnicode_AS_UNICODE(text);
+-        screencols = 0;
++#endif
+  
+         for(i=start_offs; i<end_offs; i++)
+         {
++#if PY_VERSION_HEX >= 0x03030000
++            ch = PyUnicode_ReadChar(text, i);
++            if (ch == (Py_UCS4)-1 && PyErr_Occurred())
++                return -1;
++            width = Py_GetWidth((long int)ch);
++#else
+             width = Py_GetWidth(ustr[i]);
++#endif
+             
+             if (width+screencols > pref_col)
+             {

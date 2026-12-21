@@ -1,0 +1,90 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -17,6 +17,87 @@
+ ### Find (optional) dependencies 
+ 
+ ecbuild_find_package( NAME fiat REQUIRED )
++
++# Some fiat packages export an imported target whose Fortran module include
++# directory embeds the compiler executable name (for example
++# ".../fortran/aarch64-linux-gnu-gfortran-13/fiat") instead of the directory
++# where dh-fortran-mod actually installed the module files. CMake rejects
++# non-existent paths in INTERFACE_INCLUDE_DIRECTORIES at generate time, so
++# drop stale entries and point the target at the real module directory.
++if( TARGET fiat )
++  get_target_property( _fiat_include_dirs fiat INTERFACE_INCLUDE_DIRECTORIES )
++  if( _fiat_include_dirs )
++    set( _fiat_include_dirs_fixed )
++    set( _fiat_module_candidates )
++    foreach( _dir IN LISTS _fiat_include_dirs )
++      string( FIND "${_dir}" "$<" _fiat_genex_pos )
++      if( _fiat_genex_pos GREATER -1 OR EXISTS "${_dir}" )
++        list( APPEND _fiat_include_dirs_fixed "${_dir}" )
++        continue()
++      endif()
++
++      get_filename_component( _fiat_mod_name "${_dir}" NAME )
++      get_filename_component( _fiat_mod_parent "${_dir}" DIRECTORY )
++      get_filename_component( _fiat_fortran_root "${_fiat_mod_parent}" DIRECTORY )
++
++      # Look next to the advertised path (which also handles a sysroot in
++      # cross builds), then in the standard multiarch locations.
++      set( _fiat_search_roots
++           "${_fiat_fortran_root}"
++           "${CMAKE_INSTALL_PREFIX}/lib/${CMAKE_LIBRARY_ARCHITECTURE}/fortran"
++           "/usr/lib/${CMAKE_LIBRARY_ARCHITECTURE}/fortran"
++           "/usr/lib/fortran" )
++      foreach( _root IN LISTS _fiat_search_roots )
++        if( IS_DIRECTORY "${_root}" )
++          file( GLOB _candidates
++                "${_root}/${_fiat_mod_name}"
++                "${_root}/*/${_fiat_mod_name}" )
++          foreach( _candidate IN LISTS _candidates )
++            if( IS_DIRECTORY "${_candidate}" )
++              list( APPEND _fiat_module_candidates "${_candidate}" )
++            endif()
++          endforeach()
++        endif()
++      endforeach()
++    endforeach()
++
++    # If the module directory does not follow the expected layout, look for
++    # the installed fiat.mod file itself below the standard locations.
++    if( NOT _fiat_module_candidates )
++      foreach( _root IN LISTS _fiat_search_roots )
++        if( IS_DIRECTORY "${_root}" )
++          file( GLOB_RECURSE _fiat_mod_files "${_root}/fiat.mod" )
++          foreach( _fiat_mod_file IN LISTS _fiat_mod_files )
++            get_filename_component( _candidate "${_fiat_mod_file}" DIRECTORY )
++            list( APPEND _fiat_module_candidates "${_candidate}" )
++          endforeach()
++        endif()
++      endforeach()
++    endif()
++
++    if( _fiat_module_candidates )
++      list( REMOVE_DUPLICATES _fiat_module_candidates )
++      string( REGEX MATCH "^[0-9]+" _fiat_fortran_major "${CMAKE_Fortran_COMPILER_VERSION}" )
++      set( _fiat_module_dir )
++      foreach( _candidate IN LISTS _fiat_module_candidates )
++        if( NOT _fiat_fortran_major STREQUAL ""
++            AND _candidate MATCHES "gfortran-${_fiat_fortran_major}(/|$)" )
++          set( _fiat_module_dir "${_candidate}" )
++          break()
++        endif()
++      endforeach()
++      if( NOT _fiat_module_dir )
++        list( GET _fiat_module_candidates 0 _fiat_module_dir )
++      endif()
++      list( APPEND _fiat_include_dirs_fixed "${_fiat_module_dir}" )
++    endif()
++
++    if( _fiat_include_dirs_fixed )
++      list( REMOVE_DUPLICATES _fiat_include_dirs_fixed )
++    endif()
++    set_target_properties( fiat PROPERTIES INTERFACE_INCLUDE_DIRECTORIES "${_fiat_include_dirs_fixed}" )
++  endif()
++endif()
+ 
+ ecbuild_add_option( FEATURE MPI 
+                     DESCRIPTION "Support for MPI distributed memory parallelism"
