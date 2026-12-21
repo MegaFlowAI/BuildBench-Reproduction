@@ -1,0 +1,11 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,4 +1,8 @@
+ #!/usr/bin/make -f
++
++# GHC's dynamic objects cannot be linked with -Bsymbolic-functions on x86_64
++# (ld.gold: dynamic R_X86_64_PC32 reloc overflow); strip it from LDFLAGS.
++export DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions
+ 
+ DEB_SETUP_BIN_NAME = debian/hlibrary.setup
+ DEB_CABAL_PACKAGE = tree-monad
