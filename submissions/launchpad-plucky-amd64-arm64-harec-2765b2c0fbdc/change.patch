@@ -1,0 +1,24 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -10,8 +10,21 @@
+ 	-dh_auto_clean
+ 	-rm -f ./config.mk ./tests/*.o
+ 
++DEB_HOST_ARCH ?= $(shell dpkg-architecture -qDEB_HOST_ARCH)
++
++ifeq ($(DEB_HOST_ARCH),amd64)
++HARE_ARCH = x86_64
++else ifeq ($(DEB_HOST_ARCH),arm64)
++HARE_ARCH = aarch64
++else ifeq ($(DEB_HOST_ARCH),riscv64)
++HARE_ARCH = riscv64
++else
++HARE_ARCH = $(DEB_HOST_ARCH)
++endif
++
+ override_dh_auto_configure:
+ 	cp ./configs/linux.mk ./config.mk
++	sed -i 's/^ARCH = .*/ARCH = $(HARE_ARCH)/' ./config.mk
+ 
+ override_dh_auto_build:
+ 	dh_auto_build -- VERSION=$(DEB_VERSION)

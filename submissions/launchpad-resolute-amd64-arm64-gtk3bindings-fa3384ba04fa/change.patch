@@ -1,0 +1,24 @@
+--- a/Makefile
++++ b/Makefile
+@@ -13,9 +13,19 @@
+ 
+ install: all install-binaries install-sources
+ 
+-${UNITS_DIR}/%.ppu:%.pas ${SOURCES}
++# The units are compiled in a single fpc invocation: the compiler writes
++# intermediate files (e.g. the assembler input) into the current directory
++# and removes them when it is done, so parallel invocations of fpc in the
++# same directory race with each other and fail with
++# "Compilation raised exception internally / Fatal: I/O error: File not found".
++# Build the two top-level units sequentially instead.
++${UNITS_DIR}/gtk3.ppu: gtk3.pas ${SOURCES}
+ 	mkdir -p ${@D}
+-	fpc $(OPTIONS) $<
++	fpc $(OPTIONS) gtk3.pas
++
++${UNITS_DIR}/pangocairo1.ppu: pangocairo1.pas ${UNITS_DIR}/gtk3.ppu ${SOURCES}
++	mkdir -p ${@D}
++	fpc $(OPTIONS) pangocairo1.pas
+ 
+ install-binaries:
+ 	install -D -t ${PREFIX}/${UNITS_DIR} ${UNITS_DIR}/*

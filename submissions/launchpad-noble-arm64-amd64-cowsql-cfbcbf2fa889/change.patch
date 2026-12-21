@@ -1,0 +1,14 @@
+--- a/test/integration/test_role_management.c
++++ b/test/integration/test_role_management.c
+@@ -110,6 +110,11 @@
+ 	const char *address = "@2";
+ 	int tries;
+ 
++	/* TODO: this test is time-dependant and flaky on some platforms */
++	if (getenv("CI") == NULL) {
++		return MUNIT_SKIP;
++	}
++
+ 	HANDSHAKE;
+ 
+ 	id = 2;

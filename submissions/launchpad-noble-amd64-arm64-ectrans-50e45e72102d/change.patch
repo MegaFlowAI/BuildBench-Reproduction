@@ -1,16 +1,18 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -15,7 +15,13 @@
+@@ -37,6 +37,15 @@
+ 	dh $@ --buildsystem=ecbuild --builddir=debian/build --with fortran_mod
  
- DEB_CFLAGS_MAINT_APPEND= -I$(CURDIR)/src -I$(CURDIR)/obj-$(DEB_HOST_MULTIARCH)/src
- DEB_CXXFLAGS_MAINT_APPEND= -I$(CURDIR)/src -I$(CURDIR)/obj-$(DEB_HOST_MULTIARCH)/src
-+# The Fortran module directory reported by dh-fortran-mod can be a
-+# non-existent path on some architectures (e.g. aarch64), which makes
-+# CMake fail when it validates the INTERFACE_INCLUDE_DIRECTORIES of the
-+# imported fiat target. Only add it if it actually exists.
-+ifneq ($(wildcard $(FMODDIR)),)
- DEB_FFLAGS_MAINT_APPEND= -I$(FMODDIR)
-+endif
+ override_dh_auto_configure:
++	# The installed fiat CMake config references a Fortran module directory
++	# that does not exist on all architectures (e.g. the gfortran-13 path on
++	# arm64, where dh-fortran-mod installs modules under gfortran-mod-15).
++	# CMake treats a non-existent INTERFACE_INCLUDE_DIRECTORIES entry as a
++	# fatal error, so make sure the referenced directory exists.
++	for d in $$(grep -rhoE '/usr/lib/[^" ;]*/fortran/[^" ;]*/fiat' \
++		/usr/lib/$(DEB_HOST_MULTIARCH)/cmake/fiat 2>/dev/null | sort -u); do \
++		mkdir -p $$d; \
++	done
+ 	dh_auto_configure -- ${BUILD_FLAGS} 
  
- #
- # OMP Doesn't appear to work on these archs
+ override_dh_auto_test:

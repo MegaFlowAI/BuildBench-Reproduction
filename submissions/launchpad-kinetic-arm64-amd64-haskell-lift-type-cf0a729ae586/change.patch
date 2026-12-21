@@ -1,12 +1,13 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -5,5 +5,9 @@
+@@ -5,5 +5,10 @@
  DEB_CABAL_PACKAGE = lift-type
  DEB_DEFAULT_COMPILER = ghc
  
-+# Ensure the dynamic way is compiled position-independent so that the
-+# linker accepts the dynamic objects on x86_64 (R_X86_64_32 relocations).
-+DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-option=-fPIC
++# Ensure the dynamic objects (LiftType.dyn_o) are compiled position
++# independent; otherwise ld.gold rejects the R_X86_64_PC32 relocations
++# against the closure symbols when linking the shared library.
++DEB_GHC_EXTRA_OPTS = -fPIC
 +
  include /usr/share/cdbs/1/rules/debhelper.mk
  include /usr/share/cdbs/1/class/hlibrary.mk

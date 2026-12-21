@@ -1,16 +1,15 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -2,5 +2,13 @@
+@@ -1,4 +1,12 @@
+ #!/usr/bin/make -f
++
++# Ubuntu enables LTO by default (-flto=auto). GHC's dynamic objects on
++# x86_64 contain R_X86_64_PC32 relocations against the library's own
++# symbols; when ld.gold links them through gcc's LTO plugin it rejects
++# them ("requires dynamic R_X86_64_PC32 reloc ... recompile with -fPIC").
++# Strip the LTO flags from the flags that CDBS forwards to GHC's linker.
++export DEB_CFLAGS_MAINT_STRIP = -flto=auto -flto -ffat-lto-objects
++export DEB_LDFLAGS_MAINT_STRIP = -flto=auto -flto -ffat-lto-objects
  
  # DEB_ENABLE_TESTS = yes
  
-+# The Haskell toolchain links its own objects (including the dynamic
-+# library objects) with the linker flags coming from dpkg-buildflags.
-+# Passing the distribution LTO flags (-flto=auto) to GHC's linker makes
-+# ld.gold reject the dynamic objects on x86_64 ("requires dynamic R_X86_64
-+# reloc ... which may overflow at runtime; recompile with -fPIC"), so drop
-+# the LTO flags for the Haskell build.
-+DEB_BUILD_MAINT_OPTIONS = optimize=-lto
-+
- include /usr/share/cdbs/1/rules/debhelper.mk
- include /usr/share/cdbs/1/class/hlibrary.mk

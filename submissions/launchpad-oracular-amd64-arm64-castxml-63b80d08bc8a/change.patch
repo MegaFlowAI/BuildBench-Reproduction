@@ -1,0 +1,98 @@
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -66,6 +66,7 @@
+ add_executable(castxml
+   castxml.cxx
+ 
++  CastXMLPredefines.h
+   Detect.cxx Detect.h
+   Options.h
+   Output.cxx Output.h
+--- a/src/CastXMLPredefines.h
++++ b/src/CastXMLPredefines.h
+@@ -0,0 +1,52 @@
++/*
++  Copyright Kitware, Inc.
++
++  Licensed under the Apache License, Version 2.0 (the "License");
++  you may not use this file except in compliance with the License.
++  You may obtain a copy of the License at
++
++      https://www.apache.org/licenses/LICENSE-2.0
++
++  Unless required by applicable law or agreed to in writing, software
++  distributed under the License is distributed on an "AS IS" BASIS,
++  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++  See the License for the specific language governing permissions and
++  limitations under the License.
++*/
++
++/* Some compilers (e.g. GCC on AArch64) predefine macros whose names match
++   the ARM keyword attributes that Clang's TokenKinds.def turns into
++   token-pasted enumerators (KEYWORD_ATTRIBUTE(__arm_streaming) ->
++   TOK(kw_ ## __arm_streaming)).  If such a macro is defined when the Clang
++   headers are included, the macro is expanded before the paste and the
++   result is not a valid preprocessing token.  Undefine them here, before
++   any Clang header is included.  */
++#ifndef CASTXML_PREDEFINES_H
++#define CASTXML_PREDEFINES_H
++
++#ifdef __arm_streaming
++#  undef __arm_streaming
++#endif
++#ifdef __arm_streaming_compatible
++#  undef __arm_streaming_compatible
++#endif
++#ifdef __arm_in
++#  undef __arm_in
++#endif
++#ifdef __arm_out
++#  undef __arm_out
++#endif
++#ifdef __arm_inout
++#  undef __arm_inout
++#endif
++#ifdef __arm_preserves
++#  undef __arm_preserves
++#endif
++#ifdef __arm_new
++#  undef __arm_new
++#endif
++#ifdef __arm_locally_streaming
++#  undef __arm_locally_streaming
++#endif
++
++#endif /* CASTXML_PREDEFINES_H */
+--- a/src/Detect.cxx
++++ b/src/Detect.cxx
+@@ -13,6 +13,8 @@
+   See the License for the specific language governing permissions and
+   limitations under the License.
+ */
++
++#include "CastXMLPredefines.h"
+ 
+ #include "Detect.h"
+ #include "Options.h"
+--- a/src/Output.cxx
++++ b/src/Output.cxx
+@@ -13,6 +13,8 @@
+   See the License for the specific language governing permissions and
+   limitations under the License.
+ */
++
++#include "CastXMLPredefines.h"
+ 
+ #include "Output.h"
+ #include "Options.h"
+--- a/src/RunClang.cxx
++++ b/src/RunClang.cxx
+@@ -13,6 +13,8 @@
+   See the License for the specific language governing permissions and
+   limitations under the License.
+ */
++
++#include "CastXMLPredefines.h"
+ 
+ #include "RunClang.h"
+ #include "Options.h"

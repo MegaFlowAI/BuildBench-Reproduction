@@ -1,0 +1,64 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -23,6 +23,7 @@
+ 	@uscan --no-conf --dehs --report || true
+ 
+ %:
++	python3 debian/adhoc/fix_radius_symbol.py
+ 	dh $@ --with python3,sphinxdoc --buildsystem=pybuild
+ 
+ DEB_SPHINXDOC_SRCDIR=$(CURDIR)/doc/source
+--- a/debian/adhoc/fix_radius_symbol.py
++++ b/debian/adhoc/fix_radius_symbol.py
+@@ -0,0 +1,51 @@
++#!/usr/bin/env python3
++"""Compatibility shim for building python-igraph against libigraph < 0.11.
++
++python-igraph 0.11.2 calls igraph_radius_dijkstra(), which only exists in
++libigraph >= 0.11.  When building against an older libigraph (e.g. 0.10.x as
++shipped in Ubuntu noble), the symbol is missing from the headers and the
++resulting extension module fails to import with:
++
++    undefined symbol: igraph_radius_dijkstra
++
++This script rewrites the call site in src/_igraph/graphobject.c so that the
++weighted variant is only used when the header actually provides it, falling
++back to the unweighted igraph_radius() otherwise.
++"""
++
++import io
++import os
++import sys
++
++TARGET = os.path.join("src", "_igraph", "graphobject.c")
++
++OLD = "  if (igraph_radius_dijkstra(&self->g, weights, &radius, mode)) {"
++NEW = """#if defined(IGRAPH_RADIUS_DIJKSTRA) || \\
++    (defined(IGRAPH_VERSION_MAJOR) && IGRAPH_VERSION_MAJOR > 0) || \\
++    (defined(IGRAPH_VERSION_MINOR) && IGRAPH_VERSION_MINOR >= 11)
++  if (igraph_radius_dijkstra(&self->g, weights, &radius, mode)) {
++#else
++  (void) weights;
++  if (igraph_radius(&self->g, &radius, mode)) {
++#endif"""
++
++
++def main():
++    if not os.path.exists(TARGET):
++        sys.stderr.write("fix_radius_symbol: %s not found\n" % TARGET)
++        return 0
++    with io.open(TARGET, "r", encoding="utf-8", errors="surrogateescape") as fh:
++        data = fh.read()
++    if "igraph_radius_dijkstra" not in data:
++        return 0
++    if OLD not in data:
++        sys.stderr.write("fix_radius_symbol: call site not found, skipping\n")
++        return 0
++    data = data.replace(OLD, NEW, 1)
++    with io.open(TARGET, "w", encoding="utf-8", errors="surrogateescape") as fh:
++        fh.write(data)
++    return 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())

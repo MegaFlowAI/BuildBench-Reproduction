@@ -5,9 +5,9 @@
  # This would not trigger a failure but bloats the build log with irrelevant noise
  EXCLUDEDATABASE=BioSQL_MySQLdb BioSQL_psycopg2
 +
-+# The NCBI BLAST+ command line tools (from the ncbi-blast+ build dependency) crash
-+# with SIGILL (exit code 132) on this build host, so the tests calling them fail.
-+# Skip that test module during the build (it is still shipped for later inspection).
++# External NCBI BLAST+ binaries crash with SIGILL (exit code 132) in the build
++# chroot on amd64, so the wrapper tests cannot succeed there.  This is an
++# environment/toolchain issue and not a bug in Biopython itself.
 +EXCLUDEFAILINGTESTS=NCBI_BLAST_tools
  
  %:

@@ -1,12 +1,27 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -4,5 +4,9 @@
- DEB_DEFAULT_COMPILER = ghc
- DEB_ENABLE_TESTS = yes
+--- a/type-level-numbers.cabal
++++ b/type-level-numbers.cabal
+@@ -43,7 +43,7 @@
  
-+# Compile with -fPIC so that the dynamic objects can be linked into the
-+# shared library (ld.gold rejects non-PIC relocations against CAFs).
-+DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-option=-fPIC
-+
- include /usr/share/cdbs/1/rules/debhelper.mk
- include /usr/share/cdbs/1/class/hlibrary.mk
+ 
+ Library
+-  ghc-options:     -Wall
++  ghc-options:     -Wall -fPIC
+   Build-Depends:   base >=3 && <5,
+                    template-haskell > 2.0
+   Exposed-modules: TypeLevel.Number.Classes
+@@ -62,6 +62,7 @@
+   hs-source-dirs: test
+   main-is:        nat.hs
+   other-modules:  TestNat
++  ghc-options:    -fPIC
+   build-depends:
+     base,
+     template-haskell,
+@@ -72,6 +73,7 @@
+   hs-source-dirs: test
+   main-is:        int.hs
+   other-modules:  TestNat
++  ghc-options:    -fPIC
+   build-depends:
+     base,
+     template-haskell,

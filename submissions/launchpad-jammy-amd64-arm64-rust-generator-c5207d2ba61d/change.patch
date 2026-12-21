@@ -1,11 +1,182 @@
---- a/debian/control
-+++ b/debian/control
-@@ -23,7 +23,7 @@
- Rules-Requires-Root: no
+--- a/build.rs
++++ b/build.rs
+@@ -26,6 +26,7 @@
+         // "powerpc" => "ppc32",
+         // "powerpc64" => "ppc64",
+         "x86_64" => "x86_64",
++        "aarch64" | "arm64" => "arm64",
+         _ => {
+             panic!("Unsupported architecture: {}", target);
+         }
+--- a/src/detail/aarch64_unix.rs
++++ b/src/detail/aarch64_unix.rs
+@@ -0,0 +1,143 @@
++//! aarch64 (arm64) unix context switch support.
++//!
++//! The register layout mirrors the AAPCS64 callee saved registers:
++//! x19..x28, fp (x29), lr (x30) and sp.
++
++use crate::detail::{align_down, mut_offset};
++use crate::reg_context::InitFn;
++use crate::stack::Stack;
++
++#[cfg(not(nightly))]
++#[link(name = "asm", kind = "static")]
++extern "C" {
++    pub fn bootstrap_green_task();
++    pub fn prefetch(data: *const usize);
++    pub fn swap_registers(out_regs: *mut Registers, in_regs: *const Registers);
++}
++
++#[cfg(nightly)]
++mod asm_impl {
++    use super::Registers;
++
++    /// prefetch data
++    #[inline]
++    pub unsafe extern "C" fn prefetch(data: *const usize) {
++        asm!("prfm pldl1keep, [$0]" : : "r"(data) : : "volatile");
++    }
++
++    #[naked]
++    #[inline(never)]
++    pub unsafe extern "C" fn bootstrap_green_task() {
++        asm!(
++            "
++                mov x19, x0        // setup the function arg
++                mov x20, x1        // setup the function arg
++                and sp, x19, #-16  // align the stack pointer
++                mov x21, x20       // this is the new return address
++                br  x21
++            "
++            :
++            :
++            :
++            : "volatile"
++        );
++    }
++
++    #[naked]
++    #[inline(never)]
++    pub unsafe extern "C" fn swap_registers(
++        out_regs: *mut Registers,
++        in_regs: *const Registers,
++    ) {
++        asm!(
++            "
++                mov x9, x0
++                mov x10, x1
++
++                // save the current context
++                stp x19, x20, [x9, #(0 * 8)]
++                stp x21, x22, [x9, #(2 * 8)]
++                stp x23, x24, [x9, #(4 * 8)]
++                stp x25, x26, [x9, #(6 * 8)]
++                stp x27, x28, [x9, #(8 * 8)]
++                stp x29, x30, [x9, #(10 * 8)]
++                mov x11, sp
++                str x11, [x9, #(12 * 8)]
++
++                // restore the new context
++                ldp x19, x20, [x10, #(0 * 8)]
++                ldp x21, x22, [x10, #(2 * 8)]
++                ldp x23, x24, [x10, #(4 * 8)]
++                ldp x25, x26, [x10, #(6 * 8)]
++                ldp x27, x28, [x10, #(8 * 8)]
++                ldp x29, x30, [x10, #(10 * 8)]
++                ldr x11, [x10, #(12 * 8)]
++                mov sp, x11
++
++                ret
++            "
++            :
++            :
++            :
++            : "volatile"
++        );
++    }
++}
++#[cfg(nightly)]
++pub use self::asm_impl::*;
++
++#[repr(C)]
++#[derive(Debug)]
++pub struct Registers {
++    gpr: [usize; 13],
++}
++
++impl Registers {
++    pub fn new() -> Registers {
++        Registers { gpr: [0; 13] }
++    }
++
++    #[inline]
++    pub fn prefetch(&self) {
++        unsafe {
++            prefetch(self as *const _ as *const usize);
++            prefetch(self.gpr[12] as *const usize);
++        }
++    }
++}
++
++pub fn initialize_call_frame(
++    regs: &mut Registers,
++    fptr: InitFn,
++    arg: usize,
++    arg2: *mut usize,
++    stack: &Stack,
++) {
++    // indexes into the saved register set
++    const RUSTRT_SP: usize = 12;
++    const RUSTRT_X19: usize = 0;
++    const RUSTRT_X20: usize = 1;
++    const RUSTRT_X21: usize = 2;
++    const RUSTRT_X29: usize = 10;
++
++    let sp = align_down(stack.end());
++
++    // These registers are frobbed by bootstrap_green_task into the right
++    // location so we can invoke the "real init function", `fptr`.
++    regs.gpr[RUSTRT_X19] = arg;
++    regs.gpr[RUSTRT_X20] = arg2 as usize;
++    regs.gpr[RUSTRT_X21] = fptr as usize;
++
++    // Last frame pointer on the stack should be 0
++    regs.gpr[RUSTRT_X29] = 0;
++
++    // setup the init stack
++    // this is prepared for the swap context
++    regs.gpr[RUSTRT_SP] = mut_offset(sp, -2) as usize;
++
++    unsafe {
++        // leave enough space for RET
++        *mut_offset(sp, -2) = bootstrap_green_task as usize;
++        *mut_offset(sp, -1) = 0;
++    }
++}
+--- a/src/detail/mod.rs
++++ b/src/detail/mod.rs
+@@ -25,6 +25,10 @@
+ #[path = "x86_64_unix.rs"]
+ pub mod asm;
  
- Package: librust-generator-dev
--Architecture: any
-+Architecture: amd64
- Multi-Arch: same
- Depends:
-  ${misc:Depends},
++#[cfg(all(unix, target_arch = "aarch64"))]
++#[path = "aarch64_unix.rs"]
++pub mod asm;
++
+ #[cfg(all(windows, target_arch = "x86_64"))]
+ #[path = "x86_64_windows.rs"]
+ pub mod asm;
+--- a/src/stack/mod.rs
++++ b/src/stack/mod.rs
+@@ -9,6 +9,10 @@
+ use std::ptr;
+ 
+ #[cfg(all(unix, target_arch = "x86_64"))]
++#[path = "unix.rs"]
++pub mod sys;
++
++#[cfg(all(unix, target_arch = "aarch64"))]
+ #[path = "unix.rs"]
+ pub mod sys;
+ 

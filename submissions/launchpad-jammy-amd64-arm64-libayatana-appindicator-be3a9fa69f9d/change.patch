@@ -1,14 +1,13 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -47,6 +47,11 @@
- 	find debian/tmp -name \*.a -exec rm {} \;
- 	rm -rf debian/tmp/*/usr/lib/mono
- 	rm -rf debian/tmp/*/usr/share/vala/vapi/ayatana-appindicator*-0.1.deps
-+	# The gtk-doc HTML is shipped by the arch:all package
-+	# libayatana-appindicator-doc, which is only handled in
-+	# override_dh_install-indep. Drop it here so that arch-only builds
-+	# (dpkg-buildpackage -B / binary-arch) do not fail in dh_missing.
-+	rm -rf debian/tmp/*/usr/share/gtk-doc
+@@ -68,6 +68,10 @@
+ 	dh_install -plibayatana-appindicator-doc --sourcedir=debian/tmp/gtk3
  
- 
- 	dh_install -plibayatana-appindicator1 --sourcedir=debian/tmp/gtk2
+ override_dh_missing-arch:
++	# The gtk-doc HTML is shipped by the arch:all libayatana-appindicator-doc
++	# package, which is only populated during the indep pass. When building
++	# arch-only (e.g. cross builds), ignore it here instead of failing.
++	dh_missing --sourcedir=debian/tmp/gtk3 --exclude=usr/share/gtk-doc/html/libayatana-appindicator3
+ 	dh_missing -plibayatana-appindicator1 --fail-missing --sourcedir=debian/tmp/gtk2
+ 	dh_missing -pgir1.2-ayatanaappindicator-0.1 --fail-missing --sourcedir=debian/tmp/gtk2
+ 	dh_missing -plibayatana-appindicator-dev --fail-missing --sourcedir=debian/tmp/gtk2

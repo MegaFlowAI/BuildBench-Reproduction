@@ -1,10 +1,12 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -3,3 +3,7 @@
- # Standard way of building Haskell libraries .
- include /usr/share/cdbs/1/rules/debhelper.mk
- include /usr/share/cdbs/1/class/hlibrary.mk
-+
-+# Ensure the dynamic objects are compiled position independent so that
-+# ld.gold does not reject them when linking the shared library.
-+DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-option=-fPIC
+--- a/LDAP.cabal
++++ b/LDAP.cabal
+@@ -44,7 +44,8 @@
+   Extra-Libraries: ldap, lber
+ 
+ 
+-  GHC-Options: -O2
++  GHC-Options: -O2 -fPIC
++  CC-Options: -fPIC
+   if os(openbsd)
+     CC-Options: -DLDAP_X_PROXY_AUTHZ_FAILURE=LDAP_PROXY_AUTHZ_FAILURE
+   else

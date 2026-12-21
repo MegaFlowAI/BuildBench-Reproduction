@@ -1,0 +1,14 @@
+--- a/tests/Makefile.am
++++ b/tests/Makefile.am
+@@ -34,6 +34,11 @@
+ 	$(LD) $(EFILDFLAGS) -nostdlib -L /usr/lib -L /usr/lib64 -L $(CRTPATH) -shared -Bsymbolic $(CRTPATH)/crt0-efi-$(EFI_ARCH).o -T elf_$(EFI_ARCH)_efi.lds $< -o $@ -lefi -lgnuefi
+ 
+ AM_CFLAGS=-fpic -I/usr/include/efi -I/usr/include/efi/$(EFI_ARCH)
++
++# The test object is linked into a freestanding EFI image by ld, so it must
++# not be compiled with the distribution's LTO flags (which produce an LTO
++# bytecode object that ld cannot read).
++test.o: CFLAGS += -fno-lto
+ 
+ %.rsa: Makefile
+ 	openssl genrsa -out $@ 2048

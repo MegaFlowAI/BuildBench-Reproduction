@@ -8,17 +8,3 @@
      let mut build = new_build();
      // Note that blake3_neon.c normally depends on the blake3_portable.c
      // for the single-instance compression function, but we expose
---- a/debian/patches/fix-build.rs
-+++ b/debian/patches/fix-build.rs
-@@ -20,3 +20,11 @@
-      let mut build = new_build();
-      if is_windows_msvc() {
-          build.file("c/blake3_avx512_x86-64_windows_msvc.asm");
-+@@ -203,6 +205,7 @@ fn build_neon_c_intrinsics() {
-+     // Note that blake3_neon.c normally depends on the blake3_portable.c
-+     // for the single-instance compression function, but we expose
-+     // portable.rs over FFI instead. See ffi_neon.rs.
-++    println!("dh-cargo:deb-built-using=blake3_neon=0={}", env::var("CARGO_MANIFEST_DIR").unwrap());
-+     build.file("c/blake3_neon.c");
-+     // ARMv7 platforms that support NEON generally need the following
-+     // flags. AArch64 supports NEON by default and does not support -mpfu.

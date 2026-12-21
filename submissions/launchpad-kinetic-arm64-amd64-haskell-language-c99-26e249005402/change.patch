@@ -1,14 +1,15 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -5,5 +5,11 @@
+@@ -5,5 +5,12 @@
  DEB_CABAL_PACKAGE = language-c99
  DEB_DEFAULT_COMPILER = ghc
  
-+# The library is built with --enable-shared, so the dynamic objects must be
-+# compiled position independent; otherwise ld.gold rejects the dynamic
-+# relocations on x86_64 ("requires dynamic R_X86_64_PC32 reloc ... recompile
-+# with -fPIC").
-+DEB_GHC_EXTRA_OPTS = -fPIC
++# On x86_64 GHC's default code model emits R_X86_64_PC32 relocations in the
++# dynamic objects, which ld.gold refuses to link into a shared library
++# ("requires dynamic R_X86_64_PC32 reloc ... recompile with -fPIC").
++# Compile the C code backing the Haskell modules with -fPIC so that the
++# dynamic library links cleanly.
++DEB_GHC_EXTRA_OPTS = -optc-fPIC
 +
  include /usr/share/cdbs/1/rules/debhelper.mk
  include /usr/share/cdbs/1/class/hlibrary.mk

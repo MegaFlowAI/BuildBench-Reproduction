@@ -1,0 +1,57 @@
+--- a/pkg/netceptor/ping_test.go
++++ b/pkg/netceptor/ping_test.go
+@@ -80,12 +80,21 @@
+ 		},
+ 		"ReadFromDo": func() {
+ 			mockPacketConn.EXPECT().ReadFrom(gomock.Any()).Do(func([]byte) {
+-				time.Sleep(time.Second * 11)
++				// Block until the test case is done instead of sleeping for a
++				// fixed amount of time, so that no goroutine outlives the
++				// subtest and interferes with the following one.
++				select {
++				case <-time.After(time.Second * 11):
++				case <-testCase.done:
++				}
+ 			}).Times(testCase.returnReadFrom.times)
+ 		},
+ 		"ReadFromDoAndReturn": func() {
+ 			mockPacketConn.EXPECT().ReadFrom(gomock.Any()).DoAndReturn(func([]byte) (int, net.Addr, error) {
+-				time.Sleep(time.Second * 2)
++				select {
++				case <-time.After(time.Second * 2):
++				case <-testCase.done:
++				}
+ 
+ 				return 0, testCase.returnReadFrom.address, testCase.returnReadFrom.err
+ 			}).MaxTimes(testCase.returnReadFrom.times)
+@@ -160,6 +169,9 @@
+ 	expectedDuration         int
+ 	expectedRemote           string
+ 	expectedError            error
++	// done is closed when the subtest has finished, so that blocking mock
++	// calls can return instead of outliving the subtest.
++	done chan struct{}
+ }
+ 
+ // TestCreatePing tests CreatePing inside ping.go.
+@@ -307,7 +319,9 @@
+ 
+ 	for _, testCase := range pingTestCases {
+ 		ctx := context.Background()
++		testCase.done = make(chan struct{})
+ 		t.Run(testCase.name, func(t *testing.T) {
++			defer close(testCase.done)
+ 			testCase.setupTestExpects(mockNetceptor, mockPacketConn, testCase)
+ 			if testCase.name == "NetceptorShutdown Error" {
+ 				time.Sleep(time.Second * 1)
+@@ -327,6 +341,10 @@
+ 			ctrl.Finish()
+ 			ctx.Done()
+ 		})
++		// Wait for any goroutine still blocked inside a mock call of this
++		// subtest to observe the closed done channel before moving on.
++		<-testCase.done
++		time.Sleep(10 * time.Millisecond)
+ 	}
+ }
+ 

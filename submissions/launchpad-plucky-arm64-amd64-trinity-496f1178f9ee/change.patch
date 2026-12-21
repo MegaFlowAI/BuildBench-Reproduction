@@ -1,0 +1,54 @@
+--- a/debian/changelog
++++ b/debian/changelog
+@@ -1,3 +1,13 @@
++trinity (1.9+git20241022.ba2360ed84a8-1ubuntu1) plucky; urgency=medium
++
++  * include/arch-x86-64.h: avoid clobbering %rbp in the 32-bit syscall
++    inline asm. The compiler may use %rbp as a frame pointer (e.g. with
++    -fno-omit-frame-pointer), which makes the assembler reject the asm
++    ("bp cannot be used in 'asm' here"). Stash the 6th syscall argument
++    in %r15 instead and only move it into %rbp around the int $0x80.
++
++ -- Ubuntu Build Repair <build-repair@example.com>  Tue, 22 Oct 2024 05:58:12 +0000
++
+ trinity (1.9+git20241022.ba2360ed84a8-1) unstable; urgency=medium
+ 
+   * Package an upstream snapshot (Closes: #1022231)
+--- a/include/arch-x86-64.h
++++ b/include/arch-x86-64.h
+@@ -17,6 +17,15 @@
+ #define SYSCALLS32 syscalls_i386
+ #define SYSCALLS64 syscalls_x86_64
+ 
++/*
++ * The 32-bit syscall ABI passes the 6th argument in %ebp.
++ * We must not clobber %rbp here, because the compiler may be using it as
++ * a frame pointer (e.g. when built with -fno-omit-frame-pointer), in which
++ * case the assembler rejects any use of %rbp in an asm statement.
++ * Instead we temporarily stash the 6th argument in %r15 (callee-saved and
++ * never a frame pointer), move it into %rbp only for the duration of the
++ * int $0x80, and restore the original %rbp afterwards.
++ */
+ #define DO_32_SYSCALL \
+ 	__asm__ volatile ( \
+ 		"pushq %%rbp\n\t" \
+@@ -24,8 +33,11 @@
+ 		"pushq %%r9\n\t" \
+ 		"pushq %%r10\n\t" \
+ 		"pushq %%r11\n\t" \
+-		"movq %7, %%rbp\n\t" \
++		"pushq %%r15\n\t" \
++		"movq %7, %%r15\n\t" \
++		"movq %%r15, %%rbp\n\t" \
+ 		"int $0x80\n\t" \
++		"popq %%r15\n\t" \
+ 		"popq %%r11\n\t" \
+ 		"popq %%r10\n\t" \
+ 		"popq %%r9\n\t" \
+@@ -33,5 +45,5 @@
+ 		"popq %%rbp\n\t" \
+ 		: "=a" (__res) \
+ 		: "0" (call),"b" ((long)(a1)),"c" ((long)(a2)),"d" ((long)(a3)), "S" ((long)(a4)),"D" ((long)(a5)), "g" ((long)(a6)) \
+-		: "%rbp" /* mark EBP reg as dirty */ \
++		: "%r15", "memory" /* %r15 is used as a scratch register */ \
+ 	);

@@ -1,0 +1,32 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -47,6 +47,11 @@
+ build-all:
+ 	$(MAKE) all $(extra_make_args)
+ 
++# The python bindings are built in-tree via setup.py, which uses a shared
++# build/ directory.  Building for several python versions in parallel makes
++# the setuptools runs clobber each other, so serialize them.
++.NOTPARALLEL: build-python-%
++
+ build-python-%: build-all
+ 	$(MAKE) pywrap $(extra_make_args) PYTHON=python$*
+ 
+@@ -64,6 +69,8 @@
+ 	find $(destdir) -name direct_url.json -delete
+ 	find $(destdir) -name RECORD -exec sed -i '/\/direct_url.json,/d' {} +
+ 
++.NOTPARALLEL: install-python-%
++
+ install-python-%:
+ 	$(MAKE) install-pywrap $(extra_make_args) PYTHON=python$* DESTDIR=$(destdir) DEB_PYTHON_INSTALL_LAYOUT=deb
+ 
+@@ -79,6 +86,8 @@
+ 	rm -f utils/getpolicyload
+ 	$(MAKE) distclean $(extra_make_args) PYTHON=true
+ 
++.NOTPARALLEL: clean-python-%
++
+ clean-python-%:
+ 	$(MAKE) clean-pywrap $(extra_make_args) PYTHON=python$*
+ 

@@ -1,15 +1,45 @@
---- a/cvd_src/noarch/convolve_gaussian.cc
-+++ b/cvd_src/noarch/convolve_gaussian.cc
-@@ -8,7 +8,11 @@
- void convolveGaussian(const BasicImage<float>& I, BasicImage<float>& out, double sigma, double sigmas)
- {
- 	int ksize = (int)ceil(sigma * sigmas);
--	if(ksize > 6)
-+	// The generic FIR implementation requires the image to be wider than the
-+	// kernel window (2*ksize); otherwise it reads/writes outside the row
-+	// buffers. Fall back to the recursive (van Vliet) blur, which handles
-+	// arbitrary image sizes, in that case.
-+	if(ksize > 6 || I.size().x <= 2 * ksize || I.size().y <= 2 * ksize)
+--- a/cvd/convolution.h
++++ b/cvd/convolution.h
+@@ -522,6 +522,42 @@
+ 		rows[k] = buffer.data() + k * w;
+ 
+ 	T* output = out.data();
++
++	if(w <= swin || h <= swin)
++	{
++		// The fast path below requires the image to be larger than the kernel
++		// in both dimensions. For small images, fall back to a separable
++		// convolution with clamped borders.
++		std::vector<sum_type> tmp(static_cast<size_t>(w) * static_cast<size_t>(h));
++		for(int i = 0; i < h; i++)
++		{
++			const sum_type* in = getPixelRowTyped(I[i], w, rowbuf);
++			for(int j = 0; j < w; j++)
++			{
++				sum_type hsum = static_cast<sum_type>(in[j] * factor);
++				for(int k = 0; k < ksize; k++)
++					hsum += (in[std::max(j - k - 1, 0)] + in[std::min(j + k + 1, w - 1)]) * kernel[k];
++				tmp[static_cast<size_t>(i) * w + j] = hsum;
++			}
++		}
++		for(int i = 0; i < h; i++)
++		{
++			for(int j = 0; j < w; j++)
++			{
++				sum_type vsum = static_cast<sum_type>(tmp[static_cast<size_t>(i) * w + j] * factor);
++				for(int k = 0; k < ksize; k++)
++				{
++					const sum_type& a = tmp[static_cast<size_t>(std::max(i - k - 1, 0)) * w + j];
++					const sum_type& b = tmp[static_cast<size_t>(std::min(i + k + 1, h - 1)) * w + j];
++					vsum += (a + b) * kernel[k];
++				}
++				outbuf[j] = vsum;
++			}
++			cast_copy(outbuf, out[i], w);
++		}
++		return;
++	}
++
+ 	for(int i = 0; i < h; i++)
  	{
- 		double b[3];
- 		compute_van_vliet_b(sigma, b);
+ 		sum_type* next_row = rows[swin];

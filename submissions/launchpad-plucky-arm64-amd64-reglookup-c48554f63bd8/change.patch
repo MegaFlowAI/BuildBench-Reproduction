@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -13,6 +13,11 @@
+ 	dh $@ --buildsystem=pybuild --with python3
+ 
+ override_dh_auto_build:
++	# SConstruct forces -fPIE -pie into LINKFLAGS for all targets, including
++	# the shared library.  With LTO the link-time recompilation then emits
++	# non-PIC code for libregfi.so, which fails to link on amd64.  Link the
++	# library as PIC instead (executables still get the compiler's PIE default).
++	sed -i 's|^linkflags = "-fPIE -pie "|linkflags = "-fPIC "|' SConstruct
+ 	CFLAGS="$(CPPFLAGS) $(CFLAGS)" scons bin doc doc-devel
+ 	dh_auto_build
+ 

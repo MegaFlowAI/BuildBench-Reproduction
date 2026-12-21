@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,7 +4,12 @@
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=-all optimize=-lto
+ 
+-ifneq (,$(filter $(DEB_HOST_ARCH),mips64el))
++# On arm64 the compiler emits a .ARM.attributes section
++# (SHT_ARM_ATTRIBUTES = 0x70000003).  The eu-elflint shipped in the
++# archive does not recognize that section type for the AArch64 machine,
++# so the find-debuginfo --check-elf-strict tests always fail there.
++# Ignore the test results on arm64 (as already done for mips64el).
++ifneq (,$(filter $(DEB_HOST_ARCH),arm64 mips64el))
+   ign_test_results = -
+ endif
+ 
