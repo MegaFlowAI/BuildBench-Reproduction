@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -102,6 +102,10 @@
+ export $(BUILDFLAGS) $(patsubst %,%_FOR_TARGET,$(BUILDFLAGS))
+ $(foreach flag,$(BUILDFLAGS),$(eval $(flag) := $(shell $(dpkg_buildflags_host) --get $(flag))))
+ $(foreach flag,$(BUILDFLAGS),$(eval $(flag)_FOR_TARGET := $(shell $(dpkg_buildflags_target) --get $(flag))))
++# The MinGW PE linker doesn't understand --package-metadata; make sure it
++# never reaches the target link, whatever dpkg-buildflags emits.
++comma := ,
++LDFLAGS_FOR_TARGET := $(filter-out -Wl$(comma)--package-metadata%,$(LDFLAGS_FOR_TARGET))
+ CFLAGS += -Wall
+ CFLAGS_FOR_TARGET += -Wall
+ CXXFLAGS += -Wall

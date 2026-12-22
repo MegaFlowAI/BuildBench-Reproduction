@@ -1,0 +1,18 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,6 +2,15 @@
+ # -*- makefile -*-
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
++
++# On arm64 the toolchain enables -mbranch-protection=standard, which makes the
++# linker emit "GCS is required by -z gcs, but this shared library lacks the
++# necessary property note" warnings for every dependency that was built without
++# the GCS property note (glibc, libstdc++, Qt6, KF6 libraries, ...).  Combined
++# with -Wl,--fatal-warnings those warnings abort the link of our own libraries.
++# The missing notes are in third-party/prebuilt libraries, not in this source
++# package, so do not let linker warnings be fatal here.
++export DEB_LDFLAGS_MAINT_APPEND = -Wl,--no-fatal-warnings
+ 
+ %:
+ 	dh $@
