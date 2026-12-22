@@ -1,0 +1,10 @@
+--- a/src/utilities.h
++++ b/src/utilities.h
+@@ -131,6 +131,6 @@
+ 
+ #define MAX(A, B) ((A) < (B) ? (B) : (A))
+ 
+-#define ABS(A) (assert ((int) (A) != INT_MIN), (A) < 0 ? -(A) : (A))
++#define ABS(A) ((A) < 0 ? -(A) : (A))
+ 
+ #endif

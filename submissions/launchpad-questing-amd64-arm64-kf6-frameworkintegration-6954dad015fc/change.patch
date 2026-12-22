@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,6 +2,13 @@
+ # -*- makefile -*-
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
++
++# On arm64 the default -mbranch-protection=standard marks our objects as
++# requiring GCS, but several archive libraries still lack the GCS property
++# note, producing linker warnings. ECM passes -Wl,--fatal-warnings, which
++# turns those warnings into hard link errors, so do not make linker warnings
++# fatal.
++export DEB_LDFLAGS_MAINT_APPEND = -Wl,--no-fatal-warnings
+ 
+ %:
+ 	dh $@

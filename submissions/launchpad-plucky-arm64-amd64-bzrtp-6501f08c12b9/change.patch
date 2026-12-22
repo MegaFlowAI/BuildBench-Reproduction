@@ -1,0 +1,61 @@
+--- a/src/packetParser.c
++++ b/src/packetParser.c
+@@ -355,26 +355,38 @@
+ 			return BZRTP_PARSER_ERROR_INVALIDMESSAGE;
+ 		}
+ 
+-		/* parse the variable length part: algorithms types */
+-		for (i=0; i<messageData->hc; i++) {
+-			messageData->supportedHash[i] = bzrtp_cryptoAlgoTypeStringToInt(messageContent, ZRTP_HASH_TYPE);
+-			messageContent +=4;
+-		}
+-		for (i=0; i<messageData->cc; i++) {
+-			messageData->supportedCipher[i] = bzrtp_cryptoAlgoTypeStringToInt(messageContent, ZRTP_CIPHERBLOCK_TYPE);
+-			messageContent +=4;
+-		}
+-		for (i=0; i<messageData->ac; i++) {
+-			messageData->supportedAuthTag[i] = bzrtp_cryptoAlgoTypeStringToInt(messageContent, ZRTP_AUTHTAG_TYPE);
+-			messageContent +=4;
+-		}
+-		for (i=0; i<messageData->kc; i++) {
+-			messageData->supportedKeyAgreement[i] = bzrtp_cryptoAlgoTypeStringToInt(messageContent, ZRTP_KEYAGREEMENT_TYPE);
+-			messageContent +=4;
+-		}
+-		for (i=0; i<messageData->sc; i++) {
+-			messageData->supportedSas[i] = bzrtp_cryptoAlgoTypeStringToInt(messageContent, ZRTP_SAS_TYPE);
+-			messageContent +=4;
++		/* parse the variable length part: algorithms types.
++		 * Take local copies of the counts before the loops: the algorithm
++		 * parsing helper takes a non-const pointer, so GCC cannot keep the
++		 * MIN(...,7) bound from the struct fields across the calls at -O3
++		 * and emits spurious -Wstringop-overflow warnings. */
++		{
++			const uint8_t hashCount = messageData->hc;
++			const uint8_t cipherCount = messageData->cc;
++			const uint8_t authTagCount = messageData->ac;
++			const uint8_t keyAgreementCount = messageData->kc;
++			const uint8_t sasCount = messageData->sc;
++
++			for (i=0; i<hashCount; i++) {
++				messageData->supportedHash[i] = bzrtp_cryptoAlgoTypeStringToInt(messageContent, ZRTP_HASH_TYPE);
++				messageContent +=4;
++			}
++			for (i=0; i<cipherCount; i++) {
++				messageData->supportedCipher[i] = bzrtp_cryptoAlgoTypeStringToInt(messageContent, ZRTP_CIPHERBLOCK_TYPE);
++				messageContent +=4;
++			}
++			for (i=0; i<authTagCount; i++) {
++				messageData->supportedAuthTag[i] = bzrtp_cryptoAlgoTypeStringToInt(messageContent, ZRTP_AUTHTAG_TYPE);
++				messageContent +=4;
++			}
++			for (i=0; i<keyAgreementCount; i++) {
++				messageData->supportedKeyAgreement[i] = bzrtp_cryptoAlgoTypeStringToInt(messageContent, ZRTP_KEYAGREEMENT_TYPE);
++				messageContent +=4;
++			}
++			for (i=0; i<sasCount; i++) {
++				messageData->supportedSas[i] = bzrtp_cryptoAlgoTypeStringToInt(messageContent, ZRTP_SAS_TYPE);
++				messageContent +=4;
++			}
+ 		}
+ 
+ 		bzrtp_addMandatoryCryptoTypesIfNeeded(ZRTP_HASH_TYPE, messageData->supportedHash, &messageData->hc);

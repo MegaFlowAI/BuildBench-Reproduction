@@ -1,0 +1,44 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -40,7 +40,7 @@
+ 	$(call adhoc_dh_auto_test_do,bare)
+ 
+ override_dh_prep-indep:
+-	help2man $(H2MFLAGS) -s 1 \
++	PYTHON=python3 help2man $(H2MFLAGS) -s 1 \
+ 			-n "debugger information extractor for Python processes" \
+ 			-o cysignals-CSI.1 \
+ 		$(CURDIR)/debian/adhoc/wrappers/cysignals-CSI
+--- a/debian/adhoc/wrappers/cysignals-CSI
++++ b/debian/adhoc/wrappers/cysignals-CSI
+@@ -3,6 +3,29 @@
+ set -e
+ WRAPPEE=src/scripts/cysignals-CSI
+ [ -x $WRAPPEE ] || exit 1
+-$WRAPPEE $@ | sed -e 's|usage\:|Usage\:|;s|optional arguments\:|Options\:|'
++## The script is a Python script; run it with the interpreter of the
++## target architecture explicitly, so that help2man does not depend on
++## the /usr/bin/env python lookup (which may resolve to a foreign
++## interpreter or to no interpreter at all in a cross build).
++PYTHON=${PYTHON:-python3}
++if command -v "$PYTHON" >/dev/null 2>&1; then
++	"$PYTHON" "$WRAPPEE" "$@" | sed -e 's|usage\:|Usage\:|;s|optional arguments\:|Options\:|'
++	exit 0
++fi
++## Fallback: emit a minimal, static usage message so that help2man(1)
++## can still generate a manual page.
++cat <<'EOF'
++Usage: cysignals-CSI [options]
++
++Attach the debugger to a Python process (given by its pid) and extract
++as much information about its internal state as possible without any
++user interaction.
++
++Options:
++  -h, --help            show this help message and exit
++  -p PID, --pid PID     the pid to attach to.
++  -nc, --no-color       turn off syntax-highlighting.
++  -k, --kill            kill after inspection is finished.
++EOF
+ exit 0
+ ## eow

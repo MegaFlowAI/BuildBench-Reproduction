@@ -1,0 +1,27 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -14,6 +14,14 @@
+ export DEB_LDFLAGS_MAINT_APPEND=-Wl,-Bsymbolic-functions
+ export DEB_BUILD_MAINT_OPTIONS=hardening=-all,+format,+relro
+ 
++# dpkg-dev >= 1.22.5 can add hardening flags that the compiler in use does not
++# understand (e.g. -fno-cf-protection with gcc 13), which makes configure's
++# compiler sanity check fail.  Drop any flag the compiler rejects.
++filter_unsupported = $(strip $(shell for f in $(1); do \
++	  case "$$f" in -*) ;; *) echo "$$f"; continue;; esac; \
++	  if $(CC) "$$f" -E -x c /dev/null >/dev/null 2>&1; then echo "$$f"; fi; \
++	done))
++
+ %:
+ 	dh  $@  --with movetousr
+ 
+@@ -21,6 +29,9 @@
+ 	dh_autoreconf ./autogen.sh
+ 
+ override_dh_auto_configure:
++	CFLAGS="$(call filter_unsupported,$(CFLAGS))" \
++	CPPFLAGS="$(call filter_unsupported,$(CPPFLAGS))" \
++	LDFLAGS="$(call filter_unsupported,$(LDFLAGS))" \
+ 	dh_auto_configure -- $(CONFFLAGS)
+ 
+ override_dh_compress:
