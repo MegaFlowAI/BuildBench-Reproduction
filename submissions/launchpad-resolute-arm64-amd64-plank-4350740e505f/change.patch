@@ -1,0 +1,42 @@
+--- a/docs/Makefile.am
++++ b/docs/Makefile.am
+@@ -34,8 +34,17 @@
+ 
+ doc_DATA = \
+ 	$(addprefix vala-doc/plank/,$(common_doc_files) index.htm *.js) \
+-	vala-doc/plank/img/*.png \
+ 	$(NULL)
++
++install-data-hook:
++	@if [ -d vala-doc/plank/img ]; then \
++	  $(MKDIR_P) "$(DESTDIR)$(docdir)/vala-doc/plank/img"; \
++	  for f in vala-doc/plank/img/*; do \
++	    if [ -f "$$f" ]; then \
++	      $(INSTALL_DATA) "$$f" "$(DESTDIR)$(docdir)/vala-doc/plank/img/"; \
++	    fi; \
++	  done; \
++	fi
+ 
+ plank_doc_files = \
+ 	$(top_srcdir)/lib/DBusManager.vala \
+--- a/docs/Makefile.in
++++ b/docs/Makefile.in
+@@ -384,8 +384,17 @@
+ 
+ @HAVE_VALADOC_TRUE@doc_DATA = \
+ @HAVE_VALADOC_TRUE@	$(addprefix vala-doc/plank/,$(common_doc_files) index.htm *.js) \
+-@HAVE_VALADOC_TRUE@	vala-doc/plank/img/*.png \
+ @HAVE_VALADOC_TRUE@	$(NULL)
++@HAVE_VALADOC_TRUE@
++@HAVE_VALADOC_TRUE@install-data-hook:
++@HAVE_VALADOC_TRUE@	@if [ -d vala-doc/plank/img ]; then \
++@HAVE_VALADOC_TRUE@	  $(MKDIR_P) "$(DESTDIR)$(docdir)/vala-doc/plank/img"; \
++@HAVE_VALADOC_TRUE@	  for f in vala-doc/plank/img/*; do \
++@HAVE_VALADOC_TRUE@	    if [ -f "$$f" ]; then \
++@HAVE_VALADOC_TRUE@	      $(INSTALL_DATA) "$$f" "$(DESTDIR)$(docdir)/vala-doc/plank/img/"; \
++@HAVE_VALADOC_TRUE@	    fi; \
++@HAVE_VALADOC_TRUE@	  done; \
++@HAVE_VALADOC_TRUE@	fi
+ 
+ @HAVE_VALADOC_TRUE@plank_doc_files = \
+ @HAVE_VALADOC_TRUE@	$(top_srcdir)/lib/DBusManager.vala \

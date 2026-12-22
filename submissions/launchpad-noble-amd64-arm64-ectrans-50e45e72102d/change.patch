@@ -1,0 +1,46 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -17,6 +17,43 @@
+ ### Find (optional) dependencies 
+ 
+ ecbuild_find_package( NAME fiat REQUIRED )
++
++# Work around stale Fortran module directory recorded in the installed fiat
++# CMake package on some architectures (e.g. Debian/Ubuntu arm64).  The path
++# baked into the imported targets may not exist because dh-fortran-mod moves
++# the .mod files to a compiler/module-version specific directory.  Drop
++# non-existent include directories and try to locate the real module dir.
++foreach( _fiat_target fiat parkind_dp parkind_sp )
++  if( TARGET ${_fiat_target} )
++    get_target_property( _fiat_incs ${_fiat_target} INTERFACE_INCLUDE_DIRECTORIES )
++    if( _fiat_incs )
++      set( _fiat_incs_clean "" )
++      foreach( _inc IN LISTS _fiat_incs )
++        if( EXISTS "${_inc}" )
++          list( APPEND _fiat_incs_clean "${_inc}" )
++        else()
++          message( STATUS "Ignoring non-existent include directory of ${_fiat_target}: ${_inc}" )
++        endif()
++      endforeach()
++      file( GLOB _fiat_search_dirs
++        "/usr/lib/${CMAKE_LIBRARY_ARCHITECTURE}/fortran/*"
++        "/usr/lib/*-linux-gnu*/fortran/*"
++        "/usr/lib/gfortran*/modules" )
++      foreach( _d IN LISTS _fiat_search_dirs )
++        if( IS_DIRECTORY "${_d}/fiat" )
++          list( APPEND _fiat_incs_clean "${_d}/fiat" )
++        elseif( EXISTS "${_d}/fiat.mod" OR EXISTS "${_d}/parkind_dp.mod" )
++          list( APPEND _fiat_incs_clean "${_d}" )
++        endif()
++      endforeach()
++      if( _fiat_incs_clean )
++        list( REMOVE_DUPLICATES _fiat_incs_clean )
++      endif()
++      set_target_properties( ${_fiat_target} PROPERTIES INTERFACE_INCLUDE_DIRECTORIES "${_fiat_incs_clean}" )
++    endif()
++  endif()
++endforeach()
++
+ 
+ ecbuild_add_option( FEATURE MPI 
+                     DESCRIPTION "Support for MPI distributed memory parallelism"
