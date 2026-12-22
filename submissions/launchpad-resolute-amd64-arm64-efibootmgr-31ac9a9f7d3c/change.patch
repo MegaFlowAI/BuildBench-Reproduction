@@ -1,0 +1,26 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,8 +5,13 @@
+ export DH_VERBOSE=1
+ export DH_OPTIONS=-v
+ 
++# Upstream's Make.defaults links with -Wl,--fatal-warnings, and GCC 15 on
++# arm64 enables GCS via -mbranch-protection=standard, so any dependency
++# shared library lacking the GCS property note (e.g. libpopt) turns the
++# linker warning into a hard error.  Upstream's build does not honour
++# DEB_LDFLAGS_MAINT_APPEND, so pass the flag through LDFLAGS explicitly.
+ ifeq ($(DEB_TARGET_ARCH),arm64)
+-        DEB_LDFLAGS_MAINT_APPEND=-Wl,-z,gcs-report-dynamic=none
++        GCS_LDFLAGS=-Wl,-z,gcs-report-dynamic=none
+ endif
+ 
+ EFIDIR ?= $(shell dpkg-vendor --query vendor | awk '{ print tolower($$0) }')
+@@ -15,7 +20,7 @@
+ 	dh $@
+ 
+ override_dh_auto_build:
+-	dh_auto_build  -- EFIDIR=$(EFIDIR)
++	dh_auto_build  -- EFIDIR=$(EFIDIR) LDFLAGS="$(LDFLAGS) $(GCS_LDFLAGS)"
+ 
+ # upstream build installs into /usr/sbin ignoring target directory;
+ # since the install step is not actually needed just skip it
