@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,8 +5,12 @@
+ export DH_VERBOSE=1
+ export DH_OPTIONS=-v
+ 
+-ifeq ($(DEB_TARGET_ARCH),arm64)
+-        DEB_LDFLAGS_MAINT_APPEND=-Wl,-z,gcs-report-dynamic=none
++# On arm64, gcc enables GCS (-z gcs) by default, and ld warns about shared
++# libraries (e.g. libpopt) lacking the GCS property note. Ubuntu enables
++# -Wl,--fatal-warnings, which turns that warning into a link failure, so
++# disable the dynamic-dependency GCS report on arm64.
++ifneq (,$(filter arm64,$(DEB_HOST_ARCH) $(DEB_HOST_ARCH_CPU) $(DEB_TARGET_ARCH)))
++export DEB_LDFLAGS_MAINT_APPEND = -Wl,-z,gcs-report-dynamic=none
+ endif
+ 
+ EFIDIR ?= $(shell dpkg-vendor --query vendor | awk '{ print tolower($$0) }')

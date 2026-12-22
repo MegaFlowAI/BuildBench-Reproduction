@@ -1,0 +1,42 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -17,6 +17,39 @@
+ ### Find (optional) dependencies 
+ 
+ ecbuild_find_package( NAME fiat REQUIRED )
++
++# Some distro-provided fiat CMake configs export an INTERFACE_INCLUDE_DIRECTORIES
++# entry pointing to a non-existent Fortran module directory (for example a path
++# built from the full compiler triplet name).  CMake treats this as a fatal
++# error when generating the build system.  Drop non-existent entries and add
++# the directory where the fiat Fortran modules are actually installed.
++if( TARGET fiat )
++  get_target_property( _fiat_include_dirs fiat INTERFACE_INCLUDE_DIRECTORIES )
++  if( _fiat_include_dirs )
++    set( _fiat_include_dirs_fixed "" )
++    foreach( _dir IN LISTS _fiat_include_dirs )
++      if( EXISTS "${_dir}" )
++        list( APPEND _fiat_include_dirs_fixed "${_dir}" )
++      endif()
++    endforeach()
++    file( GLOB _fiat_module_dirs
++          "/usr/lib/${CMAKE_LIBRARY_ARCHITECTURE}/fortran/*/fiat"
++          "/usr/lib/${CMAKE_LIBRARY_ARCHITECTURE}/fortran/fiat"
++          "/usr/lib/*/fortran/*/fiat"
++          "/usr/include/fiat"
++          "/usr/include/*/fiat" )
++    foreach( _dir IN LISTS _fiat_module_dirs )
++      if( IS_DIRECTORY "${_dir}" )
++        list( APPEND _fiat_include_dirs_fixed "${_dir}" )
++      endif()
++    endforeach()
++    if( _fiat_include_dirs_fixed )
++      list( REMOVE_DUPLICATES _fiat_include_dirs_fixed )
++    endif()
++    set_target_properties( fiat PROPERTIES
++      INTERFACE_INCLUDE_DIRECTORIES "${_fiat_include_dirs_fixed}" )
++  endif()
++endif()
+ 
+ ecbuild_add_option( FEATURE MPI 
+                     DESCRIPTION "Support for MPI distributed memory parallelism"

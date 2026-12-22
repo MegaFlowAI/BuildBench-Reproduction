@@ -1,0 +1,137 @@
+--- a/debian/kissat.1
++++ b/debian/kissat.1
+@@ -0,0 +1,113 @@
++.TH KISSAT 1 "2025-01-28" "kissat 4.0.2" "User Commands"
++.SH NAME
++kissat \- Keep it simple and clean bare metal SAT solver
++.SH SYNOPSIS
++.B kissat
++[\fIoption\fR ...] [\fIdimacs\fR [\fIproof\fR]]
++.SH DESCRIPTION
++.B kissat
++is a "keep it simple and clean bare metal SAT solver" written in C.
++It is a port of CaDiCaL back to C with improved data structures, better
++scheduling of inprocessing and optimized algorithms and implementation.
++.PP
++The solver reads a formula in DIMACS CNF format from the file
++.I dimacs
++and writes the result to standard output.
++If
++.I dimacs
++is unspecified or is
++.BR \- ,
++the formula is read from standard input unless compression suffixes
++are used.
++.PP
++If
++.I proof
++is specified, a DRAT proof trace is written to the given file.
++If the file name is
++.B \-
++the proof is written to standard output in ASCII DRAT format.
++For real files the binary proof format is used unless
++.B \-\-no\-binary
++is specified.
++.SH OPTIONS
++.TP
++.B \-h
++Print the list of common command line options and exit.
++.TP
++.B \-\-help
++Print the complete list of command line options and exit.
++.TP
++.B \-n
++Do not print a satisfying assignment.
++.TP
++.B \-q
++Suppress all messages.
++.TP
++.B \-s
++Print complete statistics.
++.TP
++.B \-v
++Increase the verbose level.
++.TP
++.B \-l
++Increase the logging level (implies '\-v' twice).
++.TP
++.B \-f
++Force writing proofs (to an existing CNF-alike file).
++.TP
++.B \-\-conflicts=<limit>
++Set a limit on the number of conflicts.
++.TP
++.B \-\-decisions=<limit>
++Set a limit on the number of decisions.
++.TP
++.B \-\-time=<seconds>
++Set a wall-clock time limit in seconds.
++.TP
++.B \-\-relaxed
++Use relaxed parsing, ignoring the DIMACS header.
++.TP
++.B \-\-strict
++Use stricter parsing, disallowing empty header lines.
++.TP
++.B \-\-partial
++Print only variables which are necessary to satisfy the formula.
++.TP
++.B \-\-version
++Print the version and exit.
++.TP
++.B \-\-banner
++Print solver information and exit.
++.TP
++.B \-\-build
++Print build information and exit.
++.TP
++.B \-\-copyright
++Print copyright information and exit.
++.TP
++.B \-\-compiler
++Print compiler information and exit.
++.TP
++.B \-\-id
++Print the package identifier and exit.
++.PP
++Predefined configurations ('\-\-basic', '\-\-default', '\-\-plain',
++'\-\-sat' and '\-\-unsat') as well as the full list of internal long
++options can be displayed with
++.BR "\-\-help" .
++.SH EXIT STATUS
++.TP
++.B 10
++The formula is satisfiable.
++.TP
++.B 20
++The formula is unsatisfiable.
++.TP
++.B 0
++The result is unknown (for instance a limit was reached).
++.TP
++.B 1
++An error occurred.
++.SH SEE ALSO
++.BR cadical (1),
++.BR minisat (1)
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,7 +1,7 @@
+ #!/usr/bin/make -f
+ 
+ export DEB_CFLAGS_MAINT_APPEND = -D_DEFAULT_SOURCE
+-export DEB_BUILD_MAINT_OPTIONS = hardening=+all optimize=+lto
++export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+ DPKG_EXPORT_BUILDFLAGS = 1
+ 
+ include /usr/share/dpkg/architecture.mk
+@@ -15,7 +15,8 @@
+ 	./configure -g
+ 
+ execute_after_dh_auto_build:
+-	help2man --version-string=$(DEB_VERSION_UPSTREAM) --name="Kissat Satisfiability Solver" -N -o kissat.1 build/kissat
++	rm -f kissat.1
++	help2man --version-string=$(DEB_VERSION_UPSTREAM) --name="Kissat Satisfiability Solver" -N -o kissat.1 build/kissat || cp debian/kissat.1 kissat.1
+ 
+ override_dh_auto_test:
+ ifeq (,$(filter, nocheck,$(DEB_BUILD_OPTIONS)))

@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -12,6 +12,13 @@
+ configure_flags += --enable-gtk-doc --enable-gtk-doc-html
+ endif
+ 
++# The source tarball ships a pre-generated configure script and Makefile.in
++# files and there are no patches to apply, so autoreconf is unnecessary.
++# Running it in a binary-arch build (where Build-Depends-Indep, and hence
++# gtk-doc-tools/gtkdocize, is not installed) fails on GTK_DOC_CHECK.
++override_dh_autoreconf:
++	@echo "Skipping autoreconf (pre-generated configure and Makefile.in are used)"
++
+ override_dh_auto_configure:
+ 	dh_auto_configure -- --enable-introspection=yes $(configure_flags)
+ 
