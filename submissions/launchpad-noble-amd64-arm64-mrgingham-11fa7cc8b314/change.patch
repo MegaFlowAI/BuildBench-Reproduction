@@ -1,0 +1,33 @@
+--- a/Makefile
++++ b/Makefile
+@@ -104,12 +104,29 @@
+ 
+ ########## python stuff
+ 
++# The python include directory is provided by mrbuild, but the numpy headers
++# live inside the numpy package directory (numpy.get_include()) in newer
++# versions, so ask the interpreter we are building for. Fall back to the
++# well-known locations if the interpreter cannot be queried.
++PYTHON_FOR_NUMPY := python$(strip $(PYTHON_VERSION_FOR_EXTENSIONS))
++ifeq ($(strip $(PYTHON_VERSION_FOR_EXTENSIONS)),)
++PYTHON_FOR_NUMPY := python3
++endif
++NUMPY_CFLAGS := $(shell $(PYTHON_FOR_NUMPY) -c 'import numpy; print("-I" + numpy.get_include())' 2>/dev/null)
++ifeq ($(strip $(NUMPY_CFLAGS)),)
++NUMPY_CFLAGS := $(patsubst %/numpy/arrayobject.h,-I%,$(firstword $(wildcard \
++  /usr/include/python$(strip $(PYTHON_VERSION_FOR_EXTENSIONS))/numpy/arrayobject.h \
++  /usr/lib/python3/dist-packages/numpy/core/include/numpy/arrayobject.h \
++  /usr/lib/python3/dist-packages/numpy/_core/include/numpy/arrayobject.h \
++  /usr/local/lib/python$(strip $(PYTHON_VERSION_FOR_EXTENSIONS))/dist-packages/numpy/core/include/numpy/arrayobject.h)))
++endif
++
+ # In the python api I have to cast a PyCFunctionWithKeywords to a PyCFunction,
+ # and the compiler complains. But that's how Python does it! So I tell the
+ # compiler to chill
+ mrgingham_pywrap.o: CFLAGS += -Wno-cast-function-type
+ 
+-mrgingham_pywrap.o: CCXXFLAGS += $(PY_MRBUILD_CFLAGS)
++mrgingham_pywrap.o: CCXXFLAGS += $(PY_MRBUILD_CFLAGS) $(NUMPY_CFLAGS)
+ mrgingham_pywrap_cplusplus_bridge.o: CCXXFLAGS += -fPIC
+ mrgingham_pywrap.o: $(addsuffix .h,$(wildcard *.docstring))
+ 

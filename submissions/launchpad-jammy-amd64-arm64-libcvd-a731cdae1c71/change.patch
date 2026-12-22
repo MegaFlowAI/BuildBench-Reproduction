@@ -1,0 +1,60 @@
+--- a/cvd/convolution.h
++++ b/cvd/convolution.h
+@@ -510,12 +510,56 @@
+ 	int h = I.size().y;
+ 	int swin = 2 * ksize;
+ 
+-	std::vector<sum_type> buffer(w * (swin + 1));
+ 	std::vector<sum_type> aligned_rowbuf(w);
+ 	std::vector<sum_type> aligned_outbuf(w);
+ 
+ 	sum_type* rowbuf = aligned_rowbuf.data();
+ 	sum_type* outbuf = aligned_outbuf.data();
++
++	// The sliding-window implementation below requires the image to be larger
++	// than the full kernel window in both dimensions.  Fall back to a direct
++	// separable convolution with edge replication otherwise (e.g. small test
++	// images).  This path is also used on architectures without an SSE
++	// implementation of convolveGaussian.
++	if(w <= swin || h <= swin)
++	{
++		std::vector<sum_type> horizontal(static_cast<size_t>(w) * h);
++		for(int i = 0; i < h; i++)
++		{
++			const sum_type* input = getPixelRowTyped(I[i], w, rowbuf);
++			sum_type* hrow = horizontal.data() + static_cast<size_t>(i) * w;
++			for(int j = 0; j < w; j++)
++			{
++				sum_type hsum = static_cast<sum_type>(input[j] * factor);
++				for(int k = 0; k < ksize; k++)
++				{
++					const int left = std::max(j - k - 1, 0);
++					const int right = std::min(j + k + 1, w - 1);
++					hsum += (input[left] + input[right]) * kernel[k];
++				}
++				hrow[j] = hsum;
++			}
++		}
++		for(int i = 0; i < h; i++)
++		{
++			for(int j = 0; j < w; j++)
++			{
++				sum_type vsum = static_cast<sum_type>(horizontal[static_cast<size_t>(i) * w + j] * factor);
++				for(int k = 0; k < ksize; k++)
++				{
++					const int top = std::max(i - k - 1, 0);
++					const int bottom = std::min(i + k + 1, h - 1);
++					vsum += (horizontal[static_cast<size_t>(top) * w + j]
++					    + horizontal[static_cast<size_t>(bottom) * w + j]) * kernel[k];
++				}
++				outbuf[j] = vsum;
++			}
++			cast_copy(outbuf, out[i], w);
++		}
++		return;
++	}
++
++	std::vector<sum_type> buffer(w * (swin + 1));
+ 
+ 	std::vector<sum_type*> rows(swin + 1);
+ 	for(int k = 0; k < swin + 1; k++)

@@ -1,0 +1,71 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -6,7 +6,7 @@
+ export DEB_LDFLAGS_MAINT_APPEND = -Wl,-z,noexecstack
+ 
+ # crossbuild
+-ifneq  ($(DEB_BUILD_GNU_TYPE),$(DEB_HOST_GNU_TYPE))
++ifneq ($(DEB_BUILD_GNU_TYPE),$(DEB_HOST_GNU_TYPE))
+ include /usr/share/dpkg/buildtools.mk
+ endif
+ 
+@@ -22,7 +22,7 @@
+ 	# disable duplicit portable implementation (reproducible build)
+ 	chmod +t crypto_xof/shake256/tweet
+ 	# run configure
+-	./configure --prefix=/usr
++	./configure --prefix=/usr --host=$(DEB_HOST_GNU_TYPE)
+ 
+ override_dh_auto_clean:
+ 	rm -rf ./build
+--- a/scripts-build/dispatch
++++ b/scripts-build/dispatch
+@@ -81,11 +81,26 @@
+   print('extern int mceliece_supports_%s(void);' % a_csymbol)
+ if len(allarches) > 1: print('')
+ 
++def namedargs(args):
++  result = args.split(',')
++  for i in range(len(result)):
++    if result[i][-1] != '*':
++      result[i] += ' '
++    result[i] += 'arg%d' % i
++  return ','.join(result)
++
++def callargs(args):
++  return ','.join('arg%d' % i for i in range(len(args.split(','))))
++
+ def printfun_auto(which,fun=None):
++  useifunc = (host == 'amd64')
+   if which == 'resolver':
+     shortfun = '_'.join(fun[1:])
+     pshortfun = '_'.join([o,p]+fun[2:])
+-    print('void *mceliece_auto_%s(void)' % (pshortfun))
++    if useifunc:
++      print('void *mceliece_auto_%s(void)' % pshortfun)
++    else:
++      print('%s mceliece_%s(%s) __attribute__((visibility("default")))' % (rettype,pshortfun,namedargs(args)))
+   elif which == 'implementation':
+     print('const char *mceliece_%s_%s_implementation(void)' % (o,p))
+   elif which == 'compiler':
+@@ -98,7 +113,10 @@
+     if a != 'default':
+       cond = 'if (mceliece_supports_%s()) ' % sanitize(a)
+     if which == 'resolver':
+-      print('  %sreturn mceliece_%s_%s_%s_%s_%s;' % (cond,o,p,sanitize(i),c,shortfun))
++      if useifunc:
++        print('  %sreturn mceliece_%s_%s_%s_%s_%s;' % (cond,o,p,sanitize(i),c,shortfun))
++      else:
++        print('  %sreturn mceliece_%s_%s_%s_%s_%s(%s);' % (cond,o,p,sanitize(i),c,shortfun,callargs(args)))
+     if which == 'implementation':
+       print('  %sreturn %s;' % (cond,cstring(i)))
+     if which == 'compiler':
+@@ -106,7 +124,7 @@
+     if a == 'default': break
+   print('}')
+ 
+-  if which == 'resolver':
++  if which == 'resolver' and useifunc:
+     print('')
+     print('%s mceliece_%s(%s) __attribute__((visibility("default"))) __attribute__((ifunc("mceliece_auto_%s")));' % (rettype,pshortfun,args,pshortfun))
+ 

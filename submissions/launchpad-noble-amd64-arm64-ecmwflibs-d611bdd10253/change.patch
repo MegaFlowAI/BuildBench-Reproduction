@@ -1,0 +1,28 @@
+--- a/ecmwflibs/_ecmwflibs.cc
++++ b/ecmwflibs/_ecmwflibs.cc
+@@ -4,11 +4,8 @@
+ #include <eccodes.h>
+ #include <magics_config.h>
+ 
+-extern "C" const char* knowndrivers_();
+-
+ static PyObject* versions(PyObject *self, PyObject *args) {
+     long s = grib_get_api_version(); // Force linking
+-    auto p = knowndrivers_();
+ 
+ 
+     return Py_BuildValue("{s:s,s:s}",
+--- a/setup.py
++++ b/setup.py
+@@ -39,7 +39,10 @@
+         "ecmwflibs._ecmwflibs",
+         sources=["ecmwflibs/_ecmwflibs.cc"],
+         language="c++",
+-        libraries=libs,
++        # Only eccodes is needed at link/import time; Magics version comes
++        # from the compile-time header macro.  Linking MagPlus pulls in
++        # unrelated transitive libraries at import time.
++        libraries=["eccodes"],
+         library_dirs=[libdir],
+         include_dirs=[incdir, os.path.join(incdir, "magics")],
+         extra_link_args=["-Wl,-rpath," + libdir],

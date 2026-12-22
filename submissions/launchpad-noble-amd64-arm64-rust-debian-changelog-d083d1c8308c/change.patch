@@ -1,0 +1,51 @@
+--- a/src/parse.rs
++++ b/src/parse.rs
+@@ -489,6 +489,39 @@
+             .find_map(MetadataValue::cast)
+             .map(|k| k.to_string())
+     }
++}
++
++
++/// Increment the Debian revision of a version, e.g. `1.0-1` -> `1.0-2`
++/// or `1.0` -> `1.0-1`.
++///
++/// Implemented locally so we do not depend on `Version::increment_debian`,
++/// which is only available in newer releases of the `debversion` crate.
++fn increment_debian_version(version: &Version) -> Version {
++    let s = version.to_string();
++    let (base, revision) = match s.rsplit_once('-') {
++        Some((base, revision)) => (base, Some(revision)),
++        None => (s.as_str(), None),
++    };
++    let new_revision = match revision {
++        Some(rev) => {
++            let idx = rev
++                .rfind(|c: char| !c.is_ascii_digit())
++                .map(|i| i + 1)
++                .unwrap_or(0);
++            let (prefix, digits) = rev.split_at(idx);
++            let next = digits
++                .parse::<u64>()
++                .ok()
++                .and_then(|n| n.checked_add(1))
++                .unwrap_or(1);
++            format!("{}{}", prefix, next)
++        }
++        None => "1".to_string(),
++    };
++    format!("{}-{}", base, new_revision)
++        .parse()
++        .expect("incremented version should be valid")
+ }
+ 
+ pub struct EntryBuilder {
+@@ -743,7 +776,7 @@
+             .as_ref()
+             .and_then(|first_entry| first_entry.version());
+         if let Some(version) = version.as_mut() {
+-            version.increment_debian();
++            *version = increment_debian_version(version);
+         }
+         EntryBuilder {
+             root: self.0.clone(),

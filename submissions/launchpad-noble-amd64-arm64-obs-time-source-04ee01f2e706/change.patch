@@ -1,0 +1,37 @@
+--- a/meson.build
++++ b/meson.build
+@@ -1,8 +1,33 @@
+ project('obs-time-source', 'c', version : '0.2',
+ 	default_options : ['buildtype=release', 'warning_level=3'])
+ 
++# Some distributions ship a libobs pkg-config file whose Cflags/Libs contain
++# CMake generator expressions (e.g. $<$<AND:$<COMPILE_LANGUAGE:C>,...>:...>).
++# Meson passes pkg-config flags to the compiler verbatim, which makes the
++# compiler treat those tokens as input files. Query pkg-config ourselves and
++# drop such tokens while keeping the real compiler/linker flags.
++pkgconfig = find_program('pkg-config', required : false)
++if pkgconfig.found()
++	libobs_cflags = []
++	foreach flag : run_command(pkgconfig, '--cflags', 'libobs', check : true).stdout().strip().split()
++		if not flag.contains('$')
++			libobs_cflags += flag
++		endif
++	endforeach
++	libobs_libs = []
++	foreach flag : run_command(pkgconfig, '--libs', 'libobs', check : true).stdout().strip().split()
++		if not flag.contains('$')
++			libobs_libs += flag
++		endif
++	endforeach
++	libobs_dep = declare_dependency(compile_args : libobs_cflags,
++		link_args : libobs_libs)
++else
++	libobs_dep = dependency('libobs')
++endif
++
+ deps = [
+-	dependency('libobs'),
++	libobs_dep,
+ 	dependency('pangocairo'),
+ ]
+ 

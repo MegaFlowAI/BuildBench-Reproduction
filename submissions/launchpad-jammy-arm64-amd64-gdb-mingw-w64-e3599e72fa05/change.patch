@@ -1,0 +1,21 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -80,7 +80,9 @@
+ 			$(shell $(dpkg_buildflags_arch) --export=cmdline); \
+ 	done
+ 
+-# We're only interested in gdbserver but we need to build everything
++# We're only interested in gdbserver, which is built for the Windows
++# target; don't build gdb itself for this configuration (gdb requires
++# host GMP/MPFR etc., which are unavailable for the cross host).
+ override_dh_auto_configure-indep: unpack-stamp
+ 	set -e; \
+ 	for target in $(targets); do \
+@@ -89,6 +91,7 @@
+ 		$(upstream_dir)/configure \
+ 			--build=$(DEB_BUILD_GNU_TYPE) \
+ 			--host=$$target --target=$$target \
++			--disable-gdb --disable-sim \
+ 			--disable-werror \
+ 			$(shell $(dpkg_buildflags_indep) --export=cmdline); \
+ 	done

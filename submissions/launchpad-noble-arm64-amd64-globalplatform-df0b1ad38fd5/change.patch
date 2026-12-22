@@ -1,0 +1,14 @@
+--- a/globalplatform/src/testUtil.c
++++ b/globalplatform/src/testUtil.c
+@@ -25,6 +25,11 @@
+ 
+ #define MIN(a,b) a < b ? a : b
+ 
++/* Referenced only via the linker's --wrap mechanism, so LTO would otherwise
++ * discard this definition as unreferenced. */
++#if defined(__GNUC__) || defined(__clang__)
++__attribute__((used, externally_visible))
++#endif
+ int __wrap_RAND_bytes(unsigned char *buf, int num) {
+ 	BYTE *__random = (BYTE *) mock();
+ 	check_expected(num);

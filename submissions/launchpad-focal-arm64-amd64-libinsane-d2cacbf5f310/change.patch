@@ -1,0 +1,52 @@
+--- a/Makefile
++++ b/Makefile
+@@ -44,7 +44,7 @@
+ 	# Fedora
+ 	(cd build ; [ ! -f /usr/share/clang/run-clang-tidy.py ] || ! (/usr/share/clang/run-clang-tidy.py | grep warning 2>&1))
+ 
+-test: build/build.ninja
++test: build_c
+ 	(cd build && ninja test)
+ 
+ test_hw:
+@@ -101,6 +101,8 @@
+ 	@echo "make test"
+ 	@echo "make uninstall || make uninstall_py"
+ 
++.NOTPARALLEL:
++
+ .PHONY: \
+ 	build \
+ 	build_c \
+--- a/check_sparse.py
++++ b/check_sparse.py
+@@ -18,14 +18,17 @@
+                 f = f[1:-1]
+             if f[:2] == "-D" or f[:2] == "-I":
+                 out.append(f)
+-        yield (out, cfile['file'])
++        is_arm = ('aarch64' in cfile['command'] or
++                  'arm-' in cfile['command'] or
++                  '-march=arm' in cfile['command'])
++        yield (out, cfile['file'], is_arm)
+ 
+ 
+ if __name__ == "__main__":
+     with open(sys.argv[1], 'r') as fd:
+         compile_commands = json.load(fd)
+     os.chdir(os.path.dirname(sys.argv[1]))
+-    for (cflags, filepath) in get_cflags(compile_commands):
++    for (cflags, filepath, is_arm) in get_cflags(compile_commands):
+         if "libinsane-gobject" in filepath:
+             # gobject macros raise many warnings --> do not check
+             continue
+@@ -38,7 +41,8 @@
+         cflags += ['-D_Float64x=double']
+         cflags += ['-D_Float128=double']
+         cflags += ['-D_Float128x=double']
+-        cflags += ['-D__ARM_PCS_VFP']
++        if is_arm:
++            cflags += ['-D__ARM_PCS_VFP']
+         print("Running sparse on {}".format(filepath))
+         cmd = ['sparse', filepath] + cflags
+         r = subprocess.run(cmd)
