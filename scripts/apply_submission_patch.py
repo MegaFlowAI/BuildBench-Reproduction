@@ -109,7 +109,22 @@ def main() -> int:
     version = fields.get("Version")
     if not source or not version:
         raise SystemExit("cannot parse Source/Version from dsc")
-    origs = sorted(input_dir.glob("*.orig.tar.*"))
+    if fields.get("Format") == "3.0 (native)":
+        with tempfile.TemporaryDirectory(dir=out_dir.parent) as tmp:
+            work = Path(tmp)
+            tree = work / "src"
+            run(["dpkg-source", "-x", str(dsc), str(tree)], cwd=work)
+            how = apply_patch(tree, patch_file, work)
+            run(["dpkg-source", "-Zxz", "-b", str(tree)], cwd=work)
+            rebuilt = work / dsc.name
+            archive = rebuilt.with_suffix(".tar.xz")
+            shutil.copyfile(archive, input_dir / archive.name)
+            shutil.copyfile(rebuilt, dsc)
+            run(["dpkg-source", "-x", str(dsc), str(work / "check")], cwd=work)
+            print(f"applied patch via {how} and verified native source package")
+        return 0
+
+    origs = sorted(p for p in input_dir.glob("*.orig.tar.*") if p.suffix != ".asc")
     if len(origs) != 1:
         raise SystemExit(f"expected one orig tar, got {origs}")
     orig = origs[0]
@@ -167,7 +182,7 @@ def main() -> int:
         new_dsc.write_text(new_text, encoding="utf-8")
 
         for old in list(input_dir.iterdir()):
-            if old.name.endswith((".dsc", ".debian.tar.xz", ".debian.tar.gz", ".debian.tar.bz2")):
+            if old.name == orig.name + ".asc" or old.name.endswith((".dsc", ".debian.tar.xz", ".debian.tar.gz", ".debian.tar.bz2")):
                 old.unlink()
         shutil.copyfile(new_dsc, input_dir / dsc.name)
         shutil.copyfile(new_orig, input_dir / orig.name)
