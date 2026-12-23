@@ -1,14 +1,39 @@
---- a/debian/control
-+++ b/debian/control
-@@ -88,8 +88,7 @@
- Package: ktorrent-data
- Architecture: all
- Depends: ${misc:Depends},
--Recommends: ktorrent (>= ${source:Version}),
-+Multi-Arch: foreign
- Description: KTorrent data and other architecture independent files
-- This package contains architecture independent data files for KTorrent,
-- a BitTorrent peer-to-peer network client. Unless you have ktorrent package
-- installed, you probably won't find this package useful.
-+ This package contains the architecture independent files for KTorrent, a
-+ BitTorrent peer-to-peer network client based on the KDE platform.
+--- a/libktcore/util/mmapfile.cpp
++++ b/libktcore/util/mmapfile.cpp
+@@ -81,6 +81,12 @@
+ 
+     // mmap the file
+ #ifndef Q_WS_WIN
++    if (size == 0) {
++        // mmap with length 0 fails with EINVAL on some architectures (e.g. arm64)
++        data = nullptr;
++        ptr = 0;
++        return true;
++    }
+     int fd = fptr->handle();
+ #ifdef HAVE_MMAP64
+     data = (Uint8 *)mmap64(0, size, mmap_flag, MAP_SHARED, fd, 0);
+@@ -96,6 +102,23 @@
+     }
+     ptr = 0;
+     return true;
++#else // Q_WS_WIN
++    if (size == 0) {
++        data = nullptr;
++        ptr = 0;
++        return true;
++    }
++    data = (Uint8 *)fptr->map(0, size);
++
++    if (!data) {
++        fptr->close();
++        delete fptr;
++        fptr = nullptr;
++        return false;
++    }
++    ptr = 0;
++    return true;
++#endif
+ #else // Q_WS_WIN
+     data = (Uint8 *)fptr->map(0, size);
+ 
