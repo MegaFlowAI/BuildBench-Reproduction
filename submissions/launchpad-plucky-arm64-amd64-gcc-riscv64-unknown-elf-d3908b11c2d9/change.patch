@@ -1,6 +1,23 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -121,28 +121,15 @@
+@@ -111,7 +111,15 @@
+ 	touch $@
+ 
+ $(tar_stamp):
+-	make -f $(gcc_dir)/debian/rules.source SOURCE_DIR=$(gcc_dir)/ series_file=series patch-source
++	set -ex; \
++		rm -rf $(upstream_dir); \
++		mkdir -p $(upstream_dir); \
++		tarball=$$(ls /usr/src/$(GCC_PACKAGE)/gcc-*.tar.* 2>/dev/null | head -n 1); \
++		if [ -z "$$tarball" ]; then \
++			tarball=$$(ls /usr/src/$(GCC_PACKAGE)/*.tar.* 2>/dev/null | head -n 1); \
++		fi; \
++		echo "Unpacking $$tarball"; \
++		tar -xf "$$tarball" -C $(upstream_dir) --strip-components=1
+ 	mkdir -p $(stampdir)
+ 	cp /usr/share/doc/$(GCC_PACKAGE)-source/copyright debian/copyright-gcc
+ 	touch $@
+@@ -121,28 +129,15 @@
  
  override_dh_auto_configure: $(unpack_stamp)
  	mkdir -p $(build_dir)
