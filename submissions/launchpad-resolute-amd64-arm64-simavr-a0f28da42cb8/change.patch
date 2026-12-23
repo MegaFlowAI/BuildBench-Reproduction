@@ -1,32 +1,11 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -9,7 +9,13 @@
-          | sed -e "s,\(.*\)-.*,\\1," -e "s,.*:,," -e "s,.dfsg[0-9]*,,")
+--- a/simavr/Makefile
++++ b/simavr/Makefile
+@@ -21,7 +21,7 @@
  
- export DEB_BUILD_MAINT_OPTIONS=hardening=+all
--export DEB_CFLAGS_MAINT_APPEND=$(shell getconf LFS_CFLAGS)
-+export DEB_CFLAGS_MAINT_APPEND=$(shell getconf LFS_CFLAGS) -Wno-error=implicit-function-declaration
-+
-+# GCC 14+ turns implicit function declarations into hard errors by default.
-+# The upstream Makefiles assign their own CFLAGS, so the flag has to be passed
-+# on the make command line to reach every compile line.
-+export CFLAGS=-g -O2 -Wno-error=implicit-function-declaration
-+export CPPFLAGS=-Wno-error=implicit-function-declaration
+ target	= run_avr
  
- MA = /$(shell dpkg-architecture -qDEB_HOST_MULTIARCH)
- 
-@@ -22,7 +28,8 @@
- 	dh_auto_clean
- 
- override_dh_auto_build:
--	dh_auto_build -- RELEASE=1 SIMAVR_VERSION=$(VER) all doc
-+	dh_auto_build -- RELEASE=1 SIMAVR_VERSION=$(VER) \
-+	  CFLAGS="$(CFLAGS)" CPPFLAGS="$(CPPFLAGS)" all doc
- 	ln -s /usr/share/arduino/hardware/arduino/bootloaders/atmega/ATmegaBOOT_168_atmega328.hex debian/examples/board_simduino/ATmegaBOOT_168_atmega328.ihex
- 	tar cf examples.tar \
- 	  --mode=644 \
-@@ -55,4 +62,3 @@
- 	  --download-version $(VER) \
- 	  --check-dirname-level=0 \
- 	  $(PTH)
--
+-CFLAGS	+= -Werror
++CFLAGS	+= -Werror -Wno-error
+ # tracing is useful especialy if you develop simavr core.
+ # it otherwise eat quite a bit of few cycles, even disabled
+ #CFLAGS	+= -DCONFIG_SIMAVR_TRACE=1
