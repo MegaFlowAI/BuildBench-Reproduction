@@ -1,26 +1,13 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -9,21 +9,16 @@
- # On armhf, valgrind test dies with a SIGSEGV when
- # built with either -fstack-clash-protection or -fstack-check.
+@@ -11,6 +11,10 @@
  ifeq ($(DEB_TARGET_ARCH), armhf)
--export DEB_BUILD_MAINT_OPTIONS = hardening=hardening=+all,-stackclash
-+export DEB_BUILD_MAINT_OPTIONS = hardening=+all,-stackclash
+ export DEB_BUILD_MAINT_OPTIONS = hardening=hardening=+all,-stackclash
  endif
++
++# Disable hardening-framepointer: the build fails when compiled with
++# -fno-omit-frame-pointer (FTBFS in Resolute).
++export DEB_BUILD_MAINT_OPTIONS = hardening=+all,-framepointer
  
  # crossbuild
--ifneq  ($(DEB_BUILD_GNU_TYPE),$(DEB_HOST_GNU_TYPE))
-+ifneq ($(DEB_BUILD_GNU_TYPE),$(DEB_HOST_GNU_TYPE))
- include /usr/share/dpkg/buildtools.mk
- endif
- 
- %:
- 	dh $@ --with python3
--
--# The debian/compiler directory contains gcc and clang wrappers.
--# It adds Debian specifific options distributed in
--# $CC, $CFLAGS, $CPPFLAGS and $LDFLAGS
--export PATH := $(shell pwd)/debian/compiler:$(PATH)
- 
- # Detects the correct ABINAME from the DEB_BUILD_ARCH
- # instead of run-time detection. Fixes FTBR.
+ ifneq  ($(DEB_BUILD_GNU_TYPE),$(DEB_HOST_GNU_TYPE))
