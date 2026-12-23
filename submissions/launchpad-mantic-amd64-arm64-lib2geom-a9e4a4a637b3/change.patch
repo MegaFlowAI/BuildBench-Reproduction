@@ -6,9 +6,9 @@
  			-e 'restore_file_on_clean("src/2geom/svg-path-parser.cpp")'
 +	# Do not let ragel regenerate the shipped parser: the generated file is
 +	# already up to date and rebuilding it with the buildd's ragel version
-+	# produces code that fails to compile.  Touching the generated file makes
-+	# it newer than svg-path-parser.rl so the custom command is not re-run.
-+	touch src/2geom/svg-path-parser.cpp
++	# produces code that fails to compile.  Make the generated file strictly
++	# newer than its .rl source so the custom command is not re-run.
++	touch -d '2038-01-01 00:00:00' src/2geom/svg-path-parser.cpp
  
  # needed to pass the tests, as without rpath somhow the tests can't find the library anymore
  override_dh_auto_test:
