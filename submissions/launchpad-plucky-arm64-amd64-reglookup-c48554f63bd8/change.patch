@@ -1,0 +1,21 @@
+--- a/SConstruct
++++ b/SConstruct
+@@ -32,8 +32,16 @@
+ 
+ # Libraries
+ libregfi_static = env.Library(lib_src)
+-libregfi = env.SharedLibrary(lib_src, LIBS=['m','pthread', 'talloc'], 
+-                             SHLIBVERSION=ABI_VERSION)
++# Shared library objects must be compiled position independent.  The
++# distribution CFLAGS do not necessarily contain -fPIC, so add it here
++# explicitly (and drop -fPIE/-pie, which are inappropriate for a shared
++# object and break the link with LTO).
++shlib_env = env.Clone()
++shlib_env['CFLAGS'] = shlib_env['CFLAGS'] + ' -fPIC'
++shlib_env['LINKFLAGS'] = ' '.join(
++    [f for f in shlib_env['LINKFLAGS'].split() if f not in ('-fPIE', '-pie')])
++libregfi = shlib_env.SharedLibrary(lib_src, LIBS=['m','pthread', 'talloc'], 
++                                   SHLIBVERSION=ABI_VERSION)
+ 
+ 
+ # Executables
