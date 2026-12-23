@@ -6,8 +6,8 @@
  
 +# The KNL kernels are compiled with -mavx512pf, which the toolchain used
 +# here rejects (gcc: unrecognized command-line option '-mavx512pf').
-+# Drop that flag from the compiler command line so the build can proceed.
-+export PYBUILD_BUILD_ARGS=--config-settings=--build-option=
++# Restrict the build to the generic kernels so the build can proceed.
++export BLIS_ARCH=generic
 +
  %:
  	dh $@ --buildsystem=pybuild
