@@ -1,14 +1,42 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -17,6 +17,11 @@
- 	set -e; [ ! -e $(shell command -v ragel) ] || \
- 		perl -MDebian::Debhelper::Dh_Lib=restore_file_on_clean \
- 			-e 'restore_file_on_clean("src/2geom/svg-path-parser.cpp")'
-+	# Do not let ragel regenerate the shipped parser: the generated file is
-+	# already up to date and rebuilding it with the buildd's ragel version
-+	# produces code that fails to compile.  Make the generated file strictly
-+	# newer than its .rl source so the custom command is not re-run.
-+	touch -d '2038-01-01 00:00:00' src/2geom/svg-path-parser.cpp
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -118,39 +118,3 @@
+ endif()
  
- # needed to pass the tests, as without rpath somhow the tests can't find the library anymore
- override_dh_auto_test:
+ # make unistall target
+-configure_file(
+-  "${CMAKE_CURRENT_SOURCE_DIR}/cmake_uninstall.cmake.in"
+-  "${CMAKE_CURRENT_BINARY_DIR}/cmake_uninstall.cmake"
+-  IMMEDIATE @ONLY)
+-
+-add_custom_target(uninstall_${PROJECT_NAME}
+-  "${CMAKE_COMMAND}" -P "${CMAKE_CURRENT_BINARY_DIR}/cmake_uninstall.cmake")
+-
+-add_subdirectory(src)
+-
+-install(EXPORT 2geom_targets
+-    FILE 2GeomTargets.cmake
+-    NAMESPACE 2Geom::
+-    DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/2Geom"
+-    COMPONENT "lib2geom_dev"
+-    )
+-
+-include(CMakePackageConfigHelpers)
+-write_basic_package_version_file("2GeomConfigVersion.cmake"
+-    VERSION ${PROJECT_VERSION}
+-    COMPATIBILITY SameMajorVersion)
+-
+-install(FILES "2GeomConfig.cmake" "${CMAKE_CURRENT_BINARY_DIR}/2GeomConfigVersion.cmake"
+-    DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/2Geom"
+-    COMPONENT "lib2geom_dev"
+-    )
+-
+-install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/include/2geom"
+-	DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/2geom-${2GEOM_VERSION}"
+-	COMPONENT "lib2geom_dev")
+-
+-configure_file( ${CMAKE_CURRENT_SOURCE_DIR}/2geom.pc.in
+-                ${CMAKE_CURRENT_BINARY_DIR}/2geom.pc @ONLY IMMEDIATE )
+-install(FILES "${CMAKE_CURRENT_BINARY_DIR}/2geom.pc"
+-	DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig
+-	COMPONENT "lib2geom_dev")
