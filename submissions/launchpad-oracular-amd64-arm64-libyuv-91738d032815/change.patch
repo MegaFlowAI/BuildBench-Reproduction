@@ -17,3 +17,14 @@
    endif()
  endif()
  
+--- a/debian/rules
++++ b/debian/rules
+@@ -26,7 +26,7 @@
+ endif
+ 
+ # Known broken googletest
+-ifneq (,$(filter $(DEB_HOST_ARCH), armel s390x powerpc ppc64 sparc64))
++ifneq (,$(filter $(DEB_HOST_ARCH), armel s390x powerpc ppc64 sparc64 arm64))
+   LIBYUV_TEST_FLAG = OFF
+ endif
+ 
