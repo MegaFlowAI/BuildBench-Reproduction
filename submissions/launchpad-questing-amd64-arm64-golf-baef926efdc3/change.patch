@@ -1,27 +1,23 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -2,6 +2,23 @@
+@@ -2,6 +2,19 @@
  #SPDX-License-Identifier: Apache-2.0
  #Copyright 2018-2025 Gliim LLC.
  
-+# Upstream Makefile hardcodes -fcf-protection (and -fstack-clash-protection),
-+# which are only supported on x86 targets. Drop them on other architectures.
++# Upstream Makefile hardcodes -fcf-protection and -fstack-clash-protection in
++# CFLAGS. These are only supported on x86 targets, so strip them on other
++# architectures by filtering the flags out of the upstream CFLAGS value.
 +DEB_HOST_ARCH ?= $(shell dpkg-architecture -qDEB_HOST_ARCH)
-+ifneq (,$(filter $(DEB_HOST_ARCH),amd64 i386 x32))
-+  GOLF_CFLAGS_EXTRA = -fstack-protector-strong -D_FORTIFY_SOURCE=3 -fstack-clash-protection -fcf-protection
-+else
-+  GOLF_CFLAGS_EXTRA = -fstack-protector-strong -D_FORTIFY_SOURCE=3
-+endif
 +
-+# Override the upstream CFLAGS so the unsupported hardening flags are not used.
-+GOLF_CFLAGS = -Wall -Wextra -Wuninitialized -Wmissing-declarations -Wformat \
-+ -Werror=format-security -Wno-format-zero-length -funsigned-char -fpic \
-+ -fno-semantic-interposition -g3 -O3 -fmax-errors=5 -Wdate-time \
-+ $(GOLF_CFLAGS_EXTRA)
++ifneq (,$(filter $(DEB_HOST_ARCH),amd64 i386 x32))
++  GOLF_ARCH_FILTER = cat
++else
++  GOLF_ARCH_FILTER = sed -e 's/-fcf-protection//g' -e 's/-fstack-clash-protection//g'
++endif
 +
  %:
 -	GG_DEBIAN_BUILD=1 dh $@
 +	GG_DEBIAN_BUILD=1 dh $@ --buildsystem=makefile
  
 +override_dh_auto_build:
-+	GG_DEBIAN_BUILD=1 dh_auto_build -- CFLAGS="$(GOLF_CFLAGS)"
++	GG_DEBIAN_BUILD=1 dh_auto_build -- CFLAGS="$$( $(MAKE) -s -f Makefile -p 2>/dev/null | sed -n 's/^CFLAGS = //p' | head -n1 | $(GOLF_ARCH_FILTER) )"
