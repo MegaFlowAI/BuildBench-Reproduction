@@ -1,51 +1,25 @@
 --- a/debian/patches/0014-Fix-FTBFS-on-non-x86-architectures.patch
 +++ b/debian/patches/0014-Fix-FTBFS-on-non-x86-architectures.patch
-@@ -0,0 +1,65 @@
+@@ -0,0 +1,42 @@
 +From: Debian QA <debian-qa@lists.debian.org>
 +Date: Mon, 01 Jan 2026 00:00:00 +0000
 +Subject: Fix FTBFS on non-x86 architectures
 +
 +xmbmon uses x86-only port I/O instructions (inb/outb) and <sys/io.h>,
-+which do not exist on architectures such as arm64.  The build previously
-+relied on the host triplet matching i?86-*-linux-* to define LINUX, which
-+no longer happens after the FTCBFS fix.  Define LINUX unconditionally for
-+Linux hosts and provide a stub io_cpu.h for non-x86 architectures so the
-+package builds (the hardware access code is simply non-functional there).
-+
++which do not exist on architectures such as arm64.  Provide a stub
++io_cpu.h for non-x86 architectures so the package builds (the hardware
++access code is simply non-functional there).
 +---
-+ Makefile.in |  2 +-
-+ io_cpu.h    | 12 ++++++++++++
-+ 2 files changed, 13 insertions(+), 1 deletion(-)
++ io_cpu.h | 14 ++++++++++++++
++ 1 file changed, 14 insertions(+)
 +
-+--- a/Makefile.in
-++++ b/Makefile.in
-+@@ -7,7 +7,7 @@ srcdir = @srcdir@
-+ VPATH  = @srcdir@
-+ 
-+ # for Linux
-+-DEFS=-DHAVE_CONFIG_H -Wall -DLINUX
-++DEFS=-DHAVE_CONFIG_H -Wall @HOSTDEF@
-+ # for using SMBus ioctl
-+ #DEFS=-DHAVE_CONFIG_H -Wall -DSMBUS_IOCTL
-+ # for using temperature limit (see getMBinfo.c)
 +--- a/io_cpu.h
 ++++ b/io_cpu.h
-+@@ -2,7 +2,7 @@
++@@ -1,6 +1,20 @@
++ #if !defined(__io_cpu_h__)
 + #define	__io_cpu_h__
 + 
-+ #ifdef LINUX				/* LINUX */
-+-#include <sys/io.h>
-++#if defined(__i386__) || defined(__x86_64__)
-++#include <sys/io.h>
-+ #define   SET_IOPL()	iopl(3)
-+ #define RESET_IOPL()	iopl(0)
-+ 
-+@@ -22,6 +22,16 @@
-+ #define   SET_IOPL()	(iofl = open("/dev/io",000))
-+ #define RESET_IOPL()	close(iofl)
-+ #endif
-++
-++#if defined(LINUX) && !defined(__i386__) && !defined(__x86_64__)
+++#if !defined(__i386__) && !defined(__x86_64__)
 ++/* Port I/O is not available on this architecture; provide stubs. */
 ++#define   SET_IOPL()	(-1)
 ++#define RESET_IOPL()	((void)0)
@@ -56,15 +30,18 @@
 ++#define OUTw(x,y)	((void)0)
 ++#define OUTl(x,y)	((void)0)
 ++#define WAIT		((void)0)
+++
 ++#else
-+ 
-+ extern int iopl_counter;
-+ 
-+@@ -76,5 +86,6 @@
+++
++ #ifdef LINUX				/* LINUX */
++ #include <sys/io.h>
++ #define   SET_IOPL()	iopl(3)
++@@ -76,5 +90,7 @@
 + #define OUTl(x,y)	my_outl((x),(y))
 + #define WAIT	my_outb(0xEB,0x00)
 + 
-++#endif
+++#endif /* __i386__ || __x86_64__ */
+++
 + #endif	/*__io_cpu_h__*/
 --- a/debian/patches/series
 +++ b/debian/patches/series
