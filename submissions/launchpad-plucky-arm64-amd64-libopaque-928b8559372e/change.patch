@@ -10,3 +10,12 @@
  Standards-Version: 4.5.1
  Homepage: https://github.com/stef/libopaque
  Rules-Requires-Root: no
+--- a/debian/patches/series
++++ b/debian/patches/series
+@@ -1,3 +1,3 @@
+-#0001-makefile-installation.patch
+-#0002-fix-fcf-protection=full_error.patch
+-#0003-cppflags.patch
++0001-makefile-installation.patch
++0002-fix-fcf-protection=full_error.patch
++0003-cppflags.patch
