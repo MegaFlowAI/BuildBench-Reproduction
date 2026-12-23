@@ -1,11 +1,12 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -19,7 +19,7 @@
+@@ -28,7 +28,8 @@
+ 	-DENABLE_MPI=On \
+ 	-DENABLE_FFTW=On \
+ 	-DENABLE_OMP=$(ENABLE_OMP) \
+-	-DENABLE_FORTRAN=On 
++	-DENABLE_FORTRAN=On \
++	-Dfiat_DIR=/usr/lib/$(DEB_HOST_MULTIARCH)/cmake/fiat
  
- #
- # OMP Doesn't appear to work on these archs
--ARCH_NO_OMP:= riscv64 sparc64
-+ARCH_NO_OMP:= riscv64 sparc64 arm64
- ENABLE_OMP:=  $(if $(filter $(DEB_TARGET_ARCH), $(ARCH_NO_OMP)),Off,On)
- 
- BUILD_FLAGS = \
+ # Test suite requires 4 processors. Fake it
+ export OMPI_MCA_rmaps_base_oversubscribe=1
