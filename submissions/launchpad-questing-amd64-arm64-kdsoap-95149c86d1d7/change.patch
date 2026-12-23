@@ -1,11 +1,9 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -7,4 +7,8 @@
- 	dh_auto_configure -- \
- 		-DKDSoap_QT6=ON \
- 		-DKDSoap_EXAMPLES=OFF \
-+		-DKDSoap_TESTS=OFF \
- 		-DKDSoap_DOCS=$(if $(filter libkdsoap-doc, $(shell dh_listpackages)),ON,OFF)
+@@ -1,4 +1,6 @@
+ #!/usr/bin/make -f
 +
-+override_dh_auto_build:
-+	dh_auto_build -- VERBOSE=1
++export DEB_CXXFLAGS_MAINT_APPEND = -fpermissive
+ 
+ %:
+ 	dh $@
