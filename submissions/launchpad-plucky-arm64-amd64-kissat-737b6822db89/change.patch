@@ -4,7 +4,7 @@
  #!/usr/bin/make -f
  
 -export DEB_CFLAGS_MAINT_APPEND = -D_DEFAULT_SOURCE
-+export DEB_CFLAGS_MAINT_APPEND = -D_DEFAULT_SOURCE -Wno-error=implicit-function-declaration
++export DEB_CFLAGS_MAINT_PREPEND = -D_DEFAULT_SOURCE -Wno-error
  export DEB_BUILD_MAINT_OPTIONS = hardening=+all optimize=+lto
  DPKG_EXPORT_BUILDFLAGS = 1
  
