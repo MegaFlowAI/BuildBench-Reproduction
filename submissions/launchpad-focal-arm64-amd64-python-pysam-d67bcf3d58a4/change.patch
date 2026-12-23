@@ -1,12 +1,9 @@
 --- a/debian/patches/series
 +++ b/debian/patches/series
-@@ -1,6 +1,6 @@
+@@ -1,6 +1,5 @@
  skip_test_remote.patch
  spelling
 -hts1.10
--samtools_v1.10_full
-+#hts1.10
-+#samtools_v1.10_full
+ samtools_v1.10_full
  # samtools_v1.10
--bcftools_v1.10_full
-+#bcftools_v1.10_full
+ bcftools_v1.10_full
