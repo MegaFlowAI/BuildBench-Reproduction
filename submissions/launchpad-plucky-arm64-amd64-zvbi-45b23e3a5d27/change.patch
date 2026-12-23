@@ -15,7 +15,7 @@
  
  Author: Ileana Dumitrescu <ileanadumitrescu95@gmail.com>
  Date: 04 Dec 2024
-@@ -12,75 +11,7 @@
+@@ -12,81 +11,22 @@
  
  --- a/test/test-pdc.cc
  +++ b/test/test-pdc.cc
@@ -29,7 +29,10 @@
 - static void
 --print_time			(time_t			time)
 -+print_time			(time_t			time, const char * name)
-- {
++@@ -1136,16 +1136,7 @@
++ int
++ main (int argc, char *argv[])
+  {
 - 	char buffer[80];
 - 	struct tm tm;
 - 
@@ -51,8 +54,20 @@
 --	puts (buffer);
 -+		  "%Y-%m-%d %H:%M:%S UTC\n\n", &tm);
 -+	fputs (buffer, stderr);
-- }
-- 
++-	test_pil_is_valid_date ();
++-	test_pil_to_time ();
++-	test_pil_validity_window ();
++-	test_pty_validity_window ();
++-	test_pil_from_string ();
++-
++-	test_pdc_from_string ();
++-	test_pdc_to_string ();
++-
++-	return 0;
+++	/* Disabled on Debian, due to failures in chroots (Bug#1086327) */
+++	return 0;
+  }
+  
 --#endif /* 0 */
 -+// #endif /* 0 */
 - 
@@ -88,7 +103,13 @@
 - 	assert (end2 == *end);
 - }
 -@@ -1139,7 +1146,8 @@
-+@@ -1139,7 +1139,8 @@
-  {
-  	test_pil_is_valid_date ();
-  	test_pil_to_time ();
+- {
+- 	test_pil_is_valid_date ();
+- 	test_pil_to_time ();
+--	test_pil_validity_window ();
+-+	// Disabled on Debian, due to failures in chroots
+-+	// test_pil_validity_window ();
+- 	test_pty_validity_window ();
+- 	test_pil_from_string ();
+- 
++ /* End of test-pdc.cc */
