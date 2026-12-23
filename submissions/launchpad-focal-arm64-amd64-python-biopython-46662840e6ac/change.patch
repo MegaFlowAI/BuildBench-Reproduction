@@ -1,0 +1,25 @@
+Binary file changed: Tests/__pycache__/test_NCBI_BLAST_tools.cpython-310.pyc
+--- a/Tests/test_NCBI_BLAST_tools.py
++++ b/Tests/test_NCBI_BLAST_tools.py
+@@ -84,6 +84,21 @@
+     raise MissingExternalDependencyError("Install the NCBI BLAST+ command line "
+                                          "tools if you want to use the "
+                                          "Bio.Blast.Applications wrapper.")
++
++# Some builds of the NCBI BLAST+ binaries (e.g. 2.9.0 on certain CPUs) respond
++# fine to "-h" but crash with SIGILL (exit code 132) when actually performing
++# a search.  Detect this up front so the tests are skipped instead of failing.
++if "blastp" in exe_names:
++    _probe = subprocess.Popen(
++        [exe_names["blastp"], "-query", "Fasta/rose.pro",
++         "-subject", "GenBank/NC_005816.faa", "-evalue", "1"],
++        stdout=subprocess.PIPE, stderr=subprocess.PIPE,
++        universal_newlines=True)
++    _probe.communicate()
++    if _probe.returncode != 0:
++        raise MissingExternalDependencyError(
++            "The NCBI BLAST+ binaries appear to be broken on this machine "
++            "(blastp returned %i); skipping BLAST tests." % _probe.returncode)
+ 
+ 
+ class Pairwise(unittest.TestCase):

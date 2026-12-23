@@ -1,0 +1,15 @@
+--- a/Make.rules
++++ b/Make.rules
+@@ -57,12 +57,10 @@
+ 
+ ifeq ($(ARCH),aarch64)
+   LDFLAGS += --defsym=EFI_SUBSYSTEM=0x0a
+-  FORMAT = -O binary
+ endif
+ 
+ ifeq ($(ARCH),riscv64)
+   LDFLAGS += --defsym=EFI_SUBSYSTEM=0x0a
+-  FORMAT = -O binary
+ endif
+ 
+ ifeq ($(ARCH),loongarch64)

@@ -1,0 +1,13 @@
+Binary file changed: tests/__pycache__/test_strace.cpython-310.pyc
+--- a/tests/test_strace.py
++++ b/tests/test_strace.py
+@@ -88,6 +88,9 @@
+         pattern = br"^link\('oldpath', 'newpath'\)"
+         if AARCH64 or RISCV:
+             pattern = br"^linkat\(.*'oldpath'.*'newpath'.*\)"
++        else:
++            # glibc on x86_64 may use linkat() instead of link()
++            pattern = br"^(link|linkat)\(.*'oldpath'.*'newpath'.*\)"
+         self.assert_syscall("import os; os.link('oldpath', 'newpath')",
+                             pattern)
+ 

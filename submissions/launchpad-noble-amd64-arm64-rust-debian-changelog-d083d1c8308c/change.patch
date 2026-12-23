@@ -1,0 +1,49 @@
+--- a/src/parse.rs
++++ b/src/parse.rs
+@@ -5,6 +5,37 @@
+ use debversion::Version;
+ use rowan::ast::AstNode;
+ use std::str::FromStr;
++
++
++/// Increment the Debian revision of a version.
++///
++/// For native packages (no debian revision), increment the upstream version
++/// number instead. This replicates `debversion::Version::increment_debian`,
++/// which is not available in older versions of the `debversion` crate.
++fn increment_debian_version(version: &mut Version) {
++    fn increment_trailing_number(s: &str) -> String {
++        let bytes = s.as_bytes();
++        let mut end = bytes.len();
++        while end > 0 && !bytes[end - 1].is_ascii_digit() {
++            end -= 1;
++        }
++        if end == 0 {
++            return s.to_string();
++        }
++        let mut start = end;
++        while start > 0 && bytes[start - 1].is_ascii_digit() {
++            start -= 1;
++        }
++        let num: i32 = s[start..end].parse().unwrap_or(0);
++        format!("{}{}{}", &s[..start], num + 1, &s[end..])
++    }
++
++    if let Some(ref mut debian_revision) = version.debian_revision {
++        *debian_revision = increment_trailing_number(debian_revision);
++    } else {
++        version.upstream_version = increment_trailing_number(&version.upstream_version);
++    }
++}
+ 
+ #[derive(Debug, Clone, PartialEq, Eq, Hash, Default, PartialOrd, Ord)]
+ pub enum Urgency {
+@@ -743,7 +774,7 @@
+             .as_ref()
+             .and_then(|first_entry| first_entry.version());
+         if let Some(version) = version.as_mut() {
+-            version.increment_debian();
++            increment_debian_version(version);
+         }
+         EntryBuilder {
+             root: self.0.clone(),

@@ -1,0 +1,30 @@
+--- a/src/cbortojson.c
++++ b/src/cbortojson.c
+@@ -636,11 +636,22 @@
+             status->flags |= r == FP_NAN ? NumberWasNaN :
+                                            NumberWasInfinite | (val < 0 ? NumberWasNegative : 0);
+         } else {
+-            uint64_t ival = (uint64_t)fabs(val);
+-            if ((double)ival == fabs(val)) {
+-                /* print as integer so we get the full precision */
+-                r = fprintf(out, "%s%" PRIu64, val < 0 ? "-" : "", ival);
+-                status->flags |= TypeWasNotNative;   /* mark this integer number as a double */
++            /* C11 6.3.1.4: converting a floating value whose integral part cannot
++             * be represented by the integer type is undefined behavior. Perform a
++             * range check before casting, otherwise architectures that saturate
++             * (e.g. arm64) may produce a bogus integer for values >= 2^64. */
++            double absval = fabs(val);
++            double supremum = -2.0 * INT64_MIN;     /* 2^64 */
++            if (absval < supremum) {
++                uint64_t ival = (uint64_t)absval;
++                if ((double)ival == absval) {
++                    /* print as integer so we get the full precision */
++                    r = fprintf(out, "%s%" PRIu64, val < 0 ? "-" : "", ival);
++                    status->flags |= TypeWasNotNative;   /* mark this integer number as a double */
++                } else {
++                    /* this number is definitely not a 64-bit integer */
++                    r = fprintf(out, "%." DBL_DECIMAL_DIG_STR "g", val);
++                }
+             } else {
+                 /* this number is definitely not a 64-bit integer */
+                 r = fprintf(out, "%." DBL_DECIMAL_DIG_STR "g", val);

@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,4 +1,9 @@
+ #!/usr/bin/make -f
++
++# Disable LTO: GHC's dynamic objects are not compiled with LTO, and passing
++# the LTO linker flags to GHC causes ld.gold to fail with relocation errors
++# (R_X86_64_PC32 ... recompile with -fPIC) when linking the shared library.
++export DEB_BUILD_MAINT_OPTIONS = optimize=-lto
+ 
+ # Standard way of building Haskell libraries .
+ include /usr/share/cdbs/1/rules/debhelper.mk

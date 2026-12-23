@@ -1,0 +1,41 @@
+--- a/test/test_pyfftw_dask_interface.py
++++ b/test/test_pyfftw_dask_interface.py
+@@ -256,6 +256,12 @@
+                         self.assertIs(
+                                 w[-1].category, numpy.ComplexWarning)
+ 
++        if hasattr(test_out_array, 'compute'):
++            test_out_array = test_out_array.compute()
++
++        if hasattr(output_array, 'compute'):
++            output_array = output_array.compute()
++
+         self.assertTrue(
+                 numpy.allclose(output_array, test_out_array,
+                     rtol=1e-2, atol=1e-4))
+@@ -269,6 +275,12 @@
+ 
+         self.assertEqual(input_precision_dtype,
+                 output_array.real.dtype)
++
++        if hasattr(input_array, 'compute'):
++            input_array = input_array.compute()
++
++        if hasattr(orig_input_array, 'compute'):
++            orig_input_array = orig_input_array.compute()
+ 
+         self.assertTrue(numpy.allclose(input_array,
+                 orig_input_array))
+@@ -487,6 +499,12 @@
+                 getattr(self.test_interface, self.func)(
+                         input_array, s, **kwargs)
+ 
++                if hasattr(input_array, 'compute'):
++                    input_array = input_array.compute()
++
++                if hasattr(orig_input_array, 'compute'):
++                    orig_input_array = orig_input_array.compute()
++
+                 self.assertTrue(
+                         numpy.alltrue(input_array == orig_input_array))
+ 

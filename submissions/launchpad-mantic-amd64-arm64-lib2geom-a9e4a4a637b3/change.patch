@@ -1,0 +1,11 @@
+--- a/src/2geom/polynomial.cpp
++++ b/src/2geom/polynomial.cpp
+@@ -306,7 +306,7 @@
+     } else {
+         // 3 distinct real roots
+         assert(Q < 0);
+-        Coord theta = acos(R / sqrt(-Q*Q*Q));
++        Coord theta = acos(std::clamp(R / sqrt(-Q*Q*Q), -1.0, 1.0));
+         Coord rroot = 2 * sqrt(-Q);
+         result.reserve(3);
+         result.push_back(-term1 + rroot * cos(theta / 3));

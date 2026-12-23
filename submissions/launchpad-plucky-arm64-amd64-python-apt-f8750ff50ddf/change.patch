@@ -1,0 +1,21 @@
+Binary file changed: tests/__pycache__/test_lp659438.cpython-310.pyc
+--- a/tests/test_lp659438.py
++++ b/tests/test_lp659438.py
+@@ -63,8 +63,15 @@
+ 
+     def tearDown(self):
+         # this resets the rootdir apt_pkg.config to ensure it does not
+-        # "pollute" the later tests
+-        apt.cache.Cache(rootdir="/")
++        # "pollute" the later tests.  We reset the configuration directly
++        # instead of constructing a Cache(rootdir="/") because that would
++        # try to create /etc/apt/sources.list (and other system paths) when
++        # they are missing, which fails when the tests are run as a
++        # non-root user (e.g. during a package build).
++        apt_pkg.config.set("Dir", "/")
++        apt_pkg.config.set("Dir::State::status", "/var/lib/dpkg/status")
++        apt_pkg.config.clear("Dir::bin::dpkg")
++        apt_pkg.init_system()
+         shutil.rmtree(self.chroot_path)
+ 
+     def test_survive_reqreinst(self):

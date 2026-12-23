@@ -1,0 +1,35 @@
+--- a/setup.py
++++ b/setup.py
+@@ -205,6 +205,16 @@
+     def check_compiler_arch(self, arch):
+         return self._check_compiler_flag("-march={arch}".format(arch=arch))
+ 
++    def _flag_supported(self, flag):
++        # Cache results, since the same flags are repeated for many objects.
++        cache = getattr(self, "_flag_support_cache", None)
++        if cache is None:
++            cache = {}
++            self._flag_support_cache = cache
++        if flag not in cache:
++            cache[flag] = self._check_compiler_flag(flag)
++        return cache[flag]
++
+     def check_header(self, header):
+         return self._check_compiler_flag("-include {header}".format(header=header))
+ 
+@@ -254,6 +264,15 @@
+                 # Ensure that symbols are visible to aid debugging and profiling.
+                 spec["flags"] = [
+                     f for f in spec["flags"] if "visibility=hidden" not in f
++                ]
++                # Drop flags that the compiler does not support (e.g. GCC 15
++                # removed -mavx512pf / -mavx512er, which are still present in
++                # the pre-generated KNL build specs).
++                spec["flags"] = [
++                    f
++                    for f in spec["flags"]
++                    if not f.startswith("-m")
++                    or self._flag_supported(f)
+                 ]
+                 objects.append(self.build_object(env=env, **spec))
+         return objects

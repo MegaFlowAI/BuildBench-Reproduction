@@ -1,0 +1,81 @@
+--- a/configure
++++ b/configure
+@@ -7754,6 +7754,49 @@
+   as_fn_error $? "eu-elflint needed by find-debuginfo (--check-elf)" "$LINENO" 5
+ fi
+ 
++# Check whether eu-elflint can handle object files produced by the
++# target compiler. Some architectures (e.g. aarch64) emit sections
++# such as .ARM.attributes that older eu-elflint versions do not know
++# about, which makes the --check-elf tests fail spuriously.
++EU_ELFLINT_CHECK_ELF_OK="yes"
++{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking whether eu-elflint accepts target object files" >&5
++printf %s "checking whether eu-elflint accepts target object files... " >&6; }
++if test ${ac_cv_eu_elflint_check_elf_ok+y}
++then :
++  printf %s "(cached) " >&6
++else case e in #(
++  e) save_CFLAGS="$CFLAGS"
++  CFLAGS="$save_CFLAGS -g"
++  cat confdefs.h - <<_ACEOF >conftest.$ac_ext
++/* end confdefs.h.  */
++
++int
++main (void)
++{
++
++  ;
++  return 0;
++}
++_ACEOF
++if ac_fn_c_try_compile "$LINENO"
++then :
++  if eu-elflint --gnu conftest.$ac_objext >/dev/null 2>&1; then
++       ac_cv_eu_elflint_check_elf_ok=yes
++     else
++       ac_cv_eu_elflint_check_elf_ok=no
++     fi
++else case e in #(
++  e) ac_cv_eu_elflint_check_elf_ok=no ;;
++esac
++fi
++rm -f core conftest.err conftest.$ac_objext conftest.beam conftest.$ac_ext
++  CFLAGS="$save_CFLAGS" ;;
++esac
++fi
++{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: $ac_cv_eu_elflint_check_elf_ok" >&5
++printf "%s\n" "$ac_cv_eu_elflint_check_elf_ok" >&6; }
++EU_ELFLINT_CHECK_ELF_OK=$ac_cv_eu_elflint_check_elf_ok
++
+ # Whether dwz support -j.
+ # Make sure to compile something with -g.
+ # Run dwz on it with -j1.
+--- a/configure.ac
++++ b/configure.ac
+@@ -75,6 +75,26 @@
+ if test x$HAS_HAS_EU_ELFLINT = xno; then
+   AC_MSG_ERROR([eu-elflint needed by find-debuginfo (--check-elf)])
+ fi
++
++# Check whether eu-elflint can handle object files produced by the
++# target compiler. Some architectures (e.g. aarch64) emit sections
++# such as .ARM.attributes that older eu-elflint versions do not know
++# about, which makes the --check-elf tests fail spuriously.
++EU_ELFLINT_CHECK_ELF_OK="yes"
++AC_CACHE_CHECK([whether eu-elflint accepts target object files],
++  ac_cv_eu_elflint_check_elf_ok, [dnl
++  save_CFLAGS="$CFLAGS"
++  CFLAGS="$save_CFLAGS -g"
++  AC_COMPILE_IFELSE([AC_LANG_PROGRAM([[]], [[]])],
++    [if eu-elflint --gnu conftest.$ac_objext >/dev/null 2>&1; then
++       ac_cv_eu_elflint_check_elf_ok=yes
++     else
++       ac_cv_eu_elflint_check_elf_ok=no
++     fi],
++    [ac_cv_eu_elflint_check_elf_ok=no])
++  CFLAGS="$save_CFLAGS"])
++EU_ELFLINT_CHECK_ELF_OK=$ac_cv_eu_elflint_check_elf_ok
++AC_SUBST([EU_ELFLINT_CHECK_ELF_OK])
+ 
+ # Whether dwz support -j.
+ # Make sure to compile something with -g.

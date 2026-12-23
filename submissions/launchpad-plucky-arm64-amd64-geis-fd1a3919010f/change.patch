@@ -1,0 +1,29 @@
+--- a/testsuite/x11_mocks/x11_mocks.c
++++ b/testsuite/x11_mocks/x11_mocks.c
+@@ -8,6 +8,7 @@
+ #include <stdio.h>
+ #include <stdlib.h>
+ #include <unistd.h>
++#include <string.h>
+ 
+ int xmock_xi2_opcode = 42;
+ int xmock_xi2_event_base = 40000;
+@@ -368,11 +369,13 @@
+   (void)dpy;
+   (void)values_mask;
+ 
+-  XSyncAlarmNotifyEvent alarm_notify;
+-  alarm_notify.type = xmock_xsync_event_base + XSyncAlarmNotify;
+-  alarm_notify.alarm = _xmock_next_alarm;
+-  alarm_notify.counter_value = values->trigger.wait_value;
+-  xmock_add_to_event_queue((XEvent*)&alarm_notify);
++  XEvent event;
++  memset(&event, 0, sizeof(event));
++  XSyncAlarmNotifyEvent *alarm_notify = (XSyncAlarmNotifyEvent*)&event;
++  alarm_notify->type = xmock_xsync_event_base + XSyncAlarmNotify;
++  alarm_notify->alarm = _xmock_next_alarm;
++  alarm_notify->counter_value = values->trigger.wait_value;
++  xmock_add_to_event_queue(&event);
+ 
+   XSyncValue time = values->trigger.wait_value;
+   uint64_t timeout = (uint64_t)XSyncValueHigh32(time) << 32
