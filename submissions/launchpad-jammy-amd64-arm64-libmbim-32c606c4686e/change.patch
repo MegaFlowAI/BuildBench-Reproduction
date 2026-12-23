@@ -6,4 +6,4 @@
  	dh_installexamples -XMakefile
 +
 +override_dh_makeshlibs:
-+	dh_makeshlibs -Xlibmbim-glib4.symbols
++	dh_makeshlibs -Xlibmbim-glib4.symbols -- -c4
