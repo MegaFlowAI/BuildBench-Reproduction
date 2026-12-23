@@ -1,0 +1,38 @@
+--- a/setup.py
++++ b/setup.py
+@@ -2,13 +2,34 @@
+ from setuptools import setup, Extension
+ from distutils import sysconfig
+ from pathlib import Path
++import os
+ import subprocess
+ import glob
+ import sys
+ 
+ srcs = ["pyBigWig.c"]
+ 
+-libs=["BigWig", "m", "z"]
++libs=["m", "z"]
++
++# Prefer the shared libBigWig when it is available: linking the
++# static archive into a shared extension fails on architectures where it was
++# not built with -fPIC.  Fall back to the static archive, forcing the linker
++# to resolve it statically so that it does not pick up a non-PIC copy.
++def _find_shared_libbigwig():
++    dirs = []
++    for var in ("LIBRARY_PATH", "LD_LIBRARY_PATH"):
++        dirs.extend(p for p in os.environ.get(var, "").split(os.pathsep) if p)
++    dirs.extend(["/usr/lib", "/usr/local/lib", "/usr/lib64", "/usr/local/lib64"])
++    for d in dirs:
++        for name in ("libBigWig.so", "libBigWig.dylib"):
++            if os.path.exists(os.path.join(d, name)):
++                return True
++    return False
++
++if _find_shared_libbigwig():
++    libs.append("BigWig")
++else:
++    libs.extend([":libBigWig.a", "BigWig"])
+ 
+ # do not link to python on mac, see https://github.com/deeptools/pyBigWig/issues/58
+ if 'dynamic_lookup' not in (sysconfig.get_config_var('LDSHARED') or ''):

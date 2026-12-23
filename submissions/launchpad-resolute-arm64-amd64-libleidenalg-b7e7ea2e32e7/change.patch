@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,7 +2,10 @@
+ export LC_ALL=C.UTF-8
+ include /usr/share/dpkg/architecture.mk
+ include /usr/share/dpkg/pkg-info.mk
+-export DEB_BUILD_MAINT_OPTIONS = hardening=+all
++# Disable LTO: with -flto the compiler drops the inline/template symbols
++# (std::vector/std::deque/std::ctype instantiations) that are listed in
++# debian/liblibleidenalg1.symbols.*, making dpkg-gensymbols fail the build.
++export DEB_BUILD_MAINT_OPTIONS = hardening=+all optimize=-lto
+ 
+ # Work around build failure caused by igraph header path changes.
+ export CPATH = /usr/include/$(DEB_HOST_MULTIARCH)/igraph
