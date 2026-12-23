@@ -1,9 +1,12 @@
---- a/config.pri
-+++ b/config.pri
-@@ -1,5 +1,5 @@
- # Try to optimise for code size a bit
--QMAKE_CXXFLAGS += -ffunction-sections -fdata-sections -Wl,--gc-sections -flto
-+QMAKE_CXXFLAGS += -ffunction-sections -fdata-sections -Wl,--gc-sections
+--- a/debian/rules
++++ b/debian/rules
+@@ -22,6 +22,9 @@
+ 		PKGCONFIG_LIB=lib/$(DEB_HOST_MULTIARCH) \
+ 		$(NULL)
  
- CONFIG += \
-     c++11 \
++override_dh_auto_build:
++	dh_auto_build --no-parallel
++
+ override_dh_auto_test:
+ ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
+ 	mkdir -p test-home/.local/share # Workaround for jenkins
