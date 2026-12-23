@@ -13,3 +13,9 @@
   
   lib_src = ['lib/regfi.c',
              'lib/winsec.c',
+--- a/debian/patches/series
++++ b/debian/patches/series
+@@ -1,2 +1,2 @@
++fix-version.patch
+ fix-install.patch
+-fix-version.patch
