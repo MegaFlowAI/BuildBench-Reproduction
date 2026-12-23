@@ -1,10 +1,37 @@
---- a/meson.build
-+++ b/meson.build
-@@ -6,7 +6,6 @@
- 	default_options: [
- 		'c_std=c11',
- 		'warning_level=2',
--		'werror=true',
- 	],
- )
- 
+--- a/debian/patches/0002-fix-is_ascii-char-signedness-warning.patch
++++ b/debian/patches/0002-fix-is_ascii-char-signedness-warning.patch
+@@ -0,0 +1,29 @@
++From: Debian packaging <team+swaywm@tracker.debian.org>
++Date: Tue, 2 Jan 2024 18:04:06 +0100
++Subject: [PATCH] fix: avoid -Wtype-limits warning in is_ascii()
++
++On architectures where char is unsigned (e.g. arm64), comparing
++str[i] < 0 is always false and gcc emits -Wtype-limits, which is
++promoted to an error by the project's -Werror setting.
++
++Cast the character to a signed type before the comparison so the
++check keeps its meaning on all architectures.
++---
++ keyboard.c | 2 +-
++ 1 file changed, 1 insertion(+), 1 deletion(-)
++
++diff --git a/keyboard.c b/keyboard.c
++index 1111111..2222222 100644
++--- a/keyboard.c
+++++ b/keyboard.c
++@@ -90,7 +90,7 @@ is_ascii(const char str[])
++ {
++ 	for (int i = 0; str[i] != '\0'; i++) {
++-		if (str[i] < 0) {
+++		if ((signed char) str[i] < 0) {
++ 			return false;
++ 		}
++ 	}
++-- 
++2.43.0
++
+--- a/debian/patches/series
++++ b/debian/patches/series
+@@ -1 +1,2 @@
+ 0001-fix-install-zsh-completion-to-vendor-completions.patch
++0002-fix-is_ascii-char-signedness-warning.patch
