@@ -1,9 +1,9 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -125,3 +125,6 @@
+--- a/debian/patches/series
++++ b/debian/patches/series
+@@ -1,6 +1,5 @@
+ 0003-define_gnu_source-on-other-glibc-based-platforms.patch
+ nginx-fix-pidfile.patch
+-nginx-ssl_cert_cb_yield.patch
  
- clean.%:
- 	rm -rf $(BUILDDIR_$*)
-+
-+clean.src:
-+	rm -rf $(BUILDDIR_src)
+ # Ubuntu patches:
+ ubuntu-branding.patch
