@@ -1,18 +1,22 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -8,6 +8,11 @@
- ifeq ($(DEB_TARGET_ARCH),arm64)
-         DEB_LDFLAGS_MAINT_APPEND=-Wl,-z,gcs-report-dynamic=none
- endif
-+
-+# The upstream build uses -Wl,--fatal-warnings, so the GCS property-note
-+# warnings emitted for libraries that lack the note (e.g. libpopt) turn
-+# into hard link errors.  Disable fatal warnings for the link step.
-+DEB_LDFLAGS_MAINT_APPEND += -Wl,--no-fatal-warnings
+@@ -14,8 +14,14 @@
+ %:
+ 	dh $@
  
- EFIDIR ?= $(shell dpkg-vendor --query vendor | awk '{ print tolower($$0) }')
++# The upstream build hardcodes -Wl,--fatal-warnings in gcc_ccldflags, which
++# turns the GCS property-note warnings emitted for libraries that lack the
++# note (e.g. libpopt) into hard link errors.  Since that flag is appended
++# after $(LDFLAGS), it cannot be neutralised from the environment; override
++# the make variable on the command line instead.
+ override_dh_auto_build:
+-	dh_auto_build  -- EFIDIR=$(EFIDIR)
++	dh_auto_build  -- EFIDIR=$(EFIDIR) \
++		gcc_ccldflags="-fno-merge-constants -Wl,--no-allow-shlib-undefined -Wl,-O2 -Wl,--no-undefined-version"
  
-@@ -23,4 +28,3 @@
+ # upstream build installs into /usr/sbin ignoring target directory;
+ # since the install step is not actually needed just skip it
+@@ -23,4 +29,3 @@
  
  override_dh_auto_clean:
  	dh_auto_clean -- EFIDIR=$(EFIDIR)
