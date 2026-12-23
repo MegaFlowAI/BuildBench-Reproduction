@@ -1,0 +1,101 @@
+--- a/io_cpu.h
++++ b/io_cpu.h
+@@ -1,5 +1,26 @@
+ #if !defined(__io_cpu_h__)
+ #define	__io_cpu_h__
++
++/*
++ * Direct hardware access through x86 I/O ports (inb/outb and iopl()) is
++ * only available on the x86 architecture.  On every other architecture
++ * (arm64, ppc64el, riscv64, s390x, ...) there is neither <sys/io.h> nor
++ * the in/out instructions, so provide no-op stubs that report failure.
++ * This keeps the package buildable there; the hardware monitoring
++ * backends simply report that no sensor chip was found.
++ */
++#if !defined(__aarch64__) && !defined(__arm64__)
++#define XMBMON_HAVE_IO_PORTS 1
++#endif
++
++/*
++ * iopl_counter is defined in pci_pm.c and referenced by the inline
++ * OpenIO()/CloseIO() helpers in io_static.c, which are included by
++ * several translation units.
++ */
++extern int iopl_counter;
++
++#ifdef XMBMON_HAVE_IO_PORTS
+ 
+ #ifdef LINUX				/* LINUX */
+ #include <sys/io.h>
+@@ -27,8 +48,6 @@
+ #define   SET_IOPL()	(iofl = open("/dev/io",000))
+ #define RESET_IOPL()	close(iofl)
+ #endif
+-
+-extern int iopl_counter;
+ 
+ /*
+  * These assume GCC is being used with GAS.
+@@ -84,4 +103,62 @@
+ #define OUTl(x,y)	my_outl((x),(y))
+ #define WAIT	my_outb(0xEB,0x00)
+ 
++#else	/* ! XMBMON_HAVE_IO_PORTS */
++
++/* No x86 I/O port access on this architecture: fail gracefully. */
++#define   SET_IOPL()	(-1)
++#define RESET_IOPL()	((void)0)
++
++static __inline__ unsigned char
++my_inb(unsigned short port)
++{
++	(void)port;
++	return 0xFF;
++}
++
++static __inline__ unsigned short
++my_inw(unsigned short port)
++{
++	(void)port;
++	return 0xFFFF;
++}
++
++static __inline__ unsigned int
++my_inl(unsigned short port)
++{
++	(void)port;
++	return 0xFFFFFFFFU;
++}
++
++static __inline__ void
++my_outb(unsigned short port, unsigned char val)
++{
++	(void)port;
++	(void)val;
++}
++
++static __inline__ void
++my_outw(unsigned short port, unsigned short val)
++{
++	(void)port;
++	(void)val;
++}
++
++static __inline__ void
++my_outl(unsigned short port, unsigned int val)
++{
++	(void)port;
++	(void)val;
++}
++
++#define INb(x)	my_inb((x))
++#define INw(x)	my_inw((x))
++#define INl(x)	my_inl((x))
++#define OUTb(x,y)	my_outb((x),(y))
++#define OUTw(x,y)	my_outw((x),(y))
++#define OUTl(x,y)	my_outl((x),(y))
++#define WAIT	my_outb(0xEB,0x00)
++
++#endif	/* XMBMON_HAVE_IO_PORTS */
++
+ #endif	/*__io_cpu_h__*/

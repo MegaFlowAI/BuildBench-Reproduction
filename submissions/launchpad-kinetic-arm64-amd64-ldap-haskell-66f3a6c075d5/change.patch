@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,3 +3,10 @@
+ # Standard way of building Haskell libraries .
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
++
++# GHC's dynamic objects are not built with -fPIC on amd64, so linking them
++# with -Wl,-Bsymbolic-functions makes ld.gold fail with
++# "requires dynamic R_X86_64_PC32 reloc ... which may overflow at runtime".
++# Drop that flag from the LDFLAGS that are forwarded to GHC.
++DEB_LDFLAGS_MAINT_APPEND = -Wl,-z,relro
++DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions

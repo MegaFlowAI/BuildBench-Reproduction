@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,6 +3,11 @@
+ export DEB_CFLAGS_MAINT_APPEND = -Ithird_party/md5 -Ithird_party/json -Iinclude -fPIC
+ DEB_CXXFLAGS_MAINT_APPEND = -Ithird_party/md5 -Ithird_party/json -Iinclude -fPIC
+ DEB_CXXFLAGS_MAINT_APPEND += $(shell dpkg-buildflags --get CPPFLAGS)
++# The upstream CMakeLists.txt hardcodes -std=c++11, which makes the exported
++# symbol set of libjsonnet.so depend on the compiler's default C++ standard
++# (and thus on the architecture).  Build with C++17 everywhere so the symbols
++# file is valid on all architectures.
++DEB_CXXFLAGS_MAINT_APPEND += -std=gnu++17
+ export DEB_CXXFLAGS_MAINT_APPEND
+ 
+ %:

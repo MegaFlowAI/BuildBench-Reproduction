@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,5 +2,11 @@
+ 
+ # DEB_ENABLE_TESTS = yes
+ 
++# GHC compiles Haskell objects without -fPIC by default, so linking the
++# shared library with -Wl,-Bsymbolic-functions makes ld.gold fail on
++# architectures where R_X86_64_PC32 relocations cannot be resolved at
++# link time (amd64).  Drop that flag from the linker options passed to GHC.
++DEB_BUILD_MAINT_OPTIONS := hardening=-symbolic
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
