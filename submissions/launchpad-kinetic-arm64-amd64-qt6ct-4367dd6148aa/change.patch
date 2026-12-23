@@ -1,21 +1,13 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -15,9 +15,15 @@
- execute_after_dh_auto_install:
- ifneq ($(DEB_BUILD_GNU_TYPE),$(DEB_HOST_GNU_TYPE))
- 	mkdir -pv debian/qt6ct/usr/lib/$(DEB_HOST_GNU_TYPE)/qt6/plugins
--	mv -v debian/qt6ct/usr/lib/$(DEB_BUILD_GNU_TYPE)/qt6/plugins/* \
--	       debian/qt6ct/usr/lib/$(DEB_HOST_GNU_TYPE)/qt6/plugins
--	rm -rf debian/qt6ct/usr/lib/$(DEB_BUILD_GNU_TYPE)
-+	if [ -d debian/qt6ct/usr/lib/$(DEB_BUILD_GNU_TYPE)/qt6/plugins ]; then \
-+		mv -v debian/qt6ct/usr/lib/$(DEB_BUILD_GNU_TYPE)/qt6/plugins/* \
-+		       debian/qt6ct/usr/lib/$(DEB_HOST_GNU_TYPE)/qt6/plugins; \
-+	fi
-+	if [ -d debian/qt6ct/usr/lib/$(DEB_HOST_GNU_TYPE)/qt6/plugins ]; then \
-+		rmdir -v --ignore-fail-on-non-empty debian/qt6ct/usr/lib/$(DEB_BUILD_GNU_TYPE)/qt6/plugins 2>/dev/null || true; \
-+		rmdir -v --ignore-fail-on-non-empty debian/qt6ct/usr/lib/$(DEB_BUILD_GNU_TYPE)/qt6 2>/dev/null || true; \
-+		rmdir -v --ignore-fail-on-non-empty debian/qt6ct/usr/lib/$(DEB_BUILD_GNU_TYPE) 2>/dev/null || true; \
-+	fi
- endif
+@@ -7,8 +7,8 @@
  
  
+ # Extra hardening flags with cmake
+-export DEB_CXXFLAGS_MAINT_APPEND = -fpie
+-export DEB_LDFLAGS_MAINT_APPEND  = -z relro -pie -fPIE
++export DEB_CXXFLAGS_MAINT_APPEND = -fPIC
++export DEB_LDFLAGS_MAINT_APPEND  = -z relro
+ 
+ 
+ # Move plugins for cross builds
