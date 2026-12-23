@@ -21,3 +21,16 @@
          .clang_args(
              pc_tdb
                  .include_paths
+--- a/debian/patches/relax-bindgen
++++ b/debian/patches/relax-bindgen
+@@ -1,7 +1,7 @@
+-Index: build/Cargo.toml
++Index: Cargo.toml
+ ===================================================================
+---- build.orig/Cargo.toml
+-+++ build/Cargo.toml
++--- a/Cargo.toml
+++++ b/Cargo.toml
+ @@ -30,7 +30,7 @@ version = "0.2"
+  version = "3"
+  
