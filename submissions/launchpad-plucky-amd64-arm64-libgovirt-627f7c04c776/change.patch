@@ -1,3 +1,7 @@
+--- a/debian/patches/series
++++ b/debian/patches/series
+@@ -1 +0,0 @@
+-Suppress-error-cast-increases-required-alignment-of-targe.patch
 --- a/meson.build
 +++ b/meson.build
 @@ -1,58 +1,45 @@
