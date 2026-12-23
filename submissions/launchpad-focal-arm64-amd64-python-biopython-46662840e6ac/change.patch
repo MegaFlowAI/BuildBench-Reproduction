@@ -1,17 +1,21 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -100,20 +100,4 @@
+@@ -100,20 +100,12 @@
  override_dh_installdocs-indep:
  	dh_installdocs -i
  	find debian -name __pycache__ -type d | xargs rm -rf
 -	find debian -name example.fastq.gz
--	# dh_installdocs seems to refuse copying zero length files (for instance Tests/Blast/tab_2226_tblastn_002.txt) but these are needed for the tests as well
--	cp -a debian/tmp_tests/* $(CURDIR)/debian/python-biopython-doc/usr/share/doc/python-biopython-doc/
--	find debian -name .cvsignore -delete
--	# no idea why Doc dir ends up in /usr/share/doc/python-biopython since biopython 1.71 - just move it into right place
++	find debian -name example.fastq.gz -delete
+ 	# dh_installdocs seems to refuse copying zero length files (for instance Tests/Blast/tab_2226_tblastn_002.txt) but these are needed for the tests as well
+ 	cp -a debian/tmp_tests/* $(CURDIR)/debian/python-biopython-doc/usr/share/doc/python-biopython-doc/
+ 	find debian -name .cvsignore -delete
+ 	# no idea why Doc dir ends up in /usr/share/doc/python-biopython since biopython 1.71 - just move it into right place
 -	if [ -d debian/python-biopython-doc/usr/share/doc/python-biopython/Doc ] ; then \
 -	    mv debian/python-biopython-doc/usr/share/doc/python-biopython/Doc debian/python-biopython-doc/usr/share/doc/python-biopython-doc/Doc ; \
--	fi
++	if [ -d debian/python-biopython-doc/usr/share/doc/python-biopython ] ; then \
++	    mv debian/python-biopython-doc/usr/share/doc/python-biopython/* debian/python-biopython-doc/usr/share/doc/python-biopython-doc/ ; \
++	    rmdir debian/python-biopython-doc/usr/share/doc/python-biopython ; \
+ 	fi
 -	cd debian/python-biopython-doc/usr/share/doc/python-biopython-doc/Doc && make clean
 -	find debian/python-biopython-doc/usr/share/doc/python-biopython-doc/Doc -name Makefile -delete
 -	find debian/python-biopython-doc/usr/share/doc/python-biopython-doc/Doc -name "*.aux" -delete
@@ -21,4 +25,3 @@
 -override_dh_fixperms:
 -	dh_fixperms
 -	find debian -name "*.dtd" -exec chmod -x \{\} \;
-+	find debian -name example
