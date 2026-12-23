@@ -1,18 +1,9 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -16,3 +16,15 @@
+@@ -16,3 +16,6 @@
                      --movedev debian/tmp/usr/include/* usr/include \
                      --movedev debian/tmp/usr/lib/*/cmake usr/lib/$(DEB_HOST_MULTIARCH) \
                      debian/tmp/usr/lib/*/*.so
 +
 +override_dh_makeshlibs:
 +	dh_makeshlibs -- -c4
-+
-+override_dh_auto_configure:
-+	dh_auto_configure -- -DCMAKE_CXX_FLAGS="-std=c++11"
-+
-+override_dh_auto_build:
-+	dh_auto_build
-+
-+override_dh_auto_test:
-+	true
