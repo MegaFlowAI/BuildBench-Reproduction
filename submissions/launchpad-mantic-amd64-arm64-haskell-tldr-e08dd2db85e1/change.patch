@@ -5,8 +5,9 @@
  install/tldr:: tldr-hs.1
  
 -tldr-hs.1:
+-	./dist-ghc/build/tldr-hs/tldr-hs --help
 +tldr-hs.1: build-ghc-stamp
- 	./dist-ghc/build/tldr-hs/tldr-hs --help
++	./dist-ghc/build/tldr-hs/tldr-hs --help > /dev/null || true
  	help2man -N -o $@ ./dist-ghc/build/tldr-hs/tldr-hs
 +
 +clean::
