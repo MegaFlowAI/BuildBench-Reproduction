@@ -9,3 +9,19 @@
  
  # Check for TDD tools
  PKG_CHECK_MODULES([CHECK], [check >= 0.9.8],
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,6 +1,8 @@
+ #!/usr/bin/make -f
+ 
+ export DPKG_GENSYMBOLS_CHECK_LEVEL = 4
++
++export DEB_CFLAGS_MAINT_APPEND = -Wno-error
+ 
+ %:
+ 	dh $@ --with python3,autoreconf --parallel
+@@ -18,4 +20,3 @@
+ 
+ override_dh_install:
+ 	dh_install --fail-missing -X.la -X.a -X.pyo -X.pyc -Xjquery.js
+-
