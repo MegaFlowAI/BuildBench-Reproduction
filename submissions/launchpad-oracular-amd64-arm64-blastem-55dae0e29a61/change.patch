@@ -1,12 +1,11 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -10,7 +10,8 @@
+@@ -9,7 +9,7 @@
+ 
  override_dh_auto_build:
  	dh_auto_build -- HOST_ZLIB=1 CONFIG_PATH=/etc/blastem \
- 	CPU=$(DEB_HOST_GNU_CPU) \
--	DATA_PATH=/usr/share/games/blastem
-+	DATA_PATH=/usr/share/games/blastem \
-+	$(if $(filter arm64 aarch64,$(DEB_HOST_GNU_CPU)),NEW_CORE=1 NO_Z80=1)
+-	CPU=$(DEB_HOST_GNU_CPU) \
++	CPU=$(DEB_HOST_GNU_CPU) NOLTO=1 \
+ 	DATA_PATH=/usr/share/games/blastem
  
  override_dh_auto_test:
- 	#FTBFS because of "undefined references"
