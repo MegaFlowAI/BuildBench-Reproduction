@@ -5,7 +5,7 @@
       //Create the chromosome list
  -    bw->cl = bwCreateChromList(chroms, lengths, n);
 -+    bw->cl = bwCreateChromList((const char * const*)chroms, lengths, n);
-++    bw->cl = bwCreateChromList((const char **)chroms, lengths, n);
+++    bw->cl = bwCreateChromList((char **)chroms, lengths, n);
       if(!bw->cl) {
           PyErr_SetString(PyExc_RuntimeError, "Received an error in bwCreateChromList");
           goto error;
@@ -14,7 +14,7 @@
   
  -    rv = bwAddIntervals(bw, cchroms, ustarts, uends, fvalues, n);
 -+    rv = bwAddIntervals(bw, (const char * const*)cchroms, ustarts, uends, fvalues, n);
-++    rv = bwAddIntervals(bw, (const char **)cchroms, ustarts, uends, fvalues, n);
+++    rv = bwAddIntervals(bw, (char **)cchroms, ustarts, uends, fvalues, n);
       if(!rv) {
           self->lastTid = bwGetTid(bw, cchroms[n-1]);
           self->lastStart = uends[n-1];
