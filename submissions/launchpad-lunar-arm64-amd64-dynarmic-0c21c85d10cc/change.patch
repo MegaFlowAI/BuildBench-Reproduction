@@ -1,6 +1,6 @@
 --- a/src/dynarmic/CMakeLists.txt
 +++ b/src/dynarmic/CMakeLists.txt
-@@ -406,16 +406,14 @@
+@@ -406,17 +406,14 @@
              backend/arm64/a32_address_space.h
              backend/arm64/a32_core.h
              backend/arm64/a32_interface.cpp
@@ -19,6 +19,7 @@
 -        message(FATAL_ERROR "TODO: Unimplemented frontend for this host architecture")
 -    endif()
 -else()
-     message(FATAL_ERROR "Unsupported architecture")
+-    message(FATAL_ERROR "Unsupported architecture")
  endif()
  
+ include(CreateDirectoryGroups)
