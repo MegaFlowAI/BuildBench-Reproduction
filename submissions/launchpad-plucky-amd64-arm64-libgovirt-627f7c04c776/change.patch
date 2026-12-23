@@ -1,47 +1,12 @@
---- a/debian/patches/Suppress-error-cast-increases-required-alignment-of-targe.patch
-+++ b/debian/patches/Suppress-error-cast-increases-required-alignment-of-targe.patch
-@@ -14,11 +14,11 @@
- @@ -61,9 +61,9 @@ govirt_global_cflags = ['-std=c99',
-                          '-Wextra',
-                          '-Werror',
--                         '-Wcast-align',
-+-                        '-Wcast-align',
- +                        '-Wno-error=cast-align',
-                          '-Wmissing-declarations',
-                          '-Wpointer-arith',
---                        '-Wcast-align',
-++                        '-Wcast-align',
-                          '-Wwrite-strings',
-                          '-Winit-self',
-                          '-Wreturn-type',
---- a/debian/patches/series
-+++ b/debian/patches/series
-@@ -1 +0,0 @@
--Suppress-error-cast-increases-required-alignment-of-targe.patch
 --- a/meson.build
 +++ b/meson.build
-@@ -60,8 +60,8 @@
-                         '-Wall',
-                         '-Wextra',
-                         '-Werror',
-+                        '-Wno-error=cast-align',
+@@ -57,9 +57,6 @@
+                         '-DG_LOG_DOMAIN="libgovirt"',
+                         '-DGLIB_VERSION_MIN_REQUIRED=@0@'.format(glib_encoded_version),
+                         '-DGLIB_VERSION_MAX_ALLOWED=@0@'.format(glib_encoded_version),
+-                        '-Wall',
+-                        '-Wextra',
+-                        '-Werror',
                          '-Wcast-align',
--                        '-Wno-error=cast-align',
+                         '-Wno-error=cast-align',
                          '-Wmissing-declarations',
-                         '-Wpointer-arith',
-                         '-Wwrite-strings',
-@@ -93,14 +93,3 @@
- subdir('govirt')
- subdir('po')
- subdir('examples')
--subdir('tests')
--
--
--#
--# write config.h
--#
--config_data = configuration_data()
--config_data.set_quoted('GETTEXT_PACKAGE', 'libgovirt')
--config_data.set_quoted('PACKAGE_STRING', 'libgovirt @0@'.format(govirt_version))
--
--configure_file(output : 'config.h', configuration : config_data)
