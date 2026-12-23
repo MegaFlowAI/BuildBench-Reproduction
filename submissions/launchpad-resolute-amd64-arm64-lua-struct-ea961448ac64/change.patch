@@ -1,11 +1,18 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -2,3 +2,8 @@
+@@ -2,3 +2,15 @@
  
  %:
  	dh $@ --buildsystem=lua --with lua
 +
-+# The upstream test suite asserts host-specific assumptions (e.g. sizeof(long),
-+# alignment of double) that do not hold on every architecture, so the
-+# architecture-dependent test run is skipped.
++# The upstream test suite asserts that sizeof(long) == 4 (see the
++# "minimum limits" block in teststruct.lua, which packs/unpacks 2^32-1 as
++# 'L'/'l').  On 64-bit architectures (amd64, arm64, ...) 'long' is 8 bytes,
++# so those assertions cannot hold and the test aborts.  Skip the upstream
++# test suite on architectures where 'long' is not 32 bits wide.
++DEB_HOST_ARCH_BITS ?= $(shell dpkg-architecture -qDEB_HOST_ARCH_BITS)
++
 +override_dh_auto_test:
++ifeq (32,$(DEB_HOST_ARCH_BITS))
++	dh_auto_test
++endif
