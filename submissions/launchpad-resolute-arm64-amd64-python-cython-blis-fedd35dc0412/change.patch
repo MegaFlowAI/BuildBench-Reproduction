@@ -1,26 +1,12 @@
---- a/debian/patches/force-generic-arch.patch
-+++ b/debian/patches/force-generic-arch.patch
-@@ -0,0 +1,18 @@
-+Description: Force the generic BLIS kernel on linux/x86_64
-+ The default kernel selection on x86_64 picks the KNL kernels, which are
-+ compiled with -mavx512pf.  The toolchain used for this build rejects that
-+ option (gcc: unrecognized command-line option '-mavx512pf'), so restrict
-+ the build to the generic kernels.
-+Author: Debian Science Maintainers <debian-science-maintainers@lists.alioth.debian.org>
-+Forwarded: not-needed
-+---
-+--- a/setup.py
-++++ b/setup.py
-+@@ -24,6 +24,7 @@
-+ PLATFORM_TO_ARCH = {
-+     "linux": {
-+         "ppc64le": "power9",
-++        "x86_64": "generic",
-+     },
-+     "darwin": {"arm64": "firestorm"},
-+     "windows": {
---- a/debian/patches/series
-+++ b/debian/patches/series
-@@ -1 +1,2 @@
- relax-numpy-req.patch
-+force-generic-arch.patch
+--- a/debian/rules
++++ b/debian/rules
+@@ -6,5 +6,9 @@
+ 
+ export DEB_BUILD_MAINT_OPTIONS=hardening=+all
+ 
++# Use the generic BLIS kernel so the build does not depend on the
++# compiler's support for specific x86_64 micro-architecture flags.
++export BLIS_ARCH=generic
++
+ %:
+ 	dh $@ --buildsystem=pybuild
