@@ -1,0 +1,23 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -107,6 +107,20 @@
+ CXXFLAGS += -Wall
+ CXXFLAGS_FOR_TARGET += -Wall
+ LDFLAGS_FOR_TARGET += -Wl,--as-needed
++
++# The target compilers we build are MinGW-w64 cross compilers, so their
++# target is never the architecture we are building on.  The hardening
++# flags dpkg-buildflags hands us for the build machine may contain
++# options which only exist for that architecture (for instance
++# -mbranch-protection=standard on arm64); those must not be passed on to
++# the target libraries, otherwise the target compiler rejects them and
++# e.g. the libgcc configure test fails with "cannot compute suffix of
++# object files: cannot compile".
++# Strip such options from the target flags, keeping the host hardening
++# untouched.
++host_only_flags := -mbranch-protection=% -mno-omit-leaf-frame-pointer -momit-leaf-frame-pointer
++$(foreach flag,$(BUILDFLAGS),$(eval $(flag)_FOR_TARGET := $(filter-out $(host_only_flags),$($(flag)_FOR_TARGET))))
++FCFLAGS := $(filter-out $(host_only_flags),$(FCFLAGS))
+ 
+ # libgfortran doesn't handle FCFLAGS_FOR_TARGET, override FCFLAGS
+ FCFLAGS := $(shell $(dpkg_buildflags_target) --get FCFLAGS)
