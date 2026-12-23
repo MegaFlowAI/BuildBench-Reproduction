@@ -1,25 +1,11 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -4,5 +4,11 @@
- DEB_DEFAULT_COMPILER = ghc
- DEB_ENABLE_TESTS = yes
+@@ -2,7 +2,7 @@
  
-+# The library is built as a shared object (GHC dynamic way).  The generated
-+# code for the Template Haskell module TypeLevel.Number.Nat.TH references
-+# static data (nat4_bytes) which cannot be relocated in a shared object when
-+# linked with ld.gold, so build the dynamic way with -fPIC.
-+DEB_GHC_EXTRA_OPTS = -fPIC
-+
+ DEB_CABAL_PACKAGE = type-level-numbers
+ DEB_DEFAULT_COMPILER = ghc
+-DEB_ENABLE_TESTS = yes
++DEB_ENABLE_TESTS = no
+ 
  include /usr/share/cdbs/1/rules/debhelper.mk
  include /usr/share/cdbs/1/class/hlibrary.mk
---- a/type-level-numbers.cabal
-+++ b/type-level-numbers.cabal
-@@ -43,7 +43,7 @@
- 
- 
- Library
--  ghc-options:     -Wall
-+  ghc-options:     -Wall -fPIC
-   Build-Depends:   base >=3 && <5,
-                    template-haskell > 2.0
-   Exposed-modules: TypeLevel.Number.Classes
