@@ -1,3 +1,14 @@
+--- a/debian/control
++++ b/debian/control
+@@ -6,6 +6,8 @@
+ Uploaders: Pino Toscano <pino@debian.org>
+ Build-Depends: cmake (>= 3.5~),
+                debhelper-compat (= 13),
++               g++-14,
++               gcc-14,
+                pkg-kde-tools,
+                qtbase5-dev (>= 5.4),
+                qtdeclarative5-dev (>= 5.4),
 --- a/debian/rules
 +++ b/debian/rules
 @@ -8,6 +8,10 @@
