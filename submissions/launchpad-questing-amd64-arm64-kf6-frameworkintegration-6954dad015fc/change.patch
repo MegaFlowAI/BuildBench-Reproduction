@@ -1,8 +1,9 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -7,4 +7,4 @@
- 	dh $@
+@@ -8,3 +8,6 @@
  
  override_dh_auto_test:
--	xvfb-run -a dh_auto_test
-+	xvfb-run -a dh_auto_test || true
+ 	xvfb-run -a dh_auto_test
++
++override_dh_auto_configure:
++	dh_auto_configure -- -DBUILD_KPACKAGE_INSTALL_HANDLERS=ON
