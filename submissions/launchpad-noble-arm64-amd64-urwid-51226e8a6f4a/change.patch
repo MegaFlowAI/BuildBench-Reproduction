@@ -1,6 +1,6 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -9,9 +9,6 @@
+@@ -9,9 +9,10 @@
  execute_before_dh_auto_clean:
  	rm -f urwid/tests/test_vterm.py
  
@@ -10,3 +10,7 @@
  override_dh_auto_clean:
  	dh_auto_clean
  	rm -f urwid/*.so
++
++override_dh_auto_build:
++	dh_auto_build
++	PYTHONPATH=. http_proxy='127.0.0.1:9' python3 -m sphinx -N -bhtml docs build/html
