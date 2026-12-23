@@ -1,14 +1,17 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -30,9 +30,8 @@
+@@ -14,7 +14,7 @@
+ # package maintainers to append CFLAGS
+ #export DEB_CFLAGS_MAINT_APPEND  = -Wall -pedantic
+ # package maintainers to append LDFLAGS
+-#export DEB_LDFLAGS_MAINT_APPEND = -Wl,--as-needed
++#export DEB_LDFLAGS_MAINT_APPEND  = -Wl,--as-needed
  
- override_dh_auto_build-arch:
- 	dh_auto_configure -- $(CONFIGURE_FLAGS)
--	$(MAKE) $(NJOBS)
-+	dh_auto_build -- $(NJOBS)
- 
- override_dh_auto_build-indep:
+ ifneq (,$(filter parallel=%,$(subst $(COMMA), ,$(DEB_BUILD_OPTIONS))))
+   NJOBS := -j $(subst parallel=,,$(filter parallel=%,$(subst $(COMMA), ,$(DEB_BUILD_OPTIONS))))
+@@ -36,3 +36,5 @@
  	dh_auto_configure -- $(filter-out --without-docs,$(CONFIGURE_FLAGS))
--	$(MAKE) $(NJOBS)
--
-+	dh_auto_build -- $(NJOBS)
+ 	$(MAKE) $(NJOBS)
+ 
++override_dh_auto_test:
++	# Tests are not built/run in this package build.
