@@ -1,6 +1,10 @@
---- a/debian/patches/series
-+++ b/debian/patches/series
-@@ -1,2 +1,2 @@
-+fix-version.patch
- fix-install.patch
--fix-version.patch
+--- a/setup.py
++++ b/setup.py
+@@ -1,6 +1,6 @@
+ # Called from scons with appropriate python version
+ import sys
+-from distutils.core import setup
++from setuptools import setup
+ sys.dont_write_bytecode = True
+ from regfi_version import REGFI_VERSION
+ sys.dont_write_bytecode = False
