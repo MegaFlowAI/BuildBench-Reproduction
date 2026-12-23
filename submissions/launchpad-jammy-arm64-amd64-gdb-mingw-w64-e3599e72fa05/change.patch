@@ -1,62 +1,11 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -7,10 +7,10 @@
- # published by the Free Software Foundation, either version 2.1 of the
- # License, or (at your option) any later version.
- #
--# This program is distributed in the hope that it will be useful,
--# but WITHOUT ANY WARRANTY; without even the implied warranty of
--# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
--# GNU General Public License for more details.
-+# This program is distributed in the hope that it will be useful, but
-+# WITHOUT ANY WARRANTY; without even the implied warranty of
-+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
-+# General Public License for more details.
- #
- # You should have received a copy of the GNU General Public License
- # along with this program.  If not, see <http://www.gnu.org/licenses/>.
-@@ -113,19 +113,31 @@
- 		dh_auto_install -B$(build_gdb_dir)/$$target; \
- 	done
- # Drop files which will conflict with other packages
--	rm -rf debian/tmp/usr/include
--	rm -rf debian/tmp/usr/lib
--	rm -rf debian/tmp/usr/share/gdb
--	rm -rf debian/tmp/usr/share/info
--	rm -rf debian/tmp/usr/share/locale
--	rm -rf debian/tmp/usr/share/man
-+	rm -f $(CURDIR)/debian/gdb-mingw-w64/usr/share/info/dir
-+	rm -f $(CURDIR)/debian/gdb-mingw-w64/usr/share/info/dir.gz
-+	rm -f $(CURDIR)/debian/gdb-mingw-w64/usr/share/info/dir.info
- 
--override_dh_installchangelogs:
--	dh_installchangelogs $(upstream_dir)/ChangeLog
-+override_dh_auto_install-indep:
-+	set -e; \
-+	for target in $(targets); do \
-+		dh_auto_install -B$(build_gdbserver_dir)/$$target; \
-+	done
- 
--override_dh_gencontrol:
--	dh_gencontrol -- -v$(deb_version) -Vlocal:Version=$(deb_upstream_version) -Vgdb:Version=$(source_version)
-+override_dh_auto_test:
-+	# Tests are not run for cross builds
- 
--override_dh_strip-indep:
--	i686-w64-mingw32-strip debian/gdb-mingw-w64-target/usr/share/win32/*.exe
--	x86_64-w64-mingw32-strip debian/gdb-mingw-w64-target/usr/share/win64/*.exe
-+override_dh_auto_clean-indep:
-+	dh_auto_clean
-+
-+override_dh_strip:
-+	dh_strip --no-automatic-dbgsym
-+
-+override_dh_makeshlibs:
-+	dh_makeshlibs --noscripts
-+
-+override_dh_shlibdeps:
-+	dh_shlibdeps --dpkg-shlibdeps-params=--ignore-missing-info
-+
-+override_dh_auto_build-arch-indep:
-+
-+.PHONY: unpack-stamp
+--- a/debian/control
++++ b/debian/control
+@@ -15,7 +15,7 @@
+                libipt-dev [amd64 i386 x32],
+                liblzma-dev,
+                libmpfr-dev,
+-               libncurses5-dev,
++               libncurses-dev,
+                libreadline-dev,
+                m4,
+                mig [hurd-any],
