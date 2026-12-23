@@ -1,3 +1,21 @@
+--- a/debian/control
++++ b/debian/control
+@@ -1,7 +1,7 @@
+ Source: golang-mvdan-sh
+ Maintainer: Debian Go Packaging Team <team+pkg-go@tracker.debian.org>
+ Uploaders: Andreas Tille <tille@debian.org>,
+-           Nilesh Patra <nilesh@debian.org>,
++           Nilesh Patra <nilesh@debian.org>
+ Section: golang
+ Testsuite: autopkgtest-pkg-go
+ Priority: optional
+@@ -44,6 +44,5 @@
+ Enhances: bash,
+           dash,
+           mksh,
+-Built-Using: ${misc:Built-Using},
+ Description: format shell programs
+  shfmt is shell formatter, which supports POSIX Shell, Bash, and mksh.
 --- a/debian/rules
 +++ b/debian/rules
 @@ -10,7 +10,6 @@
