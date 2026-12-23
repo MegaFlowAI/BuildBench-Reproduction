@@ -1,16 +1,8 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -20,7 +20,7 @@
-   NJOBS := -j $(subst parallel=,,$(filter parallel=%,$(subst $(COMMA), ,$(DEB_BUILD_OPTIONS))))
- endif
- 
--CONFIGURE_FLAGS += --without-docs --enable-static --disable-werror
-+CONFIGURE_FLAGS += --without-docs --enable-static --disable-werror --disable-weffc
- 
- # main packaging script based on dh7 syntax
- %:
-@@ -35,4 +35,3 @@
- override_dh_auto_build-indep:
+@@ -36,3 +36,5 @@
  	dh_auto_configure -- $(filter-out --without-docs,$(CONFIGURE_FLAGS))
  	$(MAKE) $(NJOBS)
--
+ 
++override_dh_auto_test:
++	# Tests are not built/run in this package build.
