@@ -1,12 +1,12 @@
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -107,7 +107,8 @@
+@@ -104,6 +104,9 @@
+ )
+ 
+ message(STATUS "Checking libsndfile capabilities")
++# The try_compile check only needs the headers; do not link against
++# libsndfile here, as the imported target/link flags may not be usable
++# in the try_compile project (e.g. with LTO or cross-compilation).
  try_compile(SNDFILE_WORKS
      ${CMAKE_CURRENT_BINARY_DIR}/src/audio/check-libsndfile-capabilities
      ${CMAKE_CURRENT_SOURCE_DIR}/src/audio/check-libsndfile-capabilities.cpp
--    CMAKE_FLAGS -DINCLUDE_DIRECTORIES=${SNDFILE_INCLUDE_DIR})
-+    CMAKE_FLAGS -DINCLUDE_DIRECTORIES=${SNDFILE_INCLUDE_DIR}
-+    LINK_LIBRARIES ${SNDFILE_LIBRARIES})
- if (NOT SNDFILE_WORKS)
-     message(FATAL_ERROR "Your version of libsndfile (found in " ${SNDFILE_LIBRARIES} ") is too old. At least version 0.21 is needed.")
- endif (NOT SNDFILE_WORKS)
