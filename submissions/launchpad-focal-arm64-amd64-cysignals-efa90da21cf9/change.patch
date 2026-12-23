@@ -1,24 +1,13 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -128,17 +128,8 @@
- 		)
+--- a/m4/pari.m4
++++ b/m4/pari.m4
+@@ -9,8 +9,8 @@
+ dnl and certainly others.
+ dnl
+ dnl Copying and distribution of this file, with or without modification, are
+-dnl permitted in any medium without royalty provided the copyright notice and
+-dnl this notice are preserved. This file is offered as-is, without any warranty.
++dnl permitted in any medium without royalty provided the copyright notice
++dnl and this notice are preserved. This file is offered as-is, without any warranty.
+ dnl
  
- ## parameter: none
--adhoc_dh_auto_whatever_do_postamble = \
--	rm -vf $(patsubst %.in,%,$(wildcard $(CURDIR)/src/cysignals/*.in))
-+adhoc_dh_auto_whatever_do_postamble =
- 
--
--PYSETUP_CONFIGURE_FLAGS_bare = '--without-pari'
--PYSETUP_CONFIGURE_FLAGS_pari = '--with-pari'
--
--
--define NEWLINE
--
--
--endef
--
--##################################################################################
-+## parameter: none
-+NEWLINE = $(strip
-+$(newline))
+ dnl AM_PATH_PARI([MINIMUM-VERSION, [ACTION-IF-FOUND [, ACTION-IF-NOT-FOUND]]])
