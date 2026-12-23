@@ -15,22 +15,3 @@
   python3-sphinx <!nodoc>,
   python3-sphinx-copybutton <!nodoc>,
   python3-sphinx-design <!nodoc>,
---- a/debian/rules
-+++ b/debian/rules
-@@ -22,10 +22,15 @@
- 	rm -rf .mypy_cache .pytest_cache
- 	dh_clean
- 
-+override_dh_auto_test:
-+ifeq (,$(findstring nocheck, $(DEB_BUILD_OPTIONS)))
-+	dh_auto_test
-+endif
-+
- override_dh_sphinxdoc:
- ifeq (,$(findstring nodoc, $(DEB_BUILD_OPTIONS)))
- 	PYTHONPATH=`dirname $$(find .pybuild/ -type d -name "msgspec*dist-info" | head -n1)` \
- 	    python3 -m sphinx -b html $(SPHINXOPTS) docs/source $(CURDIR)/debian/python-$(PYBUILD_NAME)-doc/usr/share/doc/python-$(PYBUILD_NAME)-doc/html
--	    cp debian/js/* $(CURDIR)/debian/python-$(PYBUILD_NAME)-doc/usr/share/doc/python-$(PYBUILD_NAME)-doc/html
-+	cp debian/js/* $(CURDIR)/debian/python-$(PYBUILD_NAME)-doc/usr/share/doc/python-$(PYBUILD_NAME)-doc/html
- 	dh_sphinxdoc
- endif
