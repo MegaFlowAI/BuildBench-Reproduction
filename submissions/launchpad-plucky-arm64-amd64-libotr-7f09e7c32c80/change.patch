@@ -1,11 +1,9 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -15,7 +15,6 @@
- override_dh_auto_test:
- ifeq (,$(filter $(DEB_BUILD_ARCH),$(NO_MAKE_CHECK_ARCHS)))
- ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
--	find tests -name \*.sh -exec chmod +x {} \;
--	dh_auto_test
-+	$(MAKE) check
+@@ -19,3 +19,6 @@
+ 	dh_auto_test
  endif
  endif
++
++override_dh_auto_configure:
++	dh_auto_configure -- --disable-dependency-tracking
