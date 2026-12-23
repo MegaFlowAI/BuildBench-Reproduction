@@ -1,19 +1,10 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -10,8 +10,15 @@
- EXTRA_CONF_OPTS += --disable-tests
- endif
+--- a/src/dumpfd2fd.c
++++ b/src/dumpfd2fd.c
+@@ -26,6 +26,7 @@
+ #include <unistd.h>
+ #include <errno.h>
+ #include <stdbool.h>
++#include <stdint.h>
+ #include <limits.h>
  
-+# GCC 14+ makes implicit function declarations an error by default; the
-+# upstream sources still rely on implicit declarations, so downgrade it.
-+export CFLAGS += -Wno-error=implicit-function-declaration
-+
- %:
- 	dh $@
- 
- override_dh_auto_configure:
--	dh_auto_configure -- $(EXTRA_CONF_OPTS)
-+	dh_auto_configure -- $(EXTRA_CONF_OPTS) CFLAGS="$(CFLAGS)"
-+
-+override_dh_auto_build:
-+	dh_auto_build
+ #include "config.h"
