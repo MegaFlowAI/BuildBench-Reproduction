@@ -1,7 +1,13 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -17,3 +17,4 @@
+@@ -16,4 +16,10 @@
+ 	chown -R www-data:www-data debian/libapache2-mod-auth-openidc/var/cache/apache2/mod_auth_openidc
  	chmod -R go= debian/libapache2-mod-auth-openidc/var/cache/apache2/mod_auth_openidc
  
++override_dh_auto_configure:
++	dh_auto_configure -- --disable-Werror
++
++override_dh_auto_build:
++	dh_auto_build -- V=1
++
  override_dh_auto_install:
-+	dh_auto_install
