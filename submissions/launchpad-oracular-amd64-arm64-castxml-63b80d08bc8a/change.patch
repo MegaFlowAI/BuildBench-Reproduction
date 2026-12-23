@@ -9,4 +9,8 @@
   
   set_property(SOURCE Utils.cxx APPEND PROPERTY COMPILE_DEFINITIONS
 -   "CASTXML_INSTALL_DATA_DIR=\"${CastXML_INSTALL_DATA_DIR}\"")
-+   "CASTXML_INSTALL_DATA_DIR=\"${CastXML_INSTALL_DATA_DIR}\"")
++   "CASTXML_INSTALL_DATA_DIR=\"${CastXML_INSTALL_DATA_DIR}\"")--- a/debian/patches/series
++++ b/debian/patches/series
+@@ -1,2 +1 @@
+ 0002-dont-install-license-file.patch
+-0003_libatomic.patch
