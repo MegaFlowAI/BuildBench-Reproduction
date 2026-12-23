@@ -1,6 +1,6 @@
 --- a/bcftools/regidx.h
 +++ b/bcftools/regidx.h
-@@ -64,137 +64,129 @@
+@@ -64,137 +64,130 @@
  
  #include <stdio.h>
  #include <inttypes.h>
@@ -13,6 +13,7 @@
 -
 -#define REGIDX_MAX 2147483646       // maximum regidx coordinate (0-based)
 +#define MAX_REGIDX_SEQ 256
++#define REGIDX_MAX (1<<62)
  
  typedef struct _regidx_t regidx_t;
  typedef struct
