@@ -346,7 +346,7 @@
  
  include /usr/share/dpkg/default.mk
  
-@@ -17,7 +17,7 @@
+@@ -17,13 +17,13 @@
  # package maintainers to append CFLAGS
  #export DEB_CFLAGS_MAINT_APPEND  = -Wall -pedantic
  # package maintainers to append LDFLAGS
@@ -355,3 +355,10 @@
  
  OPENSSL_ENGINE_DIR=$(shell openssl version -e |sed -e 's/^[^.]*"//' -e 's/".*$$//' -e 's/$(DEB_BUILD_MULTIARCH)/$(DEB_HOST_MULTIARCH)/')
  OPENSSL_MODULE_DIR=$(shell openssl version -m |sed -e 's/^[^.]*"//' -e 's/".*$$//' -e 's/$(DEB_BUILD_MULTIARCH)/$(DEB_HOST_MULTIARCH)/')
+ # main packaging script based on dh7 syntax
+ %:
+-	dh $@ 
++	dh $@ --buildsystem=cmake
+ 
+ # Please also look if there are files or directories which have a
+ # different copyright/license attached and list them here.
