@@ -1,47 +1,23 @@
 --- a/build.rs
 +++ b/build.rs
-@@ -1,5 +1,6 @@
- extern crate bindgen;
- extern crate pkg_config;
-+extern crate system_deps;
- 
- fn main() {
-     system_deps::Config::new().probe().unwrap();
-@@ -9,11 +10,12 @@
-         .probe("tdb")
-         .unwrap_or_else(|e| panic!("Failed to find tdb library: {}", e));
- 
--    if pc_tdb.include_paths.len() != 1 {
--        panic!("Expected to find exactly one tdb include path");
--    }
--
--    let tdb_header = pc_tdb.include_paths[0].join("tdb.h");
-+    let tdb_header = pc_tdb
-+        .include_paths
-+        .iter()
-+        .map(|p| p.join("tdb.h"))
-+        .find(|p| p.exists())
-+        .unwrap_or_else(|| panic!("Failed to locate tdb.h in {:?}", pc_tdb.include_paths));
- 
-     // Generate bindings using bindgen
+@@ -19,13 +19,13 @@
      let bindings = bindgen::Builder::default()
---- a/debian/patches/relax-bindgen
-+++ b/debian/patches/relax-bindgen
-@@ -1,7 +1,14 @@
--Index: build/Cargo.toml
-+Description: Relax bindgen version requirement
-+ The crate requires bindgen >= 0.65, but Debian ships an older bindgen.
-+ Relax the requirement to >= 0.60 so the package can build.
-+Author: Debian Rust Maintainers <pkg-rust-maintainers@alioth-lists.debian.net>
-+Forwarded: not-needed
-+Last-Update: 2024-01-01
-+
-+Index: Cargo.toml
- ===================================================================
----- build.orig/Cargo.toml
--+++ build/Cargo.toml
-+--- a/Cargo.toml
-++++ b/Cargo.toml
- @@ -30,7 +30,7 @@ version = "0.2"
-  version = "3"
-  
+         .header("sys/stat.h")
+         .header(tdb_header.to_str().unwrap())
+-        .blocklist_type("TDB_DATA")
+-        .blocklist_function("tdb_store")
+-        .blocklist_function("tdb_fetch")
+-        .blocklist_function("tdb_append")
+-        .blocklist_function("tdb_delete")
+-        .blocklist_function("tdb_exists")
+-        .blocklist_function("tdb_nextkey")
++        .blacklist_type("TDB_DATA")
++        .blacklist_function("tdb_store")
++        .blacklist_function("tdb_fetch")
++        .blacklist_function("tdb_append")
++        .blacklist_function("tdb_delete")
++        .blacklist_function("tdb_exists")
++        .blacklist_function("tdb_nextkey")
+         .clang_args(
+             pc_tdb
+                 .include_paths
