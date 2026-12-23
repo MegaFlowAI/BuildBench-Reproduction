@@ -1,13 +1,11 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -16,5 +16,10 @@
- override_dh_auto_build:
- 	dh_auto_build -- VERSION=$(DEB_VERSION)
- 
-+override_dh_auto_test:
-+	# The test suite builds and links freestanding Hare test binaries with
-+	# the system assembler and linker; skip it during the package build.
-+	:
-+
- override_dh_auto_install:
- 	dh_auto_install -- PREFIX=/usr
+--- a/src/types.c
++++ b/src/types.c
+@@ -1133,7 +1133,7 @@
+ 		builtin_type_str.align = 8;
+ 		builtin_type_const_str.size = 24;
+ 		builtin_type_const_str.align = 8;
+-		builtin_type_valist.size = 32;
++		builtin_type_valist.size = 8;
+ 		builtin_type_valist.align = 8;
+ 	} else if (strcmp(target, "riscv64") == 0) {
+ 		builtin_type_int.size = 4;
