@@ -1,8 +1,7 @@
---- a/debian/patches/series
-+++ b/debian/patches/series
-@@ -1,5 +1,4 @@
- websocket-test-unused.patch
- local_mod.patch
--go-120-121.patch
- fix-tox-test.patch
- receptorctl-importlib.patch
+--- a/debian/rules
++++ b/debian/rules
+@@ -82,4 +82,3 @@
+ 	mkdir -p tests/artifacts-output
+ 	ln -sfr _build/bin/receptor tests/artifacts-output/receptor
+ 	dh_auto_test --buildsystem=pybuild --sourcedirectory=receptorctl -- --name=receptorctl --test-tox
+-
