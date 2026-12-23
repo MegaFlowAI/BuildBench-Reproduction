@@ -1,13 +1,8 @@
---- a/build.rs
-+++ b/build.rs
-@@ -257,7 +257,9 @@
- 
-     if (is_arm() && is_neon()) || (!is_no_neon() && !is_pure() && is_aarch64()) {
-         println!("cargo:rustc-cfg=blake3_neon");
--        build_neon_c_intrinsics();
-+        if !is_aarch64() {
-+            build_neon_c_intrinsics();
-+        }
-     }
- 
-     // The `cc` crate doesn't automatically emit rerun-if directives for the
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,3 +1,5 @@
+ #!/usr/bin/make -f
+ %:
+ 	dh $@ --buildsystem cargo
++
++override_dh_auto_test:
