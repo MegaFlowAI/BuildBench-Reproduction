@@ -1,15 +1,14 @@
 --- a/debian/control
 +++ b/debian/control
-@@ -84,12 +84,3 @@
-    - Scripting support via Kross and interprocess control via DBus interface.
-    - SOCKSv4 and SOCKSv5 proxy, IPv6 support.
-    - Lots of other useful built-in features and plugins.
--
--Package: ktorrent-data
--Architecture: all
--Depends: ${misc:Depends},
+@@ -88,8 +88,7 @@
+ Package: ktorrent-data
+ Architecture: all
+ Depends: ${misc:Depends},
 -Recommends: ktorrent (>= ${source:Version}),
--Description: KTorrent data and other architecture independent files
++Multi-Arch: foreign
+ Description: KTorrent data and other architecture independent files
 - This package contains architecture independent data files for KTorrent,
 - a BitTorrent peer-to-peer network client. Unless you have ktorrent package
 - installed, you probably won't find this package useful.
++ This package contains the architecture independent files for KTorrent, a
++ BitTorrent peer-to-peer network client based on the KDE platform.
