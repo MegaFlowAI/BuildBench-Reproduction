@@ -1,28 +1,13 @@
---- a/configure.ac
-+++ b/configure.ac
-@@ -171,10 +171,7 @@
-   echo "MUMPS function (dmumps) was compiled by"
-   echo "( $CC $CFLAGS $MUMPS_INCLUDE conftest.c $checkLIBS )"
-   echo "but failed."
--  echo "MUMPS packages will be downloaded by wget command."
--  MUMPS_DIR=`pwd`/mumps/build
--  MUMPS_INCLUDE="-I${MUMPS_DIR}/include"
--  MUMPS_LIBS="-L${MUMPS_DIR}/lib -ldmumps -lmumps_common -lpord -L${MUMPS_DIR}/libseq -lmpiseq"
-+  AC_MSG_ERROR([MUMPS link failed])
- fi
- AC_SUBST(MUMPS_INCLUDE)
- AC_SUBST(MUMPS_LIBS)
 --- a/debian/rules
 +++ b/debian/rules
-@@ -33,9 +33,9 @@
- 	DEB_CONFIGURE_EXTRA_FLAGS = --with-lapack="/usr/lib/$(DEB_HOST_MULTIARCH)/openblas-pthread/liblapack.a" --with-blas="/usr/lib/$(DEB_HOST_MULTIARCH)/openblas-pthread/libblas.a"
- endif
- 
--MUMPS_LIBS="-ldmumps_seq -lsmumps_seq -lcmumps_seq -lzmumps_seq -lmumps_common_seq -lpord -lscotch -lesmumps -lgfortran -lquadmath"
-+MUMPS_LIBS="-ldmumps_seq -lsmumps_seq -lcmumps_seq -lzmumps_seq -lmumps_common_seq -lmpiseq_seq -lpord -lscotch -lscotcherr -lesmumps -lgfortran -lquadmath"
+@@ -36,6 +36,10 @@
+ MUMPS_LIBS="-ldmumps_seq -lsmumps_seq -lcmumps_seq -lzmumps_seq -lmumps_common_seq -lpord -lscotch -lesmumps -lgfortran -lquadmath"
  # "/usr/lib/$(DEB_HOST_MULTIARCH)/libdmumps_seq.a /usr/lib/$(DEB_HOST_MULTIARCH)/libmumps_common_seq.a /usr/lib/$(DEB_HOST_MULTIARCH)/libmpiseq_seq.a /usr/lib/$(DEB_HOST_MULTIARCH)/libpord_seq.a -lscotch -lesmumps"
--DEB_CONFIGURE_EXTRA_FLAGS += --with-mumps-libs=$(MUMPS_LIBS)
-+DEB_CONFIGURE_EXTRA_FLAGS += --with-mumps-libs=$(MUMPS_LIBS) --with-mumps-include=-I/usr/include
+ DEB_CONFIGURE_EXTRA_FLAGS += --with-mumps-libs=$(MUMPS_LIBS)
++
++# Use the MUMPS libraries provided by libmumps-seq-dev instead of the
++# bundled copy, which would try to download the MUMPS tarball at build time.
++DEB_CONFIGURE_EXTRA_FLAGS += --without-package-mumps
  
  
  # LIBMUMPS_VER := $(shell dpkg --status libmumps-seq-dev | awk '/^Version:/ {print $$2}' |cut -f 1 -d "-")
