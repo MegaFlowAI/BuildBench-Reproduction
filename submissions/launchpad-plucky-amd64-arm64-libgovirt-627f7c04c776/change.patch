@@ -1,12 +1,10 @@
 --- a/meson.build
 +++ b/meson.build
-@@ -57,9 +57,6 @@
-                         '-DG_LOG_DOMAIN="libgovirt"',
-                         '-DGLIB_VERSION_MIN_REQUIRED=@0@'.format(glib_encoded_version),
-                         '-DGLIB_VERSION_MAX_ALLOWED=@0@'.format(glib_encoded_version),
--                        '-Wall',
--                        '-Wextra',
--                        '-Werror',
+@@ -61,7 +61,6 @@
+                         '-Wextra',
+                         '-Werror',
                          '-Wcast-align',
-                         '-Wno-error=cast-align',
+-                        '-Wno-error=cast-align',
                          '-Wmissing-declarations',
+                         '-Wpointer-arith',
+                         '-Wwrite-strings',
