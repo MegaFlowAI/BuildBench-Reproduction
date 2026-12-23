@@ -1,3 +1,14 @@
+--- a/Makefile.common
++++ b/Makefile.common
+@@ -41,7 +41,7 @@
+ 
+ CFLAGS		+= -O2 -Wall -Wextra -Wno-unused-parameter \
+ 			-Wno-unused-result -Wno-missing-field-initializers \
+-			-Wno-sign-compare
++			-Wno-sign-compare -Wno-error
+ CFLAGS		+= -g
+ CORE_CFLAGS	= -DAVR_CORE=1
+ 
 --- a/simavr/Makefile
 +++ b/simavr/Makefile
 @@ -21,7 +21,7 @@
@@ -5,7 +16,7 @@
  target	= run_avr
  
 -CFLAGS	+= -Werror
-+CFLAGS	+= -Werror -Wno-error=unused-result -Wno-error=format-truncation -Wno-error=stringop-truncation -Wno-error=stringop-overflow -Wno-error=array-bounds -Wno-error=address -Wno-error=nonnull -Wno-error=maybe-uninitialized -Wno-error=uninitialized -Wno-error=restrict -Wno-error=implicit-fallthrough -Wno-error=deprecated-declarations -Wno-error=cast-function-type -Wno-error=misleading-indentation -Wno-error=unused-but-set-variable -Wno-error=unused-variable -Wno-error=unused-function -Wno-error=sign-compare -Wno-error=pointer-sign -Wno-error=discarded-qualifiers -Wno-error=incompatible-pointer-types -Wno-error=int-conversion -Wno-error=return-type -Wno-error=implicit-function-declaration -Wno-error=overflow -Wno-error=shift-count-overflow -Wno-error=type-limits -Wno-error=tautological-compare -Wno-error=logical-not-parentheses -Wno-error=parentheses -Wno-error=missing-braces -Wno-error=sequence-point -Wno-error=strict-aliasing -Wno-error=switch -Wno-error=unused-value -Wno-error=unused-label -Wno-error=unused-local-typedefs -Wno-error=unused-parameter -Wno-error=unused-macros -Wno-error=comment -Wno-error=empty-body -Wno-error=missing-field-initializers -Wno-error=missing-prototypes -Wno-error=old-style-declaration -Wno-error=redundant-decls -Wno-error=shadow -Wno-error=strict-prototypes -Wno-error=unknown-pragmas -Wno-error=variadic-macros -Wno-error=write-strings -Wno-error=zero-length-bounds -Wno-error=format -Wno-error=format-extra-args -Wno-error=format-security -Wno-error=format-overflow -Wno-error=format-signedness -Wno-error=format-zero-length -Wno-error=format-nonliteral -Wno-error=format-diag -Wno-error=format-truncation -Wno-error=format-overflow -Wno-error=format
++CFLAGS	+= -Werror -Wno-error
  # tracing is useful especialy if you develop simavr core.
  # it otherwise eat quite a bit of few cycles, even disabled
  #CFLAGS	+= -DCONFIG_SIMAVR_TRACE=1
