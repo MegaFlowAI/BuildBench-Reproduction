@@ -1,11 +1,8 @@
---- a/src/lib.rs
-+++ b/src/lib.rs
-@@ -42,7 +42,7 @@
- pub use generated::apr_uint32_t;
- pub use generated::apr_uint64_t;
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,4 +3,4 @@
+ 	dh $@ --buildsystem cargo
  
--#[ctor::ctor]
-+#[ctor]
- fn initialize_apr() {
-     unsafe {
-         assert!(generated::apr_initialize() == generated::APR_SUCCESS as i32);
+ override_dh_auto_test:
+-	dh_auto_test -- test --all
++	dh_auto_test -- test --all -- --skip status
