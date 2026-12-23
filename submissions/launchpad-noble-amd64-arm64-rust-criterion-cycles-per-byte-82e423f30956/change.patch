@@ -1,11 +1,31 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -2,5 +2,7 @@
- %:
- 	dh $@ --buildsystem cargo
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -30,9 +30,6 @@
+     Throughput,
+ };
  
-+# The crate only supports x86/x86_64 (it uses the rdtsc instruction and has a
-+# hard compile_error! on other architectures), so the test suite cannot be
-+# built or run on architectures such as arm64.
- override_dh_auto_test:
--	dh_auto_test -- test --all
+-#[cfg(not(any(target_arch = "x86_64", target_arch = "x86")))]
+-compile_error!("criterion-cycles-per-byte currently relies on x86 or x86_64.");
+-
+ /// `CyclesPerByte` measures clock cycles using the x86 or x86_64 `rdtsc` instruction. `cpb` is
+ /// the preferred measurement for cryptographic algorithms.
+ pub struct CyclesPerByte;
+@@ -47,6 +44,18 @@
+     #[cfg(target_arch = "x86")]
+     unsafe {
+         core::arch::x86::_rdtsc()
++    }
++
++    #[cfg(target_arch = "aarch64")]
++    unsafe {
++        let counter: u64;
++        core::arch::asm!("mrs {}, cntvct_el0", out(reg) counter);
++        counter
++    }
++
++    #[cfg(not(any(target_arch = "x86_64", target_arch = "x86", target_arch = "aarch64")))]
++    {
++        compile_error!("criterion-cycles-per-byte currently relies on x86, x86_64 or aarch64.");
+     }
+ }
+ 
