@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -102,6 +102,12 @@
+ export $(BUILDFLAGS) $(patsubst %,%_FOR_TARGET,$(BUILDFLAGS))
+ $(foreach flag,$(BUILDFLAGS),$(eval $(flag) := $(shell $(dpkg_buildflags_host) --get $(flag))))
+ $(foreach flag,$(BUILDFLAGS),$(eval $(flag)_FOR_TARGET := $(shell $(dpkg_buildflags_target) --get $(flag))))
++# The host flags are exported into the environment, so they also reach the
++# cross compilers built here (e.g. the xgcc used to configure target
++# libraries).  Drop host-architecture-only hardening options which the
++# MinGW-w64 targets reject.
++host_arch_flags := -mbranch-protection=standard -mno-omit-leaf-frame-pointer
++$(foreach flag,$(BUILDFLAGS),$(eval $(flag) := $(filter-out $(host_arch_flags),$($(flag)))))
+ CFLAGS += -Wall
+ CFLAGS_FOR_TARGET += -Wall
+ CXXFLAGS += -Wall
