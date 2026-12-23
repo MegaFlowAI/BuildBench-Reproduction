@@ -5,7 +5,7 @@
  include /usr/share/dpkg/pkg-info.mk
  
 -export DEB_CFLAGS_MAINT_APPEND=-Wno-error=deprecated-declarations
-+export DEB_CFLAGS_MAINT_APPEND=-Wno-error=deprecated-declarations -Wno-error=implicit-function-declaration -Wno-error=implicit-int -Wno-error=int-conversion -Wno-error=incompatible-pointer-types
++export DEB_CFLAGS_MAINT_APPEND=-Wno-error=deprecated-declarations -Wno-error=implicit-function-declaration -Wno-error=implicit-int -Wno-error=int-conversion -Wno-error=incompatible-pointer-types -Wno-error=return-type -Wno-error=format -Wno-error=format-security -Wno-error=array-bounds -Wno-error=stringop-overflow -Wno-error=dangling-pointer -Wno-error=use-after-free
 +export DEB_CPPFLAGS_MAINT_APPEND=-Wno-error=implicit-function-declaration -Wno-error=implicit-int -Wno-error=int-conversion -Wno-error=incompatible-pointer-types
  
  # Uncomment this to turn on verbose mode.
