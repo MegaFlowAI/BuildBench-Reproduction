@@ -1,23 +1,11 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -2,6 +2,19 @@
- #SPDX-License-Identifier: Apache-2.0
- #Copyright 2018-2025 Gliim LLC.
+--- a/Makefile
++++ b/Makefile
+@@ -99,7 +99,7 @@
  
-+# Upstream Makefile hardcodes -fcf-protection and -fstack-clash-protection in
-+# CFLAGS. These are only supported on x86 targets, so strip them on other
-+# architectures by filtering the flags out of the upstream CFLAGS value.
-+DEB_HOST_ARCH ?= $(shell dpkg-architecture -qDEB_HOST_ARCH)
-+
-+ifneq (,$(filter $(DEB_HOST_ARCH),amd64 i386 x32))
-+  GOLF_ARCH_FILTER = cat
-+else
-+  GOLF_ARCH_FILTER = sed -e 's/-fcf-protection//g' -e 's/-fstack-clash-protection//g'
-+endif
-+
- %:
--	GG_DEBIAN_BUILD=1 dh $@
-+	GG_DEBIAN_BUILD=1 dh $@ --buildsystem=makefile
  
-+override_dh_auto_build:
-+	GG_DEBIAN_BUILD=1 dh_auto_build -- CFLAGS="$$( $(MAKE) -s -f Makefile -p 2>/dev/null | sed -n 's/^CFLAGS = //p' | head -n1 | $(GOLF_ARCH_FILTER) )"
+ #C flags are as strict as we can do, in order to discover as many bugs as early on
+-CFLAGS=$(CFLAGS_WARN_ERROR) -Wall -Wextra -Wuninitialized -Wmissing-declarations -Wformat -Werror=format-security -Wno-format-zero-length -funsigned-char -fpic -fno-semantic-interposition  $(GG_MARIA_INCLUDE) $(GG_POSTGRES_INCLUDE) $(GG_SERVICE_INCLUDE) $(GG_LIBXML2_INCLUDE) -DGG_OSNAME="\"$(OSNAME)\"" -DGG_OSVERSION="\"$(OSVERSION)\"" -DGG_PKGVERSION="\"$(PACKAGE_VERSION)\"" -DGG_ROOT="\"$(GG_ROOT)\"" $(OPTIM_COMP) $(ASAN) -fmax-errors=5 -Wdate-time -fstack-protector-strong -D_FORTIFY_SOURCE=3 -fstack-clash-protection -fcf-protection $(GCC_FPREFIXMAP)
++CFLAGS=$(CFLAGS_WARN_ERROR) -Wall -Wextra -Wuninitialized -Wmissing-declarations -Wformat -Werror=format-security -Wno-format-zero-length -funsigned-char -fpic -fno-semantic-interposition  $(GG_MARIA_INCLUDE) $(GG_POSTGRES_INCLUDE) $(GG_SERVICE_INCLUDE) $(GG_LIBXML2_INCLUDE) -DGG_OSNAME="\"$(OSNAME)\"" -DGG_OSVERSION="\"$(OSVERSION)\"" -DGG_PKGVERSION="\"$(PACKAGE_VERSION)\"" -DGG_ROOT="\"$(GG_ROOT)\"" $(OPTIM_COMP) $(ASAN) -fmax-errors=5 -Wdate-time -fstack-protector-strong -D_FORTIFY_SOURCE=3 -fstack-clash-protection $(if $(filter x86_64,$(shell uname -m)),-fcf-protection) $(GCC_FPREFIXMAP)
+ 
+ #linker flags include mariadb (LGPL), crypto (OpenSSL, permissive license). This is for building object code that's part 
+ #this is for installation at customer's site where we link GOLF with mariadb (LGPL), crypto (OpenSSL)
