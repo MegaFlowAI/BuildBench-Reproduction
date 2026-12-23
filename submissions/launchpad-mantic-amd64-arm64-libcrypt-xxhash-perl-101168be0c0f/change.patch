@@ -1,18 +1,16 @@
 --- a/Build.PL
 +++ b/Build.PL
-@@ -35,6 +35,17 @@
+@@ -35,6 +35,15 @@
      }
  );
  
 +# xxh_x86dispatch.c only compiles on x86/x86_64; it is an optional add-on and
-+# is not needed by the XS code.  Drop it from the build on other architectures.
++# is not needed by the XS code.  The headers in ext/xxHash are still required,
++# so only drop the x86-only dispatch source from the build on other arches.
 +if ($Config::Config{archname} !~ /^(?:x86_64|i[3-6]86)/) {
 +    my @c_source = @{ $build->{properties}{c_source} };
 +    @c_source = grep { $_ ne 'ext/xxHash' } @c_source;
 +    $build->{properties}{c_source} = \@c_source;
-+    my @include_dirs = @{ $build->{properties}{include_dirs} };
-+    @include_dirs = grep { $_ ne 'ext/xxHash' } @include_dirs;
-+    $build->{properties}{include_dirs} = \@include_dirs;
 +}
 +
  $build->create_build_script;
