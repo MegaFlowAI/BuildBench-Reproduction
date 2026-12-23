@@ -1,17 +1,15 @@
---- a/setup.py
-+++ b/setup.py
-@@ -97,7 +97,6 @@
-     packages=["hug"],
-     requires=["falcon", "requests"],
-     install_requires=["falcon==2.0.0", "requests"],
--    setup_requires=["pytest-runner"],
-     tests_require=["pytest", "mock", "marshmallow"],
-     ext_modules=ext_modules,
-     cmdclass=cmdclass,
-@@ -115,6 +114,3 @@
-         "Programming Language :: Python :: 3.6",
-         "Programming Language :: Python :: 3.7",
-         "Topic :: Software Development :: Libraries",
--        "Topic :: Utilities",
--    ],
--)
+--- a/debian/rules
++++ b/debian/rules
+@@ -10,6 +10,12 @@
+ %:
+ 	dh $@ --with python3 --buildsystem=pybuild
+ 
++override_dh_auto_configure:
++	dh_auto_configure
++
++override_dh_auto_build:
++	dh_auto_build -- --without-cython
++
+ override_dh_auto_clean:
+ 	dh_auto_clean
+ 	rm .cache -rf
