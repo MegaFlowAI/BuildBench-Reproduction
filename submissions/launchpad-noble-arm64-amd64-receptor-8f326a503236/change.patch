@@ -1,8 +1,1098 @@
---- a/debian/patches/series
-+++ b/debian/patches/series
-@@ -1,5 +1,4 @@
- websocket-test-unused.patch
- local_mod.patch
--go-120-121.patch
- fix-tox-test.patch
- receptorctl-importlib.patch
+--- a/debian/patches/go-120-121.patch
++++ b/debian/patches/go-120-121.patch
+@@ -8,1091 +8,20 @@
+  go.mod                                     |  36 +-
+  go.sum                                     |  74 ++--
+  pkg/netceptor/conn.go                      |  12 +-
+- pkg/netceptor/mock_netceptor/packetconn.go | 389 +++++++++++----------
++ pkg/netceptor/mock_netceptor/packetconn.go | 389 +++++++++++---------
+  pkg/netceptor/packetconn.go                |  40 ++-
+  7 files changed, 294 insertions(+), 261 deletions(-)
+ 
+ diff --git a/docs/source/installation.rst b/docs/source/installation.rst
+-index 634a40714..4025e9a2b 100644
++index 634a40714..4025e9a2e 100644
+ --- a/docs/source/installation.rst
+ +++ b/docs/source/installation.rst
+ @@ -6,7 +6,7 @@ Installation guide
+  
+- Download and extract precompiled binary for your OS and platform from `the releases page on GitHub <https://github.com/ansible/receptor/releases>`_
++  Download and extract precompiled binary for your OS and platform from `the releases page on GitHub <https://github.com/ansible/receptor/releases>`_
+  
+ -Alternatively, you can compile from source code (Golang 1.19+ required)
+ +Alternatively, you can compile from source code (Golang 1.20+ required)
+  
+- .. code::
++  .. code::
+  
+-diff --git a/go.mod b/go.mod
+-index 53f28d55f..2cbf7c054 100644
+---- a/go.mod
+-+++ b/go.mod
+-@@ -1,9 +1,9 @@
+- module github.com/ansible/receptor
+- 
+--go 1.19
+-+go 1.20
+- 
+- require (
+--	github.com/creack/pty v1.1.18
+-+	github.com/creack/pty v1.1.20
+- 	github.com/fortytw2/leaktest v1.3.0
+- 	github.com/fsnotify/fsnotify v1.6.0
+- 	github.com/ghjm/cmdline v0.1.2
+-@@ -15,11 +15,11 @@ require (
+- 	github.com/minio/highwayhash v1.0.2
+- 	github.com/pbnjay/memory v0.0.0-20210728143218-7b4eea64cf58
+- 	github.com/prep/socketpair v0.0.0-20171228153254-c2c6a7f821c2
+--	github.com/quic-go/quic-go v0.34.0
+-+	github.com/quic-go/quic-go v0.40.1
+- 	github.com/rogpeppe/go-internal v1.10.0
+- 	github.com/songgao/water v0.0.0-20200317203138-2b4b6d7c09d8
+- 	github.com/vishvananda/netlink v1.1.0
+--	golang.org/x/net v0.17.0
+-+	golang.org/x/net v0.19.0
+- 	gopkg.in/yaml.v2 v2.4.0
+- 	k8s.io/api v0.27.1
+- 	k8s.io/apimachinery v0.27.1
+-@@ -29,7 +29,7 @@ require (
+- require (
+- 	github.com/davecgh/go-spew v1.1.1 // indirect
+- 	github.com/emicklei/go-restful/v3 v3.10.2 // indirect
+--	github.com/go-logr/logr v1.2.4 // indirect
+-+	github.com/go-logr/logr v1.3.0 // indirect
+- 	github.com/go-openapi/jsonpointer v0.19.6 // indirect
+- 	github.com/go-openapi/jsonreference v0.20.2 // indirect
+- 	github.com/go-openapi/swag v0.22.3 // indirect
+-@@ -37,32 +37,34 @@ require (
+- 	github.com/gogo/protobuf v1.3.2 // indirect
+- 	github.com/golang/protobuf v1.5.3 // indirect
+- 	github.com/google/gnostic v0.6.9 // indirect
+--	github.com/google/go-cmp v0.5.9 // indirect
+-+	github.com/google/go-cmp v0.6.0 // indirect
+- 	github.com/google/gofuzz v1.2.0 // indirect
+--	github.com/google/pprof v0.0.0-20230502171905-255e3b9b56de // indirect
+-+	github.com/google/pprof v0.0.0-20231229205709-960ae82b1e42 // indirect
+- 	github.com/google/uuid v1.3.0 // indirect
+- 	github.com/imdario/mergo v0.3.15 // indirect
+- 	github.com/josharian/intern v1.0.0 // indirect
+- 	github.com/json-iterator/go v1.1.12 // indirect
+-+	github.com/kr/pretty v0.3.1 // indirect
+- 	github.com/mailru/easyjson v0.7.7 // indirect
+- 	github.com/moby/spdystream v0.2.0 // indirect
+- 	github.com/modern-go/concurrent v0.0.0-20180306012644-bacd9c7ef1dd // indirect
+- 	github.com/modern-go/reflect2 v1.0.2 // indirect
+- 	github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822 // indirect
+--	github.com/onsi/ginkgo/v2 v2.9.4 // indirect
+--	github.com/quic-go/qtls-go1-19 v0.3.2 // indirect
+--	github.com/quic-go/qtls-go1-20 v0.2.2 // indirect
+-+	github.com/onsi/ginkgo/v2 v2.13.2 // indirect
+-+	github.com/quic-go/qtls-go1-20 v0.4.1 // indirect
+- 	github.com/spf13/pflag v1.0.5 // indirect
+-+	github.com/stretchr/testify v1.8.4 // indirect
+- 	github.com/vishvananda/netns v0.0.4 // indirect
+--	golang.org/x/crypto v0.14.0 // indirect
+--	golang.org/x/exp v0.0.0-20230425010034-47ecfdc1ba53 // indirect
+--	golang.org/x/mod v0.10.0 // indirect
+-+	go.uber.org/mock v0.4.0 // indirect
+-+	golang.org/x/crypto v0.17.0 // indirect
+-+	golang.org/x/exp v0.0.0-20240103183307-be819d1f06fc // indirect
+-+	golang.org/x/mod v0.14.0 // indirect
+- 	golang.org/x/oauth2 v0.7.0 // indirect
+--	golang.org/x/sys v0.13.0 // indirect
+--	golang.org/x/term v0.13.0 // indirect
+--	golang.org/x/text v0.13.0 // indirect
+-+	golang.org/x/sys v0.15.0 // indirect
+-+	golang.org/x/term v0.15.0 // indirect
+-+	golang.org/x/text v0.14.0 // indirect
+- 	golang.org/x/time v0.3.0 // indirect
+--	golang.org/x/tools v0.8.0 // indirect
+-+	golang.org/x/tools v0.16.1 // indirect
+- 	google.golang.org/appengine v1.6.7 // indirect
+- 	google.golang.org/protobuf v1.30.0 // indirect
+- 	gopkg.in/inf.v0 v0.9.1 // indirect
+-diff --git a/go.sum b/go.sum
+-index 9419e9b9c..960427559 100644
+---- a/go.sum
+-+++ b/go.sum
+-@@ -12,8 +12,8 @@ github.com/cncf/udpa/go v0.0.0-20191209042840-269d4d468f6f/go.mod h1:M8M6+tZqaGX
+- github.com/cncf/udpa/go v0.0.0-20201120205902-5459f2c99403/go.mod h1:WmhPx2Nbnhtbo57+VJT5O0JRkEi1Wbu0z5j0R8u5Hbk=
+- github.com/cncf/xds/go v0.0.0-20210312221358-fbca930ec8ed/go.mod h1:eXthEFrGJvWHgFFCl3hGmgk+/aYT6PnTQLykKQRLhEs=
+- github.com/creack/pty v1.1.9/go.mod h1:oKZEueFk5CKHvIhNR5MUki03XCEU+Q6VDXinZuGJ33E=
+--github.com/creack/pty v1.1.18 h1:n56/Zwd5o6whRC5PMGretI4IdRLlmBXYNjScPaBgsbY=
+--github.com/creack/pty v1.1.18/go.mod h1:MOBLtS5ELjhRRrroQr9kyvTxUAFNvYEK993ew/Vr4O4=
+-+github.com/creack/pty v1.1.20 h1:VIPb/a2s17qNeQgDnkfZC35RScx+blkKF8GV68n80J4=
+-+github.com/creack/pty v1.1.20/go.mod h1:MOBLtS5ELjhRRrroQr9kyvTxUAFNvYEK993ew/Vr4O4=
+- github.com/davecgh/go-spew v1.1.0/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
+- github.com/davecgh/go-spew v1.1.1 h1:vj9j/u1bqnvCEfJOwUhtlOARqs3+rkHYY13jYWTU97c=
+- github.com/davecgh/go-spew v1.1.1/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
+-@@ -36,8 +36,8 @@ github.com/ghjm/cmdline v0.1.2 h1:XhhlCLSPx4qYf+eNDNzge3lBtymw5ZbWMnJfOFbuL6k=
+- github.com/ghjm/cmdline v0.1.2/go.mod h1:w+7xIuuBUPEik5PI6gho/gLu161qFYatvw6AQ7B73K4=
+- github.com/ghodss/yaml v1.0.0/go.mod h1:4dBDuWmgqj2HViK6kFavaiC9ZROes6MMH2rRYeMEF04=
+- github.com/go-logr/logr v1.2.0/go.mod h1:jdQByPbusPIv2/zmleS9BjJVeZ6kBagPoEUsqbVz/1A=
+--github.com/go-logr/logr v1.2.4 h1:g01GSCwiDw2xSZfjJ2/T9M+S6pFdcNtFYsp+Y43HYDQ=
+--github.com/go-logr/logr v1.2.4/go.mod h1:jdQByPbusPIv2/zmleS9BjJVeZ6kBagPoEUsqbVz/1A=
+-+github.com/go-logr/logr v1.3.0 h1:2y3SDp0ZXuc6/cjLSZ+Q3ir+QB9T/iG5yYRXqsagWSY=
+-+github.com/go-logr/logr v1.3.0/go.mod h1:9T104GzyrTigFIr8wt5mBrctHMim0Nb2HLGrmQ40KvY=
+- github.com/go-openapi/jsonpointer v0.19.6 h1:eCs3fxoIi3Wh6vtgmLTOjdhSpiqphQ+DaPn38N2ZdrE=
+- github.com/go-openapi/jsonpointer v0.19.6/go.mod h1:osyAmYz/mB/C3I+WsTTSgw1ONzaLJoLCyoi6/zppojs=
+- github.com/go-openapi/jsonreference v0.20.2 h1:3sVjiK66+uXK/6oQ8xgcRKcFgQ5KXa2KvnJRumpMGbE=
+-@@ -78,13 +78,13 @@ github.com/google/go-cmp v0.3.1/go.mod h1:8QqcDgzrUqlUb/G2PQTWiueGozuR1884gddMyw
+- github.com/google/go-cmp v0.4.0/go.mod h1:v8dTdLbMG2kIc/vJvl+f65V22dbkXbowE6jgT/gNBxE=
+- github.com/google/go-cmp v0.5.0/go.mod h1:v8dTdLbMG2kIc/vJvl+f65V22dbkXbowE6jgT/gNBxE=
+- github.com/google/go-cmp v0.5.5/go.mod h1:v8dTdLbMG2kIc/vJvl+f65V22dbkXbowE6jgT/gNBxE=
+--github.com/google/go-cmp v0.5.9 h1:O2Tfq5qg4qc4AmwVlvv0oLiVAGB7enBSJ2x2DqQFi38=
+--github.com/google/go-cmp v0.5.9/go.mod h1:17dUlkBOakJ0+DkrSSNjCkIjxS6bF9zb3elmeNGIjoY=
+-+github.com/google/go-cmp v0.6.0 h1:ofyhxvXcZhMsU5ulbFiLKl/XBFqE1GSq7atu8tAmTRI=
+-+github.com/google/go-cmp v0.6.0/go.mod h1:17dUlkBOakJ0+DkrSSNjCkIjxS6bF9zb3elmeNGIjoY=
+- github.com/google/gofuzz v1.0.0/go.mod h1:dBl0BpW6vV/+mYPU4Po3pmUjxk6FQPldtuIdl/M65Eg=
+- github.com/google/gofuzz v1.2.0 h1:xRy4A+RhZaiKjJ1bPfwQ8sedCA+YS2YcCHW6ec7JMi0=
+- github.com/google/gofuzz v1.2.0/go.mod h1:dBl0BpW6vV/+mYPU4Po3pmUjxk6FQPldtuIdl/M65Eg=
+--github.com/google/pprof v0.0.0-20230502171905-255e3b9b56de h1:6bMcLOeKoNo0+mTOb1ee3McF6CCKGixjLR3EDQY1Jik=
+--github.com/google/pprof v0.0.0-20230502171905-255e3b9b56de/go.mod h1:79YE0hCXdHag9sBkw2o+N/YnZtTkXi0UT9Nnixa5eYk=
+-+github.com/google/pprof v0.0.0-20231229205709-960ae82b1e42 h1:dHLYa5D8/Ta0aLR2XcPsrkpAgGeFs6thhMcQK0oQ0n8=
+-+github.com/google/pprof v0.0.0-20231229205709-960ae82b1e42/go.mod h1:czg5+yv1E0ZGTi6S6vVK1mke0fV+FaUhNGcd6VRS9Ik=
+- github.com/google/shlex v0.0.0-20191202100458-e7afc7fbc510 h1:El6M4kTTCOh6aBiKaUGG7oYTSPP8MxqL4YI3kZKwcP4=
+- github.com/google/shlex v0.0.0-20191202100458-e7afc7fbc510/go.mod h1:pupxD2MaaD3pAXIBCelhxNneeOaAeabZDe5s4K6zSpQ=
+- github.com/google/uuid v1.1.2/go.mod h1:TIyPZe4MgqvfeYDBFedMoGGpEw/LqOeaOT+nhxU+yHo=
+-@@ -106,7 +106,8 @@ github.com/kisielk/errcheck v1.5.0/go.mod h1:pFxgyoBC7bSaBwPgfKdkLd5X25qrDl4LWUI
+- github.com/kisielk/gotool v1.0.0/go.mod h1:XhKaO+MFFWcvkIS/tQcRk01m1F5IRFswLeQ+oQHNcck=
+- github.com/kr/pretty v0.2.0/go.mod h1:ipq/a2n7PKx3OHsz4KJII5eveXtPO4qwEXGdVfWzfnI=
+- github.com/kr/pretty v0.2.1/go.mod h1:ipq/a2n7PKx3OHsz4KJII5eveXtPO4qwEXGdVfWzfnI=
+--github.com/kr/pretty v0.3.0 h1:WgNl7dwNpEZ6jJ9k1snq4pZsg7DOEN8hP9Xw0Tsjwk0=
+-+github.com/kr/pretty v0.3.1 h1:flRD4NNwYAUpkphVc1HcthR4KEIFJ65n8Mw5qdRn3LE=
+-+github.com/kr/pretty v0.3.1/go.mod h1:hoEshYVHaxMs3cyo3Yncou5ZscifuDolrwPKZanG3xk=
+- github.com/kr/pty v1.1.1/go.mod h1:pFQYn66WHrOpPYNljwOMqo10TkYh1fy3cYio2l3bCsQ=
+- github.com/kr/text v0.1.0/go.mod h1:4Jbv+DJW3UT/LiOwJeYQe1efqtUx/iVham/4vfdArNI=
+- github.com/kr/text v0.2.0 h1:5Nx0Ya0ZqY2ygV366QzturHI13Jq95ApcVaJBhpS+AY=
+-@@ -124,24 +125,24 @@ github.com/modern-go/reflect2 v1.0.2 h1:xBagoLtFs94CBntxluKeaWgTMpvLxC4ur3nMaC9G
+- github.com/modern-go/reflect2 v1.0.2/go.mod h1:yWuevngMOJpCy52FWWMvUC8ws7m/LJsjYzDa0/r8luk=
+- github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822 h1:C3w9PqII01/Oq1c1nUAm88MOHcQC9l5mIlSMApZMrHA=
+- github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822/go.mod h1:+n7T8mK8HuQTcFwEeznm/DIxMOiR9yIdICNftLE1DvQ=
+--github.com/onsi/ginkgo/v2 v2.9.4 h1:xR7vG4IXt5RWx6FfIjyAtsoMAtnc3C/rFXBBd2AjZwE=
+--github.com/onsi/ginkgo/v2 v2.9.4/go.mod h1:gCQYp2Q+kSoIj7ykSVb9nskRSsR6PUj4AiLywzIhbKM=
+--github.com/onsi/gomega v1.27.6 h1:ENqfyGeS5AX/rlXDd/ETokDz93u0YufY1Pgxuy/PvWE=
+-+github.com/onsi/ginkgo/v2 v2.13.2 h1:Bi2gGVkfn6gQcjNjZJVO8Gf0FHzMPf2phUei9tejVMs=
+-+github.com/onsi/ginkgo/v2 v2.13.2/go.mod h1:XStQ8QcGwLyF4HdfcZB8SFOS/MWCgDuXMSBe6zrvLgM=
+-+github.com/onsi/gomega v1.29.0 h1:KIA/t2t5UBzoirT4H9tsML45GEbo3ouUnBHsCfD2tVg=
+- github.com/pbnjay/memory v0.0.0-20210728143218-7b4eea64cf58 h1:onHthvaw9LFnH4t2DcNVpwGmV9E1BkGknEliJkfwQj0=
+- github.com/pbnjay/memory v0.0.0-20210728143218-7b4eea64cf58/go.mod h1:DXv8WO4yhMYhSNPKjeNKa5WY9YCIEBRbNzFFPJbWO6Y=
+-+github.com/pkg/diff v0.0.0-20210226163009-20ebb0f2a09e/go.mod h1:pJLUxLENpZxwdsKMEsNbx1VGcRFpLqf3715MtcvvzbA=
+- github.com/pkg/errors v0.9.1 h1:FEBLx1zS214owpjy7qsBeixbURkuhQAwrK5UwLGTwt4=
+- github.com/pmezard/go-difflib v1.0.0 h1:4DBwDE0NGyQoBHbLQYPwSUPoCMWR5BEzIk/f1lZbAQM=
+- github.com/pmezard/go-difflib v1.0.0/go.mod h1:iKH77koFhYxTK1pcRnkKkqfTogsbg7gZNVY4sRDYZ/4=
+- github.com/prep/socketpair v0.0.0-20171228153254-c2c6a7f821c2 h1:vzKDZ0uNPcOdITzZT5d4Tn2YOalCMqIhYzVNq/oRjlw=
+- github.com/prep/socketpair v0.0.0-20171228153254-c2c6a7f821c2/go.mod h1:E/IaW35yb7xPACTLciISfz5w+jqPwmnXwDdmilSl/Nc=
+- github.com/prometheus/client_model v0.0.0-20190812154241-14fe0d1b01d4/go.mod h1:xMI15A0UPsDsEKsMN9yxemIoYk6Tm2C1GtYGdfGttqA=
+--github.com/quic-go/qtls-go1-19 v0.3.2 h1:tFxjCFcTQzK+oMxG6Zcvp4Dq8dx4yD3dDiIiyc86Z5U=
+--github.com/quic-go/qtls-go1-19 v0.3.2/go.mod h1:ySOI96ew8lnoKPtSqx2BlI5wCpUVPT05RMAlajtnyOI=
+--github.com/quic-go/qtls-go1-20 v0.2.2 h1:WLOPx6OY/hxtTxKV1Zrq20FtXtDEkeY00CGQm8GEa3E=
+--github.com/quic-go/qtls-go1-20 v0.2.2/go.mod h1:JKtK6mjbAVcUTN/9jZpvLbGxvdWIKS8uT7EiStoU1SM=
+--github.com/quic-go/quic-go v0.34.0 h1:OvOJ9LFjTySgwOTYUZmNoq0FzVicP8YujpV0kB7m2lU=
+--github.com/quic-go/quic-go v0.34.0/go.mod h1:+4CVgVppm0FNjpG3UcX8Joi/frKOH7/ciD5yGcwOO1g=
+-+github.com/quic-go/qtls-go1-20 v0.4.1 h1:D33340mCNDAIKBqXuAvexTNMUByrYmFYVfKfDN5nfFs=
+-+github.com/quic-go/qtls-go1-20 v0.4.1/go.mod h1:X9Nh97ZL80Z+bX/gUXMbipO6OxdiDi58b/fMC9mAL+k=
+-+github.com/quic-go/quic-go v0.40.1 h1:X3AGzUNFs0jVuO3esAGnTfvdgvL4fq655WaOi1snv1Q=
+-+github.com/quic-go/quic-go v0.40.1/go.mod h1:PeN7kuVJ4xZbxSv/4OX6S1USOX8MJvydwpTx31vx60c=
+- github.com/rogpeppe/fastuuid v1.2.0/go.mod h1:jVj6XXZzXRy/MSR5jhDC/2q6DgLz+nrA6LYCDYWNEvQ=
+-+github.com/rogpeppe/go-internal v1.9.0/go.mod h1:WtVeX8xhTBvf0smdhujwtBcq4Qrzq/fJaraNFVN+nFs=
+- github.com/rogpeppe/go-internal v1.10.0 h1:TMyTOH3F/DB16zRVcYyreMH6GnZZrwQVAoYjRBZyWFQ=
+- github.com/rogpeppe/go-internal v1.10.0/go.mod h1:UQnix2H7Ngw/k4C5ijL5+65zddjncjaFoBhdsK/akog=
+- github.com/songgao/water v0.0.0-20200317203138-2b4b6d7c09d8 h1:TG/diQgUe0pntT/2D9tmUCz4VNwm9MfrtPr0SU2qSX8=
+-@@ -158,8 +159,9 @@ github.com/stretchr/testify v1.5.1/go.mod h1:5W2xD1RspED5o8YsWQXVCued0rvSQ+mT+I5
+- github.com/stretchr/testify v1.6.1/go.mod h1:6Fq8oRcR53rry900zMqJjRRixrwX3KX962/h/Wwjteg=
+- github.com/stretchr/testify v1.7.1/go.mod h1:6Fq8oRcR53rry900zMqJjRRixrwX3KX962/h/Wwjteg=
+- github.com/stretchr/testify v1.8.0/go.mod h1:yNjHg4UonilssWZ8iaSj1OCr/vHnekPRkoO+kdMU+MU=
+--github.com/stretchr/testify v1.8.1 h1:w7B6lhMri9wdJUVmEZPGGhZzrYTPvgJArz7wNPgYKsk=
+- github.com/stretchr/testify v1.8.1/go.mod h1:w2LPCIKwWwSfY2zedu0+kehJoqGctiVI29o6fzry7u4=
+-+github.com/stretchr/testify v1.8.4 h1:CcVxjf3Q8PM0mHUKJCdn+eZZtm5yQwehR5yeSVQQcUk=
+-+github.com/stretchr/testify v1.8.4/go.mod h1:sz/lmYIOXD/1dqDmKjjqLyZ2RngseejIcXlSw2iwfAo=
+- github.com/vishvananda/netlink v1.1.0 h1:1iyaYNBLmP6L0220aDnYQpo1QEV4t4hJ+xEEhhJH8j0=
+- github.com/vishvananda/netlink v1.1.0/go.mod h1:cTgwzPIzzgDAYoQrMm0EdrjRUBkTqKYppBueQtXaqoE=
+- github.com/vishvananda/netns v0.0.0-20191106174202-0a2b9b5464df/go.mod h1:JP3t17pCcGlemwknint6hfoeCVQrEMVwxRLRjXpq+BU=
+-@@ -172,22 +174,24 @@ github.com/yuin/goldmark v1.1.27/go.mod h1:3hX8gzYuyVAZsxl0MRgGTJEmQBFcNTphYh9de
+- github.com/yuin/goldmark v1.2.1/go.mod h1:3hX8gzYuyVAZsxl0MRgGTJEmQBFcNTphYh9decYSb74=
+- github.com/yuin/goldmark v1.3.5/go.mod h1:mwnBkeHKe2W/ZEtQ+71ViKU8L12m81fl3OWwC1Zlc8k=
+- go.opentelemetry.io/proto/otlp v0.7.0/go.mod h1:PqfVotwruBrMGOCsRd/89rSnXhoiJIqeYNgFYFoEGnI=
+-+go.uber.org/mock v0.4.0 h1:VcM4ZOtdbR4f6VXfiOpwpVJDL6lCReaZ6mw31wqh7KU=
+-+go.uber.org/mock v0.4.0/go.mod h1:a6FSlNadKUHUa9IP5Vyt1zh4fC7uAwxMutEAscFbkZc=
+- golang.org/x/crypto v0.0.0-20190308221718-c2843e01d9a2/go.mod h1:djNgcEr1/C05ACkg1iLfiJU5Ep61QUkGW8qpdssI0+w=
+- golang.org/x/crypto v0.0.0-20191011191535-87dc89f01550/go.mod h1:yigFU9vqHzYiE8UmvKecakEJjdnWj3jj499lnFckfCI=
+- golang.org/x/crypto v0.0.0-20200622213623-75b288015ac9/go.mod h1:LzIPMQfyMNhhGPhUkYOs5KpL4U8rLKemX1yGLhDgUto=
+--golang.org/x/crypto v0.14.0 h1:wBqGXzWJW6m1XrIKlAH0Hs1JJ7+9KBwnIO8v66Q9cHc=
+--golang.org/x/crypto v0.14.0/go.mod h1:MVFd36DqK4CsrnJYDkBA3VC4m2GkXAM0PvzMCn4JQf4=
+-+golang.org/x/crypto v0.17.0 h1:r8bRNjWL3GshPW3gkd+RpvzWrZAwPS49OmTGZ/uhM4k=
+-+golang.org/x/crypto v0.17.0/go.mod h1:gCAAfMLgwOJRpTjQ2zCCt2OcSfYMTeZVSRtQlPC7Nq4=
+- golang.org/x/exp v0.0.0-20190121172915-509febef88a4/go.mod h1:CJ0aWSM057203Lf6IL+f9T1iT9GByDxfZKAQTCR3kQA=
+--golang.org/x/exp v0.0.0-20230425010034-47ecfdc1ba53 h1:5llv2sWeaMSnA3w2kS57ouQQ4pudlXrR0dCgw51QK9o=
+--golang.org/x/exp v0.0.0-20230425010034-47ecfdc1ba53/go.mod h1:V1LtkGg67GoY2N1AnLN78QLrzxkLyJw7RJb1gzOOz9w=
+-+golang.org/x/exp v0.0.0-20240103183307-be819d1f06fc h1:ao2WRsKSzW6KuUY9IWPwWahcHCgR0s52IfwutMfEbdM=
+-+golang.org/x/exp v0.0.0-20240103183307-be819d1f06fc/go.mod h1:iRJReGqOEeBhDZGkGbynYwcHlctCvnjTYIamk7uXpHI=
+- golang.org/x/lint v0.0.0-20181026193005-c67002cb31c3/go.mod h1:UVdnD1Gm6xHRNCYTkRU2/jEulfH38KcIWyp/GAMgvoE=
+- golang.org/x/lint v0.0.0-20190227174305-5b3e6a55c961/go.mod h1:wehouNa3lNwaWXcvxsM5YxQ5yQlVC4a0KAMCusXpPoU=
+- golang.org/x/lint v0.0.0-20190313153728-d0100b6bd8b3/go.mod h1:6SW0HCj/g11FgYtHlgUYUwCkIfeOF89ocIRzGO/8vkc=
+- golang.org/x/mod v0.2.0/go.mod h1:s0Qsj1ACt9ePp/hMypM3fl4fZqREWJwdYDEqhRiZZUA=
+- golang.org/x/mod v0.3.0/go.mod h1:s0Qsj1ACt9ePp/hMypM3fl4fZqREWJwdYDEqhRiZZUA=
+- golang.org/x/mod v0.4.2/go.mod h1:s0Qsj1ACt9ePp/hMypM3fl4fZqREWJwdYDEqhRiZZUA=
+--golang.org/x/mod v0.10.0 h1:lFO9qtOdlre5W1jxS3r/4szv2/6iXxScdzjoBMXNhYk=
+--golang.org/x/mod v0.10.0/go.mod h1:iBbtSCu2XBx23ZKBPSOrRkjjQPZFPuis4dIYUhu/chs=
+-+golang.org/x/mod v0.14.0 h1:dGoOF9QVLYng8IHTm7BAyWqCqSheQ5pYWGhzW00YJr0=
+-+golang.org/x/mod v0.14.0/go.mod h1:hTbmBsO62+eylJbnUtE2MGJUyE7QWk4xUqPFrRgJ+7c=
+- golang.org/x/net v0.0.0-20180724234803-3673e40ba225/go.mod h1:mL1N/T3taQHkDXs73rZJwtUhF3w3ftmwwsq0BUmARs4=
+- golang.org/x/net v0.0.0-20180826012351-8a410e7b638d/go.mod h1:mL1N/T3taQHkDXs73rZJwtUhF3w3ftmwwsq0BUmARs4=
+- golang.org/x/net v0.0.0-20190108225652-1e06a53dbb7e/go.mod h1:mL1N/T3taQHkDXs73rZJwtUhF3w3ftmwwsq0BUmARs4=
+-@@ -201,8 +205,8 @@ golang.org/x/net v0.0.0-20200822124328-c89045814202/go.mod h1:/O7V0waA8r7cgGh81R
+- golang.org/x/net v0.0.0-20201021035429-f5854403a974/go.mod h1:sp8m0HH+o8qH0wwXwYZr8TS3Oi6o0r6Gce1SSxlDquU=
+- golang.org/x/net v0.0.0-20210405180319-a5a99cb37ef4/go.mod h1:p54w0d4576C0XHj96bSt6lcn1PtDYWL6XObtHCRCNQM=
+- golang.org/x/net v0.0.0-20210805182204-aaa1db679c0d/go.mod h1:9nx3DQGgdP8bBQD5qxJ1jj9UTztislL4KSBs9R2vV5Y=
+--golang.org/x/net v0.17.0 h1:pVaXccu2ozPjCXewfr1S7xza/zcXTity9cCdXQYSjIM=
+--golang.org/x/net v0.17.0/go.mod h1:NxSsAGuq816PNPmqtQdLE42eU2Fs7NoRIZrHJAlaCOE=
+-+golang.org/x/net v0.19.0 h1:zTwKpTd2XuCqf8huc7Fo2iSy+4RHPd10s4KzeTnVr1c=
+-+golang.org/x/net v0.19.0/go.mod h1:CfAk/cbD4CthTvqiEl8NpboMuiuOYsAr/7NOjZJtv1U=
+- golang.org/x/oauth2 v0.0.0-20180821212333-d2e6202438be/go.mod h1:N/0e6XlmueqKjAGxoOufVs8QHGRruUQn6yWY3a++T0U=
+- golang.org/x/oauth2 v0.0.0-20200107190931-bf48bf16ab8d/go.mod h1:gOpvHmFTYa4IltrdGE7lF6nIHvwfUNPOp7c8zoXwtLw=
+- golang.org/x/oauth2 v0.7.0 h1:qe6s0zUXlPX80/dITx3440hWZ7GwMwgDDyrSGTPJG/g=
+-@@ -226,18 +230,18 @@ golang.org/x/sys v0.0.0-20210330210617-4fbd30eecc44/go.mod h1:h1NjWce9XRLGQEsW7w
+- golang.org/x/sys v0.0.0-20210423082822-04245dca01da/go.mod h1:h1NjWce9XRLGQEsW7wpKNCjG9DtNlClVuFLEZdDNbEs=
+- golang.org/x/sys v0.0.0-20210510120138-977fb7262007/go.mod h1:oPkhp1MJrh7nUepCBck5+mAzfO9JrbApNNgaTdGDITg=
+- golang.org/x/sys v0.0.0-20220908164124-27713097b956/go.mod h1:oPkhp1MJrh7nUepCBck5+mAzfO9JrbApNNgaTdGDITg=
+--golang.org/x/sys v0.13.0 h1:Af8nKPmuFypiUBjVoU9V20FiaFXOcuZI21p0ycVYYGE=
+--golang.org/x/sys v0.13.0/go.mod h1:oPkhp1MJrh7nUepCBck5+mAzfO9JrbApNNgaTdGDITg=
+-+golang.org/x/sys v0.15.0 h1:h48lPFYpsTvQJZF4EKyI4aLHaev3CxivZmv7yZig9pc=
+-+golang.org/x/sys v0.15.0/go.mod h1:/VUhepiaJMQUp4+oa/7Zr1D23ma6VTLIYjOOTFZPUcA=
+- golang.org/x/term v0.0.0-20201126162022-7de9c90e9dd1/go.mod h1:bj7SfCRtBDWHUb9snDiAeCFNEtKQo2Wmx5Cou7ajbmo=
+--golang.org/x/term v0.13.0 h1:bb+I9cTfFazGW51MZqBVmZy7+JEJMouUHTUSKVQLBek=
+--golang.org/x/term v0.13.0/go.mod h1:LTmsnFJwVN6bCy1rVCoS+qHT1HhALEFxKncY3WNNh4U=
+-+golang.org/x/term v0.15.0 h1:y/Oo/a/q3IXu26lQgl04j/gjuBDOBlx7X6Om1j2CPW4=
+-+golang.org/x/term v0.15.0/go.mod h1:BDl952bC7+uMoWR75FIrCDx79TPU9oHkTZ9yRbYOrX0=
+- golang.org/x/text v0.3.0/go.mod h1:NqM8EUOU14njkJ3fqMW+pc6Ldnwhi/IjpwHt7yyuwOQ=
+- golang.org/x/text v0.3.2/go.mod h1:bEr9sfX3Q8Zfm5fL9x+3itogRgK3+ptLWKqgva+5dAk=
+- golang.org/x/text v0.3.3/go.mod h1:5Zoc/QRtKVWzQhOtBMvqHzDpF6irO9z98xDceosuGiQ=
+- golang.org/x/text v0.3.5/go.mod h1:5Zoc/QRtKVWzQhOtBMvqHzDpF6irO9z98xDceosuGiQ=
+- golang.org/x/text v0.3.6/go.mod h1:5Zoc/QRtKVWzQhOtBMvqHzDpF6irO9z98xDceosuGiQ=
+--golang.org/x/text v0.13.0 h1:ablQoSUd0tRdKxZewP80B+BaqeKJuVhuRxj/dkrun3k=
+--golang.org/x/text v0.13.0/go.mod h1:TvPlkZtksWOMsz7fbANvkp4WM8x/WCo/om8BMLbz+aE=
+-+golang.org/x/text v0.14.0 h1:ScX5w1eTa3QqT8oi6+ziP7dTV1S2+ALU0bI+0zXKWiQ=
+-+golang.org/x/text v0.14.0/go.mod h1:18ZOQIKpY8NJVqYksKHtTdi31H5itFRjB5/qKTNYzSU=
+- golang.org/x/time v0.3.0 h1:rg5rLMjNzMS1RkNLzCG38eapWhnYLFYXDXj2gOlr8j4=
+- golang.org/x/time v0.3.0/go.mod h1:tRJNPiyCQ0inRvYxbN9jk5I+vvW/OXSQhTDSoE431IQ=
+- golang.org/x/tools v0.0.0-20180917221912-90fa682c2a6e/go.mod h1:n7NCudcB/nEzxVGmLbDWY5pfWTLqBcC2KZ6jyYvM4mQ=
+-@@ -249,8 +253,8 @@ golang.org/x/tools v0.0.0-20191119224855-298f0cb1881e/go.mod h1:b+2E5dAYhXwXZwtn
+- golang.org/x/tools v0.0.0-20200619180055-7c47624df98f/go.mod h1:EkVYQZoAsY45+roYkvgYkIh4xh/qjgUK9TdY2XT94GE=
+- golang.org/x/tools v0.0.0-20210106214847-113979e3529a/go.mod h1:emZCQorbCU4vsT4fOWvOPXz4eW1wZW4PmDk9uLelYpA=
+- golang.org/x/tools v0.1.1/go.mod h1:o0xws9oXOQQZyjljx8fwUC0k7L1pTE6eaCbjGeHmOkk=
+--golang.org/x/tools v0.8.0 h1:vSDcovVPld282ceKgDimkRSC8kpaH1dgyc9UMzlt84Y=
+--golang.org/x/tools v0.8.0/go.mod h1:JxBZ99ISMI5ViVkT1tr6tdNmXeTrcpVSD3vZ1RsRdN4=
+-+golang.org/x/tools v0.16.1 h1:TLyB3WofjdOEepBHAU20JdNC1Zbg87elYofWYAY5oZA=
+-+golang.org/x/tools v0.16.1/go.mod h1:kYVVN6I1mBNoB1OX+noeBjbRk4IUEPa7JJ+TJMEooJ0=
+- golang.org/x/xerrors v0.0.0-20190717185122-a985d3407aa7/go.mod h1:I/5z698sn9Ka8TeJc9MKroUUfqBBauWjQqLJ2OPfmY0=
+- golang.org/x/xerrors v0.0.0-20191011141410-1b5146add898/go.mod h1:I/5z698sn9Ka8TeJc9MKroUUfqBBauWjQqLJ2OPfmY0=
+- golang.org/x/xerrors v0.0.0-20191204190536-9bdfabe68543/go.mod h1:I/5z698sn9Ka8TeJc9MKroUUfqBBauWjQqLJ2OPfmY0=
+-diff --git a/pkg/netceptor/conn.go b/pkg/netceptor/conn.go
+-index 2d24569a6..4784684b7 100644
+---- a/pkg/netceptor/conn.go
+-+++ b/pkg/netceptor/conn.go
+-@@ -37,7 +37,7 @@ type acceptResult struct {
+- type Listener struct {
+- 	s          *Netceptor
+- 	pc         PacketConner
+--	ql         quic.Listener
+-+	ql         *quic.Listener
+- 	acceptChan chan *acceptResult
+- 	doneChan   chan struct{}
+- 	doneOnce   *sync.Once
+-@@ -293,7 +293,7 @@ func (s *Netceptor) DialContext(ctx context.Context, node string, service string
+- 	}
+- 
+- 	if tlscfg == nil {
+--		tlscfg = generateClientTLSConfig()
+-+		tlscfg = generateClientTLSConfig(s.NodeID())
+- 	} else {
+- 		tlscfg = tlscfg.Clone()
+- 		tlscfg.NextProtos = []string{"netceptor"}
+-@@ -305,7 +305,7 @@ func (s *Netceptor) DialContext(ctx context.Context, node string, service string
+- 			_ = pc.Close()
+- 		})
+- 	}
+--	cctx, ccancel := context.WithCancel(ctx)
+-+	cctx, ccancel := context.WithTimeout(ctx, 15*time.Second)
+- 	go func() {
+- 		select {
+- 		case <-okChan:
+-@@ -319,7 +319,7 @@ func (s *Netceptor) DialContext(ctx context.Context, node string, service string
+- 	doneChan := make(chan struct{}, 1)
+- 	go monitorUnreachable(pc, doneChan, rAddr, ccancel)
+- 	_ = os.Setenv("QUIC_GO_DISABLE_RECEIVE_BUFFER_WARNING", "1")
+--	qc, err := quic.DialContext(cctx, pc, rAddr, s.nodeID, tlscfg, cfg)
+-+	qc, err := quic.Dial(cctx, pc, rAddr, tlscfg, cfg)
+- 	if err != nil {
+- 		close(okChan)
+- 		pcClose()
+-@@ -504,12 +504,12 @@ func verifyServerCertificate(rawCerts [][]byte, _ [][]*x509.Certificate) error {
+- 	return fmt.Errorf("insecure connection to secure service")
+- }
+- 
+--func generateClientTLSConfig() *tls.Config {
+-+func generateClientTLSConfig(host string) *tls.Config {
+- 	return &tls.Config{
+- 		InsecureSkipVerify:    true,
+- 		VerifyPeerCertificate: verifyServerCertificate,
+- 		NextProtos:            []string{"netceptor"},
+--		ServerName:            insecureCommonName,
+-+		ServerName:            host,
+- 		MinVersion:            tls.VersionTLS12,
+- 	}
+- }
+-diff --git a/pkg/netceptor/mock_netceptor/packetconn.go b/pkg/netceptor/mock_netceptor/packetconn.go
+-index cafc4069c..edf51a345 100644
+---- a/pkg/netceptor/mock_netceptor/packetconn.go
+-+++ b/pkg/netceptor/mock_netceptor/packetconn.go
+-@@ -6,141 +6,139 @@ package mock_netceptor
+- 
+- import (
+- 	context "context"
+--	net "net"
+--	reflect "reflect"
+--	sync "sync"
+--	time "time"
+--
+- 	logger "github.com/ansible/receptor/pkg/logger"
+- 	netceptor "github.com/ansible/receptor/pkg/netceptor"
+- 	utils "github.com/ansible/receptor/pkg/utils"
+- 	gomock "github.com/golang/mock/gomock"
+-+	net "net"
+-+	reflect "reflect"
+-+	sync "sync"
+-+	time "time"
+- )
+- 
+--// MockPacketConner is a mock of PacketConner interface.
+-+// MockPacketConner is a mock of PacketConner interface
+- type MockPacketConner struct {
+- 	ctrl     *gomock.Controller
+- 	recorder *MockPacketConnerMockRecorder
+- }
+- 
+--// MockPacketConnerMockRecorder is the mock recorder for MockPacketConner.
+-+// MockPacketConnerMockRecorder is the mock recorder for MockPacketConner
+- type MockPacketConnerMockRecorder struct {
+- 	mock *MockPacketConner
+- }
+- 
+--// NewMockPacketConner creates a new mock instance.
+-+// NewMockPacketConner creates a new mock instance
+- func NewMockPacketConner(ctrl *gomock.Controller) *MockPacketConner {
+- 	mock := &MockPacketConner{ctrl: ctrl}
+- 	mock.recorder = &MockPacketConnerMockRecorder{mock}
+- 	return mock
+- }
+- 
+--// EXPECT returns an object that allows the caller to indicate expected use.
+-+// EXPECT returns an object that allows the caller to indicate expected use
+- func (m *MockPacketConner) EXPECT() *MockPacketConnerMockRecorder {
+- 	return m.recorder
+- }
+- 
+--// Cancel mocks base method.
+--func (m *MockPacketConner) Cancel() *context.CancelFunc {
+-+// SetHopsToLive mocks base method
+-+func (m *MockPacketConner) SetHopsToLive(hopsToLive byte) {
+- 	m.ctrl.T.Helper()
+--	ret := m.ctrl.Call(m, "Cancel")
+--	ret0, _ := ret[0].(*context.CancelFunc)
+--	return ret0
+-+	m.ctrl.Call(m, "SetHopsToLive", hopsToLive)
+- }
+- 
+--// Cancel indicates an expected call of Cancel.
+--func (mr *MockPacketConnerMockRecorder) Cancel() *gomock.Call {
+-+// SetHopsToLive indicates an expected call of SetHopsToLive
+-+func (mr *MockPacketConnerMockRecorder) SetHopsToLive(hopsToLive interface{}) *gomock.Call {
+- 	mr.mock.ctrl.T.Helper()
+--	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Cancel", reflect.TypeOf((*MockPacketConner)(nil).Cancel))
+-+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetHopsToLive", reflect.TypeOf((*MockPacketConner)(nil).SetHopsToLive), hopsToLive)
+- }
+- 
+--// Close mocks base method.
+--func (m *MockPacketConner) Close() error {
+-+// GetHopsToLive mocks base method
+-+func (m *MockPacketConner) GetHopsToLive() byte {
+- 	m.ctrl.T.Helper()
+--	ret := m.ctrl.Call(m, "Close")
+--	ret0, _ := ret[0].(error)
+-+	ret := m.ctrl.Call(m, "GetHopsToLive")
+-+	ret0, _ := ret[0].(byte)
+- 	return ret0
+- }
+- 
+--// Close indicates an expected call of Close.
+--func (mr *MockPacketConnerMockRecorder) Close() *gomock.Call {
+-+// GetHopsToLive indicates an expected call of GetHopsToLive
+-+func (mr *MockPacketConnerMockRecorder) GetHopsToLive() *gomock.Call {
+- 	mr.mock.ctrl.T.Helper()
+--	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Close", reflect.TypeOf((*MockPacketConner)(nil).Close))
+-+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetHopsToLive", reflect.TypeOf((*MockPacketConner)(nil).GetHopsToLive))
+- }
+- 
+--// GetHopsToLive mocks base method.
+--func (m *MockPacketConner) GetHopsToLive() byte {
+-+// SubscribeUnreachable mocks base method
+-+func (m *MockPacketConner) SubscribeUnreachable(doneChan chan struct{}) chan netceptor.UnreachableNotification {
+- 	m.ctrl.T.Helper()
+--	ret := m.ctrl.Call(m, "GetHopsToLive")
+--	ret0, _ := ret[0].(byte)
+-+	ret := m.ctrl.Call(m, "SubscribeUnreachable", doneChan)
+-+	ret0, _ := ret[0].(chan netceptor.UnreachableNotification)
+- 	return ret0
+- }
+- 
+--// GetHopsToLive indicates an expected call of GetHopsToLive.
+--func (mr *MockPacketConnerMockRecorder) GetHopsToLive() *gomock.Call {
+-+// SubscribeUnreachable indicates an expected call of SubscribeUnreachable
+-+func (mr *MockPacketConnerMockRecorder) SubscribeUnreachable(doneChan interface{}) *gomock.Call {
+- 	mr.mock.ctrl.T.Helper()
+--	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetHopsToLive", reflect.TypeOf((*MockPacketConner)(nil).GetHopsToLive))
+-+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SubscribeUnreachable", reflect.TypeOf((*MockPacketConner)(nil).SubscribeUnreachable), doneChan)
+- }
+- 
+--// GetLogger mocks base method.
+--func (m *MockPacketConner) GetLogger() *logger.ReceptorLogger {
+-+// ReadFrom mocks base method
+-+func (m *MockPacketConner) ReadFrom(p []byte) (int, net.Addr, error) {
+- 	m.ctrl.T.Helper()
+--	ret := m.ctrl.Call(m, "GetLogger")
+--	ret0, _ := ret[0].(*logger.ReceptorLogger)
+--	return ret0
+-+	ret := m.ctrl.Call(m, "ReadFrom", p)
+-+	ret0, _ := ret[0].(int)
+-+	ret1, _ := ret[1].(net.Addr)
+-+	ret2, _ := ret[2].(error)
+-+	return ret0, ret1, ret2
+- }
+- 
+--// GetLogger indicates an expected call of GetLogger.
+--func (mr *MockPacketConnerMockRecorder) GetLogger() *gomock.Call {
+-+// ReadFrom indicates an expected call of ReadFrom
+-+func (mr *MockPacketConnerMockRecorder) ReadFrom(p interface{}) *gomock.Call {
+- 	mr.mock.ctrl.T.Helper()
+--	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetLogger", reflect.TypeOf((*MockPacketConner)(nil).GetLogger))
+-+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ReadFrom", reflect.TypeOf((*MockPacketConner)(nil).ReadFrom), p)
+- }
+- 
+--// LocalAddr mocks base method.
+--func (m *MockPacketConner) LocalAddr() net.Addr {
+-+// WriteTo mocks base method
+-+func (m *MockPacketConner) WriteTo(p []byte, addr net.Addr) (int, error) {
+- 	m.ctrl.T.Helper()
+--	ret := m.ctrl.Call(m, "LocalAddr")
+--	ret0, _ := ret[0].(net.Addr)
+--	return ret0
+-+	ret := m.ctrl.Call(m, "WriteTo", p, addr)
+-+	ret0, _ := ret[0].(int)
+-+	ret1, _ := ret[1].(error)
+-+	return ret0, ret1
+- }
+- 
+--// LocalAddr indicates an expected call of LocalAddr.
+--func (mr *MockPacketConnerMockRecorder) LocalAddr() *gomock.Call {
+-+// WriteTo indicates an expected call of WriteTo
+-+func (mr *MockPacketConnerMockRecorder) WriteTo(p, addr interface{}) *gomock.Call {
+- 	mr.mock.ctrl.T.Helper()
+--	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "LocalAddr", reflect.TypeOf((*MockPacketConner)(nil).LocalAddr))
+-+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "WriteTo", reflect.TypeOf((*MockPacketConner)(nil).WriteTo), p, addr)
+- }
+- 
+--// LocalService mocks base method.
+--func (m *MockPacketConner) LocalService() string {
+-+// LocalAddr mocks base method
+-+func (m *MockPacketConner) LocalAddr() net.Addr {
+- 	m.ctrl.T.Helper()
+--	ret := m.ctrl.Call(m, "LocalService")
+--	ret0, _ := ret[0].(string)
+-+	ret := m.ctrl.Call(m, "LocalAddr")
+-+	ret0, _ := ret[0].(net.Addr)
+- 	return ret0
+- }
+- 
+--// LocalService indicates an expected call of LocalService.
+--func (mr *MockPacketConnerMockRecorder) LocalService() *gomock.Call {
+-+// LocalAddr indicates an expected call of LocalAddr
+-+func (mr *MockPacketConnerMockRecorder) LocalAddr() *gomock.Call {
+- 	mr.mock.ctrl.T.Helper()
+--	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "LocalService", reflect.TypeOf((*MockPacketConner)(nil).LocalService))
+-+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "LocalAddr", reflect.TypeOf((*MockPacketConner)(nil).LocalAddr))
+- }
+- 
+--// ReadFrom mocks base method.
+--func (m *MockPacketConner) ReadFrom(p []byte) (int, net.Addr, error) {
+-+// Close mocks base method
+-+func (m *MockPacketConner) Close() error {
+- 	m.ctrl.T.Helper()
+--	ret := m.ctrl.Call(m, "ReadFrom", p)
+--	ret0, _ := ret[0].(int)
+--	ret1, _ := ret[1].(net.Addr)
+--	ret2, _ := ret[2].(error)
+--	return ret0, ret1, ret2
+-+	ret := m.ctrl.Call(m, "Close")
+-+	ret0, _ := ret[0].(error)
+-+	return ret0
+- }
+- 
+--// ReadFrom indicates an expected call of ReadFrom.
+--func (mr *MockPacketConnerMockRecorder) ReadFrom(p interface{}) *gomock.Call {
+-+// Close indicates an expected call of Close
+-+func (mr *MockPacketConnerMockRecorder) Close() *gomock.Call {
+- 	mr.mock.ctrl.T.Helper()
+--	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ReadFrom", reflect.TypeOf((*MockPacketConner)(nil).ReadFrom), p)
+-+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Close", reflect.TypeOf((*MockPacketConner)(nil).Close))
+- }
+- 
+--// SetDeadline mocks base method.
+-+// SetDeadline mocks base method
+- func (m *MockPacketConner) SetDeadline(t time.Time) error {
+- 	m.ctrl.T.Helper()
+- 	ret := m.ctrl.Call(m, "SetDeadline", t)
+-@@ -148,39 +146,41 @@ func (m *MockPacketConner) SetDeadline(t time.Time) error {
+- 	return ret0
+- }
+- 
+--// SetDeadline indicates an expected call of SetDeadline.
+-+// SetDeadline indicates an expected call of SetDeadline
+- func (mr *MockPacketConnerMockRecorder) SetDeadline(t interface{}) *gomock.Call {
+- 	mr.mock.ctrl.T.Helper()
+- 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetDeadline", reflect.TypeOf((*MockPacketConner)(nil).SetDeadline), t)
+- }
+- 
+--// SetHopsToLive mocks base method.
+--func (m *MockPacketConner) SetHopsToLive(hopsToLive byte) {
+-+// SetReadDeadline mocks base method
+-+func (m *MockPacketConner) SetReadDeadline(t time.Time) error {
+- 	m.ctrl.T.Helper()
+--	m.ctrl.Call(m, "SetHopsToLive", hopsToLive)
+-+	ret := m.ctrl.Call(m, "SetReadDeadline", t)
+-+	ret0, _ := ret[0].(error)
+-+	return ret0
+- }
+- 
+--// SetHopsToLive indicates an expected call of SetHopsToLive.
+--func (mr *MockPacketConnerMockRecorder) SetHopsToLive(hopsToLive interface{}) *gomock.Call {
+-+// SetReadDeadline indicates an expected call of SetReadDeadline
+-+func (mr *MockPacketConnerMockRecorder) SetReadDeadline(t interface{}) *gomock.Call {
+- 	mr.mock.ctrl.T.Helper()
+--	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetHopsToLive", reflect.TypeOf((*MockPacketConner)(nil).SetHopsToLive), hopsToLive)
+-+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetReadDeadline", reflect.TypeOf((*MockPacketConner)(nil).SetReadDeadline), t)
+- }
+- 
+--// SetReadDeadline mocks base method.
+--func (m *MockPacketConner) SetReadDeadline(t time.Time) error {
+-+// GetReadDeadline mocks base method
+-+func (m *MockPacketConner) GetReadDeadline() time.Time {
+- 	m.ctrl.T.Helper()
+--	ret := m.ctrl.Call(m, "SetReadDeadline", t)
+--	ret0, _ := ret[0].(error)
+-+	ret := m.ctrl.Call(m, "GetReadDeadline")
+-+	ret0, _ := ret[0].(time.Time)
+- 	return ret0
+- }
+- 
+--// SetReadDeadline indicates an expected call of SetReadDeadline.
+--func (mr *MockPacketConnerMockRecorder) SetReadDeadline(t interface{}) *gomock.Call {
+-+// GetReadDeadline indicates an expected call of GetReadDeadline
+-+func (mr *MockPacketConnerMockRecorder) GetReadDeadline() *gomock.Call {
+- 	mr.mock.ctrl.T.Helper()
+--	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetReadDeadline", reflect.TypeOf((*MockPacketConner)(nil).SetReadDeadline), t)
+-+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetReadDeadline", reflect.TypeOf((*MockPacketConner)(nil).GetReadDeadline))
+- }
+- 
+--// SetWriteDeadline mocks base method.
+-+// SetWriteDeadline mocks base method
+- func (m *MockPacketConner) SetWriteDeadline(t time.Time) error {
+- 	m.ctrl.T.Helper()
+- 	ret := m.ctrl.Call(m, "SetWriteDeadline", t)
+-@@ -188,89 +188,104 @@ func (m *MockPacketConner) SetWriteDeadline(t time.Time) error {
+- 	return ret0
+- }
+- 
+--// SetWriteDeadline indicates an expected call of SetWriteDeadline.
+-+// SetWriteDeadline indicates an expected call of SetWriteDeadline
+- func (mr *MockPacketConnerMockRecorder) SetWriteDeadline(t interface{}) *gomock.Call {
+- 	mr.mock.ctrl.T.Helper()
+- 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetWriteDeadline", reflect.TypeOf((*MockPacketConner)(nil).SetWriteDeadline), t)
+- }
+- 
+--// StartUnreachable mocks base method.
+--func (m *MockPacketConner) StartUnreachable() {
+-+// Cancel mocks base method
+-+func (m *MockPacketConner) Cancel() *context.CancelFunc {
+- 	m.ctrl.T.Helper()
+--	m.ctrl.Call(m, "StartUnreachable")
+-+	ret := m.ctrl.Call(m, "Cancel")
+-+	ret0, _ := ret[0].(*context.CancelFunc)
+-+	return ret0
+- }
+- 
+--// StartUnreachable indicates an expected call of StartUnreachable.
+--func (mr *MockPacketConnerMockRecorder) StartUnreachable() *gomock.Call {
+-+// Cancel indicates an expected call of Cancel
+-+func (mr *MockPacketConnerMockRecorder) Cancel() *gomock.Call {
+- 	mr.mock.ctrl.T.Helper()
+--	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "StartUnreachable", reflect.TypeOf((*MockPacketConner)(nil).StartUnreachable))
+-+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Cancel", reflect.TypeOf((*MockPacketConner)(nil).Cancel))
+- }
+- 
+--// SubscribeUnreachable mocks base method.
+--func (m *MockPacketConner) SubscribeUnreachable(doneChan chan struct{}) chan netceptor.UnreachableNotification {
+-+// LocalService mocks base method
+-+func (m *MockPacketConner) LocalService() string {
+- 	m.ctrl.T.Helper()
+--	ret := m.ctrl.Call(m, "SubscribeUnreachable", doneChan)
+--	ret0, _ := ret[0].(chan netceptor.UnreachableNotification)
+-+	ret := m.ctrl.Call(m, "LocalService")
+-+	ret0, _ := ret[0].(string)
+- 	return ret0
+- }
+- 
+--// SubscribeUnreachable indicates an expected call of SubscribeUnreachable.
+--func (mr *MockPacketConnerMockRecorder) SubscribeUnreachable(doneChan interface{}) *gomock.Call {
+-+// LocalService indicates an expected call of LocalService
+-+func (mr *MockPacketConnerMockRecorder) LocalService() *gomock.Call {
+- 	mr.mock.ctrl.T.Helper()
+--	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SubscribeUnreachable", reflect.TypeOf((*MockPacketConner)(nil).SubscribeUnreachable), doneChan)
+-+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "LocalService", reflect.TypeOf((*MockPacketConner)(nil).LocalService))
+- }
+- 
+--// WriteTo mocks base method.
+--func (m *MockPacketConner) WriteTo(p []byte, addr net.Addr) (int, error) {
+-+// GetLogger mocks base method
+-+func (m *MockPacketConner) GetLogger() *logger.ReceptorLogger {
+- 	m.ctrl.T.Helper()
+--	ret := m.ctrl.Call(m, "WriteTo", p, addr)
+--	ret0, _ := ret[0].(int)
+--	ret1, _ := ret[1].(error)
+--	return ret0, ret1
+-+	ret := m.ctrl.Call(m, "GetLogger")
+-+	ret0, _ := ret[0].(*logger.ReceptorLogger)
+-+	return ret0
+- }
+- 
+--// WriteTo indicates an expected call of WriteTo.
+--func (mr *MockPacketConnerMockRecorder) WriteTo(p, addr interface{}) *gomock.Call {
+-+// GetLogger indicates an expected call of GetLogger
+-+func (mr *MockPacketConnerMockRecorder) GetLogger() *gomock.Call {
+- 	mr.mock.ctrl.T.Helper()
+--	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "WriteTo", reflect.TypeOf((*MockPacketConner)(nil).WriteTo), p, addr)
+-+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetLogger", reflect.TypeOf((*MockPacketConner)(nil).GetLogger))
+- }
+- 
+--// MockNetcForPacketConn is a mock of NetcForPacketConn interface.
+-+// StartUnreachable mocks base method
+-+func (m *MockPacketConner) StartUnreachable() {
+-+	m.ctrl.T.Helper()
+-+	m.ctrl.Call(m, "StartUnreachable")
+-+}
+-+
+-+// StartUnreachable indicates an expected call of StartUnreachable
+-+func (mr *MockPacketConnerMockRecorder) StartUnreachable() *gomock.Call {
+-+	mr.mock.ctrl.T.Helper()
+-+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "StartUnreachable", reflect.TypeOf((*MockPacketConner)(nil).StartUnreachable))
+-+}
+-+
+-+// MockNetcForPacketConn is a mock of NetcForPacketConn interface
+- type MockNetcForPacketConn struct {
+- 	ctrl     *gomock.Controller
+- 	recorder *MockNetcForPacketConnMockRecorder
+- }
+- 
+--// MockNetcForPacketConnMockRecorder is the mock recorder for MockNetcForPacketConn.
+-+// MockNetcForPacketConnMockRecorder is the mock recorder for MockNetcForPacketConn
+- type MockNetcForPacketConnMockRecorder struct {
+- 	mock *MockNetcForPacketConn
+- }
+- 
+--// NewMockNetcForPacketConn creates a new mock instance.
+-+// NewMockNetcForPacketConn creates a new mock instance
+- func NewMockNetcForPacketConn(ctrl *gomock.Controller) *MockNetcForPacketConn {
+- 	mock := &MockNetcForPacketConn{ctrl: ctrl}
+- 	mock.recorder = &MockNetcForPacketConnMockRecorder{mock}
+- 	return mock
+- }
+- 
+--// EXPECT returns an object that allows the caller to indicate expected use.
+-+// EXPECT returns an object that allows the caller to indicate expected use
+- func (m *MockNetcForPacketConn) EXPECT() *MockNetcForPacketConnMockRecorder {
+- 	return m.recorder
+- }
+- 
+--// AddLocalServiceAdvertisement mocks base method.
+--func (m *MockNetcForPacketConn) AddLocalServiceAdvertisement(service string, connType byte, tags map[string]string) {
+-+// GetEphemeralService mocks base method
+-+func (m *MockNetcForPacketConn) GetEphemeralService() string {
+- 	m.ctrl.T.Helper()
+--	m.ctrl.Call(m, "AddLocalServiceAdvertisement", service, connType, tags)
+-+	ret := m.ctrl.Call(m, "GetEphemeralService")
+-+	ret0, _ := ret[0].(string)
+-+	return ret0
+- }
+- 
+--// AddLocalServiceAdvertisement indicates an expected call of AddLocalServiceAdvertisement.
+--func (mr *MockNetcForPacketConnMockRecorder) AddLocalServiceAdvertisement(service, connType, tags interface{}) *gomock.Call {
+-+// GetEphemeralService indicates an expected call of GetEphemeralService
+-+func (mr *MockNetcForPacketConnMockRecorder) GetEphemeralService() *gomock.Call {
+- 	mr.mock.ctrl.T.Helper()
+--	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AddLocalServiceAdvertisement", reflect.TypeOf((*MockNetcForPacketConn)(nil).AddLocalServiceAdvertisement), service, connType, tags)
+-+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetEphemeralService", reflect.TypeOf((*MockNetcForPacketConn)(nil).GetEphemeralService))
+- }
+- 
+--// AddNameHash mocks base method.
+-+// AddNameHash mocks base method
+- func (m *MockNetcForPacketConn) AddNameHash(name string) uint64 {
+- 	m.ctrl.T.Helper()
+- 	ret := m.ctrl.Call(m, "AddNameHash", name)
+-@@ -278,83 +293,81 @@ func (m *MockNetcForPacketConn) AddNameHash(name string) uint64 {
+- 	return ret0
+- }
+- 
+--// AddNameHash indicates an expected call of AddNameHash.
+-+// AddNameHash indicates an expected call of AddNameHash
+- func (mr *MockNetcForPacketConnMockRecorder) AddNameHash(name interface{}) *gomock.Call {
+- 	mr.mock.ctrl.T.Helper()
+- 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AddNameHash", reflect.TypeOf((*MockNetcForPacketConn)(nil).AddNameHash), name)
+- }
+- 
+--// Context mocks base method.
+--func (m *MockNetcForPacketConn) Context() context.Context {
+-+// AddLocalServiceAdvertisement mocks base method
+-+func (m *MockNetcForPacketConn) AddLocalServiceAdvertisement(service string, connType byte, tags map[string]string) {
+- 	m.ctrl.T.Helper()
+--	ret := m.ctrl.Call(m, "Context")
+--	ret0, _ := ret[0].(context.Context)
+--	return ret0
+-+	m.ctrl.Call(m, "AddLocalServiceAdvertisement", service, connType, tags)
+- }
+- 
+--// Context indicates an expected call of Context.
+--func (mr *MockNetcForPacketConnMockRecorder) Context() *gomock.Call {
+-+// AddLocalServiceAdvertisement indicates an expected call of AddLocalServiceAdvertisement
+-+func (mr *MockNetcForPacketConnMockRecorder) AddLocalServiceAdvertisement(service, connType, tags interface{}) *gomock.Call {
+- 	mr.mock.ctrl.T.Helper()
+--	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Context", reflect.TypeOf((*MockNetcForPacketConn)(nil).Context))
+-+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AddLocalServiceAdvertisement", reflect.TypeOf((*MockNetcForPacketConn)(nil).AddLocalServiceAdvertisement), service, connType, tags)
+- }
+- 
+--// GetEphemeralService mocks base method.
+--func (m *MockNetcForPacketConn) GetEphemeralService() string {
+-+// SendMessageWithHopsToLive mocks base method
+-+func (m *MockNetcForPacketConn) SendMessageWithHopsToLive(fromService, toNode, toService string, data []byte, hopsToLive byte) error {
+- 	m.ctrl.T.Helper()
+--	ret := m.ctrl.Call(m, "GetEphemeralService")
+--	ret0, _ := ret[0].(string)
+-+	ret := m.ctrl.Call(m, "SendMessageWithHopsToLive", fromService, toNode, toService, data, hopsToLive)
+-+	ret0, _ := ret[0].(error)
+- 	return ret0
+- }
+- 
+--// GetEphemeralService indicates an expected call of GetEphemeralService.
+--func (mr *MockNetcForPacketConnMockRecorder) GetEphemeralService() *gomock.Call {
+-+// SendMessageWithHopsToLive indicates an expected call of SendMessageWithHopsToLive
+-+func (mr *MockNetcForPacketConnMockRecorder) SendMessageWithHopsToLive(fromService, toNode, toService, data, hopsToLive interface{}) *gomock.Call {
+- 	mr.mock.ctrl.T.Helper()
+--	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetEphemeralService", reflect.TypeOf((*MockNetcForPacketConn)(nil).GetEphemeralService))
+-+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SendMessageWithHopsToLive", reflect.TypeOf((*MockNetcForPacketConn)(nil).SendMessageWithHopsToLive), fromService, toNode, toService, data, hopsToLive)
+- }
+- 
+--// GetListenerLock mocks base method.
+--func (m *MockNetcForPacketConn) GetListenerLock() *sync.RWMutex {
+-+// RemoveLocalServiceAdvertisement mocks base method
+-+func (m *MockNetcForPacketConn) RemoveLocalServiceAdvertisement(service string) error {
+- 	m.ctrl.T.Helper()
+--	ret := m.ctrl.Call(m, "GetListenerLock")
+--	ret0, _ := ret[0].(*sync.RWMutex)
+-+	ret := m.ctrl.Call(m, "RemoveLocalServiceAdvertisement", service)
+-+	ret0, _ := ret[0].(error)
+- 	return ret0
+- }
+- 
+--// GetListenerLock indicates an expected call of GetListenerLock.
+--func (mr *MockNetcForPacketConnMockRecorder) GetListenerLock() *gomock.Call {
+-+// RemoveLocalServiceAdvertisement indicates an expected call of RemoveLocalServiceAdvertisement
+-+func (mr *MockNetcForPacketConnMockRecorder) RemoveLocalServiceAdvertisement(service interface{}) *gomock.Call {
+- 	mr.mock.ctrl.T.Helper()
+--	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetListenerLock", reflect.TypeOf((*MockNetcForPacketConn)(nil).GetListenerLock))
+-+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RemoveLocalServiceAdvertisement", reflect.TypeOf((*MockNetcForPacketConn)(nil).RemoveLocalServiceAdvertisement), service)
+- }
+- 
+--// GetListenerRegistry mocks base method.
+--func (m *MockNetcForPacketConn) GetListenerRegistry() map[string]*netceptor.PacketConn {
+-+// GetLogger mocks base method
+-+func (m *MockNetcForPacketConn) GetLogger() *logger.ReceptorLogger {
+- 	m.ctrl.T.Helper()
+--	ret := m.ctrl.Call(m, "GetListenerRegistry")
+--	ret0, _ := ret[0].(map[string]*netceptor.PacketConn)
+-+	ret := m.ctrl.Call(m, "GetLogger")
+-+	ret0, _ := ret[0].(*logger.ReceptorLogger)
+- 	return ret0
+- }
+- 
+--// GetListenerRegistry indicates an expected call of GetListenerRegistry.
+--func (mr *MockNetcForPacketConnMockRecorder) GetListenerRegistry() *gomock.Call {
+-+// GetLogger indicates an expected call of GetLogger
+-+func (mr *MockNetcForPacketConnMockRecorder) GetLogger() *gomock.Call {
+- 	mr.mock.ctrl.T.Helper()
+--	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetListenerRegistry", reflect.TypeOf((*MockNetcForPacketConn)(nil).GetListenerRegistry))
+-+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetLogger", reflect.TypeOf((*MockNetcForPacketConn)(nil).GetLogger))
+- }
+- 
+--// GetLogger mocks base method.
+--func (m *MockNetcForPacketConn) GetLogger() *logger.ReceptorLogger {
+-+// NodeID mocks base method
+-+func (m *MockNetcForPacketConn) NodeID() string {
+- 	m.ctrl.T.Helper()
+--	ret := m.ctrl.Call(m, "GetLogger")
+--	ret0, _ := ret[0].(*logger.ReceptorLogger)
+-+	ret := m.ctrl.Call(m, "NodeID")
+-+	ret0, _ := ret[0].(string)
+- 	return ret0
+- }
+- 
+--// GetLogger indicates an expected call of GetLogger.
+--func (mr *MockNetcForPacketConnMockRecorder) GetLogger() *gomock.Call {
+-+// NodeID indicates an expected call of NodeID
+-+func (mr *MockNetcForPacketConnMockRecorder) NodeID() *gomock.Call {
+- 	mr.mock.ctrl.T.Helper()
+--	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetLogger", reflect.TypeOf((*MockNetcForPacketConn)(nil).GetLogger))
+-+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "NodeID", reflect.TypeOf((*MockNetcForPacketConn)(nil).NodeID))
+- }
+- 
+--// GetNetworkName mocks base method.
+-+// GetNetworkName mocks base method
+- func (m *MockNetcForPacketConn) GetNetworkName() string {
+- 	m.ctrl.T.Helper()
+- 	ret := m.ctrl.Call(m, "GetNetworkName")
+-@@ -362,78 +375,78 @@ func (m *MockNetcForPacketConn) GetNetworkName() string {
+- 	return ret0
+- }
+- 
+--// GetNetworkName indicates an expected call of GetNetworkName.
+-+// GetNetworkName indicates an expected call of GetNetworkName
+- func (mr *MockNetcForPacketConnMockRecorder) GetNetworkName() *gomock.Call {
+- 	mr.mock.ctrl.T.Helper()
+- 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetNetworkName", reflect.TypeOf((*MockNetcForPacketConn)(nil).GetNetworkName))
+- }
+- 
+--// GetUnreachableBroker mocks base method.
+--func (m *MockNetcForPacketConn) GetUnreachableBroker() *utils.Broker {
+-+// GetListenerLock mocks base method
+-+func (m *MockNetcForPacketConn) GetListenerLock() *sync.RWMutex {
+- 	m.ctrl.T.Helper()
+--	ret := m.ctrl.Call(m, "GetUnreachableBroker")
+--	ret0, _ := ret[0].(*utils.Broker)
+-+	ret := m.ctrl.Call(m, "GetListenerLock")
+-+	ret0, _ := ret[0].(*sync.RWMutex)
+- 	return ret0
+- }
+- 
+--// GetUnreachableBroker indicates an expected call of GetUnreachableBroker.
+--func (mr *MockNetcForPacketConnMockRecorder) GetUnreachableBroker() *gomock.Call {
+-+// GetListenerLock indicates an expected call of GetListenerLock
+-+func (mr *MockNetcForPacketConnMockRecorder) GetListenerLock() *gomock.Call {
+- 	mr.mock.ctrl.T.Helper()
+--	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetUnreachableBroker", reflect.TypeOf((*MockNetcForPacketConn)(nil).GetUnreachableBroker))
+-+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetListenerLock", reflect.TypeOf((*MockNetcForPacketConn)(nil).GetListenerLock))
+- }
+- 
+--// MaxForwardingHops mocks base method.
+--func (m *MockNetcForPacketConn) MaxForwardingHops() byte {
+-+// GetListenerRegistry mocks base method
+-+func (m *MockNetcForPacketConn) GetListenerRegistry() map[string]*netceptor.PacketConn {
+- 	m.ctrl.T.Helper()
+--	ret := m.ctrl.Call(m, "MaxForwardingHops")
+--	ret0, _ := ret[0].(byte)
+-+	ret := m.ctrl.Call(m, "GetListenerRegistry")
+-+	ret0, _ := ret[0].(map[string]*netceptor.PacketConn)
+- 	return ret0
+- }
+- 
+--// MaxForwardingHops indicates an expected call of MaxForwardingHops.
+--func (mr *MockNetcForPacketConnMockRecorder) MaxForwardingHops() *gomock.Call {
+-+// GetListenerRegistry indicates an expected call of GetListenerRegistry
+-+func (mr *MockNetcForPacketConnMockRecorder) GetListenerRegistry() *gomock.Call {
+- 	mr.mock.ctrl.T.Helper()
+--	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "MaxForwardingHops", reflect.TypeOf((*MockNetcForPacketConn)(nil).MaxForwardingHops))
+-+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetListenerRegistry", reflect.TypeOf((*MockNetcForPacketConn)(nil).GetListenerRegistry))
+- }
+- 
+--// NodeID mocks base method.
+--func (m *MockNetcForPacketConn) NodeID() string {
+-+// GetUnreachableBroker mocks base method
+-+func (m *MockNetcForPacketConn) GetUnreachableBroker() *utils.Broker {
+- 	m.ctrl.T.Helper()
+--	ret := m.ctrl.Call(m, "NodeID")
+--	ret0, _ := ret[0].(string)
+-+	ret := m.ctrl.Call(m, "GetUnreachableBroker")
+-+	ret0, _ := ret[0].(*utils.Broker)
+- 	return ret0
+- }
+- 
+--// NodeID indicates an expected call of NodeID.
+--func (mr *MockNetcForPacketConnMockRecorder) NodeID() *gomock.Call {
+-+// GetUnreachableBroker indicates an expected call of GetUnreachableBroker
+-+func (mr *MockNetcForPacketConnMockRecorder) GetUnreachableBroker() *gomock.Call {
+- 	mr.mock.ctrl.T.Helper()
+--	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "NodeID", reflect.TypeOf((*MockNetcForPacketConn)(nil).NodeID))
+-+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetUnreachableBroker", reflect.TypeOf((*MockNetcForPacketConn)(nil).GetUnreachableBroker))
+- }
+- 
+--// RemoveLocalServiceAdvertisement mocks base method.
+--func (m *MockNetcForPacketConn) RemoveLocalServiceAdvertisement(service string) error {
+-+// MaxForwardingHops mocks base method
+-+func (m *MockNetcForPacketConn) MaxForwardingHops() byte {
+- 	m.ctrl.T.Helper()
+--	ret := m.ctrl.Call(m, "RemoveLocalServiceAdvertisement", service)
+--	ret0, _ := ret[0].(error)
+-+	ret := m.ctrl.Call(m, "MaxForwardingHops")
+-+	ret0, _ := ret[0].(byte)
+- 	return ret0
+- }
+- 
+--// RemoveLocalServiceAdvertisement indicates an expected call of RemoveLocalServiceAdvertisement.
+--func (mr *MockNetcForPacketConnMockRecorder) RemoveLocalServiceAdvertisement(service interface{}) *gomock.Call {
+-+// MaxForwardingHops indicates an expected call of MaxForwardingHops
+-+func (mr *MockNetcForPacketConnMockRecorder) MaxForwardingHops() *gomock.Call {
+- 	mr.mock.ctrl.T.Helper()
+--	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RemoveLocalServiceAdvertisement", reflect.TypeOf((*MockNetcForPacketConn)(nil).RemoveLocalServiceAdvertisement), service)
+-+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "MaxForwardingHops", reflect.TypeOf((*MockNetcForPacketConn)(nil).MaxForwardingHops))
+- }
+- 
+--// SendMessageWithHopsToLive mocks base method.
+--func (m *MockNetcForPacketConn) SendMessageWithHopsToLive(fromService, toNode, toService string, data []byte, hopsToLive byte) error {
+-+// Context mocks base method
+-+func (m *MockNetcForPacketConn) Context() context.Context {
+- 	m.ctrl.T.Helper()
+--	ret := m.ctrl.Call(m, "SendMessageWithHopsToLive", fromService, toNode, toService, data, hopsToLive)
+--	ret0, _ := ret[0].(error)
+-+	ret := m.ctrl.Call(m, "Context")
+-+	ret0, _ := ret[0].(context.Context)
+- 	return ret0
+- }
+- 
+--// SendMessageWithHopsToLive indicates an expected call of SendMessageWithHopsToLive.
+--func (mr *MockNetcForPacketConnMockRecorder) SendMessageWithHopsToLive(fromService, toNode, toService, data, hopsToLive interface{}) *gomock.Call {
+-+// Context indicates an expected call of Context
+-+func (mr *MockNetcForPacketConnMockRecorder) Context() *gomock.Call {
+- 	mr.mock.ctrl.T.Helper()
+--	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SendMessageWithHopsToLive", reflect.TypeOf((*MockNetcForPacketConn)(nil).SendMessageWithHopsToLive), fromService, toNode, toService, data, hopsToLive)
+-+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Context", reflect.TypeOf((*MockNetcForPacketConn)(nil).Context))
+- }
+-diff --git a/pkg/netceptor/packetconn.go b/pkg/netceptor/packetconn.go
+-index aaf6ee629..c920dab3d 100644
+---- a/pkg/netceptor/packetconn.go
+-+++ b/pkg/netceptor/packetconn.go
+-@@ -22,6 +22,7 @@ type PacketConner interface {
+- 	Close() error
+- 	SetDeadline(t time.Time) error
+- 	SetReadDeadline(t time.Time) error
+-+	GetReadDeadline() time.Time
+- 	SetWriteDeadline(t time.Time) error
+- 	Cancel() *context.CancelFunc
+- 	LocalService() string
+-@@ -47,17 +48,18 @@ type NetcForPacketConn interface {
+- 
+- // PacketConn implements the net.PacketConn interface via the Receptor network.
+- type PacketConn struct {
+--	s               NetcForPacketConn
+--	localService    string
+--	recvChan        chan *MessageData
+--	readDeadline    time.Time
+--	advertise       bool
+--	adTags          map[string]string
+--	connType        byte
+--	hopsToLive      byte
+--	unreachableSubs *utils.Broker
+--	context         context.Context
+--	cancel          context.CancelFunc
+-+	s                 NetcForPacketConn
+-+	localService      string
+-+	recvChan          chan *MessageData
+-+	readDeadlineMutex sync.Mutex
+-+	readDeadline      time.Time
+-+	advertise         bool
+-+	adTags            map[string]string
+-+	connType          byte
+-+	hopsToLive        byte
+-+	unreachableSubs   *utils.Broker
+-+	context           context.Context
+-+	cancel            context.CancelFunc
+- }
+- 
+- func NewPacketConnWithConst(s NetcForPacketConn, service string, advertise bool, adtags map[string]string, connTypeDatagram byte) *PacketConn {
+-@@ -200,7 +202,7 @@ func (pc *PacketConn) SubscribeUnreachable(doneChan chan struct{}) chan Unreacha
+- // ReadFrom reads a packet from the network and returns its data and address.
+- func (pc *PacketConn) ReadFrom(p []byte) (n int, addr net.Addr, err error) {
+- 	var m *MessageData
+--	if pc.readDeadline.IsZero() {
+-+	if pc.GetReadDeadline().IsZero() {
+- 		select {
+- 		case m = <-pc.recvChan:
+- 		case <-pc.context.Done():
+-@@ -209,7 +211,7 @@ func (pc *PacketConn) ReadFrom(p []byte) (n int, addr net.Addr, err error) {
+- 	} else {
+- 		select {
+- 		case m = <-pc.recvChan:
+--		case <-time.After(time.Until(pc.readDeadline)):
+-+		case <-time.After(time.Until(pc.GetReadDeadline())):
+- 			return 0, nil, ErrTimeout
+- 		}
+- 	}
+-@@ -283,18 +285,30 @@ func (pc *PacketConn) Close() error {
+- 
+- // SetDeadline sets both the read and write deadlines.
+- func (pc *PacketConn) SetDeadline(t time.Time) error {
+-+	pc.readDeadlineMutex.Lock()
+- 	pc.readDeadline = t
+-+	pc.readDeadlineMutex.Unlock()
+- 
+- 	return nil
+- }
+- 
+- // SetReadDeadline sets the read deadline.
+- func (pc *PacketConn) SetReadDeadline(t time.Time) error {
+-+	pc.readDeadlineMutex.Lock()
+- 	pc.readDeadline = t
+-+	pc.readDeadlineMutex.Unlock()
+- 
+- 	return nil
+- }
+- 
+-+func (pc *PacketConn) GetReadDeadline() time.Time {
+-+	pc.readDeadlineMutex.Lock()
+-+	readDeadline := pc.readDeadline
+-+	pc.readDeadlineMutex.Unlock()
+-+
+-+	return readDeadline
+-+}
+-+
+- // SetWriteDeadline sets the write deadline.
+- func (pc *PacketConn) SetWriteDeadline(_ time.Time) error {
+- 	// Write deadline doesn't mean anything because Write() implementation is non-blocking.
+-
+-From a81c19aa5feaa40c3c3addf627c19fbd5a8baebb Mon Sep 17 00:00:00 2001
+-From: Aaron Hetherington <ahetheri@redhat.com>
+-Date: Fri, 5 Jan 2024 16:02:33 +0000
+-Subject: [PATCH 2/2] Add sleep to mesh firewall test to allow cleanup
+-
+----
+- receptorctl/tests/test_mesh.py | 1 +
+- 1 file changed, 1 insertion(+)
+-
+-diff --git a/receptorctl/tests/test_mesh.py b/receptorctl/tests/test_mesh.py
+-index e58f005c8..5cd65ea8a 100644
+---- a/receptorctl/tests/test_mesh.py
+-+++ b/receptorctl/tests/test_mesh.py
+-@@ -31,6 +31,7 @@ def test_work_unsigned(self, invoke, receptor_nodes):
+- 
+-         # Release unsigned work
+-         result = invoke(commands.work, f"release {work_unit_id}".split())
+-+        time.sleep(5)
+- 
+-         assert result.exit_code == 0
+- 
