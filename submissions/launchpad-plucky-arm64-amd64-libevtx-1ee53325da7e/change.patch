@@ -1,6 +1,6 @@
 --- a/debian/patches/python3.13-compat.patch
 +++ b/debian/patches/python3.13-compat.patch
-@@ -0,0 +1,17 @@
+@@ -0,0 +1,21 @@
 +Description: Fix build with Python 3.13
 + Python 3.13 removed the deprecated PyUnicode_GET_SIZE macro and
 + related APIs used by the pyevtx bindings.
@@ -9,15 +9,19 @@
 +
 +--- a/pyevtx/pyevtx_python.h
 ++++ b/pyevtx/pyevtx_python.h
-+@@ -1,3 +1,8 @@
++@@ -52,6 +52,13 @@
++ 
++ #include <Python.h>
++ 
 ++#if PY_VERSION_HEX >= 0x030d0000
 ++#if !defined( PyUnicode_GET_SIZE )
 ++#define PyUnicode_GET_SIZE( object ) PyUnicode_GET_LENGTH( object )
 ++#endif
 ++#endif
 ++
-+ #if !defined( PYEVTX_PYTHON_H )
-+ #define PYEVTX_PYTHON_H
++ /* Python compatibility macros
++  */
++ #if !defined( PyMODINIT_FUNC )
 --- a/debian/patches/series
 +++ b/debian/patches/series
 @@ -1,2 +1,3 @@
