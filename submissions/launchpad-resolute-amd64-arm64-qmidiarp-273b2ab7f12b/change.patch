@@ -1,11 +1,10 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -12,7 +12,7 @@
- 	cp -fr /usr/share/robtk .
+@@ -1,6 +1,7 @@
+ #!/usr/bin/make -f
  
- override_dh_auto_configure:
--	dh_auto_configure -- --with-pic
-+	dh_auto_configure -- --with-pic -DCONFIG_LV2_UI_RTK=OFF
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
++export DEB_CXXFLAGS_MAINT_APPEND = -fpermissive -Wno-error
  
- override_dh_auto_install:
- 	dh_auto_install --destdir=$(CURDIR)/debian/tmp
+ #export QT_SELECT=qt6
+ 
