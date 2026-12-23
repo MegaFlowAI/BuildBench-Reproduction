@@ -1,16 +1,20 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -7,6 +7,13 @@
- #export DH_VERBOSE=1
- export PYBUILD_NAME=pybigwig
- 
-+# libbigwig-dev ships both libBigWig.so and a non-PIC libBigWig.a.  The
-+# linker prefers the static archive, which then fails with
-+# "relocation R_X86_64_PC32 ... can not be used when making a shared
-+# object; recompile with -fPIC".  Force linking against the shared
-+# library instead.
-+export LDFLAGS := $(LDFLAGS) -Wl,-Bdynamic -lBigWig
-+
- %:
- 	dh $@ --buildsystem=pybuild
- 
+--- a/debian/patches/gcc-14.patch
++++ b/debian/patches/gcc-14.patch
+@@ -15,7 +15,7 @@
+  
+      //Create the chromosome list
+ -    bw->cl = bwCreateChromList(chroms, lengths, n);
+-+    bw->cl = bwCreateChromList((const char * const*)chroms, lengths, n);
+++    bw->cl = bwCreateChromList((const char **)chroms, lengths, n);
+      if(!bw->cl) {
+          PyErr_SetString(PyExc_RuntimeError, "Received an error in bwCreateChromList");
+          goto error;
+@@ -24,7 +24,7 @@
+      }
+  
+ -    rv = bwAddIntervals(bw, cchroms, ustarts, uends, fvalues, n);
+-+    rv = bwAddIntervals(bw, (const char * const*)cchroms, ustarts, uends, fvalues, n);
+++    rv = bwAddIntervals(bw, (const char **)cchroms, ustarts, uends, fvalues, n);
+      if(!rv) {
+          self->lastTid = bwGetTid(bw, cchroms[n-1]);
+          self->lastStart = uends[n-1];
