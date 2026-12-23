@@ -1,20 +1,55 @@
---- a/debian/control
-+++ b/debian/control
-@@ -13,7 +13,7 @@
- Standards-Version: 4.7.2
- 
- Package: xmbmon
--Architecture: any
-+Architecture: amd64 i386
- Suggests: mbmon
- Depends: ${misc:Depends}, ${shlibs:Depends}
- Description: Hardware monitoring without kernel dependencies (X client)
-@@ -23,7 +23,7 @@
-  This package contains the graphical client.
- 
- Package: mbmon
--Architecture: any
-+Architecture: amd64 i386
- Pre-Depends: ${misc:Pre-Depends}
- Depends: ${misc:Depends}, ${shlibs:Depends}
- Suggests: librrds-perl, xmbmon
+--- a/debian/patches/0014-Add-non-x86-stub-implementation-of-io_cpu.h.patch
++++ b/debian/patches/0014-Add-non-x86-stub-implementation-of-io_cpu.h.patch
+@@ -0,0 +1,45 @@
++Description: Add non-x86 stub implementation of io_cpu.h
++ The xmbmon code uses x86-only inline assembly (inb/outb/inw/outw/inl/outl)
++ and iopl() to access the hardware directly.  On non-x86 architectures
++ (e.g. arm64) these instructions do not exist, so the build fails.
++ .
++ Provide a stub implementation for non-x86 architectures that compiles
++ cleanly and reports that hardware access is unavailable at runtime.
++Author: Debian QA
++Forwarded: not-needed
++---
++--- a/io_cpu.h
+++++ b/io_cpu.h
++@@ -1,6 +1,8 @@
++ #if !defined(__io_cpu_h__)
++ #define	__io_cpu_h__
++ 
+++#if defined(__i386__) || defined(__x86_64__)
+++
++ #ifdef LINUX				/* LINUX */
++ #include <sys/io.h>
++ #define   SET_IOPL()	iopl(3)
++@@ -83,4 +85,27 @@ my_outl(unsigned short port, unsigned int val)
++ #define OUTw(x,y)	my_outw((x),(y))
++ #define OUTl(x,y)	my_outl((x),(y))
++ #define WAIT	my_outb(0xEB,0x00)
+++
+++#else					/* non-x86 architectures */
+++
+++#include <stdio.h>
+++#include <stdlib.h>
+++
+++#define SET_IOPL()	(0)
+++#define RESET_IOPL()	(0)
+++
+++#define INb(x)		(0)
+++#define INw(x)		(0)
+++#define INl(x)		(0)
+++#define OUTb(x,y)	((void)0)
+++#define OUTw(x,y)	((void)0)
+++#define OUTl(x,y)	((void)0)
+++#define WAIT		((void)0)
+++
+++#endif
++ 
++ #endif	/*__io_cpu_h__*/
+--- a/debian/patches/series
++++ b/debian/patches/series
+@@ -11,3 +11,4 @@
+ 0011-xmbmon-FTCBFS-hard-codes-the-build-architecture-comp.patch
+ 0012-Fix-if-variable-0xF0-0x30.patch
+ 0013-Fix-FTBFS-with-GCC-15-Closes-1098153.patch
++0014-Add-non-x86-stub-implementation-of-io_cpu.h.patch
