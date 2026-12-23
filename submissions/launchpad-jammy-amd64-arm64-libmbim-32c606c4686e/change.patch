@@ -1,0 +1,10 @@
+--- a/debian/control
++++ b/debian/control
+@@ -13,6 +13,7 @@
+                help2man,
+                libgirepository1.0-dev,
+                libglib2.0-dev (>= 2.56),
++               gtk-doc-tools <!nodoc>,
+ Build-Depends-Indep: gtk-doc-tools <!nodoc>,
+                      libglib2.0-doc <!nodoc>
+ Standards-Version: 4.6.0

@@ -1,0 +1,25 @@
+--- a/src/crc32c/crc32c_config.h
++++ b/src/crc32c/crc32c_config.h
+@@ -9,10 +9,22 @@
+ #define BYTE_ORDER_BIG_ENDIAN 0
+ 
+ // Define to 1 if the compiler has the __builtin_prefetch intrinsic.
++#if defined(__GNUC__) || defined(__clang__)
+ #define HAVE_BUILTIN_PREFETCH 1
++#else
++#define HAVE_BUILTIN_PREFETCH 0
++#endif
+ 
+ // Define to 1 if targeting X86 and the compiler has the _mm_prefetch intrinsic.
++// The _mm_prefetch intrinsic (and <xmmintrin.h>) only exists on x86 targets,
++// so it must stay disabled on ARM/AArch64 builds.
++#if defined(__aarch64__) || defined(__arm64__)
++#define HAVE_MM_PREFETCH 0
++#elif defined(__GNUC__) || defined(__clang__) || defined(_MSC_VER)
+ #define HAVE_MM_PREFETCH 1
++#else
++#define HAVE_MM_PREFETCH 0
++#endif
+ 
+ // Define to 1 if targeting X86 and the compiler has the _mm_crc32_u{8,32,64}
+ // intrinsics.

@@ -1,0 +1,40 @@
+--- a/configure.ac
++++ b/configure.ac
+@@ -293,9 +293,18 @@
+         LV2_UI_RTK_LIBS="-lX11 $CAIRO_LIBS $PANGOCAIRO_LIBS $PANGO_LIBS $GLU_LIBS $GL_LIBS"
+         LV2_UI_RTK_LDFLAGS="-shared -Wl,-Bstatic -Wl,-Bdynamic -Wl,--as-needed -pthread"
+         
++        dnl SSE/SSE2 math flags are only valid on x86 (32/64 bit) targets
++        case "$host_cpu" in
++            i?86|x86_64|amd64)
++                LV2_UI_RTK_SIMD_CFLAGS="-msse -msse2 -mfpmath=sse"
++                ;;
++            *)
++                LV2_UI_RTK_SIMD_CFLAGS=""
++                ;;
++        esac
+         LV2_UI_RTK_CFLAGS="-g -Wall -Wno-unused-function -DHAVE_LV2_1_8 -I. $GLU_CFLAGS \
+         -pthread -DHAVE_IDLE_IFACE -I. -g -Wall -Wno-unused-function -DHAVE_LV2_1_8 $LV2_CFLAGS \
+-        -msse -msse2 -mfpmath=sse -ffast-math -fomit-frame-pointer -O3 -fno-finite-math-only \
++        $LV2_UI_RTK_SIMD_CFLAGS -ffast-math -fomit-frame-pointer -O3 -fno-finite-math-only \
+         -DNDEBUG -DVERSION=\\\"0.0.0\\\" -fPIC -fvisibility=hidden $CAIRO_CFLAGS $PANGO_CFLAGS \
+         -DUSE_GUI_THREAD -pthread -DUINQHACK=\\\"168162529512469\\\" "
+         
+--- a/debian/rules
++++ b/debian/rules
+@@ -11,7 +11,15 @@
+ execute_before_dh_auto_configure:
+ 	cp -fr /usr/share/robtk .
+ 
++# The pre-generated ./configure hardcodes x86-only SIMD flags
++# (-msse -msse2 -mfpmath=sse) for the LV2 RTK UIs, which breaks the
++# build on non-x86 architectures. Strip them unless we build for x86.
++SIMD_FLAGS = -msse -msse2 -mfpmath=sse
++
+ override_dh_auto_configure:
++ifeq (,$(filter $(DEB_HOST_ARCH_CPU),i386 amd64))
++	sed -i 's/$(SIMD_FLAGS) //g' configure
++endif
+ 	dh_auto_configure -- --with-pic
+ 
+ override_dh_auto_install:

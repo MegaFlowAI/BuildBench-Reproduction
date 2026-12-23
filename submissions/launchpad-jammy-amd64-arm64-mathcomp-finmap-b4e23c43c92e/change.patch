@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -6,6 +6,13 @@
+ %:
+ 	dh $@ --with ocaml
+ 
++# Make sure Coq resolves its standard library from the installed coq
++# package, so that the precompiled mathcomp .vo files (built against that
++# same stdlib) are not rejected with "inconsistent assumptions over
++# library Coq.Init.Ltac".
++COQLIB := $(shell coqc -where 2>/dev/null || echo /usr/lib/ocaml/coq)
++export COQLIB
++
+ override_dh_auto_build:
+ 	dune build @all
+ 
