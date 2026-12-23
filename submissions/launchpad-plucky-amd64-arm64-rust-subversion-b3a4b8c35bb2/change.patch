@@ -1,14 +1,11 @@
---- a/build.rs
-+++ b/build.rs
-@@ -32,8 +32,9 @@
-     }
- 
-     // Generate bindings using bindgen
--    let svn_bindings = builder.generate().expect("Failed to generate bindings");
--
-+    let svn_bindings = builder
-+        .generate()
-+        .unwrap_or_else(|e| panic!("Failed to generate bindings: {:?}", e));
-     svn_bindings
-         .write_to_file(out_path.join("subversion.rs"))
-         .expect("Failed to write bindings");
+--- a/debian/patches/relax-bindgen
++++ b/debian/patches/relax-bindgen
+@@ -4,7 +4,7 @@
+  version = "3.12.0"
+  
+  [build-dependencies.bindgen]
+--version = "0.70"
++-version = "0.71"
+ +version = "0.71"
+  
+  [build-dependencies.system-deps]
