@@ -1,6 +1,6 @@
 --- a/Makefile
 +++ b/Makefile
-@@ -30,7 +30,7 @@
+@@ -30,15 +30,13 @@
  
  EFISIGNED = $(patsubst %.efi,%-signed.efi,$(EFIFILES))
  
@@ -9,3 +9,18 @@
  	$(KEYUPDATEAUTH) $(KEYBLACKLISTAUTH) $(KEYHASHBLACKLISTAUTH)
  
  
+ install: all
+ 	$(INSTALL) -m 755 -d $(MANDIR)
+ 	$(INSTALL) -m 644 $(MANPAGES) $(MANDIR)
+-	$(INSTALL) -m 755 -d $(EFIDIR)
+-	$(INSTALL) -m 755 $(EFIFILES) $(EFIDIR)
+ 	$(INSTALL) -m 755 -d $(BINDIR)
+ 	$(INSTALL) -m 755 $(BINARIES) $(BINDIR)
+ 	$(INSTALL) -m 755 mkusb.sh $(BINDIR)/efitool-mkusb
+@@ -125,6 +123,3 @@
+ 	$(MAKE) -C lib/asn1 clean
+ 
+ FORCE:
+-
+-
+-
