@@ -1,8 +1,10 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -3,4 +3,4 @@
+@@ -2,5 +2,6 @@
+ %:
  	dh $@ --buildsystem cargo
  
++# Tests require Framework laptop hardware (hidapi/rusb/dmidecode probing)
++# and cannot run in a buildd chroot.
  override_dh_auto_test:
 -	dh_auto_test -- test --all
-+	dh_auto_test -- test --all --no-default-features
