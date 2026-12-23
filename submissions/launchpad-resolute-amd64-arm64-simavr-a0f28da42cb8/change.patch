@@ -1,15 +1,21 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -9,7 +9,7 @@
+@@ -9,7 +9,13 @@
           | sed -e "s,\(.*\)-.*,\\1," -e "s,.*:,," -e "s,.dfsg[0-9]*,,")
  
  export DEB_BUILD_MAINT_OPTIONS=hardening=+all
 -export DEB_CFLAGS_MAINT_APPEND=$(shell getconf LFS_CFLAGS)
 +export DEB_CFLAGS_MAINT_APPEND=$(shell getconf LFS_CFLAGS) -Wno-error=implicit-function-declaration
++
++# GCC 14+ turns implicit function declarations into hard errors by default.
++# The upstream Makefiles build their own CFLAGS, so make sure the flag also
++# reaches every compile line through the environment.
++export CFLAGS=-g -O2 -Wno-error=implicit-function-declaration
++export CPPFLAGS=-Wno-error=implicit-function-declaration
  
  MA = /$(shell dpkg-architecture -qDEB_HOST_MULTIARCH)
  
-@@ -55,4 +55,3 @@
+@@ -55,4 +61,3 @@
  	  --download-version $(VER) \
  	  --check-dirname-level=0 \
  	  $(PTH)
