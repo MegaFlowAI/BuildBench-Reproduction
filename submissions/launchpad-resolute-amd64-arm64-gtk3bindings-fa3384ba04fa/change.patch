@@ -1,36 +1,7 @@
---- a/Makefile
-+++ b/Makefile
-@@ -9,21 +9,25 @@
-  -FU${UNITS_DIR}\
-  -FE.\
+--- a/debian/rules
++++ b/debian/rules
+@@ -7,3 +7,4 @@
  
--all:${UNITS_DIR}/gtk3.ppu ${UNITS_DIR}/pangocairo1.ppu
-+all: ${UNITS_DIR}/gtk3.ppu ${UNITS_DIR}/pangocairo1.ppu
-+
-+${UNITS_DIR}/gtk3.ppu: ${SOURCES}
-+	mkdir -p ${UNITS_DIR}
-+	fpc $(OPTIONS) gtk3.pas
-+
-+${UNITS_DIR}/pangocairo1.ppu: ${UNITS_DIR}/gtk3.ppu ${SOURCES}
-+	mkdir -p ${UNITS_DIR}
-+	fpc $(OPTIONS) pangocairo1.pas
- 
- install: all install-binaries install-sources
- 
--${UNITS_DIR}/%.ppu:%.pas ${SOURCES}
--	mkdir -p ${@D}
--	fpc $(OPTIONS) $<
--
- install-binaries:
--	install -D -t ${PREFIX}/${UNITS_DIR} ${UNITS_DIR}/*
-+	install -D -t ${DESTDIR}${PREFIX}/${UNITS_DIR} ${UNITS_DIR}/*
- 
- install-sources:
--	install -D -t ${PREFIX}/share/gtk4pas/gtk3 ${SOURCES}
-+	install -D -t ${DESTDIR}${PREFIX}/share/gtk4pas/gtk3 ${SOURCES}
- 
- clean:
- 	${RM} -r units
- 
--.PHONY: clean
-+.PHONY: all install install-binaries install-sources clean
+ override_dh_auto_install:
+ 	# No 'install' target in Makefile, dependencies handled by dh_install via debian/install.
++	$(MAKE) install PREFIX=$(CURDIR)/debian/tmp
