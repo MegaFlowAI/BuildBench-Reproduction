@@ -1,14 +1,33 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -19,6 +19,11 @@
- DEB_INSTALL_DOCS_$(DOC_PKG) += -XMakefile -XDoxyfile
- DEB_INSTALL_EXAMPLES_$(DOC_PKG) += -XMakefile -X.deps -X.libs -X.o
+--- a/libgnomecanvas/libgnomecanvasmm/wrap_init.cc
++++ b/libgnomecanvas/libgnomecanvasmm/wrap_init.cc
+@@ -53,24 +53,7 @@
+ } // extern "C"
  
-+# The cdbs copyright-check rule requires /usr/bin/licensecheck (devscripts),
-+# which is not available in the build environment; skip it.
-+DEB_UTILS_NO_COPYRIGHT_CHECK := 1
-+common-binary-post-install-arch:: common-binary-post-install-indep::
-+
- build/$(DOC_PKG)::
- 	$(MAKE) -C docs/reference
- 	find docs/reference/html -name '*.md5' -print0 | xargs -0 rm -v
+ 
+-//Declarations of the *_Class::wrap_new() methods, instead of including all the private headers:
+-
+-namespace Gnome { namespace Canvas {  class Bpath_Class { public: static Glib::ObjectBase* wrap_new(GObject*); };  } }
+-namespace Gnome { namespace Canvas {  class Canvas_Class { public: static Glib::ObjectBase* wrap_new(GObject*); };  } }
+-namespace Gnome { namespace Canvas {  class Ellipse_Class { public: static Glib::ObjectBase* wrap_new(GObject*); };  } }
+-namespace Gnome { namespace Canvas {  class Group_Class { public: static Glib::ObjectBase* wrap_new(GObject*); };  } }
+-namespace Gnome { namespace Canvas {  class Item_Class { public: static Glib::ObjectBase* wrap_new(GObject*); };  } }
+-namespace Gnome { namespace Canvas {  class Line_Class { public: static Glib::ObjectBase* wrap_new(GObject*); };  } }
+-namespace Gnome { namespace Canvas {  class Pixbuf_Class { public: static Glib::ObjectBase* wrap_new(GObject*); };  } }
+-namespace Gnome { namespace Canvas {  class Polygon_Class { public: static Glib::ObjectBase* wrap_new(GObject*); };  } }
+-namespace Gnome { namespace Canvas {  class Rect_Class { public: static Glib::ObjectBase* wrap_new(GObject*); };  } }
+-namespace Gnome { namespace Canvas {  class RectEllipse_Class { public: static Glib::ObjectBase* wrap_new(GObject*); };  } }
+-namespace Gnome { namespace Canvas {  class RichText_Class { public: static Glib::ObjectBase* wrap_new(GObject*); };  } }
+-namespace Gnome { namespace Canvas {  class Shape_Class { public: static Glib::ObjectBase* wrap_new(GObject*); };  } }
+-namespace Gnome { namespace Canvas {  class Text_Class { public: static Glib::ObjectBase* wrap_new(GObject*); };  } }
+-namespace Gnome { namespace Canvas {  class Widget_Class { public: static Glib::ObjectBase* wrap_new(GObject*); };  } }
+-
+-namespace Gnome { namespace Canvas { 
++namespace Gnome { namespace Canvas {
+ 
+ void wrap_init()
+ {
+@@ -113,4 +96,3 @@
+ } //Canvas
+ } //Gnome
+ 
+-
