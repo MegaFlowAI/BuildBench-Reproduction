@@ -1,3 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -19,9 +19,9 @@
+ override_dh_install:
+ 	find debian/tmp -name *.la -delete
+ 	find debian/tmp -name *.a -delete
+-	rm debian/tmp/usr/share/apport/package-hooks/source_plank.py
++	rm -f debian/tmp/usr/share/apport/package-hooks/source_plank.py
+ 	mkdir -p debian/tmp/usr/share/devhelp/books/
+-	ln -s ../../doc/plank/html debian/tmp/usr/share/devhelp/books/html
++	ln -sf ../../doc/plank/html debian/tmp/usr/share/devhelp/books/html
+ 	dh_install
+ 
+ override_dh_missing:
 --- a/docs/Makefile.am
 +++ b/docs/Makefile.am
 @@ -34,7 +34,7 @@
