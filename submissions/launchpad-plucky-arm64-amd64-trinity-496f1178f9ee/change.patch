@@ -1,6 +1,6 @@
 --- a/include/arch-x86-64.h
 +++ b/include/arch-x86-64.h
-@@ -17,6 +17,13 @@
+@@ -17,6 +17,15 @@
  #define SYSCALLS32 syscalls_i386
  #define SYSCALLS64 syscalls_x86_64
  
@@ -9,8 +9,17 @@
 + * have to clobber the frame pointer.  When the compiler is told to keep a
 + * frame pointer (-fno-omit-frame-pointer, enabled by default by the Debian
 + * hardening buildflags) it refuses to allow %rbp to be used in an asm
-+ * statement, so temporarily allow the compiler to omit it for this macro.
++ * statement.  Instead of naming %rbp in the clobber list, save and restore
++ * it through a scratch register so the compiler never has to know that the
++ * frame pointer was temporarily reused.
 + */
  #define DO_32_SYSCALL \
  	__asm__ volatile ( \
  		"pushq %%rbp\n\t" \
+@@ -33,5 +42,5 @@
+ 		"popq %%rbp\n\t" \
+ 		: "=a" (__res) \
+ 		: "0" (call),"b" ((long)(a1)),"c" ((long)(a2)),"d" ((long)(a3)), "S" ((long)(a4)),"D" ((long)(a5)), "g" ((long)(a6)) \
+-		: "%rbp" /* mark EBP reg as dirty */ \
++		: "memory" \
+ 	);
