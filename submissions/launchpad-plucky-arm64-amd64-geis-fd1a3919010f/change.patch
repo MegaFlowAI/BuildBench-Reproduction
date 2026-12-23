@@ -1,36 +1,11 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -1,6 +1,21 @@
- #!/usr/bin/make -f
+--- a/configure.ac
++++ b/configure.ac
+@@ -65,7 +65,7 @@
+ AC_DEFINE([GEIS_UNUSED],[__attribute__((unused))],[symbol is unused])
  
- export DPKG_GENSYMBOLS_CHECK_LEVEL = 4
-+
-+# Modern GCC (14+) promotes a number of C diagnostics (implicit function
-+# declarations, implicit int, int-conversion, incompatible pointer types,
-+# return-mismatch and missing parameter declarations) to hard errors by
-+# default.  The upstream sources predate that change, so keep those
-+# diagnostics as warnings instead of erroring out.
-+GEIS_GCC14_RELAX = -Wno-error=implicit-function-declaration \
-+                   -Wno-error=implicit-int \
-+                   -Wno-error=int-conversion \
-+                   -Wno-error=incompatible-pointer-types \
-+                   -Wno-error=return-mismatch \
-+                   -Wno-error=declaration-missing-parameter-type
-+
-+export DEB_CFLAGS_MAINT_APPEND = $(GEIS_GCC14_RELAX)
-+export DEB_CXXFLAGS_MAINT_APPEND = $(GEIS_GCC14_RELAX)
+ AC_SUBST(AM_CFLAGS,
+-         "-Wall -Wextra -Werror -Wno-error=pointer-compare -pedantic -std=iso9899:1999 -D_GNU_SOURCE=1")
++         "-Wall -Wextra -Wno-error=pointer-compare -pedantic -std=iso9899:1999 -D_GNU_SOURCE=1")
  
- %:
- 	dh $@ --with python3,autoreconf --parallel
-@@ -13,9 +28,10 @@
- 
- override_dh_auto_test-indep:
- 
-+override_dh_auto_test-arch:
-+
- override_dh_auto_install-indep:
- 	dh_auto_install -- -C doc install
- 
- override_dh_install:
- 	dh_install --fail-missing -X.la -X.a -X.pyo -X.pyc -Xjquery.js
--
+ # Check for TDD tools
+ PKG_CHECK_MODULES([CHECK], [check >= 0.9.8],
