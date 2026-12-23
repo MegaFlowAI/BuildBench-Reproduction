@@ -1,26 +1,3 @@
---- a/build.rs
-+++ b/build.rs
-@@ -19,13 +19,13 @@
-     let bindings = bindgen::Builder::default()
-         .header("sys/stat.h")
-         .header(tdb_header.to_str().unwrap())
--        .blocklist_type("TDB_DATA")
--        .blocklist_function("tdb_store")
--        .blocklist_function("tdb_fetch")
--        .blocklist_function("tdb_append")
--        .blocklist_function("tdb_delete")
--        .blocklist_function("tdb_exists")
--        .blocklist_function("tdb_nextkey")
-+        .blacklist_type("TDB_DATA")
-+        .blacklist_function("tdb_store")
-+        .blacklist_function("tdb_fetch")
-+        .blacklist_function("tdb_append")
-+        .blacklist_function("tdb_delete")
-+        .blacklist_function("tdb_exists")
-+        .blacklist_function("tdb_nextkey")
-         .clang_args(
-             pc_tdb
-                 .include_paths
 --- a/debian/patches/relax-bindgen
 +++ b/debian/patches/relax-bindgen
 @@ -1,7 +1,7 @@
