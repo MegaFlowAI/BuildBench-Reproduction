@@ -14,7 +14,7 @@
  .PHONY: override_dh_auto_configure
  override_dh_auto_configure: config-stamp ocamlinit-stamp
  
-@@ -131,167 +138,31 @@
+@@ -131,167 +138,26 @@
  	sed -r -i '/^CFLAGS/s/-f(file|debug)-prefix-map=[^ ]* //g' Makefile.config
  	touch $@
  
@@ -52,7 +52,7 @@
 +
 +.PHONY: override_dh_auto_test
 +override_dh_auto_test: build-stamp
-+	dh_auto_test $(IGNORE_TESTS_FAILURE)
++	$(MAKE) -C testsuite all $(IGNORE_TESTS_FAILURE)
 +
 +.PHONY: override_dh_auto_install
 +override_dh_auto_install: install-stamp
@@ -62,12 +62,11 @@
  	touch $@
  
  .PHONY: override_dh_auto_clean
- override_dh_auto_clean:
+-override_dh_auto_clean:
 -ifneq ($(wildcard $(CURDIR)/Makefile.config),)
 -	$(MAKE) clean
 -endif
-+	dh_auto_clean
- 	$(MAKE) -f $(CURDIR)/debian/ocamlinit.mk ocamlinit-clean
+-	$(MAKE) -f $(CURDIR)/debian/ocamlinit.mk ocamlinit-clean
 -# Restore files altered by the build process
 -	if test -d boot.debian; then \
 -	  rm -Rf boot; \
@@ -199,5 +198,3 @@
 -
 -override_dh_autoreconf:
 -	./tools/autogen
-+	rm -f pre-config-stamp config-stamp build-stamp install-stamp
-+	rm -rf $(TESTDIR)
