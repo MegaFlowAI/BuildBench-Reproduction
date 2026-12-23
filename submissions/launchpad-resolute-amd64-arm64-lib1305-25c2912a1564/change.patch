@@ -1,25 +1,10 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -2,15 +2,19 @@
- 
- # export DH_VERBOSE=1
- 
--export DEB_BUILD_MAINT_OPTIONS = hardening=+all
--export DEB_LDFLAGS_MAINT_APPEND = -Wl,-z,noexecstack
-+# Disable hardening-framepointer: the build fails when compiled with
-+# -fno-omit-frame-pointer (FTBFS in Resolute).
-+DEB_HARDENING_FEATURES = +all,-framepointer
- 
- # Disable hardening-stackclash on armhf.
- # On armhf, valgrind test dies with a SIGSEGV when
- # built with either -fstack-clash-protection or -fstack-check.
- ifeq ($(DEB_TARGET_ARCH), armhf)
--export DEB_BUILD_MAINT_OPTIONS = hardening=hardening=+all,-stackclash
-+DEB_HARDENING_FEATURES += -stackclash
- endif
-+
-+export DEB_BUILD_MAINT_OPTIONS = hardening=$(DEB_HARDENING_FEATURES)
-+export DEB_LDFLAGS_MAINT_APPEND = -Wl,-z,noexecstack
- 
- # crossbuild
- ifneq  ($(DEB_BUILD_GNU_TYPE),$(DEB_HOST_GNU_TYPE))
+--- a/cryptoint/crypto_uint32.h
++++ b/cryptoint/crypto_uint32.h
+@@ -61,6 +61,7 @@
+   crypto_uint32_signed crypto_uint32_y;
+   __asm__ ("asr %w0,%w1,31" : "=r"(crypto_uint32_y) : "r"(crypto_uint32_x) : );
+   return crypto_uint32_y;
++#elif 0
+ #elif defined(__GNUC__) && defined(__arm__) && defined(__ARM_ARCH) && (__ARM_ARCH >= 6) && !defined(__thumb__)
+   crypto_uint32_signed crypto_uint32_y;
+   __asm__ ("asr %0,%1,#31" : "=r"(crypto_uint32_y) : "r"(crypto_uint32_x) : );
