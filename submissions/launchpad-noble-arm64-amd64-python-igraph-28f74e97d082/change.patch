@@ -5,8 +5,8 @@
  
  ## see README.md for furhter information (2023/09/18)
 -export IGRAPH_USE_PKG_CONFIG=1
-+# Do not rely on pkg-config to locate the igraph C core; build/link against
-+# the system libigraph-dev headers and library directly instead.
++# Build against the system libigraph-dev headers/library directly instead of
++# relying on pkg-config, which may not resolve the igraph C core reliably.
 +export IGRAPH_USE_PKG_CONFIG=0
  
  # Work around #920337. This is a temporary fix addressing a bug
