@@ -1,10 +1,18 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -5,6 +5,7 @@
+@@ -5,12 +5,14 @@
  #export DH_VERBOSE=1
  export NODE_PATH := ${CURDIR}:/usr/share:/usr/include
  export DEB_BUILD_MAINT_OPTIONS = hardening=+all
 +export npm_config_nodedir := /usr
++export npm_config_build_from_source := true
  
  %:
  	dh $@
+ 
+ override_dh_auto_build:
+-	node scripts/build.js --force --libsass_ext=auto --libsass_cflags="$(CFLAGS)" --libsass_ldflags="$(LDFLAGS)"
++	node scripts/build.js --force --libsass_ext=auto --libsass_cflags="$(CFLAGS)" --libsass_ldflags="$(LDFLAGS)" --nodedir=/usr
+ 	
+ override_dh_install:
+ 	dh_install
