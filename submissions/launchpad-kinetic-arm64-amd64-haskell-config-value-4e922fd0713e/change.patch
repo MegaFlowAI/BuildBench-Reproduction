@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,5 +2,10 @@
+ 
+ # DEB_ENABLE_TESTS = yes
+ 
++# GHC links shared objects with ld.gold on amd64; -Wl,-Bsymbolic-functions
++# makes the linker reject dynamic R_X86_64_PC32 relocations emitted by GHC
++# ("requires dynamic R_X86_64_PC32 reloc ... recompile with -fPIC").
++export DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
