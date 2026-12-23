@@ -1,56 +1,20 @@
---- a/debian/patches/0014-Fix-FTBFS-on-non-x86-architectures.patch
-+++ b/debian/patches/0014-Fix-FTBFS-on-non-x86-architectures.patch
-@@ -0,0 +1,46 @@
-+From: Debian QA <debian-qa@lists.debian.org>
-+Date: Mon, 01 Jan 2026 00:00:00 +0000
-+Subject: Fix FTBFS on non-x86 architectures
-+
-+xmbmon uses x86-only port I/O instructions (inb/outb) and <sys/io.h>,
-+which do not exist on architectures such as arm64.  Provide a stub
-+io_cpu.h for non-x86 architectures so the package builds (the hardware
-+access code is simply non-functional there).
-+---
-+ io_cpu.h | 20 ++++++++++++++++++++
-+ 1 file changed, 20 insertions(+)
-+
-+--- a/io_cpu.h
-++++ b/io_cpu.h
-+@@ -1,6 +1,26 @@
-+ #if !defined(__io_cpu_h__)
-+ #define	__io_cpu_h__
-+ 
-++#if !defined(__i386__) && !defined(__x86_64__)
-++/*
-++ * Port I/O is not available on this architecture.  Provide stubs so
-++ * that the package still builds; the hardware access code is simply
-++ * non-functional here.
-++ */
-++#define   SET_IOPL()	(-1)
-++#define RESET_IOPL()	((void)0)
-++#define INb(x)		((unsigned char)0)
-++#define INw(x)		((unsigned short)0)
-++#define INl(x)		((unsigned int)0)
-++#define OUTb(x,y)	((void)0)
-++#define OUTw(x,y)	((void)0)
-++#define OUTl(x,y)	((void)0)
-++#define WAIT		((void)0)
-++
-++#else	/* x86 */
-++
-+ #ifdef LINUX				/* LINUX */
-+ #include <sys/io.h>
-+ #define   SET_IOPL()	iopl(3)
-+@@ -76,5 +96,7 @@
-+ #define OUTl(x,y)	my_outl((x),(y))
-+ #define WAIT	my_outb(0xEB,0x00)
-+ 
-++#endif	/* x86 */
-++
-+ #endif	/*__io_cpu_h__*/
---- a/debian/patches/series
-+++ b/debian/patches/series
-@@ -11,3 +11,4 @@
- 0011-xmbmon-FTCBFS-hard-codes-the-build-architecture-comp.patch
- 0012-Fix-if-variable-0xF0-0x30.patch
- 0013-Fix-FTBFS-with-GCC-15-Closes-1098153.patch
-+0014-Fix-FTBFS-on-non-x86-architectures.patch
+--- a/debian/control
++++ b/debian/control
+@@ -13,7 +13,7 @@
+ Standards-Version: 4.7.2
+ 
+ Package: xmbmon
+-Architecture: any
++Architecture: amd64 i386
+ Suggests: mbmon
+ Depends: ${misc:Depends}, ${shlibs:Depends}
+ Description: Hardware monitoring without kernel dependencies (X client)
+@@ -23,7 +23,7 @@
+  This package contains the graphical client.
+ 
+ Package: mbmon
+-Architecture: any
++Architecture: amd64 i386
+ Pre-Depends: ${misc:Pre-Depends}
+ Depends: ${misc:Depends}, ${shlibs:Depends}
+ Suggests: librrds-perl, xmbmon
