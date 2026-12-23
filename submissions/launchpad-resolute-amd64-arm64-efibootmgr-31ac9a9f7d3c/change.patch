@@ -1,6 +1,18 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -23,4 +23,3 @@
+@@ -8,6 +8,11 @@
+ ifeq ($(DEB_TARGET_ARCH),arm64)
+         DEB_LDFLAGS_MAINT_APPEND=-Wl,-z,gcs-report-dynamic=none
+ endif
++
++# The upstream build uses -Wl,--fatal-warnings, so the GCS property-note
++# warnings emitted for libraries that lack the note (e.g. libpopt) turn
++# into hard link errors.  Disable fatal warnings for the link step.
++DEB_LDFLAGS_MAINT_APPEND += -Wl,--no-fatal-warnings
+ 
+ EFIDIR ?= $(shell dpkg-vendor --query vendor | awk '{ print tolower($$0) }')
+ 
+@@ -23,4 +28,3 @@
  
  override_dh_auto_clean:
  	dh_auto_clean -- EFIDIR=$(EFIDIR)
