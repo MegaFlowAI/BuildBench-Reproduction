@@ -1,28 +1,13 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -5,6 +5,12 @@
+@@ -5,6 +5,10 @@
  export DEB_BUILD_MAINT_OPTIONS = hardening=+all
  DPKG_EXPORT_BUILDFLAGS = 1
  include /usr/share/dpkg/buildflags.mk
 +
-+# GCC 15 makes -Werror=implicit-function-declaration the default, which breaks
-+# this legacy Vala/C codebase. Restore the previous non-fatal behaviour.
-+export CFLAGS := $(filter-out -Werror=implicit-function-declaration,$(CFLAGS)) -Wno-error=implicit-function-declaration
-+export CPPFLAGS := $(filter-out -Werror=implicit-function-declaration,$(CPPFLAGS)) -Wno-error=implicit-function-declaration
-+export CXXFLAGS := $(filter-out -Werror=implicit-function-declaration,$(CXXFLAGS)) -Wno-error=implicit-function-declaration
++# Vala-generated C code uses the deprecated g_once_init_enter()/g_once_init_leave()
++# API which newer GLib versions reject as an error.
++export CFLAGS = $(shell dpkg-buildflags --get CFLAGS) -Wno-error=deprecated-declarations
  
  built_binaries := $(shell dh_listpackages)
  
-@@ -28,8 +34,11 @@
- 	dh_missing --fail-missing
- 
- override_dh_auto_configure:
--	dh_auto_configure -- $(configure_options)
-+	dh_auto_configure -- $(configure_options) \
- 	                     $(NULL)
-+
-+override_dh_auto_build:
-+	dh_auto_build -- CFLAGS="$(CFLAGS)" CPPFLAGS="$(CPPFLAGS)" CXXFLAGS="$(CXXFLAGS)"
- 
- override_dh_auto_test:
- 	dh_auto_test || true
