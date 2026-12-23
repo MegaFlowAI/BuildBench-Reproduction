@@ -1,12 +1,16 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -6,5 +6,9 @@
+@@ -6,5 +6,13 @@
  
  export DEB_BUILD_MAINT_OPTIONS=hardening=+all
  
 +# Use the generic BLIS kernel so the build does not depend on the
 +# compiler's support for specific x86_64 micro-architecture flags.
 +export BLIS_ARCH=generic
++
++# The bundled BLIS C sources predate GCC 15's stricter defaults; keep the
++# build working with the current toolchain.
++export CFLAGS="$(shell dpkg-buildflags --get CFLAGS) -Wno-error"
 +
  %:
  	dh $@ --buildsystem=pybuild
