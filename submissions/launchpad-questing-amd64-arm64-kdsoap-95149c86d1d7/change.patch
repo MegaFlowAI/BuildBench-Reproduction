@@ -1,9 +1,10 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -1,4 +1,6 @@
+@@ -1,4 +1,7 @@
  #!/usr/bin/make -f
 +
-+export DEB_CXXFLAGS_MAINT_APPEND = -fpermissive
++export CC = gcc-14
++export CXX = g++-14
  
  %:
  	dh $@
