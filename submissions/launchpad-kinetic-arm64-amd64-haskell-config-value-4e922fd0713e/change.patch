@@ -1,13 +1,11 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -2,5 +2,10 @@
+--- a/config-value.cabal
++++ b/config-value.cabal
+@@ -40,7 +40,7 @@
+     Config.Value
  
- # DEB_ENABLE_TESTS = yes
- 
-+# The shared library is linked with ld.gold, which rejects the R_X86_64_PC32
-+# relocations emitted by GHC for the dynamic objects unless they are compiled
-+# as position independent code.
-+DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-option=-fPIC
-+
- include /usr/share/cdbs/1/rules/debhelper.mk
- include /usr/share/cdbs/1/class/hlibrary.mk
+   build-depends:
+-    base       >= 4.8     && < 4.17,
++    base       >= 4.8     && < 4.18,
+     array      >= 0.4     && < 0.6,
+     containers >= 0.5     && < 0.7,
+     pretty     >= 1.1.1.0 && < 1.2,
