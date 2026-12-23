@@ -1,19 +1,28 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -1,6 +1,12 @@
+@@ -1,6 +1,21 @@
  #!/usr/bin/make -f
  
  export DPKG_GENSYMBOLS_CHECK_LEVEL = 4
 +
-+# GCC 14 promotes a number of diagnostics (implicit function declarations,
-+# implicit int, incompatible pointer types and int-conversion) to hard
-+# errors by default.  The upstream sources predate that change, so keep
-+# them as warnings instead of patching every offending source file.
-+export DEB_CFLAGS_MAINT_APPEND = -Wno-error=implicit-function-declaration -Wno-error=implicit-int -Wno-error=incompatible-pointer-types -Wno-error=int-conversion
++# Modern GCC (14+) promotes a number of C diagnostics (implicit function
++# declarations, implicit int, int-conversion, incompatible pointer types,
++# return-mismatch and missing parameter declarations) to hard errors by
++# default.  The upstream sources predate that change, so keep those
++# diagnostics as warnings instead of erroring out.
++GEIS_GCC14_RELAX = -Wno-error=implicit-function-declaration \
++                   -Wno-error=implicit-int \
++                   -Wno-error=int-conversion \
++                   -Wno-error=incompatible-pointer-types \
++                   -Wno-error=return-mismatch \
++                   -Wno-error=declaration-missing-parameter-type
++
++export DEB_CFLAGS_MAINT_APPEND = $(GEIS_GCC14_RELAX)
++export DEB_CXXFLAGS_MAINT_APPEND = $(GEIS_GCC14_RELAX)
  
  %:
  	dh $@ --with python3,autoreconf --parallel
-@@ -18,4 +24,3 @@
+@@ -18,4 +33,3 @@
  
  override_dh_install:
  	dh_install --fail-missing -X.la -X.a -X.pyo -X.pyc -Xjquery.js
