@@ -1,3 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,5 +2,10 @@
+ %:
+ 	dh $@ --buildsystem cargo
+ 
++# The bindgen-generated bindings in this crate contain negative literals
++# assigned to unsigned types (e.g. `UINT64_MAX: u64 = -1`), which newer rustc
++# rejects. Cap lints so these are downgraded to warnings instead of errors.
++export RUSTFLAGS := --cap-lints warn
++
+ override_dh_auto_test:
+ 	dh_auto_test -- test --all
 --- a/src/lib.rs
 +++ b/src/lib.rs
 @@ -1,3 +1,8 @@
