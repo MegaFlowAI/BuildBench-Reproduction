@@ -1,0 +1,36 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,6 +2,15 @@
+ 
+ export DPKG_GENSYMBOLS_CHECK_LEVEL=4
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
++
++# gtk-doc-tools lives in Build-Depends-Indep (and is skipped with the nodoc
++# profile), so gtkdocize may be unavailable during an arch-only build, which
++# makes dh_autoreconf fail.  Provide a no-op gtkdocize stub in that case so
++# autoreconf can proceed; the pre-generated gtk-doc files are used instead.
++AUTORECONF_STUB_DIR := $(CURDIR)/debian/autoreconf-stub
++ifeq ($(shell command -v gtkdocize 2>/dev/null),)
++export PATH := $(AUTORECONF_STUB_DIR):$(PATH)
++endif
+ 
+ %:
+ 	dh $@ --with gir
+@@ -11,6 +20,17 @@
+ else
+ configure_flags += --enable-gtk-doc --enable-gtk-doc-html
+ endif
++
++override_dh_autoreconf:
++	@if [ ! -x "$(AUTORECONF_STUB_DIR)/gtkdocize" ] && ! command -v gtkdocize >/dev/null 2>&1; then \
++		mkdir -p "$(AUTORECONF_STUB_DIR)"; \
++		printf '%s\n' '#!/bin/sh' \
++			'# no-op stub: gtk-doc-tools is not installed for arch-only builds' \
++			'echo "gtkdocize stub: skipping gtk-doc setup"' \
++			'exit 0' > "$(AUTORECONF_STUB_DIR)/gtkdocize"; \
++		chmod +x "$(AUTORECONF_STUB_DIR)/gtkdocize"; \
++	fi
++	dh_autoreconf
+ 
+ override_dh_auto_configure:
+ 	dh_auto_configure -- --enable-introspection=yes $(configure_flags)

@@ -1,0 +1,34 @@
+--- a/debian/control
++++ b/debian/control
+@@ -8,6 +8,7 @@
+ Build-Depends: coq,
+                debhelper-compat (= 13),
+                dh-ocaml,
++               libcoq-core-ocaml,
+                libcoq-mathcomp-ssreflect,
+                ocaml-dune
+ Vcs-Browser: https://salsa.debian.org/ocaml-team/mathcomp-bigenough
+--- a/debian/rules
++++ b/debian/rules
+@@ -6,10 +6,19 @@
+ %:
+ 	dh $@ --with ocaml
+ 
++# The Coq theories of this package must be compiled with the very same Coq
++# installation that produced the installed mathcomp/ssreflect .vo files,
++# otherwise coqc aborts with "makes inconsistent assumptions over library
++# Coq.Init.Ltac".  Point the build at the Coq binaries shipped by the
++# libcoq-core-ocaml package (which is what libcoq-mathcomp-ssreflect is built
++# against) instead of relying on whatever /usr/bin/coq happens to be first in
++# PATH.
++COQBIN := /usr/lib/ocaml/coq/bin/
++
+ override_dh_auto_build:
+-	make
++	$(MAKE) COQBIN=$(COQBIN)
+ 	dune build
+ 
+ override_dh_auto_install:
+-	make install DESTDIR=$(CURDIR)/debian/tmp
++	$(MAKE) COQBIN=$(COQBIN) install DESTDIR=$(CURDIR)/debian/tmp
+ 	dune install --destdir $(CURDIR)/debian/tmp
