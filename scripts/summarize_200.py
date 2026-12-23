@@ -37,6 +37,11 @@ def main():
                 tier = ("offline_strict_rejudgment"
                         if case.get("adjudication_method") == "offline_rejudged_ci_artifact"
                         else "ci_strict_match")
+            elif case.get("adjudication_method") == "offline_same_root_review":
+                assert case["category"] == "diagnostic_mismatch"
+                assert case["status"] == "mismatch"
+                assert (REPORTS / case["adjudication_report"]).is_file()
+                tier = "same_root_or_hang_with_evidence"
             else:
                 tier = "no_official_failure_match"
             rows.append({
@@ -64,8 +69,8 @@ def main():
         "counts": counts,
         "interpretation": (
             "Strict means recorded failure matched under the case comparator; "
-            "the three weaker ARM64 cases have the same root race or hang position "
-            "but a different diagnostic or timeout policy. None of these tiers "
+            "four weaker cases have the same root failure or hang position "
+            "but different secondary diagnostics or timeout policy. None of these tiers "
             "alone proves ARM/x86 ISA causality."
         ),
         "cases": sorted(rows, key=lambda row: row["case_id"]),
@@ -77,4 +82,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

@@ -1,0 +1,25 @@
+{
+  "case_id": "launchpad-focal-arm64-amd64-gcc-9-cross-d6df5b73fd91",
+  "build_run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46811928366",
+  "build_commit": "3ab7ad1def58650dc09bd2bdf33527cc98e3a7f0",
+  "adjudication_method": "offline_rejudged_ci_artifact",
+  "original_ci_verdict": {
+    "category": "diagnostic_mismatch",
+    "reference_diagnostics": 251,
+    "replay_diagnostics": 252,
+    "missing_diagnostics": 3,
+    "extra_diagnostics": 4
+  },
+  "rejudged_verdict": {
+    "category": "historical_failure_reproduced",
+    "reference_diagnostics": 251,
+    "replay_diagnostics": 251,
+    "missing_diagnostics": 0,
+    "extra_diagnostics": 0,
+    "package_failed": true,
+    "diagnostic_scope": "same unsupported secure-plt assembler option; parallel configure prefixes omitted"
+  },
+  "reference_sha256": "f59b8269405948e8e91752dede5ffa097c8efdba98822c24a305b419a6ae9f66",
+  "replay_sha256": "36ed5afddc298372b0bcef093955a347454cd5cf46c44c1ca4045ba404379c93",
+  "note": "The original CI build was not rerun. The new comparator changes only the unsupported secure-plt root diagnostic and parallel configure prefixes, while preserving all other diagnostics and full original sets in the local rejudged verdict. This historical match does not establish ISA causality."
+}

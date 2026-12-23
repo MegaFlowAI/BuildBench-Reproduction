@@ -1,0 +1,2360 @@
+{
+  "scope": "x86_64-to-aarch64",
+  "total": 100,
+  "counts": {
+    "actions_matched": 97,
+    "actions_same_lto_race_different_corruption": 1,
+    "same_complete_gtest_outcome": 0,
+    "same_hang_different_timeout": 2,
+    "same_lto_race_different_corruption": 0,
+    "unresolved": 0
+  },
+  "cases": [
+    {
+      "case_id": "launchpad-jammy-amd64-arm64-golang-v2ray-core-1791221b1f30",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 192.77,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 176,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "d1831d32e92442ebc5f850470d39f74848e58abe35bfb88f995761e8440e086e",
+      "replay_sha256": "67cc8e58ae5c8124359e487dfaf3b23c72b857250e5ec061e6aa26421599207d",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-jammy-amd64-arm64-golang-v2ray-core-1791221b1f30",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-jammy-amd64-arm64-libayatana-appindicator-be3a9fa69f9d",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 278.66,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 262,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "476d25eb70e60f9571346d4d9a3f04b869db22e35df6bcdbcbf582e62f71f72f",
+      "replay_sha256": "d0dd1330d9b581f670a777184d801fe2f0a5fc1750801ddf6ff33daf14bc3245",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-jammy-amd64-arm64-libayatana-appindicator-be3a9fa69f9d",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-jammy-amd64-arm64-libcvd-a731cdae1c71",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 181.47,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 165,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "a3641fd8ee7f62494d2c91d7e997b8f2148cc3ae729d693be01a8763d5d70712",
+      "replay_sha256": "9aa63b2f26956203dd3ca2c046cba971f3a74cd2ae62b8344b530e29a59238d9",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-jammy-amd64-arm64-libcvd-a731cdae1c71",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-jammy-amd64-arm64-libmbim-32c606c4686e",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 85.41,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 72,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46147171614",
+      "commit": "1f350e5b46abdb2566f8190f0af770d01f077db4",
+      "build_exit_code": 1,
+      "reference_sha256": "fdab77731aeee1749fc1186ea3718684179b305b55134ede5f1ff20aac6d03d3",
+      "replay_sha256": "a98aac3763134c4c9bd2323a9199de1d3e074f12e65f985495814f8906664a94",
+      "evidence_run_id": 46147171614,
+      "evidence_artifact": "evidence-launchpad-jammy-amd64-arm64-libmbim-32c606c4686e",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-jammy-amd64-arm64-liboqs-df7b6ca57151",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 103.98,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 88,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "f6249df05c169e9edc84eee8d3312728542dab2ee5d3492602fa9c6be6737259",
+      "replay_sha256": "f0d20c4e4d2a07dd42cbcde49e4664126ada5b6866e0813da6836292fef848ed",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-jammy-amd64-arm64-liboqs-df7b6ca57151",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-jammy-amd64-arm64-libqalculate-150db9c6c990",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 354.33,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 341,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46120852987",
+      "commit": "4594bebc7ac7e2362b42e3052c910b0cf61021ba",
+      "build_exit_code": 1,
+      "reference_sha256": "93e616b89d90fce19fe7b01084f3c240d8c327cb105f21df200868f28543239b",
+      "replay_sha256": "2fdde759d809ebf9bb30a67d6a3149f59dda1044a57b057597c55f5e7255d641",
+      "evidence_run_id": 46120852987,
+      "evidence_artifact": "evidence-launchpad-jammy-amd64-arm64-libqalculate-150db9c6c990",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-jammy-amd64-arm64-mathcomp-bigenough-5d617a6a7d50",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 84.21,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 62,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "6e713dd0437ae11f35b8594c6fe59c8cdf455b2b799a850aa310e50efdf9dea9",
+      "replay_sha256": "e45c3727198560c3422218979f0437b472cb3dd3569a765a1b9f37ea25c86321",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-jammy-amd64-arm64-mathcomp-bigenough-5d617a6a7d50",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-jammy-amd64-arm64-mathcomp-finmap-b4e23c43c92e",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 81.35,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 62,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "4c6dc56d599b61cf823ed0895949dbe9c25d8d149795724fca727c8977f8aa45",
+      "replay_sha256": "37e14caa57bccf2d6a818d69934585dd1d25e82bdffe84fa7f89a0932256036f",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-jammy-amd64-arm64-mathcomp-finmap-b4e23c43c92e",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-jammy-amd64-arm64-node-re2-836a739b9d33",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 95.66,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 78,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "aafe26fa39d19d2036818a820b79cc2f546c0f5eacb79dc7eee64d6df69961aa",
+      "replay_sha256": "07aef08770b1e777c7633582887e7931cb5f6941fc389ceca21017049be9d909",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-jammy-amd64-arm64-node-re2-836a739b9d33",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-jammy-amd64-arm64-python-hug-c0ae7695bec4",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 65.46,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 52,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46122270372",
+      "commit": "b3e8048d9fe9ed5d079f5d6883b5e908535c4d31",
+      "build_exit_code": 1,
+      "reference_sha256": "503a7853d7fe38b02b83edcda82a8566691075a1b4df99e161cc51b9a945d852",
+      "replay_sha256": "cae7fc21cbd54a1375cfea2752edce777a9492989a725fe1d8a1e20425651289",
+      "evidence_run_id": 46122270372,
+      "evidence_artifact": "evidence-launchpad-jammy-amd64-arm64-python-hug-c0ae7695bec4",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-jammy-amd64-arm64-r-cran-randomfieldsutils-ff260e110374",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 92.01,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 76,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "ade6dd82462aa788e8523d1d5cafe0da0f0cadb35b1d506839def81d2e20ddd1",
+      "replay_sha256": "e68dd3359f32025084a06e08b91baebd9ec484d972fe2babdceee136dc78470d",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-jammy-amd64-arm64-r-cran-randomfieldsutils-ff260e110374",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-jammy-amd64-arm64-rust-blake3-56acd64f65be",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 76.63,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 62,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "6d1a73f014f2f210a3fac70875234725cbfc2985d979839ba54b50e9e5e7301d",
+      "replay_sha256": "99ecfe75f215b0f893c3ac7ebf9a0444ed98d8312b523e577592771f1d29b327",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-jammy-amd64-arm64-rust-blake3-56acd64f65be",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-jammy-amd64-arm64-rust-generator-c5207d2ba61d",
+      "category": "isa_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 68.73,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 55,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "c41aad9d0f0e88b92c3c3fdf776a8d66d250d8eb89943eddd14b80b7a4077d30",
+      "replay_sha256": "e6a35c183cf23c42ad297aea8103810077b8296e9f9656397c44770e7b58ad49",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-jammy-amd64-arm64-rust-generator-c5207d2ba61d",
+      "isa_root_signature_verified": true,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-mantic-amd64-arm64-gloo-cuda-4c238c853c4d",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 193.98,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 126,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "48a0f8f03a1714a7eea7168e934b3186c514d329a720abe942e3ee6aeca87fba",
+      "replay_sha256": "f1beb8e7116e538e346ae07dd4a7e111bcdf230fc727de5043a903a1a03eaee4",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-mantic-amd64-arm64-gloo-cuda-4c238c853c4d",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-mantic-amd64-arm64-haskell-tldr-e08dd2db85e1",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 138.83,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 124,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46124303586",
+      "commit": "96551dbe95870aacd313069b794dd289648eda8a",
+      "build_exit_code": 1,
+      "reference_sha256": "79ee73b9adf4d6349e6b190200da143b90172242f5bc9ffab6fcaaa33683b527",
+      "replay_sha256": "b708358bed7b638fa1d192e3788b7013bb1b92b56c9fd847fbbcfd287abeb72c",
+      "evidence_run_id": 46124303586,
+      "evidence_artifact": "evidence-launchpad-mantic-amd64-arm64-haskell-tldr-e08dd2db85e1",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-mantic-amd64-arm64-lib2geom-a9e4a4a637b3",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 177.65,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 160,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "6e9039443d88673fe16315b7b9b1b86451ff222a70dc54381cc360b2b1cb372c",
+      "replay_sha256": "550e1312c1565f2d6d163bb8463d64a22cda98a537c8c47b9b88c0333c6136f5",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-mantic-amd64-arm64-lib2geom-a9e4a4a637b3",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-mantic-amd64-arm64-libcrypt-xxhash-perl-101168be0c0f",
+      "category": "isa_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 78.11,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 60,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "8cdb0380478eb9dd595a02e6c3e63fae0dd48acf46c78969f30cc099a231a2a7",
+      "replay_sha256": "e4e11be580347eb5a3953bdad2c845afb4997954575e1f5d22d9042cacbe664b",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-mantic-amd64-arm64-libcrypt-xxhash-perl-101168be0c0f",
+      "isa_root_signature_verified": true,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-mantic-amd64-arm64-libjodycode-10d297329e6a",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 65.0,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 51,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "e5037a42440b5d9e7f7db596870915765d7e7814eb3c25f77d878c9a55498de5",
+      "replay_sha256": "e88c0c28077d0d6963d348c8b1b6ca3be54c12915d66908f18a48fa907593e83",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-mantic-amd64-arm64-libjodycode-10d297329e6a",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-mantic-amd64-arm64-python-reportlab-719ab3a7184a",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 93.93,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 77,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "a1e4b2db40c869f78d429646f3cdcda4bf9de2edfb4e28a7b81b0da1f390a99f",
+      "replay_sha256": "e1416acd413bbf6001ee92137f547ef50e1e0b227b33e5f599a3237c65de45c1",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-mantic-amd64-arm64-python-reportlab-719ab3a7184a",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-mantic-amd64-arm64-r-cran-digest-7a42effc961f",
+      "category": "isa_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 81.39,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 67,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "046784be0eaa169a4b7573a73c708684975717ffe7bcefb3fe2be8497e7e21c9",
+      "replay_sha256": "5511e9b9b83545e3f614b8019639d84b7b133e98e9d2dfe2c0928cafdfaf3bab",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-mantic-amd64-arm64-r-cran-digest-7a42effc961f",
+      "isa_root_signature_verified": true,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-mantic-amd64-arm64-rust-lcms2-b1d776075162",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 81.94,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 64,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "3aaf9fc89bf0d0407e0791ffd10c75d404b96d7959903ccf388655810c388d5b",
+      "replay_sha256": "2e29b744f3a03edc5054c37b05c6942cf343ba931d9ad9ad9b904450c21e414b",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-mantic-amd64-arm64-rust-lcms2-b1d776075162",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-mantic-amd64-arm64-rust-mbox-7f096e0caeb4",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 72.98,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 56,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "1760f4d9c62a1bba6cb66c292b28e622c19dc74bbb0ca1e90a59c1905f6f861c",
+      "replay_sha256": "f75c9ad07114c163526d98088a8dcb9a059806b9e776645015c242aa562c80fa",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-mantic-amd64-arm64-rust-mbox-7f096e0caeb4",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-noble-amd64-arm64-accounts-qml-module-1a7044e4191b",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 130.17,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 108,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "65e0da17f9e44e28af1966c12f328ca21c449c74821d197babcaa6cfcbb20695",
+      "replay_sha256": "55d97db294a75b786c85fdc29d3eeb0a5e4cf6de3404fd51db971b22b27b73be",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-noble-amd64-arm64-accounts-qml-module-1a7044e4191b",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-noble-amd64-arm64-ecmwflibs-d611bdd10253",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 120.03,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 98,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46120852987",
+      "commit": "4594bebc7ac7e2362b42e3052c910b0cf61021ba",
+      "build_exit_code": 1,
+      "reference_sha256": "04bca265356108b0f01ffe845db8e1f6526d7b558d2bd6f90db5fe0551a59a44",
+      "replay_sha256": "f6073a48e92f4d475cf078d3bda9eb9b02fcccd5b6ae0aa84bb446170acf4c08",
+      "evidence_run_id": 46120852987,
+      "evidence_artifact": "evidence-launchpad-noble-amd64-arm64-ecmwflibs-d611bdd10253",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-noble-amd64-arm64-ectrans-50e45e72102d",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 97.22,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 76,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46120852987",
+      "commit": "4594bebc7ac7e2362b42e3052c910b0cf61021ba",
+      "build_exit_code": 1,
+      "reference_sha256": "e0b62004655acdfa7dea0ff3cc85ac0bc2ca2b2d6fd6f2aebd31c6e15a0c4849",
+      "replay_sha256": "3451beaa72f3ef5347209a8b263bf34fc685204700435c5dec31b79655d43047",
+      "evidence_run_id": 46120852987,
+      "evidence_artifact": "evidence-launchpad-noble-amd64-arm64-ectrans-50e45e72102d",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-noble-amd64-arm64-haskell-copilot-c99-1fb879daa3b8",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 180.28,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 166,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46124303586",
+      "commit": "96551dbe95870aacd313069b794dd289648eda8a",
+      "build_exit_code": 1,
+      "reference_sha256": "644067553b8e482d08df3ffbd3b6160e316b14f7d83c37ebec2fd9d96a1b548c",
+      "replay_sha256": "8406eabf4592b755ee14f25672d73b76b6995b9709971c3cc3e73d833d3948e7",
+      "evidence_run_id": 46124303586,
+      "evidence_artifact": "evidence-launchpad-noble-amd64-arm64-haskell-copilot-c99-1fb879daa3b8",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-noble-amd64-arm64-libmceliece-5020df9683fc",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 77.51,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 63,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "8c52ceb0d440f44f2f7c760d5c8bc831e952bfedcfa4104b2e39629ba880bd7f",
+      "replay_sha256": "69da37b4a9a7dc75d0b4be9ec9739fdb739c7ce940d2ae4099c496e1b9c539f2",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-noble-amd64-arm64-libmceliece-5020df9683fc",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-noble-amd64-arm64-mrgingham-11fa7cc8b314",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 115.91,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 97,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "66454d2323df215441c7b33e7e4a2fa10b518fe91f0b4276e713f70ccce14386",
+      "replay_sha256": "56fe17b5694b279bed31b97da5b32a60101491054814e2125fc844e3d38395d3",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-noble-amd64-arm64-mrgingham-11fa7cc8b314",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-noble-amd64-arm64-node-node-sass-7e0cbdf8434b",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 106.31,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 91,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "8a651e289dfdce7fe0bacde0ce54b13fda12f1d471142ee6f79e5eeba8d316ca",
+      "replay_sha256": "9d7935354f53797638d710a003f0b085f9417de9aa5fc0637547ec6b717b81dd",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-noble-amd64-arm64-node-node-sass-7e0cbdf8434b",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-noble-amd64-arm64-obs-time-source-04ee01f2e706",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 90.8,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 71,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "d695c3aeb422c76cc172550e4cdc08e4e3a9e0b90086676394d1251dfc304c52",
+      "replay_sha256": "028a2a1959faa61a70fa4464a87971d5e010f846026a0520854f66342d4af632",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-noble-amd64-arm64-obs-time-source-04ee01f2e706",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-noble-amd64-arm64-ocaml-sedlex-8b683e125b12",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 91.89,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 73,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "e33d74903407add43bbf61fee0ec66f5d6b1de8aeff8a37c1107ad7fef99a3df",
+      "replay_sha256": "43acf3d7c4b47ade74ebbc9b8f179e58eb48bb69377ec31b86d79b68c5c75f2e",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-noble-amd64-arm64-ocaml-sedlex-8b683e125b12",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-noble-amd64-arm64-opentracker-7ffe12a43a08",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 76.12,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 63,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "f3767494050349c917a666fe5c6a8250568c07cadcdcb6c6927a201ab2fc31f1",
+      "replay_sha256": "87217d15be5b433e9c32548b6c52090b18c7a8448afc9ef8acc3b7a57a4703e2",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-noble-amd64-arm64-opentracker-7ffe12a43a08",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-noble-amd64-arm64-python-jellyfish-ae2ffe394736",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 116.86,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 95,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "da60b526215b41385381100368774cfe2be967b342cfb79c70718ac32530c35a",
+      "replay_sha256": "32ada5eb143001477d0e71800628c0e7ab18d67328e2555e6a6cd3a0ea29d9ea",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-noble-amd64-arm64-python-jellyfish-ae2ffe394736",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-noble-amd64-arm64-pytorch-scatter-3844a7fee461",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 130.35,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 110,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "edfcbf824a6e3b26c00dc37c299ac6d87403f0e3d7176d766f4f15a1a71cec22",
+      "replay_sha256": "a81bd89dc6b6eef877edf0677900c5f6b803a8b16c8e8462fdb933ea2c47bc4e",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-noble-amd64-arm64-pytorch-scatter-3844a7fee461",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-noble-amd64-arm64-pytorch-sparse-4daff83ac767",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 136.99,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 118,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "8168f4da6203ddeeb860f98c11597da180f39885a7626ab0cb609f749dd5912c",
+      "replay_sha256": "4e105e8144ed5c81e050e36cd9fa5681357f77a518e8ad0e2e727b39798bdcfa",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-noble-amd64-arm64-pytorch-sparse-4daff83ac767",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-noble-amd64-arm64-rust-apr-22b7493e158e",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 120.0,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 98,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "bbc910a82b20fe288bde67d9beb603d49b9515248fc2959f8bfc5aeb0f345a37",
+      "replay_sha256": "b1eb38b0a13158a6369b777eed01e7ae2b5df24746ac7d91e806eb8298f709df",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-noble-amd64-arm64-rust-apr-22b7493e158e",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-noble-amd64-arm64-rust-criterion-cycles-per-byte-82e423f30956",
+      "category": "isa_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 108.9,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 94,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "5d60c3d1d5bb6cdda7ec914916d640b34b233e82cf21ffa85424e7bda4a91324",
+      "replay_sha256": "81cac2a74ce57523de03d9ab9e52de40c82f16ca0831097f5664517c84b46df3",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-noble-amd64-arm64-rust-criterion-cycles-per-byte-82e423f30956",
+      "isa_root_signature_verified": true,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-noble-amd64-arm64-rust-debian-changelog-d083d1c8308c",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 108.35,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 91,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "e96d9aaace418d66abc399c39839131ac41471600e9f819e8cfecf8b295b88e9",
+      "replay_sha256": "fc53c8caa6c3bdf11e078ececcfb94537e985a0cfc60d0a98f3e7c3a28ff5ff2",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-noble-amd64-arm64-rust-debian-changelog-d083d1c8308c",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-noble-amd64-arm64-wlrctl-5183d65fdbbc",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 70.93,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 56,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "a48e4f7815bdc3e38b396299af44f018f9e92b6240268b3b216895b6e6dcd100",
+      "replay_sha256": "136d8f527e8135bedb131ced988fcd80664d3f2dbc514ff76d92f79b71d01988",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-noble-amd64-arm64-wlrctl-5183d65fdbbc",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-noble-amd64-arm64-xmbmon-a78a68bcce2f",
+      "category": "isa_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 69.86,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 56,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "251d01afab72b001f67ecf2e16997882889d261daf86a492473729cd1e2c6798",
+      "replay_sha256": "58dd215a6211577193dcf7b7945786d748ef11b230208b16ca99ff6a87fe4136",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-noble-amd64-arm64-xmbmon-a78a68bcce2f",
+      "isa_root_signature_verified": true,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-oracular-amd64-arm64-blastem-55dae0e29a61",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 87.65,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 71,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "ea35350c9832fbe62f6becc8c90e780fcf05ff4025f8f68a61e10db0670fcbdb",
+      "replay_sha256": "735100fc0aa8c6a1601da9fc5c0358a502f8d7135e0265dd85f4d12fe4913dfa",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-oracular-amd64-arm64-blastem-55dae0e29a61",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-oracular-amd64-arm64-buteo-sync-plugins-b5560c677bdb",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 141.06,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 125,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "46a29612a6b781cf41b38f2f7b07684677f517d11588f6ceb94cc19474d3cebe",
+      "replay_sha256": "0985a6ba39e23fbd2a941cee5513b574715c41a2f5f1a905e30ac5f6a6faecab",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-oracular-amd64-arm64-buteo-sync-plugins-b5560c677bdb",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-oracular-amd64-arm64-castxml-63b80d08bc8a",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 108.91,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 82,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "9b746191067f18184eefa32398987871024089b1abae2f96955fdecefa0bc04a",
+      "replay_sha256": "7d0a418b5d59ecad5fb21a376a220351236231059afc5fc35a4fe36f85cda602",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-oracular-amd64-arm64-castxml-63b80d08bc8a",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-oracular-amd64-arm64-libapache2-mod-auth-openidc-c9b2ba1cd30f",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 98.89,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 82,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "78f8ba2713268950dc55c27688e2972e16d9fe259f1a30f021909ee2d7f7074d",
+      "replay_sha256": "a0bd217f0830e1d9ad8ae4970ef2fff6d6ecd3303cd9457ae90d4216021d6505",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-oracular-amd64-arm64-libapache2-mod-auth-openidc-c9b2ba1cd30f",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-oracular-amd64-arm64-libmaus2-12ed4994dfc2",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 1214.06,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 1199,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "78085720bba6214b28f40ab473c065264aca8d24ca90c0c162040d2a2c84faba",
+      "replay_sha256": "a32c716b7e94e33be138706c5be333f207b7f2e357eb9a66414bd15f026e6b0a",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-oracular-amd64-arm64-libmaus2-12ed4994dfc2",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-oracular-amd64-arm64-libyuv-91738d032815",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 1013.45,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 950,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46200663165",
+      "commit": "67a7a9c95c7b017727151dede3df47f578425268",
+      "build_exit_code": 1,
+      "reference_sha256": "d3afb31bc929e10041deb4d1e33a0934783d4cb9c967416432c4735c50394e2d",
+      "replay_sha256": "797137181a56e5b10d99327cefafb63cac857184194246916084d2e56439f5dc",
+      "evidence_run_id": 46200663165,
+      "evidence_artifact": "evidence-launchpad-oracular-amd64-arm64-libyuv-91738d032815",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-oracular-amd64-arm64-lua-struct-2548b9062e0d",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 87.2,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 69,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "26da1eb6f6cbb2bc29f003e49ee02c3ed36988af9afe3c2cfb755225c383496c",
+      "replay_sha256": "4b552516afbbeb123332fea46da13801f843546b6b54652443be3a28767cb0ef",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-oracular-amd64-arm64-lua-struct-2548b9062e0d",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-oracular-amd64-arm64-lxqt-qtplugin-de887d7c53b9",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 90.54,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 77,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46146616533",
+      "commit": "54e25722922770b46ca91583bbaf0d2e52e03a24",
+      "build_exit_code": 1,
+      "reference_sha256": "ace8ec7469378c6de044e2747bf78d6819353a63ac231307a78feab28db56c70",
+      "replay_sha256": "50b869ca9297dc00aece5f5d06b2ad2a698fae9b9436a25121ca0aa40ecbecf4",
+      "evidence_run_id": 46146616533,
+      "evidence_artifact": "evidence-launchpad-oracular-amd64-arm64-lxqt-qtplugin-de887d7c53b9",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-oracular-amd64-arm64-ocaml-eb69da357af5",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 3018.65,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 2993,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46148516019",
+      "commit": "4aed254fe1da933cf543ad32171ad3712d87eb44",
+      "build_exit_code": 1,
+      "reference_sha256": "ed3ecd59f75bfbac204b6da81ec27b769fb95a72f39e02f2b6df20dc8f84f20d",
+      "replay_sha256": "81a6c1f3f258682d04037d883318f697cde58aabbc0ae9c906486dc9129a575d",
+      "evidence_run_id": 46148516019,
+      "evidence_artifact": "evidence-launchpad-oracular-amd64-arm64-ocaml-eb69da357af5",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-oracular-amd64-arm64-python-msgspec-6f918d331f35",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 73.21,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 59,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46124303586",
+      "commit": "96551dbe95870aacd313069b794dd289648eda8a",
+      "build_exit_code": 1,
+      "reference_sha256": "4e41877ea84cd227f726ade98d4d5bffe1c5fa26c5bb9a7d24336ccdcf8af1e8",
+      "replay_sha256": "a819c6142dcf9373a051934465b2f339a71afb5e623d43f35c65d912348d38a8",
+      "evidence_run_id": 46124303586,
+      "evidence_artifact": "evidence-launchpad-oracular-amd64-arm64-python-msgspec-6f918d331f35",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-oracular-amd64-arm64-qtcontacts-sqlite-40ab5e5a848d",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 497.38,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 482,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46598342496",
+      "commit": "7604e732c65b1bd65f25174a8deea9ecbe18375a",
+      "build_exit_code": 1,
+      "reference_sha256": "12df37f2590a71b485ebdfef28657be52062b8d2a1b30aff0db7c2e8aadf04ab",
+      "replay_sha256": "f2133bc8af16abeaf8dadbdc1ebf188c7456d09096c0ca3d69326a470e9e3bf9",
+      "evidence_run_id": 46598342496,
+      "evidence_artifact": "evidence-launchpad-oracular-amd64-arm64-qtcontacts-sqlite-40ab5e5a848d",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": true
+    },
+    {
+      "case_id": "launchpad-oracular-amd64-arm64-rust-trivialdb-c12a8d677890",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 109.83,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 89,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "87383512439a5ea154c3bc5a3f22ecbefe92c92619ebdb4062bdddc2da22d9cc",
+      "replay_sha256": "29f37ca7a1c6ceed3798c774223e895cbc4b955390e6d38bd48d7037978a8b51",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-oracular-amd64-arm64-rust-trivialdb-c12a8d677890",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-plucky-amd64-arm64-efitools-faf68620bf82",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 66.68,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 53,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "32ddbd73ac789dae3e71ede7d25347cdfeff0e4349aa1108917ec1f8af539841",
+      "replay_sha256": "d7d1b6dc83c592ea7914f756d333e2d047a6c189b65dab36d550b5b8364c1170",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-plucky-amd64-arm64-efitools-faf68620bf82",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-plucky-amd64-arm64-gcc-15-cross-26cf66d777b8",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 1669.27,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 1631,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46146616533",
+      "commit": "54e25722922770b46ca91583bbaf0d2e52e03a24",
+      "build_exit_code": 1,
+      "reference_sha256": "02f4d1ef87e343752a89c8c1e16ee308aa445026cb991638d1b89e5e9cee63da",
+      "replay_sha256": "6ecb8f0b715f598904072eb203f20eb5cad41f1ee23699692ed38c0c6a49dd24",
+      "evidence_run_id": 46146616533,
+      "evidence_artifact": "evidence-launchpad-plucky-amd64-arm64-gcc-15-cross-26cf66d777b8",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-plucky-amd64-arm64-harec-2765b2c0fbdc",
+      "category": "isa_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 64.17,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 51,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "93280597ef497954d84e52dae8316444f70335772421d492e9475e6460f6fe16",
+      "replay_sha256": "f159c0afb3dd94ec15b321db6ddd05013d1b510b254b8c43b5404ed746f6a027",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-plucky-amd64-arm64-harec-2765b2c0fbdc",
+      "isa_root_signature_verified": true,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-plucky-amd64-arm64-libcrypt-xxhash-perl-9fa2d60e7af5",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 64.61,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 50,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "5bd54319c5867e481a5018de587263085bfede34ae4377c939f949d228796135",
+      "replay_sha256": "ad0d675dd338b66be5a0fdbe1471d4011329e5b7028d3d09310b0b8b99803b18",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-plucky-amd64-arm64-libcrypt-xxhash-perl-9fa2d60e7af5",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-plucky-amd64-arm64-libgovirt-627f7c04c776",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 103.85,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 91,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46372625383",
+      "commit": "6ab5d96c9552fb6ed9d52583322f190c7b96d6ae",
+      "build_exit_code": 1,
+      "reference_sha256": "e3c7b83a4a3ab78dcef3483a2d2d58040b2f677b797e3964eca60535a71a56d8",
+      "replay_sha256": "fc8c754de6c31c460276194e90726ced0718d9b858c79404fdc39569b183ca9f",
+      "evidence_run_id": 46372625383,
+      "evidence_artifact": "evidence-launchpad-plucky-amd64-arm64-libgovirt-627f7c04c776",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": true
+    },
+    {
+      "case_id": "launchpad-plucky-amd64-arm64-libpdl-ccs-perl-2958f3c6131b",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 111.42,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 96,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "802459f06e99c51811721bf205e9cfec3a91d6a4d40d7d6cae20bac8445001ba",
+      "replay_sha256": "f05fb1c09df49a0fbacdd2a1b6ddee5ef0e072f12fc8e2ca356930bf5f9ffb92",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-plucky-amd64-arm64-libpdl-ccs-perl-2958f3c6131b",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-plucky-amd64-arm64-libunwind-f18b55e03a91",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 147.84,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 130,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "b9502704d149d12cf30cd3f470833e8eacf8c29da7dd383e49dea2347f58c30b",
+      "replay_sha256": "e8f753d228f7aee9fa0b300235e8a5ce87df21dbab8f5a808af190909dc59ba5",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-plucky-amd64-arm64-libunwind-f18b55e03a91",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-plucky-amd64-arm64-ogamesim-7d713bfb6335",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 81.68,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 65,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "72ca3b0b07d8703eac870f60d33deb6056439198cb2e8480c67b393ee71b9be0",
+      "replay_sha256": "236df2fcf70993520a8c7a5c052baf93c8bda4b20e87b398efdd02df451c9c16",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-plucky-amd64-arm64-ogamesim-7d713bfb6335",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-plucky-amd64-arm64-pam-tmpdir-4c7f2d6dc2cc",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 72.23,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 56,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "701e408506f4edcee5bb1c63afb7e3856f15aae93673ce26424a86714220b11c",
+      "replay_sha256": "ffefa82ba0aca7ad92e44fd9f87f73701f6b3d46a8ec31743c8f3eb154aa186f",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-plucky-amd64-arm64-pam-tmpdir-4c7f2d6dc2cc",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-plucky-amd64-arm64-plasma-activities-stats-896eda62b113",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 148.02,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 129,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "efebc3a70214830041ca09ad652a9a9a5f87bd3c5550456ca3558105f55ec5f3",
+      "replay_sha256": "19b8ae1f52ba3d8dc7fe42d67fe484ba2710c5259c706173cb08e41833d42da7",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-plucky-amd64-arm64-plasma-activities-stats-896eda62b113",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-plucky-amd64-arm64-rust-subversion-b3a4b8c35bb2",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 122.62,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 106,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "2754825d891ecf318f07c0af1162780cf8024add12d0f45dfca9c7440cc5d89b",
+      "replay_sha256": "e77e4e0b00541ee3d41667fffd6498048fc2d929760d333590f86512838863cf",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-plucky-amd64-arm64-rust-subversion-b3a4b8c35bb2",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-plucky-amd64-arm64-tinycbor-835bc0b749b6",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 132.03,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 114,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46146616533",
+      "commit": "54e25722922770b46ca91583bbaf0d2e52e03a24",
+      "build_exit_code": 1,
+      "reference_sha256": "983b2d395ea0da1c0a99fdfe3c465e55133ec03d3398eca25e9aaa648bdb71b2",
+      "replay_sha256": "2a0f97781d617c88bf4ded8634b2a09c87a1d7ec6bb1e0dae2311bb4778cd5e1",
+      "evidence_run_id": 46146616533,
+      "evidence_artifact": "evidence-launchpad-plucky-amd64-arm64-tinycbor-835bc0b749b6",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-plucky-amd64-arm64-west-chamber-eedde5db5d06",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 77.74,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 60,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "fca0018894ce3ad319fc7580187fe4ebe55d7231dedc28fa9b2422bbfd53eb9b",
+      "replay_sha256": "37baec03dec367dfdfe2e75104703d22fcecc9cab5af3f5466f70c2eb482b7e5",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-plucky-amd64-arm64-west-chamber-eedde5db5d06",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-questing-amd64-arm64-golf-baef926efdc3",
+      "category": "isa_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 55.12,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 41,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "069ccbde9437c4256b4f747df9a6a4b8fabb8ed03847ebe5ec5d26ad6a9bb6c4",
+      "replay_sha256": "5ab893d64f106cee287c4de4759e40732e6a51d32fd5929d0aa26f05d9e883e7",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-questing-amd64-arm64-golf-baef926efdc3",
+      "isa_root_signature_verified": true,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-questing-amd64-arm64-grantlee5-0bce498ad116",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 121.99,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 102,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "317f1c82eb9ef0578acdfb63757977f0a7f204a36f08b59ded73d3427e6a3e4d",
+      "replay_sha256": "926d3ee81e284b0572fcb734452499072c233befca33e92948f1efc43b779273",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-questing-amd64-arm64-grantlee5-0bce498ad116",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-questing-amd64-arm64-kdsoap-95149c86d1d7",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 144.47,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 128,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46124303586",
+      "commit": "96551dbe95870aacd313069b794dd289648eda8a",
+      "build_exit_code": 1,
+      "reference_sha256": "7385399e3870d707e572e5c925064508439f449eb47bf0a00e89d7d968471cb6",
+      "replay_sha256": "a1a5fd06beec372cff301a8124dbde9619089ab3aeb1e76f8c523940bb0ee92a",
+      "evidence_run_id": 46124303586,
+      "evidence_artifact": "evidence-launchpad-questing-amd64-arm64-kdsoap-95149c86d1d7",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-questing-amd64-arm64-kf6-frameworkintegration-6954dad015fc",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 155.3,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 120,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "dbf671518b686f4c11b06f87cd7330babfda03470b3f9732eefd979b2daf8260",
+      "replay_sha256": "12945d2b597544ce7d6d158effc8e9d39d34c634bbc195b6132a70c63dc6a13e",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-questing-amd64-arm64-kf6-frameworkintegration-6954dad015fc",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-questing-amd64-arm64-ktorrent-ee287a61e3d5",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 186.1,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 162,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46146616533",
+      "commit": "54e25722922770b46ca91583bbaf0d2e52e03a24",
+      "build_exit_code": 1,
+      "reference_sha256": "806051a59143af8eb5f5b518e6390772f662c05357b600af61d30c3aefa5a07e",
+      "replay_sha256": "595358c0c38d626b566bc8423d50e7df81589aa0a0764569f8d859e10d4737b9",
+      "evidence_run_id": 46146616533,
+      "evidence_artifact": "evidence-launchpad-questing-amd64-arm64-ktorrent-ee287a61e3d5",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-questing-amd64-arm64-mlmmj-67f08081ad07",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 1263.88,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 1252,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46200979707",
+      "commit": "07a3b71d6082d8139d0633c2a5a505b66dcb2e17",
+      "build_exit_code": 1,
+      "reference_sha256": "451fb1e5b4234ecb36fee9adafeb459f614688f1d9a1e702fadc553203ffe74e",
+      "replay_sha256": "c4cc9b01221680a75e0d54144513526567f659073690a9c1a4a2f1aebdcc9ccb",
+      "evidence_run_id": 46200979707,
+      "evidence_artifact": "evidence-launchpad-questing-amd64-arm64-mlmmj-67f08081ad07",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-questing-amd64-arm64-rocm-llvm-8e2801d0c140",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 118.68,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 94,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46146882213",
+      "commit": "7535a9b024d840d0c0698da0e1706caf82e9f45a",
+      "build_exit_code": 1,
+      "reference_sha256": "2631aae5a4ebf529180361987745e987e4004231b4e8cb22fd0623bea78b26ca",
+      "replay_sha256": "01452f5d2e129aa413e261203d1399aa83adaf39a094f4fb1a2ff4f294f3d8c5",
+      "evidence_run_id": 46146882213,
+      "evidence_artifact": "evidence-launchpad-questing-amd64-arm64-rocm-llvm-8e2801d0c140",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-questing-amd64-arm64-xmbmon-ad2ecb4e1183",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 63.58,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 48,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46146882213",
+      "commit": "7535a9b024d840d0c0698da0e1706caf82e9f45a",
+      "build_exit_code": 1,
+      "reference_sha256": "658ba51727e59de2e0e87d48da8db3405674a5ae240ff466146274bf630a78fb",
+      "replay_sha256": "c29c3e9f4688aaaeca120eb9e0c71d6b8105eb8da79fd74efa0ef756997bace1",
+      "evidence_run_id": 46146882213,
+      "evidence_artifact": "evidence-launchpad-questing-amd64-arm64-xmbmon-ad2ecb4e1183",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-resolute-amd64-arm64-asmixer-f901ce1ff1a4",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 51.31,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 37,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "24603bc30cb542c618987769f6e4f95dba39d98f59fc193c8cfec06f5cd3e7e5",
+      "replay_sha256": "7899e074b45b5d665ace538bd00495f6b2495f5d3f6502d398e79842c6c8e4ec",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-resolute-amd64-arm64-asmixer-f901ce1ff1a4",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-resolute-amd64-arm64-debugedit-dd6b18a03257",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 68.77,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 54,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "3e40a64e21666f03a8db3a82878b6c1d4f361207af6862593315af5496c11e2b",
+      "replay_sha256": "2dd111816637378ac347a0a61e273ef1ab4340a1e4b9342ec0e273df3097b8ed",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-resolute-amd64-arm64-debugedit-dd6b18a03257",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-resolute-amd64-arm64-drawterm-dc4b454175ea",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 58.59,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 44,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "36a065118bea7f458d3f4d2bb79ed481cc5aa1572e8ff1477adcf28b6b060e64",
+      "replay_sha256": "a41442ee188157aa49a228bc392ab8d4fdbe5fc74d2d04fc5f213f6a355d88b8",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-resolute-amd64-arm64-drawterm-dc4b454175ea",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-resolute-amd64-arm64-efibootmgr-31ac9a9f7d3c",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 47.98,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 35,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "ba02e218b1edaeb2f476ab784f536c4aa199715ea09031dd17b8dd908fe39b0e",
+      "replay_sha256": "d1e86a88b5f47a2bf5459d5d290bb6aaa385b83b3826a9b69a05e8d1fdac2442",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-resolute-amd64-arm64-efibootmgr-31ac9a9f7d3c",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-resolute-amd64-arm64-gcc-mingw-w64-b0ed8efd1dee",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 2471.55,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 2447,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46146616533",
+      "commit": "54e25722922770b46ca91583bbaf0d2e52e03a24",
+      "build_exit_code": 1,
+      "reference_sha256": "f7fcdcce9d66694aec49875fb9a3881f42ed691cf35396c72f6bf60addb26ead",
+      "replay_sha256": "d6e58b0e6f9859d888821ad0e4b2fa0197db20bf2e6f8e360a5db2e20e516277",
+      "evidence_run_id": 46146616533,
+      "evidence_artifact": "evidence-launchpad-resolute-amd64-arm64-gcc-mingw-w64-b0ed8efd1dee",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-resolute-amd64-arm64-gir2pas-069f38ecdb7b",
+      "category": "timeout",
+      "status": "mismatch",
+      "reasons": [
+        "重放没有在包构建阶段失败（基线不会失败）",
+        "官方诊断为空，不能以空集合匹配判定复现成功",
+        "validator 成功或被超时/信号终止，不是完整的预期失败",
+        "重放日志缺少阶段: build_failed"
+      ],
+      "wall_seconds": 14415.82,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 14402,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": -13,
+      "reference_sha256": "0b7412f326b5fa394b56aeb1b2715a44c9977b76253588c5eb541246f07f4e67",
+      "replay_sha256": "04282341e28c67c2031886fcdcd9593aef9272e6bd9c0e4a984a9f1b01cf34d3",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-resolute-amd64-arm64-gir2pas-069f38ecdb7b",
+      "isa_root_signature_verified": false,
+      "review_status": "same_hang_different_timeout",
+      "controlled_scheduler_perturbation": false,
+      "review_note": "两边最后 3 行相同，停在 help2man；官方静默 9000 秒、重放绝对时限 14400 秒。"
+    },
+    {
+      "case_id": "launchpad-resolute-amd64-arm64-gtk3bindings-fa3384ba04fa",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 126.78,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 100,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46368983166",
+      "commit": "fca1024ec56a586903dcc6e98c5b218c314e1d8f",
+      "build_exit_code": 1,
+      "reference_sha256": "ab470abc68bc87ab792b8dc1cf3361dd683989ad485e78651f4792a4efd0d275",
+      "replay_sha256": "53f331bcf2c787924ce392c5886ad7c0e0af2e752d1b4d8936eb190d3ce713bb",
+      "evidence_run_id": 46368983166,
+      "evidence_artifact": "evidence-launchpad-resolute-amd64-arm64-gtk3bindings-fa3384ba04fa",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-resolute-amd64-arm64-gvars3-656b963bbbff",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 70.67,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 55,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "1ea3a9c2fda64aeda9a20889e45fc8b43d1b72476929832867cd5349dddb4943",
+      "replay_sha256": "99fc106ed185470638d58cccd7235b358d3c8378101aeb1b1dcdb2bcfdf3f885",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-resolute-amd64-arm64-gvars3-656b963bbbff",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-resolute-amd64-arm64-hippomocks-f6b540954c90",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 68.48,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 49,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "6e6ff897ba9120e0bec94f4017d7eb26324b7179f2aec8bef99f6aaa2739b654",
+      "replay_sha256": "c52e6f5f5d10b5391b191efb29712e3c620f1190431714e4f63cd64a441c6dc5",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-resolute-amd64-arm64-hippomocks-f6b540954c90",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 442.78,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 70,
+          "validator_exit": 0
+        },
+        "timing-baseline-3": {
+          "elapsed_seconds": 68,
+          "validator_exit": 0
+        },
+        "timing-baseline-6": {
+          "elapsed_seconds": 51,
+          "validator_exit": 1
+        },
+        "timing-baseline-4": {
+          "elapsed_seconds": 67,
+          "validator_exit": 0
+        },
+        "timing-baseline-7": {
+          "elapsed_seconds": 51,
+          "validator_exit": 1
+        },
+        "timing-baseline-5": {
+          "elapsed_seconds": 68,
+          "validator_exit": 0
+        },
+        "timing-baseline-2": {
+          "elapsed_seconds": 52,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46373529915",
+      "commit": "ed087f6192656be8e9e7eeea79d11c6fa408a477",
+      "build_exit_code": 1,
+      "reference_sha256": "7494fa55bf93a3d6e519ec07e8a05443daf4214f34bb9f56670e55358a76337c",
+      "replay_sha256": "e88805fe0697e3eeda7b0773b9ae499f8d419206e095235b8417a0af10277226",
+      "evidence_run_id": 46373529915,
+      "evidence_artifact": "evidence-launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_same_lto_race_different_corruption",
+      "controlled_scheduler_perturbation": false,
+      "review_note": "第 6 次重放与官方都出现两个并行链接写同一 cexport LTO 输出；官方在解析 resolution 记录时损坏，重放在解析 .debug_info 时损坏，故障位置与根因相同但诊断文本不同。"
+    },
+    {
+      "case_id": "launchpad-resolute-amd64-arm64-lib1305-25c2912a1564",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 65.34,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 47,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "25370209bc6212f4fa67f8ea7102e8c5c574d2ff9028a4e7e20dec61f0b10b53",
+      "replay_sha256": "0d691a6782365497fa44a09d28613c44d6aa4014e8406ccd40185384f6370be0",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-resolute-amd64-arm64-lib1305-25c2912a1564",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-resolute-amd64-arm64-libelas-8f3152c7b0d2",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 53.8,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 41,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46146616533",
+      "commit": "54e25722922770b46ca91583bbaf0d2e52e03a24",
+      "build_exit_code": 1,
+      "reference_sha256": "f0dd56f954f497dbaa3548ac3bcc77b782d7a00c40a1c42da0bd621e6aee836d",
+      "replay_sha256": "640d7f47dcae83fe50c517058d83766e99bdecfa827d35baed25a02ad9b05d45",
+      "evidence_run_id": 46146616533,
+      "evidence_artifact": "evidence-launchpad-resolute-amd64-arm64-libelas-8f3152c7b0d2",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-resolute-amd64-arm64-libsieve-3aad69166304",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 165.08,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 53,
+          "validator_exit": 0
+        },
+        "timing-baseline-3": {
+          "elapsed_seconds": 44,
+          "validator_exit": 1
+        },
+        "timing-baseline-2": {
+          "elapsed_seconds": 52,
+          "validator_exit": 0
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "091219706959b30850675215702c7fb785b6858641626949f753cbc6353673ac",
+      "replay_sha256": "94f96b209f9caf2b325fcc669b82ef2c2307e9eb1de5efa9848dc522e7680905",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-resolute-amd64-arm64-libsieve-3aad69166304",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-resolute-amd64-arm64-lua-struct-ea961448ac64",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 71.63,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 57,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "a77c613ac5df4f223b9eb7c670e58688cee8bde9ccf01b6b87de9932d62ed0cc",
+      "replay_sha256": "df28d159e30c1cd7972c2f13d34563dea7deeecb0c4f88885428cb33a3440834",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-resolute-amd64-arm64-lua-struct-ea961448ac64",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-resolute-amd64-arm64-qmidiarp-273b2ab7f12b",
+      "category": "isa_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 180.94,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 161,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "eb9a461d8bd31f4a79e4e097f3f6705a6536c2c00b50dda08ce8ece81f82d154",
+      "replay_sha256": "f9aec360f6a6b642a98a56062c1501e174035a4c4c8630e3eb16dfd0b4e43315",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-resolute-amd64-arm64-qmidiarp-273b2ab7f12b",
+      "isa_root_signature_verified": true,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-resolute-amd64-arm64-rapmap-7cdd6f2b0223",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 106.79,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 92,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "2ae5d6a8434142eb42dd5070dcb03f4f4a6da26e973366d4245a07c8a58c513a",
+      "replay_sha256": "a8d27280c2ae2801b569c9ad0f0edafa6c1947ee72057cb7fd5501c9bf7b3fec",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-resolute-amd64-arm64-rapmap-7cdd6f2b0223",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-resolute-amd64-arm64-rust-framework-lib-bfc5c15730b4",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 124.59,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 107,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "15ed050719b84a2c8e9899d70fe552a743036a4bbed9b8e28b744f49d9618659",
+      "replay_sha256": "d7d1af73c6994a06fef4dc5ab214829eddc6b4fe965f85c8ac8c5e69eeb93bd4",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-resolute-amd64-arm64-rust-framework-lib-bfc5c15730b4",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-resolute-amd64-arm64-rust-hamming-rs-d570e1d85c81",
+      "category": "isa_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 61.62,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 46,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "5db907c52e2bda878817b4a7bb693ceea5e9f98161cf86d2391f2e769e10b2bd",
+      "replay_sha256": "93f30b5c539af95be92af25cff4bd3e74cbd69e91261c3d9b83b396a26f23321",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-resolute-amd64-arm64-rust-hamming-rs-d570e1d85c81",
+      "isa_root_signature_verified": true,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-resolute-amd64-arm64-rust-hexyl-0956671a0751",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 113.69,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 96,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "9ab990216527578e9ca018b0bf49204d2f916cea0cc16f52e4e4322244d5bcd2",
+      "replay_sha256": "18dbd234d1a0622cc4c1bbca7c1701a80868d5f2caf920451071d07a22997d19",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-resolute-amd64-arm64-rust-hexyl-0956671a0751",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-resolute-amd64-arm64-rust-landlock-48768e1f75d5",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 65.55,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 50,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "243de0d477dbdebc8ae91edb58e687479fc130e1134638f7f77e1e84a2f37a6f",
+      "replay_sha256": "7400c3ca547c3d56aeb639ad4e0a45960a0001f294e50d3744475628f4487805",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-resolute-amd64-arm64-rust-landlock-48768e1f75d5",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-resolute-amd64-arm64-rust-mach-o-sys-143eb83d8722",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 63.02,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 46,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "9ccdb849b3d55fa619871cbc30e2687de3c955eeec089c6cae858656ed1a3f1c",
+      "replay_sha256": "5ad9b759ef55f30d88e47cde76a763f3703ff4713299318a0349df4649923aa8",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-resolute-amd64-arm64-rust-mach-o-sys-143eb83d8722",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-resolute-amd64-arm64-rxtx-20f5fb7e3e1c",
+      "category": "isa_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 104.25,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 85,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "dcf6ee31c286dd14feb1d19d02c5afdcac9de493899b9c20d3ba89c40a714c07",
+      "replay_sha256": "0d09d6b45030a2dec3b12bc39bd9d616dac7ca3414e55a40e5527ed5672fedd0",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-resolute-amd64-arm64-rxtx-20f5fb7e3e1c",
+      "isa_root_signature_verified": true,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-resolute-amd64-arm64-sdpa-be248a545b17",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 119.95,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 94,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46148516019",
+      "commit": "4aed254fe1da933cf543ad32171ad3712d87eb44",
+      "build_exit_code": 1,
+      "reference_sha256": "883934011466bd17f0ff5f00843d0b505216493e9e19e3aebb8d8946f1ffca04",
+      "replay_sha256": "8ff719e6c522dac48188df6adf5fd8e731a8f4c59923fa2a8f732e89d4bdabd8",
+      "evidence_run_id": 46148516019,
+      "evidence_artifact": "evidence-launchpad-resolute-amd64-arm64-sdpa-be248a545b17",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-resolute-amd64-arm64-simavr-a0f28da42cb8",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 87.41,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 70,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "8d27f37a7b24491332a2d66304f838c8da085392af3fa886112cd866acb054de",
+      "replay_sha256": "40e9245b8037f9ba39dc4007d389fa26e2c56e0598007c948d2f4aeb862b789d",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-resolute-amd64-arm64-simavr-a0f28da42cb8",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-resolute-amd64-arm64-sphde-591617b87ae9",
+      "category": "timeout",
+      "status": "mismatch",
+      "reasons": [
+        "重放没有在包构建阶段失败（基线不会失败）",
+        "官方诊断为空，不能以空集合匹配判定复现成功",
+        "validator 成功或被超时/信号终止，不是完整的预期失败",
+        "重放日志缺少阶段: build_failed"
+      ],
+      "wall_seconds": 14418.55,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 14402,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": -13,
+      "reference_sha256": "94e4d5c8d1ad102839d2a57946d2d07e956c4cd71c255c2d34c919fbcff9bea0",
+      "replay_sha256": "244db152ef4d738275fa1cc90f82d7c377f1d15c692783695fd241b845a1ca32",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-resolute-amd64-arm64-sphde-591617b87ae9",
+      "isa_root_signature_verified": false,
+      "review_status": "same_hang_different_timeout",
+      "controlled_scheduler_perturbation": false,
+      "review_note": "两边最后 3 行相同，停在 sphsinglepcqueue_tt 测试之后；官方静默 9000 秒、重放绝对时限 14400 秒。"
+    },
+    {
+      "case_id": "launchpad-resolute-amd64-arm64-tasmanian-5672de5a510b",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 198.67,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 182,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46118868509",
+      "commit": "3ea30fb36e788ccc5ca0c360004d6d88c265342c",
+      "build_exit_code": 1,
+      "reference_sha256": "7fba64c2f5ee877f9521953799e9073bf4b2d28d053b940135146cc34eb4405a",
+      "replay_sha256": "e47d78f47cbd69bfb4f2bab2f3a2e8797458d35a22a2f50528dd373c757d4539",
+      "evidence_run_id": 46118868509,
+      "evidence_artifact": "evidence-launchpad-resolute-amd64-arm64-tasmanian-5672de5a510b",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    },
+    {
+      "case_id": "launchpad-resolute-amd64-arm64-xsimd-d8f9ebb3c889",
+      "category": "historical_failure_reproduced",
+      "status": "matched",
+      "reasons": [],
+      "wall_seconds": 486.97,
+      "timings": {
+        "timing-baseline-1": {
+          "elapsed_seconds": 473,
+          "validator_exit": 1
+        }
+      },
+      "run_url": "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46148516019",
+      "commit": "4aed254fe1da933cf543ad32171ad3712d87eb44",
+      "build_exit_code": 1,
+      "reference_sha256": "35165332e58d84befc4f5f905edf46058227b01c9f4c262d3e80a7d3f31f07ee",
+      "replay_sha256": "42ec07d5821b145bdf2190b9b76f353fc352cd4b2e01480cb178b90c5ed86b91",
+      "evidence_run_id": 46148516019,
+      "evidence_artifact": "evidence-launchpad-resolute-amd64-arm64-xsimd-d8f9ebb3c889",
+      "isa_root_signature_verified": false,
+      "review_status": "actions_matched",
+      "controlled_scheduler_perturbation": false
+    }
+  ]
+}
+

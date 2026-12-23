@@ -1,0 +1,62 @@
+{
+  "schema_version": "buildbench.reproduction.summary.v1",
+  "updated_at": "2026-12-01",
+  "direction": "aarch64-to-x86_64",
+  "total": 3,
+  "matched": 3,
+  "unresolved": 0,
+  "branch": "codex/isa-100-20261128",
+  "validated_commit": "56c274c9a01a5c588bbe6b0a4eb8e53c29787be2",
+  "runs": [
+    "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46605678859",
+    "https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/46610294098"
+  ],
+  "cases": [
+    {
+      "case_id": "launchpad-noble-arm64-amd64-python-intbitset-0ede6db7f446",
+      "status": "matched",
+      "category": "historical_failure_reproduced",
+      "run_id": 46605678859,
+      "evidence_artifact_id": 15465269111,
+      "wall_seconds": 106.71,
+      "reference_diagnostics": 2,
+      "replay_diagnostics": 2,
+      "missing_diagnostics": 0,
+      "extra_diagnostics": 0,
+      "build_exit_code": 1,
+      "reference_sha256": "d0e795ce5ecf017dfa2188b53c9d0f6fccb75eb58b25264e48d7db346cdea303",
+      "replay_sha256": "e3b97951e8b186034c591febc4d4f51fff9cb90e4f3046a1599ce797044e7545"
+    },
+    {
+      "case_id": "launchpad-resolute-arm64-amd64-pybigwig-56ac842288ce",
+      "status": "matched",
+      "category": "historical_failure_reproduced",
+      "run_id": 46605678859,
+      "evidence_artifact_id": 15466905490,
+      "wall_seconds": 74.71,
+      "reference_diagnostics": 4,
+      "replay_diagnostics": 4,
+      "missing_diagnostics": 0,
+      "extra_diagnostics": 0,
+      "build_exit_code": 1,
+      "reference_sha256": "1eb040afceeb5dc1203e220d056a7bf0988b81c3904c2b01dd60ecaffbaed723",
+      "replay_sha256": "a0db963531f8b80d1d11e3134bd793cf64708fc7249f22f946d27adf113965bc"
+    },
+    {
+      "case_id": "launchpad-noble-arm64-amd64-lua-luv-e9dbd90452a8",
+      "status": "matched",
+      "category": "historical_failure_reproduced",
+      "run_id": 46610294098,
+      "evidence_artifact_id": 15469250537,
+      "wall_seconds": 107.95,
+      "reference_diagnostics": 5,
+      "replay_diagnostics": 5,
+      "missing_diagnostics": 0,
+      "extra_diagnostics": 0,
+      "build_exit_code": 1,
+      "reference_sha256": "2770a18f31603520f2078cfe57e4b847056945e37889948942dc3afa9c55feb9",
+      "replay_sha256": "697c2ce667582769863a63f4c187b36ee5d7066071333f0a2e03ed1612ca3610"
+    }
+  ]
+}
+

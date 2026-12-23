@@ -1,0 +1,7 @@
+{
+  "case_ids": [
+    "launchpad-noble-arm64-amd64-receptor-8f326a503236"
+  ],
+  "purpose": "Restore the historical non-root privileged-port threshold; GOMAXPROCS=1 reproduced the official TestCreatePing failures in all three earlier runs, but Docker allowed abuild to bind port 80 and added an unrelated WebSocket mock failure."
+}
+

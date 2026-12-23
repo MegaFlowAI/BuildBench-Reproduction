@@ -1,29 +1,19 @@
 name: 原始构建与补丁验证
-run-name: 原始构建与补丁验证 / ${{ inputs.selection || 'all-200' }} / runtime=${{ inputs.runtime_profile || 'auto' }} / patch_pr=${{ inputs.patch_pr || '无' }} / Ubuntu ${{ inputs.runner_ubuntu || 'auto' }} / round ${{ github.run_attempt }}
+run-name: 原始构建与补丁验证 / ${{ inputs.selection || (github.ref_name == 'codex/isa-100-20261128' && 'amd64-repair-wave34' || 'pilot') }} / round ${{ github.run_attempt }}
 on:
   push:
-    branches: [main]
+    branches: [codex/isa-pilot-20261126, codex/isa-100-20261128]
     paths: ['.github/workflows/reproduce.yml', 'scripts/**', 'pilots/**', 'tests/**']
   workflow_dispatch:
     inputs:
       selection:
-        description: "填 all-200 运行全部 200 个冻结用例，或填写一个/多个 case ID（英文逗号分隔）。"
+        description: "填 pilot 运行 10 个试点，填 arm64 运行 100 个 ARM64 目标任务，填 amd64-remaining-97 运行 97 个待复现任务，或填写英文逗号分隔的 case ID。"
         required: true
-        default: all-200
+        default: pilot
       patch_pr:
         description: "可选：公开 PR 编号（只填数字，例如 12），要求上面的 selection 只填一个 case ID。"
         type: string
         required: false
-      runner_ubuntu:
-        description: "auto 按用例选择已验证的 Ubuntu 版本，或手动指定版本对照。runner 使用目标架构。"
-        type: choice
-        default: auto
-        options: ['auto', '24.04', '22.04']
-      runtime_profile:
-        description: "auto 使用默认环境；也可填写 cases.json 中该用例的变体名称，且 selection 只能含一个 case。"
-        type: string
-        required: false
-        default: auto
 permissions:
   contents: read
 jobs:
@@ -37,17 +27,16 @@ jobs:
           persist-credentials: false
       - id: cases
         env:
-          SELECTION: ${{ inputs.selection || 'all-200' }}
+          SELECTION: ${{ inputs.selection || (github.ref_name == 'codex/isa-100-20261128' && 'amd64-repair-wave34' || 'pilot') }}
           PATCH_PR: ${{ inputs.patch_pr }}
-          RUNNER_UBUNTU: ${{ inputs.runner_ubuntu || 'auto' }}
-          RUNTIME_PROFILE: ${{ inputs.runtime_profile || 'auto' }}
         run: |
           set -euo pipefail
           python3 -m unittest discover -s tests -v
           bash -n scripts/run_frozen_case.sh scripts/prepare_go_test_runtime.sh
-          matrix=$(python3 scripts/select_cases.py "$SELECTION" "$RUNNER_UBUNTU" "$RUNTIME_PROFILE")
+          matrix=$(python3 scripts/select_cases.py "$SELECTION")
           if [[ -n "$PATCH_PR" ]]; then
             [[ "$PATCH_PR" =~ ^[1-9][0-9]*$ ]]
+            python3 -c 'import json,sys; m=json.loads(sys.argv[1]); sys.exit(0 if len(m["include"])==1 else 1)' "$matrix"
           fi
           printf 'matrix=%s\n' "$matrix" >> "$GITHUB_OUTPUT"
   build:
@@ -55,23 +44,18 @@ jobs:
     needs: select
     strategy:
       fail-fast: false
-      max-parallel: 20
+      max-parallel: 12
       matrix: ${{ fromJSON(needs.select.outputs.matrix) }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 355
     env:
       CASE_ID: ${{ matrix.case }}
       PATCH_PR: ${{ inputs.patch_pr }}
-      RUNTIME_PROFILE: ${{ inputs.runtime_profile || 'auto' }}
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
           fetch-depth: ${{ inputs.patch_pr != '' && '0' || '1' }}
-      - uses: actions/setup-python@v6
-        if: startsWith(matrix.runner, 'ubuntu-22.04')
-        with:
-          python-version: '3.12'
       - name: 恢复带版本冒号的官方源码文件
         run: tar -xzf cases/source-epoch-files.tar.gz -C cases
       - name: 记录机器环境并校验官方输入
@@ -110,21 +94,6 @@ jobs:
             patch="$RUNNER_TEMP/change.patch"
             test -s "$patch"
             test "$(wc -c < "$patch")" -le 1048576
-          fi
-          if [[ "$CASE_ID" == launchpad-questing-arm64-amd64-inetutils-4a8b233bde7d ]]; then
-            # 官方 libls.sh 的 -f 断言依赖 ext4 的目录遍历顺序。此种子重建了日志中的顺序。
-            fs=$(mktemp -d "$WORK/inetutils-fs.XXXXXXXX")
-            export BUILD_BENCH_TMP_MOUNT="$fs/tmp"
-            mkdir "$BUILD_BENCH_TMP_MOUNT"
-            truncate -s 4G "$fs/ext4.img"
-            mkfs.ext4 -q -F -b 4096 -O dir_index -E hash_seed=403c9c15-445b-422d-8297-92e4daa90aa7 "$fs/ext4.img"
-            sudo mount -o loop "$fs/ext4.img" "$BUILD_BENCH_TMP_MOUNT"
-            trap 'sudo umount "$BUILD_BENCH_TMP_MOUNT" && rm -f -- "$fs/ext4.img"' EXIT
-            sudo chmod 1777 "$BUILD_BENCH_TMP_MOUNT"
-            {
-              findmnt -no FSTYPE,OPTIONS --target "$BUILD_BENCH_TMP_MOUNT"
-              dumpe2fs -h "$fs/ext4.img" 2>/dev/null | grep -E '^(Block size|Default directory hash|Directory Hash Seed):'
-            } | tee "$WORK/validator-filesystem.log"
           fi
           bash scripts/run_frozen_case.sh "$BUNDLE/$CASE_ID" "$WORK" "$(cat "$BUNDLE/runtime-image.txt")" "$patch"
       - name: 保存判定、原始日志、环境和耗时证据

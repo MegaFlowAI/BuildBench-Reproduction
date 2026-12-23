@@ -7,25 +7,10 @@ from pathlib import Path
 from pilot import ROOT, pilots
 
 CASES = json.loads((ROOT / "cases.json").read_text(encoding="utf-8"))
-RUNNERS = {
-    "24.04": {"arm64": "ubuntu-24.04-arm", "amd64": "ubuntu-24.04"},
-    "22.04": {"arm64": "ubuntu-22.04-arm", "amd64": "ubuntu-22.04"},
-}
-# 这些用例在 Ubuntu 22.04 的实测签名优于 Ubuntu 24.04。
-CASE_RUNNER_UBUNTU = {
-    "launchpad-resolute-amd64-arm64-xsimd-d8f9ebb3c889": "22.04",
-    "launchpad-focal-arm64-amd64-libinsane-d2cacbf5f310": "22.04",
-    "launchpad-focal-arm64-amd64-pyfftw-f9b533c96808": "22.04",
-}
+RUNNERS = {"arm64": "ubuntu-24.04-arm", "amd64": "ubuntu-24.04"}
 
 selection = sys.argv[1].strip() if len(sys.argv) > 1 else ""
-runner_ubuntu = sys.argv[2] if len(sys.argv) > 2 else "auto"
-runtime_profile = sys.argv[3].strip() if len(sys.argv) > 3 else "auto"
-if runner_ubuntu != "auto" and runner_ubuntu not in RUNNERS:
-    raise SystemExit(f"不支持的 Ubuntu runner 版本: {runner_ubuntu}")
-if selection in {"all", "all-200"}:
-    ids = list(CASES)
-elif selection in {"pilot", "isa-10"}:
+if selection in {"pilot", "isa-10"}:
     ids = list(pilots())
 elif selection in {"arm64", "x86_64-to-aarch64"}:
     ids = [case for case, details in CASES.items() if details["architecture"] == "arm64"]
@@ -105,10 +90,6 @@ elif selection == "amd64-repair-wave33":
     ids = json.loads((ROOT / "reports/amd64-97-wave33.json").read_text(encoding="utf-8"))["case_ids"]
 elif selection == "amd64-repair-wave34":
     ids = json.loads((ROOT / "reports/amd64-97-wave34.json").read_text(encoding="utf-8"))["case_ids"]
-elif selection == "amd64-repair-wave37":
-    ids = json.loads((ROOT / "reports/amd64-97-wave37.json").read_text(encoding="utf-8"))["case_ids"]
-elif selection == "amd64-repair-wave38":
-    ids = json.loads((ROOT / "reports/amd64-97-wave38.json").read_text(encoding="utf-8"))["case_ids"]
 elif selection == "repair-1":
     ids = [case for case in CASES if case in {
         "launchpad-jammy-amd64-arm64-python-hug-c0ae7695bec4",
@@ -226,17 +207,10 @@ if not ids:
 unknown = [item for item in ids if item not in CASES]
 if unknown:
     raise SystemExit(f"未知 case ID: {unknown}")
-selected_ids = list(dict.fromkeys(ids))
-if runtime_profile != "auto":
-    if len(selected_ids) != 1:
-        raise SystemExit("命名 runtime profile 每次只能用于一个 case")
-    variants = CASES[selected_ids[0]].get("variants") or {}
-    if runtime_profile not in variants:
-        raise SystemExit(f"case 没有名为 {runtime_profile!r} 的 runtime profile")
-matrix = []
-for case in selected_ids:
-    ubuntu = CASE_RUNNER_UBUNTU.get(case, "24.04") if runner_ubuntu == "auto" else runner_ubuntu
-    matrix.append({"case": case, "runner": RUNNERS[ubuntu][CASES[case]["architecture"]]})
+matrix = [
+    {"case": case, "runner": RUNNERS[CASES[case]["architecture"]]}
+    for case in dict.fromkeys(ids)
+]
 if len(matrix) > 256:
     raise SystemExit("矩阵超过 GitHub Actions 256 个 job 的上限")
 print(json.dumps({"include": matrix}))

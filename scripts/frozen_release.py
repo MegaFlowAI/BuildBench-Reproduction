@@ -8,9 +8,8 @@ import json
 import re
 import shutil
 import subprocess
-import tarfile
 import time
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 
 from export_frozen_case import ARCHITECTURES, sha256
 
@@ -75,32 +74,25 @@ def download(record, work, file_name):
     destination = work / file_name
     url = record.get("origin", f"{RELEASE}/{file_name}")
     temporary = work / (file_name + ".partial")
-    for attempt, delay in enumerate((0, 5, 10, 20, 40), start=1):
-        if delay:
-            time.sleep(delay)
+    for attempt in range(5):
         temporary.unlink(missing_ok=True)
-        try:
-            subprocess.run([
-                "curl", "--fail", "--location", "--silent", "--show-error",
-                "--connect-timeout", "30", "--max-time", "1800", "--output", temporary, url,
-            ], check=True)
-        except subprocess.CalledProcessError as error:
-            print(f"Download attempt {attempt}/5 for {file_name} failed: curl exit {error.returncode}", flush=True)
-            temporary.unlink(missing_ok=True)
-            continue
-        size = temporary.stat().st_size
-        digest = sha256(temporary)
-        if size == record["bytes"] and digest == record["sha256"]:
+        subprocess.run([
+            "curl", "--fail", "--location", "--silent", "--show-error",
+            "--retry", "4", "--retry-all-errors", "--connect-timeout", "30",
+            "--max-time", "1800", "--output", temporary, url,
+        ], check=True)
+        if temporary.stat().st_size == record["bytes"] and sha256(temporary) == record["sha256"]:
             temporary.replace(destination)
             print(f"Verified {file_name}", flush=True)
             return destination
         print(
-            f"Checksum attempt {attempt}/5 for {file_name}: got {size} bytes "
-            f"{digest} expected {record['bytes']} bytes {record['sha256']}",
+            f"Checksum retry for {file_name}: got {temporary.stat().st_size} bytes "
+            f"{sha256(temporary)} expected {record['bytes']} bytes {record['sha256']}",
             flush=True,
         )
-    temporary.unlink(missing_ok=True)
-    raise ValueError(f"Could not download and verify asset after 5 attempts: {file_name}")
+        if attempt < 4:
+            time.sleep(2 * (attempt + 1))
+    raise ValueError(f"Asset checksum mismatch after retries: {file_name}")
 
 
 def apply_repairs(case, case_root, work):
@@ -181,15 +173,9 @@ def recover_missing_packages(case, case_root, work):
     for record in records:
         if case not in record["cases"]:
             continue
-        existing = next((item for item in lock["dependencies"]
-                         if item["package"] == record["package"]
-                         and item["version"] == record["version"]
-                         and item["arch"] == record["architecture"]), None)
-        if existing:
-            directory = next(case_root / name for name in build["dependency_dirs"]
-                             if name.endswith("-" + record["architecture"]))
-            if (directory / existing["filename"]).is_file():
-                continue
+        if any(item["package"] == record["package"] and item["version"] == record["version"]
+               and item["arch"] == record["architecture"] for item in lock["dependencies"]):
+            continue
         # Public Release mirror holds the exact recorded Launchpad bytes.
         asset = {key: record[key] for key in ("file", "bytes", "sha256")}
         if record.get("origin"):
@@ -201,57 +187,14 @@ def recover_missing_packages(case, case_root, work):
             raise ValueError("Recovered historical package identity mismatch")
         directory = next(case_root / name for name in build["dependency_dirs"]
                          if name.endswith("-" + record["architecture"]))
-        if record.get("replace"):
-            retained = []
-            for item in lock["dependencies"]:
-                if item["package"] == record["package"] and item["arch"] == record["architecture"]:
-                    (directory / item["filename"]).unlink(missing_ok=True)
-                else:
-                    retained.append(item)
-            lock["dependencies"] = retained
         shutil.copyfile(downloaded, directory / record["file"])
-        if existing:
-            existing["filename"] = record["file"]
-            existing["sha256"] = record["sha256"]
-        else:
-            lock["dependencies"].append({"package": record["package"], "version": record["version"],
-                                         "arch": record["architecture"], "filename": record["file"],
-                                         "sha256": record["sha256"]})
+        lock["dependencies"].append({"package": record["package"], "version": record["version"],
+                                     "arch": record["architecture"], "filename": record["file"],
+                                     "sha256": record["sha256"]})
         applied.append(record)
     lock["dependency_count"] = len(lock["dependencies"])
     lock_path.write_text(json.dumps(lock, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     (work / "dependency-recoveries.json").write_text(json.dumps(applied, indent=2) + "\n", encoding="utf-8")
-
-
-def extract_runtime_assets(record, case_root, work):
-    target = record.get("target", "")
-    if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", target):
-        raise ValueError("Invalid runtime asset target")
-    work.mkdir(parents=True, exist_ok=True)
-    archive = download(record, work, record["file"])
-    destination = case_root / "runtime-assets" / target
-    destination.mkdir(parents=True, exist_ok=True)
-    root = destination.resolve()
-    with tarfile.open(archive, "r:gz") as bundle:
-        for member in bundle:
-            relative = PurePosixPath(member.name)
-            if relative.is_absolute() or ".." in relative.parts or not relative.parts:
-                raise ValueError(f"Unsafe runtime asset path: {member.name}")
-            output = destination.joinpath(*relative.parts)
-            if not output.resolve().is_relative_to(root):
-                raise ValueError(f"Unsafe runtime asset path: {member.name}")
-            if member.isdir():
-                output.mkdir(parents=True, exist_ok=True)
-                continue
-            if not member.isfile():
-                raise ValueError(f"Unsupported runtime asset type: {member.name}")
-            output.parent.mkdir(parents=True, exist_ok=True)
-            source = bundle.extractfile(member)
-            if source is None:
-                raise ValueError(f"Runtime asset contents missing: {member.name}")
-            with source, output.open("wb") as target_file:
-                shutil.copyfileobj(source, target_file)
-    return destination
 
 
 def fetch_bundle(case, work):
@@ -264,8 +207,6 @@ def fetch_bundle(case, work):
     for path in metadata.parent.rglob("*"):
         if path.is_file() and path != metadata:
             verify_metadata_file(path, case_root, metadata.parent)
-    for asset in json.loads(metadata.read_text()).get("runtime_assets", []):
-        extract_runtime_assets(asset, case_root, work)
     apply_repairs(case, case_root, work)
     recover_missing_packages(case, case_root, work)
     return arch, case_root

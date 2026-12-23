@@ -12,7 +12,6 @@ from pathlib import Path
 from threading import Event, Thread
 
 TIMEOUT = re.compile(r"^E: Build killed with signal TERM after (\d+) minutes of inactivity")
-PACKAGE_TIME = re.compile(rb"^Package-Time: (\d+)$", re.M)
 
 
 def historical_limit(reference):
@@ -31,23 +30,6 @@ def historical_limit(reference):
             if match := TIMEOUT.match(log.readline().decode("utf-8", "replace")):
                 return int(match[1]) * 60
     return None
-
-
-def historical_package_time(reference):
-    with Path(reference).open("rb") as handle:
-        if handle.seek(0, 2) == 0:
-            return None
-        with mmap.mmap(handle.fileno(), 0, access=mmap.ACCESS_READ) as log:
-            match = PACKAGE_TIME.search(log)
-            return int(match[1]) if match else None
-
-
-def build_started(logfile):
-    markers = (b"BUILD_BENCH_BUILD_STARTED", b'"stage":"build","state":"started"')
-    if not Path(logfile).is_file():
-        return False
-    with Path(logfile).open("rb") as log:
-        return any(any(marker in line for marker in markers) for line in log)
 
 
 @contextmanager
@@ -83,18 +65,12 @@ def mirror_log(path):
 
 
 def main():
-    if len(sys.argv) == 3 and sys.argv[1] == "--historical-limit":
-        limit = historical_limit(sys.argv[2])
-        print("" if limit is None else limit)
-        return 0
     if len(sys.argv) == 3 and sys.argv[1] == "--default-timeout":
         limit = historical_limit(sys.argv[2])
         print(7200 if limit is None else max(7200, limit + 7200))
         return 0
 
     reference, logfile, evidence, container, *command = sys.argv[1:]
-    monitor_log = Path(os.environ.get("BUILDBENCH_MONITOR_LOG", logfile))
-    start_marker = Path(os.environ.get("BUILDBENCH_START_MARKER", monitor_log))
     limit = historical_limit(reference)
     with Path(logfile).open("wb") as destination, mirror_log(logfile):
         process = subprocess.Popen(command, stdout=destination, stderr=subprocess.STDOUT)
@@ -102,22 +78,22 @@ def main():
             return process.wait()
         last_write = time.monotonic()
         last_heartbeat = last_write
-        previous = monitor_log.stat().st_size if monitor_log.exists() else 0
-        started = False
+        previous = 0
         while process.poll() is None:
             time.sleep(2)
-            size = monitor_log.stat().st_size if monitor_log.exists() else 0
+            size = Path(logfile).stat().st_size
             now = time.monotonic()
             if now - last_heartbeat >= 300:
                 # Keep the Actions runner alive; this goes to the CI console,
                 # not to the package log used for historical idle detection.
                 print(f"[buildbench] monitoring build; log_bytes={size}", flush=True)
                 last_heartbeat = now
-            if not started and build_started(start_marker):
-                started, last_write = True, now
             if size != previous:
                 previous, last_write = size, now
-            elif started and now - last_write >= limit:
+            elif now - last_write >= limit:
+                with Path(logfile).open("rb") as log:
+                    if not any(line.startswith(b"BUILD_BENCH_BUILD_STARTED") for line in log):
+                        continue
                 try:
                     subprocess.run(["docker", "stop", "--signal", "TERM", "--time", "10", container], check=True)
                 except subprocess.CalledProcessError:

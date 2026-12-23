@@ -11,62 +11,11 @@ import time
 from pathlib import Path
 
 from pilot import ROOT, audit, case_path, digest, pilots, read_json
-import rejudge_receptor
 
 
 def write(path, value):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(value, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-
-
-def patch_verdict(work):
-    """Classify the optional patched build from its explicit result evidence."""
-    result_path = work / "patched-result.json"
-    exit_path = work / "validator-patched.exit"
-    if not result_path.exists() and not exit_path.exists():
-        return None
-    result = read_json(result_path) if result_path.exists() else {}
-    try:
-        validator_exit = int(exit_path.read_text(encoding="utf-8").strip())
-    except (FileNotFoundError, ValueError):
-        validator_exit = None
-    binary_packages = result.get("binary_packages") or []
-    success = (validator_exit == 0 and result.get("status") == "success"
-               and bool(binary_packages))
-    reasons = []
-    if validator_exit != 0:
-        reasons.append(f"patched validator exit={validator_exit}")
-    if result.get("status") != "success":
-        reasons.append(f"patched build status={result.get('status', 'missing')}")
-    if not binary_packages:
-        reasons.append("patched build produced no target binary package")
-    return {
-        "mode": "patch",
-        "category": "patch_succeeded" if success else "patch_failed",
-        "status": "matched" if success else "mismatch",
-        "reasons": reasons,
-        "validator_exit": validator_exit,
-        "result": result,
-    }
-
-
-def receptor_rejudgement(case_id, evidence, verdict):
-    if case_id != rejudge_receptor.CASE_ID:
-        return verdict, None
-    try:
-        adjudication = rejudge_receptor.rejudge(evidence)
-    except (OSError, ValueError, KeyError) as error:
-        adjudication = {"status": "unavailable", "reason": str(error)}
-    write(evidence / "receptor-rejudgement.json", adjudication)
-    if adjudication.get("matched_attempts"):
-        verdict = {
-            **verdict,
-            "status": "matched",
-            "category": "historical_failure_reproduced",
-            "reasons": [],
-            "adjudication_method": "exact_receptor_failure_signature",
-        }
-    return verdict, adjudication
 
 
 def collect(case_id, work, bundle):
@@ -94,27 +43,16 @@ def collect(case_id, work, bundle):
     shutil.copyfile(root / "logs/target-failure.log.gz", dest / "target-failure.log.gz")
     verdict_path = work / "baseline-verdict.json"
     verdict = read_json(verdict_path) if verdict_path.exists() else {}
-    patched = patch_verdict(work)
-    receptor_adjudication = None
-    if not patched:
-        verdict, receptor_adjudication = receptor_rejudgement(case_id, dest, verdict)
     host = read_json(work / "host.json") if (work / "host.json").exists() else {}
     timings = {p.stem: read_json(p) for p in work.glob("timing-*.json")}
-    report = {"case_id": case_id,
-              "mode": patched["mode"] if patched else "baseline",
-              "category": patched["category"] if patched else verdict.get("category", "infrastructure"),
-              "status": patched["status"] if patched else verdict.get("status", "build_evidence_missing"),
-              "reasons": patched["reasons"] if patched else verdict.get("reasons", ["No baseline verdict; inspect preparation/validator logs"]),
+    report = {"case_id": case_id, "category": verdict.get("category", "infrastructure"),
+              "status": verdict.get("status", "build_evidence_missing"),
+              "reasons": verdict.get("reasons", ["No baseline verdict; inspect preparation/validator logs"]),
               "wall_seconds": round(time.time() - host["started_unix"], 2) if host else None,
               "timings": timings, "run_url": host.get("run_url"), "commit": host.get("commit"),
               "build_exit_code": verdict.get("build_exit_code"),
               "reference_sha256": verdict.get("reference_sha256"),
               "replay_sha256": verdict.get("replay_sha256")}
-    if patched:
-        report["patched_result"] = patched["result"]
-        report["patched_validator_exit"] = patched["validator_exit"]
-    if receptor_adjudication:
-        report["adjudication_method"] = verdict.get("adjudication_method")
     write(dest / "report.json", report)
     hashes = {str(p.relative_to(dest)).replace("\\", "/"): digest(p)
               for p in dest.rglob("*") if p.is_file() and p.name != "evidence-sha256.json"}

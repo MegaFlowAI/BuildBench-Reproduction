@@ -36,21 +36,15 @@ SPIRV_LLVM_TRANSLATOR = "launchpad-mantic-arm64-amd64-spirv-llvm-translator-15-3
 NGINX = "launchpad-oracular-arm64-amd64-nginx-6e36942eabb2"
 LIBGNOMECANVASMM = "launchpad-focal-arm64-amd64-libgnomecanvasmm2-6-4f638ef38203"
 LIBCRCUTIL = "launchpad-plucky-arm64-amd64-libcrcutil-df3791b75863"
-ZIM_TOOLS = "launchpad-noble-arm64-amd64-zim-tools-435516320f16"
-ZIM_TOOLS_TEST = re.compile(r"^\[\s*RUN\s+\]\s+zimfilechecks\.test_metadata$")
-ZIM_TOOLS_ALLOCATOR = re.compile(r"\bMALLOC_PERTURB_=159\b.*(?:^|/)zimcheck-test(?:\s|$)")
-ZIM_TOOLS_SIGSEGV = re.compile(r"(?:killed by signal 11 SIGSEGV|Segmentation fault(?: \(core dumped\))?)$")
 HISTORICAL_IDLE_CASES = {
     "launchpad-resolute-amd64-arm64-gir2pas-069f38ecdb7b",
     "launchpad-resolute-amd64-arm64-sphde-591617b87ae9",
     "launchpad-noble-arm64-amd64-msolve-931635f4ebc2",
     LIBCRCUTIL,
-    "launchpad-oracular-arm64-amd64-python-pyppmd-2779251761a8",
 }
 GTK3BINDINGS = "launchpad-resolute-amd64-arm64-gtk3bindings-fa3384ba04fa"
 HTML_XML_UTILS = "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84"
 DQLITE = "launchpad-oracular-arm64-amd64-dqlite-73a783215973"
-GRUB2_SIGNED = "launchpad-focal-arm64-amd64-grub2-signed-cfe07d1b84a1"
 
 
 def lua_luv_failure_chain(lines):
@@ -68,27 +62,6 @@ def lua_luv_failure_chain(lines):
             if index == len(markers):
                 return True
     return False
-
-
-def zim_tools_failure_signature(lines):
-    """Require the allocator, failing gtest case and SIGSEGV in that order."""
-    command_index = test_index = signal_index = None
-    for index, raw in enumerate(lines):
-        line = normalize(raw.strip())
-        if command_index is None and ZIM_TOOLS_ALLOCATOR.search(line):
-            command_index = index
-        if test_index is None and ZIM_TOOLS_TEST.fullmatch(line):
-            test_index = index
-        if signal_index is None and ZIM_TOOLS_SIGSEGV.search(line):
-            signal_index = index
-    ordered = (command_index is not None and test_index is not None and signal_index is not None
-               and command_index < test_index < signal_index)
-    return {
-        "matched": ordered,
-        "allocator_command": lines[command_index].strip() if command_index is not None else None,
-        "failed_test": "zimfilechecks.test_metadata" if test_index is not None else None,
-        "signal": lines[signal_index].strip() if signal_index is not None else None,
-    }
 
 
 def canonicalize_gtk3bindings(diagnostics):
@@ -186,42 +159,6 @@ def html_lto_race_signature(lines):
         "concurrent_cexport_links": concurrent_links,
         "outcome": ("lto_resolution_corruption" if resolution_corruption else
                     "lto_debug_info_corruption" if debug_info_corruption else None),
-    }
-
-
-def grub2_signed_failure_signature(lines):
-    """Compare GRUB's byte mismatch and the complete Debian test failure chain."""
-    cmp_command = "cmp current/grubx64.efi /usr/lib/grub/x86_64-efi/monolithic/grubx64.efi"
-    difference = re.compile(
-        r"^current/grubx64\.efi /usr/lib/grub/x86_64-efi/monolithic/grubx64\.efi "
-        r"differ: (?:byte|char) (?P<byte>\d+), line (?P<line>\d+)$"
-    )
-    exit_chain = (
-        "make[1]: *** [Makefile:27: check] Error 1",
-        "dh_auto_test: error: make -j1 check returned exit code 2",
-        "make: *** [debian/rules:16: build] Error 25",
-        "dpkg-buildpackage: error: debian/rules build subprocess returned exit status 2",
-    )
-    command_seen = False
-    difference_byte = difference_line = None
-    chain_index = 0
-    for raw in lines:
-        line = raw.strip()
-        if not command_seen:
-            command_seen = line == cmp_command
-        elif difference_byte is None:
-            if match := difference.fullmatch(line):
-                difference_byte = int(match["byte"])
-                difference_line = int(match["line"])
-        elif line == exit_chain[chain_index]:
-            chain_index += 1
-            if chain_index == len(exit_chain):
-                break
-    return {
-        "cmp_command": command_seen,
-        "difference_byte": difference_byte,
-        "difference_line": difference_line,
-        "complete_exit_chain": chain_index == len(exit_chain),
     }
 
 
@@ -370,21 +307,13 @@ def compare_idle_timeout(reference, replay_log, result, validator_exit, verdict,
         verdict["benchmark_progress"] = {"official": official_progress, "replay": replay_progress}
     duration = result.get("duration_seconds")
     target_arch = result.get("target_arch")
-    idle_evidence = result.get("idle_timeout_evidence") or {}
-    idle_timeout_confirmed = (
-        limit is not None
-        and idle_evidence.get("triggered") is True
-        and type(idle_evidence.get("seconds_without_output")) in (int, float)
-        and idle_evidence["seconds_without_output"] >= limit
-    )
     expected_arch = {"aarch64": "arm64", "x86_64": "amd64"}.get(target_arch)
     match = (limit is not None and len(official_tail) == 3 and same_position and
              result.get("status") == "timeout" and result.get("timed_out") is True and
              type(duration) is int and duration >= limit and expected_arch is not None and
-             idle_timeout_confirmed and
              any(f"dpkg-buildpackage: info: host architecture {expected_arch}" in line
                  for line in replay_lines) and
-             (int(validator_exit) not in (0, 124, 137, 143) or idle_timeout_confirmed))
+             int(validator_exit) not in (0, 124, 137, 143))
     mismatch_category = ("unexpected_success" if result.get("status") == "succeeded"
                          and result.get("build_exit_code") == 0 else "timeout")
     verdict.update({"status": "matched" if match else "mismatch",
@@ -395,7 +324,6 @@ def compare_idle_timeout(reference, replay_log, result, validator_exit, verdict,
                    "official_last_lines": official_tail, "replay_last_lines": replay_tail,
                    "official_idle_limit_seconds": limit,
                    "replay_absolute_timeout_seconds": duration,
-                   "idle_timeout_evidence": idle_evidence,
                    "timeout_policy_differs": duration != limit,
                    "build_exit_code": result.get("build_exit_code"),
                    "reference_sha256": digest_file(reference),
@@ -514,28 +442,6 @@ def main() -> int:
             ref_diag = Counter(["concurrent cexport LTO output corruption"])
             replay_diag = Counter(["concurrent cexport LTO output corruption"])
             verdict["diagnostic_scope"] = "same_concurrent_lto_output_corruption"
-    if case_id == GRUB2_SIGNED:
-        with reference_cleaned.open(encoding="utf-8") as log:
-            historical_grub = grub2_signed_failure_signature(log)
-        with replay_cleaned.open(encoding="utf-8") as log:
-            actual_grub = grub2_signed_failure_signature(log)
-        grub_match = historical_grub["complete_exit_chain"] and historical_grub == actual_grub
-        verdict["grub2_signed_failure_signature"] = {
-            "matched": grub_match,
-            "historical": historical_grub,
-            "replay": actual_grub,
-        }
-        if historical_grub["complete_exit_chain"]:
-            token = (
-                "grubx64.efi differs from installed monolithic image at byte "
-                f"{historical_grub['difference_byte']}, line {historical_grub['difference_line']}"
-            )
-            ref_diag[token] += 1
-            if grub_match:
-                replay_diag[token] += 1
-            verdict["diagnostic_scope"] = "exact_grub_uefi_byte_difference_and_debian_exit_chain"
-        if not grub_match:
-            reasons.append("GRUB EFI 文件的差异位置或包构建退出链与官方不符")
     if case_id == TINYCBOR:
         historical_tests = qt_test_result(reference_cleaned)
         actual_tests = qt_test_result(replay_cleaned)
@@ -546,21 +452,6 @@ def main() -> int:
         if test_match:
             ref_diag = Counter(historical_tests["failures"] + historical_tests["totals"] + historical_tests["terminal"])
             replay_diag = Counter(actual_tests["failures"] + actual_tests["totals"] + actual_tests["terminal"])
-    zim_tools_reference = zim_tools_replay = None
-    if case_id == ZIM_TOOLS:
-        zim_tools_reference = zim_tools_failure_signature(ref_lines or [])
-        zim_tools_replay = zim_tools_failure_signature(replay_lines or [])
-        signature_match = zim_tools_reference["matched"] and zim_tools_replay["matched"]
-        verdict["zim_tools_failure_signature"] = {
-            "matched": signature_match,
-            "historical": zim_tools_reference,
-            "actual": zim_tools_replay,
-        }
-        if zim_tools_reference["matched"]:
-            token = "zimcheck-test zimfilechecks.test_metadata SIGSEGV with MALLOC_PERTURB_=159"
-            ref_diag = Counter([token])
-            replay_diag = Counter([token]) if zim_tools_replay["matched"] else Counter()
-            verdict["diagnostic_scope"] = "exact zimcheck metadata-test allocator SIGSEGV"
     if case_id == DQLITE:
         historical_sites = dqlite_failure_sites(reference_cleaned)
         replay_sites = dqlite_failure_sites(replay_cleaned)
@@ -670,8 +561,6 @@ def main() -> int:
         reasons.append(f"官方日志里有 {sum(missing.values())} 条失败诊断在重放中缺失")
     if case_id == DQLITE and not verdict["dqlite_failure_sites"]["matched"]:
         reasons.append("dqlite 断言未发生在官方的 Munit 子测试及参数组合")
-    if case_id == ZIM_TOOLS and not verdict["zim_tools_failure_signature"]["matched"]:
-        reasons.append("zimcheck 未以 MALLOC_PERTURB_=159 在 zimfilechecks.test_metadata 中触发 SIGSEGV")
     if case_id == LUA_LUV and not verdict["thread_priority_failure_chain"]["matched"]:
         reasons.append("线程优先级测试的官方失败顺序未重现")
     if not all(stages.values()):

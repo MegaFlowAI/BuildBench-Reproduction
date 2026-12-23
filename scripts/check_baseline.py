@@ -59,9 +59,6 @@ CASE_DIAGNOSTICS = {
     "launchpad-resolute-arm64-amd64-python-pyinstrument-b6735db865a5": re.compile(
         r"^FAILED test/test_stack_sampler\.py::\S+ - .+$"
     ),
-    "launchpad-questing-arm64-amd64-inetutils-4a8b233bde7d": re.compile(
-        r'^Failed to .+ with "-[^"]+"\.$'
-    ),
     "launchpad-jammy-arm64-amd64-tmpreaper-8c42ffb8e477": re.compile(
         r"^You forgot to fix the VERSION in configure\.ac!$|"
         r"^make: \*\*\* \[debian/rules:\d+: build-stamp\] Error 1$|"
@@ -103,11 +100,6 @@ CASE_DIAGNOSTICS = {
     ),
 }
 BLIS = "launchpad-resolute-arm64-amd64-python-cython-blis-fedd35dc0412"
-GNOME_SHELL = "launchpad-oracular-arm64-amd64-gnome-shell-c7d8316b3552"
-MESON_SHELL_FAILURE = re.compile(r"^\d+/\d+\s+(gnome-shell:shell / .+?\s+FAIL)\s+\d+(?:\.\d+)?s\s+(exit status \d+)$")
-GLIB_CRITICAL = re.compile(r"^\(gnome-shell:\d+\): GLib-CRITICAL \*\*: \d{2}:\d{2}:\d{2}\.\d+: (.+)$")
-LIBUNWIND = "launchpad-plucky-amd64-arm64-libunwind-f18b55e03a91"
-INTERLEAVED_COLLECT2 = re.compile(r"/(?:usr/)?bin/ld: (collect2: error: ld returned \d+ exit status)")
 TINYCBOR = "launchpad-plucky-amd64-arm64-tinycbor-835bc0b749b6"
 QT_TEST_RESULT = re.compile(
     r"^\*+ (?:Start|Finished) testing of |^(?:PASS|FAIL!|SKIP|XFAIL|XPASS|QFATAL)\s*:|"
@@ -215,13 +207,6 @@ def fingerprints(path, start, *, case_id=None):
                 # suite. The recorded race can land in either wrapper; keep
                 # the signal and suite invariant while ignoring that wrapper.
                 found["lua-luv dynamic frontend failed with Error 139"] += 1
-            elif case_id == LIBUNWIND and (collect2 := INTERLEAVED_COLLECT2.fullmatch(line)):
-                # 并行链接可能把另一条 ld 消息的前缀拼到 collect2 的报错前。
-                found[collect2[1]] += 1
-            elif case_id == GNOME_SHELL and (meson := MESON_SHELL_FAILURE.fullmatch(line)):
-                found[normalize(f"{meson[1]} {meson[2]}")] += 1
-            elif case_id == GNOME_SHELL and (glib := GLIB_CRITICAL.fullmatch(line)):
-                found[normalize(f"GLib-CRITICAL: {glib[1]}")] += 1
             elif case_diagnostics and case_diagnostics.search(line):
                 found[normalize(line)] += 1
             elif case_id == "launchpad-resolute-arm64-amd64-dnscap-1198fcbd04b6" and AUTOMAKE_SUMMARY.fullmatch(line):

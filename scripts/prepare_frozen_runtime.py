@@ -3,15 +3,12 @@
 
 import hashlib
 import json
-import os
 import re
 import shlex
 import shutil
 import sys
-import tarfile
 from pathlib import Path
 from pilot import case_path, pilots
-from run_baseline import historical_limit, historical_package_time
 
 
 MLMMJ = "launchpad-questing-amd64-arm64-mlmmj-67f08081ad07"
@@ -41,22 +38,20 @@ FENICS = "launchpad-mantic-arm64-amd64-fenics-dolfinx-d7bc0ff9f8a5"
 PYTHON_APT = "launchpad-plucky-arm64-amd64-python-apt-f8750ff50ddf"
 RECEPTOR = "launchpad-noble-arm64-amd64-receptor-8f326a503236"
 PYFFTW = "launchpad-focal-arm64-amd64-pyfftw-f9b533c96808"
-URWID = "launchpad-noble-arm64-amd64-urwid-51226e8a6f4a"
-GLOO_CUDA = "launchpad-mantic-amd64-arm64-gloo-cuda-4c238c853c4d"
-GRUB2_SIGNED = "launchpad-focal-arm64-amd64-grub2-signed-cfe07d1b84a1"
 GROOVY_PYTHON_CASES = {
     ALERTMANAGER,
+    "launchpad-groovy-arm64-amd64-golang-github-mmcloughlin-avo-472bebf32a26",
 }
 GROOVY_PYTHON_VERSIONS = {
     "python3": "3.8.2-0ubuntu2",
     "python3-minimal": "3.8.2-0ubuntu2",
     "libpython3-stdlib": "3.8.2-0ubuntu2",
-    "python3.8": "3.8.5-1~20.04.2",
-    "python3.8-minimal": "3.8.5-1~20.04.2",
-    "libpython3.8-stdlib": "3.8.5-1~20.04.2",
-    "libpython3.8-minimal": "3.8.5-1~20.04.2",
+    "python3.8": "3.8.2-1ubuntu1",
+    "python3.8-minimal": "3.8.2-1ubuntu1",
+    "libpython3.8-stdlib": "3.8.2-1ubuntu1",
+    "libpython3.8-minimal": "3.8.2-1ubuntu1",
 }
-ALERTMANAGER_PYTHON_VERSION = "3.8.6-1"
+ALERTMANAGER_PYTHON_VERSION = "3.8.5-1~20.04.2"
 AMD64_NATIVE_BOOTSTRAP = {
     # The recorded dependency pools lack a usable debootstrap wget: Hirsute
     # has no wget, while the exported Noble wget requires newer t64 libraries.
@@ -72,7 +67,6 @@ AMD64_NATIVE_BOOTSTRAP = {
     "launchpad-noble-arm64-amd64-rocm-device-libs-7e5a4c1f9492",
     "launchpad-noble-arm64-amd64-zim-tools-435516320f16",
     "launchpad-questing-arm64-amd64-jsonnet-81bc3ec2306c",
-    "launchpad-groovy-arm64-amd64-golang-github-mmcloughlin-avo-472bebf32a26",
 }
 ARCH_ONLY_RECIPE_CASES = {
     "launchpad-jammy-amd64-arm64-python-hug-c0ae7695bec4",
@@ -96,13 +90,6 @@ def read_json(path):
 
 def write_json(path, value):
     path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-
-
-def urwid_test_order_command(runtime, command):
-    """Install the recorded test discovery order into the frozen build input."""
-    shutil.copyfile(Path(__file__).with_name("urwid_test_order.py"),
-                    runtime / "input/sitecustomize.py")
-    return "env PYTHONPATH=/usr/src/packages/SOURCES " + command
 
 
 def build_flags(reference, mode):
@@ -184,7 +171,7 @@ def select_historical_versions(runtime, lock_path, build, versions):
     return sorted(set(discarded))
 
 
-def cowsql_command(runtime, command, nofile):
+def cowsql_command(runtime, command):
     helper = runtime / "input/buildbench-runtime"
     with helper.open("x", encoding="utf-8") as script:
         script.write(
@@ -199,7 +186,7 @@ def cowsql_command(runtime, command, nofile):
             "EOF\n"
             "chown abuild /usr/src/packages\n"
             "exec su -s /bin/sh abuild -c " + shlex.quote(
-                f"ulimit -n {nofile} && cd /usr/src/packages/BUILD && "
+                "ulimit -n 112 && cd /usr/src/packages/BUILD && "
                 "env HOME=/sbuild-nonexistent LC_ALL=C.UTF-8 LANG=C.UTF-8 "
                 "V=1 TERM=unknown APT_CONFIG=/var/lib/sbuild/apt.conf " + command
             ) + "\n"
@@ -241,7 +228,7 @@ def dqlite_recorded_seed_command(runtime, command):
     helper = runtime / "input/buildbench-runtime"
     helper.write_text(
         "#!/bin/sh\nset -eu\n"
-        "export LOG_COMPILER=/usr/src/packages/SOURCES/buildbench-dqlite-log-compiler\n"
+        "export MAKEFLAGS=LOG_COMPILER=/usr/src/packages/SOURCES/buildbench-dqlite-log-compiler\n"
         "exec " + command + "\n",
         encoding="utf-8",
     )
@@ -345,32 +332,6 @@ extern "C" void *buildbench_from_uri(const void *uri, void *parent)
             "-o /tmp/buildbench-qtcontacts-race.so "
             "/usr/src/packages/SOURCES/buildbench-qtcontacts-race.cpp -ldl\n"
             "exec env LD_PRELOAD=/tmp/buildbench-qtcontacts-race.so " + command + "\n"
-        )
-    helper.chmod(0o755)
-    return "/usr/src/packages/SOURCES/buildbench-runtime"
-
-
-def grub2_signed_command(case_dir, runtime, command):
-    source_assets = case_dir / "runtime-assets/grub2-signed"
-    if not (source_assets / "SHA256SUMS").is_file():
-        raise ValueError("Frozen focal GRUB UEFI signature assets are missing")
-    # OBS stages regular files from input into the package source directory.
-    with tarfile.open(runtime / "input/buildbench-grub2-uefi.tar.gz", "x:gz") as archive:
-        for asset in sorted(source_assets.rglob("*")):
-            if asset.is_file():
-                archive.add(asset, arcname=asset.relative_to(source_assets).as_posix())
-    download_helper = runtime / "input/buildbench-grub2-download"
-    shutil.copyfile(Path(__file__).resolve().parent / "download_frozen_grub_signatures.sh",
-                    download_helper)
-    download_helper.chmod(0o755)
-    helper = runtime / "input/buildbench-runtime"
-    with helper.open("x", encoding="utf-8") as script:
-        script.write(
-            "#!/bin/sh\nset -eu\n"
-            "cp /usr/src/packages/SOURCES/buildbench-grub2-download "
-            "/usr/src/packages/BUILD/download-signed\n"
-            "chmod 755 /usr/src/packages/BUILD/download-signed\n"
-            "exec " + command + "\n"
         )
     helper.chmod(0o755)
     return "/usr/src/packages/SOURCES/buildbench-runtime"
@@ -521,26 +482,18 @@ exec env PATH="$tools:$PATH" """ + command + "\n"
     return "/usr/src/packages/SOURCES/buildbench-runtime"
 
 
-def prepare(case_dir, runtime, settings, runtime_profile="auto"):
+def prepare(case_dir, runtime, settings):
     manifest = read_json(case_dir / "manifest.json")
     case_id = manifest["case_id"]
     build = manifest["build"]
     historical = read_json(Path("cases.json"))[case_id]
-    variants = historical.get("variants") or {}
-    if runtime_profile != "auto" and runtime_profile not in variants:
-        raise ValueError(f"unknown runtime profile for {case_id}: {runtime_profile}")
     jobs = historical["jobs"]
     if type(jobs) is not int or jobs < 1:
         raise ValueError("Invalid historical build parallelism")
     flags, command_source = build_flags(case_dir / "logs/target-failure.log", historical["mode"])
     command = shlex.join(["dpkg-buildpackage", *flags])
-    test_order_adjustment = None
-    if case_id == ZIM_TOOLS:
-        # Pin Meson's historical allocator perturbation on the build command;
-        # dpkg-buildpackage may sanitize variables inherited from its caller.
-        command = "env MALLOC_PERTURB_=159 " + command
     bootstrap = []
-    build_engine = "none" if case_id in AMD64_NATIVE_BOOTSTRAP else None
+    build_engine = None
     conditions = dict(historical.get("env") or {})
     if case_id == MLMMJ:
         bootstrap = ["libmd0", "libbsd0", "libpcre2-8-0"]
@@ -566,21 +519,12 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
         # on libssl3t64, while the recorded build used libssl3.  It is not a
         # source build dependency; use OBS's local native bootstrap instead.
         build_engine = "none"
-    elif case_id == GLOO_CUDA:
-        command = (
-            "env PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games "
-            + command
-        )
-    elif case_id == GRUB2_SIGNED:
-        command = grub2_signed_command(case_dir, runtime, command)
+    elif case_id in AMD64_NATIVE_BOOTSTRAP:
+        build_engine = "none"
     elif conditions.get("go_test_runtime") == "qemu10-no-fma-bmi2":
         command = go_test_command(runtime, command)
     elif case_id == BIOPYTHON:
         command = biopython_blast_command(runtime, command)
-    elif case_id == URWID:
-        command = urwid_test_order_command(runtime, command)
-        conditions.update(historical["variants"]["historical-test-order"])
-        test_order_adjustment = "inject urwid historical test discovery order through sitecustomize.py"
     elif case_id == OPENTELEMETRY_CPP:
         # The frozen gRPC CMake export points to /include, which is absent in
         # the OBS chroot. Expose the existing headers at that recorded path.
@@ -617,16 +561,8 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
             "cpuset": "0-1",
         })
     elif case_id == COWSQL:
+        command = cowsql_command(runtime, command)
         conditions.update({"build_user": "abuild", "nofile": 112})
-    elif case_id == ALERTMANAGER:
-        # The recorded single-CPU profile passed all ten replays. Probe the
-        # catalogued two-Go-thread profile while preserving frozen inputs.
-        conditions.update(historical["variants"]["two-go-threads"])
-        conditions["attempts"] = 10
-    elif case_id == "launchpad-groovy-arm64-amd64-golang-github-mmcloughlin-avo-472bebf32a26":
-        # The dot/geohash failures are scheduler-sensitive Go tests; keep the
-        # frozen QEMU CPU profile and probe a single visible worker repeatedly.
-        conditions.update({"cpus": 1, "attempts": 5})
     elif case_id == DNSCAP:
         # The recorded failure is a race between the package's parallel
         # symlink-creating shell tests.  The catalogued single-CPU worker
@@ -635,10 +571,9 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
         conditions.update(historical["variants"]["pinned-three"])
     elif case_id == QTORGANIZER_EDS:
         # The official recurrence test loses an asynchronous EDS add event.
-        # The single-CPU profile passed all ten attempts on Actions. Use the
-        # recorded two-CPU affinity profile for the next scheduling trial.
-        conditions.update(historical["variants"]["two-cpu-affinity"])
-        conditions["attempts"] = max(int(conditions.get("attempts", 1)), 10)
+        # Check the catalogued single-CPU worker profile without changing the
+        # test or the frozen package dependencies.
+        conditions.update(historical["variants"]["single-cpu"])
     elif case_id == LIBMAUS2:
         command = (
             "mount -t tmpfs -o ro,nosuid,nodev,noexec historical-cache-mask "
@@ -666,30 +601,25 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
     }:
         conditions["attempts"] = max(int(conditions.get("attempts", 1)), 5)
     if case_id == PYFFTW:
-        conditions["attempts"] = max(int(conditions.get("attempts", 1)), 20)
+        conditions["attempts"] = max(int(conditions.get("attempts", 1)), 5)
     if case_id == JELLYFISH:
         # The shipped Perl SWIG test randomizes 1000 mers and values before
         # checking HashCounter::add. Preserve its seed behavior and source,
         # and collect independent outcomes instead of injecting a failure.
         conditions["attempts"] = 5
     if case_id == V2RAY_CORE:
-        # Two Go threads did not reproduce either recorded failure. Restore
-        # the original four-core Go scheduler width with the frozen inputs.
+        # The original CommanderStats and DialV2Ray failures did not recur in
+        # the default worker profile. Probe the catalogued Go scheduler width
+        # while preserving the frozen source and package versions.
         conditions.update(historical["variants"]["two-go-threads"])
-        conditions.update({"vars": {"GOMAXPROCS": "4"}, "attempts": 10})
     if case_id in {LIBINSANE, ZIM_TOOLS}:
         # The official libinsane parallel link saw a partially written object;
         # zim-tools' parallel test run crashed in zimcheck. A one-CPU quota
         # changes scheduling without replacing the source or tests.
-        attempts = 20 if case_id == LIBINSANE else 5
-        conditions.update({"cpus": 1, "attempts": attempts, "timeout": 3600})
-        if case_id == ZIM_TOOLS:
-            # Keep the allocator perturbation in the validator container too;
-            # dpkg-buildpackage may sanitize variables from its command prefix.
-            conditions.setdefault("vars", {})["MALLOC_PERTURB_"] = "159"
+        conditions.update({"cpus": 1, "attempts": 5, "timeout": 3600})
     if case_id == DQLITE:
-        # Munit randomized the historical integration run. Hold its recorded
-        # seed fixed while keeping the original source, test, and packages.
+        # The official Munit seed produced an exact matching failure in wave 38.
+        # Retain the original source, tests, and frozen dependency versions.
         command = dqlite_recorded_seed_command(runtime, command)
         conditions.update({"cpus": 1, "attempts": 5, "timeout": 3600})
     if case_id in {
@@ -701,22 +631,6 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
         conditions["cpus"] = 1
     if case_id == HTML_XML_UTILS:
         conditions.update({"cpus": 2, "attempts": 10})
-    if runtime_profile != "auto":
-        overrides = variants[runtime_profile]
-        if not isinstance(overrides, dict):
-            raise ValueError(f"runtime profile must be an object: {runtime_profile}")
-        conditions.update(overrides)
-    if case_id == COWSQL:
-        nofile = conditions.get("nofile")
-        if type(nofile) is not int or nofile < 1:
-            raise ValueError("cowsql nofile limit must be a positive integer")
-        command = cowsql_command(runtime, command, nofile)
-    idle_limit = historical_limit(case_dir / "logs/target-failure.log")
-    package_time = historical_package_time(case_dir / "logs/target-failure.log")
-    if idle_limit is not None and package_time is not None:
-        # The validator timeout is a safety ceiling. The outer runner uses
-        # the recorded inactivity interval to decide the historical failure.
-        build["timeout_seconds"] = package_time + idle_limit + 600
     config = runtime / build["buildconfig"]
     config_text = config.read_text(encoding="utf-8").rstrip()
     if case_id == GEIS:
@@ -852,9 +766,13 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
     if case_id in GROOVY_PYTHON_CASES:
         # The frozen pool mixes pre-release Groovy's Python 3.8.2 and a
         # later 3.8.6 stack requiring libc 2.32, while this pool has 2.31.
-        # Retain the default 3.8.2 package and a libc6-dev-compatible 3.8.6
-        # interpreter stack from the frozen pool.
+        # Retain the coherent 3.8.2 set found in the adjacent Focal lock.
         pinned_versions.update(GROOVY_PYTHON_VERSIONS)
+        if case_id == ALERTMANAGER:
+            # Its newer libc6-dev explicitly Breaks python3.8 << 3.8.2-1+b1.
+            # The archived 3.8.5 set keeps the 2.31 ABI and clears that Breaks.
+            pinned_versions.update({name: ALERTMANAGER_PYTHON_VERSION for name in (
+                "python3.8", "python3.8-minimal", "libpython3.8-stdlib", "libpython3.8-minimal")})
     discarded = select_historical_versions(
         runtime, runtime / build["dependency_lock"], build, pinned_versions,
     )
@@ -864,7 +782,6 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
         "build_mode": historical["mode"],
         "build_command_source": command_source,
         "dpkg_buildpackage_arguments": flags,
-        "runtime_profile": runtime_profile,
         "bootstrap_preinstall": bootstrap,
         "build_engine_override": build_engine,
         "bootstrap_reason": bootstrap_reason,
@@ -898,11 +815,6 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
             "QEMU 10.0.13 max,-fma,-bmi2 executes Go test binaries in the disposable chroot"
             if conditions.get("go_test_runtime") == "qemu10-no-fma-bmi2" else None
         ),
-        "runtime_environment_perturbation": (
-            "MALLOC_PERTURB_=159 triggers zimfilechecks.test_metadata SIGSEGV"
-            if case_id == ZIM_TOOLS else None
-        ),
-        "runtime_test_order_adjustment": test_order_adjustment,
         "runtime_scheduler_probe": (
             {"symbol": "QContactManager::fromUri", "delay_call": QTCONTACTS_DELAY_CALL,
              "delay_seconds": 310 if QTCONTACTS_DELAY_CALL else 0,
@@ -916,10 +828,6 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
             "expose /usr/include at /include for frozen gRPC's imported CMake target"
             if case_id == OPENTELEMETRY_CPP else None
         ),
-        "runtime_build_assets": (
-            "frozen focal GRUB UEFI artifacts verified against SHA256SUMS"
-            if case_id == GRUB2_SIGNED else None
-        ),
     })
     build["jobs"] = jobs
     build["recipe"] = "input/" + Path(build["recipe"]).name
@@ -928,5 +836,5 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
 
 
 if __name__ == "__main__":
-    prepare(*map(Path, sys.argv[1:4]), runtime_profile=os.environ.get("RUNTIME_PROFILE", "auto"))
+    prepare(*map(Path, sys.argv[1:]))
 
