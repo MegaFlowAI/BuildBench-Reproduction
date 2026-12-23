@@ -1,0 +1,116 @@
+--- a/src/bzrtp.c
++++ b/src/bzrtp.c
+@@ -212,7 +212,7 @@
+ 	if (i < context->kc) {
+ 		int j = 0;
+ 		if (context->cc < 7) {
+-			while (context->supportedCipher[j] != ZRTP_CIPHER_AES3 && j < context->cc) {
++			while (j < context->cc && context->supportedCipher[j] != ZRTP_CIPHER_AES3) {
+ 				j++;
+ 			}
+ 			if (j == context->cc) {
+@@ -222,7 +222,7 @@
+ 		}
+ 		j = 0;
+ 		if (context->hc < 7) {
+-			while (context->supportedHash[j] != ZRTP_HASH_S512 && j < context->hc) {
++			while (j < context->hc && context->supportedHash[j] != ZRTP_HASH_S512) {
+ 				j++;
+ 			}
+ 			if (j == context->hc) {
+--- a/src/cryptoUtils.cc
++++ b/src/cryptoUtils.cc
+@@ -782,7 +782,7 @@
+ 
+ 	/* add missing crypto types */
+ 	for (i=0; i<7 && missingTypesCount>0 && i<mandatoryTypesCount; i++) {
+-		if (BITMASK_256_CHECK(missingBitmask, mandatoryTypes[i])) {
++		if (j < 7 && BITMASK_256_CHECK(missingBitmask, mandatoryTypes[i])) {
+ 			algoTypes[j++] = mandatoryTypes[i];
+ 			missingTypesCount--;
+ 		}
+--- a/src/packetParser.c
++++ b/src/packetParser.c
+@@ -356,23 +356,23 @@
+ 		}
+ 
+ 		/* parse the variable length part: algorithms types */
+-		for (i=0; i<messageData->hc; i++) {
++		for (i=0; i<7 && i<messageData->hc; i++) {
+ 			messageData->supportedHash[i] = bzrtp_cryptoAlgoTypeStringToInt(messageContent, ZRTP_HASH_TYPE);
+ 			messageContent +=4;
+ 		}
+-		for (i=0; i<messageData->cc; i++) {
++		for (i=0; i<7 && i<messageData->cc; i++) {
+ 			messageData->supportedCipher[i] = bzrtp_cryptoAlgoTypeStringToInt(messageContent, ZRTP_CIPHERBLOCK_TYPE);
+ 			messageContent +=4;
+ 		}
+-		for (i=0; i<messageData->ac; i++) {
++		for (i=0; i<7 && i<messageData->ac; i++) {
+ 			messageData->supportedAuthTag[i] = bzrtp_cryptoAlgoTypeStringToInt(messageContent, ZRTP_AUTHTAG_TYPE);
+ 			messageContent +=4;
+ 		}
+-		for (i=0; i<messageData->kc; i++) {
++		for (i=0; i<7 && i<messageData->kc; i++) {
+ 			messageData->supportedKeyAgreement[i] = bzrtp_cryptoAlgoTypeStringToInt(messageContent, ZRTP_KEYAGREEMENT_TYPE);
+ 			messageContent +=4;
+ 		}
+-		for (i=0; i<messageData->sc; i++) {
++		for (i=0; i<7 && i<messageData->sc; i++) {
+ 			messageData->supportedSas[i] = bzrtp_cryptoAlgoTypeStringToInt(messageContent, ZRTP_SAS_TYPE);
+ 			messageContent +=4;
+ 		}
+@@ -905,23 +905,23 @@
+ 		messageString += 1;
+ 
+ 		/* now set optionnal supported algorithms */
+-		for (i=0; i<messageData->hc; i++) {
++		for (i=0; i<7 && i<messageData->hc; i++) {
+ 			bzrtp_cryptoAlgoTypeIntToString(messageData->supportedHash[i], messageString);
+ 			messageString +=4;
+ 		}
+-		for (i=0; i<messageData->cc; i++) {
++		for (i=0; i<7 && i<messageData->cc; i++) {
+ 			bzrtp_cryptoAlgoTypeIntToString(messageData->supportedCipher[i], messageString);
+ 			messageString +=4;
+ 		}
+-		for (i=0; i<messageData->ac; i++) {
++		for (i=0; i<7 && i<messageData->ac; i++) {
+ 			bzrtp_cryptoAlgoTypeIntToString(messageData->supportedAuthTag[i], messageString);
+ 			messageString +=4;
+ 		}
+-		for (i=0; i<messageData->kc; i++) {
++		for (i=0; i<7 && i<messageData->kc; i++) {
+ 			bzrtp_cryptoAlgoTypeIntToString(messageData->supportedKeyAgreement[i], messageString);
+ 			messageString +=4;
+ 		}
+-		for (i=0; i<messageData->sc; i++) {
++		for (i=0; i<7 && i<messageData->sc; i++) {
+ 			bzrtp_cryptoAlgoTypeIntToString(messageData->supportedSas[i], messageString);
+ 			messageString +=4;
+ 		}
+@@ -1337,19 +1337,19 @@
+ 		zrtpHelloMessage->kc = zrtpContext->kc; // TODO: for multichannel, just set ZRTP_KEYAGREEMENT_Mult
+ 		zrtpHelloMessage->sc = zrtpContext->sc;
+ 
+-		for (i=0; i<zrtpContext->hc; i++) {
++		for (i=0; i<7 && i<zrtpContext->hc; i++) {
+ 			zrtpHelloMessage->supportedHash[i] = zrtpContext->supportedHash[i];
+ 		}
+-		for (i=0; i<zrtpContext->cc; i++) {
++		for (i=0; i<7 && i<zrtpContext->cc; i++) {
+ 			zrtpHelloMessage->supportedCipher[i] = zrtpContext->supportedCipher[i];
+ 		}
+-		for (i=0; i<zrtpContext->ac; i++) {
++		for (i=0; i<7 && i<zrtpContext->ac; i++) {
+ 			zrtpHelloMessage->supportedAuthTag[i] = zrtpContext->supportedAuthTag[i];
+ 		}
+-		for (i=0; i<zrtpContext->kc; i++) {
++		for (i=0; i<7 && i<zrtpContext->kc; i++) {
+ 			zrtpHelloMessage->supportedKeyAgreement[i] = zrtpContext->supportedKeyAgreement[i];
+ 		}
+-		for (i=0; i<zrtpContext->sc; i++) {
++		for (i=0; i<7 && i<zrtpContext->sc; i++) {
+ 			zrtpHelloMessage->supportedSas[i] = zrtpContext->supportedSas[i];
+ 		}
+ 

@@ -1,0 +1,27 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,7 +1,16 @@
+ #!/usr/bin/make -f
+ include /usr/share/dpkg/pkg-info.mk
++include /usr/share/dpkg/architecture.mk
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
++
++# harec names target architectures with the GNU CPU name (aarch64, x86_64,
++# riscv64), which is what DEB_HOST_GNU_CPU provides for the target
++# (DEB_HOST_ARCH) architecture rather than the build machine's architecture.
++HAREC_ARCH := $(DEB_HOST_GNU_CPU)
++ifeq ($(HAREC_ARCH),)
++HAREC_ARCH := $(shell dpkg-architecture -qDEB_HOST_GNU_CPU)
++endif
+ 
+ %:
+ 	dh $@
+@@ -12,6 +21,7 @@
+ 
+ override_dh_auto_configure:
+ 	cp ./configs/linux.mk ./config.mk
++	sed -i 's/^ARCH = .*/ARCH = $(HAREC_ARCH)/' ./config.mk
+ 
+ override_dh_auto_build:
+ 	dh_auto_build -- VERSION=$(DEB_VERSION)

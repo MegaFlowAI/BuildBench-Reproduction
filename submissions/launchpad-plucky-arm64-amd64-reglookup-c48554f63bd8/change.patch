@@ -1,0 +1,32 @@
+--- a/SConstruct
++++ b/SConstruct
+@@ -10,9 +10,16 @@
+ # package build, instead relying on CFLAGS/LDFLAGS to specify them when appropriate?
+ cflags = '-std=gnu99 -pedantic -Wall -Werror=format-security -D_FILE_OFFSET_BITS=64 -fvisibility=hidden'
+ cflags += ' -DREGFI_VERSION=\'"%s"\' ' % REGFI_VERSION
+-cflags += os.environ.get('CFLAGS','-fPIE -pie -fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2')
++cflags += os.environ.get('CFLAGS','-fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2')
+ 
+-linkflags = "-fPIE -pie " + os.environ.get('LDFLAGS','-z relro -z now')
++ldflags = os.environ.get('LDFLAGS','-z relro -z now')
++linkflags = "-fPIE -pie " + ldflags
++# Shared objects must be built/linked as PIC, without the PIE flags used for
++# executables.  Passing -fPIE/-pie on a -shared link makes LTO recompile the
++# IR as PIE on x86_64, which fails with R_X86_64_PC32 relocations in the
++# shared object.
++shared_cflags = cflags + ' -fPIC'
++shared_linkflags = "-fPIC " + ldflags
+ 
+ lib_src = ['lib/regfi.c',
+            'lib/winsec.c',
+@@ -32,7 +39,9 @@
+ 
+ # Libraries
+ libregfi_static = env.Library(lib_src)
+-libregfi = env.SharedLibrary(lib_src, LIBS=['m','pthread', 'talloc'], 
++shared_env = env.Clone(CFLAGS=shared_cflags)
++libregfi = shared_env.SharedLibrary(lib_src, LIBS=['m','pthread', 'talloc'],
++                             LINKFLAGS=shared_linkflags,
+                              SHLIBVERSION=ABI_VERSION)
+ 
+ 

@@ -1,0 +1,16 @@
+--- a/lift-type.cabal
++++ b/lift-type.cabal
+@@ -28,6 +28,13 @@
+       base >=4.10 && <5
+     , template-haskell
+   default-language: Haskell2010
++  -- On x86_64 the default toolchain links shared libraries with ld.gold,
++  -- which rejects the R_X86_64_PC32 relocations that GHC emits for global
++  -- closures defined in this (single-module) shared object.  Compiling with
++  -- -fPIC and binding intra-library references locally with -Bsymbolic lets
++  -- those relocations resolve within the library instead of overflowing.
++  if arch(x86_64)
++    ghc-options: -fPIC -optl-Wl,-Bsymbolic
+ 
+ test-suite lift-type-test
+   type: exitcode-stdio-1.0

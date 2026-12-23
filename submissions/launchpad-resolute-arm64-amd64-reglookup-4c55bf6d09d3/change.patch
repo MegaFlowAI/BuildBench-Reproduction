@@ -1,0 +1,34 @@
+--- a/SConstruct
++++ b/SConstruct
+@@ -12,7 +12,12 @@
+ cflags += ' -DREGFI_VERSION=\'"%s"\' ' % REGFI_VERSION
+ cflags += '-fPIE ' + os.environ.get('CFLAGS','-fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2')
+ 
+-linkflags = '-fPIE -pie ' + os.environ.get('LDFLAGS','-z relro -z now')
++linkflags = os.environ.get('LDFLAGS','-z relro -z now')
++# Executables are position independent (-fPIE -pie), while the shared library
++# must be linked as PIC.  With LTO the PIC/PIE mode is taken from the link
++# command line, so the flags must not be mixed into a single global setting.
++pieflags = '-fPIE -pie '
++picflags = '-fPIC '
+ 
+ lib_src = ['lib/regfi.c',
+            'lib/winsec.c',
+@@ -32,13 +37,14 @@
+ 
+ # Libraries
+ libregfi_static = env.Library(lib_src)
+-libregfi = env.SharedLibrary(lib_src, LIBS=['m','pthread', 'talloc'], 
++libregfi = env.SharedLibrary(lib_src, LIBS=['m','pthread', 'talloc'],
++                             LINKFLAGS=picflags + linkflags,
+                              SHLIBVERSION=ABI_VERSION)
+ 
+ 
+ # Executables
+-reglookup = env.Program(['src/reglookup.c'])
+-reglookup_recover = env.Program(['src/reglookup-recover.c'])
++reglookup = env.Program(['src/reglookup.c'], LINKFLAGS=pieflags + linkflags)
++reglookup_recover = env.Program(['src/reglookup-recover.c'], LINKFLAGS=pieflags + linkflags)
+ 
+ 
+ # Documentation

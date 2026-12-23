@@ -1,0 +1,24 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -80,7 +80,11 @@
+ 			$(shell $(dpkg_buildflags_arch) --export=cmdline); \
+ 	done
+ 
+-# We're only interested in gdbserver but we need to build everything
++# We're only interested in gdbserver.  The target is configured with
++# --host set to the MinGW triplet, so the top-level "all" target would
++# also try to build a MinGW-hosted gdb, which requires a MinGW-hosted
++# GMP (not available).  Build only gdbserver and its dependencies
++# instead of the whole tree.
+ override_dh_auto_configure-indep: unpack-stamp
+ 	set -e; \
+ 	for target in $(targets); do \
+@@ -104,7 +108,7 @@
+ 	set -e; \
+ 	for target in $(targets); do \
+ 		$(shell $(dpkg_buildflags_indep) --export=sh); \
+-		dh_auto_build --parallel -B$(build_gdbserver_dir)/$$target -- V=1; \
++		dh_auto_build --parallel -B$(build_gdbserver_dir)/$$target -- all-gdbserver V=1; \
+ 	done
+ 
+ override_dh_auto_install:

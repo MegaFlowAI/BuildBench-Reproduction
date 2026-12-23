@@ -1,0 +1,46 @@
+--- a/setup.py
++++ b/setup.py
+@@ -4,6 +4,8 @@
+ from pathlib import Path
+ import subprocess
+ import glob
++import os
++import platform
+ import sys
+ 
+ srcs = ["pyBigWig.c"]
+@@ -56,6 +58,34 @@
+ except ImportError:
+     pass
+ 
++# libbigwig-dev may only provide the static libBigWig.a, which is not built
++# with -fPIC on all architectures and therefore cannot be linked into a
++# shared Python extension. If there is no unversioned libBigWig.so, fall back
++# to linking against the versioned shared library shipped by libbigwig0.
++def _find_shared_bigwig(lib_dirs):
++    candidates = []
++    for d in lib_dirs:
++        if not d or not os.path.isdir(d):
++            continue
++        if os.path.exists(os.path.join(d, "libBigWig.so")):
++            return None
++        for path in glob.glob(os.path.join(d, "libBigWig.so.*")):
++            if os.path.exists(path):
++                candidates.append((d, os.path.basename(path)))
++    if not candidates:
++        return None
++    d, name = min(candidates, key=lambda x: (len(x[1]), x[1]))
++    return d, name
++
++shared_bigwig = _find_shared_bigwig(
++    additional_libs + [sysconfig.get_config_var("LIBDIR"),
++                       "/usr/lib/%s-linux-gnu" % platform.machine()])
++if shared_bigwig is not None:
++    bigwig_dir, bigwig_name = shared_bigwig
++    if bigwig_dir not in additional_libs:
++        additional_libs.append(bigwig_dir)
++    libs[libs.index("BigWig")] = ":" + bigwig_name
++
+ module1 = Extension('pyBigWig',
+                     sources = srcs,
+                     libraries = libs,

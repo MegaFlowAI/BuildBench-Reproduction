@@ -1,0 +1,28 @@
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -81,6 +81,25 @@
+ else()
+   set(maybe_PRIVATE "")
+ endif()
++if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64|ARM64)$")
++  # GCC 14 on AArch64 predefines ACLE function attribute keywords as
++  # macros expanding to [[...]] attributes, which breaks clang's
++  # TokenKinds.def token pasting of kw_<name>.
++  set(castxml_arm_undefs)
++  foreach(kw
++      __arm_streaming
++      __arm_streaming_compatible
++      __arm_locally_streaming
++      __arm_preserves
++      __arm_in
++      __arm_out
++      __arm_inout
++      __arm_new)
++    list(APPEND castxml_arm_undefs "-U${kw}")
++  endforeach()
++  target_compile_options(castxml PRIVATE ${castxml_arm_undefs})
++endif()
++
+ target_link_libraries(castxml ${maybe_PRIVATE} ${clang_libs} atomic)
+ 
+ set_property(SOURCE Utils.cxx APPEND PROPERTY COMPILE_DEFINITIONS

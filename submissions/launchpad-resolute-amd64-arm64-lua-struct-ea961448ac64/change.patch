@@ -1,0 +1,23 @@
+--- a/struct.c
++++ b/struct.c
+@@ -330,11 +330,18 @@
+       }
+       case 'c': {
+         if (size == 0) {
++          lua_Number len;
+           if (n == 0 || !lua_isnumber(L, -1))
+             luaL_error(L, "format 'c0' needs a previous size");
+-          size = lua_tonumber(L, -1);
++          len = lua_tonumber(L, -1);
+           lua_pop(L, 1); n--;
+-          luaL_argcheck(L, size <= ld - pos, 2, "data string too short");
++          /* reject negative sizes before converting to size_t: the
++             conversion of a negative floating-point value to an unsigned
++             integer is architecture-dependent (it saturates to 0 on
++             aarch64, which would silently bypass the bounds check) */
++          luaL_argcheck(L, len >= 0 && len <= (lua_Number)(ld - pos), 2,
++                        "data string too short");
++          size = (size_t)len;
+         }
+         lua_pushlstring(L, data+pos, size); n++;
+         break;

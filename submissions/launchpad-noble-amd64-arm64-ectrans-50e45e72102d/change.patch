@@ -1,0 +1,53 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -17,6 +17,50 @@
+ ### Find (optional) dependencies 
+ 
+ ecbuild_find_package( NAME fiat REQUIRED )
++
++# Some libfiat-dev packages ship an imported target whose Fortran module
++# directory does not exist (for example, the directory name embeds a
++# cross-compiler triplet such as "<triplet>-gfortran-13"). CMake refuses to
++# generate when an imported target carries a non-existent include directory,
++# so resolve such entries to the directory where fiat's modules are actually
++# installed, and drop any entry that cannot be resolved.
++if( TARGET fiat )
++  get_target_property( _fiat_inc_dirs fiat INTERFACE_INCLUDE_DIRECTORIES )
++  if( _fiat_inc_dirs )
++    set( _fiat_fixed_inc_dirs "" )
++    foreach( _fiat_inc_dir IN LISTS _fiat_inc_dirs )
++      if( EXISTS "${_fiat_inc_dir}" )
++        list( APPEND _fiat_fixed_inc_dirs "${_fiat_inc_dir}" )
++      else()
++        get_filename_component( _fiat_inc_name "${_fiat_inc_dir}" NAME )
++        get_filename_component( _fiat_inc_parent "${_fiat_inc_dir}" DIRECTORY )
++        get_filename_component( _fiat_inc_root "${_fiat_inc_parent}" DIRECTORY )
++        set( _fiat_candidates "" )
++        if( IS_DIRECTORY "${_fiat_inc_root}" )
++          file( GLOB _fiat_candidates "${_fiat_inc_root}/*/${_fiat_inc_name}" )
++        endif()
++        if( NOT _fiat_candidates )
++          file( GLOB _fiat_candidates
++            "${CMAKE_INSTALL_PREFIX}/lib/*/fortran/*/${_fiat_inc_name}"
++            "${CMAKE_INSTALL_PREFIX}/lib/fortran/*/${_fiat_inc_name}"
++            "${CMAKE_INSTALL_PREFIX}/include/${_fiat_inc_name}" )
++        endif()
++        foreach( _fiat_candidate IN LISTS _fiat_candidates )
++          if( IS_DIRECTORY "${_fiat_candidate}" )
++            message( STATUS "Replacing non-existent fiat include directory "
++                            "${_fiat_inc_dir} with ${_fiat_candidate}" )
++            list( APPEND _fiat_fixed_inc_dirs "${_fiat_candidate}" )
++            break()
++          endif()
++        endforeach()
++      endif()
++    endforeach()
++    if( _fiat_fixed_inc_dirs )
++      list( REMOVE_DUPLICATES _fiat_fixed_inc_dirs )
++    endif()
++    set_property( TARGET fiat PROPERTY INTERFACE_INCLUDE_DIRECTORIES "${_fiat_fixed_inc_dirs}" )
++  endif()
++endif()
+ 
+ ecbuild_add_option( FEATURE MPI 
+                     DESCRIPTION "Support for MPI distributed memory parallelism"

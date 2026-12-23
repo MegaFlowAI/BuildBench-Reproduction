@@ -1,0 +1,23 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -61,8 +61,20 @@
+ 	    dh_install -plibayatana-appindicator0.1-cil --sourcedir=debian/tmp/gtk2; \
+ 	    dh_install -plibayatana-appindicator0.1-cil-dev --sourcedir=debian/tmp/gtk2; \
+ 	fi
++	# The gtk-doc HTML belongs to the arch:all -doc package, which is only
++	# installed during binary-indep.  Stage it out of the arch build tree so
++	# an arch-only build (-B) does not trip dh_missing --fail-missing.
++	if [ -d debian/tmp/gtk3/usr/share/gtk-doc/html/libayatana-appindicator3 ]; then \
++	    mkdir -p build/gtkdoc-staging; \
++	    rm -rf build/gtkdoc-staging/libayatana-appindicator3; \
++	    mv debian/tmp/gtk3/usr/share/gtk-doc/html/libayatana-appindicator3 build/gtkdoc-staging/; \
++	fi
+ 
+ override_dh_install-indep:
++	if [ ! -d debian/tmp/gtk3/usr/share/gtk-doc/html/libayatana-appindicator3 ] && [ -d build/gtkdoc-staging/libayatana-appindicator3 ]; then \
++	    mkdir -p debian/tmp/gtk3/usr/share/gtk-doc/html; \
++	    mv build/gtkdoc-staging/libayatana-appindicator3 debian/tmp/gtk3/usr/share/gtk-doc/html/; \
++	fi
+ 	mkdir -p debian/tmp/gtk3/usr/share/doc/libayatana-appindicator3-dev/
+ 	mv debian/tmp/gtk3/usr/share/gtk-doc/html/libayatana-appindicator3 debian/tmp/gtk3/usr/share/doc/libayatana-appindicator3-dev/html
+ 	dh_install -plibayatana-appindicator-doc --sourcedir=debian/tmp/gtk3

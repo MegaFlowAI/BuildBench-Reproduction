@@ -1,0 +1,20 @@
+--- a/ext/xxHash/xxh_x86dispatch.c
++++ b/ext/xxHash/xxh_x86dispatch.c
+@@ -32,6 +32,10 @@
+  *   - xxHash source repository: https://github.com/Cyan4973/xxHash
+  */
+ 
++/* This file is x86-only. On other target architectures it must compile to an
++ * empty translation unit so that build systems which glob all C sources do
++ * not fail. */
++#if defined(__x86_64__) || defined(__i386__) || defined(_M_IX86) || defined(_M_X64)
+ 
+ /*!
+  * @file xxh_x86dispatch.c
+@@ -768,3 +772,6 @@
+ }
+ #endif
+ /*! @} */
++
++#endif /* x86 target guard */
++

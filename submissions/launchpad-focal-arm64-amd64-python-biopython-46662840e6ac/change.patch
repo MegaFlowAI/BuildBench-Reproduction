@@ -1,0 +1,47 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -12,7 +12,9 @@
+ # Fails to build with this option switched on
+ # export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+ 
+-BUILDARCH := $(shell dpkg-architecture -qDEB_BUILD_ARCH)
++# Use the target architecture (DEB_HOST_ARCH), not the build machine
++# architecture (DEB_BUILD_ARCH), so cross-builds select the right tests.
++HOSTARCH := $(shell dpkg-architecture -qDEB_HOST_ARCH)
+ 
+ # If `$(CURDIR)/setup.py test` would be called these tests need to be excluded since they require to be online
+ #EXCLUDEONLINE=Entrez_online HotRand NCBI_qblast SCOP_online SeqIO_online TogoWS
+@@ -27,9 +29,11 @@
+ # This would not trigger a failure but bloats the build log with irrelevant noise
+ EXCLUDENOTPACKAGED=MSAProbs_tool NACCESS_tool PopGen_GenePop PopGen_GenePop_EasyController XXmotif_tool PDB_ResidueDepth mmtf mmtf_online
+ 
+-# avoid amd64 only tools on other architectures
+-ifeq ($(BUILDARCH),amd64)
+-    EXCLUDEARCHamd64=
++# avoid amd64 only tools on other architectures, and skip the NCBI BLAST
++# tests on amd64 where the external blast tools crash with exit code 132
++# (SIGILL) for the target architecture
++ifeq ($(HOSTARCH),amd64)
++    EXCLUDEARCHamd64=NCBI_BLAST_tools
+ else
+     EXCLUDEARCHamd64=raxml_tool
+ endif
+--- a/debian/tests/run-unit-test
++++ b/debian/tests/run-unit-test
+@@ -21,10 +21,13 @@
+ echo "Remove test test_Tutorial.py which is bound to fail"
+ find . -name test_Tutorial.py -delete
+ 
+-# bwa is only available on amd64
+-BUILDARCH=
+-if [ "$(dpkg-architecture -qDEB_BUILD_ARCH)" != "amd64" ]; then
++# bwa is only available on amd64 (check the target/installed architecture)
++if [ "$(dpkg-architecture -qDEB_HOST_ARCH)" != "amd64" ]; then
+     rm -f test_BWA_tool.py
++fi
++# the external NCBI BLAST tools crash with SIGILL (exit code 132) on amd64
++if [ "$(dpkg-architecture -qDEB_HOST_ARCH)" = "amd64" ]; then
++    rm -f test_NCBI_BLAST_tools.py
+ fi
+ 
+ # execute tests

@@ -1,0 +1,24 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -102,6 +102,12 @@
+ export $(BUILDFLAGS) $(patsubst %,%_FOR_TARGET,$(BUILDFLAGS))
+ $(foreach flag,$(BUILDFLAGS),$(eval $(flag) := $(shell $(dpkg_buildflags_host) --get $(flag))))
+ $(foreach flag,$(BUILDFLAGS),$(eval $(flag)_FOR_TARGET := $(shell $(dpkg_buildflags_target) --get $(flag))))
++# Target compilers are MinGW-w64 (x86/x86_64) compilers; drop flags
++# which dpkg-buildflags adds for the build architecture (for example
++# -mbranch-protection=none on arm64), as the target compilers don't
++# understand them.
++target_unsupported_flags = -mbranch-protection=% -moutline-atomics -mno-outline-atomics
++$(foreach flag,$(BUILDFLAGS),$(eval $(flag)_FOR_TARGET := $(filter-out $(target_unsupported_flags),$($(flag)_FOR_TARGET))))
+ CFLAGS += -Wall
+ CFLAGS_FOR_TARGET += -Wall
+ CXXFLAGS += -Wall
+@@ -109,7 +115,7 @@
+ LDFLAGS_FOR_TARGET += -Wl,--as-needed
+ 
+ # libgfortran doesn't handle FCFLAGS_FOR_TARGET, override FCFLAGS
+-FCFLAGS := $(shell $(dpkg_buildflags_target) --get FCFLAGS)
++FCFLAGS := $(filter-out $(target_unsupported_flags),$(shell $(dpkg_buildflags_target) --get FCFLAGS))
+ 
+ # Number of jobs to run for build
+ ifeq (no,$(USE_NJOBS))

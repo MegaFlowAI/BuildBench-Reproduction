@@ -1,0 +1,57 @@
+--- a/pyml_stubs.c
++++ b/pyml_stubs.c
+@@ -15,7 +15,7 @@
+ 
+ static FILE *(*Python__Py_fopen)(const char *pathname, const char *mode);
+ 
+-static FILE *(*Python__Py_wfopen)(const wchar_t *pathname, const char *mode);
++static FILE *(*Python__Py_wfopen)(const wchar_t *pathname, const wchar_t *mode);
+ 
+ static void *xmalloc(size_t size)
+ {
+@@ -1212,6 +1212,7 @@
+     }
+     char *s = xmalloc((n + 1) * sizeof (char));
+     wcstombs(s, ws, n);
++    s[n] = 0;
+     result = caml_copy_string(s);
+     free(s);
+     CAMLreturn(result);
+@@ -1227,6 +1228,7 @@
+     }
+     wchar_t *ws = xmalloc((n + 1) * sizeof (wchar_t));
+     mbstowcs(ws, s, n);
++    ws[n] = 0;
+     return ws;
+ }
+ 
+@@ -1345,17 +1347,24 @@
+     FILE *result;
+     if (Tag_val(file) == 0) {
+         const char *filename = String_val(Field(file, 0));
+-        if (Python__Py_fopen != NULL) {
+-            result = Python__Py_fopen(filename, mode);
+-        }
+-        else if (Python__Py_wfopen != NULL) {
++#ifdef _WIN32
++        if (Python__Py_wfopen != NULL) {
+             wchar_t *wide_filename = wide_string_of_string(filename);
+-            result = Python__Py_wfopen(wide_filename, mode);
++            wchar_t *wide_mode = wide_string_of_string(mode);
++            result = Python__Py_wfopen(wide_filename, wide_mode);
+             free(wide_filename);
++            free(wide_mode);
+         }
+         else {
+             result = fopen(filename, mode);
+         }
++#else
++        /* On POSIX platforms, filenames are byte strings, so fopen()
++           handles them directly.  Going through Python's _Py_fopen /
++           _Py_wfopen is unnecessary and the latter expects a wide mode
++           string, which differs from the narrow mode passed here. */
++        result = fopen(filename, mode);
++#endif
+     }
+     else {
+         result = file_of_file_descr(Field(file, 0), mode);

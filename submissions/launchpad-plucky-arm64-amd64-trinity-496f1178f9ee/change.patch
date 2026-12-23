@@ -1,0 +1,24 @@
+--- a/include/arch-x86-64.h
++++ b/include/arch-x86-64.h
+@@ -17,6 +17,12 @@
+ #define SYSCALLS32 syscalls_i386
+ #define SYSCALLS64 syscalls_x86_64
+ 
++/* rbp is saved and restored around the int $0x80, so it must not be
++ * listed as a clobber: GCC rejects clobbering the frame pointer when
++ * building with -fno-omit-frame-pointer.  Use a register operand for
++ * a6 rather than "g", since a stack-based operand would be evaluated
++ * relative to the adjusted %rsp after the pushes below.
++ */
+ #define DO_32_SYSCALL \
+ 	__asm__ volatile ( \
+ 		"pushq %%rbp\n\t" \
+@@ -32,6 +38,6 @@
+ 		"popq %%r8\n\t" \
+ 		"popq %%rbp\n\t" \
+ 		: "=a" (__res) \
+-		: "0" (call),"b" ((long)(a1)),"c" ((long)(a2)),"d" ((long)(a3)), "S" ((long)(a4)),"D" ((long)(a5)), "g" ((long)(a6)) \
+-		: "%rbp" /* mark EBP reg as dirty */ \
++		: "0" (call),"b" ((long)(a1)),"c" ((long)(a2)),"d" ((long)(a3)), "S" ((long)(a4)),"D" ((long)(a5)), "r" ((long)(a6)) \
++		: "memory", "cc" \
+ 	);

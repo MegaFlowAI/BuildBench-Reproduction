@@ -1,0 +1,25 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -101,13 +101,21 @@
+ %:
+ 	dh $@ -D$(src_dir) -B$(build_dir)
+ 
++# The distro-defaults header is generated from the build machine's
++# dpkg-buildflags hardening settings. On x86 hosts this enables
++# DIST_DEFAULT_CF_PROTECTION, making the riscv64-unknown-elf compiler pass
++# -fcf-protection to cc1 by default, which is not supported by the RISC-V
++# target. Drop it after unpacking the generated source tree.
+ $(unpack_stamp): $(tar_stamp)
+ 	set -ex; \
+ 		cd $(upstream_dir); \
+ 		for patch in ../debian/patches/*.patch; do \
+ 			echo Applying patch "$$patch"; \
+ 			patch -p1 < "$$patch"; \
+-		done
++		done; \
++		if [ -f gcc/distro-defaults.h ]; then \
++			sed -i '/DIST_DEFAULT_CF_PROTECTION/d' gcc/distro-defaults.h; \
++		fi
+ 	touch $@
+ 
+ $(tar_stamp):
