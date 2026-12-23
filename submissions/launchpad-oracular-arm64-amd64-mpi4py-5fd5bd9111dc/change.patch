@@ -1,3 +1,16 @@
+--- a/debian/patches/intersphinx_use_local_inventory.patch
++++ b/debian/patches/intersphinx_use_local_inventory.patch
+@@ -12,7 +12,9 @@
+  
+  intersphinx_mapping = {
+ -    'python': ('https://docs.python.org/3/', None),
++-    'numpy': ('https://numpy.org/doc/stable/', None),
+ +    'python': ('https://docs.python.org/3/', ('/usr/share/doc/python3/html/objects.inv', None)),
+-     'numpy': ('https://numpy.org/doc/stable/', None),
+++    'numpy': ('https://numpy.org/doc/stable/', ('/usr/share/doc/python3-numpy/html/objects.inv', None)),
+  }
+  
++ napoleon_preprocess_types = True
 --- a/docs/source/usrman/conf.py
 +++ b/docs/source/usrman/conf.py
 @@ -93,6 +93,9 @@
