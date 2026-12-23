@@ -1,85 +1,71 @@
---- a/CMakeLists.txt
-+++ b/CMakeLists.txt
-@@ -1,41 +1,41 @@
--# project
--cmake_minimum_required (VERSION 2.6)
--project (libelas)
--
--# directories
--set (LIBELAS_SRC_DIR src)
--
--# include directory
--include_directories("${LIBELAS_SRC_DIR}")
--
--# everything except main.cpp
--set(LIBELAS_SRC_FILES
--  src/descriptor.cpp
--  src/elas.cpp
--  src/filter.cpp
--  src/matrix.cpp
--  src/triangle.cpp)
--
--# make release version
--set(CMAKE_BUILD_TYPE Release)
--
--# build demo program
--add_executable(elas-demo "src/main.cpp")
--
--set(BUILD_SHARED_LIBS ON)
--add_library( elas ${LIBELAS_SRC_FILES} )
--set_target_properties( elas PROPERTIES
--                       SOVERSION 0
--                       VERSION   0.20150630 )
--
--target_link_libraries(elas-demo elas)
--
--SET(CMAKE_CXX_FLAGS "-Wno-format -Wno-narrowing")
--
--
--include(GNUInstallDirs)
--install(TARGETS elas
--        LIBRARY DESTINATION  ${CMAKE_INSTALL_LIBDIR})
--install(FILES "src/elas.h"
--        DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
--      
-+# project
-+cmake_minimum_required (VERSION 3.5)
-+project (libelas)
-+
-+# directories
-+set (LIBELAS_SRC_DIR src)
-+
-+# include directory
-+include_directories("${LIBELAS_SRC_DIR}")
-+
-+# everything except main.cpp
-+set(LIBELAS_SRC_FILES
-+  src/descriptor.cpp
-+  src/elas.cpp
-+  src/filter.cpp
-+  src/matrix.cpp
-+  src/triangle.cpp)
-+
-+# make release version
-+set(CMAKE_BUILD_TYPE Release)
-+
-+# build demo program
-+add_executable(elas-demo "src/main.cpp")
-+
-+set(BUILD_SHARED_LIBS ON)
-+add_library( elas ${LIBELAS_SRC_FILES} )
-+set_target_properties( elas PROPERTIES
-+                       SOVERSION 0
-+                       VERSION   0.20150630 )
-+
-+target_link_libraries(elas-demo elas)
-+
-+SET(CMAKE_CXX_FLAGS "-Wno-format -Wno-narrowing")
-+
-+
-+include(GNUInstallDirs)
-+install(TARGETS elas
-+        LIBRARY DESTINATION  ${CMAKE_INSTALL_LIBDIR})
-+install(FILES "src/elas.h"
-+        DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
-+      
+--- a/debian/patches/fix-arm64-build.patch
++++ b/debian/patches/fix-arm64-build.patch
+@@ -0,0 +1,61 @@
++Description: Only use SSE intrinsics on x86; provide scalar fallbacks elsewhere
++ The filter code uses x86 SSE2/SSE3 intrinsics and includes <emmintrin.h> /
++ <pmmintrin.h> unconditionally, which breaks the build on non-x86
++ architectures such as arm64.
++Author: Debian QA
++Bug: https://launchpad.net/bugs/31571545
++---
++ a/src/elas.h
++ b/src/elas.h
++@@ -29,7 +29,9 @@
++ #include <string.h>
++ #include <stdlib.h>
++ #include <vector>
+++#if defined(__SSE2__) || defined(_MSC_VER)
++ #include <emmintrin.h>
+++#endif
++ 
++ // define fixed-width datatypes for Visual Studio projects
++ #ifndef _MSC_VER
++--- a/src/filter.h
+++++ b/src/filter.h
++@@ -22,8 +22,10 @@
++ #ifndef __FILTER_H__
++ #define __FILTER_H__
++ 
+++#if defined(__SSE2__) || defined(_MSC_VER)
++ #include <emmintrin.h>
++ #include <pmmintrin.h>
+++#endif
++ 
++ // define fixed-width datatypes for Visual Studio projects
++ #ifndef _MSC_VER
++@@ -46,9 +48,11 @@ namespace Elas::filter {
++   // private namespace, public user functions at the bottom of this file
++   namespace detail {
++     void integral_image( const uint8_t* in, int32_t* out, int w, int h );
+++#if defined(__SSE2__) || defined(_MSC_VER)
++     void unpack_8bit_to_16bit( const __m128i a, __m128i& b0, __m128i& b1 );
++     void pack_16bit_to_8bit_saturate( const __m128i a0, const __m128i a1, __m128i& b );
+++#endif
++     
++     // convolve image with a (1,4,6,4,1) row vector. Result is accumulated into output.
++     // output is scaled by 1/128, then clamped to [-128,128], and finally shifted to [0,255].
++--- a/src/filter.cpp
+++++ b/src/filter.cpp
++@@ -64,6 +64,7 @@ namespace Elas::filter {
++       }
++     }
++     
+++#if defined(__SSE2__) || defined(_MSC_VER)
++     void unpack_8bit_to_16bit( const __m128i a, __m128i& b0, __m128i& b1 ) {
++       __m128i zero = _mm_setzero_si128();
++       b0 = _mm_unpacklo_epi8( a, zero );
++@@ -74,6 +75,7 @@ namespace Elas::filter {
++     void pack_16bit_to_8bit_saturate( const __m128i a0, const __m128i a1, __m128i& b ) {
++       b = _mm_packus_epi16( a0, a1 );
++     }
+++#endif
++     
++     // convolve image with a (1,4,6,4,1) row vector. Result is accumulated into output.
++     // output is scaled by 1/128, then clamped to [-128,128], and finally shifted to [0,255].
+--- a/debian/patches/series
++++ b/debian/patches/series
+@@ -2,3 +2,4 @@
+ namespace-Elas.patch
+ Matrix-det-returns-value.patch
+ build-library.patch
++fix-arm64-build.patch
