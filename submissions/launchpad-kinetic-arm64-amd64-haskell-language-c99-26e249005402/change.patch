@@ -1,16 +1,6 @@
 --- a/debian/control
 +++ b/debian/control
-@@ -8,7 +8,9 @@
-  cdbs,
-  ghc,
-  ghc-prof,
-+ libghc-pretty-dev,
- Build-Depends-Indep: ghc-doc,
-+ libghc-pretty-doc,
- Standards-Version: 4.6.1
- Homepage: https://hackage.haskell.org/package/language-c99
- Vcs-Browser: https://salsa.debian.org/haskell-team/DHG_packages/tree/master/p/haskell-language-c99
-@@ -60,7 +62,6 @@
+@@ -60,7 +60,6 @@
   ${misc:Depends},
  Recommends: ${haskell:Recommends},
  Suggests: ${haskell:Suggests},
