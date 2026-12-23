@@ -1,6 +1,6 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -123,175 +123,34 @@
+@@ -123,6 +123,13 @@
  	rm -Rf debian/$(DISTDIR)
  endif
  
@@ -12,21 +12,22 @@
 +	rm -rf $(TESTDIR)
 +
  .PHONY: override_dh_auto_configure
--override_dh_auto_configure: config-stamp ocamlinit-stamp
--
--config-stamp: pre-config-stamp
-+override_dh_auto_configure: pre-config-stamp
- 	./configure $(CONFIGURE_OPTS)
--	sed -r -i '/^CFLAGS/s/-f(file|debug)-prefix-map=[^ ]* //g' Makefile.config
--	touch $@
--
+ override_dh_auto_configure: config-stamp ocamlinit-stamp
+ 
+@@ -131,167 +138,31 @@
+ 	sed -r -i '/^CFLAGS/s/-f(file|debug)-prefix-map=[^ ]* //g' Makefile.config
+ 	touch $@
+ 
 -ocamlinit-stamp: $(TARBALL_TARGET) config-stamp
 -	$(MAKE) -f $(CURDIR)/debian/ocamlinit.mk ocamlinit-stamp
++ocamlinit-stamp:
++	$(MAKE) -f $(CURDIR)/debian/ocamlinit.mk ocamlinit
++	touch $@
  
  .PHONY: override_dh_auto_build
  override_dh_auto_build: build-stamp
  
- build-stamp: config-stamp
+-build-stamp: config-stamp
 -	if test ! -d boot.debian; then \
 -	  cp -xa boot boot.debian; \
 -	fi
@@ -45,27 +46,28 @@
 -	rsync -a --exclude=debian --exclude=.git $(BUILDCACHE)/ .
 -	rm -f build-stamp install-stamp*
 -endif
-+	$(MAKE)
++build-stamp: config-stamp ocamlinit-stamp
++	dh_auto_build
 +	touch $@
 +
 +.PHONY: override_dh_auto_test
-+override_dh_auto_test:
-+	$(MAKE) -C testsuite all $(IGNORE_TESTS_FAILURE)
++override_dh_auto_test: build-stamp
++	dh_auto_test $(IGNORE_TESTS_FAILURE)
 +
 +.PHONY: override_dh_auto_install
 +override_dh_auto_install: install-stamp
 +
 +install-stamp: build-stamp
-+	$(MAKE) install
-+	$(MAKE) -f $(CURDIR)/debian/ocamlinit.mk ocamlinit-install
++	dh_auto_install
  	touch $@
  
  .PHONY: override_dh_auto_clean
--override_dh_auto_clean:
+ override_dh_auto_clean:
 -ifneq ($(wildcard $(CURDIR)/Makefile.config),)
 -	$(MAKE) clean
 -endif
--	$(MAKE) -f $(CURDIR)/debian/ocamlinit.mk ocamlinit-clean
++	dh_auto_clean
+ 	$(MAKE) -f $(CURDIR)/debian/ocamlinit.mk ocamlinit-clean
 -# Restore files altered by the build process
 -	if test -d boot.debian; then \
 -	  rm -Rf boot; \
@@ -197,3 +199,5 @@
 -
 -override_dh_autoreconf:
 -	./tools/autogen
++	rm -f pre-config-stamp config-stamp build-stamp install-stamp
++	rm -rf $(TESTDIR)
