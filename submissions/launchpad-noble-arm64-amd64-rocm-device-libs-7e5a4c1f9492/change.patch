@@ -1,25 +1,9 @@
---- a/utils/prepare-builtins/prepare-builtins.cpp
-+++ b/utils/prepare-builtins/prepare-builtins.cpp
-@@ -45,7 +45,7 @@
-   cl::ParseCommandLineOptions(argc, argv, "bitcode library builtin preparation tool\n");
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,5 +1,5 @@
+ #!/usr/bin/make -f
+-export DEB_BUILD_MAINT_OPTIONS = hardening=-all
++export DEB_BUILD_MAINT_OPTIONS = hardening=-all,-framepointer
  
-   std::string ErrorMessage;
--  Module *M = nullptr;
-+  std::unique_ptr<Module> M;
- 
-   {
-     ErrorOr<std::unique_ptr<MemoryBuffer>> BufferOrErr =
-@@ -60,7 +60,7 @@
-         ErrorMessage = toString(std::move(Err));
-       }
-       else
--        M = ModuleOrErr.get().release();
-+        M = std::move(ModuleOrErr.get());
-     }
-   }
- 
-@@ -114,4 +114,3 @@
-   Out->keep();
-   return 0;
- }
--
+ ifneq ($(filter $(DEB_HOST_ARCH),armel mipsel powerpc),)
+ CMAKEFLAGS += -DCMAKE_CXX_STANDARD_LIBRARIES=-latomic
