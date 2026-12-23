@@ -8,7 +8,7 @@
 +# code for the Template Haskell module TypeLevel.Number.Nat.TH references
 +# static data (nat4_bytes) which cannot be relocated in a shared object when
 +# linked with ld.gold, so build the dynamic way with -fPIC.
-+DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-options="-fPIC"
++DEB_GHC_EXTRA_OPTS = -fPIC
 +
  include /usr/share/cdbs/1/rules/debhelper.mk
  include /usr/share/cdbs/1/class/hlibrary.mk
