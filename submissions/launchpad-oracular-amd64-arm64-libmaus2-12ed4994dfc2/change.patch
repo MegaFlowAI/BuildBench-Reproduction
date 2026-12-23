@@ -1,15 +1,22 @@
 --- a/src/libmaus2/arch/CacheLineSize.cpp
 +++ b/src/libmaus2/arch/CacheLineSize.cpp
-@@ -47,9 +47,21 @@
- 	fp = fopen("/sys/devices/system/cpu/cpu0/cache/index0/coherency_line_size", "r");
+@@ -43,13 +43,27 @@
+ #if defined(__linux__)
+ static uint64_t getCacheLineSizeLocal()
+ {
+-	FILE *fp = NULL;
+-	fp = fopen("/sys/devices/system/cpu/cpu0/cache/index0/coherency_line_size", "r");
  	uint64_t i = 0;
- 	if(fp){
+-	if(fp){
 -		fscanf(fp, "%d", &i);
-+		unsigned long v = 0;
-+		if ( fscanf(fp, "%lu", &v) == 1 )
-+			i = static_cast<uint64_t>(v);
++	FILE *fp = fopen("/sys/devices/system/cpu/cpu0/cache/index0/coherency_line_size", "r");
++	if ( fp )
++	{
++		if ( fscanf(fp, "%" SCNu64, &i) != 1 )
++			i = 0;
  		fclose(fp);
  	}
++
 +	if ( i == 0 )
 +	{
 +#if defined(LIBMAUS2_HAVE_SYSCONF) && defined(_SC_LEVEL1_DCACHE_LINESIZE)
@@ -18,8 +25,10 @@
 +			i = static_cast<uint64_t>(v);
 +#endif
 +	}
++
 +	if ( i == 0 )
 +		i = 64;
++
  	return i;
  }
  #elif defined(_WIN32)
