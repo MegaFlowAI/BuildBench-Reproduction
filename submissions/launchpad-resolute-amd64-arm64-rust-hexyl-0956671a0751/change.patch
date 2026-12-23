@@ -1,23 +1,18 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -8,6 +8,11 @@
+@@ -8,7 +8,14 @@
  %:
  	dh $@ --buildsystem cargo
  
+-execute_before_dh_installman:
 +override_dh_auto_test:
 +	# Skip the upstream test suite: it requires network/terminal access and
 +	# is not reliable in the buildd environment.
 +	true
 +
- execute_before_dh_installman:
++override_dh_auto_install:
++	dh_auto_install
++	# Generate the manual page from the freshly installed binary.
  	help2man \
  		--name $(BIN_DESCRIPTION) \
-@@ -15,7 +20,7 @@
- 		--no-discard-stderr \
- 		--version-string $(DEB_VERSION_UPSTREAM) \
- 		--output debian/$(BIN_NAME).1 \
--		debian/$(BIN_NAME)/usr/bin/$(BIN_NAME)
-+		debian/$(BIN_NAME)/usr/bin/$(BIN_NAME) || true
- 
- override_dh_dwz:
- 	dh_dwz -Xusr/share/cargo/registry
+ 		--no-info \
