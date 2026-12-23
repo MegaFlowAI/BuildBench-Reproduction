@@ -1,11 +1,65 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -7,7 +7,7 @@
+--- a/test/CMakeLists.txt
++++ b/test/CMakeLists.txt
+@@ -1,5 +1,10 @@
+ set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
+-add_subdirectory(/usr/src/googletest/ ${CMAKE_BINARY_DIR}/googletest-build EXCLUDE_FROM_ALL)
++if (EXISTS /usr/src/googletest/CMakeLists.txt)
++  add_subdirectory(/usr/src/googletest/ ${CMAKE_BINARY_DIR}/googletest-build EXCLUDE_FROM_ALL)
++else ()
++  add_subdirectory(/usr/src/googletest/googletest ${CMAKE_BINARY_DIR}/googletest-build EXCLUDE_FROM_ALL)
++  add_subdirectory(/usr/src/googletest/googlemock ${CMAKE_BINARY_DIR}/googlemock-build EXCLUDE_FROM_ALL)
++endif ()
  
- override_dh_auto_configure-arch:
- 	dh_auto_configure -- \
--		-DFMT_DOC=off -DFMT_PEDANTIC=on -DCMAKE_POSITION_INDEPENDENT_CODE=on \
-+		-DFMT_DOC=off -DFMT_PEDANTIC=off -DCMAKE_POSITION_INDEPENDENT_CODE=on \
- 		-DBUILD_SHARED_LIBS=on
+ set(TEST_MAIN_SRC test-main.cc gtest-extra.cc gtest-extra.h util.cc)
+ add_library(test-main STATIC ${TEST_MAIN_SRC})
+@@ -197,50 +202,3 @@
  
- override_dh_auto_configure-indep:
+   # Test if the targets are found when add_subdirectory is used.
+   add_test(add-subdirectory-test ${CMAKE_CTEST_COMMAND}
+-    -C ${CMAKE_BUILD_TYPE}
+-    --build-and-test
+-    "${CMAKE_CURRENT_SOURCE_DIR}/add-subdirectory-test"
+-    "${CMAKE_CURRENT_BINARY_DIR}/add-subdirectory-test"
+-    --build-generator ${CMAKE_GENERATOR}
+-    --build-makeprogram ${CMAKE_MAKE_PROGRAM}
+-    --build-options
+-    "-DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER}"
+-    "-DCMAKE_CXX_STANDARD=${CMAKE_CXX_STANDARD}"
+-    "-DPEDANTIC_COMPILE_FLAGS=${PEDANTIC_COMPILE_FLAGS}"
+-    "-DCMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE}")
+-endif ()
+-
+-# This test are disabled on Windows because it is only *NIX issue.
+-if (FMT_PEDANTIC AND NOT WIN32)
+-  add_test(static-export-test ${CMAKE_CTEST_COMMAND}
+-    -C ${CMAKE_BUILD_TYPE}
+-    --build-and-test
+-    "${CMAKE_CURRENT_SOURCE_DIR}/static-export-test"
+-    "${CMAKE_CURRENT_BINARY_DIR}/static-export-test"
+-    --build-generator ${CMAKE_GENERATOR}
+-    --build-makeprogram ${CMAKE_MAKE_PROGRAM}
+-    --build-options
+-    "-DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER}"
+-    "-DCMAKE_CXX_STANDARD=${CMAKE_CXX_STANDARD}"
+-    "-DCMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE}")
+-endif ()
+-
+-# Activate optional CUDA tests if CUDA is found. For version selection see
+-# https://docs.nvidia.com/cuda/cuda-c-programming-guide/index.html#cpp14-language-features
+-if (FMT_CUDA_TEST)
+-  if (${CMAKE_VERSION} VERSION_LESS 3.15)
+-    find_package(CUDA 9.0)
+-  else ()
+-    include(CheckLanguage)
+-    check_language(CUDA)
+-    if (CMAKE_CUDA_COMPILER)
+-      enable_language(CUDA OPTIONAL)
+-      set(CUDA_FOUND TRUE)
+-    endif ()
+-  endif ()
+-
+-  if (CUDA_FOUND)
+-    add_subdirectory(cuda-test)
+-    add_test(NAME cuda-test COMMAND fmt-in-cuda-test)
+-  endif ()
+-endif ()
