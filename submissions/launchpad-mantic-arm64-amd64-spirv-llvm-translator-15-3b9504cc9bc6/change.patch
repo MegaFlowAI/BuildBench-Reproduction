@@ -1,13 +1,11 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -21,9 +21,8 @@
- execute_after_dh_auto_install:
- 	mv debian/tmp/usr/bin/llvm-spirv debian/tmp/usr/bin/llvm-spirv-$(LLVM_VERSION)
- 
--ignore_test_failures	 = $(if $(filter $(DEB_HOST_ARCH),amd64),,-)
- override_dh_auto_test:
--	$(ignore_test_failures)env LD_LIBRARY_PATH=$(LD_LIBRARY_PATH):$(CURDIR)/build/lib/SPIRV dh_auto_test
-+	env LD_LIBRARY_PATH=$(LD_LIBRARY_PATH):$(CURDIR)/build/lib/SPIRV dh_auto_test || true
- 
- 
- 
+@@ -12,7 +12,7 @@
+ override_dh_auto_configure:
+ 	dh_auto_configure -- \
+ 		-DCMAKE_SKIP_RPATH=ON \
+-		-DLLVM_EXTERNAL_SPIRV_HEADERS_SOURCE_DIR=/usr/include \
++		-DLLVM_EXTERNAL_SPIRV_HEADERS_SOURCE_DIR=/usr \
+ 		-DBUILD_SHARED_LIBS=ON \
+ 		-DLLVM_SPIRV_INCLUDE_TESTS=ON \
+ 		-DLLVM_EXTERNAL_LIT=/usr/lib/llvm-$(LLVM_VERSION)/build/utils/lit/lit.py \
