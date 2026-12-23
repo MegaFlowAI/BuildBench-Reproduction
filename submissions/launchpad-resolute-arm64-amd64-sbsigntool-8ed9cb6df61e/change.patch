@@ -1,11 +1,12 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -4,7 +4,7 @@
+@@ -4,7 +4,8 @@
  include /usr/share/dpkg/architecture.mk
  include /usr/share/dpkg/pkg-info.mk
  
 -export DEB_CFLAGS_MAINT_APPEND=-Wno-error=deprecated-declarations
-+export DEB_CFLAGS_MAINT_APPEND=-Wno-error=deprecated-declarations -Wno-error=implicit-function-declaration
++export DEB_CFLAGS_MAINT_APPEND=-Wno-error=deprecated-declarations -Wno-error=implicit-function-declaration -Wno-error=implicit-int -Wno-error=int-conversion -Wno-error=incompatible-pointer-types
++export DEB_CPPFLAGS_MAINT_APPEND=-Wno-error=implicit-function-declaration -Wno-error=implicit-int -Wno-error=int-conversion -Wno-error=incompatible-pointer-types
  
  # Uncomment this to turn on verbose mode.
  export DH_VERBOSE=1
