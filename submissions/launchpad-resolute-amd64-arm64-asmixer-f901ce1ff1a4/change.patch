@@ -1,26 +1,19 @@
---- a/debian/patches/gnu11-std.patch
-+++ b/debian/patches/gnu11-std.patch
-@@ -0,0 +1,17 @@
-+Author: Debian QA Group <packages@qa.debian.org>
-+Last-Update: 2025-11-28
-+Description: Do not pass -traditional to the preprocessor
-+ The generated Makefile passes -traditional to the preprocessor, which
-+ selects a strict standard mode.  GCC 15's stddef.h on aarch64 declares
-+ __float128, which is only a known type name in GNU modes, so the build
-+ fails.  Drop -traditional so the default GNU mode is used.
-+
-+--- a/Makefile
-++++ b/Makefile
-+@@ -177,7 +177,7 @@ CXXEXTRA_INCLUDES =
-+      STD_INCLUDES =
+--- a/debian/patches/default_build_flags.patch
++++ b/debian/patches/default_build_flags.patch
+@@ -16,12 +16,13 @@
+     CXXSTD_DEFINES = -Dlinux -D__i386__ -D_POSIX_SOURCE -D_BSD_SOURCE -D_SVID_SOURCE -DX_LOCALE
+ @@ -177,7 +177,7 @@ CXXEXTRA_INCLUDES =
+       STD_INCLUDES =
+-   STD_CPP_DEFINES = -traditional -Dlinux -D__i386__ -D_POSIX_SOURCE -D_BSD_SOURCE -D_SVID_SOURCE -DX_LOCALE
 +-  STD_CPP_DEFINES = -traditional -Dlinux -D__i386__ -D_POSIX_SOURCE -D_BSD_SOURCE -D_SVID_SOURCE -DX_LOCALE
 ++  STD_CPP_DEFINES = -Dlinux -D__i386__ -D_POSIX_SOURCE -D_BSD_SOURCE -D_SVID_SOURCE -DX_LOCALE
-+       STD_DEFINES = -Dlinux -D__i386__ -D_POSIX_SOURCE -D_BSD_SOURCE -D_SVID_SOURCE -DX_LOCALE
-+  EXTRA_LOAD_FLAGS = 
-+   EXTRA_LDOPTIONS =
---- a/debian/patches/series
-+++ b/debian/patches/series
-@@ -1,2 +1,3 @@
- debian.patch
- default_build_flags.patch
-+gnu11-std.patch
+        STD_DEFINES = -Dlinux -D__i386__ -D_POSIX_SOURCE -D_BSD_SOURCE -D_SVID_SOURCE -DX_LOCALE
+ - EXTRA_LOAD_FLAGS = -Wl,-rpath,$(SHLIBDIR)
+ + EXTRA_LOAD_FLAGS = 
+-   EXTRA_LDOPTIONS =
+-   EXTRA_LIBRARIES =
++  EXTRA_LDOPTIONS =
++  EXTRA_LIBRARIES =
+               TAGS = ctags
+ @@ -207,16 +207,16 @@ CXXEXTRA_INCLUDES =
+  
