@@ -5,7 +5,7 @@
  
  # Disable fixfilepath, as it triggers build failures.
 -export DEB_BUILD_MAINT_OPTIONS = hardening=+all reproducible=-fixfilepath optimize=+lto
-+export DEB_BUILD_MAINT_OPTIONS = hardening=+all reproducible=-fixfilepath
++export DEB_BUILD_MAINT_OPTIONS = reproducible=-fixfilepath
  
  libpkgs_gen_strict_local_shlibs = $(libpkgs_all_packages)
  include /usr/share/pkg-kde-tools/qt-kde-team/3/library-packages.mk
