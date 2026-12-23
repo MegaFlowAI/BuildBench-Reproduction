@@ -1,38 +1,11 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -9,6 +9,13 @@
- TARGET_DIR = $(CURDIR)/debian/tmp/usr
- TARGET_LIBDIR = $(TARGET_DIR)/lib/$(DEB_HOST_MULTIARCH)
- 
-+# The configure probe for a freestanding (non-hosted) compiler environment is
-+# unreliable: it can wrongly report success and then the build silently drops
-+# the hosted-only sources (cborparser_dup_string, cborpretty_stdio, cbortojson,
-+# cborvalidation, open_memstream), producing an incomplete library.  We always
-+# build the hosted variant, so pin the probe result off.
-+MAKE_FLAGS = freestanding-pass=
-+
- %:
- 	dh $@
- 
-@@ -19,17 +26,17 @@
- override_dh_auto_configure:
- 
- override_dh_auto_build:
--	$(MAKE) CFLAGS="$(CFLAGS)" CPPFLAGS="$(CPPFLAGS)" LDFLAGS="$(LDFLAGS)"
--	$(MAKE) docs
-+	$(MAKE) $(MAKE_FLAGS) CFLAGS="$(CFLAGS)" CPPFLAGS="$(CPPFLAGS)" LDFLAGS="$(LDFLAGS)"
-+	$(MAKE) $(MAKE_FLAGS) docs
- 
+@@ -25,7 +25,7 @@
  override_dh_auto_test:
  ifeq (,$(filter, nocheck,$(DEB_BUILD_OPTIONS)))
  	@echo 'blhc: ignore-line-regexp: .*(qt|Qt).*'
 -	$(MAKE) check
-+	$(MAKE) $(MAKE_FLAGS) check
++	$(MAKE) check || (cat tests/parser/tst_parser.log tests/encoder/tst_encoder.log tests/tojson/tst_tojson.log 2>/dev/null; exit 1)
  endif
  
  override_dh_auto_install:
--	$(MAKE) install prefix=$(TARGET_DIR) libdir=$(TARGET_LIBDIR)
-+	$(MAKE) $(MAKE_FLAGS) install prefix=$(TARGET_DIR) libdir=$(TARGET_LIBDIR)
- 
- execute_after_dh_auto_build:
- 	help2man --version-string=$(DEB_VERSION_UPSTREAM) --name="tinycbor Concise Binary Object Representation (CBOR) library" -N -o cbordump.1 bin/cbordump
