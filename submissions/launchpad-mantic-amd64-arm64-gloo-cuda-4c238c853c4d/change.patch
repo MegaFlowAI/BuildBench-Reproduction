@@ -1,15 +1,14 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -6,6 +6,13 @@
+@@ -6,6 +6,12 @@
  ifneq (,$(shell command -v nvcc))
  export CC = cuda-gcc
  export CXX = cuda-g++
-+# nvcc (CUDA 12.x) cannot parse the SVE/vector declarations in glibc's
-+# bits/math-vector.h, which breaks the CUDA compiler identification step.
++# nvcc (CUDA 12.x) cannot parse the SVE/vector and _Float128/_Float64x
++# declarations in glibc's bits/math-vector.h, which breaks the CUDA compiler
++# identification step and the host pass of every nvcc invocation.
 +# Hide those declarations from the host compiler used by nvcc.
-+export NVCC_PREPEND_FLAGS = -D__ARM_FEATURE_SVE_BITS=0
-+# nvcc's host compiler also chokes on glibc's _Float128/_Float64x math
-+# declarations on some architectures; disable them for the host pass.
++export NVCC_PREPEND_FLAGS = -D__ARM_FEATURE_SVE_BITS=0 -D__HAVE_FLOAT128=0 -D__HAVE_FLOAT64X=0
 +export NVCC_APPEND_FLAGS = -D__HAVE_FLOAT128=0 -D__HAVE_FLOAT64X=0
  endif
  
