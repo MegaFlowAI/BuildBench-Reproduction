@@ -1,6 +1,6 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -100,20 +100,12 @@
+@@ -100,20 +100,17 @@
  override_dh_installdocs-indep:
  	dh_installdocs -i
  	find debian -name __pycache__ -type d | xargs rm -rf
@@ -13,8 +13,7 @@
 -	if [ -d debian/python-biopython-doc/usr/share/doc/python-biopython/Doc ] ; then \
 -	    mv debian/python-biopython-doc/usr/share/doc/python-biopython/Doc debian/python-biopython-doc/usr/share/doc/python-biopython-doc/Doc ; \
 +	if [ -d debian/python-biopython-doc/usr/share/doc/python-biopython ] ; then \
-+	    mv debian/python-biopython-doc/usr/share/doc/python-biopython/* debian/python-biopython-doc/usr/share/doc/python-biopython-doc/ ; \
-+	    rmdir debian/python-biopython-doc/usr/share/doc/python-biopython ; \
++	    mv debian/python-biopython-doc/usr/share/doc/python-biopython debian/python-biopython-doc/usr/share/doc/python-biopython-doc/Doc ; \
  	fi
 -	cd debian/python-biopython-doc/usr/share/doc/python-biopython-doc/Doc && make clean
 -	find debian/python-biopython-doc/usr/share/doc/python-biopython-doc/Doc -name Makefile -delete
@@ -25,3 +24,9 @@
 -override_dh_fixperms:
 -	dh_fixperms
 -	find debian -name "*.dtd" -exec chmod -x \{\} \;
++	# remove duplicated files
++	find debian/python-biopython-doc -name '*.pyc' -delete
++	find debian/python-biopython-doc -name '*.pyo' -delete
++	rm -rf debian/python-biopython-doc/usr/share/doc/python-biopython-doc/Tests/__pycache__
++	# fix permissions of dtd files
++	chmod 644 debian/python-biopython-doc/usr/share/doc/python-biopython-doc/Doc/*.dtd || true
