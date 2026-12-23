@@ -1,6 +1,6 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -12,6 +12,6 @@
+@@ -12,6 +12,9 @@
  
  install/tldr:: tldr-hs.1
  
@@ -8,3 +8,6 @@
 +tldr-hs.1: build-ghc-stamp
  	./dist-ghc/build/tldr-hs/tldr-hs --help
  	help2man -N -o $@ ./dist-ghc/build/tldr-hs/tldr-hs
++
++clean::
++	rm -f tldr-hs.1
