@@ -1,16 +1,10 @@
---- a/CMakeLists.txt
-+++ b/CMakeLists.txt
-@@ -32,6 +32,13 @@
-     # We don't use configuration mapping. Any config serves the purpose
-     list(GET LIB_FM_QT_CONFIGURATIONS 0 LIB_FM_QT_FIRST_CONFIGURATION)
-     get_target_property(LIB_FM_QT_SONAME fm-qt6 IMPORTED_SONAME_${LIB_FM_QT_FIRST_CONFIGURATION})
-+    if (NOT LIB_FM_QT_SONAME)
-+        # Fall back to the imported location's file name if no soname is set
-+        get_target_property(LIB_FM_QT_LOCATION fm-qt6 IMPORTED_LOCATION_${LIB_FM_QT_FIRST_CONFIGURATION})
-+        if (LIB_FM_QT_LOCATION)
-+            get_filename_component(LIB_FM_QT_SONAME "${LIB_FM_QT_LOCATION}" NAME)
-+        endif()
-+    endif()
- else()
-     message(ERROR "libfm-qt, but no configuration found. Check your libfm-qt installation.")
- endif()
+--- a/debian/rules
++++ b/debian/rules
+@@ -9,4 +9,6 @@
+ 
+ override_dh_auto_configure:
+ 	dh_auto_configure --\
+-		-DCMAKE_BUILD_TYPE=RelWithDebInfo
++		-DCMAKE_BUILD_TYPE=RelWithDebInfo \
++		-DQT_HOST_PATH=/usr \
++		-DQT_INSTALL_PLUGINS=/usr/lib/$(DEB_HOST_MULTIARCH)/qt6/plugins
