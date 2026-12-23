@@ -1,6 +1,14 @@
 --- a/meson.build
 +++ b/meson.build
-@@ -57,7 +57,7 @@
+@@ -6,7 +6,6 @@
+ 	default_options: [
+ 		'c_std=c11',
+ 		'warning_level=2',
+-		'werror=true',
+ 	],
+ )
+ 
+@@ -57,7 +56,7 @@
  
  scdoc = dependency('scdoc', native: true, required: get_option('man-pages'))
  if scdoc.found()
