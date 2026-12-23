@@ -1,0 +1,32 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,8 +5,14 @@
+ export DH_VERBOSE=1
+ export DH_OPTIONS=-v
+ 
++# On arm64 the toolchain enables GCS (-z gcs) by default. Some of our
++# shared library dependencies (e.g. libpopt) do not yet carry the GCS
++# property note, which makes the linker emit a warning. Upstream builds
++# with -Wl,--fatal-warnings, turning that warning into a hard error.
++# Disable the GCS dynamic report so the warning is not emitted.
++DEB_TARGET_ARCH ?= $(shell dpkg-architecture -qDEB_TARGET_ARCH 2>/dev/null)
+ ifeq ($(DEB_TARGET_ARCH),arm64)
+-        DEB_LDFLAGS_MAINT_APPEND=-Wl,-z,gcs-report-dynamic=none
++export DEB_LDFLAGS_MAINT_APPEND = -Wl,-z,gcs-report-dynamic=none
+ endif
+ 
+ EFIDIR ?= $(shell dpkg-vendor --query vendor | awk '{ print tolower($$0) }')
+@@ -15,7 +21,7 @@
+ 	dh $@
+ 
+ override_dh_auto_build:
+-	dh_auto_build  -- EFIDIR=$(EFIDIR)
++	dh_auto_build  -- EFIDIR=$(EFIDIR) LDFLAGS="$$(dpkg-buildflags --get LDFLAGS)"
+ 
+ # upstream build installs into /usr/sbin ignoring target directory;
+ # since the install step is not actually needed just skip it
+@@ -23,4 +29,3 @@
+ 
+ override_dh_auto_clean:
+ 	dh_auto_clean -- EFIDIR=$(EFIDIR)
+-

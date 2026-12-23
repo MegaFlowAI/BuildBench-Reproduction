@@ -1,0 +1,32 @@
+--- a/globalplatform/cmake_modules/AddMockedTest.cmake
++++ b/globalplatform/cmake_modules/AddMockedTest.cmake
+@@ -39,7 +39,7 @@
+ 
+   # check if --wrap flag is supported in linker    
+   CMAKE_PUSH_CHECK_STATE()
+-  SET(CMAKE_REQUIRED_FLAGS "-Wl,--wrap=malloc")
++  SET(CMAKE_REQUIRED_FLAGS "-Wl,--wrap=malloc -fno-lto")
+   CHECK_C_COMPILER_FLAG("" WRAP_SUPPORTED)
+   IF(WRAP_SUPPORTED)
+     # create link flags for mocks
+@@ -52,11 +52,20 @@
+   ENDIF()
+   CMAKE_POP_CHECK_STATE()
+ 	
++  # LTO breaks linker --wrap symbol renaming (the LTO plugin resolves
++  # symbols before --wrap is applied), so disable LTO for mocked tests.
++  set(no_lto_compile_flags "")
++  if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
++    set(no_lto_compile_flags "-fno-lto")
++    set(link_flags "${link_flags} -fno-lto")
++  endif()
++
+   # define test
+   add_cmocka_test(${name}
+                   SOURCES ${name}.c ${ADD_MOCKED_TEST_SOURCES}
+                   COMPILE_OPTIONS ${DEFAULT_C_COMPILE_FLAGS}
+                                   ${ADD_MOCKED_TEST_COMPILE_OPTIONS}
++                                  ${no_lto_compile_flags}
+                   LINK_LIBRARIES ${ADD_MOCKED_TEST_LINK_LIBRARIES}
+                   LINK_OPTIONS ${link_flags} ${ADD_MOCKED_TEST_LINK_OPTIONS})
+ 

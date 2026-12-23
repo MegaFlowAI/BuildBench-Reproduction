@@ -1,0 +1,11 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -8,7 +8,7 @@
+          --show-field version \
+          | sed -e "s,\(.*\)-.*,\\1," -e "s,.*:,," -e "s,.dfsg[0-9]*,,")
+ 
+-export DEB_BUILD_MAINT_OPTIONS=hardening=+all
++export DEB_BUILD_MAINT_OPTIONS=hardening=+all optimize=-lto
+ export DEB_CFLAGS_MAINT_APPEND=$(shell getconf LFS_CFLAGS)
+ 
+ MA = /$(shell dpkg-architecture -qDEB_HOST_MULTIARCH)

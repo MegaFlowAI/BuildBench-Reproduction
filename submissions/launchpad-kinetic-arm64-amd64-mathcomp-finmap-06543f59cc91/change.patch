@@ -1,0 +1,26 @@
+--- a/debian/changelog
++++ b/debian/changelog
+@@ -1,3 +1,11 @@
++mathcomp-finmap (1.5.1-8.1) UNRELEASED; urgency=medium
++
++  * Fix proof of fdisjointWl: the Coq.FinSet lemma disjoint_trans was
++    removed in Coq 8.17, so replace its use with a direct proof
++    (fixes FTBFS with coq 8.16.1+dfsg-1).
++
++ -- OpenHands <openhands@all-hands.dev>  Wed, 29 Oct 2025 00:00:00 +0000
++
+ mathcomp-finmap (1.5.1-8) unstable; urgency=medium
+ 
+   * Add an autopkgtest.
+--- a/finmap.v
++++ b/finmap.v
+@@ -2071,7 +2071,8 @@
+   A `<=` B -> [disjoint B & C] -> [disjoint A & C].
+ Proof.
+ move=> AsubB; rewrite -!(@disjoint_fsub (B `|` C)) ?fsetSU //.
+-by apply: disjoint_trans; rewrite subset_fsub.
++by rewrite -(@disjoint_fsub (B `|` C)) ?fsetSU => BInD => /pred0P /andP [AInB ANotInC];
++   case: (AsubB AInB); last by [].
+ Qed.
+ Notation fdisjoint_trans := fdisjointWl.
+ 

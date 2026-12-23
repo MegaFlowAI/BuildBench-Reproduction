@@ -1,0 +1,26 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -9,15 +9,11 @@
+ %:
+ 	dh $@ --buildsystem=pybuild
+ 
+-
+-# If you need to rebuild the Sphinx documentation:
+-# Add sphinxdoc to the dh --with line.
+-#
+-# And uncomment the following lines.
+-#execute_after_dh_auto_build-indep: export http_proxy=127.0.0.1:9
+-#execute_after_dh_auto_build-indep: export https_proxy=127.0.0.1:9
+-#execute_after_dh_auto_build-indep:
+-#	PYTHONPATH=. python3 -m sphinx -N -bhtml \
+-#	docs/ build/html # HTML generator
+-#	PYTHONPATH=. python3 -m sphinx -N -bman \
+-#	docs/ build/man # Manpage generator
++# setup.py imports torch at module level, which fails on some architectures
++# (e.g. arm64) when the PyTorch C extensions cannot be loaded. The clean
++# target does not need torch, so clean build artifacts without invoking
++# setup.py.
++override_dh_auto_clean:
++	rm -rf build dist *.egg-info .eggs
++	find . -name '*.so' -delete
++	find . -name '__pycache__' -type d -prune -exec rm -rf {} +

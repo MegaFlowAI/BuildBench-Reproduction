@@ -1,0 +1,14 @@
+--- a/Makefile
++++ b/Makefile
+@@ -10,6 +10,11 @@
+  -FE.\
+ 
+ all:${UNITS_DIR}/gtk3.ppu ${UNITS_DIR}/pangocairo1.ppu
++
++# gtk3.pas pulls in all shared dependency units; build it first so that
++# parallel make does not run two fpc processes writing the same .ppu files
++# into ${UNITS_DIR} concurrently (which causes "Fatal: I/O error: File not found").
++${UNITS_DIR}/pangocairo1.ppu: ${UNITS_DIR}/gtk3.ppu
+ 
+ install: all install-binaries install-sources
+ 

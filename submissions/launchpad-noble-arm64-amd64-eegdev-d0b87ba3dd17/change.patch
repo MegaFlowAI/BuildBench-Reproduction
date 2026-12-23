@@ -1,0 +1,27 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -14,14 +14,21 @@
+ export DEB_LDFLAGS_MAINT_APPEND=-Wl,-Bsymbolic-functions
+ export DEB_BUILD_MAINT_OPTIONS=hardening=-all,+format,+relro
+ 
++# dpkg-buildflags on some architectures (e.g. arm64) emits
++# -fno-cf-protection when hardening is disabled, but that option is not
++# understood by the target compiler on other architectures (e.g. x86_64).
++# Filter it out so the package builds for every target architecture.
++override_dh_auto_configure:
++	CFLAGS="$$(dpkg-buildflags --get CFLAGS | sed -e 's/-fno-cf-protection//g')" \
++	CPPFLAGS="$$(dpkg-buildflags --get CPPFLAGS)" \
++	LDFLAGS="$$(dpkg-buildflags --get LDFLAGS | sed -e 's/-fno-cf-protection//g')" \
++	dh_auto_configure -- $(CONFFLAGS)
++
+ %:
+ 	dh  $@  --with movetousr
+ 
+ override_dh_autoreconf:
+ 	dh_autoreconf ./autogen.sh
+-
+-override_dh_auto_configure:
+-	dh_auto_configure -- $(CONFFLAGS)
+ 
+ override_dh_compress:
+ 	dh_compress --exclude=examples

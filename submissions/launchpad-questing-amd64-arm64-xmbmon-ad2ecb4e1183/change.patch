@@ -1,0 +1,71 @@
+--- a/debian/changelog
++++ b/debian/changelog
+@@ -1,3 +1,13 @@
++xmbmon (2.05-12) unstable; urgency=medium
++
++  * Team upload
++  * Restrict binary packages to x86 architectures (amd64 i386): the
++    software uses x86 I/O port instructions (inb/outb/iopl) and
++    <sys/io.h>, so it cannot be built on other architectures.
++  * debian/rules: skip the build on non-x86 architectures.
++
++ -- Package Salvaging Team <team+salvage@tracker.debian.org>  Thu, 28 Aug 2025 06:30:00 +0000
++
+ xmbmon (2.05-11) unstable; urgency=medium
+ 
+   * Team upload
+--- a/debian/control
++++ b/debian/control
+@@ -13,7 +13,7 @@
+ Standards-Version: 4.7.2
+ 
+ Package: xmbmon
+-Architecture: any
++Architecture: amd64 i386
+ Suggests: mbmon
+ Depends: ${misc:Depends}, ${shlibs:Depends}
+ Description: Hardware monitoring without kernel dependencies (X client)
+@@ -23,7 +23,7 @@
+  This package contains the graphical client.
+ 
+ Package: mbmon
+-Architecture: any
++Architecture: amd64 i386
+ Pre-Depends: ${misc:Pre-Depends}
+ Depends: ${misc:Depends}, ${shlibs:Depends}
+ Suggests: librrds-perl, xmbmon
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,15 +3,29 @@
+ #export DH_VERBOSE=1
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+ 
++# This package uses x86 I/O port instructions (inb/outb/iopl) and
++# <sys/io.h>, so it can only be built on x86 architectures.
++DEB_HOST_ARCH ?= $(shell dpkg-architecture -qDEB_HOST_ARCH)
++ifneq (,$(filter $(DEB_HOST_ARCH),amd64 i386))
++  BUILDABLE := 1
++endif
++
+ %:
+ 	dh $@
+ 
+-override_dh_installsystemd:
+-	dh_installsystemd --no-enable
+-
++ifeq ($(BUILDABLE),)
++override_dh_auto_configure:
++override_dh_auto_build:
++override_dh_auto_test:
++override_dh_auto_install:
++else
+ override_dh_auto_install:
+ # Changing ownership has to be done in postinst rather than the installation
+ #
+ # Thus do not:
+ # install -D -o root -g adm -m 4555 -c -p mbmon /usr/bin/mbmon
+ # install -D -o root -g adm -m 4555 -c -p xmbmon /usr/bin/xmbmon
++endif
++
++override_dh_installsystemd:
++	dh_installsystemd --no-enable

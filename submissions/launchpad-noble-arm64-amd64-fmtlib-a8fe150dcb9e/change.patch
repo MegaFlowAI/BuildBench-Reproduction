@@ -1,0 +1,19 @@
+--- a/doc/basic-bootstrap/layout.html
++++ b/doc/basic-bootstrap/layout.html
+@@ -102,10 +102,12 @@
+ {%- endmacro %}
+ 
+ {%- macro css() %}
+-    <link rel="stylesheet" href="{{ pathto('_static/' + style, 1) }}" type="text/css" />
+-    <link rel="stylesheet" href="{{ pathto('_static/pygments.css', 1) }}" type="text/css" />
+-    {%- for cssfile in css_files %}
+-    <link rel="stylesheet" href="{{ pathto(cssfile, 1) }}" type="text/css" />
++    {%- for css in css_files %}
++      {%- if css|attr("filename") %}
++    {{ css_tag(css) }}
++      {%- else %}
++    <link rel="stylesheet" href="{{ pathto(css, 1)|e }}" type="text/css" />
++      {%- endif %}
+     {%- endfor %}
+ {%- endmacro %}
+ 

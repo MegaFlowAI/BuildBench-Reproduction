@@ -1,0 +1,41 @@
+--- a/cmake/Cuda.cmake
++++ b/cmake/Cuda.cmake
+@@ -181,6 +181,15 @@
+   gloo_list_append_if_unique(GLOO_NVCC_FLAGS "-Xcompiler" "-fPIC")
+ endif()
+ 
++# On aarch64, glibc declares vector-math variants in <bits/math-vector.h>
++# using GCC 13 builtin types (__Float32x4_t, __SVFloat32_t, ...) that the
++# cudafe++ frontend of older CUDA toolkits (e.g. 12.0) cannot parse; this
++# breaks both CMake's CUDA compiler identification and the CUDA compile.
++# Shadow that single system header with an empty stub for nvcc only.
++if(CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64|arm64")
++  gloo_list_append_if_unique(GLOO_NVCC_FLAGS "-Xcompiler" "-I${PROJECT_SOURCE_DIR}/debian/cuda-headers")
++endif()
++
+ if(GLOO_USE_CUDA_TOOLKIT)
+   # Convert list to space-separated string
+   string(REPLACE ";" " " CMAKE_CUDA_FLAGS "${GLOO_NVCC_FLAGS}")
+--- a/debian/cuda-headers/bits/math-vector.h
++++ b/debian/cuda-headers/bits/math-vector.h
+@@ -0,0 +1,20 @@
++/* Stub replacement for <bits/math-vector.h>, used only while compiling
++ * CUDA sources with nvcc on aarch64 (see cmake/Cuda.cmake).
++ *
++ * glibc (>= 2.38) declares architecture vector-math variants in
++ * <bits/math-vector.h> using the GCC 13 builtin types __Float32x4_t,
++ * __Float64x2_t, __SVFloat32_t, __SVFloat64_t and __SVBool_t.  The
++ * cudafe++ frontend shipped with CUDA 12.0 does not know these types and
++ * aborts with "identifier ... is undefined", which also makes CMake's
++ * CUDA compiler identification fail.
++ *
++ * The whole content of the real header consists of those declarations and
++ * it is included last by <math.h>, so replacing it with an empty stub for
++ * the nvcc compile is harmless: the scalar/vector declarations that matter
++ * for host code stay available through the regular system header for every
++ * non-CUDA translation unit (only the CUDA compile gets -I of this
++ * directory, via -Xcompiler).
++ */
++#ifndef _MATH_VECTOR_H
++#define _MATH_VECTOR_H 1
++#endif

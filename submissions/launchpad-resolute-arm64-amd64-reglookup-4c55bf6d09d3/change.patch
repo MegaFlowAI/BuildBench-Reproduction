@@ -1,0 +1,54 @@
+--- a/SConstruct
++++ b/SConstruct
+@@ -10,9 +10,9 @@
+ # package build, instead relying on CFLAGS/LDFLAGS to specify them when appropriate?
+ cflags = '-std=gnu99 -pedantic -Wall -Werror=format-security -D_FILE_OFFSET_BITS=64 -fvisibility=hidden'
+ cflags += ' -DREGFI_VERSION=\'"%s"\' ' % REGFI_VERSION
+-cflags += '-fPIE ' + os.environ.get('CFLAGS','-fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2')
++cflags += os.environ.get('CFLAGS','-fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2')
+ 
+-linkflags = '-fPIE -pie ' + os.environ.get('LDFLAGS','-z relro -z now')
++linkflags = os.environ.get('LDFLAGS','-z relro -z now')
+ 
+ lib_src = ['lib/regfi.c',
+            'lib/winsec.c',
+@@ -31,9 +31,20 @@
+ 
+ 
+ # Libraries
+-libregfi_static = env.Library(lib_src)
+-libregfi = env.SharedLibrary(lib_src, LIBS=['m','pthread', 'talloc'], 
+-                             SHLIBVERSION=ABI_VERSION)
++# Shared library objects must be compiled as PIC and linked without -pie,
++# which conflicts with -shared.  Strip any PIE flags that may have been
++# injected through the environment CFLAGS/LDFLAGS (e.g. Debian hardening).
++def _strip_pie(flags):
++    return ' '.join(f for f in flags.split() if f not in ('-pie', '-fPIE', '-fpie'))
++
++shlib_cflags = _strip_pie(cflags)
++shlib_linkflags = _strip_pie(linkflags)
++
++shlib_env = env.Clone(CFLAGS=shlib_cflags, LINKFLAGS=shlib_linkflags)
++
++libregfi_static = shlib_env.Library(lib_src)
++libregfi = shlib_env.SharedLibrary(lib_src, LIBS=['m','pthread', 'talloc'],
++                                   SHLIBVERSION=ABI_VERSION)
+ 
+ 
+ # Executables
+--- a/debian/rules
++++ b/debian/rules
+@@ -13,11 +13,11 @@
+ 	dh $@ --buildsystem=pybuild --with python3
+ 
+ override_dh_auto_build:
+-	CFLAGS="$(CPPFLAGS) $(CFLAGS)" scons bin doc doc-devel
++	CFLAGS="$(CPPFLAGS) $(CFLAGS)" LDFLAGS="$(LDFLAGS)" scons bin doc doc-devel
+ 	dh_auto_build
+ 
+ override_dh_auto_install:
+-	CFLAGS="$(CPPFLAGS) $(CFLAGS)" PREFIX=/usr DESTDIR=debian/reglookup MANDIR=/usr/share/man LIBDIR=/usr/lib/$(DEB_HOST_MULTIARCH) scons install
++	CFLAGS="$(CPPFLAGS) $(CFLAGS)" LDFLAGS="$(LDFLAGS)" PREFIX=/usr DESTDIR=debian/reglookup MANDIR=/usr/share/man LIBDIR=/usr/lib/$(DEB_HOST_MULTIARCH) scons install
+ 	dh_auto_install
+ 
+ override_dh_install-arch:

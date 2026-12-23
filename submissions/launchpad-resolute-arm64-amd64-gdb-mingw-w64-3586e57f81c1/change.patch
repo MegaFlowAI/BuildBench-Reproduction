@@ -1,0 +1,36 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -97,7 +97,7 @@
+ 				--host=$$target --target=$$target \
+ 				CC=$$target-gcc-posix CXX=$$target-g++-posix \
+ 				--disable-werror \
+-				$(shell $(dpkg_buildflags_indep_32) --export=cmdline); \
++				$(shell $(dpkg_buildflags_indep_32) --export=cmdline | sed 's/-Wl,--package-metadata=[^ "]*//g'); \
+ 		done; \
+ 	done
+ 	for target in $(targets64); do \
+@@ -109,7 +109,7 @@
+ 				--host=$$target --target=$$target \
+ 				CC=$$target-gcc-posix CXX=$$target-g++-posix \
+ 				--disable-werror \
+-				$(shell $(dpkg_buildflags_indep_64) --export=cmdline); \
++				$(shell $(dpkg_buildflags_indep_64) --export=cmdline | sed 's/-Wl,--package-metadata=[^ "]*//g'); \
+ 		done; \
+ 	done
+ 
+@@ -124,13 +124,13 @@
+ 	set -e; \
+ 	for target in $(targets32); do \
+ 		for project in $(gdbserver_projects); do \
+-			$(shell $(dpkg_buildflags_indep_32) --export=sh); \
++			$(shell $(dpkg_buildflags_indep_32) --export=sh | sed 's/-Wl,--package-metadata=[^ "]*//g'); \
+ 			dh_auto_build --parallel -B$(build_gdbserver_dir)/$$target/$$project -- V=1; \
+ 		done; \
+ 	done; \
+ 	for target in $(targets64); do \
+ 		for project in $(gdbserver_projects); do \
+-			$(shell $(dpkg_buildflags_indep_64) --export=sh); \
++			$(shell $(dpkg_buildflags_indep_64) --export=sh | sed 's/-Wl,--package-metadata=[^ "]*//g'); \
+ 			dh_auto_build --parallel -B$(build_gdbserver_dir)/$$target/$$project -- V=1; \
+ 		done; \
+ 	done

@@ -1,0 +1,35 @@
+--- a/src/sv_parser/Makefile.am
++++ b/src/sv_parser/Makefile.am
+@@ -7,4 +7,9 @@
+ noinst_LTLIBRARIES      = libparser.la
+ libparser_la_SOURCES    = addr.y  addr-lex.l  sieve.y  sieve-lex.l  header.y  header-lex.l  comparator.c
+ libparser_la_LDFLAGS    = -no-undefined
++BUILT_SOURCES           = addr.h sieve.h header.h
+ 
++# Ensure lexer objects are built after generated headers
++addr-lex.lo: addr.h
++sieve-lex.lo: sieve.h
++header-lex.lo: header.h
+--- a/src/sv_parser/Makefile.in
++++ b/src/sv_parser/Makefile.in
+@@ -193,6 +193,8 @@
+ noinst_LTLIBRARIES = libparser.la
+ libparser_la_SOURCES = addr.y  addr-lex.l  sieve.y  sieve-lex.l  header.y  header-lex.l  comparator.c
+ libparser_la_LDFLAGS = -no-undefined
++BUILT_SOURCES = addr.h sieve.h header.h
++all: $(BUILT_SOURCES)
+ all: all-am
+ 
+ .SUFFIXES:
+@@ -250,6 +252,11 @@
+ 	  rm -f header.c; \
+ 	  $(MAKE) $(AM_MAKEFLAGS) header.c; \
+ 	else :; fi
++
++# Ensure lexer objects are built after generated headers
++addr-lex.lo: addr.h
++sieve-lex.lo: sieve.h
++header-lex.lo: header.h
+ libparser.la: $(libparser_la_OBJECTS) $(libparser_la_DEPENDENCIES) 
+ 	$(libparser_la_LINK)  $(libparser_la_OBJECTS) $(libparser_la_LIBADD) $(LIBS)
+ 
