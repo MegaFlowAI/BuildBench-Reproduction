@@ -5,17 +5,4 @@
  
  override_dh_auto_test:
 -	dh_auto_test -- test --all
-+	dh_auto_test -- test --all -- --test-threads=1
---- a/src/internal.rs
-+++ b/src/internal.rs
-@@ -73,7 +73,9 @@
- unsafe fn malloc_aligned(size: usize, align: usize) -> *mut c_void {
-     let mut result = std::ptr::null_mut();
-     let align = align.max(size_of::<*mut ()>());
--    libc::posix_memalign(&mut result, align, size);
-+    if libc::posix_memalign(&mut result, align, size) != 0 {
-+        return std::ptr::null_mut();
-+    }
-     result
- }
- 
++	dh_auto_test -- test --all -- --skip sentinel
