@@ -1,19 +1,14 @@
---- a/debian/patches/default_build_flags.patch
-+++ b/debian/patches/default_build_flags.patch
-@@ -16,12 +16,13 @@
-     CXXSTD_DEFINES = -Dlinux -D__i386__ -D_POSIX_SOURCE -D_BSD_SOURCE -D_SVID_SOURCE -DX_LOCALE
- @@ -177,7 +177,7 @@ CXXEXTRA_INCLUDES =
-       STD_INCLUDES =
--   STD_CPP_DEFINES = -traditional -Dlinux -D__i386__ -D_POSIX_SOURCE -D_BSD_SOURCE -D_SVID_SOURCE -DX_LOCALE
-+-  STD_CPP_DEFINES = -traditional -Dlinux -D__i386__ -D_POSIX_SOURCE -D_BSD_SOURCE -D_SVID_SOURCE -DX_LOCALE
-++  STD_CPP_DEFINES = -Dlinux -D__i386__ -D_POSIX_SOURCE -D_BSD_SOURCE -D_SVID_SOURCE -DX_LOCALE
-        STD_DEFINES = -Dlinux -D__i386__ -D_POSIX_SOURCE -D_BSD_SOURCE -D_SVID_SOURCE -DX_LOCALE
- - EXTRA_LOAD_FLAGS = -Wl,-rpath,$(SHLIBDIR)
- + EXTRA_LOAD_FLAGS = 
--   EXTRA_LDOPTIONS =
--   EXTRA_LIBRARIES =
-+  EXTRA_LDOPTIONS =
-+  EXTRA_LIBRARIES =
-               TAGS = ctags
- @@ -207,16 +207,16 @@ CXXEXTRA_INCLUDES =
-  
+--- a/asmixer.c
++++ b/asmixer.c
+@@ -26,10 +26,7 @@
+ #include <unistd.h>
+ 
+ #include <sys/mount.h>
+-#if defined(__linux__)
+-#include <linux/soundcard.h>
+-#endif
+-#if defined(__FreeBSD__) || defined(__FreeBSD_kernel__)
++#if defined(__linux__) || defined(__FreeBSD__) || defined(__FreeBSD_kernel__)
+ #include <sys/soundcard.h>
+ #endif
+ 
