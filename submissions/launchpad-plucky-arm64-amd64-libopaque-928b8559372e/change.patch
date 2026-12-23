@@ -1,28 +1,66 @@
---- a/debian/control
-+++ b/debian/control
-@@ -4,7 +4,8 @@
- Maintainer: Joost van Baal-Ilić <joostvb@debian.org>
- Uploaders: Stefan Marsiske <jdx5yg90@ctrlc.hu>
- Build-Depends: debhelper-compat (= 13), dh-exec (>=0.3), dh-python, pkgconf,
--   libsodium-dev, liboprf-dev (>= 0.3.2), pandoc, python3-all
-+   libsodium-dev, liboprf-dev (>= 0.3.2), pandoc, python3-all,
-+   python3-setuptools
- Standards-Version: 4.5.1
- Homepage: https://github.com/stef/libopaque
- Rules-Requires-Root: no
---- a/debian/patches/series
-+++ b/debian/patches/series
-@@ -1,3 +1,3 @@
--#0001-makefile-installation.patch
--#0002-fix-fcf-protection=full_error.patch
--#0003-cppflags.patch
-+0001-makefile-installation.patch
-+0002-fix-fcf-protection=full_error.patch
-+0003-cppflags.patch
---- a/debian/rules
-+++ b/debian/rules
-@@ -19,4 +19,3 @@
- 	dh_auto_install -- PREFIX=/usr
+--- a/src/makefile
++++ b/src/makefile
+@@ -63,30 +63,14 @@
+ debug: DEFINES=-DTRACE -DNORANDOM
+ debug: all
  
- # 	dh $@ --with javahelper
+-asan:
+-	CFLAGS=-fsanitize=address -static-libasan -g -march=native -Wall -O2 -g -fstack-protector-strong -fpic -Werror=format-security -Werror=implicit-function-declaration -Wl,-z,noexecstack $(DEFINES)
+-	ifeq ($(ARCH),x86_64)
+-	   CFLAGS+=-fcf-protection=full
+-	endif
+-	ifeq ($(ARCH),parisc64)
+-	else ifeq ($(ARCH),parisc64)
+-	else
+-	   CFLAGS+=-fstack-clash-protection
+-	endif
++asan: CFLAGS=-fsanitize=address -static-libasan -g -march=native -Wall -O2 -g -fstack-protector-strong -fpic -Werror=format-security -Werror=implicit-function-declaration -Wl,-z,noexecstack $(DEFINES)
++asan: CFLAGS+=-fstack-clash-protection
+ asan: DEFINES=-DTRACE -DNORANDOM
+ asan: LDFLAGS+= -fsanitize=address -static-libasan
+ asan: all
+ 
+-mingw64:
+-	 CFLAGS=-march=native -Wall -O2 -g -fstack-protector-strong -D_FORTIFY_SOURCE=2 -fasynchronous-unwind-tables -fpic -Werror=format-security -Werror=implicit-function-declaration -ftrapv $(DEFINES)
+-	ifeq ($(ARCH),x86_64)
+-	   CFLAGS+=-fcf-protection=full
+-	endif
+-	ifeq ($(ARCH),parisc64)
+-	else ifeq ($(ARCH),parisc64)
+-	else
+-	   CFLAGS+=-fstack-clash-protection
+-	endif
++mingw64: CFLAGS=-march=native -Wall -O2 -g -fstack-protector-strong -D_FORTIFY_SOURCE=2 -fasynchronous-unwind-tables -fpic -Werror=format-security -Werror=implicit-function-declaration -ftrapv $(DEFINES)
++mingw64: CFLAGS+=-fstack-clash-protection
+ mingw64: CC=x86_64-w64-mingw32-gcc
+ mingw64: LIBS=-L. -lws2_32 -Lwin/libsodium-win64/lib/ -Wl,-Bstatic -lsodium -Wl,-Bdynamic
+ mingw64: INC=-Iwin/libsodium-win64/include/sodium -Iwin/libsodium-win64/include
+@@ -178,28 +162,3 @@
+ win/libsodium-win64:
+ 	@echo 'win/libsodium-win64 not found.'
+ 	@echo 'download and unpack latest libsodium-*-mingw.tar.gz and unpack into win/'
+-	@echo 'https://download.libsodium.org/libsodium/releases/'
+-	@false
 -
+-clean: $(MANPAGES-clean)
+-	rm -f \
+-		*.o \
+-		aux_/*.o \
+-		libopaque.dll \
+-		libopaque.so \
+-		libopaque.a \
+-		tests/opaque-munit \
+-		tests/opaque-munit.exe \
+-		tests/opaque-munit.html \
+-		tests/opaque-munit.js \
+-		tests/opaque-test \
+-		tests/opaque-test.exe \
+-		tests/opaque-test.html \
+-		tests/opaque-test.js \
+-		tests/opaque-tv1 \
+-		tests/opaque-tv1.exe \
+-		tests/opaque-tv1.html \
+-		tests/opaque-tv1.js \
+-		utils/opaque
+-
+-.PHONY: all clean debug install test
