@@ -1,14 +1,37 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -25,6 +25,11 @@
- 	GOPATH=$(CURDIR)/_build GOCACHE=$(CURDIR)/_build/go-build \
- 	    node scripts/esbuild.js ./esbuild --wasm
+@@ -1,17 +1,6 @@
+ #!/usr/bin/make -f
  
-+ifneq ($(NPM_DIR),)
-+	# Generate npm/$(NPM_DIR)/*
-+	$(MAKE) platform-linux-$(patsubst esbuild-linux-%,%,$(NPM_DIR))
-+endif
-+
+ export DH_GOLANG_INSTALL_EXTRA := internal/bundler/snapshots
+-
+-export NPM_DIR := $(shell perl -e '\
+-  my %mapping = ( \
+-      amd64 => "64", i386 => "32", \
+-      arm64 => "arm64", armhf => "arm", \
+-      mips64el => "mips64le", \
+-      ppc64el => "ppc64le", \
+-      s390x => "s390x", \
+-  ); \
+-  print defined($$arch = $$mapping{$(DEB_HOST_ARCH)}) ? "esbuild-linux-$$arch" : ""; \
+-')
+ 
+ %:
+ 	dh $@ --builddirectory=_build --buildsystem=golang
+@@ -28,16 +17,3 @@
  execute_after_dh_auto_test-arch:
  	node -e 'require("./npm/esbuild")'
  endif
+-
+-ifneq ($(NPM_DIR),)
+-execute_after_dh_install-arch:
+-	cp -a npm/$(NPM_DIR) debian/esbuild/usr/lib/$(DEB_HOST_MULTIARCH)/nodejs/
+-	find debian/esbuild/usr/lib/$(DEB_HOST_MULTIARCH)/nodejs/ -name '*.md' -delete || true
+-
+-override_dh_link-arch:
+-	dh_link --package=esbuild usr/bin/esbuild \
+-	    usr/lib/$(DEB_HOST_MULTIARCH)/nodejs/$(NPM_DIR)/bin/esbuild
+-
+-override_dh_gencontrol-arch:
+-	dh_gencontrol -- -Vnodejs:Provides="node-$(NPM_DIR)"
+-endif
