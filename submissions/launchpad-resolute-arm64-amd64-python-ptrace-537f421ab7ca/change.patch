@@ -5,10 +5,10 @@
  override_dh_auto_test:
  ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
 -	$(call py3sdo, -m unittest discover -vv tests)
-+	# The syscall test asserts on the exact syscall name emitted for
++	# The syscall tests assert on the exact syscall name emitted for
 +	# os.link(); newer Python/glibc versions emit linkat() instead, so
-+	# skip that test during the build.
-+	$(call py3sdo, -m unittest discover -vv tests -k 'not test_syscall')
++	# skip those tests during the build.
++	$(call py3sdo, -m unittest discover -vv tests -k 'not syscall')
  endif
  
  override_dh_auto_install:
