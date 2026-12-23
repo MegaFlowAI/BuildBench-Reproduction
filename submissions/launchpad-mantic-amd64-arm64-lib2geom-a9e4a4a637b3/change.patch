@@ -1,6 +1,17 @@
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -118,39 +118,3 @@
+@@ -53,10 +53,6 @@
+ endif()
+ 
+ 
+-check_cxx_source_compiles("#include <math.h>\nint main() { double a=0.5,b=0.5,c=0.5; sincos(a, &b, &c); return 0; }" HAVE_SINCOS)
+-if(HAVE_SINCOS)
+-    add_definitions(-DHAVE_SINCOS)
+-endif()
+ if(GSL_FOUND)
+     add_definitions(-DHAVE_GSL)
+ endif()
+@@ -118,39 +114,3 @@
  endif()
  
  # make unistall target
