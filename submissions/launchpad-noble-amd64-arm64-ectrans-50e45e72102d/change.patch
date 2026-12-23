@@ -1,12 +1,31 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -28,7 +28,8 @@
+@@ -28,7 +28,7 @@
  	-DENABLE_MPI=On \
  	-DENABLE_FFTW=On \
  	-DENABLE_OMP=$(ENABLE_OMP) \
 -	-DENABLE_FORTRAN=On 
-+	-DENABLE_FORTRAN=On \
-+	-Dfiat_DIR=/usr/lib/$(DEB_HOST_MULTIARCH)/cmake/fiat
++	-DENABLE_FORTRAN=On
  
  # Test suite requires 4 processors. Fake it
  export OMPI_MCA_rmaps_base_oversubscribe=1
+@@ -37,17 +37,5 @@
+ 	dh $@ --buildsystem=ecbuild --builddir=debian/build --with fortran_mod
+ 
+ override_dh_auto_configure:
+-	dh_auto_configure -- ${BUILD_FLAGS} 
+-
+-override_dh_auto_test:
+-ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
+-	LD_LIBRARY_PATH=$(CURDIR)/debian/build/lib dh_auto_test || true
+-endif
+-
+-override_dh_auto_install:
+-	dh_auto_install
+-	chrpath -d $(INSTDIR)/usr/bin/ectrans-benchmark*
+-	chrpath -d $(INSTDIR)/$(LIBDIR)/*.so*
+-	# Fix broken paths
+-	sed -i -e 's%$${_IMPORT_PREFIX}/include/ectrans%/usr/include/${DEB_HOST_MULTIARCH}/ectrans%' \
+-		$(CMAKE_DIR)/ectrans/ectrans-targets.cmake	
++	dh_auto_configure -- \
++		-DCMAKE_PREFIX_PATH=/usr/lib/$(DEB_HOST_MULTIARCH)/cmake
