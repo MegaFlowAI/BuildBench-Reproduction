@@ -1,12 +1,12 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -57,7 +57,8 @@
- 	python3 setup.py build_src
+--- a/docs/source/usrman/conf.py
++++ b/docs/source/usrman/conf.py
+@@ -93,6 +93,9 @@
+     'python': ('https://docs.python.org/3/', ('/usr/share/doc/python3/html/objects.inv', None)),
+     'numpy': ('https://numpy.org/doc/stable/', None),
+ }
++
++# Disable intersphinx fetching when building offline (no network access).
++intersphinx_disabled_reftypes = ['*']
  
- override_dh_autoreconf:
--	dh_autoreconf debian/rules -- cythonize
-+	: # Use the C sources shipped in the upstream tarball; regenerating
-+	: # them with cython3-legacy is not compatible with Python 3.13.
+ napoleon_preprocess_types = True
  
- override_dh_auto_build-arch:
- 	dh_auto_build $@ -- \
