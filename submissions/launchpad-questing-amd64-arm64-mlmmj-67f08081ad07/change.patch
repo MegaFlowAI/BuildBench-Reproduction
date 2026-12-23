@@ -12,7 +12,8 @@
  	dh $@
  
  override_dh_auto_configure:
- 	dh_auto_configure -- $(EXTRA_CONF_OPTS)
+-	dh_auto_configure -- $(EXTRA_CONF_OPTS)
++	dh_auto_configure -- $(EXTRA_CONF_OPTS) CFLAGS="$(CFLAGS)"
 +
 +override_dh_auto_build:
 +	dh_auto_build
