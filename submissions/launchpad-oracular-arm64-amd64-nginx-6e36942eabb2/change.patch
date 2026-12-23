@@ -8,17 +8,10 @@
  			--with-threads
  
  common_configure_flags := \
-@@ -116,12 +117,4 @@
- 	cp -Pa $(CURDIR)/configure $(BUILDDIR_$*)/
- 	cp -Pa $(CURDIR)/contrib $(BUILDDIR_$*)/
- 	cp -Pa $(CURDIR)/src $(BUILDDIR_$*)/
--	cp -Pa $(CURDIR)/man $(BUILDDIR_$*)/
--	cd $(BUILDDIR_$*) && ./configure $($*_configure_flags)
--
--config.src:
--	dh_testdir
--	mkdir -p $(BUILDDIR_src)
--
--clean.%:
--	rm -rf $(BUILDDIR_$*)
-+	cp -Pa $(CURDIR)/man $(BUILDDIR_$*
+@@ -125,3 +126,6 @@
+ 
+ clean.%:
+ 	rm -rf $(BUILDDIR_$*)
++
++clean.src:
++	rm -rf $(BUILDDIR_src)
