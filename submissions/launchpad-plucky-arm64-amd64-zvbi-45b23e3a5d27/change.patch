@@ -15,7 +15,7 @@
  
  Author: Ileana Dumitrescu <ileanadumitrescu95@gmail.com>
  Date: 04 Dec 2024
-@@ -12,81 +11,22 @@
+@@ -12,81 +11,32 @@
  
  --- a/test/test-pdc.cc
  +++ b/test/test-pdc.cc
@@ -29,7 +29,7 @@
 - static void
 --print_time			(time_t			time)
 -+print_time			(time_t			time, const char * name)
-+@@ -1136,16 +1136,7 @@
++@@ -1136,16 +1136,16 @@
 + int
 + main (int argc, char *argv[])
   {
@@ -65,6 +65,16 @@
 +-
 +-	return 0;
 ++	/* Disabled on Debian, due to failures in chroots (Bug#1086327) */
+++	(void) argc;
+++	(void) argv;
+++	(void) test_pil_is_valid_date;
+++	(void) test_pil_to_time;
+++	(void) test_pil_validity_window;
+++	(void) test_pty_validity_window;
+++	(void) test_pil_from_string;
+++	(void) test_pdc_from_string;
+++	(void) test_pdc_to_string;
+++
 ++	return 0;
   }
   
