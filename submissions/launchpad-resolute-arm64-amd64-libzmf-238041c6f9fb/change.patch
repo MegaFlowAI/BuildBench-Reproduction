@@ -1,8 +1,14 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -36,3 +36,5 @@
- 	dh_auto_configure -- $(filter-out --without-docs,$(CONFIGURE_FLAGS))
- 	$(MAKE) $(NJOBS)
+@@ -30,9 +30,8 @@
  
-+override_dh_auto_test:
-+	# Tests are not built/run in this package build.
+ override_dh_auto_build-arch:
+ 	dh_auto_configure -- $(CONFIGURE_FLAGS)
+-	$(MAKE) $(NJOBS)
++	dh_auto_build -- $(NJOBS)
+ 
+ override_dh_auto_build-indep:
+ 	dh_auto_configure -- $(filter-out --without-docs,$(CONFIGURE_FLAGS))
+-	$(MAKE) $(NJOBS)
+-
++	dh_auto_build -- $(NJOBS)
