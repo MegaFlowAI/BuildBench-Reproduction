@@ -1,0 +1,26 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -32,6 +32,14 @@
+ ABINAME=amd64
+ endif
+ 
++# On arm64, linking the shared library with LTO objects that contain
++# IFUNC relocations makes binutils' BFD linker hit an assertion
++# (bfd/elfnn-aarch64.c:10164).  Use the upstream constructor-based
++# dispatch instead of IFUNC on arm64.
++ifeq ($(DEB_HOST_ARCH), arm64)
++DISABLE_IFUNC += --no-tryifunc
++endif
++
+ COMMAND_VALGRIND = $(shell command -v valgrind)
+ 
+ ifeq ($(filter /usr/bin/valgrind,$(COMMAND_VALGRIND)),)
+@@ -44,7 +52,7 @@
+ 	(! command -v pandoc) || autogen/man
+ 	head -v $(shell find . -name lib1305.3)
+ endif
+-	./configure --host=$(ABINAME) --prefix=/usr $(DISABLE_VALGRIND)
++	./configure --host=$(ABINAME) --prefix=/usr $(DISABLE_VALGRIND) $(DISABLE_IFUNC)
+ 
+ override_dh_auto_clean:
+ 	rm -rf ./build

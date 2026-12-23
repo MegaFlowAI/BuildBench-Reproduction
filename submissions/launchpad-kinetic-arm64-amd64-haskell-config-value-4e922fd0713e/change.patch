@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,4 +1,12 @@
+ #!/usr/bin/make -f
++
++# Ubuntu enables LTO by default (-flto=auto). GHC's dynamic objects on
++# x86_64 contain R_X86_64_PC32 relocations against the library's own
++# symbols; when ld.gold links them through gcc's LTO plugin it rejects
++# them ("requires dynamic R_X86_64_PC32 reloc ... recompile with -fPIC").
++# Strip the LTO flags from the flags that CDBS forwards to GHC's linker.
++export DEB_CFLAGS_MAINT_STRIP = -flto=auto -flto -ffat-lto-objects
++export DEB_LDFLAGS_MAINT_STRIP = -flto=auto -flto -ffat-lto-objects
+ 
+ # DEB_ENABLE_TESTS = yes
+ 

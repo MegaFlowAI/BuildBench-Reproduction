@@ -1,0 +1,25 @@
+--- a/ext/xxHash/xxh_x86dispatch.c
++++ b/ext/xxHash/xxh_x86dispatch.c
+@@ -53,8 +53,14 @@
+ #endif
+ 
+ #if !(defined(__x86_64__) || defined(__i386__) || defined(_M_IX86) || defined(_M_X64))
+-#  error "Dispatching is currently only supported on x86 and x86_64."
+-#endif
++/* The x86 dispatcher is only meaningful on x86/x86_64.  Instead of aborting
++ * the build on other architectures (e.g. arm64/aarch64), compile an empty
++ * translation unit: this file is an optional add-on and its symbols are not
++ * referenced by the bundled top-level xxhash.c. */
++#  define XXH_X86DISPATCH_UNSUPPORTED 1
++#endif
++
++#ifndef XXH_X86DISPATCH_UNSUPPORTED
+ 
+ /*!
+  * @def XXH_X86DISPATCH_ALLOW_AVX
+@@ -767,4 +773,5 @@
+ #if defined (__cplusplus)
+ }
+ #endif
++#endif /* XXH_X86DISPATCH_UNSUPPORTED */
+ /*! @} */

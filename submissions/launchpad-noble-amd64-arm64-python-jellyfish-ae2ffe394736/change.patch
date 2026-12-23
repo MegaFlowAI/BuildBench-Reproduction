@@ -1,0 +1,27 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -13,7 +13,16 @@
+ %:
+ 	dh $@ --buildsystem=pybuild
+ 
++# The documentation package is Architecture: all, so it is only built for
++# binary-indep (or a full binary) build.  In an architecture-only build
++# (binary-arch, as done by the buildds) it is excluded by debhelper, so the
++# documentation must not be built or installed in that case.
+ ifeq (,$(findstring nodoc,$(DEB_BUILD_PROFILES)))
++ifneq (,$(filter binary-indep binary,$(MAKECMDGOALS)))
++DOC_BUILD = yes
++endif
++
++ifeq ($(DOC_BUILD),yes)
+ override_dh_auto_build:
+ 	dh_auto_build
+ 	mkdocs build
+@@ -27,6 +36,7 @@
+ 	dh_installdocs --remaining-packages
+ 	mv debian/python-jellyfish-doc/usr/share/doc/python3-jellyfish/site debian/python-jellyfish-doc/usr/share/doc/python3-jellyfish/html
+ endif
++endif
+ 
+ override_dh_installchangelogs:
+ 	dh_installchangelogs docs/changelog.md

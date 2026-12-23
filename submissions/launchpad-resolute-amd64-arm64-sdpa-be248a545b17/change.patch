@@ -1,0 +1,23 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -33,7 +33,7 @@
+ 	DEB_CONFIGURE_EXTRA_FLAGS = --with-lapack="/usr/lib/$(DEB_HOST_MULTIARCH)/openblas-pthread/liblapack.a" --with-blas="/usr/lib/$(DEB_HOST_MULTIARCH)/openblas-pthread/libblas.a"
+ endif
+ 
+-MUMPS_LIBS="-ldmumps_seq -lsmumps_seq -lcmumps_seq -lzmumps_seq -lmumps_common_seq -lpord -lscotch -lesmumps -lgfortran -lquadmath"
++MUMPS_LIBS="-ldmumps_seq -lmumps_common_seq -lpord_seq -lmpiseq_seq -lscotch -lscotcherr -lesmumps -lgfortran -lquadmath"
+ # "/usr/lib/$(DEB_HOST_MULTIARCH)/libdmumps_seq.a /usr/lib/$(DEB_HOST_MULTIARCH)/libmumps_common_seq.a /usr/lib/$(DEB_HOST_MULTIARCH)/libmpiseq_seq.a /usr/lib/$(DEB_HOST_MULTIARCH)/libpord_seq.a -lscotch -lesmumps"
+ DEB_CONFIGURE_EXTRA_FLAGS += --with-mumps-libs=$(MUMPS_LIBS)
+ 
+@@ -47,6 +47,11 @@
+ SDPAM_DIR=$(CURDIR)/debian/sdpam
+ LIBSDPA_DIR=$(CURDIR)/debian/libsdpa-dev
+ override_dh_auto_build:
++	# The upstream configure script falls back to downloading the MUMPS
++	# sources with wget when its MUMPS link test fails, which cannot work in
++	# a package build.  Make sure the system MUMPS libraries are really used.
++	grep -q '^MUMPS_LIBS = .*-ldmumps_seq' Makefile || \
++	  { echo "MUMPS link test failed, refusing to download MUMPS sources"; exit 1; }
+ 	dh_auto_build
+ 	$(MAKE) -C mex \
+ 	  MAKE_INCLUDE_DIR=../etc COMPILE_ENVIRONMENT=octave \

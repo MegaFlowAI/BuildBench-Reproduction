@@ -1,0 +1,41 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,13 +3,27 @@
+ export DPKG_GENSYMBOLS_CHECK_LEVEL=4
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+ 
++# gtk-doc-tools is only a Build-Depends-Indep (marked <!nodoc>), so it is not
++# necessarily installed for architecture-only builds.  autoreconf runs
++# gtkdocize unconditionally because configure.ac uses GTK_DOC_CHECK, so only
++# enable the documentation when the tool is actually available.
++ifneq ($(shell which gtkdocize 2>/dev/null),)
++  with_gtk_doc = yes
++else
++  with_gtk_doc = no
++endif
++
+ %:
+ 	dh $@ --with gir
+ 
++ifeq ($(with_gtk_doc),yes)
+ ifeq ($(filter libmbim-glib-doc,$(shell dh_listpackages)),)
+ configure_flags += --disable-gtk-doc --disable-gtk-doc-html
+ else
+ configure_flags += --enable-gtk-doc --enable-gtk-doc-html
++endif
++else
++configure_flags += --disable-gtk-doc --disable-gtk-doc-html
+ endif
+ 
+ override_dh_auto_configure:
+@@ -23,3 +37,10 @@
+ 
+ override_dh_installexamples:
+ 	dh_installexamples -XMakefile
++
++# Without gtk-doc-tools the API documentation cannot be generated, so do not
++# try to ship the (empty) documentation package in that case.
++ifeq ($(with_gtk_doc),no)
++override_dh_auto_build-indep:
++	@echo "gtkdocize not available, skipping documentation build"
++endif

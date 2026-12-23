@@ -1,0 +1,20 @@
+--- a/HippoMocks/hippomocks.h
++++ b/HippoMocks/hippomocks.h
+@@ -87,8 +87,16 @@
+ 
+ #if defined(_M_IX86) || defined(__i386__) || defined(i386) || defined(_X86_) || defined(__THW_INTEL) ||  defined(__x86_64__) || defined(_M_X64)
+ #define SOME_X86
+-#elif defined(arm) || defined(__arm__) || defined(ARM) || defined(_ARM_) || defined(__aarch64__)
++#elif defined(arm) || defined(__arm__) || defined(ARM) || defined(_ARM_)
+ #define SOME_ARM
++#endif
++
++// The function-replacement code below only knows how to emit x86 and 32-bit
++// ARM (A32) instructions. On AArch64 the ARM32 encodings are invalid, so the
++// patched function would trap with SIGILL. Do not enable the ARM code path
++// (nor C function mocking) on AArch64.
++#if defined(__aarch64__) || defined(__arm64__) || defined(_M_ARM64)
++#undef SOME_ARM
+ #endif
+ 
+ #if defined(__x86_64__) || defined(_M_X64)

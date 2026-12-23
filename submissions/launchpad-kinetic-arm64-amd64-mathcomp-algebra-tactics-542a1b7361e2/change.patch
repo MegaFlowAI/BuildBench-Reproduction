@@ -1,0 +1,51 @@
+--- a/debian/control
++++ b/debian/control
+@@ -1,29 +1,29 @@
+ Source: mathcomp-algebra-tactics
++Section: math
++Priority: optional
+ Maintainer: Debian OCaml Maintainers <debian-ocaml-maint@lists.debian.org>
+-Uploaders: Julien Puydt <jpuydt@debian.org>
+-Section: ocaml
+-Priority: optional
+-Standards-Version: 4.6.1
++Uploaders:
++ Julien Puydt <jpuydt@debian.org>,
++Build-Depends: debhelper-compat (= 13),
++               coq (>= 8.13),
++               libcoq-mathcomp-algebra,
++               libcoq-mathcomp-zify,
++Standards-Version: 4.6.0
+ Rules-Requires-Root: no
+-Build-Depends: coq,
+-               debhelper-compat (= 13),
+-               dh-ocaml,
+-               libcoq-elpi,
+-               libcoq-mathcomp-zify
++Homepage: https://github.com/math-comp/algebra-tactics
++Vcs-Git: https://salsa.debian.org/ocaml-team/mathcomp-algebra-tactics.git
+ Vcs-Browser: https://salsa.debian.org/ocaml-team/mathcomp-algebra-tactics
+-Vcs-Git: https://salsa.debian.org/ocaml-team/mathcomp-algebra-tactics.git
+-Homepage: https://github.com/math-comp/algebra-tactics
+ 
+ Package: libcoq-mathcomp-algebra-tactics
+ Architecture: any
+-Depends: coq-${F:CoqABI}, libcoq-elpi, libcoq-mathcomp-zify, ${misc:Depends}
++Depends: ${misc:Depends},
++         ${ocaml:Depends},
++         ${shlibs:Depends},
++         libcoq-mathcomp-algebra,
++         libcoq-mathcomp-zify,
+ Provides: ${ocaml:Provides}
+-Suggests: ocaml-findlib
+ Description: Ring and field tactics for Mathematical Components
+- This package provides the 'ring' and 'field' tactics for
+- the Mathematical Components library, that work for any instance
+- of 'comRingType' and 'fieldType' through canonical structure inference.
++ This package provides the algebra-tactics library, which adds ring and
++ field tactics to the Mathematical Components library for Coq.
+  .
+- The Mathematical Components library is a coherent repository of
+- general-purpose formalized mathematical theories for the
+- Coq proof assistant.
++ Coq is a proof assistant for higher-order logic.

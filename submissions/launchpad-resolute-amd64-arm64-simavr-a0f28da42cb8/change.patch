@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -8,7 +8,10 @@
+          --show-field version \
+          | sed -e "s,\(.*\)-.*,\\1," -e "s,.*:,," -e "s,.dfsg[0-9]*,,")
+ 
+-export DEB_BUILD_MAINT_OPTIONS=hardening=+all
++# LTO breaks the build: linking the test binaries against the LTO-built
++# libsimavr.so makes ld segfault (collect2: fatal error: ld terminated with
++# signal 11) on some architectures (e.g. arm64). Disable LTO for this package.
++export DEB_BUILD_MAINT_OPTIONS=hardening=+all optimize=-lto
+ export DEB_CFLAGS_MAINT_APPEND=$(shell getconf LFS_CFLAGS)
+ 
+ MA = /$(shell dpkg-architecture -qDEB_HOST_MULTIARCH)

@@ -1,0 +1,37 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -59,6 +59,18 @@
+ add_subdirectory(src/qt6ct-qtplugin)
+ add_subdirectory(src/qt6ct-style)
+ 
++# Build the application as a position independent executable.  This is set on
++# the target only, so that the shared libraries/plugins are not affected
++# (mixing -fPIE with LTO breaks linking of shared objects).
++if(TARGET qt6ct)
++    include(CheckPIESupported)
++    check_pie_supported()
++    if(CMAKE_CXX_LINK_PIE_SUPPORTED)
++        set_property(TARGET qt6ct PROPERTY POSITION_INDEPENDENT_CODE TRUE)
++        target_link_options(qt6ct PRIVATE -pie)
++    endif()
++endif()
++
+ install(DIRECTORY qss DESTINATION ${CMAKE_INSTALL_DATADIR}/qt6ct)
+ install(DIRECTORY colors DESTINATION ${CMAKE_INSTALL_DATADIR}/qt6ct)
+ 
+--- a/debian/rules
++++ b/debian/rules
+@@ -7,8 +7,11 @@
+ 
+ 
+ # Extra hardening flags with cmake
+-export DEB_CXXFLAGS_MAINT_APPEND = -fpie
+-export DEB_LDFLAGS_MAINT_APPEND  = -z relro -pie -fPIE
++# Note: PIE flags must not be applied globally, otherwise the shared
++# libraries/plugins fail to link when LTO is enabled (relocations against
++# Qt symbols in read-only sections).  PIE is applied to the executable only,
++# via the CMake target property below.
++export DEB_LDFLAGS_MAINT_APPEND  = -z relro
+ 
+ 
+ # Move plugins for cross builds

@@ -1,0 +1,79 @@
+--- a/src/date.rs
++++ b/src/date.rs
+@@ -1,12 +1,18 @@
+ use crate::generated::apr_date_checkmask;
+ use crate::time::Time;
++use std::ffi::c_char;
+ 
+ pub fn checkmask(data: &str, mask: &str) -> bool {
+-    unsafe { apr_date_checkmask(data.as_ptr() as *const i8, mask.as_ptr() as *const i8) != 0 }
++    unsafe {
++        apr_date_checkmask(
++            data.as_ptr() as *const c_char,
++            mask.as_ptr() as *const c_char,
++        ) != 0
++    }
+ }
+ 
+ pub fn parse_http(data: &str) -> Option<Time> {
+-    let rv = unsafe { crate::generated::apr_date_parse_http(data.as_ptr() as *const i8) };
++    let rv = unsafe { crate::generated::apr_date_parse_http(data.as_ptr() as *const c_char) };
+     if rv == 0 {
+         None
+     } else {
+@@ -15,7 +21,7 @@
+ }
+ 
+ pub fn parse_rfc(data: &str) -> Option<Time> {
+-    let rv = unsafe { crate::generated::apr_date_parse_rfc(data.as_ptr() as *const i8) };
++    let rv = unsafe { crate::generated::apr_date_parse_rfc(data.as_ptr() as *const c_char) };
+     if rv == 0 {
+         None
+     } else {
+--- a/src/getopt.rs
++++ b/src/getopt.rs
+@@ -177,10 +177,11 @@
+     }
+ 
+     pub fn getopt(&mut self, opts: impl IntoAllowedOptionChars) -> GetoptResult {
+-        let mut opts: Vec<i8> = opts.into_iter().map(|c| c as i8).collect();
++        let mut opts: Vec<std::ffi::c_char> =
++            opts.into_iter().map(|c| c as std::ffi::c_char).collect();
+         opts.push(0);
+         let mut option_ch = 0;
+-        let mut option_arg: *const i8 = std::ptr::null_mut();
++        let mut option_arg: *const std::ffi::c_char = std::ptr::null_mut();
+ 
+         let rv = unsafe {
+             crate::generated::apr_getopt(
+@@ -215,7 +216,7 @@
+ 
+     pub fn getopt_long(&mut self, opts: &[Option]) -> GetoptResult {
+         let mut option_ch: i32 = 0;
+-        let mut option_arg: *const i8 = std::ptr::null();
++        let mut option_arg: *const std::ffi::c_char = std::ptr::null();
+         let mut opts = opts
+             .iter()
+             .map(|o| o.as_ptr())
+--- a/src/hash.rs
++++ b/src/hash.rs
+@@ -215,7 +215,7 @@
+ pub fn hash_default(key: &[u8]) -> u32 {
+     unsafe {
+         let mut len = key.len() as crate::generated::apr_ssize_t;
+-        crate::generated::apr_hashfunc_default(key.as_ptr() as *const i8, &mut len)
++        crate::generated::apr_hashfunc_default(key.as_ptr() as *const std::ffi::c_char, &mut len)
+     }
+ }
+ 
+--- a/src/pool.rs
++++ b/src/pool.rs
+@@ -67,7 +67,7 @@
+     /// Set a tag for the pool.
+     pub fn tag(&self, tag: &str) {
+         unsafe {
+-            generated::apr_pool_tag(self.0, tag.as_ptr() as *const i8);
++            generated::apr_pool_tag(self.0, tag.as_ptr() as *const std::ffi::c_char);
+         }
+     }
+ 

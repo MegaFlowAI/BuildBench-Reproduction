@@ -1,0 +1,12 @@
+--- a/transport/internet/headers/http/http.go
++++ b/transport/internet/headers/http/http.go
+@@ -117,6 +117,9 @@
+ 	}
+ 
+ 	// Check req
++	if h.req == nil || h.req.URL == nil {
++		return nil, ErrHeaderMisMatch
++	}
+ 	path := h.req.URL.Path
+ 	hasThisURI := false
+ 	for _, u := range h.expectedHeader.Uri {

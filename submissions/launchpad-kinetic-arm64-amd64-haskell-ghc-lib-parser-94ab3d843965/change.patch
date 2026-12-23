@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -9,5 +9,11 @@
+        DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-options="-O0 -optc--param -optcggc-min-expand=10"
+ endif
+ 
++# GHC's x86_64 code generator emits PC-relative references to data symbols
++# even in dynamic/PIC objects.  Newer gold (binutils 2.39) rejects the
++# resulting text relocations with "requires dynamic R_X86_64_PC32 reloc".
++# Permit them explicitly; the shared library is far below the 2GB limit.
++DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-option=-optl-Wl,-z,notext
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk

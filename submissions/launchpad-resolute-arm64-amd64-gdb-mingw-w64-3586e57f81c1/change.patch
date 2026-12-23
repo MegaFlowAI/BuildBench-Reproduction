@@ -1,0 +1,48 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -52,6 +52,11 @@
+ dpkg_buildflags_indep_32 = DEB_HOST_ARCH=i386 DEB_BUILD_MAINT_OPTIONS="hardening=-relro,-bindnow,-pie,-format" DEB_LDFLAGS_MAINT_APPEND="-Xlinker --no-insert-timestamp -static" dpkg-buildflags
+ dpkg_buildflags_indep_64 = DEB_HOST_ARCH=amd64 DEB_BUILD_MAINT_OPTIONS="hardening=-relro,-bindnow,-pie,-format" DEB_LDFLAGS_MAINT_APPEND="-Xlinker --no-insert-timestamp -static" dpkg-buildflags
+ 
++# dpkg-buildflags may emit host-specific flags (e.g. -specs=.../no-pie-compile.specs,
++# -fcf-protection, -D_FORTIFY_SOURCE) which the mingw-w64 cross compilers cannot use.
++# Filter those out of the exported cmdline for the mingw cross builds.
++mingw_filter = sed -e 's/-specs=[^ ]*//g' -e 's/-fcf-protection//g' -e 's/-D_FORTIFY_SOURCE=[^ ]*//g' -e 's/-Wdate-time//g' -e 's/-fstack-clash-protection//g' -e 's/-fno-stack-clash-protection//g' -e 's/-fstack-protector-strong//g' -e 's/-fno-omit-frame-pointer//g' -e 's/-mno-omit-leaf-frame-pointer//g' -e 's/  */ /g'
++
+ spelling = grep -rl "$(1)" $(upstream_dir) | xargs -r sed -i "s/$(1)/$(2)/g"
+ 
+ %:
+@@ -97,7 +102,7 @@
+ 				--host=$$target --target=$$target \
+ 				CC=$$target-gcc-posix CXX=$$target-g++-posix \
+ 				--disable-werror \
+-				$(shell $(dpkg_buildflags_indep_32) --export=cmdline); \
++				$(shell $(dpkg_buildflags_indep_32) --export=cmdline | $(mingw_filter)); \
+ 		done; \
+ 	done
+ 	for target in $(targets64); do \
+@@ -109,7 +114,7 @@
+ 				--host=$$target --target=$$target \
+ 				CC=$$target-gcc-posix CXX=$$target-g++-posix \
+ 				--disable-werror \
+-				$(shell $(dpkg_buildflags_indep_64) --export=cmdline); \
++				$(shell $(dpkg_buildflags_indep_64) --export=cmdline | $(mingw_filter)); \
+ 		done; \
+ 	done
+ 
+@@ -124,13 +129,13 @@
+ 	set -e; \
+ 	for target in $(targets32); do \
+ 		for project in $(gdbserver_projects); do \
+-			$(shell $(dpkg_buildflags_indep_32) --export=sh); \
++			$(shell $(dpkg_buildflags_indep_32) --export=sh | $(mingw_filter)); \
+ 			dh_auto_build --parallel -B$(build_gdbserver_dir)/$$target/$$project -- V=1; \
+ 		done; \
+ 	done; \
+ 	for target in $(targets64); do \
+ 		for project in $(gdbserver_projects); do \
+-			$(shell $(dpkg_buildflags_indep_64) --export=sh); \
++			$(shell $(dpkg_buildflags_indep_64) --export=sh | $(mingw_filter)); \
+ 			dh_auto_build --parallel -B$(build_gdbserver_dir)/$$target/$$project -- V=1; \
+ 		done; \
+ 	done

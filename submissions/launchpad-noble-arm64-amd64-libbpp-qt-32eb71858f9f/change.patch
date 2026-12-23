@@ -1,0 +1,6 @@
+--- a/debian/libbpp-qt2t64.lintian-overrides
++++ b/debian/libbpp-qt2t64.lintian-overrides
+@@ -1 +1,2 @@
+ libbpp-qt2t64: package-name-doesnt-match-sonames libbpp-qt2
++libbpp-qt2t64: no-symbols-control-file
+Deleted file: debian/libbpp-qt2t64.symbols.amd64

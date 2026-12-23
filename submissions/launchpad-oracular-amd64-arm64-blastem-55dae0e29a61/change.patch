@@ -1,0 +1,64 @@
+--- a/backend.c
++++ b/backend.c
+@@ -6,7 +6,7 @@
+ #include "backend.h"
+ #include <stdlib.h>
+ 
+-deferred_addr * defer_address(deferred_addr * old_head, uint32_t address, uint8_t *dest)
++deferred_addr * defer_address(deferred_addr * old_head, uint32_t address, code_ptr dest)
+ {
+ 	deferred_addr * new_head = malloc(sizeof(deferred_addr));
+ 	new_head->next = old_head;
+@@ -30,7 +30,7 @@
+ 	deferred_addr **last_next = head_ptr;
+ 	while(cur)
+ 	{
+-		code_ptr native = get_native(context, cur->address);//get_native_address(opts->native_code_map, cur->address);
++		code_ptr native = (code_ptr)get_native(context, cur->address);//get_native_address(opts->native_code_map, cur->address);
+ 		if (native) {
+ 			int32_t disp = native - (cur->dest + 4);
+ 			code_ptr out = cur->dest;
+--- a/backend.h
++++ b/backend.h
+@@ -80,7 +80,7 @@
+ 
+ typedef uint8_t * (*native_addr_func)(void * context, uint32_t address);
+ 
+-deferred_addr * defer_address(deferred_addr * old_head, uint32_t address, uint8_t *dest);
++deferred_addr * defer_address(deferred_addr * old_head, uint32_t address, code_ptr dest);
+ void remove_deferred_until(deferred_addr **head_ptr, deferred_addr * remove_to);
+ void process_deferred(deferred_addr ** head_ptr, void * context, native_addr_func get_native);
+ 
+--- a/m68k_core.c
++++ b/m68k_core.c
+@@ -191,7 +191,7 @@
+ 	code_info *code = &opts->gen.code;
+ 	code_ptr dest_addr = get_native_address(opts, address);
+ 	if (!dest_addr) {
+-		opts->gen.deferred = defer_address(opts->gen.deferred, address, code->cur + 1);
++		opts->gen.deferred = defer_address(opts->gen.deferred, address, (code_ptr)((uint8_t *)code->cur + 1));
+ 		//dummy address to be replaced later, make sure it generates a 4-byte displacement
+ 		dest_addr = code->cur + 256;
+ 	}
+--- a/m68k_core_x86.c
++++ b/m68k_core_x86.c
+@@ -836,7 +836,7 @@
+ 		cycles(&opts->gen, 10);
+ 		code_ptr dest_addr = get_native_address(opts, after + disp);
+ 		if (!dest_addr) {
+-			opts->gen.deferred = defer_address(opts->gen.deferred, after + disp, code->cur + 1);
++			opts->gen.deferred = defer_address(opts->gen.deferred, after + disp, (code_ptr)((uint8_t *)code->cur + 1));
+ 			//dummy address to be replaced later, make sure it generates a 4-byte displacement
+ 			dest_addr = code->cur + 256;
+ 		}
+--- a/z80_to_x86.c
++++ b/z80_to_x86.c
+@@ -2064,7 +2064,7 @@
+ 		if (inst->addr_mode != Z80_REG_INDIRECT) {
+ 			code_ptr call_dst = z80_get_native_address(context, inst->immed);
+ 			if (!call_dst) {
+-				opts->gen.deferred = defer_address(opts->gen.deferred, inst->immed, code->cur + 1);
++				opts->gen.deferred = defer_address(opts->gen.deferred, inst->immed, (code_ptr)((uint8_t *)code->cur + 1));
+ 				//fake address to force large displacement
+ 				call_dst = code->cur + 256;
+ 			}

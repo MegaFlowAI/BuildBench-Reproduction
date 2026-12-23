@@ -1,0 +1,26 @@
+--- a/gost_prov_digest.c
++++ b/gost_prov_digest.c
+@@ -141,9 +141,22 @@
+  * actual implementation.
+  */
+ typedef void (*fptr_t)(void);
++/*
++ * Pre-create the legacy EVP_MD objects for the provider digests at library
++ * load time.  Doing this lazily from the provider's get_params callback
++ * (which runs inside the EVP_MD_fetch machinery) is unsafe: it creates a
++ * legacy method and registers digest aliases re-entrantly and crashes.
++ */
++static void __attribute__((constructor)) GOST_prov_digests_init(void)
++{
++    GOST_init_digest(&GostR3411_94_digest);
++    GOST_init_digest(&GostR3411_2012_256_digest);
++    GOST_init_digest(&GostR3411_2012_512_digest);
++}
++
+ #define MAKE_FUNCTIONS(name)                                            \
+     static OSSL_FUNC_digest_get_params_fn name##_get_params;            \
+-    static int name##_get_params(OSSL_PARAM *params)                    \
++    static int name##_get_params(OSSL_PARAM *params)           \                    \
+     {                                                                   \
+         return digest_get_params(GOST_init_digest(&name), params);      \
+     }                                                                   \

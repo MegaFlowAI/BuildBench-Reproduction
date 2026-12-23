@@ -1,0 +1,23 @@
+--- a/src/xport_import.cc
++++ b/src/xport_import.cc
+@@ -138,12 +138,20 @@
+ D_ASSERT_SIMD(avxfile);
+ // D_ASSERT_SIMD(avx512ffile);
+ void loadoptions() {
++#if defined WINCPUID || defined LINUXCPUID
+   if (!sse)
+     RFERROR("programm does not run on machine that old (even not having sse)\n");
+   C_ASSERT_ANYSIMD(xport);
+   C_ASSERT_SIMD(avxfile, avx);
+   C_ASSERT_SIMD(avx2file, avx2);
+   // C_ASSERT_SIMD(avx512ffile, avx512f);
++#else
++  /* Neither __cpuid nor the x86 asm 'cpuid' is available (e.g. on
++     arm/aarch64). The SIMD runtime detection cannot be carried out, so
++     assume that no SIMD has been compiled in and skip the checks. */
++  Uint alluse = noUSE, miss = noMISS, allmiss = noMISS;
++  (void) miss;
++#endif
+ 
+   MEMSET(PIDKEY, 0, PIDMODULUS * sizeof(KEY_type *));
+   pid(&parentpid);

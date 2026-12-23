@@ -1,0 +1,32 @@
+--- a/apt/cache.py
++++ b/apt/cache.py
+@@ -182,6 +182,12 @@
+             "/var/cache/apt/archives/partial",
+             "/var/lib/apt/lists/partial",
+         ]
++        # Never try to create anything below the real root directory:
++        # it may be read-only for the caller and, for instance,
++        # /etc/apt/sources.list can legitimately be absent when only
++        # deb822 sources are used.
++        if os.path.abspath(rootdir) == "/":
++            return
+         for d in dirs:
+             if not os.path.exists(rootdir + d):
+                 # print "creating: ", rootdir + d
+--- a/tests/test_lp659438.py
++++ b/tests/test_lp659438.py
+@@ -63,8 +63,12 @@
+ 
+     def tearDown(self):
+         # this resets the rootdir apt_pkg.config to ensure it does not
+-        # "pollute" the later tests
+-        apt.cache.Cache(rootdir="/")
++        # "pollute" the later tests. Do not construct a Cache here: that
++        # would try to create /etc/apt/sources.list in the real root,
++        # which is not writable (and may not even exist) during builds.
++        apt_pkg.config.set("Dir", "/")
++        apt_pkg.config.set("Dir::State::status", "/var/lib/dpkg/status")
++        apt_pkg.init_system()
+         shutil.rmtree(self.chroot_path)
+ 
+     def test_survive_reqreinst(self):

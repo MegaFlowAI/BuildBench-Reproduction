@@ -1,0 +1,22 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -6,6 +6,10 @@
+ ifneq (,$(shell command -v nvcc))
+ export CC = cuda-gcc
+ export CXX = cuda-g++
++# nvcc must use the same host compiler as the rest of the build; the default
++# gcc on aarch64 (GCC 13) pulls in SVE types in bits/math-vector.h that
++# nvcc's cudafe++ cannot parse.
++export CUDAHOSTCXX = cuda-g++
+ endif
+ 
+ %:
+@@ -24,6 +28,8 @@
+ 		-DUSE_LIBUV=OFF \
+ 		-DUSE_CUDA=ON \
+         -DGLOO_USE_CUDA_TOOLKIT=ON \
++		-DCMAKE_CUDA_HOST_COMPILER=cuda-g++ \
++		-DCMAKE_CUDA_FLAGS="-ccbin cuda-g++" \
+ 		-DUSE_NCCL=ON \
+ 		-DUSE_ROCM=OFF \
+ 		-DUSE_RCCL=OFF \

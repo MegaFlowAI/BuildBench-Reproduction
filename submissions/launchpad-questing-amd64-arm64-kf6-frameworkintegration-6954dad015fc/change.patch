@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,6 +2,13 @@
+ # -*- makefile -*-
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
++
++# On arm64 the toolchain emits "GCS is required by -z gcs, but this shared
++# library lacks the necessary property note" warnings for the prebuilt
++# dependencies. Combined with -Wl,--fatal-warnings (added by KDECMakeSettings)
++# these warnings abort the link of libKF6Style.so and
++# FrameworkIntegrationPlugin.so. Do not let linker warnings be fatal.
++export LDFLAGS += -Wl,--no-fatal-warnings
+ 
+ %:
+ 	dh $@

@@ -1,0 +1,19 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,7 +1,16 @@
+ #!/usr/bin/make -f
+ 
+ # https://launchpad.net/bugs/2144301
++# The llvm backend is needed to work around an LTO issue, but on x86_64 it
++# emits non-PIC code for the dynamic objects that haddock links into a shared
++# object, which makes the build fail with:
++#   relocation R_X86_64_PC32 ... can not be used when making a shared object
++# So only use it on the architectures where it is actually required.
++ifneq ($(DEB_HOST_ARCH),amd64)
+ export DEB_SETUP_GHC_CONFIGURE_ARGS := --datasubdir=taffybar --ghc-options='-fllvm -optl -z -optl relro'
++else
++export DEB_SETUP_GHC_CONFIGURE_ARGS := --datasubdir=taffybar --ghc-options='-optl -z -optl relro'
++endif
+ 
+ %:
+ 	dh $@

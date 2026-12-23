@@ -1,0 +1,29 @@
+--- a/meson.build
++++ b/meson.build
+@@ -1,8 +1,25 @@
+ project('obs-time-source', 'c', version : '0.2',
+ 	default_options : ['buildtype=release', 'warning_level=3'])
+ 
++# libobs-dev 29.1.3+dfsg-2 ships a libobs.pc whose Cflags contain raw CMake
++# generator expressions (e.g.
++# "$<$<AND:$<COMPILE_LANGUAGE:C>,$<BOOL:C_COMPILER_SUPPORTS_OPENMP_SIMD>>:-fopenmp-simd>")
++# which are meaningless to a plain C compiler and make the build fail with
++# "linker input file not found".  Drop any such flag coming from pkg-config.
++libobs_dep = dependency('libobs')
++libobs_cflags = []
++foreach flag : libobs_dep.get_compile_args()
++  if not flag.contains('$<') and not flag.contains('$>')
++    libobs_cflags += flag
++  endif
++endforeach
++libobs_dep = declare_dependency(
++  compile_args : libobs_cflags,
++  link_args : libobs_dep.get_link_args(),
++)
++
+ deps = [
+-	dependency('libobs'),
++	libobs_dep,
+ 	dependency('pangocairo'),
+ ]
+ 

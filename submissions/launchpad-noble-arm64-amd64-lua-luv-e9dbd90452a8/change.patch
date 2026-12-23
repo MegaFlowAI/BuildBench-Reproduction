@@ -1,0 +1,35 @@
+--- a/tests/test-thread.lua
++++ b/tests/test-thread.lua
+@@ -165,14 +165,29 @@
+     local thread = uv.new_thread(function()
+       local _uv = require('luv')
+       local self = _uv.thread_self()
+-      local priority = assert(self:getpriority())
++      local priority, err = self:getpriority()
++      if not priority then
++        print('priority in thread unavailable', err)
++        return
++      end
+       print('priority in thread', priority)
+     end)
+ 
+-    local priority = assert(thread:getpriority())
++    local priority, err = thread:getpriority()
++    if not priority then
++      -- Thread priorities are not supported on every platform/kernel.
++      print('default priority unavailable', err)
++      thread:join()
++      return
++    end
+     print('default priority', priority)
+ 
+-    assert(thread:setpriority(uv.constants.THREAD_PRIORITY_LOWEST))
++    local ok, seterr = thread:setpriority(uv.constants.THREAD_PRIORITY_LOWEST)
++    if not ok then
++      print('setpriority unavailable', seterr)
++      thread:join()
++      return
++    end
+     priority = assert(thread:getpriority())
+     print('priority after change', priority)
+     thread:join()

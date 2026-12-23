@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,10 +5,13 @@
+ 
+ override_dh_auto_configure:
+ 	dh_auto_configure -- -DBUILD_SHARED_LIBS=ON \
++		-DOQS_DIST_BUILD=ON \
++		-DOQS_OPT_TARGET=generic \
+ 		-DOQS_ENABLE_KEM_hqc_128=OFF \
+ 		-DOQS_ENABLE_KEM_hqc_192=OFF \
+ 		-DOQS_ENABLE_KEM_hqc_256=OFF \
+ 		-DOQS_PERMIT_UNSUPPORTED_ARCHITECTURE=ON \
++		-DCMAKE_C_FLAGS="-Wno-error=array-parameter" \
+ 		-GNinja
+ 
+ # Do not execute dh_dwz due to #968670

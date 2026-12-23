@@ -1,0 +1,37 @@
+--- a/setup.py
++++ b/setup.py
+@@ -168,6 +168,13 @@
+             return "generic"
+ 
+         # Linux/Darwin x86_64
++        # Debian/Ubuntu: build the portable x86_64 kernels only. The
++        # x86_64/skx/knl kernel sets require compiler flags that recent
++        # toolchains no longer accept, and the resulting binaries would not
++        # be portable across x86_64 machines anyway.
++        if os.environ.get("BLIS_PORTABLE_X86_64"):
++            return "x86_64_no_skx"
++
+         # Try to detect which compiler flags are supported
+         supports_znver1 = self.check_compiler_arch("znver1")
+         supports_znver2 = self.check_compiler_arch("znver2")
+@@ -191,7 +198,7 @@
+         try:
+             subprocess.check_call(
+                 " ".join(self.compiler.compiler)
+-                + " {flag} -E -xc - -o -".format(flag=flag),
++                + " {flag} -E -xc /dev/null -o /dev/null".format(flag=flag),
+                 stdin=DEVNULL,
+                 stdout=DEVNULL,
+                 stderr=DEVNULL,
+--- a/debian/rules
++++ b/debian/rules
+@@ -6,5 +6,9 @@
+ 
+ export DEB_BUILD_MAINT_OPTIONS=hardening=+all
+ 
++# Build the portable x86_64 BLIS kernels (no AVX-512/SKX/KNL kernel sets),
++# so the package builds with current toolchains and runs on any x86_64 CPU.
++export BLIS_PORTABLE_X86_64=1
++
+ %:
+ 	dh $@ --buildsystem=pybuild

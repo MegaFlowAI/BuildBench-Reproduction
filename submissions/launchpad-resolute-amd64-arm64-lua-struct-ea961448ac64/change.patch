@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,3 +2,9 @@
+ 
+ %:
+ 	dh $@ --buildsystem=lua --with lua
++
++# The upstream test suite requires a 64-bit integer type for the
++# 'i8'/'i16' formats; on 32-bit 'long' architectures (e.g. arm64 has
++# 64-bit long, but the default must not depend on the arch) force it.
++override_dh_auto_test:
++	dh_auto_test -- LUA_TEST=teststruct.lua

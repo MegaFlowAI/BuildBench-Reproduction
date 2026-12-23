@@ -1,0 +1,11 @@
+--- a/tests/test-govirt.c
++++ b/tests/test-govirt.c
+@@ -203,7 +203,7 @@
+     govirt_mock_httpd_add_request(httpd, "GET", "/ovirt-engine/api/vms", vms_body);
+     govirt_mock_httpd_start(httpd);
+ 
+-    proxy = ovirt_proxy_new("localhost:" G_STRINGIFY(GOVIRT_HTTPS_PORT));
++    proxy = ovirt_proxy_new("127.0.0.1:" G_STRINGIFY(GOVIRT_HTTPS_PORT));
+     ovirt_proxy_set_mock_ca(proxy);
+     api = ovirt_proxy_fetch_api(proxy, &error);
+     g_test_assert_expected_messages();

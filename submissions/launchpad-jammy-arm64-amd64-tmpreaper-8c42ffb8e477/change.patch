@@ -1,0 +1,33 @@
+--- a/configure
++++ b/configure
+@@ -580,8 +580,8 @@
+ # Identity of this package.
+ PACKAGE_NAME='tmpreaper'
+ PACKAGE_TARNAME='tmpreaper'
+-PACKAGE_VERSION='1.6.15'
+-PACKAGE_STRING='tmpreaper 1.6.15'
++PACKAGE_VERSION='1.6.16'
++PACKAGE_STRING='tmpreaper 1.6.16'
+ PACKAGE_BUGREPORT='tmpreaper@packages.debian.org'
+ PACKAGE_URL=''
+ 
+@@ -2711,7 +2711,7 @@
+ 
+ # Define the identity of the package.
+  PACKAGE='tmpreaper'
+- VERSION='1.6.15'
++ VERSION='1.6.16'
+ 
+ 
+ cat >>confdefs.h <<_ACEOF
+--- a/debian/rules
++++ b/debian/rules
+@@ -39,6 +39,8 @@
+ build: build-stamp
+ build-stamp:
+ 	dh_testdir
++	DEB_CFLAGS_MAINT_APPEND=-DDEBIAN dh_auto_configure
++	dh_auto_build
+ 	./tmpreaper -h 2>&1 | grep 'tmpreaper -- Version: '$(debian_version)-DEB || (echo "You forgot to fix the VERSION in configure.ac!"; exit 1)
+ 	touch build-stamp
+ 

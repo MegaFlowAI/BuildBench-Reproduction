@@ -1,0 +1,10 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -8,6 +8,7 @@
+ 	dh $@ --with autoreconf
+ 
+ override_dh_auto_configure:
++	rm -f *.o .libs/*.o
+ 	dh_auto_configure -- --with-pam-dir=/lib/$(DEB_HOST_MULTIARCH)/security 
+ 
+ override_dh_fixperms:

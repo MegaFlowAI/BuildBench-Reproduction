@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -13,6 +13,11 @@
+ endif
+ export DEB_LDFLAGS_MAINT_APPEND=-Wl,-Bsymbolic-functions
+ export DEB_BUILD_MAINT_OPTIONS=hardening=-all,+format,+relro
++# dpkg-dev >= 1.22.5 injects -fcf-protection / -fno-cf-protection on x86
++# (the "future" hardening feature).  Since all hardening features are
++# disabled here, drop those arch-specific flags as well: they are not
++# understood by the compiler on other architectures.
++export DEB_CFLAGS_MAINT_STRIP=-fcf-protection -fno-cf-protection
+ 
+ %:
+ 	dh  $@  --with movetousr

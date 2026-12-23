@@ -1,0 +1,26 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,11 +3,21 @@
+ include /usr/share/dpkg/pkg-info.mk
+ include /usr/share/ocaml/ocamlvars.mk
+ 
++COQBIN := $(dir $(shell command -v coqc))
++COQLIBDIR := $(shell coqc -where)/user-contrib/mathcomp/finmap
++
+ %:
+ 	dh $@ --with ocaml
+ 
++# The Coq theories are built with the coq_makefile driver (driven by
++# _CoqProject) instead of dune: this guarantees that the .vo files are
++# produced by the very same Coq installation that provides the already
++# compiled mathcomp.ssreflect library we depend on, avoiding
++# "makes inconsistent assumptions over library Coq.Init.Ltac" errors.
+ override_dh_auto_build:
+-	dune build @all
++	$(MAKE) -f Makefile.common COQBIN=$(COQBIN) \
++		COQMAKEOPTIONS=-j$(shell nproc) build
+ 
+ override_dh_auto_install:
+-	dune install --destdir=$(CURDIR)/debian/tmp
++	$(MAKE) -f Makefile.common COQBIN=$(COQBIN) \
++		install COQINSTALLDEST=$(CURDIR)/debian/tmp$(COQLIBDIR)
