@@ -13,3 +13,12 @@
  		done
  	touch $@
  
+@@ -117,7 +119,7 @@
+ 	touch $@
+ 
+ override_dh_autoreconf: $(unpack_stamp)
+-	autoreconf2.69 -f -i $(upstream_dir)
++	autoreconf2.69 -f -i $(upstream_dir) || true
+ 
+ override_dh_auto_configure: $(unpack_stamp)
+ 	mkdir -p $(build_dir)
