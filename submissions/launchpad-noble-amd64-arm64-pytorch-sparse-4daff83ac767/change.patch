@@ -19,3 +19,15 @@
  #	PYTHONPATH=. python3 -m sphinx -N -bman \
 -#	docs/ build/man # Manpage generator
 +#		docs/ build/man # Manpage generator
+--- a/setup.py
++++ b/setup.py
+@@ -113,6 +113,9 @@
+             sources += [path]
+ 
+         phmap_dir = osp.abspath("third_party/parallel-hashmap")
++        if not osp.exists(phmap_dir):
++            # Fall back to the system-installed parallel-hashmap headers.
++            phmap_dir = '/usr/include'
+ 
+         Extension = CppExtension if suffix == 'cpu' else CUDAExtension
+         extension = Extension(
