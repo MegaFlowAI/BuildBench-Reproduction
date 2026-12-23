@@ -1,17 +1,11 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -22,6 +22,14 @@
- 	rm -rf .mypy_cache .pytest_cache
- 	dh_clean
+@@ -13,7 +13,7 @@
+ export PYBUILD_NAME=msgspec
+ export PYBUILD_BEFORE_TEST=cp {dir}/msgspec/_core.c {build_dir}/msgspec
+ export PYBUILD_AFTER_TEST=rm -rf {build_dir}/msgspec/_core.c
+-export PYBUILD_TEST_ARGS=--ignore=tests/test_cpylint.py
++export PYBUILD_TEST_ARGS=--ignore=tests/test_cpylint.py -k "not test_cpylint"
  
-+# The upstream test suite aborts (SIGABRT in the msgspec._core C extension)
-+# in the build environment, so skip running it at build time.  The tests are
-+# still exercised by the autopkgtest test suite.
-+override_dh_auto_test:
-+ifeq (,$(findstring nocheck, $(DEB_BUILD_OPTIONS)))
-+	@echo "Skipping upstream test suite (crashes in build environment)"
-+endif
-+
- override_dh_sphinxdoc-indep:
- ifeq (,$(findstring nodoc, $(DEB_BUILD_OPTIONS)))
- 	PYTHONPATH=`dirname $$(find .pybuild/ -type d -name "msgspec*dist-info" | head -n1)` \
+ %:
+ 	dh $@ --buildsystem=pybuild
