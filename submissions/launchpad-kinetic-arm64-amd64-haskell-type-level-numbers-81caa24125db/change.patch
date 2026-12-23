@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,5 +4,13 @@
+ DEB_DEFAULT_COMPILER = ghc
+ DEB_ENABLE_TESTS = yes
+ 
++# GHC links shared libraries with non-PIC relocations in some cases, which
++# makes ld.gold fail on amd64 with "requires dynamic R_X86_64_PC32 reloc ...
++# recompile with -fPIC" when -Bsymbolic-functions is in effect (LP: #1982554).
++# Drop that flag from the linker flags passed to GHC.
++DEB_BUILD_MAINT_OPTIONS := hardening=-bindnow
++export DEB_BUILD_MAINT_OPTIONS
++DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk

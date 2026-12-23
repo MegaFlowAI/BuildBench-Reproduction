@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -40,7 +40,12 @@
+ export DEB_CFLAGS_APPEND=-mlong-jump-table-offsets
+ export DEB_CXXFLAGS_APPEND=-mlong-jump-table-offsets
+ endif
+-build_flags:=$(shell dpkg-buildflags --export=configure) INHIBIT_LIBC_CFLAGS="-DUSE_TM_CLONE_REGISTRY=0"
++# The host hardening flags (e.g. -fcf-protection on amd64) must not leak into
++# the target compiler's default specs: the riscv64-unknown-elf cc1 rejects
++# -fcf-protection=full during the selftest.
++export DEB_CFLAGS_APPEND=$(shell dpkg-buildflags --get CFLAGS | sed -e 's/-fcf-protection[^ ]*//g')
++export DEB_CXXFLAGS_APPEND=$(shell dpkg-buildflags --get CXXFLAGS | sed -e 's/-fcf-protection[^ ]*//g')
++build_flags:=$(shell dpkg-buildflags --export=configure | sed -e 's/-fcf-protection[^ ]*//g') INHIBIT_LIBC_CFLAGS="-DUSE_TM_CLONE_REGISTRY=0"
+ 
+ target_tools=\
+ 	AR_FOR_TARGET=$(target)-ar \
