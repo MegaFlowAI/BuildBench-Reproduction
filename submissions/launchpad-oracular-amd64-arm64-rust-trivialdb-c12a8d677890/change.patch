@@ -1,13 +1,25 @@
---- a/debian/patches/relax-bindgen
-+++ b/debian/patches/relax-bindgen
-@@ -1,7 +1,7 @@
--Index: build/Cargo.toml
-+Index: Cargo.toml
- ===================================================================
----- build.orig/Cargo.toml
--+++ build/Cargo.toml
-+--- a/Cargo.toml
-++++ b/Cargo.toml
- @@ -30,7 +30,7 @@ version = "0.2"
-  version = "3"
-  
+--- a/build.rs
++++ b/build.rs
+@@ -9,11 +9,17 @@
+         .probe("tdb")
+         .unwrap_or_else(|e| panic!("Failed to find tdb library: {}", e));
+ 
+-    if pc_tdb.include_paths.len() != 1 {
+-        panic!("Expected to find exactly one tdb include path");
+-    }
+-
+-    let tdb_header = pc_tdb.include_paths[0].join("tdb.h");
++    let tdb_header = pc_tdb
++        .include_paths
++        .iter()
++        .map(|path| path.join("tdb.h"))
++        .find(|path| path.exists())
++        .unwrap_or_else(|| {
++            panic!(
++                "Failed to find tdb.h in include paths: {:?}",
++                pc_tdb.include_paths
++            )
++        });
+ 
+     // Generate bindings using bindgen
+     let bindings = bindgen::Builder::default()
