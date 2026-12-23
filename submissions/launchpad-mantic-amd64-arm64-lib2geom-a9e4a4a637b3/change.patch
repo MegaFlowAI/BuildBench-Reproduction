@@ -1,49 +1,13 @@
---- a/CMakeLists.txt
-+++ b/CMakeLists.txt
-@@ -53,8 +53,10 @@
- endif()
+--- a/debian/rules
++++ b/debian/rules
+@@ -17,6 +17,10 @@
+ 	set -e; [ ! -e $(shell command -v ragel) ] || \
+ 		perl -MDebian::Debhelper::Dh_Lib=restore_file_on_clean \
+ 			-e 'restore_file_on_clean("src/2geom/svg-path-parser.cpp")'
++	# Do not let ragel regenerate the shipped parser: the generated file is
++	# already up to date and rebuilding it with the buildd's ragel version
++	# produces code that fails to compile.
++	touch src/2geom/svg-path-parser.cpp
  
- 
--check_cxx_source_compiles("#include <math.h>\nint main() { double a=0.5,b=0.5,c=0.5; sincos(a, &b, &c); return 0; }" HAVE_SINCOS)
--if(HAVE_SINCOS)
-+# sincos is a GNU extension and is not reliably declared on all platforms
-+# (e.g. aarch64 glibc without _GNU_SOURCE), so do not rely on it.
-+# Always use the portable sin()/cos() fallback in math-utils.h.
-+# (HAVE_SINCOS intentionally left undefined)
-     add_definitions(-DHAVE_SINCOS)
- endif()
- if(GSL_FOUND)
---- a/include/2geom/math-utils.h
-+++ b/include/2geom/math-utils.h
-@@ -97,7 +97,7 @@
- 
- /** @brief Scale the doubles in the passed array to make them "reasonably large".
-  *
-- * All doubles in the passed array will get scaled by the same power of 2 (which is
-+ * All doubles in the passed array will get scaled by the same power of 2 (this is
-  * a lossless operation) in such a way that their geometric average gets closer to 1.
-  *
-  * @tparam N The size of the passed array.
-@@ -121,20 +121,9 @@
-     for (size_t i = 0; i < N; i++) {
-         values[i] = std::ldexp(mantissas[i], exponents[i] - average);
-     }
--    return -average;
-+    return average;
- }
- 
--} // end namespace Geom
-+} // namespace Geom
- 
- #endif // LIB2GEOM_SEEN_MATH_UTILS_H
--
--/*
--  Local Variables:
--  mode:c++
--  c-file-style:"stroustrup"
--  c-file-offsets:((innamespace . 0)(inline-open . 0)(case-label . +))
--  indent-tabs-mode:nil
--  fill-column:99
--  End:
--*/
--// vim: filetype=cpp:expandtab:shiftwidth=4:tabstop=8:softtabstop=4:fileencoding=utf-8:textwidth=99 :
+ # needed to pass the tests, as without rpath somhow the tests can't find the library anymore
+ override_dh_auto_test:
