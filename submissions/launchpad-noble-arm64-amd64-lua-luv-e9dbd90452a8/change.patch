@@ -1,12 +1,13 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -7,6 +7,9 @@
- %:
- 	dh $@ --buildsystem=lua --with lua
- 
-+override_dh_auto_configure:
-+	dh_auto_configure -- -DWITH_SHARED_LIBUV=ON -DLUA_BUILD_TYPE=System
-+
+@@ -10,7 +10,9 @@
  override_dh_auto_install:
  # Do not install usr/include/lua{luaver}/luv.h, since all the headers get
  # installed to usr/include/lua{luaver}/luv/
+-	sed -i '/usr\/include\/lua5\.[1-9]\/luv\.h/d' debian/lua-luv-dev.install
++	for f in debian/lua-luv-dev.install debian/lua-luv-dev.install.*; do \
++		[ -f "$$f" ] && sed -i '/usr\/include\/lua5\.[1-9]\/luv\.h/d' "$$f" || true; \
++	done
+ 	dh_auto_install
+ # Remove usr/include/lua{luaver}/luv.h, so dh_missing doesn't complain
+ 	rm -f debian/tmp/usr/include/lua*/luv.h
