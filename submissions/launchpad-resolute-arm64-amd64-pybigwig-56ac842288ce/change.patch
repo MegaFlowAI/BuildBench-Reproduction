@@ -4,12 +4,12 @@
  #export DH_VERBOSE=1
  export PYBUILD_NAME=pybigwig
  
-+# libbigwig is linked as a static archive (libbigwig.a) here, so the
-+# extension module must be linked with -fPIC objects; otherwise the link
-+# fails with "relocation R_X86_64_PC32 ... can not be used when making a
-+# shared object; recompile with -fPIC".
-+export CFLAGS := $(CFLAGS) -fPIC
-+export PYBUILD_BUILD_ARGS = build_ext --inplace
++# libbigwig-dev ships both libBigWig.so and a non-PIC libBigWig.a.  The
++# linker prefers the static archive, which then fails with
++# "relocation R_X86_64_PC32 ... can not be used when making a shared
++# object; recompile with -fPIC".  Force linking against the shared
++# library instead.
++export LDFLAGS := $(LDFLAGS) -Wl,-Bdynamic -lBigWig
 +
  %:
  	dh $@ --buildsystem=pybuild
