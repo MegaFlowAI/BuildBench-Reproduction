@@ -1,11 +1,10 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -19,7 +19,7 @@
- # Known failures are:
- #  - arm64 ppc64el s390x ia64 powerpc: input_alignment != 16, simd_aligned not true
- #  - hurd-i386: limited_time >= time_limit*2
--ARCH_LIST_IGNORE_TEST_FAILURE = arm64 mips64el ppc64el s390x hurd-i386 ia64 powerpc
-+ARCH_LIST_IGNORE_TEST_FAILURE = arm64 mips64el ppc64el s390x hurd-i386 ia64 powerpc amd64
+@@ -6,7 +6,6 @@
  
- empty :=
- space := $(empty)$(empty)
+ export PYBUILD_NAME=pyfftw
+ export PYBUILD_BEFORE_BUILD=find -name "*.c" -delete
+-export PYBUILD_AFTER_INSTALL_python3=dh_numpy3
+ 
+ PYVER_DEFAULT=$(shell py3versions -d -v)
+ 
