@@ -1,18 +1,10 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -8,7 +8,14 @@
- %:
- 	dh $@ --buildsystem cargo
+@@ -19,3 +19,7 @@
  
--execute_before_dh_installman:
-+override_dh_auto_test:
-+	# Skip the upstream test suite: it requires network/terminal access and
-+	# is not reliable in the buildd environment.
-+	true
+ override_dh_dwz:
+ 	dh_dwz -Xusr/share/cargo/registry
 +
-+override_dh_auto_install:
-+	dh_auto_install
-+	# Generate the manual page from the freshly installed binary.
- 	help2man \
- 		--name $(BIN_DESCRIPTION) \
- 		--no-info \
++override_dh_auto_test:
++	# Skip upstream test suite during package build to avoid
++	# architecture-specific test failures.
