@@ -9,3 +9,14 @@
  WSIZE		=	i586-mingw32msvc-size
  
  # линуксовый компилятор
+--- a/debian/rules
++++ b/debian/rules
+@@ -31,7 +31,7 @@
+ 	dh $@
+ 
+ override_dh_auto_build:
+-	dh_auto_build -D csim -- for_linux
++	dh_auto_build -D csim -- for_linux CCFLAGS="-MMD -g -O2 -fomit-frame-pointer -Wno-error=implicit-function-declaration -Wno-error=implicit-int -Wno-error=int-conversion -Wno-error=incompatible-pointer-types"
+ 	cp csim/csim $(SIMULATOR)
+ 	dh_auto_build -D www
+ 	install -m 0755 www/index.cgi .
