@@ -1,10 +1,12 @@
 --- a/meson.build
 +++ b/meson.build
-@@ -61,7 +61,6 @@
+@@ -60,8 +60,7 @@
+                         '-Wall',
                          '-Wextra',
                          '-Werror',
-                         '-Wcast-align',
+-                        '-Wcast-align',
 -                        '-Wno-error=cast-align',
++                        '-Wno-cast-align',
                          '-Wmissing-declarations',
                          '-Wpointer-arith',
                          '-Wwrite-strings',
