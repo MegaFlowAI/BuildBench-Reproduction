@@ -1,7 +1,14 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -6,4 +6,3 @@
- 	dh $@
- 
- override_dh_auto_test:
--	xvfb-run -a dh_auto_test
+--- a/libktcore/util/mmapfile.cpp
++++ b/libktcore/util/mmapfile.cpp
+@@ -82,11 +82,7 @@
+     // mmap the file
+ #ifndef Q_WS_WIN
+     int fd = fptr->handle();
+-#ifdef HAVE_MMAP64
+-    data = (Uint8 *)mmap64(0, size, mmap_flag, MAP_SHARED, fd, 0);
+-#else
+     data = (Uint8 *)mmap(nullptr, size, mmap_flag, MAP_SHARED, fd, 0);
+-#endif
+     if (data == MAP_FAILED) {
+         ::close(fd);
+         data = nullptr;
