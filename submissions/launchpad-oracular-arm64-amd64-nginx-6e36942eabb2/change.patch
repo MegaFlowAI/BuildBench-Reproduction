@@ -1,14 +1,6 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -44,6 +44,7 @@
- 			--with-http_v2_module \
- 			--with-http_dav_module \
- 			--with-http_slice_module \
-+			--with-http_ssi_module \
- 			--with-threads
- 
- common_configure_flags := \
-@@ -125,3 +126,6 @@
+@@ -125,3 +125,6 @@
  
  clean.%:
  	rm -rf $(BUILDDIR_$*)
