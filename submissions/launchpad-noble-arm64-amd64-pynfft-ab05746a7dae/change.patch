@@ -1,6 +1,6 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -14,3 +14,7 @@
+@@ -14,3 +14,11 @@
  override_dh_installdocs-indep:
  	dh_installdocs --indep
  	dh_sphinxdoc --indep
@@ -8,3 +8,7 @@
 +override_dh_auto_clean:
 +	rm -f pynfft/nfft.c pynfft/solver.c pynfft/util.c
 +	dh_auto_clean
++
++override_dh_auto_build:
++	cython3 pynfft/nfft.pyx pynfft/solver.pyx pynfft/util.pyx
++	dh_auto_build
