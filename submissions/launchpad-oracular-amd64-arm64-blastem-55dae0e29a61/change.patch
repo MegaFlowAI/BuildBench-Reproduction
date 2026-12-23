@@ -1,31 +1,12 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -4,12 +4,27 @@
- 
- export DEB_BUILD_MAINT_OPTIONS = hardening=+all
- 
-+# The upstream Makefile only recognizes x86_64, i686 and arm as values for
-+# CPU; anything else (e.g. aarch64 provided by DEB_HOST_GNU_CPU) selects no
-+# native translation backend and the link fails with undefined references.
-+ifeq ($(DEB_HOST_ARCH_CPU),amd64)
-+BLOW_CPU := x86_64
-+else ifeq ($(DEB_HOST_ARCH_CPU),i386)
-+BLOW_CPU := i686
-+else ifeq ($(DEB_HOST_ARCH_CPU),arm64)
-+BLOW_CPU := arm
-+else ifeq ($(DEB_HOST_ARCH_CPU),arm)
-+BLOW_CPU := arm
-+else
-+BLOW_CPU := $(DEB_HOST_GNU_CPU)
-+endif
-+
- %:
- 	dh $@
- 
+@@ -10,7 +10,8 @@
  override_dh_auto_build:
  	dh_auto_build -- HOST_ZLIB=1 CONFIG_PATH=/etc/blastem \
--	CPU=$(DEB_HOST_GNU_CPU) \
-+	CPU=$(BLOW_CPU) NOLTO=1 \
- 	DATA_PATH=/usr/share/games/blastem
+ 	CPU=$(DEB_HOST_GNU_CPU) \
+-	DATA_PATH=/usr/share/games/blastem
++	DATA_PATH=/usr/share/games/blastem \
++	$(if $(filter arm64,$(DEB_HOST_ARCH)),NEW_CORE=1)
  
  override_dh_auto_test:
+ 	#FTBFS because of "undefined references"
