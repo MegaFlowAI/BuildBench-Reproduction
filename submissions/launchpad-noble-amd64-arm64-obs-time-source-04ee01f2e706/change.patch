@@ -1,15 +1,7 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -8,6 +8,12 @@
- # Exclude "obs-" from NAME and set a DEST
- export PLUGIN_NAME=$(shell echo ${DEB_SOURCE} | cut -d"-" -f2-)
- export PLUGIN_DEST=debian/${DEB_SOURCE}/usr/lib/${DEB_TARGET_MULTIARCH}/obs-plugins
-+
-+# libobs.pc ships CMake-style generator expressions in its Cflags
-+# (e.g. $<$<COMPILE_LANGUAGE:C>:-fopenmp-simd>), which meson passes
-+# verbatim to the compiler. Filter them out of the pkg-config output.
-+PKG_CONFIG_WRAPPER := $(CURDIR)/debian/pkg-config-wrapper
-+export PKG_CONFIG := $(PKG_CONFIG_WRAPPER)
+--- a/time-source.c
++++ b/time-source.c
+@@ -1,3 +1,4 @@
++#include <assert.h>
+ #include <obs-module.h>
+ #include <pango/pangocairo.h>
  
- %:
- 	dh $@
