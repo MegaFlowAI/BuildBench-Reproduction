@@ -1,12 +1,13 @@
 --- a/src/libmaus2/arch/CacheLineSize.cpp
 +++ b/src/libmaus2/arch/CacheLineSize.cpp
-@@ -47,9 +47,20 @@
+@@ -47,9 +47,21 @@
  	fp = fopen("/sys/devices/system/cpu/cpu0/cache/index0/coherency_line_size", "r");
  	uint64_t i = 0;
  	if(fp){
 -		fscanf(fp, "%d", &i);
-+		if ( fscanf(fp, "%" SCNu64, &i) != 1 )
-+			i = 0;
++		unsigned long v = 0;
++		if ( fscanf(fp, "%lu", &v) == 1 )
++			i = static_cast<uint64_t>(v);
  		fclose(fp);
  	}
 +	if ( i == 0 )
