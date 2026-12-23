@@ -1,7 +1,15 @@
---- a/debian/patches/2001_QtSystemInfo-support.patch
-+++ b/debian/patches/2001_QtSystemInfo-support.patch
-@@ -108,4 +108,3 @@
- +}
-  LIBS += -lsyncmlcommon5
-  LIBS += -L../../syncmlcommon
-- 
+--- a/debian/rules
++++ b/debian/rules
+@@ -13,6 +13,12 @@
+ %:
+ 	dh $@
+ 
++# The build uses qmake and parallel make races on generated Makefiles
++# (qmake is invoked concurrently from several subdirectories), so build
++# serially to keep the build deterministic.
++override_dh_auto_build:
++	dh_auto_build --no-parallel
++
+ override_dh_auto_install:
+ 	dh_auto_install --no-parallel
+ 	# fix erroneously executable file
