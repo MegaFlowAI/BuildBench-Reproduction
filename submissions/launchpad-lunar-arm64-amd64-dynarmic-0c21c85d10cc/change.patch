@@ -1,18 +1,21 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -16,6 +16,8 @@
- 
- ifeq ($(DEB_HOST_ARCH), arm64)
-   extra_args := -DDYNARMIC_FRONTENDS=A32
-+  # The test suite requires the A64 frontend, which is not built on arm64
-+  test := false
+@@ -14,10 +14,6 @@
+   test := false
  endif
  
+-ifeq ($(DEB_HOST_ARCH), arm64)
+-  extra_args := -DDYNARMIC_FRONTENDS=A32
+-endif
+-
  override_dh_auto_configure:
-@@ -29,5 +31,6 @@
+ 	dh_auto_configure -- \
+ 		-DBUILD_SHARED_LIBS=ON \
+@@ -29,5 +25,5 @@
  		-DDYNARMIC_NO_BUNDLED_ROBIN_MAP=ON \
  		-DDYNARMIC_NO_BUNDLED_XBYAK=ON \
  		-DDYNARMIC_NO_BUNDLED_ZYDIS=ON \
+-		-DDYNARMIC_TESTS=$(test) \
+-		$(extra_args)
 +		-DDYNARMIC_WARNINGS_AS_ERRORS=OFF \
- 		-DDYNARMIC_TESTS=$(test) \
- 		$(extra_args)
++		-DDYNARMIC_TESTS=$(test)
