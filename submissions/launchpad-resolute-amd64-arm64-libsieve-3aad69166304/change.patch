@@ -1,14 +1,10 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -4,3 +4,11 @@
- 
- %:
- 	dh $@ --sourcedirectory=src
-+
-+# The generated parser headers (header.h, addr.h, sieve.h) are produced by
-+# bison from the .y files, but the Makefile has no dependency ordering between
-+# the generated headers and the flex-generated lexers that include them.
-+# Building in parallel therefore races and fails with
-+# "header-lex.l:25:10: fatal error: header.h: No such file or directory".
-+override_dh_auto_build:
-+	dh_auto_build -- -j1
+--- a/debian/patches/fix_gcc10.patch
++++ b/debian/patches/fix_gcc10.patch
+@@ -13,3 +13,7 @@
+  static struct address *addr = NULL;
+  static struct mlbuf *ml = NULL;
+  
++--- libsieve-2.2.6.orig/src/sv_parser/sieve.c
+++++ libsieve-2.2.6/src/sv_parser/sieve.c
++@@ -1,3 +1,4 @@
+++struct sieve2_context *libsieve_parse_context;
