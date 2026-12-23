@@ -5,7 +5,7 @@
  	  XDG_RUNTIME_DIR=$(CURDIR)/debian/tmp-home/run \
  	  PATH="$(CURDIR)/_output/bin:$$PATH" \
 -	  DH_GOLANG_EXCLUDES="drivers/aufs drivers/btrfs drivers/devmapper drivers/overlay drivers/vfs drivers/zfs pkg/archive pkg/chrootarchive pkg/idtools pkg/mount pkg/system pkg/unshare pkg/directory pkg/fileutils" \
-+	  DH_GOLANG_EXCLUDES="drivers/aufs drivers/btrfs drivers/devmapper drivers/overlay drivers/vfs drivers/zfs pkg/archive pkg/chrootarchive pkg/idmap pkg/idtools pkg/mount pkg/system pkg/unshare pkg/directory pkg/fileutils pkg/parsers/kernel" \
++	  DH_GOLANG_EXCLUDES="drivers/aufs drivers/btrfs drivers/devmapper drivers/overlay drivers/vfs drivers/zfs pkg/archive pkg/chrootarchive pkg/idmap pkg/idtools pkg/mount pkg/system pkg/unshare pkg/directory pkg/fileutils pkg/parsers/kernel pkg/parsers/operatingsystem" \
  	dh_auto_test -v
  	rm -rf $(CURDIR)/debian/tmp-home
  endif
