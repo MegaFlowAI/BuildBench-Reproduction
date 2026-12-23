@@ -1,15 +1,45 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -6,6 +6,12 @@
+@@ -4,8 +4,10 @@
+ export DEB_LDFLAGS_MAINT_APPEND  = -Wl,--as-needed
+ #export DPKG_GENSYMBOLS_CHECK_LEVEL = 0
  ifneq (,$(shell command -v nvcc))
++ifneq (,$(shell command -v cuda-gcc))
  export CC = cuda-gcc
  export CXX = cuda-g++
-+# nvcc (CUDA 12.x) cannot parse the SVE/vector and _Float128/_Float64x
-+# declarations in glibc's bits/math-vector.h, which breaks the CUDA compiler
-+# identification step and the host pass of every nvcc invocation.
-+# Hide those declarations from the host compiler used by nvcc.
-+export NVCC_PREPEND_FLAGS = -D__ARM_FEATURE_SVE_BITS=0 -D__HAVE_FLOAT128=0 -D__HAVE_FLOAT64X=0
-+export NVCC_APPEND_FLAGS = -D__HAVE_FLOAT128=0 -D__HAVE_FLOAT64X=0
++endif
  endif
  
  %:
+@@ -15,6 +17,7 @@
+ 	mkdir third-party
+ 	cd third-party; ln -s /usr/src/googletest googletest
+ ifneq (,$(shell command -v nvcc))
++ifneq (,$(shell command -v cuda-gcc))
+ 	# CUDA
+ 	dh_auto_configure -- \
+ 		-DCMAKE_BUILD_TYPE=RelWithDebInfo \
+@@ -30,6 +33,23 @@
+ 		-DBUILD_TEST=OFF \
+ 		-DBUILD_BENCHMARK=OFF \
+ 		-DBUILD_SHARED_LIBS=ON
++else
++	# CPU
++	dh_auto_configure -- \
++		-DCMAKE_BUILD_TYPE=RelWithDebInfo \
++		-DUSE_REDIS=ON \
++		-DUSE_IBVERBS=ON \
++		-DUSE_MPI=ON \
++		-DUSE_LIBUV=OFF \
++		-DUSE_CUDA=OFF \
++        -DGLOO_USE_CUDA_TOOLKIT=OFF \
++		-DUSE_NCCL=OFF \
++		-DUSE_ROCM=OFF \
++		-DUSE_RCCL=OFF \
++		-DBUILD_TEST=OFF \
++		-DBUILD_BENCHMARK=OFF \
++		-DBUILD_SHARED_LIBS=ON
++endif
+ else ifneq (,$(shell command -v hipcc))
+ 	# ROCm
+ 	false
