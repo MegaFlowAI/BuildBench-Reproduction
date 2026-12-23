@@ -1,13 +1,10 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -16,4 +16,10 @@
+@@ -16,4 +16,7 @@
  	chown -R www-data:www-data debian/libapache2-mod-auth-openidc/var/cache/apache2/mod_auth_openidc
  	chmod -R go= debian/libapache2-mod-auth-openidc/var/cache/apache2/mod_auth_openidc
  
 +override_dh_auto_configure:
-+	dh_auto_configure -- --disable-Werror
-+
-+override_dh_auto_build:
-+	dh_auto_build -- V=1
++	dh_auto_configure -- CFLAGS="$(CFLAGS) -Wno-error"
 +
  override_dh_auto_install:
