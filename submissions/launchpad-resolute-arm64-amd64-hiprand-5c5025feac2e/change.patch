@@ -1,28 +1,14 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -9,11 +9,18 @@
- CXXFLAGS := $(subst -fstack-protector-strong,-Xarch_host -fstack-protector-strong,$(CXXFLAGS))
- CXXFLAGS := $(subst -fcf-protection,-Xarch_host -fcf-protection,$(CXXFLAGS))
+--- a/docs/conf.py
++++ b/docs/conf.py
+@@ -40,7 +40,10 @@
+ docs_core.setup()
  
-+# rocm-target-arch may return an empty value on architectures without a
-+# default GPU target (e.g. amd64); fall back to building for all targets.
-+ROCM_TARGET_ARCH := $(shell rocm-target-arch 2>/dev/null)
-+ifeq ($(strip $(ROCM_TARGET_ARCH)),)
-+ROCM_TARGET_ARCH := all
-+endif
-+
- CMAKE_FLAGS = \
- 	-DCMAKE_BUILD_TYPE=Release \
- 	-DCMAKE_SKIP_INSTALL_RPATH=ON \
- 	-DROCM_SYMLINK_LIBS=OFF \
--	-DAMDGPU_TARGETS="$(shell rocm-target-arch --sep ';')" \
-+	-DGPU_TARGETS="$(ROCM_TARGET_ARCH)" \
- 	-DBUILD_FILE_REORG_BACKWARD_COMPATIBILITY=OFF \
- 	-DENABLE_INLINE_ASM=1
- ifeq (,$(filter nocheck,$(DEB_BUILD_PROFILES)))
-@@ -63,4 +70,4 @@
- 	:
+ external_projects_current_project = "hiprand"
+-# Debian, offline build
++# Debian, offline build: disable the external projects machinery entirely,
++# the remote repository/branch are unset and the extension cannot handle
++# empty values (IndexError in rocm_docs.projects).
++external_projects = []
+ external_projects_remote_repository = ""
+ external_projects_remote_branch = ""
  
- override_dh_gencontrol:
--	dh_gencontrol -- -Vrocm:GPU-Architecture="$(shell rocm-target-arch)"
-+	dh_gencontrol -- -Vrocm:GPU-Architecture="$(ROCM_TARGET_ARCH)"
