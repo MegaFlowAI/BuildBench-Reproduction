@@ -1,8 +1,17 @@
---- a/debian/patches/series
-+++ b/debian/patches/series
-@@ -1,5 +1,4 @@
- 2001_quick-xml.patch
--2002_use_shared_rocksdb.patch
- 2003_avoid_testsuite.patch
- 2004_avoid_js.patch
- 2005_avoid_python.patch
+--- a/debian/rules
++++ b/debian/rules
+@@ -45,7 +45,13 @@
+ 	 $(if $(DEB_SUITE_EXP),|| true)
+ 
+ execute_after_dh_auto_install-arch:
+-	cp target/*/*/build/oxigraph-cli-*/out/complete/oxigraph.bash debian/bash-completion
++	set -e; \
++	completion=$$(find target -path '*/out/complete/oxigraph.bash' -print -quit); \
++	if [ -n "$$completion" ]; then \
++		cp "$$completion" debian/bash-completion; \
++	else \
++		cp debian/oxigraph.bash-completion debian/bash-completion; \
++	fi
+ 
+ # declare version for virtually provided embedded crates
+ # TODO: drop library version prefix "really" when prefix is superseded
