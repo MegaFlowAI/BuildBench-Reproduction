@@ -1,12 +1,11 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -8,7 +8,8 @@
- endif
+@@ -16,6 +16,8 @@
+ override_dh_auto_configure:
+ 	dh_auto_configure -- $(CMAKE_FLAGS)
  
- 
--CMAKE_FLAGS = -DCastXML_INSTALL_DOC_DIR:STRING=/usr/share/doc/castxml
-+CMAKE_FLAGS = -DCastXML_INSTALL_DOC_DIR:STRING=/usr/share/doc/castxml \
-+              -DCASTXML_BUILD_TESTING:BOOL=OFF
- 
- %:
- 	dh $@
++override_dh_auto_test:
++
+ override_dh_installman:
+ ifeq (,$(filter nodoc,$(DEB_BUILD_OPTIONS)))
+ 	help2man debian/castxml/usr/bin/castxml \
