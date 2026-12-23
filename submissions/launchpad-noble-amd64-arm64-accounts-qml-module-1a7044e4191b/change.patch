@@ -1,15 +1,13 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -16,12 +16,9 @@
- override_dh_auto_configure-arch override_dh_auto_configure-indep:
- 	dh_auto_configure \
- 		-- LIBDIR=/usr/lib/$(DEB_HOST_MULTIARCH) \
--		"QMAKE_CXXFLAGS=$(CFLAGS)" \
- 		CONFIG+=ubuntu-docs \
+@@ -21,6 +21,10 @@
  			$(CONFIGURE_OPTS) \
  		accounts-qml-module.pro
--
--override_dh_install:
+ 
++# The qmake project uses CONFIG += ordered subdirs; parallel make is not safe.
++override_dh_auto_build:
++	dh_auto_build -- -j1
++
+ override_dh_install:
  	rmdir debian/tmp/usr/share/doc/accounts-qml-module/html/images/
  	dh_install -X .gitignore
- 
