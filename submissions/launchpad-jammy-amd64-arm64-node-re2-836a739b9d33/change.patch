@@ -1,15 +1,8 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -11,10 +11,10 @@
+@@ -22,4 +22,4 @@
  
- override_dh_auto_configure:
- 	dh_auto_configure --buildsystem=nodejs
--	node-gyp configure
-+	node-gyp configure --nodedir=/usr --arch=$(DEB_HOST_GNU_CPU)
- 
- override_dh_auto_build:
--	node-gyp build
-+	node-gyp build --arch=$(DEB_HOST_GNU_CPU)
- 
- override_dh_install:
- 	dh_install
+ override_dh_fixperms:
+ 	dh_fixperms
+-	chmod +x debian/node-re2/usr/lib/x86_64-linux-gnu/nodejs/install-artifact-from-github/bin/*.js
++	find debian/node-re2/usr/lib -path '*install-artifact-from-github/bin/*.js' -exec chmod +x '{}' +
