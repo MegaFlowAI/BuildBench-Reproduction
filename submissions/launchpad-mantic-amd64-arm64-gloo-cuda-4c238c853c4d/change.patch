@@ -1,3 +1,29 @@
+--- a/debian/control
++++ b/debian/control
+@@ -13,8 +13,8 @@
+                libhiredis-dev,
+                libibverbs-dev,
+ 			   mpi-default-dev,
+-			   nvidia-cuda-toolkit-gcc,
+-			   libnccl-dev,
++			   nvidia-cuda-toolkit-gcc [amd64 i386 ppc64el],
++			   libnccl-dev [amd64 i386 ppc64el],
+ Rules-Requires-Root: no
+ 
+ Package: libgloo-cuda-dev
+--- a/debian/control.cuda
++++ b/debian/control.cuda
+@@ -13,8 +13,8 @@
+                libhiredis-dev,
+                libibverbs-dev,
+ 			   mpi-default-dev,
+-			   nvidia-cuda-toolkit-gcc,
+-			   libnccl-dev,
++			   nvidia-cuda-toolkit-gcc [amd64 i386 ppc64el],
++			   libnccl-dev [amd64 i386 ppc64el],
+ Rules-Requires-Root: no
+ 
+ Package: libgloo-cuda-dev
 --- a/debian/rules
 +++ b/debian/rules
 @@ -4,8 +4,10 @@
