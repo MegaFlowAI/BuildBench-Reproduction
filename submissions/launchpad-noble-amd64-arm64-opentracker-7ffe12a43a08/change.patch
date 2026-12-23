@@ -1,25 +1,16 @@
 --- a/Makefile
 +++ b/Makefile
-@@ -63,8 +63,6 @@
- OBJECTS_proxy = $(SOURCES_proxy:%.c=%.o)
- OBJECTS_proxy_debug = $(SOURCES_proxy:%.c=%.debug.o)
- 
--.SUFFIXES: .debug.o .o .c
--
- all: $(BINARY) $(BINARY).debug
- 
- CFLAGS_production = $(CFLAGS) $(OPTS_production) $(FEATURES)
-@@ -80,10 +78,10 @@
+@@ -80,10 +80,10 @@
  proxy.debug: $(OBJECTS_proxy_debug) $(HEADERS)
  	$(CC) -o $@ $(OBJECTS_proxy_debug) $(LDFLAGS)
  
 -.c.debug.o : $(HEADERS)
 -	$(CC) -c -o $@ $(CFLAGS_debug) $(<:.debug.o=.c)
-+$(OBJECTS_debug): %.debug.o: %.c $(HEADERS)
++%.debug.o : %.c $(HEADERS)
 +	$(CC) -c -o $@ $(CFLAGS_debug) $<
  
 -.c.o : $(HEADERS)
-+$(OBJECTS): %.o: %.c $(HEADERS)
++%.o : %.c $(HEADERS)
  	$(CC) -c -o $@ $(CFLAGS_production) $<
  
  clean:
