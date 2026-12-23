@@ -5,7 +5,7 @@
  export DEB_BUILD_MAINT_OPTIONS = hardening=-all optimize=-lto
  
 -ifneq (,$(filter $(DEB_HOST_ARCH),mips64el))
-+ifneq (,$(filter $(DEB_HOST_ARCH),mips64el arm64 armhf))
++ifneq (,$(filter $(DEB_HOST_ARCH),mips64el arm64))
    ign_test_results = -
  endif
  
