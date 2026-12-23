@@ -1,11 +1,9 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -9,5 +9,7 @@
+@@ -9,5 +9,5 @@
  	dh_auto_configure -- --configure-args=-DREQUIRED_SIMD=0
  	# seems that the means above do not work ... may be since configure is called later again.
  	# so just hack in the wanted SERVER_FLAG
 -	sed -i 's/^\(MY_PKG_FLAGS.*\)$${SERVER_FLAG}/\1-DREQUIRED_SIMD=0/' configure
-+	sed -i 's/^\\(MY_PKG_FLAGS.*\\)$${SERVER_FLAG}/\\1-DREQUIRED_SIMD=0/' configure
-+	# also force SERVER=nosimd so that no x86 SIMD flags are emitted on non-x86
-+	sed -i 's/^SERVER=noflags$/SERVER=nosimd/' configure
++	sed -i 's/^MY_PKG_FLAGS=.*/MY_PKG_FLAGS="-DREQUIRED_SIMD=0"/' configure
  endif
