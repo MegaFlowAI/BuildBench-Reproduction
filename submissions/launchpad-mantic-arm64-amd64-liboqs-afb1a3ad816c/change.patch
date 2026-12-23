@@ -1,11 +1,25 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -4,7 +4,7 @@
- 	dh $@
- 
- override_dh_auto_configure:
--	dh_auto_configure -- -DBUILD_SHARED_LIBS=ON -GNinja
-+	dh_auto_configure -- -DBUILD_SHARED_LIBS=ON -GNinja -DOQS_USE_OPENSSL=ON
- 
- override_dh_auto_clean:
- 	dh_auto_clean
+--- a/debian/patches/reproducible-build.patch
++++ b/debian/patches/reproducible-build.patch
+@@ -12,3 +12,22 @@
+  #cmakedefine OQS_DIST_BUILD 1
+  #cmakedefine OQS_DIST_X86_64_BUILD 1
+  #cmakedefine OQS_DIST_X86_BUILD 1
++--- liboqs-0.7.0.27.gba5b61a7+dfsg.orig/tests/system_info.c
+++++ liboqs-0.7.0.27.gba5b61a7+dfsg/tests/system_info.c
++@@ -27,15 +27,7 @@
++ 
++ // based on macros in https://sourceforge.net/p/predef/wiki/Architectures/
++ static void print_platform_info(void) {
++-#if defined(OQS_COMPILE_BUILD_TARGET)
++-	printf("Target platform:  %s", OQS_COMPILE_BUILD_TARGET);
++-#elif defined(_WIN64)
++-	printf("Target platform:  Windows (64-bit)");
++-#elif defined(_WIN32)
++-	printf("Target platform:  Windows (32-bit)");
++-#else
++-	printf("Target platform:  Unknown");
++-#endif
+++	printf("Target platform:  Unknown");
++ #if defined(OQS_SPEED_USE_ARM_PMU)
++ 	printf(" - ARM PMU options enabled");
++ #endif
