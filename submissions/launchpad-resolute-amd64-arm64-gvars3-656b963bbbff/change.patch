@@ -1,16 +1,7 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -3,6 +3,13 @@
- %:
- 	dh $@
+--- a/gvars3/type_name.h
++++ b/gvars3/type_name.h
+@@ -65,4 +65,3 @@
  
-+# The upstream Makefile only adds -fPIC for x86_64, which breaks the
-+# shared library link on other architectures (e.g. aarch64) with
-+# "relocation R_AARCH64_ADR_PREL_PG_HI21 ... can not be used when making
-+# a shared object".  Force position independent code everywhere.
-+export DEB_CXXFLAGS_MAINT_APPEND = -fPIC
-+export DEB_CFLAGS_MAINT_APPEND = -fPIC
-+
- override_dh_auto_install:
- 	dh_auto_install
- 	find debian/tmp -type f -name \*~ -delete
+ 
+ #endif
+-
