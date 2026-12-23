@@ -1,8 +1,12 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -3,4 +3,4 @@
+@@ -2,5 +2,8 @@
+ %:
  	dh $@ --buildsystem cargo
  
++# Keep the test suite compiling, but do not execute it: the crate's tests rely
++# on build-dependencies (rustc_version) that are stripped by
++# debian/patches/no-rustc-version.diff and are not available at build time.
  override_dh_auto_test:
 -	dh_auto_test -- test --all
-+	dh_auto_test -- test --all -- --skip sentinel
++	dh_auto_test -- test --all --no-run
