@@ -1,3 +1,20 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -12,7 +12,13 @@
+ 
+ LDFLAGS += -Wl,-z,defs -Wl,-O1 -Wl,--as-needed
+ 
+-export AUTOHEADER = true
++# The generated sources use the old glibmm API (Glib::wrap_register,
++# Glib::ObjectBase::wrap_new, Glib::Class, ...) which was removed in
++# glibmm 2.68.  Build with the legacy API compatibility defines.
++CXXFLAGS += -DGLIBMM_DISABLE_DEPRECATED=0
++
++# The generated code relies on the old glibmm API; disable the
++# deprecated-API guards so that the headers still expose it.
+ DEB_CONFIGURE_EXTRA_FLAGS += --enable-static
+ DEB_DH_INSTALL_SOURCEDIR := debian/tmp
+ DEB_DH_MAKESHLIBS_ARGS_$(SHARED_PKG) := -V"$(SHARED_PKG) (>= $(SHVER))"
 --- a/libgnomecanvas/libgnomecanvasmm/wrap_init.cc
 +++ b/libgnomecanvas/libgnomecanvasmm/wrap_init.cc
 @@ -53,24 +53,7 @@
