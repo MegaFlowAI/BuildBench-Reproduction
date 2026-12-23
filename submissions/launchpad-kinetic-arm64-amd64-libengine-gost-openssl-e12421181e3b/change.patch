@@ -335,4 +335,23 @@
 -endif()
 -install(EXPORT GostEngineConfig DESTINATION GostEngine/share/cmake/GostEngine)
 -install(EXPORT GostProviderConfig DESTINATION GostEngine/share/cmake/GostProvider)
-+set(GOST_HASH
++set(GOST_HASH--- a/debian/rules
++++ b/debian/rules
+@@ -6,7 +6,7 @@
+ # see EXAMPLES in dpkg-buildflags(1) and read /usr/share/dpkg/*
+ DPKG_EXPORT_BUILDFLAGS = 1
+ 
+-export DEB_CFLAGS_MAINT_APPEND = -Wno-error=deprecated-declarations
++export DEB_CFLAGS_MAINT_APPEND = -Wno-error=deprecated-declarations -Wno-error
+ 
+ include /usr/share/dpkg/default.mk
+ 
+@@ -17,7 +17,7 @@
+ # package maintainers to append CFLAGS
+ #export DEB_CFLAGS_MAINT_APPEND  = -Wall -pedantic
+ # package maintainers to append LDFLAGS
+-#export DEB_LDFLAGS_MAINT_APPEND = -Wl,--as-needed
++#export DEB_LDFLAGS_MAINT_APPEND  = -Wl,--as-needed
+ 
+ OPENSSL_ENGINE_DIR=$(shell openssl version -e |sed -e 's/^[^.]*"//' -e 's/".*$$//' -e 's/$(DEB_BUILD_MULTIARCH)/$(DEB_HOST_MULTIARCH)/')
+ OPENSSL_MODULE_DIR=$(shell openssl version -m |sed -e 's/^[^.]*"//' -e 's/".*$$//' -e 's/$(DEB_BUILD_MULTIARCH)/$(DEB_HOST_MULTIARCH)/')
