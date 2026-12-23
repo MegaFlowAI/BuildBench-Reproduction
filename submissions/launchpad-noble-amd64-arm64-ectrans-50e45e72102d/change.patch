@@ -9,23 +9,22 @@
  
  # Test suite requires 4 processors. Fake it
  export OMPI_MCA_rmaps_base_oversubscribe=1
-@@ -37,17 +37,5 @@
+@@ -37,7 +37,9 @@
  	dh $@ --buildsystem=ecbuild --builddir=debian/build --with fortran_mod
  
  override_dh_auto_configure:
 -	dh_auto_configure -- ${BUILD_FLAGS} 
--
--override_dh_auto_test:
--ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
--	LD_LIBRARY_PATH=$(CURDIR)/debian/build/lib dh_auto_test || true
--endif
--
--override_dh_auto_install:
--	dh_auto_install
--	chrpath -d $(INSTDIR)/usr/bin/ectrans-benchmark*
++	dh_auto_configure -- \
++		-DCMAKE_PREFIX_PATH=/usr/lib/$(DEB_HOST_MULTIARCH)/ \
++		${BUILD_FLAGS}
+ 
+ override_dh_auto_test:
+ ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
+@@ -47,7 +49,3 @@
+ override_dh_auto_install:
+ 	dh_auto_install
+ 	chrpath -d $(INSTDIR)/usr/bin/ectrans-benchmark*
 -	chrpath -d $(INSTDIR)/$(LIBDIR)/*.so*
 -	# Fix broken paths
 -	sed -i -e 's%$${_IMPORT_PREFIX}/include/ectrans%/usr/include/${DEB_HOST_MULTIARCH}/ectrans%' \
 -		$(CMAKE_DIR)/ectrans/ectrans-targets.cmake	
-+	dh_auto_configure -- \
-+		-DCMAKE_PREFIX_PATH=/usr/lib/$(DEB_HOST_MULTIARCH)/cmake
