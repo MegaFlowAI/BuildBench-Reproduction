@@ -1,0 +1,19 @@
+--- a/debian/adhoc/wrappers/cysignals-CSI
++++ b/debian/adhoc/wrappers/cysignals-CSI
+@@ -2,7 +2,14 @@
+ ## ad hoc wrapper to feed help2man(1)
+ set -e
+ WRAPPEE=src/scripts/cysignals-CSI
+-[ -x $WRAPPEE ] || exit 1
+-$WRAPPEE $@ | sed -e 's|usage\:|Usage\:|;s|optional arguments\:|Options\:|'
++[ -f $WRAPPEE ] || exit 1
++## The upstream script is shipped with a `#!/usr/bin/env python' shebang,
++## which is not guaranteed to resolve on every build host (on modern
++## distributions only `python3' is available).  Invoke it explicitly with
++## the Python 3 interpreter used by the package build instead of relying
++## on the shebang, so that help2man(1) can always extract the help text.
++PYTHON=${PYTHON:-python3}
++command -v $PYTHON >/dev/null 2>&1 || PYTHON=python
++$PYTHON $WRAPPEE $@ | sed -e 's|usage\:|Usage\:|;s|optional arguments\:|Options\:|'
+ exit 0
+ ## eow
