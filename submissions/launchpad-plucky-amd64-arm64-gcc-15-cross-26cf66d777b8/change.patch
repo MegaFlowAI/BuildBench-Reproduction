@@ -1,24 +1,17 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -101,590 +101,25 @@
-     ifneq (,$(filter $(HOST_ARCH),amd64 i386 x32))
-       CROSS_ARCHS  ?= amd64 arm64 s390x ppc64el armhf riscv64 \
- 	$(if $(filter $(vendor), Ubuntu), powerpc) \
--        $(if $(filter $(HOST_ARCH), amd64 x32), i386)
--    else ifeq ($(HOST_ARCH),arm64)
--      CROSS_ARCHS ?= amd64 armhf i386 ppc64el riscv64 s390x \
-+        $(if $(filter $(distrelease), noble oracular plucky), i386)
-+    else ifneq (,$(filter $(HOST_ARCH),arm64 ppc64el s390x))
-+      CROSS_ARCHS  ?= amd64 arm64 s390x ppc64el armhf riscv64 \
+@@ -105,586 +105,18 @@
+     else ifeq ($(HOST_ARCH),arm64)
+       CROSS_ARCHS ?= amd64 armhf i386 ppc64el riscv64 s390x \
  	$(if $(filter $(vendor), Ubuntu), powerpc)
 -    else ifeq ($(HOST_ARCH),ppc64)
 -      CROSS_ARCHS ?= ppc64el
--    else ifeq ($(HOST_ARCH),ppc64el)
--      CROSS_ARCHS ?= amd64 arm64 armhf i386 riscv64 s390x \
--	$(if $(filter $(vendor), Ubuntu), powerpc)
--    else ifeq ($(HOST_ARCH),s390x)
--      CROSS_ARCHS ?= amd64 arm64 armhf i386 ppc64el riscv64 \
--	$(if $(filter $(vendor), Ubuntu), powerpc)
+     else ifeq ($(HOST_ARCH),ppc64el)
+       CROSS_ARCHS ?= amd64 arm64 armhf i386 riscv64 s390x \
+ 	$(if $(filter $(vendor), Ubuntu), powerpc)
+     else ifeq ($(HOST_ARCH),s390x)
+       CROSS_ARCHS ?= amd64 arm64 armhf i386 ppc64el riscv64 \
+ 	$(if $(filter $(vendor), Ubuntu), powerpc)
 -    else
 -      CROSS_ARCHS =
 -    endif
@@ -109,11 +102,9 @@
 -    GCC_BUILD_DEPS += lib32gcc-s1-amd64-cross [$(HOST_ARCHS_amd64)],
 -    GCC_BUILD_DEPS += libx32gcc-s1-amd64-cross [$(HOST_ARCHS_amd64)],
 -  endif
--endif
-+# Do not use fakeroot for the clean target; the fakeroot payload shipped in
-+# the build chroot is not usable here and only produces spurious
-+# "libfakeroot internal error: payload not recognized!" noise.
-+FAKEROOT :=
++ifeq (,$(CROSS_ARCHS))
++  $(error CROSS_ARCHS is not set for host arch $(HOST_ARCH))
+ endif
  
 -ifneq (,$(filter i386, $(CROSS_ARCHS)))
 -  EXTRA_BUILD_DEPS += libc6-dev-amd64-i386-cross [$(HOST_ARCHS_i386)],
@@ -338,19 +329,14 @@
 -	    dpkg-buildpackage $(if $(filter $(HOST_ARCH),$(CROSS_ARCH)),$(subst -b,-A,$(dbp_flag)),$(dbp_flag)) -uc -us -d; \
 -	fi
 -	touch $@
-+%:
-+	dh $@
- 
- clean:
+-
+-clean:
 -	rm -rf bin gcc tmp-*
 -	rm -f  *.*deb *.changes *.buildinfo debian/files
 -	rm -rf $(stamp)
 -	mkdir $(stamp)
 -	dh_clean
-+	rm -rf stamps
-+	rm -rf gcc-$(shell dpkg-parsechangelog -l/usr/src/gcc-15/debian/changelog | awk '/^Version:/ {print $$2}' | sed 's/-[^-]*$$//' | sed 's/^[0-9]*://')
-+	/usr/bin/make -f debian/rules2 clean
- 
+-
 -$(stamp)repack-%:
 -	@umask 022; \
 -	if [ -z "$(TARGET_ARCH)" ]; then \
@@ -603,4 +589,4 @@
 -	$(stamp)mangle-debian-files-arch
 -	$(stamp)mangle-debian-files-indep \
 -	build build-arch build-indep binary binary-arch binary-indep
-+.PHONY: clean
++include debian/packages.common
