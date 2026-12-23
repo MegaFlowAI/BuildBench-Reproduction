@@ -1,0 +1,22 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -107,6 +107,19 @@
+ CXXFLAGS += -Wall
+ CXXFLAGS_FOR_TARGET += -Wall
+ LDFLAGS_FOR_TARGET += -Wl,--as-needed
++
++# The target compilers are MinGW-w64 cross compilers, so host
++# architecture-specific hardening options (e.g. the AArch64
++# -mbranch-protection and -mno-omit-leaf-frame-pointer added by
++# dpkg-buildflags on arm64) must not be passed to them: they are
++# rejected by the target compiler and break the libgcc configure
++# probes ("cannot compute suffix of object files").
++host_arch_flags = -mbranch-protection=% -mno-omit-leaf-frame-pointer -momit-leaf-frame-pointer
++CFLAGS_FOR_TARGET := $(filter-out $(host_arch_flags),$(CFLAGS_FOR_TARGET))
++CXXFLAGS_FOR_TARGET := $(filter-out $(host_arch_flags),$(CXXFLAGS_FOR_TARGET))
++FCFLAGS_FOR_TARGET := $(filter-out $(host_arch_flags),$(FCFLAGS_FOR_TARGET))
++FFLAGS_FOR_TARGET := $(filter-out $(host_arch_flags),$(FFLAGS_FOR_TARGET))
++LDFLAGS_FOR_TARGET := $(filter-out $(host_arch_flags),$(LDFLAGS_FOR_TARGET))
+ 
+ # libgfortran doesn't handle FCFLAGS_FOR_TARGET, override FCFLAGS
+ FCFLAGS := $(shell $(dpkg_buildflags_target) --get FCFLAGS)
