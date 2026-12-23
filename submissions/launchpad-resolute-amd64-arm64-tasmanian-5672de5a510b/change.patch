@@ -1,11 +1,12 @@
---- a/debian/patches/testsuite-i386.patch
-+++ b/debian/patches/testsuite-i386.patch
-@@ -14,7 +14,7 @@
-          if (std::abs(sum - 96.0 * 512.0 / 27.0) > 10.0 * Maths::num_tol){ // without 10.0 the test fails on dpcpp with error 1.E-12
-          #else
- -        if (std::abs(sum - 96.0 * 512.0 / 27.0) > Maths::num_tol){
--+        if (std::abs(sum - 96.0 * 512.0 / 27.0) > 2.0 * Maths::num_tol){
-++        if (std::abs(sum - 96.0 * 512.0 / 27.0) > 10.0 * Maths::num_tol){
-          #endif
-              cout << sum << "     " << 96.0 * 512.0 / 27.0 << endl;
-              cout << "ERROR: sum of weight in transformed gauss-laguerre rule is off by: " << std::abs(sum - 96.0 * 512.0 / 27.0) << endl;
+--- a/debian/rules
++++ b/debian/rules
+@@ -12,7 +12,8 @@
+ 		-DTasmanian_TESTS_OMP_NUM_THREADS=4 \
+ 		-DTasmanian_MATLAB_WORK_FOLDER=/tmp \
+ 		-DTasmanian_ENABLE_FORTRAN=ON \
+-		-DTasmanian_ENABLE_PYTHON=ON
++		-DTasmanian_ENABLE_PYTHON=ON \
++		-DCMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF
+ 
+ execute_before_dh_install-arch:
+ 	# Do not leave a .mod in /usr/include (it is arch- and compiler-dependent)
