@@ -19,3 +19,10 @@
 +0001-makefile-installation.patch
 +0002-fix-fcf-protection=full_error.patch
 +0003-cppflags.patch
+--- a/debian/rules
++++ b/debian/rules
+@@ -19,4 +19,3 @@
+ 	dh_auto_install -- PREFIX=/usr
+ 
+ # 	dh $@ --with javahelper
+-
