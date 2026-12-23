@@ -1,34 +1,23 @@
 --- a/debian/patches/gnu11-std.patch
 +++ b/debian/patches/gnu11-std.patch
-@@ -0,0 +1,28 @@
+@@ -0,0 +1,17 @@
 +Author: Debian QA Group <packages@qa.debian.org>
 +Last-Update: 2025-11-28
-+Description: Build with -std=gnu11
-+ GCC 15's stddef.h on aarch64 declares __float128, which is only a known
-+ type name in GNU modes (not in strict -std=c17).  The generated Makefile
-+ passes -traditional to the preprocessor, which also selects a strict
-+ standard mode, so force gnu11 explicitly.
++Description: Do not pass -traditional to the preprocessor
++ The generated Makefile passes -traditional to the preprocessor, which
++ selects a strict standard mode.  GCC 15's stddef.h on aarch64 declares
++ __float128, which is only a known type name in GNU modes, so the build
++ fails.  Drop -traditional so the default GNU mode is used.
 +
 +--- a/Makefile
 ++++ b/Makefile
 +@@ -177,7 +177,7 @@ CXXEXTRA_INCLUDES =
 +      STD_INCLUDES =
-+   STD_CPP_DEFINES = -traditional -Dlinux -D__i386__ -D_POSIX_SOURCE -D_BSD_SOURCE -D_SVID_SOURCE -DX_LOCALE
++-  STD_CPP_DEFINES = -traditional -Dlinux -D__i386__ -D_POSIX_SOURCE -D_BSD_SOURCE -D_SVID_SOURCE -DX_LOCALE
+++  STD_CPP_DEFINES = -Dlinux -D__i386__ -D_POSIX_SOURCE -D_BSD_SOURCE -D_SVID_SOURCE -DX_LOCALE
 +       STD_DEFINES = -Dlinux -D__i386__ -D_POSIX_SOURCE -D_BSD_SOURCE -D_SVID_SOURCE -DX_LOCALE
-+- EXTRA_LOAD_FLAGS = 
-++ EXTRA_LOAD_FLAGS = 
++  EXTRA_LOAD_FLAGS = 
 +   EXTRA_LDOPTIONS =
-+   EXTRA_LIBRARIES =
-+              TAGS = ctags
-+@@ -207,7 +207,7 @@ CXXEXTRA_INCLUDES =
-+ 
-+      TOP_INCLUDES = -I$(INCROOT)
-+ 
-+-      CDEBUGFLAGS = -O2 -fno-strength-reduce
-++      CDEBUGFLAGS = -O2 -fno-strength-reduce -std=gnu11
-+         CCOPTIONS =
-+ 
-+       ALLINCLUDES = $(INCLUDES) $(EXTRA_INCLUDES) $(TOP_INCLUDES) $(STD_INCLUDES)
 --- a/debian/patches/series
 +++ b/debian/patches/series
 @@ -1,2 +1,3 @@
