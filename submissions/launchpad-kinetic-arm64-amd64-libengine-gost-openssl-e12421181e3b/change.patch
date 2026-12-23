@@ -1,3 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -29,3 +29,9 @@
+ # different copyright/license attached and list them here.
+ # Please avoid to pick license terms that are more restrictive than the
+ # packaged work, as it may make Debian's contributions unacceptable upstream.
++
++override_dh_auto_configure:
++	dh_auto_configure -- \
++		-DOPENSSL_ENGINES_DIR=$(OPENSSL_ENGINE_DIR) \
++		-DOPENSSL_MODULES_DIR=$(OPENSSL_MODULE_DIR) \
++		-DCMAKE_C_FLAGS="$(CFLAGS) -Wno-error"
 --- a/gosthash2012.c
 +++ b/gosthash2012.c
 @@ -13,7 +13,13 @@
