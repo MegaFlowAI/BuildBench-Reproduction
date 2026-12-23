@@ -1,14 +1,5 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -12,6 +12,9 @@
- 
- install/tldr:: tldr-hs.1
- 
--tldr-hs.1:
--	./dist-ghc/build/tldr-hs/tldr-hs --help
-+tldr-hs.1: build-ghc-stamp
-+	./dist-ghc/build/tldr-hs/tldr-hs --help > /dev/null || true
- 	help2man -N -o $@ ./dist-ghc/build/tldr-hs/tldr-hs
-+
-+clean::
-+	rm -f tldr-hs.1
+--- a/debian/patches/series
++++ b/debian/patches/series
+@@ -1,2 +1 @@
+ no--N.diff
+-rename-exe
