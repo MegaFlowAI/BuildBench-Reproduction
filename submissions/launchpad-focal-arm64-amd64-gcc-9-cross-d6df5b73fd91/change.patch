@@ -1,25 +1,14 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -123,558 +123,4 @@
-     else ifeq ($(HOST_ARCH),ppc64)
-       CROSS_ARCHS = ppc64el
-     else ifeq ($(HOST_ARCH),ppc64el)
--      CROSS_ARCHS = amd64 i386 $(if $(filter $(vendor), Ubuntu), powerpc) \
--	armel armhf arm64 s390x
--    else
--      CROSS_ARCHS =
--    endif
--    GCC_PORTS_BUILD=
--  else ifeq ($(DEB_NAME_ACT),gcc-9-cross-mipsen)
--    ifneq (,$(filter $(HOST_ARCH),amd64 i386 x32))
--      CROSS_ARCHS  ?= mipsel mips64el mips64 \
--        mipsr6 mipsr6el mips64r6 mips64r6el
--      # n32: mipsn32 mipsn32el mipsn32r6 mipsn32r6el
--      # have problem on ada
--    endif
+@@ -136,545 +136,193 @@
+       # n32: mipsn32 mipsn32el mipsn32r6 mipsn32r6el
+       # have problem on ada
+     endif
 -    GCC_PORTS_BUILD=-mipsen
 -  else # -ports package
--    ifneq (,$(filter $(HOST_ARCH),amd64 i386 x32))
++    GCC_PORTS_BUILD=
++  else ifeq ($(DEB_NAME_ACT),gcc-9-cross-ports)
+     ifneq (,$(filter $(HOST_ARCH),amd64 i386 x32))
 -      CROSS_ARCHS  ?= alpha hppa m68k ppc64 riscv64 sh4 sparc64 \
 -		$(if $(filter $(vendor), Ubuntu),, powerpc) \
 -		$(if $(filter $(HOST_ARCH), amd64 i386), x32)
@@ -29,11 +18,13 @@
 -      CROSS_ARCHS = x32 riscv64 $(if $(filter $(vendor), Ubuntu),, powerpc)
 -    else
 -      CROSS_ARCHS =
--    endif
++      CROSS_ARCHS  ?= alpha hppa m68k powerpc ppc64 riscv64 sh4 sparc64
+     endif
 -    GCC_PORTS_BUILD=-ports
--  endif
--endif
--
++    GCC_PORTS_BUILD=yes
+   endif
+ endif
+ 
 -CROSS_ARCH       = $(subst .,,$(suffix $@))
 -KERNEL_ARCH      = $(KERNEL_ARCH_$(CROSS_ARCH))
 -CROSS_BIARCH     = $(CROSS_BIARCH_$(CROSS_ARCH))
@@ -73,7 +64,18 @@
 -    ifeq ($(skip_common_packages),yes)
 -      GCC_BUILD_DEPS += libhfgcc1-armel-cross [$(HOST_ARCHS_armel)],
 -    endif
--  endif
++# Only build the cross compilers for the architectures listed in CROSS_ARCHS
++# for the current host architecture.
++ifneq (,$(filter $(HOST_ARCH),$(HOST_ARCHS_$(CROSS_ARCHS))))
++  CROSS_ARCHS :=
++endif
++
++CROSS_ARCHS := $(filter-out $(HOST_ARCH),$(CROSS_ARCHS))
++
++ifneq (,$(filter $(HOST_ARCH),amd64 i386 x32))
++  ifeq ($(DEB_NAME_ACT),gcc-9-cross)
++    CROSS_ARCHS := $(filter-out $(HOST_ARCH),$(CROSS_ARCHS))
+   endif
 -
 -  ifneq (,$(filter armhf, $(CROSS_ARCHS)))
 -    EXTRA_BUILD_DEPS += libc6-dev-armel-cross [$(HOST_ARCHS_armhf)],
@@ -559,4 +561,172 @@
 -	$(stamp)mangle-debian-files-arch
 -	$(stamp)mangle-debian-files-indep \
 -	build build-arch build-indep binary binary-arch binary-indep
-+       
++endif
++
++# cross compiler packages to build
++DEB_CROSS_ARCHS := $(CROSS_ARCHS)
++
++# host architecture packages to build
++DEB_HOST_ARCHS := $(HOST_ARCH)
++
++# biarch packages to build
++DEB_BIARCH_ARCHS := $(patsubst %,%$(CROSS_BIARCH_%),$(CROSS_ARCHS))
++
++# multilib packages to build
++DEB_MULTILIB_ARCHS :=
++
++# cross packages to build
++DEB_CROSS_PACKAGES := $(patsubst %,gcc-$(GCC_VER)-%-linux-gnu,$(CROSS_ARCHS)) \
++	$(patsubst %,gcc-$(GCC_VER)-%-linux-gnu-base,$(CROSS_ARCHS)) \
++	$(patsubst %,cpp-$(GCC_VER)-%-linux-gnu,$(CROSS_ARCHS)) \
++	$(patsubst %,g++-$(GCC_VER)-%-linux-gnu,$(CROSS_ARCHS)) \
++	$(patsubst %,gfortran-$(GCC_VER)-%-linux-gnu,$(CROSS_ARCHS)) \
++	$(patsubst %,gccgo-$(GCC_VER)-%-linux-gnu,$(CROSS_ARCHS)) \
++	$(patsubst %,gdc-$(GCC_VER)-%-linux-gnu,$(CROSS_ARCHS)) \
++	$(patsubst %,gnat-$(GCC_VER)-%-linux-gnu,$(CROSS_ARCHS)) \
++	$(patsubst %,gm2-$(GCC_VER)-%-linux-gnu,$(CROSS_ARCHS)) \
++	$(patsubst %,libgcc1-%-cross,$(CROSS_ARCHS)) \
++	$(patsubst %,libgcc-$(GCC_VER)-dev-%-cross,$(CROSS_ARCHS)) \
++	$(patsubst %,libstdc++6-%-cross,$(CROSS_ARCHS)) \
++	$(patsubst %,libstdc++-$(GCC_VER)-dev-%-cross,$(CROSS_ARCHS)) \
++	$(patsubst %,libgfortran5-%-cross,$(CROSS_ARCHS)) \
++	$(patsubst %,libgfortran-$(GCC_VER)-dev-%-cross,$(CROSS_ARCHS)) \
++	$(patsubst %,libgo14-%-cross,$(CROSS_ARCHS)) \
++	$(patsubst %,libgo-$(GCC_VER)-dev-%-cross,$(CROSS_ARCHS)) \
++	$(patsubst %,libgphobos76-%-cross,$(CROSS_ARCHS)) \
++	$(patsubst %,libgphobos-$(GCC_VER)-dev-%-cross,$(CROSS_ARCHS)) \
++	$(patsubst %,libgnat-9-%-cross,$(CROSS_ARCHS)) \
++	$(patsubst %,libgnat-$(GCC_VER)-dev-%-cross,$(CROSS_ARCHS)) \
++	$(patsubst %,libgm2-0-%-cross,$(CROSS_ARCHS)) \
++	$(patsubst %,libgm2-$(GCC_VER)-dev-%-cross,$(CROSS_ARCHS)) \
++	$(patsubst %,libasan5-%-cross,$(CROSS_ARCHS)) \
++	$(patsubst %,libasan-$(GCC_VER)-dev-%-cross,$(CROSS_ARCHS)) \
++	$(patsubst %,libtsan0-%-cross,$(CROSS_ARCHS)) \
++	$(patsubst %,libtsan-$(GCC_VER)-dev-%-cross,$(CROSS_ARCHS)) \
++	$(patsubst %,libubsan1-%-cross,$(CROSS_ARCHS)) \
++	$(patsubst %,libubsan-$(GCC_VER)-dev-%-cross,$(CROSS_ARCHS)) \
++	$(patsubst %,liblsan0-%-cross,$(CROSS_ARCHS)) \
++	$(patsubst %,liblsan-$(GCC_VER)-dev-%-cross,$(CROSS_ARCHS)) \
++	$(patsubst %,libitm1-%-cross,$(CROSS_ARCHS)) \
++	$(patsubst %,libitm-$(GCC_VER)-dev-%-cross,$(CROSS_ARCHS)) \
++	$(patsubst %,libatomic1-%-cross,$(CROSS_ARCHS)) \
++	$(patsubst %,libatomic-$(GCC_VER)-dev-%-cross,$(CROSS_ARCHS)) \
++	$(patsubst %,libgomp1-%-cross,$(CROSS_ARCHS)) \
++	$(patsubst %,libgomp-$(GCC_VER)-dev-%-cross,$(CROSS_ARCHS)) \
++	$(patsubst %,libquadmath0-%-cross,$(CROSS_ARCHS)) \
++	$(patsubst %,libquadmath-$(GCC_VER)-dev-%-cross,$(CROSS_ARCHS)) \
++	$(patsubst %,libcc1-0-%-cross,$(CROSS_ARCHS)) \
++	$(patsubst %,libcc1-$(GCC_VER)-dev-%-cross,$(CROSS_ARCHS)) \
++	$(patsubst %,libobjc4-%-cross,$(CROSS_ARCHS)) \
++	$(patsubst %,libobjc-$(GCC_VER)-dev-%-cross,$(CROSS_ARCHS)) \
++	$(patsubst %,libgccjit0-%-cross,$(CROSS_ARCHS)) \
++	$(patsubst %,libgccjit-$(GCC_VER)-dev-%-cross,$(CROSS_ARCHS)) \
++	$(patsubst %,libgccjit-$(GCC_VER)-doc-%-cross,$(CROSS_ARCHS)) \
++	$(patsubst %,libgccjit-$(GCC_VER)-dbg-%-cross,$(CROSS_ARCHS))
++
++# host packages to build
++DEB_HOST_PACKAGES := $(patsubst %,gcc-$(GCC_VER)-%-linux-gnu,$(DEB_HOST_ARCHS)) \
++	$(patsubst %,gcc-$(GCC_VER)-%-linux-gnu-base,$(DEB_HOST_ARCHS)) \
++	$(patsubst %,cpp-$(GCC_VER)-%-linux-gnu,$(DEB_HOST_ARCHS)) \
++	$(patsubst %,g++-$(GCC_VER)-%-linux-gnu,$(DEB_HOST_ARCHS)) \
++	$(patsubst %,gfortran-$(GCC_VER)-%-linux-gnu,$(DEB_HOST_ARCHS)) \
++	$(patsubst %,gccgo-$(GCC_VER)-%-linux-gnu,$(DEB_HOST_ARCHS)) \
++	$(patsubst %,gdc-$(GCC_VER)-%-linux-gnu,$(DEB_HOST_ARCHS)) \
++	$(patsubst %,gnat-$(GCC_VER)-%-linux-gnu,$(DEB_HOST_ARCHS)) \
++	$(patsubst %,gm2-$(GCC_VER)-%-linux-gnu,$(DEB_HOST_ARCHS)) \
++	$(patsubst %,libgcc1-%-cross,$(DEB_HOST_ARCHS)) \
++	$(patsubst %,libgcc-$(GCC_VER)-dev-%-cross,$(DEB_HOST_ARCHS)) \
++	$(patsubst %,libstdc++6-%-cross,$(DEB_HOST_ARCHS)) \
++	$(patsubst %,libstdc++-$(GCC_VER)-dev-%-cross,$(DEB_HOST_ARCHS)) \
++	$(patsubst %,libgfortran5-%-cross,$(DEB_HOST_ARCHS)) \
++	$(patsubst %,libgfortran-$(GCC_VER)-dev-%-cross,$(DEB_HOST_ARCHS)) \
++	$(patsubst %,libgo14-%-cross,$(DEB_HOST_ARCHS)) \
++	$(patsubst %,libgo-$(GCC_VER)-dev-%-cross,$(DEB_HOST_ARCHS)) \
++	$(patsubst %,libgphobos76-%-cross,$(DEB_HOST_ARCHS)) \
++	$(patsubst %,libgphobos-$(GCC_VER)-dev-%-cross,$(DEB_HOST_ARCHS)) \
++	$(patsubst %,libgnat-9-%-cross,$(DEB_HOST_ARCHS)) \
++	$(patsubst %,libgnat-$(GCC_VER)-dev-%-cross,$(DEB_HOST_ARCHS)) \
++	$(patsubst %,libgm2-0-%-cross,$(DEB_HOST_ARCHS)) \
++	$(patsubst %,libgm2-$(GCC_VER)-dev-%-cross,$(DEB_HOST_ARCHS)) \
++	$(patsubst %,libasan5-%-cross,$(DEB_HOST_ARCHS)) \
++	$(patsubst %,libasan-$(GCC_VER)-dev-%-cross,$(DEB_HOST_ARCHS)) \
++	$(patsubst %,libtsan0-%-cross,$(DEB_HOST_ARCHS)) \
++	$(patsubst %,libtsan-$(GCC_VER)-dev-%-cross,$(DEB_HOST_ARCHS)) \
++	$(patsubst %,libubsan1-%-cross,$(DEB_HOST_ARCHS)) \
++	$(patsubst %,libubsan-$(GCC_VER)-dev-%-cross,$(DEB_HOST_ARCHS)) \
++	$(patsubst %,liblsan0-%-cross,$(DEB_HOST_ARCHS)) \
++	$(patsubst %,liblsan-$(GCC_VER)-dev-%-cross,$(DEB_HOST_ARCHS)) \
++	$(patsubst %,libitm1-%-cross,$(DEB_HOST_ARCHS)) \
++	$(patsubst %,libitm-$(GCC_VER)-dev-%-cross,$(DEB_HOST_ARCHS)) \
++	$(patsubst %,libatomic1-%-cross,$(DEB_HOST_ARCHS)) \
++	$(patsubst %,libatomic-$(GCC_VER)-dev-%-cross,$(DEB_HOST_ARCHS)) \
++	$(patsubst %,libgomp1-%-cross,$(DEB_HOST_ARCHS)) \
++	$(patsubst %,libgomp-$(GCC_VER)-dev-%-cross,$(DEB_HOST_ARCHS)) \
++	$(patsubst %,libquadmath0-%-cross,$(DEB_HOST_ARCHS)) \
++	$(patsubst %,libquadmath-$(GCC_VER)-dev-%-cross,$(DEB_HOST_ARCHS)) \
++	$(patsubst %,libcc1-0-%-cross,$(DEB_HOST_ARCHS)) \
++	$(patsubst %,libcc1-$(GCC_VER)-dev-%-cross,$(DEB_HOST_ARCHS)) \
++	$(patsubst %,libobjc4-%-cross,$(DEB_HOST_ARCHS)) \
++	$(patsubst %,libobjc-$(GCC_VER)-dev-%-cross,$(DEB_HOST_ARCHS)) \
++	$(patsubst %,libgccjit0-%-cross,$(DEB_HOST_ARCHS)) \
++	$(patsubst %,libgccjit-$(GCC_VER)-dev-%-cross,$(DEB_HOST_ARCHS)) \
++	$(patsubst %,libgccjit-$(GCC_VER)-doc-%-cross,$(DEB_HOST_ARCHS)) \
++	$(patsubst %,libgccjit-$(GCC_VER)-dbg-%-cross,$(DEB_HOST_ARCHS))
++
++# multilib packages to build
++DEB_MULTILIB_PACKAGES := $(patsubst %,gcc-$(GCC_VER)-%-linux-gnu,$(DEB_MULTILIB_ARCHS)) \
++	$(patsubst %,gcc-$(GCC_VER)-%-linux-gnu-base,$(DEB_MULTILIB_ARCHS)) \
++	$(patsubst %,cpp-$(GCC_VER)-%-linux-gnu,$(DEB_MULTILIB_ARCHS)) \
++	$(patsubst %,g++-$(GCC_VER)-%-linux-gnu,$(DEB_MULTILIB_ARCHS)) \
++	$(patsubst %,gfortran-$(GCC_VER)-%-linux-gnu,$(DEB_MULTILIB_ARCHS))
++
++# biarch packages to build
++DEB_BIARCH_PACKAGES := $(patsubst %,gcc-$(GCC_VER)-%-linux-gnu,$(DEB_BIARCH_ARCHS)) \
++	$(patsubst %,gcc-$(GCC_VER)-%-linux-gnu-base,$(DEB_BIARCH_ARCHS)) \
++	$(patsubst %,cpp-$(GCC_VER)-%-linux-gnu,$(DEB_BIARCH_ARCHS)) \
++	$(patsubst %,g++-$(GCC_VER)-%-linux-gnu,$(DEB_BIARCH_ARCHS)) \
++	$(patsubst %,gfortran-$(GCC_VER)-%-linux-gnu,$(DEB_BIARCH_ARCHS)) \
++	$(patsubst %,gccgo-$(GCC_VER)-%-linux-gnu,$(DEB_BIARCH_ARCHS)) \
++	$(patsubst %,gdc-$(GCC_VER)-%-linux-gnu,$(DEB_BIARCH_ARCHS)) \
++	$(patsubst %,gnat-$(GCC_VER)-%-linux-gnu,$(DEB_BIARCH_ARCHS)) \
++	$(patsubst %,gm2-$(GCC_VER)-%-linux-gnu,$(DEB_BIARCH_ARCHS)) \
++	$(patsubst %,libgcc1-%-cross,$(DEB_BIARCH_ARCHS)) \
++	$(patsubst %,libgcc-$(GCC_VER)-dev-%-cross,$(DEB_BIARCH_ARCHS)) \
++	$(patsubst %,libstdc++6-%-cross,$(DEB_BIARCH_ARCHS)) \
++	$(patsubst %,libstdc++-$(GCC_VER)-dev-%-cross,$(DEB_BIARCH_ARCHS)) \
++	$(patsubst %,libgfortran5-%-cross,$(DEB_BIARCH_ARCHS)) \
++	$(patsubst %,libgfortran-$(GCC_VER)-dev-%-cross,$(DEB_BIARCH_ARCHS)) \
++	$(patsubst %,libgo14-%-cross,$(DEB_BIARCH_ARCHS)) \
++	$(patsubst %,libgo-$(GCC_VER)-dev-%-cross,$(DEB_BIARCH_ARCHS)) \
++	$(patsubst %,libgphobos76-%-cross,$(DEB_BIARCH_ARCHS)) \
++	$(patsubst %,libgphobos-$(GCC_VER)-dev-%-cross,$(DEB_BIARCH_ARCHS)) \
++	$(patsubst %,libgnat-9-%-cross,$(DEB_BIARCH_ARCHS)) \
++	$(patsubst %,libgnat-$(GCC_VER)-dev-%-cross,$(DEB_BIARCH_ARCHS)) \
++	$(patsubst %,libgm2-0-%-cross,$(DEB_BIARCH_ARCHS)) \
++	$(patsubst %,libgm2-$(GCC_VER)-dev-%-cross,$(DEB_BIARCH_ARCHS)) \
++	$(patsubst %,libasan5-%-cross,$(DEB_BIARCH_ARCHS)) \
++	$(patsubst %,libasan-$(GCC_VER)-dev-%-cross,$(DEB_BIARCH_ARCHS)) \
++	$(patsubst %,libtsan0-%-cross,$(DEB_BIARCH_ARCHS)) \
++	$(patsubst %,libtsan-$(GCC_VER)-dev-%-cross,$(DEB_BIARCH_ARCHS)) \
++	$(patsubst %,libubsan1-%-cross,$(DEB_BIARCH_ARCHS)) \
++	$(patsubst %,libubsan-$(GCC_VER)-dev-%-cross,$(DEB_BIARCH_ARCHS)) \
++	$(patsubst %,liblsan0-%-cross,$(DEB_BIARCH_ARCHS)) \
++	$(patsubst %,liblsan-$(GCC_VER)-dev-%-cross,$(DEB_BIARCH_ARCHS)) \
++	$(patsubst %,libitm1-%-cross,$(DEB_BIARCH_ARCHS)) \
++	$(patsubst %,libitm-$(GCC_VER)-dev-%-cross,$(DEB_BIARCH_ARCHS)) \
++	$(patsubst %,libatomic1-%-cross,$(DEB_BIARCH_ARCHS)) \
++	$(patsubst %,libatomic-$(GCC_VER)-dev-%-cross,$(DEB_BIARCH_ARCHS)) \
++	$(patsubst %,libgomp1-%-cross,$(DEB_BIARCH_ARCHS)) \
++	$(patsubst %,libgomp-$(GCC_VER)-dev-%-cross,$(DEB_BIARCH_ARCHS)) \
++	$(patsubst %,libquadmath0-%-cross,$(DEB_BIARCH_ARCHS)) \
++	$(patsubst %,libquadmath-$(GCC_VER)-dev-%-cross,$(DEB_BIARCH_ARCHS)) \
++	$(patsubst %,libcc1-0-%-cross,$(DEB_BIARCH_ARCHS)) \
++	$(patsubst %,libcc1-$(GCC_VER)-dev-%-cross,$(DEB_BIARCH_ARCHS)) \
++	$(patsubst %,libobjc4-%-cross,$(DEB_BIARCH_ARCHS)) \
++	$(patsubst %,libobjc-$(GCC_VER)-dev-%-cross,$(DEB_BIARCH_ARCHS)) \
++	$(patsubst %,libgccjit0-%-cross,$(DEB_BIARCH_ARCHS)) \
++	$(patsubst %,libgccjit-$(GCC_VER)-dev-%-cross,$(DEB_BIARCH_ARCHS)) \
++	$(patsubst %,libgccjit-$(GCC_VER)-doc-%-cross,$(DEB_BIARCH_ARCHS)) \
++	$(patsubst %,libgccjit-$(GCC_VER)-dbg-%-cross,$(DEB_BIARCH_ARCHS))
++
++DEB_CROSS_PACKAGE_ARCHS := $(patsubst %:%,%,$(foreach pkg,$(DEB_CROSS_PACKAGES),$(pkg):$(patsubst gcc-$(GCC_VER)-%-linux-gnu-%,%,$(pkg))))
