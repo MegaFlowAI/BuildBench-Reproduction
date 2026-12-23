@@ -1,6 +1,6 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -105,8 +105,10 @@
+@@ -105,11 +105,11 @@
  	set -ex; \
  		cd $(upstream_dir); \
  		for patch in ../debian/patches/*.patch; do \
@@ -11,9 +11,12 @@
 +				patch -p1 < "$$patch"; \
 +			fi; \
  		done
- 	touch $@
- 
-@@ -117,7 +119,7 @@
+-	touch $@
+-
+ $(tar_stamp):
+ 	make -f $(gcc_dir)/debian/rules.source SOURCE_DIR=$(gcc_dir)/ series_file=series patch-source
+ 	mkdir -p $(stampdir)
+@@ -117,7 +117,7 @@
  	touch $@
  
  override_dh_autoreconf: $(unpack_stamp)
