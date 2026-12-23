@@ -1,11 +1,10 @@
 --- a/src/lib.rs
 +++ b/src/lib.rs
-@@ -1,3 +1,9 @@
+@@ -1,3 +1,8 @@
++// The bindgen-generated bindings in this crate contain negative literals
++// assigned to unsigned types (e.g. `UINT64_MAX: c_char = -1`), which newer
++// rustc rejects as a hard error (E0600). Allow the lint so the crate builds.
 +#![allow(overflowing_literals)]
-+#![allow(dead_code)]
-+#![allow(non_camel_case_types)]
-+#![allow(non_upper_case_globals)]
-+#![allow(non_snake_case)]
 +
  pub mod arch;
  pub mod arm64;
