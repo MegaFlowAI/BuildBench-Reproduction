@@ -1,7 +1,10 @@
---- a/_CoqProject
-+++ b/_CoqProject
-@@ -1,3 +1,4 @@
- -R theories mathcomp.algebra_tactics
- -arg -w -arg -notation-overridden
- -arg -w -arg +elpi.typecheck
-+-arg -w -arg -deprecated-hint-without-locality
+--- a/debian/rules
++++ b/debian/rules
+@@ -8,6 +8,7 @@
+ 	dh $@ --with ocaml
+ 
+ override_dh_auto_build:
++	make cleanall || true
+ 	make
+ 
+ override_dh_auto_install:
