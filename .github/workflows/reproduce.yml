@@ -22,7 +22,7 @@ jobs:
     outputs:
       matrix: ${{ steps.cases.outputs.matrix }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
       - id: cases
@@ -52,7 +52,7 @@ jobs:
       CASE_ID: ${{ matrix.case }}
       PATCH_PR: ${{ inputs.patch_pr }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
           fetch-depth: ${{ inputs.patch_pr != '' && '0' || '1' }}
@@ -142,7 +142,7 @@ jobs:
     needs: [select, build]
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
       - uses: actions/download-artifact@v4
