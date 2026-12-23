@@ -1,12 +1,9 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -15,6 +15,9 @@
- override_dh_auto_configure:
- 	dh_auto_configure -- --enable-introspection=yes $(configure_flags)
+@@ -23,3 +23,6 @@
  
-+override_dh_auto_test:
-+	dh_auto_test || true
+ override_dh_installexamples:
+ 	dh_installexamples -XMakefile
 +
- override_dh_missing:
- 	dh_missing -X.la --fail-missing
- 
++override_dh_makeshlibs:
++	dh_makeshlibs -Xlibmbim-glib4.symbols
