@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -90,6 +90,12 @@
+ # Format fails the build currently; using PIE produces a compiler
+ # which can't build with pre-compiled headers
+ dpkg_buildflags_host = DEB_BUILD_MAINT_OPTIONS="hardening=+all,-format,-pie" dpkg-buildflags
++# On arm64 the host hardening flags include -mbranch-protection=standard and
++# -mno-omit-leaf-frame-pointer, which are not understood by the mingw-w64
++# target compilers and break the target libgcc configure. Strip them.
++ifeq ($(DEB_HOST_ARCH),arm64)
++dpkg_buildflags_host = DEB_BUILD_MAINT_OPTIONS="hardening=+all,-format,-pie" dpkg-buildflags | sed -e 's/-mbranch-protection=[^ ]*//g' -e 's/-mno-omit-leaf-frame-pointer//g'
++endif
+ dpkg_buildflags_target = DEB_BUILD_MAINT_OPTIONS="hardening=-all qa=-bug-implicit-func,-elfpackagemetadata" dpkg-buildflags
+ 
+ ifeq (,$(filter stage1,$(DEB_BUILD_PROFILES)))
