@@ -1,25 +1,52 @@
---- a/include/arch-x86-64.h
-+++ b/include/arch-x86-64.h
-@@ -17,6 +17,15 @@
- #define SYSCALLS32 syscalls_i386
- #define SYSCALLS64 syscalls_x86_64
+--- a/Makefile
++++ b/Makefile
+@@ -72,6 +72,7 @@
+ 		   (i?86*) echo syscalls/x86/*.c \
+ 				syscalls/x86/i386/*.c;; \
+ 		   (s390x*) echo syscalls/s390x/*.c ;; \
++		   (aarch64*) echo syscalls/aarch64/*.c ;; \
+ 		   esac)
  
-+/*
-+ * The 32-bit syscall ABI passes the 6th argument in %ebp, which means we
-+ * have to clobber the frame pointer.  When the compiler is told to keep a
-+ * frame pointer (-fno-omit-frame-pointer, enabled by default by the Debian
-+ * hardening buildflags) it refuses to allow %rbp to be used in an asm
-+ * statement.  Instead of naming %rbp in the clobber list, save and restore
-+ * it through a scratch register so the compiler never has to know that the
-+ * frame pointer was temporarily reused.
-+ */
- #define DO_32_SYSCALL \
- 	__asm__ volatile ( \
- 		"pushq %%rbp\n\t" \
-@@ -33,5 +42,5 @@
- 		"popq %%rbp\n\t" \
- 		: "=a" (__res) \
- 		: "0" (call),"b" ((long)(a1)),"c" ((long)(a2)),"d" ((long)(a3)), "S" ((long)(a4)),"D" ((long)(a5)), "g" ((long)(a6)) \
--		: "%rbp" /* mark EBP reg as dirty */ \
-+		: "memory" \
- 	);
+ VERSION_H	:= include/version.h
+@@ -115,40 +116,6 @@
+ 	@$(CC) -MM $(CFLAGS) $*.c > $(df).d
+ 	@mv -f $(df).d $(df).d.tmp
+ 	@sed -e 's|.*:|$*.o:|' <$(df).d.tmp > $(df).d
+-	@sed -e 's/.*://' -e 's/\\$$//' < $(df).d.tmp | fmt -1 | \
++	@sed -e 's/.*://' -e 's/\\$$//' <$(df).d.tmp | fmt -1 | \
+ 	  sed -e 's/^ *//' -e 's/$$/:/' >> $(df).d
+ 	@rm -f $(df).d.tmp
+-
+-clean:
+-	@rm -f $(OBJS)
+-	@rm -f core.*
+-	@rm -f trinity
+-	@rm -f tags
+-	@rm -rf $(DEPDIR)/*
+-	@rm -rf trinity-coverity.tar.xz cov-int
+-	@rm -f $(VERSION_H)
+-
+-tag:
+-	@git tag -a v$(VERSION) -m "$(VERSION) release."
+-
+-tarball:
+-	@git archive --format=tar --prefix=trinity-$(VERSION)/ HEAD > trinity-$(VERSION).tar
+-	@xz -9 trinity-$(VERSION).tar
+-
+-install: trinity
+-	install -d -m 755 $(INSTALL_PREFIX)/bin
+-	install trinity $(INSTALL_PREFIX)/bin
+-
+-tags:	$(SRCS)
+-	@ctags -R --exclude=tmp
+-
+-scan:
+-	@scan-build --use-analyzer=/usr/bin/clang make -j $(NR_CPUS)
+-
+-coverity:
+-	@rm -rf cov-int trinity-coverity.tar.xz
+-	@cov-build --dir cov-int make -j $(NR_CPUS)
+-	@tar cJvf trinity-coverity.tar.xz cov-int
+-
+-cppcheck:
+-	@scripts/cppcheck.sh
