@@ -1,10 +1,15 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -14,6 +14,7 @@
- # setting CMAKE_SKIP_RPATH
- override_dh_auto_configure:
- 	dh_auto_configure -- -DCMAKE_SKIP_RPATH=ON -DBUILD_SHARED_LIBS=ON \
-+		-DENABLE_STRICT=OFF \
- 		-DDEB_VERSION_UPSTREAM=$(DEB_VERSION_UPSTREAM)
+@@ -6,6 +6,12 @@
+ include /usr/share/dpkg/pkg-info.mk
  
- execute_after_dh_auto_install:
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
++
++# Upstream builds with -Werror; newer GCC (14) emits false-positive
++# -Wstringop-overflow warnings in src/packetParser.c, so do not let
++# warnings abort the build.
++export DEB_CFLAGS_MAINT_APPEND = -Wno-error
++export DEB_CXXFLAGS_MAINT_APPEND = -Wno-error
+ 
+ %:
+ 	dh $@ --buildsystem=cmake
