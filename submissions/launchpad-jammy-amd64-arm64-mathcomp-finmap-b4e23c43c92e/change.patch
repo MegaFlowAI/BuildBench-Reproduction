@@ -1,0 +1,23 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -6,8 +6,18 @@
+ %:
+ 	dh $@ --with ocaml
+ 
++# Build with the upstream coq_makefile based Makefile instead of dune:
++# dune resolves the "mathcomp" Coq theory through the findlib/opam path
++# (/usr/lib/ocaml/coq/user-contrib/mathcomp/...), which can pick up a
++# stale ssreflect.vo compiled against a different Coq (inconsistent
++# assumptions over Coq.Init.Ltac).  coq_makefile/coqdep use Coq's own
++# loadpath, i.e. the mathcomp library shipped by the Debian package.
+ override_dh_auto_build:
+-	dune build @all
++	$(MAKE) all
+ 
+ override_dh_auto_install:
+-	dune install --destdir=$(CURDIR)/debian/tmp
++	$(MAKE) install COQLIBINSTALL=$(CURDIR)/debian/tmp/usr/lib/ocaml/coq \
++		COQUSERCONTRIB=$(CURDIR)/debian/tmp/usr/lib/ocaml/coq/user-contrib
++
++override_dh_auto_clean:
++	$(MAKE) distclean

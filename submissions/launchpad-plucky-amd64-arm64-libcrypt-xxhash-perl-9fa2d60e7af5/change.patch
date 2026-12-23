@@ -1,0 +1,23 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,5 +2,20 @@
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+ 
++# Module::Build's c_source globs every *.c below '.' and 'src', which drags in
++# ext/xxHash/xxh_x86dispatch.c.  That file is an x86-only runtime dispatcher
++# (#error "Dispatching is currently only supported on x86 and x86_64." plus
++# <emmintrin.h>), so it must not be compiled on other architectures.
++ifneq ($(DEB_HOST_ARCH_CPU),i386)
++ifneq ($(DEB_HOST_ARCH_CPU),amd64)
++	EXCLUDE_C_SOURCE := ext/xxHash/xxh_x86dispatch.c
++endif
++endif
++
+ %:
+ 	dh $@
++
++# Pass the exclusion list to Module::Build (Build.PL reads it from the
++# environment) so the x86-only dispatcher is skipped on non-x86 targets.
++override_dh_auto_configure:
++	XXHASH_EXCLUDE_C_SOURCE='$(EXCLUDE_C_SOURCE)' dh_auto_configure
