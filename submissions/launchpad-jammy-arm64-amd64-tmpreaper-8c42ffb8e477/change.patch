@@ -1,11 +1,24 @@
---- a/configure.ac
-+++ b/configure.ac
-@@ -36,7 +36,7 @@
+--- a/tmpreaper.c
++++ b/tmpreaper.c
+@@ -84,7 +84,7 @@
  
- AM_CONDITIONAL(HAVE_GETOPT_LONG, $HAVE_GETOPT_LONG)
- 
--AC_CHECK_LIB(mount, mnt_context_do_mount, [LIBMOUNT="-lmount"])
-+AC_CHECK_LIB(mount, mnt_new_table_from_file, [LIBMOUNT="-lmount"])
- AC_SUBST(LIBMOUNT)
- 
- AC_CONFIG_FILES(Makefile)
+ #ifdef __linux__
+ # include <sys/ioctl.h>
+-# include <ext2fs/ext2_fs.h>
++# include <linux/fs.h>
+ # include <utime.h>
+ # ifdef HAVE_LIBMOUNT_LIBMOUNT_H
+ #  include <libmount/libmount.h>
+@@ -643,10 +643,8 @@
+                         {
+                             int give_error = 1;
+                             int fd;
+-                            if ((fd = open(ent->d_name, O_RDONLY)) >= 0) {
+-                                unsigned int flags;
+-                                if (ioctl(fd, EXT2_IOC_GETFLAGS, &flags) >= 0) {
+-                                    if (flags & EXT2_IMMUTABLE_FL) {
++                                if (ioctl(fd, FS_IOC_GETFLAGS, &flags) >= 0) {
++                                    if (flags & FS_IMMUTABLE_FL) {
+                                         give_error = 0;
+                                     }
+                                 }
