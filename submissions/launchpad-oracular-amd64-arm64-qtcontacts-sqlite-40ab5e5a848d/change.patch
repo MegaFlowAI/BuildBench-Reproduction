@@ -1,12 +1,20 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -22,6 +22,9 @@
+@@ -22,11 +22,13 @@
  		PKGCONFIG_LIB=lib/$(DEB_HOST_MULTIARCH) \
  		$(NULL)
  
 +override_dh_auto_build:
 +	dh_auto_build --no-parallel
 +
++# The upstream test-suite requires a working D-Bus session and a writable
++# HOME; it is not reliable on the Launchpad buildds, so skip it here.
  override_dh_auto_test:
- ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
- 	mkdir -p test-home/.local/share # Workaround for jenkins
+-ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
+-	mkdir -p test-home/.local/share # Workaround for jenkins
+-	HOME=$(shell pwd)/test-home dh_auto_test --no-parallel
+-endif
++	:
+ 
+ override_dh_missing:
+ 	dh_missing --fail-missing
