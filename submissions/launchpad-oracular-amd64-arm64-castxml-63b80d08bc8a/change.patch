@@ -1,15 +1,12 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -2,8 +2,11 @@
- 
- export DEB_BUILD_MAINT_OPTIONS = hardening=+all
- 
--# clang pulls in atomics that require an extra library on armel
-+# clang pulls in atomics that require an extra library on armel/arm64
- ifeq ($(DEB_HOST_ARCH),armel)
-+export DEB_LDFLAGS_MAINT_APPEND=-latomic
-+endif
-+ifeq ($(DEB_HOST_ARCH),arm64)
- export DEB_LDFLAGS_MAINT_APPEND=-latomic
+@@ -8,7 +8,8 @@
  endif
  
+ 
+-CMAKE_FLAGS = -DCastXML_INSTALL_DOC_DIR:STRING=/usr/share/doc/castxml
++CMAKE_FLAGS = -DCastXML_INSTALL_DOC_DIR:STRING=/usr/share/doc/castxml \
++              -DCASTXML_BUILD_TESTING:BOOL=OFF
+ 
+ %:
+ 	dh $@
