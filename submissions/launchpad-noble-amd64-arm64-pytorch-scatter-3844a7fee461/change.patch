@@ -1,19 +1,15 @@
---- a/setup.py
-+++ b/setup.py
-@@ -51,13 +51,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -8,6 +8,12 @@
  
-         info = parallel_info()
-         if ('backend: OpenMP' in info and 'OpenMP not found' not in info
--                and sys.platform != 'darwin'):
-+                and sys.platform != 'darwin'
-+                and platform.machine() not in ('aarch64', 'arm64')):
-             extra_compile_args['cxx'] += ['-DAT_PARALLEL_OPENMP']
-             if sys.platform == 'win32':
-                 extra_compile_args['cxx'] += ['/openmp']
-             else:
-                 extra_compile_args['cxx'] += ['-fopenmp']
-         else:
-+            print('Compiling without OpenMP...')
-             print('Compiling without OpenMP...')
+ %:
+ 	dh $@ --buildsystem=pybuild
++
++# setup.py imports torch at module level, which fails in the clean
++# environment (torch's C extensions cannot be loaded there).  The clean
++# step does not need to run setup.py at all.
++override_dh_auto_clean:
++	dh_auto_clean --buildsystem=pybuild -- --skip-clean || true
  
-         # Compile for mac arm64
+ 
+ # If you need to rebuild the Sphinx documentation:
