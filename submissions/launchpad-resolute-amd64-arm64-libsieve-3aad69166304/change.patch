@@ -1,0 +1,15 @@
+--- a/src/sv_parser/Makefile.in
++++ b/src/sv_parser/Makefile.in
+@@ -250,6 +250,12 @@
+ 	  rm -f header.c; \
+ 	  $(MAKE) $(AM_MAKEFLAGS) header.c; \
+ 	else :; fi
++addr-lex.lo: addr.h
++addr.lo: addr.h
++sieve-lex.lo: sieve.h
++sieve.lo: sieve.h
++header-lex.lo: header.h
++header.lo: header.h
+ libparser.la: $(libparser_la_OBJECTS) $(libparser_la_DEPENDENCIES) 
+ 	$(libparser_la_LINK)  $(libparser_la_OBJECTS) $(libparser_la_LIBADD) $(LIBS)
+ 

@@ -1,0 +1,55 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -49,8 +49,16 @@
+ # We link libstdc++ and libgcc statically to avoid needing the DLLs
+ # Specifying the host architecture ensure dpkg-buildflags doesn't attempt
+ # to use architecture-specific flags irrelevant for i686 or x86_64
+-dpkg_buildflags_indep_32 = DEB_HOST_ARCH=i386 DEB_BUILD_MAINT_OPTIONS="hardening=-relro,-bindnow,-pie,-format" DEB_LDFLAGS_MAINT_APPEND="-Xlinker --no-insert-timestamp -static" dpkg-buildflags
+-dpkg_buildflags_indep_64 = DEB_HOST_ARCH=amd64 DEB_BUILD_MAINT_OPTIONS="hardening=-relro,-bindnow,-pie,-format" DEB_LDFLAGS_MAINT_APPEND="-Xlinker --no-insert-timestamp -static" dpkg-buildflags
++# The MinGW toolchains produce PE/COFF binaries, not ELF ones, so drop
++# linker flags which only make sense for ELF targets (Ubuntu's
++# dpkg-buildflags adds package metadata notes and symbolic binding
++# flags which the MinGW linker rejects)
++mingw_buildflags_filter = sed -E \
++	-e 's/-Wl,--package-metadata=[^[:space:]]+//g' \
++	-e 's/-Wl,-Bsymbolic-functions//g' \
++	-e 's/-Wl,-z,[^[:space:]]+//g'
++# $(call dpkg_buildflags_indep,host-arch,export-format)
++dpkg_buildflags_indep = DEB_HOST_ARCH=$(1) DEB_BUILD_MAINT_OPTIONS="hardening=-relro,-bindnow,-pie,-format" DEB_LDFLAGS_MAINT_APPEND="-Xlinker --no-insert-timestamp -static" dpkg-buildflags --export=$(2) | $(mingw_buildflags_filter)
+ 
+ spelling = grep -rl "$(1)" $(upstream_dir) | xargs -r sed -i "s/$(1)/$(2)/g"
+ 
+@@ -97,7 +105,7 @@
+ 				--host=$$target --target=$$target \
+ 				CC=$$target-gcc-posix CXX=$$target-g++-posix \
+ 				--disable-werror \
+-				$(shell $(dpkg_buildflags_indep_32) --export=cmdline); \
++				$(shell $(call dpkg_buildflags_indep,i386,cmdline)); \
+ 		done; \
+ 	done
+ 	for target in $(targets64); do \
+@@ -109,7 +117,7 @@
+ 				--host=$$target --target=$$target \
+ 				CC=$$target-gcc-posix CXX=$$target-g++-posix \
+ 				--disable-werror \
+-				$(shell $(dpkg_buildflags_indep_64) --export=cmdline); \
++				$(shell $(call dpkg_buildflags_indep,amd64,cmdline)); \
+ 		done; \
+ 	done
+ 
+@@ -124,13 +132,13 @@
+ 	set -e; \
+ 	for target in $(targets32); do \
+ 		for project in $(gdbserver_projects); do \
+-			$(shell $(dpkg_buildflags_indep_32) --export=sh); \
++			$(shell $(call dpkg_buildflags_indep,i386,sh)); \
+ 			dh_auto_build --parallel -B$(build_gdbserver_dir)/$$target/$$project -- V=1; \
+ 		done; \
+ 	done; \
+ 	for target in $(targets64); do \
+ 		for project in $(gdbserver_projects); do \
+-			$(shell $(dpkg_buildflags_indep_64) --export=sh); \
++			$(shell $(call dpkg_buildflags_indep,amd64,sh)); \
+ 			dh_auto_build --parallel -B$(build_gdbserver_dir)/$$target/$$project -- V=1; \
+ 		done; \
+ 	done

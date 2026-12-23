@@ -1,11 +1,16 @@
---- a/tree-monad.cabal
-+++ b/tree-monad.cabal
-@@ -22,7 +22,7 @@
-   other-extensions:    Rank2Types
-   build-depends:       base >=4.13 && <4.16
-   default-language:    Haskell2010
--  ghc-options:         -Wall
-+  ghc-options:         -Wall -optl-fuse-ld=bfd
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,4 +1,13 @@
+ #!/usr/bin/make -f
++
++# Ubuntu enables LTO by default on amd64. GHC's x86_64 dynamic objects do
++# not survive ld.gold's LTO link ("requires dynamic R_X86_64_PC32 reloc
++# ... recompile with -fPIC"), so opt out of LTO for this package.
++_LTO_OPT_OUT := $(shell out=$$(DEB_BUILD_MAINT_OPTIONS=optimize=-lto dpkg-buildflags --get LDFLAGS 2>/dev/null) && case "$$out" in *-flto*) exit 1;; esac && echo optimize=-lto)
++ifeq (,$(strip $(_LTO_OPT_OUT)))
++_LTO_OPT_OUT := $(shell out=$$(DEB_BUILD_MAINT_OPTIONS=hardening=-lto dpkg-buildflags --get LDFLAGS 2>/dev/null) && case "$$out" in *-flto*) exit 1;; esac && echo hardening=-lto)
++endif
++export DEB_BUILD_MAINT_OPTIONS = $(_LTO_OPT_OUT)
  
- source-repository head
-   type:     git
+ DEB_SETUP_BIN_NAME = debian/hlibrary.setup
+ DEB_CABAL_PACKAGE = tree-monad

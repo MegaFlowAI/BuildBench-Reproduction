@@ -1,12 +1,15 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -5,7 +5,8 @@
+@@ -5,7 +5,11 @@
  # Build with -fsigned-char to fix builds on architectures where char is unsigned
  # This can be removed when 3.33 releases
  # See bug#1003003 and https://github.com/Qalculate/libqalculate/issues/378
 -export CFLAGS=-fsigned-char
-+export DEB_CXXFLAGS_MAINT_APPEND = -fsigned-char
++# Use dpkg-buildflags maintenance appends so the flag survives debhelpers
++# overwrite of the CFLAGS/CXXFLAGS environment, and applies to the C++ sources
++# (libqalculate itself is C++) as well as C.
 +export DEB_CFLAGS_MAINT_APPEND = -fsigned-char
++export DEB_CXXFLAGS_MAINT_APPEND = -fsigned-char
  
  %:
  	dh $@

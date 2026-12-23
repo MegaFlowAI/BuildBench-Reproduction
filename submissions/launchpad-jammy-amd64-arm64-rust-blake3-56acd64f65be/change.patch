@@ -1,10 +1,18 @@
 --- a/build.rs
 +++ b/build.rs
-@@ -224,6 +224,7 @@
-         build.flag("-mfpu=neon-vfpv4");
-         build.flag("-mfloat-abi=hard");
-     }
-+    println!("dh-cargo:deb-built-using=blake3_neon=0={}", env::var("CARGO_MANIFEST_DIR").unwrap());
-     build.compile("blake3_neon");
- }
+@@ -171,6 +171,7 @@
+     // This is required on 32-bit x86 targets, since the assembly
+     // implementation doesn't support those.
+     println!("cargo:rustc-cfg=blake3_avx512_ffi");
++    println!("dh-cargo:deb-built-using=blake3_avx512_intrinsics=0={}", env::var("CARGO_MANIFEST_DIR").unwrap());
+     let mut build = new_build();
+     build.file("c/blake3_avx512.c");
+     if is_windows_msvc() {
+@@ -214,6 +215,7 @@
  
+ fn build_neon_c_intrinsics() {
+     let mut build = new_build();
++    println!("dh-cargo:deb-built-using=blake3_neon=0={}", env::var("CARGO_MANIFEST_DIR").unwrap());
+     // Note that blake3_neon.c normally depends on the blake3_portable.c
+     // for the single-instance compression function, but we expose
+     // portable.rs over FFI instead. See ffi_neon.rs.

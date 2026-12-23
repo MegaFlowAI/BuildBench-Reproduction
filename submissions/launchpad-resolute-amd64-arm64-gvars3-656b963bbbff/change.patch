@@ -1,0 +1,27 @@
+--- a/Makefile.in
++++ b/Makefile.in
+@@ -125,9 +125,10 @@
+ DEBUG_HEADLESS_OBJS=$(HEADLESSOBJS:src%=debug/%)
+ 
+ 
+-ifeq (@build_cpu@,x86_64)
+-    CPPFLAGS+=-fPIC
+-endif
++# Always build position-independent code, so that the shared libraries link
++# on every architecture (non-x86 targets such as aarch64 reject text
++# relocations against externally visible symbols without -fPIC).
++CPPFLAGS+=-fPIC
+ 
+ 
+ ifeq (@osx_hacks@,yes)
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,4 +1,8 @@
+ #!/usr/bin/make -f
++
++# The libraries are shared objects; ensure position-independent code on all
++# architectures (upstream Makefile.in only added -fPIC for x86_64).
++export DEB_CPPFLAGS_MAINT_APPEND = -fPIC
+ 
+ %:
+ 	dh $@

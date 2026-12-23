@@ -1,28 +1,65 @@
 --- a/ecmwflibs/_ecmwflibs.cc
 +++ b/ecmwflibs/_ecmwflibs.cc
-@@ -4,11 +4,8 @@
+@@ -1,15 +1,35 @@
+ #include <stdio.h>
+ #include <Python.h>
++
++#include <dlfcn.h>
+ 
  #include <eccodes.h>
  #include <magics_config.h>
  
 -extern "C" const char* knowndrivers_();
--
- static PyObject* versions(PyObject *self, PyObject *args) {
-     long s = grib_get_api_version(); // Force linking
--    auto p = knowndrivers_();
++// Force loading of Magics (MagPlus) so that its symbols and its runtime
++// data are available in the process, as linking directly against it does.
++// It is done lazily with RTLD_LAZY so that a broken transitive dependency
++// of MagPlus cannot prevent this module from being imported.
++static void force_load_magics() {
++    static void* handle = nullptr;
++    static bool tried = false;
++    if (!tried) {
++        tried = true;
++        const char* candidates[] = {
++            "libMagPlus.so",
++            "libMagPlus.so.3",
++            "libMagPlus.so.0",
++            nullptr,
++        };
++        for (int i = 0; candidates[i] && !handle; ++i) {
++            handle = dlopen(candidates[i], RTLD_LAZY | RTLD_GLOBAL);
++        }
++    }
++}
  
+ static PyObject* versions(PyObject *self, PyObject *args) {
+-    long s = grib_get_api_version(); // Force linking
+-    auto p = knowndrivers_();
+-
++    (void)grib_get_api_version(); // Force linking
++    force_load_magics();
  
      return Py_BuildValue("{s:s,s:s}",
+         "eccodes", ECCODES_VERSION_STR,
 --- a/setup.py
 +++ b/setup.py
-@@ -39,7 +39,10 @@
-         "ecmwflibs._ecmwflibs",
-         sources=["ecmwflibs/_ecmwflibs.cc"],
-         language="c++",
--        libraries=libs,
-+        # Only eccodes is needed at link/import time; Magics version comes
-+        # from the compile-time header macro.  Linking MagPlus pulls in
-+        # unrelated transitive libraries at import time.
-+        libraries=["eccodes"],
+@@ -30,7 +30,10 @@
+ 
+ libdir = os.path.realpath("/usr/lib")
+ incdir = os.path.realpath("/usr/include")
+-libs = ["eccodes", "MagPlus"]
++# Magics (MagPlus) is loaded at run-time by _ecmwflibs (see _ecmwflibs.cc),
++# not linked at build time: linking it pulls in its whole transitive
++# dependency chain (e.g. libodc/libeckit) whenever the module is imported.
++libs = ["eccodes"]
+ 
+ 
+ # https://docs.python.org/3/distutils/apiref.html
+@@ -42,7 +45,7 @@
+         libraries=libs,
          library_dirs=[libdir],
          include_dirs=[incdir, os.path.join(incdir, "magics")],
-         extra_link_args=["-Wl,-rpath," + libdir],
+-        extra_link_args=["-Wl,-rpath," + libdir],
++        extra_link_args=["-Wl,-rpath," + libdir, "-ldl"],
+     )
+ ]
+ 

@@ -1,10 +1,63 @@
+--- a/inst/include/Basic_utils.h
++++ b/inst/include/Basic_utils.h
+@@ -339,7 +339,10 @@
+ 
+ #ifndef GPU_NEEDS  // not a proper installation
+ #define GPU_NEEDS Inone
++#if defined(__x86_64__) || defined(__i386__) || defined(__amd64__) || \
++    defined(_M_X64) || defined(_M_IX86)
+ #define LINUXCPUID
++#endif
+ #endif					   
+ 
+ 
+--- a/inst/include/zzz_RandomFieldsUtils.h
++++ b/inst/include/zzz_RandomFieldsUtils.h
+@@ -250,12 +250,22 @@
+       return s[Register] & (1 << (Bit));				\
+       }
+ #else
++  #if defined(__x86_64__) || defined(__i386__) || defined(__amd64__) || \
++      defined(_M_X64) || defined(_M_IX86)
+   #define AVAILABLE_SIMD static inline bool				\
+       Available(unsigned VARIABLE_IS_NOT_USED B, int VARIABLE_IS_NOT_USED R, \
+ 		int VARIABLE_IS_NOT_USED Bit) {			\
+          ERR("SIMD checks are not available on your system (on MS systems only under Visual Studio). Use 'SERVER' on Linux systems and alike.");  \
+       return false;							\
+-      }						
++      }
++  #else
++  /* No x86 CPUID on this target architecture (e.g. aarch64): no x86 SIMD */
++  #define AVAILABLE_SIMD static inline bool				\
++      Available(unsigned VARIABLE_IS_NOT_USED B, int VARIABLE_IS_NOT_USED R, \
++		int VARIABLE_IS_NOT_USED Bit) {			\
++      return false;							\
++      }
++  #endif
+ #endif
+ 
+ 
+--- a/src/Basic_utils.h
++++ b/src/Basic_utils.h
+@@ -339,7 +339,10 @@
+ 
+ #ifndef GPU_NEEDS  // not a proper installation
+ #define GPU_NEEDS Inone
++#if defined(__x86_64__) || defined(__i386__) || defined(__amd64__) || \
++    defined(_M_X64) || defined(_M_IX86)
+ #define LINUXCPUID
++#endif
+ #endif					   
+ 
+ 
 --- a/src/xport_import.cc
 +++ b/src/xport_import.cc
-@@ -138,8 +138,10 @@
+@@ -138,8 +138,11 @@
  D_ASSERT_SIMD(avxfile);
  // D_ASSERT_SIMD(avx512ffile);
  void loadoptions() {
-+#if defined WINCPUID || defined LINUXCPUID
++#if defined(__x86_64__) || defined(__i386__) || defined(__amd64__) || \
++    defined(_M_X64) || defined(_M_IX86)
    if (!sse)
      RFERROR("programm does not run on machine that old (even not having sse)\n");
 +#endif
@@ -13,12 +66,12 @@
    C_ASSERT_SIMD(avx2file, avx2);
 --- a/src/zzz_RandomFieldsUtils.h
 +++ b/src/zzz_RandomFieldsUtils.h
-@@ -249,13 +249,21 @@
- 	"=d"(s[3]):"a"(Blatt),"c"(0));					\
+@@ -250,12 +250,22 @@
        return s[Register] & (1 << (Bit));				\
        }
--#else
-+#elif defined __x86_64__ || defined __amd64__ || defined __i386__ || defined __i686__
+ #else
++  #if defined(__x86_64__) || defined(__i386__) || defined(__amd64__) || \
++      defined(_M_X64) || defined(_M_IX86)
    #define AVAILABLE_SIMD static inline bool				\
        Available(unsigned VARIABLE_IS_NOT_USED B, int VARIABLE_IS_NOT_USED R, \
  		int VARIABLE_IS_NOT_USED Bit) {			\
@@ -26,14 +79,14 @@
        return false;							\
 -      }						
 +      }
-+#else
-+  /* Non-x86 targets (e.g. aarch64): cpuid is unavailable and no x86 SIMD
-+     kernel is compiled in, so all x86 SIMD features are absent. */
++  #else
++  /* No x86 CPUID on this target architecture (e.g. aarch64): no x86 SIMD */
 +  #define AVAILABLE_SIMD static inline bool				\
 +      Available(unsigned VARIABLE_IS_NOT_USED B, int VARIABLE_IS_NOT_USED R, \
 +		int VARIABLE_IS_NOT_USED Bit) {			\
 +      return false;							\
 +      }
++  #endif
  #endif
  
  

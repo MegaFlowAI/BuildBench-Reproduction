@@ -1,0 +1,24 @@
+--- a/tests/test_strace.py
++++ b/tests/test_strace.py
+@@ -10,8 +10,10 @@
+ STRACE = os.path.normpath(
+     os.path.join(os.path.dirname(__file__), '..', 'strace.py'))
+ 
+-AARCH64 = (getattr(os.uname(), 'machine', None) == 'aarch64')
+-RISCV = (getattr(os.uname(), 'machine', None).startswith('riscv'))
++ARCH = getattr(os.uname(), 'machine', None)
++AARCH64 = (ARCH == 'aarch64')
++RISCV = ARCH.startswith('riscv')
++X86_64 = (ARCH in ('x86_64', 'amd64'))
+ 
+ 
+ class TestStrace(unittest.TestCase):
+@@ -86,7 +88,7 @@
+ 
+     def test_link(self):
+         pattern = br"^link\('oldpath', 'newpath'\)"
+-        if AARCH64 or RISCV:
++        if AARCH64 or RISCV or X86_64:
+             pattern = br"^linkat\(.*'oldpath'.*'newpath'.*\)"
+         self.assert_syscall("import os; os.link('oldpath', 'newpath')",
+                             pattern)

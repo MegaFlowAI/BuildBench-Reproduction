@@ -1,0 +1,19 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -9,6 +9,16 @@
+ %:
+ 	dh $@ --with ocaml --buildsystem ocaml_dune
+ 
++# The ppx_expect inline expectation-test runner in test/ links against
++# base -> jane_street_headers.  On architectures where the installed
++# libjane-street-headers-ocaml-dev was built with a different OCaml ABI
++# (e.g. arm64 during the noble OCaml transition) its .cmxa cannot be read
++# by the current ocamlopt ("is not a compilation unit description").
++# Keep running the examples/regression tests, which only depend on sedlex
++# itself; the expectation tests are still exercised by autopkgtest.
++override_dh_auto_test:
++	dune build -j $(shell nproc) -p sedlex @examples/runtest
++
+ execute_after_dh_auto_install:
+ 	sed -i 's/uchar//g' $(OCAMLFIND_DESTDIR)/sedlex/META
+ 	sed -i 's/uchar//g' $(OCAMLFIND_DESTDIR)/sedlex/dune-package

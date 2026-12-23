@@ -1,28 +1,20 @@
 --- a/ext/xxHash/xxh_x86dispatch.c
 +++ b/ext/xxHash/xxh_x86dispatch.c
-@@ -48,12 +48,14 @@
+@@ -47,6 +47,11 @@
+  * @defgroup dispatch x86 Dispatcher
   * @{
   */
- 
-+/* The dispatcher is an optional x86-only add-on.  Module::Build compiles
-+ * every .c file found in ext/xxHash, so on non-x86 targets (e.g. aarch64)
-+ * skip the whole implementation and emit an empty translation unit instead
-+ * of failing the build. */
-+#if defined(__x86_64__) || defined(__i386__) || defined(_M_IX86) || defined(_M_X64)
 +
++/* The x86 dispatcher is only applicable when targeting x86/x86_64.
++ * On other target architectures (e.g. aarch64) compile this translation
++ * unit to an empty object instead of failing. */
++#if defined(__x86_64__) || defined(__i386__) || defined(_M_IX86) || defined(_M_X64)
+ 
  #if defined (__cplusplus)
  extern "C" {
--#endif
--
--#if !(defined(__x86_64__) || defined(__i386__) || defined(_M_IX86) || defined(_M_X64))
--#  error "Dispatching is currently only supported on x86 and x86_64."
- #endif
- 
- /*!
-@@ -767,4 +769,6 @@
+@@ -767,4 +772,5 @@
  #if defined (__cplusplus)
  }
  #endif
-+
-+#endif /* defined(__x86_64__) || defined(__i386__) || defined(_M_IX86) || defined(_M_X64) */
++#endif /* x86/x86_64 target */
  /*! @} */

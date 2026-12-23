@@ -1,52 +1,52 @@
 --- a/io_cpu.h
 +++ b/io_cpu.h
-@@ -2,9 +2,16 @@
+@@ -1,5 +1,15 @@
+ #if !defined(__io_cpu_h__)
  #define	__io_cpu_h__
- 
- #ifdef LINUX				/* LINUX */
-+#if defined(__i386__) || defined(__x86_64__) || defined(__amd64__)
- #include <sys/io.h>
- #define   SET_IOPL()	iopl(3)
- #define RESET_IOPL()	iopl(0)
-+#else
-+/* Non-x86 Linux (e.g. aarch64) has no x86 I/O port instructions. */
-+#define   SET_IOPL()	(-1)
-+#define RESET_IOPL()	((void)0)
-+#define MB_CPU_NO_PORT_IO 1
-+#endif
- 
- #elif defined(__svr4__)		/* Solaris for x86 */
- #include <sys/sysi86.h>
-@@ -29,6 +36,56 @@
- #endif
- 
- extern int iopl_counter;
 +
-+#ifdef MB_CPU_NO_PORT_IO
++#include <sys/types.h>
 +
 +/*
-+ * Stubs for architectures without x86 I/O port space.
++ * Direct port I/O (inb/outb and iopl) is only available on x86.
++ * On other target architectures (e.g. aarch64) provide stubs that
++ * report failure/neutral values so probing simply yields no access
++ * instead of failing to compile.
 + */
++#if defined(__i386__) || defined(__x86_64__)
+ 
+ #ifdef LINUX				/* LINUX */
+ #include <sys/io.h>
+@@ -76,6 +86,58 @@
+ 	__asm__ __volatile__("outl %0,%1" : : "a" (val), "d" (port));
+ }
+ 
++#else	/* non-x86 target: no port I/O */
++
++extern int iopl_counter;
++
++/* Signal that I/O permission cannot be obtained; callers bail out. */
++#define   SET_IOPL()	(-1)
++#define RESET_IOPL()	((void)0)
 +
 +static __inline__ unsigned char
 +my_inb(unsigned short port)
 +{
 +	(void)port;
-+	return 0;
++	return 0xFF;
 +}
 +
 +static __inline__ unsigned short
 +my_inw(unsigned short port)
 +{
 +	(void)port;
-+	return 0;
++	return 0xFFFF;
 +}
 +
 +static __inline__ unsigned int
 +my_inl(unsigned short port)
 +{
 +	(void)port;
-+	return 0;
++	return 0xFFFFFFFFu;
 +}
 +
 +static __inline__ void
@@ -70,15 +70,7 @@
 +	(void)val;
 +}
 +
-+#else
- 
- /*
-  * These assume GCC is being used with GAS.
-@@ -76,6 +133,8 @@
- 	__asm__ __volatile__("outl %0,%1" : : "a" (val), "d" (port));
- }
- 
-+#endif /* MB_CPU_NO_PORT_IO */
++#endif	/* x86 */
 +
  #define INb(x)	my_inb((x))
  #define INw(x)	my_inw((x))

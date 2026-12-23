@@ -1,0 +1,15 @@
+--- a/apt/cache.py
++++ b/apt/cache.py
+@@ -145,8 +145,10 @@
+                     "Dir::bin::dpkg", os.path.join(rootdir, "usr", "bin", "dpkg")
+                 )
+             # create required dirs/files when run with special rootdir
+-            # automatically
+-            self._check_and_create_required_dirs(rootdir)
++            # automatically; never attempt this for the real root, as those
++            # are expected to exist and we may not have write permissions
++            if rootdir != "/":
++                self._check_and_create_required_dirs(rootdir)
+             # Call InitSystem so the change to Dir::State::Status is actually
+             # recognized (LP: #320665)
+             apt_pkg.init_system()

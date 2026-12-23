@@ -1,13 +1,12 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -5,5 +5,10 @@
- DEB_CABAL_PACKAGE = language-c99
- DEB_DEFAULT_COMPILER = ghc
- 
-+# GHC does not support GCC's LTO; passing the build farm's -flto flags to the
-+# linker through -optl breaks linking of the shared library on x86_64 with
-+# ld.gold ("requires dynamic R_X86_64_PC32 reloc ... recompile with -fPIC").
-+export DEB_LDFLAGS_MAINT_STRIP = -flto=auto -ffat-lto-objects
+@@ -1,4 +1,9 @@
+ #!/usr/bin/make -f
 +
- include /usr/share/cdbs/1/rules/debhelper.mk
- include /usr/share/cdbs/1/class/hlibrary.mk
++# GHC's dynamic objects cannot be linked with LTO enabled on x86_64
++# (ld.gold fails with R_X86_64_PC32 relocation overflow); drop the
++# Ubuntu-vendor LTO flags from dpkg-buildflags.
++export DEB_BUILD_MAINT_OPTIONS = optimize=-lto
+ 
+ DEB_ENABLE_TESTS = yes
+ DEB_SETUP_BIN_NAME = debian/hlibrary.setup

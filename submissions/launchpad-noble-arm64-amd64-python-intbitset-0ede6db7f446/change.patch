@@ -1,0 +1,118 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,7 +4,7 @@
+ 	dh $@ --with python3,sphinxdoc --buildsystem=pybuild
+ 
+ override_dh_auto_build-indep:
+-	python3 setup.py build_sphinx
++	sphinx-build -b html docs docs/_build/html
+ 
+ execute_before_dh_auto_build:
+ 	# Rebuild intbitset.c for both arch:all/arch:any build
+--- a/docs/conf.py
++++ b/docs/conf.py
+@@ -32,7 +32,7 @@
+ extensions = ['sphinx.ext.autodoc', 'sphinx.ext.doctest']
+ 
+ # Add any paths that contain templates here, relative to this directory.
+-templates_path = ['_templates']
++templates_path = []
+ 
+ # The suffix of source filenames.
+ source_suffix = '.rst'
+@@ -102,7 +102,7 @@
+ 
+ # The theme to use for HTML and HTML Help pages.  See the documentation for
+ # a list of builtin themes.
+-html_theme = 'default'
++html_theme = 'classic'
+ 
+ # Theme options are theme-specific and customize the look and feel of a theme
+ # further.  For a list of options available for each theme, see the
+@@ -131,7 +131,7 @@
+ # Add any paths that contain custom static files (such as style sheets) here,
+ # relative to this directory. They are copied after the builtin static files,
+ # so a file named "default.css" will overwrite the builtin "default.css".
+-html_static_path = ['_static']
++html_static_path = []
+ 
+ # If not '', a 'Last updated on:' timestamp is inserted at every page bottom,
+ # using the given strftime format.
+--- a/intbitset/intbitset.pyx
++++ b/intbitset/intbitset.pyx
+@@ -64,7 +64,7 @@
+     object PyString_FromStringAndSize(char *s, Py_ssize_t len)
+ 
+ cdef extern from "Python.h":
+-    int PyObject_AsReadBuffer(object obj, void **buf, Py_ssize_t *buf_len)
++    int PyBytes_AsStringAndSize(object obj, char **buf, Py_ssize_t *buf_len)
+ 
+ cdef extern from "intbitset.h":
+     ctypedef unsigned long long int word_t
+@@ -142,7 +142,7 @@
+ 
+     def __cinit__(self not None, rhs=0, int preallocate=-1, int trailing_bits=0, bint sanity_checks=CFG_INTBITSET_ENABLE_SANITY_CHECKS, int no_allocate=0):
+         cdef Py_ssize_t size = 0
+-        cdef const_void_ptr buf = NULL
++        cdef char *buf = NULL
+         cdef int elem
+         cdef int last
+         cdef int remelem
+@@ -165,12 +165,12 @@
+                     if type(rhs) is array:
+                         rhs = rhs.tobytes()
+                     tmp = zlib.decompress(rhs)
+-                    if PyObject_AsReadBuffer(tmp, &buf, &size) < 0:
++                    if PyBytes_AsStringAndSize(tmp, &buf, &size) < 0:
+                         raise Exception("Buffer error!!!")
+                     if (size % wordbytesize):
+                         ## Wrong size!
+                         raise Exception()
+-                    self.bitset = intBitSetCreateFromBuffer(buf, size)
++                    self.bitset = intBitSetCreateFromBuffer(<void *>buf, size)
+                 except Exception, msg:
+                     raise ValueError("rhs is corrupted: %s" % msg)
+             elif hasattr(rhs, '__iter__'):
+@@ -589,20 +589,20 @@
+         to the fastdump method into the current intbitset. The previous content
+         will be replaced."""
+         cdef Py_ssize_t size
+-        cdef const_void_ptr buf
++        cdef char *buf
+         buf = NULL
+         size = 0
+         try:
+             if type(strdump) is array:
+-                strdump = strdump.tostring()
++                strdump = strdump.tobytes()
+             # tmp needed to not be garbage collected
+             tmp = zlib.decompress(strdump)
+-            if PyObject_AsReadBuffer(tmp, &buf, &size) < 0:
++            if PyBytes_AsStringAndSize(tmp, &buf, &size) < 0:
+                 raise Exception()
+             if (size % wordbytesize):
+                 ## Wrong size!
+                 raise Exception()
+-            intBitSetResetFromBuffer((<intbitset> self).bitset, buf, size)
++            intBitSetResetFromBuffer((<intbitset> self).bitset, <void *>buf, size)
+         except:
+             raise ValueError("strdump is corrupted")
+ 
+@@ -712,7 +712,7 @@
+         cdef int value
+         try:
+             if self.sanity_checks:
+-                for value, sign in rhs.iteritems():
++                for value, sign in six.iteritems(rhs):
+                     if value < 0:
+                         raise ValueError("Negative numbers, not allowed")
+                     elif value > maxelem:
+@@ -722,7 +722,7 @@
+                     else:
+                         intBitSetAddElem(self.bitset, value)
+             else:
+-                for value, sign in rhs.iteritems():
++                for value, sign in six.iteritems(rhs):
+                     if sign < 0:
+                         intBitSetDelElem(self.bitset, value)
+                     else:

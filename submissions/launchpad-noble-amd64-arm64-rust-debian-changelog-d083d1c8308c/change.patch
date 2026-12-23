@@ -1,51 +1,50 @@
 --- a/src/parse.rs
 +++ b/src/parse.rs
-@@ -489,6 +489,39 @@
-             .find_map(MetadataValue::cast)
-             .map(|k| k.to_string())
+@@ -699,6 +699,32 @@
      }
-+}
-+
-+
-+/// Increment the Debian revision of a version, e.g. `1.0-1` -> `1.0-2`
-+/// or `1.0` -> `1.0-1`.
+ }
+ 
++/// Increment the Debian revision of a version.
 +///
-+/// Implemented locally so we do not depend on `Version::increment_debian`,
-+/// which is only available in newer releases of the `debversion` crate.
-+fn increment_debian_version(version: &Version) -> Version {
++/// `debversion` 0.2.1 does not provide `Version::increment_debian`, so do it
++/// manually rather than requiring a newer version of the crate.
++fn increment_debian(version: Version) -> Version {
 +    let s = version.to_string();
-+    let (base, revision) = match s.rsplit_once('-') {
-+        Some((base, revision)) => (base, Some(revision)),
-+        None => (s.as_str(), None),
-+    };
-+    let new_revision = match revision {
-+        Some(rev) => {
-+            let idx = rev
++    let incremented = match s.rfind('-') {
++        Some(idx) => {
++            let (prefix, revision) = s.split_at(idx + 1);
++            let digits_start = revision
 +                .rfind(|c: char| !c.is_ascii_digit())
 +                .map(|i| i + 1)
 +                .unwrap_or(0);
-+            let (prefix, digits) = rev.split_at(idx);
-+            let next = digits
-+                .parse::<u64>()
-+                .ok()
-+                .and_then(|n| n.checked_add(1))
-+                .unwrap_or(1);
-+            format!("{}{}", prefix, next)
++            if digits_start < revision.len() {
++                let (head, digits) = revision.split_at(digits_start);
++                let next = digits.parse::<u64>().unwrap_or(0) + 1;
++                format!("{}{}{}", prefix, head, next)
++            } else {
++                format!("{}.1", s)
++            }
 +        }
-+        None => "1".to_string(),
++        None => format!("{}-1", s),
 +    };
-+    format!("{}-{}", base, new_revision)
-+        .parse()
-+        .expect("incremented version should be valid")
- }
- 
- pub struct EntryBuilder {
-@@ -743,7 +776,7 @@
++    incremented.parse().expect("incremented version is valid")
++}
++
+ impl ChangeLog {
+     pub fn new() -> ChangeLog {
+         let mut builder = GreenNodeBuilder::new();
+@@ -739,12 +765,10 @@
+         let package = base_entry
+             .as_ref()
+             .and_then(|first_entry| first_entry.package());
+-        let mut version = base_entry
++        let version = base_entry
              .as_ref()
              .and_then(|first_entry| first_entry.version());
-         if let Some(version) = version.as_mut() {
+-        if let Some(version) = version.as_mut() {
 -            version.increment_debian();
-+            *version = increment_debian_version(version);
-         }
+-        }
++        let version = version.map(increment_debian);
          EntryBuilder {
              root: self.0.clone(),
+             package,

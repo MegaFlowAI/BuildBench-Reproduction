@@ -21,19 +21,3 @@ Deleted file: debian/python-pyaudio-doc.linktrees
  
  override_dh_auto_build:
  	dh_auto_build
-@@ -18,3 +18,15 @@
- override_dh_auto_clean:
- 	dh_auto_clean
- 	rm -rf docs
-+
-+override_dh_link:
-+	dh_link
-+	@set -e; \
-+	for pair in jquery:jquery.js underscore:underscore.js; do \
-+		name=$${pair%%:*}; \
-+		file=$${pair##*:}; \
-+		dst=debian/python-pyaudio-doc/usr/share/doc/python-pyaudio-doc/docs/_static/$$file; \
-+		if [ -f "/usr/share/javascript/$$name/$$file" ] && [ -f "$$dst" ]; then \
-+			ln -sf ../../../../javascript/$$name/$$file "$$dst"; \
-+		fi; \
-+	done

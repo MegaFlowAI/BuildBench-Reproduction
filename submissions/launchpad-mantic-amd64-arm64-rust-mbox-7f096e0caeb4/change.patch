@@ -17,7 +17,7 @@
  
          let string = MString::from_raw_unchecked(src);
          assert_eq!(&*string, "a甲");
-@@ -342,8 +342,8 @@
+@@ -342,15 +342,15 @@
  fn test_non_utf8_string() {
      unsafe {
          let src = gen_malloc::<c_char>(2).as_ptr();
@@ -28,3 +28,12 @@
  
          let string = MString::from_raw(src);
          assert!(string.is_err());
+ 
+         let src2 = gen_malloc::<c_char>(2).as_ptr();
+-        *src2.offset(0) = 1;
+-        *src2.offset(1) = 0;
++        *src2.offset(0) = 1 as c_char;
++        *src2.offset(1) = 0 as c_char;
+ 
+         let string2 = MString::from_raw(src2);
+         assert_eq!(string2.unwrap().deref(), "\u{1}");

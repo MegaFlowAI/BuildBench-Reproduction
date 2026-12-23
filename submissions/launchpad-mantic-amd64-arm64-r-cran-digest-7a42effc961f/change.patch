@@ -23,3 +23,21 @@
  
  #if defined(_MSC_VER)
  #include <intrin.h>
+@@ -18,7 +18,7 @@
+ #include <xmmintrin.h>
+ #endif  // defined(_MSC_VER)
+ 
+-#endif  // HAVE_MM_PREFETCH
++#endif  // HAVE_MM_PREFETCH && x86
+ 
+ namespace crc32c {
+ 
+@@ -29,7 +29,7 @@
+   // which maps to the best instruction on the target architecture.
+   __builtin_prefetch(reinterpret_cast<const char*>(address), 0 /* Read only. */,
+                      0 /* No temporal locality. */);
+-#elif HAVE_MM_PREFETCH
++#elif HAVE_MM_PREFETCH && (defined(__x86_64__) || defined(__i386__) || defined(_M_X64) || defined(_M_IX86))
+   // Visual Studio doesn't implement __builtin_prefetch, but exposes the
+   // PREFETCHNTA instruction via the _mm_prefetch intrinsic.
+   _mm_prefetch(reinterpret_cast<const char*>(address), _MM_HINT_NTA);

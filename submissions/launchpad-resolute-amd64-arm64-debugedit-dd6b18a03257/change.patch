@@ -1,0 +1,104 @@
+--- a/tests/find-debuginfo.at
++++ b/tests/find-debuginfo.at
+@@ -463,6 +463,9 @@
+ AT_SETUP([find-debuginfo check-elf])
+ AT_KEYWORDS([find-debuginfo] [check-elf])
+ FIND_DEBUGINFO_PKG_BUILD_SETUP
++# eu-elflint might not understand all compiler generated sections on
++# some architectures (for example .ARM.attributes on aarch64).
++AT_SKIP_IF([! eu-elflint --gnu ./subdir_build/foo | grep -q 'No errors'])
+ # We need to set some environment variables for running find-debuginfo
+ # normally set by rpmbuild.
+ AT_CHECK([env RPM_BUILD_DIR=${PWD} \
+@@ -480,6 +483,9 @@
+ AT_SETUP([find-debuginfo check-elf debugdata])
+ AT_KEYWORDS([find-debuginfo] [check-elf] [debugdata])
+ FIND_DEBUGINFO_PKG_BUILD_SETUP
++# eu-elflint might not understand all compiler generated sections on
++# some architectures (for example .ARM.attributes on aarch64).
++AT_SKIP_IF([! eu-elflint --gnu ./subdir_build/foo | grep -q 'No errors'])
+ # We need to set some environment variables for running find-debuginfo
+ # normally set by rpmbuild.
+ #
+@@ -501,6 +507,9 @@
+ # Too new gdb with too old gdb
+ AT_SKIP_IF([test "$GDB_ADD_INDEX_CHECKS_OK" = "no"])
+ FIND_DEBUGINFO_PKG_BUILD_SETUP
++# eu-elflint might not understand all compiler generated sections on
++# some architectures (for example .ARM.attributes on aarch64).
++AT_SKIP_IF([! eu-elflint --gnu ./subdir_build/foo | grep -q 'No errors'])
+ # We need to set some environment variables for running find-debuginfo
+ # normally set by rpmbuild.
+ #
+@@ -525,6 +534,9 @@
+ # Too new gdb with too old gdb
+ AT_SKIP_IF([test "$GDB_ADD_INDEX_CHECKS_OK" = "no"])
+ FIND_DEBUGINFO_PKG_BUILD_SETUP
++# eu-elflint might not understand all compiler generated sections on
++# some architectures (for example .ARM.attributes on aarch64).
++AT_SKIP_IF([! eu-elflint --gnu ./subdir_build/foo | grep -q 'No errors'])
+ # We need to set some environment variables for running find-debuginfo
+ # normally set by rpmbuild.
+ #
+@@ -554,6 +566,9 @@
+ # Make sure eu-elflint --gnu work on the simple input archive.
+ # It might not if llvm is used for example.
+ AT_SKIP_IF([! eu-elflint --gnu ./subdir_ar/archive.a | grep -q 'No errors'])
++# eu-elflint might not understand all compiler generated sections on
++# some architectures (for example .ARM.attributes on aarch64).
++AT_SKIP_IF([! eu-elflint --gnu ./subdir_build/foo | grep -q 'No errors'])
+ # We need to set some environment variables for running find-debuginfo
+ # normally set by rpmbuild.
+ AT_CHECK([env RPM_BUILD_DIR=${PWD} \
+--- a/tests/testsuite
++++ b/tests/testsuite
+@@ -7812,6 +7812,9 @@
+ $CC $CFLAGS -Wl,--build-id -g3 -I. -o bar bar.o baz.o foo.o
+ $CC $CFLAGS -Wl,--build-id -g3 -I. -o baz baz.o foo.o bar.o
+ cd ..
++printf "%s\n" "find-debuginfo.at:468" >"$at_check_line_file"
++(! eu-elflint --gnu ./subdir_build/foo | grep -q 'No errors') \
++  && at_fn_check_skip 77 "$at_srcdir/find-debuginfo.at:468"
+ 
+ # We need to set some environment variables for running find-debuginfo
+ # normally set by rpmbuild.
+@@ -7884,6 +7887,9 @@
+ $CC $CFLAGS -Wl,--build-id -g3 -I. -o bar bar.o baz.o foo.o
+ $CC $CFLAGS -Wl,--build-id -g3 -I. -o baz baz.o foo.o bar.o
+ cd ..
++printf "%s\n" "find-debuginfo.at:488" >"$at_check_line_file"
++(! eu-elflint --gnu ./subdir_build/foo | grep -q 'No errors') \
++  && at_fn_check_skip 77 "$at_srcdir/find-debuginfo.at:488"
+ 
+ # We need to set some environment variables for running find-debuginfo
+ # normally set by rpmbuild.
+@@ -7962,6 +7968,9 @@
+ $CC $CFLAGS -Wl,--build-id -g3 -I. -o bar bar.o baz.o foo.o
+ $CC $CFLAGS -Wl,--build-id -g3 -I. -o baz baz.o foo.o bar.o
+ cd ..
++printf "%s\n" "find-debuginfo.at:512" >"$at_check_line_file"
++(! eu-elflint --gnu ./subdir_build/foo | grep -q 'No errors') \
++  && at_fn_check_skip 77 "$at_srcdir/find-debuginfo.at:512"
+ 
+ # We need to set some environment variables for running find-debuginfo
+ # normally set by rpmbuild.
+@@ -8045,6 +8054,9 @@
+ $CC $CFLAGS -Wl,--build-id -g3 -I. -o bar bar.o baz.o foo.o
+ $CC $CFLAGS -Wl,--build-id -g3 -I. -o baz baz.o foo.o bar.o
+ cd ..
++printf "%s\n" "find-debuginfo.at:539" >"$at_check_line_file"
++(! eu-elflint --gnu ./subdir_build/foo | grep -q 'No errors') \
++  && at_fn_check_skip 77 "$at_srcdir/find-debuginfo.at:539"
+ 
+ # We need to set some environment variables for running find-debuginfo
+ # normally set by rpmbuild.
+@@ -8124,6 +8136,9 @@
+ $CC $CFLAGS -Wl,--build-id -g3 -I. -o bar bar.o baz.o foo.o
+ $CC $CFLAGS -Wl,--build-id -g3 -I. -o baz baz.o foo.o bar.o
+ cd ..
++printf "%s\n" "find-debuginfo.at:571" >"$at_check_line_file"
++(! eu-elflint --gnu ./subdir_build/foo | grep -q 'No errors') \
++  && at_fn_check_skip 77 "$at_srcdir/find-debuginfo.at:571"
+ 
+ # Create an archive from the object files
+ mkdir -p subdir_ar

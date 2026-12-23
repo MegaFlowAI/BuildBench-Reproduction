@@ -1,19 +1,22 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -9,5 +9,16 @@
-        DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-options="-O0 -optc--param -optcggc-min-expand=10"
- endif
+@@ -4,9 +4,17 @@
+ DEB_CABAL_PACKAGE = ghc-lib-parser
+ DEB_DEFAULT_COMPILER = ghc
  
-+# On x86_64, GHC's native code generator emits direct PC-relative references
-+# to symbols defined in the same module.  When these objects are linked into
-+# the shared library, ld.gold treats the exported symbols as preemptible and
-+# rejects the resulting dynamic R_X86_64_PC32 relocations ("which may overflow
-+# at runtime; recompile with -fPIC").  Bind references to definitions within
-+# the shared library so they are resolved statically at link time.
+-DEB_BUILD_ARCH ?= $(shell dpkg-architecture -qDEB_BUILD_ARCH)
+-ifneq (,$(filter $(DEB_BUILD_ARCH),arm64 armhf armel))
 +DEB_HOST_ARCH ?= $(shell dpkg-architecture -qDEB_HOST_ARCH)
-+ifneq (,$(filter $(DEB_HOST_ARCH),amd64))
-+       DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-option=-optl-Wl,-Bsymbolic
++ifneq (,$(filter $(DEB_HOST_ARCH),arm64 armhf armel))
+        DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-options="-O0 -optc--param -optcggc-min-expand=10"
 +endif
 +
++# On x86_64 GHC's native code generator emits R_X86_64_PC32 relocations
++# against the package's own globally visible symbols.  Bind those
++# references locally so the gold linker does not reject the dynamic
++# relocations when creating the shared library.
++ifneq (,$(filter $(DEB_HOST_ARCH),amd64))
++       DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-option=-optl-Wl,-Bsymbolic
+ endif
+ 
  include /usr/share/cdbs/1/rules/debhelper.mk
- include /usr/share/cdbs/1/class/hlibrary.mk

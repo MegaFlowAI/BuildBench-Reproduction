@@ -1,8 +1,7 @@
 --- a/cmd/shfmt/main_go118_test.go
 +++ b/cmd/shfmt/main_go118_test.go
-@@ -0,0 +1,40 @@
+@@ -0,0 +1,158 @@
 +//go:build go1.18
-+// +build go1.18
 +
 +// Copyright (c) 2016, Daniel Martí <mvdan@mvdan.cc>
 +// See LICENSE for licensing information
@@ -11,41 +10,159 @@
 +
 +import (
 +	"bytes"
++	"os"
++	"os/exec"
++	"path/filepath"
++	"strings"
 +	"testing"
-+
-+	"mvdan.cc/sh/v3/syntax"
 +)
 +
-+// The testscript package in golang-github-rogpeppe-go-internal-dev 1.8.0 does
-+// not build with Go 1.18's testing.MainStart signature, so the script-based
-+// tests in main_test.go are limited to older Go toolchains. Keep a small direct
-+// test here so the command still has coverage on Go 1.18 and later.
++// The testscript package from go-internal 1.8 uses the pre-Go-1.18
++// testing.MainStart signature, so it cannot be compiled with Go 1.18+.
++// These tests exercise the shfmt command line without that dependency.
 +
-+func TestFormatStdin(t *testing.T) {
-+	parser = syntax.NewParser(syntax.KeepComments(true))
-+	printer = syntax.NewPrinter()
-+	useEditorConfig = false
-+
-+	oldIn, oldOut := in, out
-+	defer func() {
-+		in, out = oldIn, oldOut
-+	}()
-+
-+	var buf bytes.Buffer
-+	in = bytes.NewReader([]byte(" foo\n"))
-+	out = &buf
-+	if err := formatStdin("<standard input>"); err != nil {
-+		t.Fatalf("formatStdin: %v", err)
++func TestHelperProcess(t *testing.T) {
++	if os.Getenv("SHFMT_TEST_HELPER") != "1" {
++		return
 +	}
-+	if got, want := buf.String(), "foo\n"; got != want {
-+		t.Fatalf("got %q, want %q", got, want)
++	args := os.Args[1:]
++	for i, arg := range args {
++		if arg == "--" {
++			args = args[i+1:]
++			break
++		}
++	}
++	os.Args = append([]string{"shfmt"}, args...)
++	os.Exit(main1())
++}
++
++func runShfmt(t *testing.T, stdin string, args ...string) (string, string, int) {
++	t.Helper()
++	cmdArgs := append([]string{"-test.run=^TestHelperProcess$", "--"}, args...)
++	cmd := exec.Command(os.Args[0], cmdArgs...)
++	cmd.Env = append(os.Environ(), "SHFMT_TEST_HELPER=1")
++	cmd.Stdin = strings.NewReader(stdin)
++	var stdout, stderr bytes.Buffer
++	cmd.Stdout = &stdout
++	cmd.Stderr = &stderr
++	err := cmd.Run()
++	code := 0
++	if err != nil {
++		exitErr, ok := err.(*exec.ExitError)
++		if !ok {
++			t.Fatalf("running shfmt: %v", err)
++		}
++		code = exitErr.ExitCode()
++	}
++	return stdout.String(), stderr.String(), code
++}
++
++func TestStdinFormat(t *testing.T) {
++	stdout, stderr, code := runShfmt(t, " foo\n")
++	if code != 0 || stderr != "" {
++		t.Fatalf("code=%d stderr=%q", code, stderr)
++	}
++	if stdout != "foo\n" {
++		t.Fatalf("got %q, want %q", stdout, "foo\n")
++	}
++}
++
++func TestStdinList(t *testing.T) {
++	stdout, stderr, code := runShfmt(t, " foo\n", "-l")
++	if code != 0 || stderr != "" {
++		t.Fatalf("code=%d stderr=%q", code, stderr)
++	}
++	if stdout != "<standard input>\n" {
++		t.Fatalf("got %q", stdout)
++	}
++}
++
++func TestStdinToJSON(t *testing.T) {
++	stdout, stderr, code := runShfmt(t, "foo\n", "-tojson")
++	if code != 0 || stderr != "" {
++		t.Fatalf("code=%d stderr=%q", code, stderr)
++	}
++	if !strings.Contains(stdout, `"Stmts"`) {
++		t.Fatalf("unexpected JSON output: %q", stdout)
++	}
++}
++
++func TestFlagErrors(t *testing.T) {
++	_, stderr, code := runShfmt(t, "", "-ln=bash", "-p")
++	if code == 0 || !strings.Contains(stderr, "cannot coexist") {
++		t.Fatalf("code=%d stderr=%q", code, stderr)
++	}
++	_, stderr, code = runShfmt(t, "", "-ln=bad")
++	if code == 0 || !strings.Contains(stderr, "unknown shell language") {
++		t.Fatalf("code=%d stderr=%q", code, stderr)
++	}
++	_, stderr, code = runShfmt(t, "", "-tojson", "file")
++	if code == 0 || !strings.Contains(stderr, "-tojson can only be used with stdin") {
++		t.Fatalf("code=%d stderr=%q", code, stderr)
++	}
++	_, stderr, code = runShfmt(t, "", "-filename=foo", "file")
++	if code == 0 || !strings.Contains(stderr, "-filename can only be used with stdin") {
++		t.Fatalf("code=%d stderr=%q", code, stderr)
++	}
++}
++
++func TestVersion(t *testing.T) {
++	stdout, stderr, code := runShfmt(t, "", "-version")
++	if code != 0 || stderr != "" {
++		t.Fatalf("code=%d stderr=%q", code, stderr)
++	}
++	if !strings.Contains(stdout, "devel") && !strings.Contains(stdout, "v3") {
++		t.Fatalf("unexpected version output: %q", stdout)
++	}
++}
++
++func TestFileFormat(t *testing.T) {
++	dir := t.TempDir()
++	path := filepath.Join(dir, "input.sh")
++	if err := os.WriteFile(path, []byte(" foo\n"), 0o644); err != nil {
++		t.Fatal(err)
++	}
++
++	stdout, stderr, code := runShfmt(t, "", path)
++	if code != 0 || stderr != "" {
++		t.Fatalf("code=%d stderr=%q", code, stderr)
++	}
++	if stdout != "foo\n" {
++		t.Fatalf("got %q, want %q", stdout, "foo\n")
++	}
++
++	stdout, stderr, code = runShfmt(t, "", "-l", path)
++	if code != 0 || stderr != "" || !strings.Contains(stdout, "input.sh") {
++		t.Fatalf("code=%d stdout=%q stderr=%q", code, stdout, stderr)
++	}
++
++	_, _, code = runShfmt(t, "", "-w", path)
++	if code != 0 {
++		t.Fatalf("code=%d", code)
++	}
++	got, err := os.ReadFile(path)
++	if err != nil {
++		t.Fatal(err)
++	}
++	if string(got) != "foo\n" {
++		t.Fatalf("got %q, want %q", got, "foo\n")
++	}
++
++	if err := os.WriteFile(path, []byte(" foo\n"), 0o600); err != nil {
++		t.Fatal(err)
++	}
++	stdout, _, code = runShfmt(t, "", "-d", path)
++	if code == 0 {
++		t.Fatalf("expected non-zero exit code from -d")
++	}
++	if !strings.Contains(stdout, "- foo") {
++		t.Fatalf("unexpected diff output: %q", stdout)
 +	}
 +}
 --- a/cmd/shfmt/main_test.go
 +++ b/cmd/shfmt/main_test.go
-@@ -1,3 +1,6 @@
+@@ -1,3 +1,5 @@
 +//go:build !go1.18
-+// +build !go1.18
 +
  // Copyright (c) 2016, Daniel Martí <mvdan@mvdan.cc>
  // See LICENSE for licensing information

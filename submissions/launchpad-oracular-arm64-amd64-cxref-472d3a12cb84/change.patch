@@ -1,0 +1,42 @@
+--- a/debian/cxref-cpp-supplemental.amd64
++++ b/debian/cxref-cpp-supplemental.amd64
+@@ -1 +1,10 @@
+-#define _DFloat128 long double
++#define _Float128 long double
++#define _Float32 float
++#define _Float64 double
++#define _Float32x double
++#define _Float64x long double
++#define __float128 long double
++#define __int128 long long
++#define __int128_t long long
++#define __uint128 unsigned long long
++#define __uint128_t unsigned long long
+--- a/debian/cxref-cpp-supplemental.hurd-amd64
++++ b/debian/cxref-cpp-supplemental.hurd-amd64
+@@ -1 +1,10 @@
+-#define _DFloat128 long double
++#define _Float128 long double
++#define _Float32 float
++#define _Float64 double
++#define _Float32x double
++#define _Float64x long double
++#define __float128 long double
++#define __int128 long long
++#define __int128_t long long
++#define __uint128 unsigned long long
++#define __uint128_t unsigned long long
+--- a/debian/cxref-cpp-supplemental.ppc64el
++++ b/debian/cxref-cpp-supplemental.ppc64el
+@@ -1 +1,10 @@
+-#define _DFloat128 long double
++#define _Float128 long double
++#define _Float32 float
++#define _Float64 double
++#define _Float32x double
++#define _Float64x long double
++#define __float128 long double
++#define __int128 long long
++#define __int128_t long long
++#define __uint128 unsigned long long
++#define __uint128_t unsigned long long

@@ -1,0 +1,59 @@
+--- a/src/cbortojson.c
++++ b/src/cbortojson.c
+@@ -168,6 +168,28 @@
+ 
+ static CborError value_to_json(FILE *out, CborValue *it, int flags, CborType type, ConversionStatus *status);
+ 
++#ifndef CBOR_NO_FLOATING_POINT
++static inline bool convertToUint64(double v, uint64_t *absolute)
++{
++    double supremum;
++    v = fabs(v);
++
++    /* Converting a floating point value whose integral part cannot be
++     * represented by uint64_t is undefined behaviour (C11 6.3.1.4). On
++     * architectures where the conversion instruction saturates (e.g. AArch64's
++     * fcvtzs), a value such as 2^64 would silently become UINT64_MAX and then
++     * be mistaken for an exactly representable integer. Perform the range
++     * check first; 2^64 is exactly representable as a double. */
++    supremum = -2.0 * INT64_MIN;     /* -2 * (- 2^63) == 2^64 */
++    if (v >= supremum)
++        return false;
++
++    /* Now we can convert, these two conversions cannot be UB */
++    *absolute = v;
++    return *absolute == v;
++}
++#endif
++
+ static CborError dump_bytestring_base16(char **result, CborValue *it)
+ {
+     static const char characters[] = "0123456789abcdef";
+@@ -540,12 +562,14 @@
+ 
+         if (cbor_value_is_negative_integer(it)) {
+             num = -num - 1;                     /* convert to negative */
+-            if ((uint64_t)(-num - 1) != val) {
++            /* the recovered magnitude may round to 2^64, which cannot be
++             * converted to uint64_t without undefined behaviour */
++            if (-num - 1 >= -2.0 * INT64_MIN || (uint64_t)(-num - 1) != val) {
+                 status->flags = NumberPrecisionWasLost | NumberWasNegative;
+                 status->originalNumber = val;
+             }
+         } else {
+-            if ((uint64_t)num != val) {
++            if (num >= -2.0 * INT64_MIN || (uint64_t)num != val) {
+                 status->flags = NumberPrecisionWasLost;
+                 status->originalNumber = val;
+             }
+@@ -636,8 +660,8 @@
+             status->flags |= r == FP_NAN ? NumberWasNaN :
+                                            NumberWasInfinite | (val < 0 ? NumberWasNegative : 0);
+         } else {
+-            uint64_t ival = (uint64_t)fabs(val);
+-            if ((double)ival == fabs(val)) {
++            uint64_t ival;
++            if (convertToUint64(val, &ival)) {
+                 /* print as integer so we get the full precision */
+                 r = fprintf(out, "%s%" PRIu64, val < 0 ? "-" : "", ival);
+                 status->flags |= TypeWasNotNative;   /* mark this integer number as a double */

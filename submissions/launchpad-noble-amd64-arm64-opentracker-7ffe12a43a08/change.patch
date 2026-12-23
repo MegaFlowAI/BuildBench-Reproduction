@@ -6,9 +6,8 @@
  var/lib/opentracker
 --- a/debian/rules
 +++ b/debian/rules
-@@ -56,5 +56,3 @@
- 	# executables are renamed
+@@ -57,4 +57,3 @@
  	dh_auto_install -S none --sourcedirectory=opentracker-ipv4
  	dh_auto_install -S none --sourcedirectory=opentracker-ipv6
--
+ 
 -	rmdir debian/opentracker-common/usr/bin

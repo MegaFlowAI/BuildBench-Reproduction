@@ -1,28 +1,10 @@
 --- a/doc/conf.py
 +++ b/doc/conf.py
-@@ -82,6 +82,7 @@
- # List of patterns, relative to source directory, that match files and
- # directories to ignore when looking for source files.
- exclude_dirs = ['_build', 'scripts']
-+exclude_patterns = ['_build', 'scripts']
- 
- # The reST default role (used for this markup: `text`) to use for all documents.
- #default_role = None
-@@ -112,11 +113,19 @@
-     except ImportError:
-         pass
-     else:
--        html_theme_path = [sphinx_rtd_theme.get_html_theme_path()]
-+        _rtd_theme_path = sphinx_rtd_theme.get_html_theme_path()
-+        if isinstance(_rtd_theme_path, str):
-+            html_theme_path = [_rtd_theme_path]
-+        else:
-+            html_theme_path = list(_rtd_theme_path)
+@@ -116,7 +116,10 @@
      html_theme = 'sphinx_rtd_theme'
  
  def setup(app):
 -    app.add_stylesheet('fix_rtd.css')
-+    # add_stylesheet() was removed in Sphinx 4 in favour of add_css_file()
 +    if hasattr(app, 'add_css_file'):
 +        app.add_css_file('fix_rtd.css')
 +    else:

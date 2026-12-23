@@ -1,15 +1,16 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -3,6 +3,8 @@
+@@ -3,6 +3,9 @@
  
  # Uncomment this to turn on verbose mode.
  #export DH_VERBOSE=1
 +
++# DEB_HOST_MULTIARCH reflects the target architecture (e.g. aarch64-linux-gnu).
 +include /usr/share/dpkg/architecture.mk
  
  export DEB_BUILD_MAINT_OPTIONS = hardening=+all
  
-@@ -22,4 +24,4 @@
+@@ -22,4 +25,4 @@
  
  override_dh_fixperms:
  	dh_fixperms

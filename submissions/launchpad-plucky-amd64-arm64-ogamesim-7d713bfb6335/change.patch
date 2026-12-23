@@ -1,0 +1,48 @@
+--- a/csim/Makefile
++++ b/csim/Makefile
+@@ -19,7 +19,7 @@
+ WSIZE		=	i586-mingw32msvc-size
+ 
+ # линуксовый компилятор
+-CC		=	gcc
++CC		?=	gcc
+ 
+ # виндовый компилятор
+ WCC		=	i586-mingw32msvc-gcc
+@@ -42,11 +42,11 @@
+ # csim (static)
+ $(TARGET): $(OBJ)
+ 	umask $(UMASK) && $(CC) $(OBJ) -o $@ 
+-	$(SIZE) $@
++	-$(SIZE) $@
+ # csim.so
+ $(TARGET).so: $(SO_OBJ)
+ 	umask $(UMASK) && $(CC) $(SO_OBJ) -o $@ -shared -nostartfiles
+-	$(SIZE) $@
++	-$(SIZE) $@
+ 
+ # csim.dll
+ $(TARGET).dll: $(DLL_OBJ)
+--- a/debian/rules
++++ b/debian/rules
+@@ -52,9 +52,17 @@
+ 
+ override_dh_install:
+ 	dh_install
+-	dh_install -pogamesim-www www/template/lang/*.po usr/share/ogamesim-www/template/lang
+-	mv debian/ogamesim-www/usr/share/ogamesim-www/template/lang/sp.po debian/ogamesim-www/usr/share/ogamesim-www/template/lang/es.po
+-	dh_link -pogamesim-www usr/share/ogamesim-www/template/sim.sp.html usr/share/ogamesim-www/template/sim.es.html
++	if printf '%s\n' "$$DH_INTERNAL_OPTIONS" | tr ' ' '\n' | grep -qx -- '-a'; then \
++		: arch-only build, ogamesim-www (Architecture: all) is not built; \
++	else \
++		dh_install -pogamesim-www www/template/lang/*.po \
++			usr/share/ogamesim-www/template/lang; \
++		mv debian/ogamesim-www/usr/share/ogamesim-www/template/lang/sp.po \
++			debian/ogamesim-www/usr/share/ogamesim-www/template/lang/es.po; \
++		dh_link -pogamesim-www \
++			usr/share/ogamesim-www/template/sim.sp.html \
++			usr/share/ogamesim-www/template/sim.es.html; \
++	fi
+ 
+ override_dh_auto_clean:
+ 	rm -fr $(CURDIR)/template

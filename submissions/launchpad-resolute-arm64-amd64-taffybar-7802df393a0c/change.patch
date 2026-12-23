@@ -1,0 +1,21 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,7 +1,18 @@
+ #!/usr/bin/make -f
+ 
++DEB_HOST_ARCH ?= $(shell dpkg-architecture -qDEB_HOST_ARCH)
++
+ # https://launchpad.net/bugs/2144301
++# Build with the llvm backend instead of the NCG to work around an issue due
++# to LTO. On amd64 (x86_64) the llvm backend emits non-PIC objects, which
++# makes Template Haskell / haddock fail while linking shared objects with
++# "relocation R_X86_64_PC32 ... can not be used when making a shared object;
++# recompile with -fPIC", so keep the default NCG there.
++ifneq ($(DEB_HOST_ARCH), amd64)
+ export DEB_SETUP_GHC_CONFIGURE_ARGS := --datasubdir=taffybar --ghc-options='-fllvm -optl -z -optl relro'
++else
++export DEB_SETUP_GHC_CONFIGURE_ARGS := --datasubdir=taffybar
++endif
+ 
+ %:
+ 	dh $@

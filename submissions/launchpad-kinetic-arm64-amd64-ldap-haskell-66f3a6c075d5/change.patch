@@ -1,41 +1,15 @@
---- a/LDAP.cabal
-+++ b/LDAP.cabal
-@@ -44,7 +44,7 @@
-   Extra-Libraries: ldap, lber
- 
- 
--  GHC-Options: -O2
-+  GHC-Options: -O2 -fPIC
-   if os(openbsd)
-     CC-Options: -DLDAP_X_PROXY_AUTHZ_FAILURE=LDAP_PROXY_AUTHZ_FAILURE
-   else
-@@ -63,7 +63,7 @@
-     CC-Options: -DLDAP_X_PROXY_AUTHZ_FAILURE=LDAP_PROXY_AUTHZ_FAILURE
-   else
-     CC-Options: -DLDAP_DEPRECATED=1
--  GHC-Options: -O2
-+  GHC-Options: -O2 -fPIC
-   Extensions: ForeignFunctionInterface, TypeSynonymInstances,
-               EmptyDataDecls, ScopedTypeVariables, CPP
-   hs-source-dirs: testsrc, .
-@@ -81,6 +81,6 @@
-   Extensions: ForeignFunctionInterface, TypeSynonymInstances,
-               EmptyDataDecls, ScopedTypeVariables, CPP
-   Hs-Source-Dirs: testsrc, .
--  GHC-Options: -O2
-+  GHC-Options: -O2 -fPIC
- 
-   build-depends: base >= 4 && < 5
 --- a/debian/rules
 +++ b/debian/rules
-@@ -3,3 +3,10 @@
+@@ -1,4 +1,12 @@
+ #!/usr/bin/make -f
++
++# GHC's x86_64 code generator emits PC-relative (R_X86_64_PC32) references
++# to data symbols defined in the same shared library.  Without binding
++# symbols locally the linker (ld.gold) treats them as preemptible and rejects
++# the resulting dynamic relocations ("recompile with -fPIC").  Bind symbols
++# in the shared library to their local definitions and allow text
++# relocations as a fallback.
++export DEB_LDFLAGS_MAINT_APPEND = -Wl,-Bsymbolic -Wl,-z,notext
+ 
  # Standard way of building Haskell libraries .
  include /usr/share/cdbs/1/rules/debhelper.mk
- include /usr/share/cdbs/1/class/hlibrary.mk
-+
-+# GHC's code generator emits PC-relative relocations to its own (data)
-+# symbols on x86_64; linking the dynamic library with LTO/gold fails with
-+# "requires dynamic R_X86_64_PC32 reloc ... recompile with -fPIC".
-+# LTO is not useful for Haskell objects and breaks the linker on x86_64.
-+export DEB_BUILD_MAINT_OPTIONS = hardening=+all,-lto
-+DEB_LDFLAGS_MAINT_STRIP = -flto=auto -ffat-lto-objects

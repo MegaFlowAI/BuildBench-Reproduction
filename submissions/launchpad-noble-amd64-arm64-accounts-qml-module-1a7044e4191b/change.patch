@@ -5,7 +5,7 @@
  
  override_dh_install:
 -	rmdir debian/tmp/usr/share/doc/accounts-qml-module/html/images/
-+	if [ -d debian/tmp/usr/share/doc/accounts-qml-module/html/images/ ]; then \
++	if [ -d debian/tmp/usr/share/doc/accounts-qml-module/html/images ]; then \
 +		rmdir debian/tmp/usr/share/doc/accounts-qml-module/html/images/; \
 +	fi
  	dh_install -X .gitignore

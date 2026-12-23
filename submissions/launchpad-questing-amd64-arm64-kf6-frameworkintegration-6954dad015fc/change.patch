@@ -1,0 +1,19 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -24,6 +24,16 @@
+ include(KDEGitCommitHooks)
+ include(ECMDeprecationSettings)
+ include(ECMGenerateQDoc)
++
++# ECM adds -Wl,--fatal-warnings to shared/module linker flags. On aarch64 the
++# linker enables GCS by default and warns about dependency libraries lacking
++# the GCS property note, which would otherwise turn every link into an error.
++foreach(_kde_linker_flags_var
++        CMAKE_SHARED_LINKER_FLAGS
++        CMAKE_MODULE_LINKER_FLAGS
++        CMAKE_EXE_LINKER_FLAGS)
++    string(REPLACE "-Wl,--fatal-warnings" "" ${_kde_linker_flags_var} "${${_kde_linker_flags_var}}")
++endforeach()
+ 
+ set(REQUIRED_QT_VERSION 6.7.0)
+ find_package(Qt6 ${REQUIRED_QT_VERSION} CONFIG REQUIRED Gui Widgets)

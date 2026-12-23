@@ -1,0 +1,66 @@
+--- a/HippoMocks/hippomocks.h
++++ b/HippoMocks/hippomocks.h
+@@ -87,8 +87,10 @@
+ 
+ #if defined(_M_IX86) || defined(__i386__) || defined(i386) || defined(_X86_) || defined(__THW_INTEL) ||  defined(__x86_64__) || defined(_M_X64)
+ #define SOME_X86
+-#elif defined(arm) || defined(__arm__) || defined(ARM) || defined(_ARM_) || defined(__aarch64__)
++#elif defined(arm) || defined(__arm__) || defined(ARM) || defined(_ARM_)
+ #define SOME_ARM
++#elif defined(__aarch64__) || defined(_M_ARM64)
++#define SOME_ARM64
+ #endif
+ 
+ #if defined(__x86_64__) || defined(_M_X64)
+@@ -103,7 +105,7 @@
+ #elif defined(__APPLE__)
+ #define _HIPPOMOCKS__ENABLE_CFUNC_MOCKING_SUPPORT
+ #endif
+-#elif defined(SOME_ARM) && defined(__GNUC__)
++#elif (defined(SOME_ARM) || defined(SOME_ARM64)) && defined(__GNUC__)
+ #define _HIPPOMOCKS__ENABLE_CFUNC_MOCKING_SUPPORT
+ 
+ // This clear-cache is *required*. The tests will fail if you remove it.
+@@ -290,6 +292,17 @@
+ 	  *(long long*)(horrible_cast<intptr_t>(origFunc) + 6) = (long long)(horrible_cast<intptr_t>(replacement));
+ 	}
+ #endif
++#elif defined(SOME_ARM64)
++	// AArch64 trampoline (fixed-width 32-bit instructions, PC-relative literal load):
++	//   ldr x16, #8   ; loads the target address stored right after the branch
++	//   br  x16       ; indirect branch through x16 (BTI-call compatible)
++	//   .quad replacement
++	unsigned int *rawptr = (unsigned int *)((intptr_t)(origFunc) & (~3));
++	uint64_t target = (uint64_t)(intptr_t)replacement;
++	rawptr[0] = 0x58000050; // ldr x16, #8
++	rawptr[1] = 0xD61F0200; // br  x16
++	memcpy(&rawptr[2], &target, sizeof(target));
++	__clear_cache((char *)rawptr, (char *)rawptr+16);
+ #elif defined(SOME_ARM)
+ 	unsigned int *rawptr = (unsigned int *)((intptr_t)(origFunc) & (~3));
+ 	if ((intptr_t)origFunc & 1) {
+@@ -308,7 +321,7 @@
+   {
+ 	Unprotect _allow_write(origFunc, sizeof(backupData));
+ 	memcpy(origFunc, backupData, sizeof(backupData));
+-#ifdef SOME_ARM
++#if defined(SOME_ARM) || defined(SOME_ARM64)
+ 	unsigned int *rawptr = (unsigned int *)((intptr_t)(origFunc) & (~3));
+ 	__clear_cache((char *)rawptr, (char *)rawptr+16);
+ #endif
+@@ -1219,12 +1232,13 @@
+ 	} conv = {};
+ 	conv.t = t;
+ #if defined(SOME_ARM)
+-	// ARM ABI says the bit is in bsaeoffs instead, and that the value is shiffted left 1.
++	// 32-bit ARM ABI says the bit is in baseoffs instead, and that the value is shifted left 1.
+ 	// This because valid ARM pointers may have the LSB set, so the "is virtual" bit had to be moved.
+ 	if (conv.u.baseoffs & 1)
+ 		return std::pair<int, int>(conv.u.baseoffs / (sizeof(void*) * 2), conv.u.value / sizeof(void *));
+ #else
+-	// simple Itanium ABI implementation, used by everything but Microsoft and embedded EDG-based compilers
++	// simple Itanium ABI implementation, used by everything but Microsoft, embedded EDG-based compilers
++	// and 32-bit ARM (AArch64 follows the generic Itanium representation)
+ 	if (conv.u.value & 1)
+ 		return std::pair<int, int>(conv.u.baseoffs / sizeof(void*), conv.u.value / sizeof(void *));
+ #endif

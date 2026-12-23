@@ -1,12 +1,10 @@
 --- a/source/str_util.c
 +++ b/source/str_util.c
-@@ -476,13 +476,24 @@
+@@ -476,13 +476,19 @@
  static int Py_IsWideChar(PyObject *text, Py_ssize_t offs)
  {
      const unsigned char *str;
-+#ifdef PYTHON3
-+    Py_UCS4 ch;
-+#else
++#ifndef PYTHON3
      Py_UNICODE *ustr;
 +#endif
      Py_ssize_t ret[2], str_len;
@@ -14,10 +12,7 @@
      if (PyUnicode_Check(text))  //text_py is unicode string
      {
 +#ifdef PYTHON3
-+        ch = PyUnicode_ReadChar(text, offs);
-+        if (ch == (Py_UCS4)-1 && PyErr_Occurred())
-+            return -1;
-+        return (Py_GetWidth((long int)ch) == 2);
++        return (Py_GetWidth((long int)PyUnicode_READ_CHAR(text, offs)) == 2);
 +#else
          ustr = PyUnicode_AS_UNICODE(text);
          return (Py_GetWidth((long int)ustr[offs]) == 2);
@@ -25,13 +20,11 @@
      }
  
  #ifndef PYTHON3
-@@ -656,15 +667,27 @@
+@@ -656,15 +662,22 @@
      unsigned char * str;
      Py_ssize_t i, ret[2], str_len;
      int screencols;
-+#ifdef PYTHON3
-+    Py_UCS4 ch;
-+#else
++#ifndef PYTHON3
      Py_UNICODE *ustr;
 +#endif
  
@@ -39,30 +32,24 @@
      {
 -        ustr = PyUnicode_AS_UNICODE(text);
          screencols = 0;
-- 
+  
 -        for(i=start_offs; i<end_offs; i++) 
-+
-+        for(i=start_offs; i<end_offs; i++)
-+        {
++        for(i=start_offs; i<end_offs; i++) {
 +#ifdef PYTHON3
-+            ch = PyUnicode_ReadChar(text, i);
-+            if (ch == (Py_UCS4)-1 && PyErr_Occurred())
-+                return -1;
-+            screencols += Py_GetWidth((long int)ch);
++            screencols += Py_GetWidth(PyUnicode_READ_CHAR(text, i));
 +#else
++            ustr = PyUnicode_AS_UNICODE(text);
              screencols += Py_GetWidth(ustr[i]);
 +#endif
 +        }
  
          return screencols;
      }
-@@ -742,16 +765,26 @@
+@@ -742,16 +755,22 @@
      unsigned char * str;
      Py_ssize_t i, dummy[2], str_len;
      int screencols, width;
-+#ifdef PYTHON3
-+    Py_UCS4 ch;
-+#else
++#ifndef PYTHON3
      Py_UNICODE *ustr;
 +#endif
  
@@ -70,16 +57,13 @@
      {
 -        ustr = PyUnicode_AS_UNICODE(text);
          screencols = 0;
-- 
-+
+  
          for(i=start_offs; i<end_offs; i++)
          {
 +#ifdef PYTHON3
-+            ch = PyUnicode_ReadChar(text, i);
-+            if (ch == (Py_UCS4)-1 && PyErr_Occurred())
-+                return -1;
-+            width = Py_GetWidth((long int)ch);
++            width = Py_GetWidth(PyUnicode_READ_CHAR(text, i));
 +#else
++            ustr = PyUnicode_AS_UNICODE(text);
              width = Py_GetWidth(ustr[i]);
 +#endif
              

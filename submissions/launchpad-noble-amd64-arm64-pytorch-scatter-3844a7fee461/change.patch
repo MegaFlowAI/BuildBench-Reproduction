@@ -9,17 +9,3 @@
   python3-pytest <!nocheck>,
   python3-setuptools,
   python3-torch,
---- a/debian/rules
-+++ b/debian/rules
-@@ -8,6 +8,11 @@
- 
- %:
- 	dh $@ --buildsystem=pybuild
-+
-+# Cleaning must not import torch: setup.py imports it at module level and
-+# torch's extension modules are only available for the default Python version.
-+override_dh_auto_clean:
-+	rm -rf build dist .pybuild *.egg-info .pytest_cache
- 
- 
- # If you need to rebuild the Sphinx documentation:

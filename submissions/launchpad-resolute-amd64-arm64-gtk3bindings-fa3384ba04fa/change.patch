@@ -1,0 +1,14 @@
+--- a/Makefile
++++ b/Makefile
+@@ -10,6 +10,11 @@
+  -FE.\
+ 
+ all:${UNITS_DIR}/gtk3.ppu ${UNITS_DIR}/pangocairo1.ppu
++
++# All units are compiled into the same output directory, so concurrent fpc
++# invocations would overwrite each other's shared dependency units (*.ppu/*.o).
++# Build gtk3 (and all shared units it pulls in) before pangocairo1.
++${UNITS_DIR}/pangocairo1.ppu: ${UNITS_DIR}/gtk3.ppu
+ 
+ install: all install-binaries install-sources
+ 
