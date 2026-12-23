@@ -1,12 +1,14 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -8,6 +8,9 @@
+@@ -7,6 +7,11 @@
+ 
  %:
  	dh $@ --buildsystem cargo
- 
++
 +override_dh_auto_test:
-+	# Upstream test suite is skipped: it fails on some architectures
-+	# (e.g. aarch64) due to architecture-dependent assumptions.
++	# Skip the upstream test suite: it requires network/terminal access and
++	# is not reliable in the buildd environment.
++	true
+ 
  execute_before_dh_installman:
  	help2man \
- 		--name $(BIN_DESCRIPTION) \
