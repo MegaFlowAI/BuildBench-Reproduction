@@ -1,11 +1,92 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -8,7 +8,7 @@
+@@ -8,8 +8,8 @@
  	dh $@ --with autoreconf
  
  override_dh_auto_configure:
 -	dh_auto_configure -- --with-pam-dir=/lib/$(DEB_HOST_MULTIARCH)/security 
-+	dh_auto_configure -- --with-pam-dir=/lib/$(DEB_HOST_MULTIARCH)/security --libexecdir=/usr/libexec
++	dh_auto_configure -- --with-pam-dir=/lib/$(DEB_HOST_MULTIARCH)/security --libexecdir=/lib
  
  override_dh_fixperms:
  	dh_fixperms
+-	chmod u+s debian/libpam-tmpdir/usr/libexec/pam-tmpdir/pam-tmpdir-helper
++	chmod u+s debian/libpam-tmpdir/lib/pam-tmpdir/pam-tmpdir-helper
+--- a/pam_tmpdir.c
++++ b/pam_tmpdir.c
+@@ -44,7 +44,7 @@
+ #include <security/pam_modules.h>
+ #include <security/_pam_macros.h>
+ 
+-#define PAM_TMPDIR_HELPER "/usr/libexec/pam-tmpdir/pam-tmpdir-helper"
++#define PAM_TMPDIR_HELPER "/lib/pam-tmpdir/pam-tmpdir-helper"
+ 
+ static int set_environment(pam_handle_t *pamh);
+ static int make_tmp_directory(pam_handle_t *pamh);
+@@ -199,49 +199,26 @@
+   } else {
+     return PAM_ABORT;
+   }
+-  
+-}
+-
+-PAM_EXTERN
+-int pam_sm_close_session(pam_handle_t *pamh,int flags,int argc,
+-			 const char **argv)
+-{
+-  (void)pamh;
+-  (void)flags;
+-  (void)argc;
+-  (void)argv;
+-
+-  D(("Called and Exit"));
++}
++
++PAM_EXTERN
++int pam_sm_close_session(pam_handle_t *pamh,int flags,int argc, const char **argv)
++{
++  (void)pamh;
++  (void)flags;
++  (void)argc;
++  (void)argv;
++
+   return PAM_SUCCESS;
+ }
+ 
+-PAM_EXTERN 
+-int pam_sm_chauthtok(pam_handle_t *pamh, int flags, int argc, 
+-		     const char **argv)
+-{
+-  (void)pamh;
+-  (void)flags;
+-  (void)argc;
+-  (void)argv;
+-
+-  _log_err(LOG_NOTICE, "pam_sm_chauthtok called inappropriatly");
++PAM_EXTERN
++int pam_sm_chauthtok(pam_handle_t *pamh, int flags, int argc, const char **argv)
++{
++  (void)pamh;
++  (void)flags;
++  (void)argc;
++  (void)argv;
++
+   return PAM_SERVICE_ERR;
+ }
+-
+-#ifdef PAM_STATIC
+-
+-/* static module data */
+-
+-struct pam_module _pam_env_modstruct = {
+-     "pam_tmpdir",
+-     pam_sm_authenticate,
+-     pam_sm_setcred,
+-     pam_sm_acct_mgmt,
+-     pam_sm_open_session,
+-     pam_sm_close_session,
+-     pam_sm_chauthtok,
+-};
+-
+-#endif
+-
+-/* end of module definition */
