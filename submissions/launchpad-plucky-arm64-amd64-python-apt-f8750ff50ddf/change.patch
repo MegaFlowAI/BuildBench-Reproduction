@@ -1,11 +1,19 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -8,7 +8,7 @@
+@@ -6,8 +6,8 @@
+ export DATE:=$(shell $(DATE_CMD) --date="$(DATETIME)" "+%b %_d %Y")
+ export TIME:=$(shell $(DATE_CMD) --date="$(DATETIME)" "+%H:%M:%S")
  export DEB_CFLAGS_MAINT_APPEND=-Wno-write-strings \
-                                -DDATE=\""$(DATE)"\" \
-                                -DTIME=\""$(TIME)"\"
--export DEB_BUILD_MAINT_OPTIONS=hardening=+all
-+export DEB_BUILD_MAINT_OPTIONS=hardening=+all,-format
+-                               -DDATE=\""$(DATE)"\" \
+-                               -DTIME=\""$(TIME)"\"
++                               -DDATE=\"$(DATE)\" \
++                               -DTIME=\"$(TIME)\"
+ export DEB_BUILD_MAINT_OPTIONS=hardening=+all
  export PYBUILD_NAME=apt
  
- BUILDDIR3 := $(shell pybuild --print build_dir --interpreter python3)
+@@ -45,4 +45,4 @@
+ override_dh_auto_test: export PYBUILD_SYSTEM=custom
+ override_dh_auto_test: export PYBUILD_TEST_ARGS=env PYTHONPATH={build_dir} {interpreter} tests/test_all.py
+ override_dh_auto_test:
+-	dh_auto_test || [ "$(DEB_BUILD_ARCH_OS)" = "hurd" ];
++	dh_auto_test || [ "$(DEB_BUILD_ARCH_OS)" = "hurd" ]
