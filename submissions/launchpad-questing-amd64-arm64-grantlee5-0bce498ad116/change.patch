@@ -1,32 +1,13 @@
---- a/CMakeLists.txt
-+++ b/CMakeLists.txt
-@@ -50,11 +50,11 @@
- 
- if (CMAKE_COMPILER_IS_GNUCXX)
-   set (CMAKE_C_FLAGS   "${CMAKE_C_FLAGS} -Wshadow -Wno-long-long -std=iso9899:1990 -Wundef -Wcast-align -Werror-implicit-function-declaration -Wchar-subscripts -Wall -W -Wpointer-arith -Wwrite-strings -Wformat-security -Wmissing-format-attribute -fno-common")
--  set (CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wshadow -Wnon-virtual-dtor -Wno-long-long -Wundef -Wcast-align -Wchar-subscripts -Wall -W -Wpointer-arith -Wformat-security -fno-check-new -fno-common -pedantic-errors")
-+  set (CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wshadow -Wnon-virtual-dtor -Wno-long-long -Wundef -Wcast-align -Wchar-subscripts -Wall -W -Wpointer-arith -Wformat-security -fno-check-new -fno-common")
- 
-   if (NOT APPLE)
--    set ( CMAKE_SHARED_LINKER_FLAGS "-Wl,--fatal-warnings -Wl,--no-undefined ${CMAKE_SHARED_LINKER_FLAGS}")
--    set ( CMAKE_MODULE_LINKER_FLAGS "-Wl,--fatal-warnings -Wl,--no-undefined ${CMAKE_MODULE_LINKER_FLAGS}")
-+    set ( CMAKE_SHARED_LINKER_FLAGS "-Wl,--no-undefined ${CMAKE_SHARED_LINKER_FLAGS}")
-+    set ( CMAKE_MODULE_LINKER_FLAGS "-Wl,--no-undefined ${CMAKE_MODULE_LINKER_FLAGS}")
-   endif ()
- endif()
- 
 --- a/debian/rules
 +++ b/debian/rules
-@@ -9,7 +9,11 @@
+@@ -8,6 +8,10 @@
+ ifeq ($(DEB_HOST_ARCH_CPU),i386)
    export DEB_CXXFLAGS_MAINT_APPEND = -ffloat-store
  endif
- 
--testsuite_failing_archs := sparc64
-+# GCC 15 on newer toolchains is stricter; do not let warnings break the build.
-+export DEB_CXXFLAGS_MAINT_APPEND += -Wno-error
 +
-+# The test suite is known to fail on some architectures.
-+testsuite_failing_archs := sparc64 arm64
++# Build with GCC 14: the Qt5 headers used here do not compile with GCC 15.
++export CC = gcc-14
++export CXX = g++-14
+ 
+ testsuite_failing_archs := sparc64
  ifneq (,$(filter $(DEB_HOST_ARCH),$(testsuite_failing_archs)))
-   fail_param := || true
- endif
