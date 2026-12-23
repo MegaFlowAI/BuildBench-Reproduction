@@ -1,11 +1,13 @@
---- a/setup.py
-+++ b/setup.py
-@@ -113,6 +113,8 @@
-             sources += [path]
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,6 +5,10 @@
+ #export DH_VERBOSE = 1
  
-         phmap_dir = osp.abspath("third_party/parallel-hashmap")
-+        if not osp.isdir(phmap_dir):
-+            phmap_dir = '/usr/include'
+ export PYBUILD_NAME = torch-sparse
++
++# setup.py imports torch at module level, which fails in the clean
++# environment; cleaning does not need to run setup.py at all.
++override_dh_auto_clean:
  
-         Extension = CppExtension if suffix == 'cpu' else CUDAExtension
-         extension = Extension(
+ %:
+ 	dh $@ --buildsystem=pybuild
