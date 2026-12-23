@@ -1,6 +1,6 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -7,12 +7,13 @@
+@@ -7,13 +7,13 @@
  	python3 setup.py build_sphinx
  
  execute_before_dh_auto_build:
@@ -14,7 +14,8 @@
  
  execute_before_dh_auto_clean:
 -	-mv intbitset/intbitset.orig.c intbitset/intbitset.c
+-
 +	:
- 
  override_dh_auto_test-indep:
  	# No tests for the indep build
+ 	:
