@@ -1,11 +1,9 @@
 --- a/mrgingham_pywrap.c
 +++ b/mrgingham_pywrap.c
-@@ -35,6 +35,34 @@
-                                                         (PyCFunction)c_function_name, \
-                                                         args,           \
+@@ -37,6 +37,34 @@
                                                          name ## _docstring}
-+
-+
+ 
+ 
 +// Broadcast the ChESS response computation through all the leading slices of
 +// the input arrays. This used to be a GCC nested function, but those are not
 +// supported by all compilers, so it's a plain file-scope helper now.
@@ -32,13 +30,45 @@
 +        ChESS_response_5_loop_dim(idim-1, islice, dims, strides,
 +                                  response, image);
 +}
- 
- 
++
++
  static PyObject* py_ChESS_response_5(PyObject* NPY_UNUSED(self),
-@@ -81,279 +109,16 @@
-         islice[ndims - 1] = 0;
-         islice[ndims - 2] = 0;
+                                      PyObject* args)
+ {
+@@ -61,299 +89,110 @@
+         PyErr_SetString(PyExc_RuntimeError, "The input image array must contain 8-bit unsigned data");
+         goto done;
+     }
+-    if( strides[ndims-1] != 1 )
++
++    npy_intp response_dims[NPY_MAXDIMS];
++    for(int i=0; i<ndims-2; i++)
++        response_dims[i] = dims[i];
++    response_dims[ndims-2] = dims[ndims-2] - 4;
++    response_dims[ndims-1] = dims[ndims-1] - 4;
++    if( response_dims[ndims-2] <= 0 || response_dims[ndims-1] <= 0 )
+     {
+-        PyErr_SetString(PyExc_RuntimeError, "Image rows must live in contiguous memory");
++        PyErr_SetString(PyExc_RuntimeError, "The input image array is too small; it must be at least 5x5 in its last two dimensions");
+         goto done;
+     }
  
+     PyArrayObject* response =
+-        (PyArrayObject*)PyArray_SimpleNew(ndims, dims, NPY_INT16);
+-    if(response == NULL)
+-    {
+-        PyErr_SetString(PyExc_RuntimeError, "Couldn't allocate response");
++        (PyArrayObject*)PyArray_SimpleNew(ndims, response_dims, NPY_INT16);
++    if( response == NULL )
+         goto done;
+-    }
+ 
+-    // broadcast through all the slices
+-    { // need a block to pacify the compiler
+-        npy_intp islice[ndims];
+-        islice[ndims - 1] = 0;
+-        islice[ndims - 2] = 0;
+-
 -        void loop_dim(int idim)
 -        {
 -            if(idim < 0)
@@ -59,9 +89,10 @@
 -        // The last 2 dimensions index each slice (x,y inside each image). The
 -        // dimensions before that are for broadcasting
 -        loop_dim(ndims-3);
-+        ChESS_response_5_loop_dim(ndims - 3, islice, dims, strides,
-+                                  response, image);
-     }
+-    }
++    npy_intp islice[NPY_MAXDIMS];
++    ChESS_response_5_loop_dim(ndims-3, islice, dims, strides,
++                              response, image);
  
      result = (PyObject*)response;
 +    response = NULL;
@@ -72,18 +103,22 @@
      RESET_SIGINT();
      return result;
  }
--
+ 
 -static PyObject* find_points(PyObject* NPY_UNUSED(self),
 -                                         PyObject* args,
 -                                         PyObject* kwargs)
--{
++
++static PyObject* py_find_grid_from_points(PyObject* NPY_UNUSED(self),
++                                          PyObject* args)
+ {
 -    PyArrayObject* image               = NULL;
 -    PyObject*      result              = NULL;
 -    int            image_pyramid_level = 0;
 -    int            blobs               = 0;
 -
--    SET_SIGINT();
--
++    PyObject* result = NULL;
+     SET_SIGINT();
+ 
 -    char* keywords[] = { "image", "image_pyramid_level", "blobs",
 -                         NULL };
 -
@@ -94,19 +129,33 @@
 -                                     &image_pyramid_level,
 -                                     &blobs,
 -                                     NULL))
--        goto done;
--
++    PyArrayObject* points = NULL;
++    if(!PyArg_ParseTuple( args, "O&", PyArray_Converter, &points ))
+         goto done;
+ 
 -    if(blobs && image_pyramid_level != 0)
--    {
++    if( PyArray_NDIM(points) != 2 || PyArray_DIMS(points)[1] != 2 )
+     {
 -        PyErr_Format(PyExc_RuntimeError, "blob detector requires that image_pyramid_level == 0");
--        goto done;
--    }
--
++        PyErr_SetString(PyExc_RuntimeError, "The input points array must be Nx2");
++        goto done;
++    }
++    if( PyArray_TYPE(points) != NPY_FLOAT64 )
++    {
++        PyErr_SetString(PyExc_RuntimeError, "The input points array must contain 64-bit floating-point data");
+         goto done;
+     }
+ 
 -    npy_intp* dims    = PyArray_DIMS   (image);
 -    npy_intp* strides = PyArray_STRIDES(image);
 -    int       ndims   = PyArray_NDIM   (image);
 -    if( ndims != 2 )
--    {
++    int N = (int)PyArray_DIMS(points)[0];
++    double* pts = (double*)PyArray_DATA(points);
++
++    int* indices = (int*)malloc(N * sizeof(int));
++    if( indices == NULL )
+     {
 -        PyErr_Format(PyExc_RuntimeError, "The input image array must have exactly 2 dims (broadcasting not supported here); got %d",
 -                     PyArray_NDIM(image));
 -        goto done;
@@ -119,16 +168,29 @@
 -    if( strides[ndims-1] != 1 )
 -    {
 -        PyErr_SetString(PyExc_RuntimeError, "Image rows must live in contiguous memory");
--        goto done;
--    }
--
++        PyErr_SetString(PyExc_RuntimeError, "malloc() failed");
+         goto done;
+     }
+ 
 -    bool add_points(int* xy, int N, double scale)
--    {
++    int found = mrgingham_find_grid_from_points(indices, pts, N);
++
++    npy_intp out_dims[1] = { found };
++    PyArrayObject* out =
++        (PyArrayObject*)PyArray_SimpleNew(1, out_dims, NPY_INT32);
++    if( out == NULL )
+     {
 -        result = PyArray_SimpleNew(2,
 -                                   ((npy_intp[]){N, 2}),
 -                                   NPY_DOUBLE);
 -        if(result == NULL) return false;
--
++        free(indices);
++        goto done;
++    }
++    if( found > 0 )
++        memcpy(PyArray_DATA(out), indices, found * sizeof(int));
++    free(indices);
+ 
 -        double* out_data = (double*)PyArray_BYTES((PyArrayObject*)result);
 -        for(int i=0; i<2*N; i++)
 -            out_data[i] = scale * (double)xy[i];
@@ -160,23 +222,31 @@
 -            goto done;
 -        }
 -    }
--
-- done:
++    result = (PyObject*)out;
+ 
+  done:
 -    Py_XDECREF(image);
--    RESET_SIGINT();
--    return result;
--}
--
++    Py_XDECREF(points);
+     RESET_SIGINT();
+     return result;
+ }
+ 
 -static PyObject* find_board(PyObject* NPY_UNUSED(self),
 -                                 PyObject* args,
 -                                 PyObject* kwargs)
--{
++
++static PyMethodDef mrgingham_methods[] =
+ {
 -    PyArrayObject* image               = NULL;
 -    PyObject*      result              = NULL;
 -    int            image_pyramid_level = -1;
 -    int            gridn               = 10;
 -    int            blobs               = 0;
--
++    PYMETHODDEF_ENTRY(ChESS_response_5, py_ChESS_response_5, METH_VARARGS),
++    PYMETHODDEF_ENTRY(find_grid_from_points, py_find_grid_from_points, METH_VARARGS),
++    {NULL, NULL, 0, NULL}
++};
+ 
 -    SET_SIGINT();
 -
 -    char* keywords[] = { "image", "image_pyramid_level", "gridn", "blobs",
@@ -295,7 +365,8 @@
 -
 -__attribute__((visibility("default")))
 -PyMODINIT_FUNC initmrgingham(void)
--{
++static struct PyModuleDef mrgingham_module =
+ {
 -    Py_InitModule3("mrgingham", methods,
 -                   "Chessboard-detection routines");
 -    import_array();
@@ -311,11 +382,18 @@
 -     -1,
 -     methods
 -    };
--
--PyMODINIT_FUNC PyInit_mrgingham(void)
--{
--    import_array();
++    PyModuleDef_HEAD_INIT,
++    "mrgingham",
++    "Chessboard finder for visual calibration routines",
++    -1,
++    mrgingham_methods
++};
+ 
+ PyMODINIT_FUNC PyInit_mrgingham(void)
+ {
+     import_array();
 -    return PyModule_Create(&module_def);
--}
++    return PyModule_Create(&mrgingham_module);
+ }
 -
 -#endif
