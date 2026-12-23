@@ -1,6 +1,6 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -7,6 +7,12 @@
+@@ -7,6 +7,13 @@
  #export DH_VERBOSE=1
  export PYBUILD_NAME=pybigwig
  
@@ -9,6 +9,7 @@
 +# fails with "relocation R_X86_64_PC32 ... can not be used when making a
 +# shared object; recompile with -fPIC".
 +export CFLAGS := $(CFLAGS) -fPIC
++export PYBUILD_BUILD_ARGS = build_ext --inplace
 +
  %:
  	dh $@ --buildsystem=pybuild
