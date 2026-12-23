@@ -1,23 +1,30 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -17,3 +17,8 @@
- 
- %:
- 	dh $@
+--- a/configure.ac
++++ b/configure.ac
+@@ -59,9 +59,6 @@
+ CC_CHECK_FLAGS_APPEND([AM_CFLAGS],[CFLAGS],[ \
+   -std=c11 \
+   -g \
+-  --mcet \
+-  -fcf-protection \
+-  --param=ssp-buffer-size=4 \
+   -pipe \
+   -fno-strict-aliasing \
+   -fdiagnostics-color \
+@@ -89,6 +86,17 @@
+   -Wconversion \
+   -Werror \
+ ])
 +
-+override_dh_auto_test:
-+	# The integration test suite is flaky on all architectures; skip it
-+	# during the package build and rely on the unit tests.
-+	dh_auto_test -- TESTS=unit-test
---- a/test/integration/test_cluster.c
-+++ b/test/integration/test_cluster.c
-@@ -8,9 +8,7 @@
- #include "../lib/server.h"
- #include "../lib/sqlite.h"
- 
--#if defined(__arm__) || defined(__aarch64__)
- #define FLAKY 1
--#endif
- 
- /******************************************************************************
-  *
++# x86-only hardening flags, only added on x86 architectures.
++case "$host_cpu" in
++  i?86|x86_64|amd64)
++    CC_CHECK_FLAGS_APPEND([AM_CFLAGS],[CFLAGS],[ \
++      --mcet \
++      -fcf-protection \
++      --param=ssp-buffer-size=4 \
++    ])
++    ;;
++esac
+ # To enable:
+ #
+ #  -Wpedantic \
