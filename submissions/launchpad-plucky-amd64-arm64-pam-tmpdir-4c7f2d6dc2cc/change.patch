@@ -1,6 +1,6 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -7,6 +7,14 @@
+@@ -7,6 +7,18 @@
  %:
  	dh $@ --with autoreconf
  
@@ -8,9 +8,13 @@
 +# architecture) that may be present in the source tree, so that the build
 +# always starts from a clean state.
 +override_dh_auto_clean:
-+	dh_auto_clean
++	-dh_auto_clean
 +	rm -f *.o *.lo *.la
 +	rm -rf .libs
++	find . -name '*.o' -delete
++	find . -name '*.lo' -delete
++	find . -name '*.la' -delete
++	rm -rf .deps
 +
  override_dh_auto_configure:
  	dh_auto_configure -- --with-pam-dir=/lib/$(DEB_HOST_MULTIARCH)/security 
