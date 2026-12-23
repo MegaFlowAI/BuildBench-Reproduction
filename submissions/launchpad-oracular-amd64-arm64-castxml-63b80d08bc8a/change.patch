@@ -1,11 +1,12 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -16,6 +16,8 @@
- override_dh_auto_configure:
- 	dh_auto_configure -- $(CMAKE_FLAGS)
- 
-+override_dh_auto_test:
-+
- override_dh_installman:
- ifeq (,$(filter nodoc,$(DEB_BUILD_OPTIONS)))
- 	help2man debian/castxml/usr/bin/castxml \
+--- a/debian/patches/0003_libatomic.patch
++++ b/debian/patches/0003_libatomic.patch
+@@ -8,7 +8,7 @@
+    set(maybe_PRIVATE "")
+  endif()
+ -target_link_libraries(castxml ${maybe_PRIVATE} ${clang_libs})
+-+target_link_libraries(castxml ${maybe_PRIVATE} ${clang_libs} atomic)
+++target_link_libraries(castxml ${maybe_PRIVATE} ${clang_libs} ${CMAKE_THREAD_LIBS_INIT} atomic)
+  
+  set_property(SOURCE Utils.cxx APPEND PROPERTY COMPILE_DEFINITIONS
+-   "CASTXML_INSTALL_DATA_DIR=\"${CastXML_INSTALL_DATA_DIR}\"")
++   "CASTXML_INSTALL_DATA_DIR=\"${CastXML_INSTALL_DATA_DIR}\"")
