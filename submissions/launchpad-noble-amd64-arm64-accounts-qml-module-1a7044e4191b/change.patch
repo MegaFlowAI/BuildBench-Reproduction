@@ -1,6 +1,6 @@
 --- a/src/src.pro
 +++ b/src/src.pro
-@@ -66,9 +66,11 @@
+@@ -66,9 +66,10 @@
  INSTALLS += qmldir
  
  QML_PLUGINS += $${DESTDIR}/lib$${TARGET}.so
@@ -9,6 +9,7 @@
 -qmltypes_gen.depends = $${QML_PLUGINS}
 -QMAKE_EXTRA_TARGETS += qmltypes_gen
 -INSTALLS += qmltypes_gen
+-
 +!cross_compile {
 +    qmltypes_gen.commands = env LD_PRELOAD=$${QML_PLUGINS} $$[QT_INSTALL_BINS]/qmlplugindump -notrelocatable $${API_URI} 0.1 . > $(INSTALL_ROOT)$${PLUGIN_INSTALL_BASE}/plugin.qmltypes
 +    qmltypes_gen.path = $${PLUGIN_INSTALL_BASE}
@@ -16,4 +17,3 @@
 +    QMAKE_EXTRA_TARGETS += qmltypes_gen
 +    INSTALLS += qmltypes_gen
 +}
- 
