@@ -1,23 +1,22 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -9,4 +9,4 @@
- 	dune build @all
- 
- override_dh_auto_install:
--	dune install --destdir=$(CURDIR)/debian/tmp
-+	dune install --destdir=$(CURDIR)/debian/tmp --prefix=/usr
---- a/dune
-+++ b/dune
-@@ -1,4 +1,5 @@
- (coq.theory
-  (name mathcomp.finmap)
-  (package coq-mathcomp-finmap)
-- (synopsis "Finite sets, finite maps, finitely supported functions"))
-+ (synopsis "Finite sets, finite maps, finitely supported functions")
-+ (libraries mathcomp.ssreflect))
 --- a/finmap.v
 +++ b/finmap.v
-@@ -51,3972 +51,4 @@
+@@ -5,6 +5,15 @@
+ From mathcomp Require Import ssreflect ssrbool ssrnat eqtype ssrfun seq.
+ Set Warnings "notation-incompatible-format".
+ From mathcomp Require Import choice path finset finfun fintype bigop.
++
++(* Newer versions of mathcomp's finset no longer export [disjoint_trans];
++   re-provide it locally so that the proofs below keep working. *)
++Lemma disjoint_trans (T : eqType) (A B C : {set T}) :
++  [disjoint A & C] -> A \subset B -> [disjoint B & C].
++Proof.
++move=> dAC /subsetP sAB; apply/pred0P=> x.
++by rewrite !inE; case: (x \in C) => //; rewrite sAB.
++Qed.
+ 
+ (*****************************************************************************)
+ (* This file provides representations for finite sets over a choiceType K,   *)
+@@ -51,3972 +60,4 @@
  (*                     where aA is a proof of a \in A                        *)
  (*                                                                           *)
  (* In order to support the following notations, we introduce three canonical *)
@@ -3990,4 +3989,4 @@
 -Arguments fsinjectivebP {K f}.
 -
 -Definition inE := inE.
-+(* s *)
++(* s
