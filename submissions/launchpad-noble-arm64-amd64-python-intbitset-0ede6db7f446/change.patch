@@ -1,21 +1,13 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -7,13 +7,13 @@
- 	python3 setup.py build_sphinx
+@@ -4,7 +4,9 @@
+ 	dh $@ --with python3,sphinxdoc --buildsystem=pybuild
+ 
+ override_dh_auto_build-indep:
+-	python3 setup.py build_sphinx
++	# The setuptools 'build_sphinx' command was removed in Sphinx 7,
++	# so invoke sphinx-build directly.
++	PYTHONPATH=. python3 -m sphinx -b html -d docs/_build/doctrees docs docs/_build/html
  
  execute_before_dh_auto_build:
--	# Rebuild intbitset.c for both arch:all/arch:any build
--	mv intbitset/intbitset.c intbitset/intbitset.orig.c
--	cython3 intbitset/intbitset.pyx
-+	# Use the pre-generated intbitset.c shipped in the source tarball
-+	# instead of regenerating it with the system Cython (which is
-+	# incompatible with the old .pyx source).
-+	:
- 
- execute_before_dh_auto_clean:
--	-mv intbitset/intbitset.orig.c intbitset/intbitset.c
--
-+	:
- override_dh_auto_test-indep:
- 	# No tests for the indep build
- 	:
+ 	# Rebuild intbitset.c for both arch:all/arch:any build
