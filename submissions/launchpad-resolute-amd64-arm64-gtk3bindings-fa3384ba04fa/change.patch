@@ -1,7 +1,13 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -7,3 +7,4 @@
+--- a/Makefile
++++ b/Makefile
+@@ -13,6 +13,10 @@
  
- override_dh_auto_install:
- 	# No 'install' target in Makefile, dependencies handled by dh_install via debian/install.
-+	$(MAKE) install PREFIX=$(CURDIR)/debian/tmp
+ install: all install-binaries install-sources
+ 
++# The units share a single output directory (-FU), so the compiler must not be
++# run concurrently for different targets.
++.NOTPARALLEL:
++
+ ${UNITS_DIR}/%.ppu:%.pas ${SOURCES}
+ 	mkdir -p ${@D}
+ 	fpc $(OPTIONS) $<
