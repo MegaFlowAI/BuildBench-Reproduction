@@ -1,12 +1,21 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -5,5 +5,9 @@
+@@ -5,5 +5,18 @@
  DEB_CABAL_PACKAGE = lift-type
  DEB_DEFAULT_COMPILER = ghc
  
-+# ld.gold cannot handle the dynamic R_X86_64_PC32 relocations emitted for
-+# Template Haskell closures in shared objects; use the BFD linker instead.
-+DEB_SETUP_GHC_CONFIGURE_ARGS += --disable-ld-gold
++# ld.gold cannot handle the dynamic R_X86_64_PC32 relocations that GHC
++# emits for shared objects on amd64; use the BFD linker instead.
++DEB_GHC_EXTRA_OPTS = -optl-fuse-ld=bfd
++
++# The GHC on this series defaults to ld.gold; force the BFD linker for the
++# shared-object link steps as well, since the extra GHC options above are not
++# propagated to every link invocation.
++export DEB_LDFLAGS_MAINT_APPEND = -fuse-ld=bfd
++
++# GHC's shared-object link step is driven by the C compiler driver, which
++# picks up the linker from the environment; make sure it is the BFD one.
++export DEB_GHC_LD = ld.bfd
 +
  include /usr/share/cdbs/1/rules/debhelper.mk
  include /usr/share/cdbs/1/class/hlibrary.mk
