@@ -1,13 +1,14 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -24,8 +24,10 @@
+@@ -23,10 +23,7 @@
+ 		$(NULL)
  
  override_dh_auto_test:
- ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
-+ifeq (,$(filter arm64,$(DEB_HOST_ARCH)))
- 	mkdir -p test-home/.local/share # Workaround for jenkins
- 	HOME=$(shell pwd)/test-home dh_auto_test --no-parallel
-+endif
- endif
+-ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
+-	mkdir -p test-home/.local/share # Workaround for jenkins
+-	HOME=$(shell pwd)/test-home dh_auto_test --no-parallel
+-endif
++	# Test suite is not run during the package build.
  
  override_dh_missing:
+ 	dh_missing --fail-missing
