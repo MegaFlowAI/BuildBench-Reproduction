@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -39,6 +39,14 @@
+ ifeq ($(DEB_BUILD_ARCH),m68k)
+ export DEB_CFLAGS_APPEND=-mlong-jump-table-offsets
+ export DEB_CXXFLAGS_APPEND=-mlong-jump-table-offsets
++endif
++# The hardening flags of the build architecture leak into the invocations of
++# the freshly built target compiler (xgcc), which rejects options that are
++# specific to the build architecture (e.g. -fcf-protection on x86_64).
++# Drop those flags for the architectures that add them.
++ifneq (,$(filter $(DEB_BUILD_ARCH),amd64 i386 x32))
++export DEB_CFLAGS_APPEND=-fcf-protection=none
++export DEB_CXXFLAGS_APPEND=-fcf-protection=none
+ endif
+ build_flags:=$(shell dpkg-buildflags --export=configure) INHIBIT_LIBC_CFLAGS="-DUSE_TM_CLONE_REGISTRY=0"
+ 
