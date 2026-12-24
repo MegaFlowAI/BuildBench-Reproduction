@@ -1,0 +1,10 @@
+--- a/setup.py
++++ b/setup.py
+@@ -42,6 +42,7 @@
+         libraries=libs,
+         library_dirs=[libdir],
+         include_dirs=[incdir, os.path.join(incdir, "magics")],
++        extra_compile_args=["-D_GLIBCXX_USE_CXX11_ABI=1"],
+         extra_link_args=["-Wl,-rpath," + libdir],
+     )
+ ]
