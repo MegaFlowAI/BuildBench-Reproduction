@@ -1,25 +1,14 @@
 --- a/finmap.v
 +++ b/finmap.v
-@@ -5,6 +5,15 @@
- From mathcomp Require Import ssreflect ssrbool ssrnat eqtype ssrfun seq.
- Set Warnings "notation-incompatible-format".
- From mathcomp Require Import choice path finset finfun fintype bigop.
-+
-+(* Newer versions of mathcomp's finset no longer export [disjoint_trans];
-+   re-provide it locally so that the proofs below keep working. *)
-+Lemma disjoint_trans (T : eqType) (A B C : {set T}) :
-+  [disjoint A & C] -> A \subset B -> [disjoint B & C].
-+Proof.
-+move=> dAC /subsetP sAB; apply/pred0P=> x.
-+by rewrite !inE; case: (x \in C) => //; rewrite sAB.
-+Qed.
- 
- (*****************************************************************************)
- (* This file provides representations for finite sets over a choiceType K,   *)
-@@ -51,3972 +60,4 @@
- (*                     where aA is a proof of a \in A                        *)
- (*                                                                           *)
- (* In order to support the following notations, we introduce three canonical *)
+@@ -46,3977 +46,4 @@
+ (*                     using a proof AsubB of A \fsubset B                   *)
+ (*         fsub B A == turns A : {fset K} into a {set B}                     *)
+ (*           f @` A == the image set of the collective predicate A by f.     *)
+-(*      f @2`(A, B) == the image set of A x B by the binary function f.      *)
+-(*           [` aA] == an element a of A such that val [` aA] = a            *)
+-(*                     where aA is a proof of a \in A                        *)
+-(*                                                                           *)
+-(* In order to support the following notations, we introduce three canonical *)
 -(* structure that reflect the finiteness of a predicate, in the following    *)
 -(* notations, p (resp q) are such finite predicates, which are ultimately    *)
 -(* represented by elements A (resp B) from {fset K}.                         *)
@@ -3989,4 +3978,4 @@
 -Arguments fsinjectivebP {K f}.
 -
 -Definition inE := inE.
-+(* s
++(*      f @2`(A, B) == the image set of A x B
