@@ -1,9 +1,12 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -12,6 +12,8 @@
+@@ -12,6 +12,11 @@
  configure_flags += --enable-gtk-doc --enable-gtk-doc-html
  endif
  
++# The source tree ships a pre-generated configure script; skip autoreconf
++# so that gtkdocize (from gtk-doc-tools, only a Build-Depends-Indep) is not
++# required for the arch builds.
 +override_dh_autoreconf:
 +
  override_dh_auto_configure:
