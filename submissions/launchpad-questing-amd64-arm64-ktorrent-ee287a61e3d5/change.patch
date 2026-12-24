@@ -1,39 +1,11 @@
---- a/libktcore/util/mmapfile.cpp
-+++ b/libktcore/util/mmapfile.cpp
-@@ -81,6 +81,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,5 +5,8 @@
+ %:
+ 	dh $@
  
-     // mmap the file
- #ifndef Q_WS_WIN
-+    if (size == 0) {
-+        // mmap with length 0 fails with EINVAL on some architectures (e.g. arm64)
-+        data = nullptr;
-+        ptr = 0;
-+        return true;
-+    }
-     int fd = fptr->handle();
- #ifdef HAVE_MMAP64
-     data = (Uint8 *)mmap64(0, size, mmap_flag, MAP_SHARED, fd, 0);
-@@ -96,6 +102,23 @@
-     }
-     ptr = 0;
-     return true;
-+#else // Q_WS_WIN
-+    if (size == 0) {
-+        data = nullptr;
-+        ptr = 0;
-+        return true;
-+    }
-+    data = (Uint8 *)fptr->map(0, size);
++override_dh_auto_configure:
++	dh_auto_configure -- -DOPENSSL_ROOT_DIR=/usr
 +
-+    if (!data) {
-+        fptr->close();
-+        delete fptr;
-+        fptr = nullptr;
-+        return false;
-+    }
-+    ptr = 0;
-+    return true;
-+#endif
- #else // Q_WS_WIN
-     data = (Uint8 *)fptr->map(0, size);
- 
+ override_dh_auto_test:
+ 	xvfb-run -a dh_auto_test
