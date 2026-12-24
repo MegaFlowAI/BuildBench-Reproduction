@@ -1,0 +1,114 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -25,3 +25,6 @@
+ 
+ [dependencies.criterion]
+ version = "0.5"
++
++[target.'cfg(all(target_arch = "aarch64", target_os = "linux"))'.dependencies.libc]
++version = "0.2"
+--- a/debian/control
++++ b/debian/control
+@@ -6,7 +6,8 @@
+  cargo:native <!nocheck>,
+  rustc:native <!nocheck>,
+  libstd-rust-dev <!nocheck>,
+- librust-criterion-0.5+default-dev <!nocheck>
++ librust-criterion-0.5+default-dev <!nocheck>,
++ librust-libc-dev <!nocheck>
+ Maintainer: Debian Rust Maintainers <pkg-rust-maintainers@alioth-lists.debian.net>
+ Uploaders:
+  Jelmer Vernooĳ <jelmer@debian.org>
+@@ -21,7 +22,8 @@
+ Multi-Arch: same
+ Depends:
+  ${misc:Depends},
+- librust-criterion-0.5+default-dev
++ librust-criterion-0.5+default-dev,
++ librust-libc-dev
+ Provides:
+  librust-criterion-cycles-per-byte+default-dev (= ${binary:Version}),
+  librust-criterion-cycles-per-byte-0-dev (= ${binary:Version}),
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -30,14 +30,25 @@
+     Throughput,
+ };
+ 
+-#[cfg(not(any(target_arch = "x86_64", target_arch = "x86")))]
+-compile_error!("criterion-cycles-per-byte currently relies on x86 or x86_64.");
++#[cfg(not(any(
++    target_arch = "x86_64",
++    target_arch = "x86",
++    all(target_arch = "aarch64", target_os = "linux")
++)))]
++compile_error!(
++    "criterion-cycles-per-byte currently relies on x86, x86_64 or aarch64 (Linux)."
++);
+ 
+ /// `CyclesPerByte` measures clock cycles using the x86 or x86_64 `rdtsc` instruction. `cpb` is
+ /// the preferred measurement for cryptographic algorithms.
++///
++/// On aarch64 Linux, where no unprivileged cycle counter instruction is available to user
++/// space, the `cntvct_el0` virtual counter is read through the kernel's vDSO
++/// (`clock_gettime(CLOCK_MONOTONIC_RAW)`), which is the closest available equivalent.
+ pub struct CyclesPerByte;
+ 
+ // WARN: does not check for the cpu feature; but we'd panic anyway so...
++#[cfg(any(target_arch = "x86_64", target_arch = "x86"))]
+ fn rdtsc() -> u64 {
+     #[cfg(target_arch = "x86_64")]
+     unsafe {
+@@ -48,6 +59,52 @@
+     unsafe {
+         core::arch::x86::_rdtsc()
+     }
++}
++
++/// aarch64 has no unprivileged `rdtsc` equivalent: `cntvct_el0` is only accessible from user
++/// space when `CNTKCTL_EL1.EL0VCTEN` is set, which Linux does not do. The kernel exposes the
++/// same virtual counter to user space through the vDSO, so read it via
++/// `clock_gettime(CLOCK_MONOTONIC_RAW)` and convert the resulting timestamp to counter ticks.
++#[cfg(all(target_arch = "aarch64", target_os = "linux"))]
++fn rdtsc() -> u64 {
++    use core::sync::atomic::{AtomicU64, Ordering};
++
++    // Frequency of the virtual counter (`cntfrq_el0`), in Hz. Read once.
++    static COUNTER_FREQ: AtomicU64 = AtomicU64::new(0);
++
++    fn counter_freq() -> u64 {
++        let cached = COUNTER_FREQ.load(Ordering::Relaxed);
++        if cached != 0 {
++            return cached;
++        }
++        let freq = unsafe {
++            let mut value: u64 = 0;
++            // MRS cntfrq_el0
++            core::arch::asm!("mrs {}, cntfrq_el0", out(reg) value, options(nomem, nostack));
++            value
++        };
++        let freq = if freq == 0 { 1 } else { freq };
++        COUNTER_FREQ.store(freq, Ordering::Relaxed);
++        freq
++    }
++
++    let mut ts = libc::timespec {
++        tv_sec: 0,
++        tv_nsec: 0,
++    };
++    // CLOCK_MONOTONIC_RAW is backed by the architected counter on arm64 and is served from
++    // the vDSO, so this is a cheap, monotonic read of the same counter `cntvct_el0` exposes.
++    let rc = unsafe { libc::clock_gettime(libc::CLOCK_MONOTONIC_RAW, &mut ts) };
++    if rc != 0 {
++        return 0;
++    }
++
++    let nanos = (ts.tv_sec as u64)
++        .wrapping_mul(1_000_000_000)
++        .wrapping_add(ts.tv_nsec as u64);
++    // Convert nanoseconds to counter ticks: ticks = nanos * freq / 1e9.
++    let freq = counter_freq();
++    ((nanos as u128 * freq as u128) / 1_000_000_000u128) as u64
+ }
+ 
+ impl Measurement for CyclesPerByte {
