@@ -1,12 +1,9 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -2,6 +2,9 @@
+@@ -1,4 +1,6 @@
+ #!/usr/bin/make -f
++
++export DEB_BUILD_MAINT_OPTIONS = optimize=-lto
  
  %:
  	dh $@
-+
-+override_dh_auto_configure:
-+	dh_auto_configure -- --disable-videodisplay
- 
- override_dh_auto_install:
- 	dh_auto_install
