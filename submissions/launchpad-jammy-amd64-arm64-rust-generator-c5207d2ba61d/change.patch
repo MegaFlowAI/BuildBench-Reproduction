@@ -20,11 +20,12 @@
  
 --- a/src/detail/aarch64_unix.rs
 +++ b/src/detail/aarch64_unix.rs
-@@ -0,0 +1,70 @@
+@@ -0,0 +1,71 @@
 +use crate::detail::{align_down, mut_offset};
 +use crate::reg_context::InitFn;
 +use crate::stack::Stack;
 +
++#[cfg(not(nightly))]
 +#[link(name = "asm", kind = "static")]
 +extern "C" {
 +    pub fn bootstrap_green_task();
