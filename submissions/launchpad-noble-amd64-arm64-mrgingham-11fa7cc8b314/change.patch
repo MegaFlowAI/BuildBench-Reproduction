@@ -1,11 +1,26 @@
---- a/mrgingham_pywrap.c
-+++ b/mrgingham_pywrap.c
-@@ -32,7 +32,7 @@
- } while(0)
+--- a/Makefile
++++ b/Makefile
+@@ -109,21 +109,10 @@
+ # compiler to chill
+ mrgingham_pywrap.o: CFLAGS += -Wno-cast-function-type
  
- #define PYMETHODDEF_ENTRY(name, c_function_name, args) {#name,          \
--                                                        (PyCFunction)c_function_name, \
-+                                                        (PyCFunction)(void(*)(void))c_function_name, \
-                                                         args,           \
-                                                         name ## _docstring}
+-mrgingham_pywrap.o: CCXXFLAGS += $(PY_MRBUILD_CFLAGS)
++mrgingham_pywrap.o: CCXXFLAGS += $(shell python3-config --includes)
+ mrgingham_pywrap_cplusplus_bridge.o: CCXXFLAGS += -fPIC
+ mrgingham_pywrap.o: $(addsuffix .h,$(wildcard *.docstring))
  
+ # The python library is called "mrgingham.$(SO)". This is confusing, but is the
+ # best I could do. Because I want to be able to "import mrgingham"; and the
+-# normal way of creating a "mrgingham" subdirectory for all the python stuff
+-# doesn't work here: I already have a directory entry called "mrgingham"; it's
+-# the main commandline tool.
+-mrgingham$(PY_EXT_SUFFIX): mrgingham_pywrap.o mrgingham_pywrap_cplusplus_bridge.o libmrgingham.$(SO)
+-	$(PY_MRBUILD_LINKER) $(PY_MRBUILD_LDFLAGS) $^ -o $@
+-
+-DIST_PY3_MODULES := mrgingham$(PY_EXT_SUFFIX)
+-
+-all: mrgingham$(PY_EXT_SUFFIX)
+-
+-include $(MRBUILD_MK)/Makefile.common.footer
+-
++# normal wa
