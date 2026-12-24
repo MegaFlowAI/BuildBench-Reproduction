@@ -1,0 +1,14 @@
+--- a/cvd_src/convolution.cc
++++ b/cvd_src/convolution.cc
+@@ -339,7 +339,10 @@
+ 		}
+ 
+ 		{
+-			const double i_plus = in[stride];
++			// After the backward loop above, 'in' points one row above the
++			// image (it was decremented by 'stride' on every iteration), so
++			// the first row of the image is at in[stride], not in[0].
++			const double i_plus = in[0];
+ 			double y0 = i_plus - (b0 * y1 + b1 * y2 + b2 * y3);
+ 			y3 = y2;
+ 			y2 = y1;

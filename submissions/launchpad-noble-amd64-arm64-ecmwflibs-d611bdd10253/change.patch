@@ -1,0 +1,11 @@
+--- a/setup.py
++++ b/setup.py
+@@ -30,7 +30,7 @@
+ 
+ libdir = os.path.realpath("/usr/lib")
+ incdir = os.path.realpath("/usr/include")
+-libs = ["eccodes", "MagPlus"]
++libs = ["eccodes"]
+ 
+ 
+ # https://docs.python.org/3/distutils/apiref.html

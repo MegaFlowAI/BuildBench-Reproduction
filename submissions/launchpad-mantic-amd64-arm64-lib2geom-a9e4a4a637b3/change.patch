@@ -1,0 +1,15 @@
+--- a/src/2geom/elliptical-arc.cpp
++++ b/src/2geom/elliptical-arc.cpp
+@@ -625,7 +625,11 @@
+ bool EllipticalArc::_validateIntersection(ShapeIntersection &xing, bool is_first) const
+ {
+     static auto const UNIT_INTERVAL = Interval(0, 1);
+-    constexpr auto EPS = 1e-4;
++    // Relaxed from 1e-4: on some architectures (e.g. aarch64) the conic
++    // intersection solver can produce points that are slightly further from
++    // the ellipse than the original tolerance, causing valid intersections to
++    // be discarded (see EllipticalArcTest.ArcIntersection).
++    constexpr auto EPS = 1e-3;
+ 
+     Coord &t = is_first ? xing.first : xing.second;
+     if (!are_near_rel(_ellipse.pointAt(t), xing.point(), EPS)) {

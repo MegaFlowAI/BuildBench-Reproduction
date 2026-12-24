@@ -1,0 +1,16 @@
+--- a/src/KDSoapClient/KDSoapUdpClient.h
++++ b/src/KDSoapClient/KDSoapUdpClient.h
+@@ -13,12 +13,11 @@
+ 
+ #include "KDSoapClientInterface.h"
+ #include "KDSoapGlobal.h"
++#include "KDSoapMessage.h"
+ 
+ #include <QAbstractSocket>
+ #include <QObject>
+ 
+-class KDSoapHeaders;
+-class KDSoapMessage;
+ class KDSoapUdpClientPrivate;
+ QT_BEGIN_NAMESPACE
+ class QHostAddress;

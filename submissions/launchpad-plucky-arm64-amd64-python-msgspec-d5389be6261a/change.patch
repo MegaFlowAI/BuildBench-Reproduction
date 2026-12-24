@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -7,7 +7,11 @@
+ 
+ SPHINXOPTS := -E -N
+ DPKG_EXPORT_BUILDFLAGS = 1
+-export DEB_BUILD_MAINT_OPTIONS = hardening=+all
++# The C extension is miscompiled when built with LTO and -O3 on some
++# architectures (the struct-union decode path aborts at runtime).  Build the
++# extension without LTO and at the default optimization level instead.
++export DEB_BUILD_MAINT_OPTIONS = hardening=+all,-lto
++export DEB_CFLAGS_MAINT_APPEND = -O2
+ 
+ 
+ export PYBUILD_NAME=msgspec

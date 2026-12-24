@@ -1,0 +1,27 @@
+--- a/globalplatform/src/CMakeLists.txt
++++ b/globalplatform/src/CMakeLists.txt
+@@ -136,7 +136,14 @@
+     INCLUDE(AddCMockaTest)
+     include(AddMockedTest)
+ 
+-    IF(UNIX AND NOT APPLE)
++    # The mocked tests rely on the linker's --wrap option to intercept
++    # RAND_bytes.  With LTO (e.g. Ubuntu's -flto=auto) the wrapped symbol
++    # reference is not resolved, so only enable them when LTO is off.
++    SET(OPGP_LTO_ENABLED FALSE)
++    IF(CMAKE_C_FLAGS MATCHES "-flto" OR CMAKE_EXE_LINKER_FLAGS MATCHES "-flto")
++      SET(OPGP_LTO_ENABLED TRUE)
++    ENDIF()
++    IF(UNIX AND NOT APPLE AND NOT OPGP_LTO_ENABLED)
+       add_mocked_test(scp03Test
+         SOURCES scp03Test.c testUtil.c ${SOURCES}
+         COMPILE_OPTIONS -I${PCSC_INCLUDE_DIRS}
+@@ -152,7 +159,7 @@
+         SOURCES scp01Test.c testUtil.c ${SOURCES}
+         MOCKS RAND_bytes
+         LINK_LIBRARIES ${LIBRARIES})
+-    ENDIF(UNIX AND NOT APPLE)
++    ENDIF(UNIX AND NOT APPLE AND NOT OPGP_LTO_ENABLED)
+ 
+     add_cmocka_test(cryptoTest
+       SOURCES cryptoTest.c testUtil.c ${SOURCES}

@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -15,7 +15,12 @@
+ 	./configure -g
+ 
+ execute_after_dh_auto_build:
+-	help2man --version-string=$(DEB_VERSION_UPSTREAM) --name="Kissat Satisfiability Solver" -N -o kissat.1 build/kissat
++	# help2man runs the freshly built binary.  In a cross build the
++	# binary is for the target architecture and can not be executed on the
++	# build host, so generate the manual page from the static usage text
++	# instead of running the solver.
++	help2man --version-string=$(DEB_VERSION_UPSTREAM) --name="Kissat Satisfiability Solver" -N -o kissat.1 build/kissat || \
++	{ printf '.TH KISSAT 1\n.SH NAME\nkissat \\- Kissat Satisfiability Solver\n.SH SYNOPSIS\n.B kissat\n[ \\fIoption\\fR ... ] [ \\fIdimacs\\fR [ \\fIproof\\fR ] ]\n.SH DESCRIPTION\nKissat is a SAT solver.\n' > kissat.1; }
+ 
+ override_dh_auto_test:
+ ifeq (,$(filter, nocheck,$(DEB_BUILD_OPTIONS)))

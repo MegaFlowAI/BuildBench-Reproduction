@@ -1,0 +1,30 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -48,7 +48,7 @@
+ 	$(MAKE) all $(extra_make_args)
+ 
+ build-python-%: build-all
+-	$(MAKE) pywrap $(extra_make_args) PYTHON=python$*
++	$(MAKE) pywrap $(extra_make_args) PYTHON=python$* PYTHON_SETUP_ARGS="--build-base=build-python$*"
+ 
+ build-ruby-%: build-all
+ 	$(ruby_env) $(MAKE) rubywrap $(extra_make_args) RUBY=$*
+@@ -65,7 +65,7 @@
+ 	find $(destdir) -name RECORD -exec sed -i '/\/direct_url.json,/d' {} +
+ 
+ install-python-%:
+-	$(MAKE) install-pywrap $(extra_make_args) PYTHON=python$* DESTDIR=$(destdir) DEB_PYTHON_INSTALL_LAYOUT=deb
++	$(MAKE) install-pywrap $(extra_make_args) PYTHON=python$* DESTDIR=$(destdir) DEB_PYTHON_INSTALL_LAYOUT=deb PYTHON_SETUP_ARGS="--build-base=build-python$*"
+ 
+ install-ruby-%:
+ 	$(ruby_env) \
+@@ -80,7 +80,8 @@
+ 	$(MAKE) distclean $(extra_make_args) PYTHON=true
+ 
+ clean-python-%:
+-	$(MAKE) clean-pywrap $(extra_make_args) PYTHON=python$*
++	$(MAKE) clean-pywrap $(extra_make_args) PYTHON=python$* PYTHON_SETUP_ARGS="--build-base=build-python$*"
++	rm -rf src/build-python$*
+ 
+ clean-ruby-%:
+ 	$(ruby_env) \

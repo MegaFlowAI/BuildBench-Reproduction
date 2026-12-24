@@ -1,0 +1,18 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,6 +2,15 @@
+ # -*- makefile -*-
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
++
++# On arm64 the toolchain emits "GCS is required by -z gcs, but this shared
++# library lacks the necessary property note" warnings for every dependency
++# that is not GCS-marked.  KDE's build flags add -Wl,--fatal-warnings to the
++# shared library link lines, which turns those warnings into a hard link
++# failure.  Do not promote linker warnings to errors on arm64.
++ifeq ($(DEB_HOST_ARCH),arm64)
++export DEB_LDFLAGS_MAINT_APPEND = -Wl,--no-fatal-warnings
++endif
+ 
+ %:
+ 	dh $@

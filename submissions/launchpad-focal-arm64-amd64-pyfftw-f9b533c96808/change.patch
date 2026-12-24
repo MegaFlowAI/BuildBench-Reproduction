@@ -1,0 +1,38 @@
+--- a/test/test_pyfftw_dask_interface.py
++++ b/test/test_pyfftw_dask_interface.py
+@@ -256,9 +256,12 @@
+                         self.assertIs(
+                                 w[-1].category, numpy.ComplexWarning)
+ 
++        # dask arrays return a lazy dask scalar from numpy.allclose, which
++        # cannot be used as a truth value; compute it first.
+         self.assertTrue(
+-                numpy.allclose(output_array, test_out_array,
+-                    rtol=1e-2, atol=1e-4))
++                bool(numpy.allclose(numpy.asarray(output_array),
++                    numpy.asarray(test_out_array),
++                    rtol=1e-2, atol=1e-4)))
+ 
+         if numpy.asanyarray(input_array).real.dtype == numpy.float16:
+             # FFTW output will never be single precision for half precision
+@@ -270,8 +273,8 @@
+         self.assertEqual(input_precision_dtype,
+                 output_array.real.dtype)
+ 
+-        self.assertTrue(numpy.allclose(input_array,
+-                orig_input_array))
++        self.assertTrue(bool(numpy.allclose(numpy.asarray(input_array),
++                numpy.asarray(orig_input_array))))
+ 
+         return output_array
+ 
+@@ -488,7 +491,8 @@
+                         input_array, s, **kwargs)
+ 
+                 self.assertTrue(
+-                        numpy.alltrue(input_array == orig_input_array))
++                        bool(numpy.alltrue(numpy.asarray(input_array) ==
++                            numpy.asarray(orig_input_array))))
+ 
+ 
+ class InterfacesDaskFFTTestFFT2(InterfacesDaskFFTTestFFT):

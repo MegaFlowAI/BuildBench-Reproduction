@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -9,5 +9,12 @@
+        DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-options="-O0 -optc--param -optcggc-min-expand=10"
+ endif
+ 
++# GHC's x86_64 code generator emits R_X86_64_PC32 relocations in the dynamic
++# objects which ld.gold refuses to link into a shared library when LTO is
++# enabled ("requires dynamic R_X86_64_PC32 reloc ... recompile with -fPIC").
++# Disable LTO for this package so the shared library links cleanly.
++DEB_BUILD_MAINT_OPTIONS := $(DEB_BUILD_MAINT_OPTIONS) lto=-all
++export DEB_BUILD_MAINT_OPTIONS
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk

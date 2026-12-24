@@ -1,0 +1,21 @@
+--- a/Makefile
++++ b/Makefile
+@@ -11,9 +11,17 @@
+ 
+ all:${UNITS_DIR}/gtk3.ppu ${UNITS_DIR}/pangocairo1.ppu
+ 
++# The Free Pascal compiler writes its intermediate assembler output into the
++# current directory and the unit output directory.  Running several fpc
++# processes in parallel in the same directory makes them clobber each other's
++# temporary files, which shows up as an internal compiler error
++# ("Fatal: I/O error: File not found") on some architectures.  Serialize the
++# compilations.
++.NOTPARALLEL:
++
+ install: all install-binaries install-sources
+ 
+-${UNITS_DIR}/%.ppu:%.pas ${SOURCES}
++${UNITS_DIR}/%.ppu:%.pas
+ 	mkdir -p ${@D}
+ 	fpc $(OPTIONS) $<
+ 

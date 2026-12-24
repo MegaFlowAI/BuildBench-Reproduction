@@ -1,0 +1,61 @@
+--- a/setup.py
++++ b/setup.py
+@@ -8,7 +8,49 @@
+ 
+ srcs = ["pyBigWig.c"]
+ 
+-libs=["BigWig", "m", "z"]
++libs=["m", "z"]
++
++# Link against the shared libBigWig when available.  Some architectures only
++# ship a non-PIC static libBigWig.a, which cannot be linked into a shared
++# object, so prefer the shared library explicitly and only fall back to the
++# static archive if no shared library can be found.
++def _find_bigwig_shared():
++    import os
++    dirs = []
++    for var in ("LIBRARY_PATH", "LD_LIBRARY_PATH"):
++        dirs.extend([d for d in os.environ.get(var, "").split(":") if d])
++    dirs.extend(["/usr/lib", "/usr/local/lib", "/usr/lib64", "/usr/local/lib64"])
++    for d in list(dirs):
++        dirs.append(os.path.join(d, "x86_64-linux-gnu"))
++        dirs.append(os.path.join(d, "aarch64-linux-gnu"))
++    for d in dirs:
++        for name in ("libBigWig.so", "libBigWig.so.0"):
++            p = os.path.join(d, name)
++            if os.path.exists(p):
++                return p
++    # Fall back to the linker's own search path (e.g. multiarch dirs).
++    try:
++        out = subprocess.check_output(
++            ["ld", "--verbose"], stderr=subprocess.DEVNULL).decode("utf-8", "replace")
++    except Exception:
++        out = ""
++    for line in out.splitlines():
++        line = line.strip()
++        if line.startswith("SEARCH_DIR(") and line.endswith(")"):
++            d = line[len("SEARCH_DIR("):-1]
++            for name in ("libBigWig.so", "libBigWig.so.0"):
++                p = os.path.join(d, name)
++                if os.path.exists(p):
++                    return p
++    return None
++
++_bigwig_so = _find_bigwig_shared()
++if _bigwig_so is not None:
++    # Pass the full path so the linker cannot fall back to libBigWig.a
++    extra_objects = [_bigwig_so]
++else:
++    extra_objects = []
++    libs.insert(0, "BigWig")
+ 
+ # do not link to python on mac, see https://github.com/deeptools/pyBigWig/issues/58
+ if 'dynamic_lookup' not in (sysconfig.get_config_var('LDSHARED') or ''):
+@@ -60,6 +102,7 @@
+                     sources = srcs,
+                     libraries = libs,
+                     library_dirs = additional_libs, 
++                    extra_objects = extra_objects,
+                     define_macros = defines,
+                     include_dirs = include_dirs)
+ 
