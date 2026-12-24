@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,5 +1,14 @@
+ #!/usr/bin/make -f
+ export DEB_BUILD_MAINT_OPTIONS = hardening=-all
++
++# The build environment may inject a negative control-flow-protection flag
++# (e.g. -fno-cf-protection) into CFLAGS/CXXFLAGS.  Not every compiler in the
++# build chroot understands it, which makes CMake's compiler sanity check fail
++# ("unrecognized command-line option '-fno-cf-protection'").  Strip it so the
++# probe and the real build use only flags the toolchain accepts.
++CFLAGS := $(filter-out -fno-cf-protection,$(CFLAGS))
++CXXFLAGS := $(filter-out -fno-cf-protection,$(CXXFLAGS))
++export CFLAGS CXXFLAGS
+ 
+ ifneq ($(filter $(DEB_HOST_ARCH),armel mipsel powerpc),)
+ CMAKEFLAGS += -DCMAKE_CXX_STANDARD_LIBRARIES=-latomic
