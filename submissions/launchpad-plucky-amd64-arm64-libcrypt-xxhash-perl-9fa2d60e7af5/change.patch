@@ -1,0 +1,27 @@
+--- a/ext/xxHash/xxh_x86dispatch.c
++++ b/ext/xxHash/xxh_x86dispatch.c
+@@ -48,12 +48,14 @@
+  * @{
+  */
+ 
++/* The dispatcher only exists for x86 targets. On other architectures
++ * (e.g. arm64/aarch64) this translation unit is intentionally empty so
++ * that recursive source-pickers (such as Perl's Module::Build) can still
++ * compile every .c file found in the tree. */
++#if defined(__x86_64__) || defined(__i386__) || defined(_M_IX86) || defined(_M_X64)
++
+ #if defined (__cplusplus)
+ extern "C" {
+-#endif
+-
+-#if !(defined(__x86_64__) || defined(__i386__) || defined(_M_IX86) || defined(_M_X64))
+-#  error "Dispatching is currently only supported on x86 and x86_64."
+ #endif
+ 
+ /*!
+@@ -768,3 +770,5 @@
+ }
+ #endif
+ /*! @} */
++
++#endif /* defined(__x86_64__) || defined(__i386__) || defined(_M_IX86) || defined(_M_X64) */

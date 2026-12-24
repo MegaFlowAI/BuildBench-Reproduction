@@ -1,0 +1,111 @@
+--- a/source/str_util.c
++++ b/source/str_util.c
+@@ -161,9 +161,32 @@
+         if (ord <= widths[i])
+             return widths[i+1];
+     }
+-    
++
+     return 1;
+ }
++
++
++/* Return the Unicode code point at position pos in text.
++   Returns 0 on success, -1 on error (with an exception set).
++   Python 3.12 removed PyUnicode_AS_UNICODE/Py_UNICODE (PEP 623),
++   so use PyUnicode_ReadChar() on Python 3. */
++#if PYTHON3
++static int Py_UnicodeCharAt(PyObject *text, Py_ssize_t pos, long int *out)
++{
++    Py_UCS4 ch = PyUnicode_ReadChar(text, pos);
++
++    if (ch == (Py_UCS4)-1 && PyErr_Occurred())
++        return -1;
++    *out = (long int)ch;
++    return 0;
++}
++#else
++static int Py_UnicodeCharAt(PyObject *text, Py_ssize_t pos, long int *out)
++{
++    *out = (long int)PyUnicode_AS_UNICODE(text)[pos];
++    return 0;
++}
++#endif
+ 
+ 
+ static PyObject * get_width(PyObject *self, PyObject *args)
+@@ -476,13 +499,14 @@
+ static int Py_IsWideChar(PyObject *text, Py_ssize_t offs)
+ {
+     const unsigned char *str;
+-    Py_UNICODE *ustr;
++    long int ch;
+     Py_ssize_t ret[2], str_len;
+ 
+     if (PyUnicode_Check(text))  //text_py is unicode string
+     {
+-        ustr = PyUnicode_AS_UNICODE(text);
+-        return (Py_GetWidth((long int)ustr[offs]) == 2);
++        if (Py_UnicodeCharAt(text, offs, &ch) == -1)
++            return -1;
++        return (Py_GetWidth(ch) == 2);
+     }
+ 
+ #ifndef PYTHON3
+@@ -656,15 +680,18 @@
+     unsigned char * str;
+     Py_ssize_t i, ret[2], str_len;
+     int screencols;
+-    Py_UNICODE *ustr;
++    long int ch;
+ 
+     if (PyUnicode_Check(text))  //text_py is unicode string
+     {
+-        ustr = PyUnicode_AS_UNICODE(text);
+         screencols = 0;
+- 
+-        for(i=start_offs; i<end_offs; i++) 
+-            screencols += Py_GetWidth(ustr[i]);
++
++        for(i=start_offs; i<end_offs; i++)
++        {
++            if (Py_UnicodeCharAt(text, i, &ch) == -1)
++                return -1;
++            screencols += Py_GetWidth(ch);
++        }
+ 
+         return screencols;
+     }
+@@ -742,17 +769,18 @@
+     unsigned char * str;
+     Py_ssize_t i, dummy[2], str_len;
+     int screencols, width;
+-    Py_UNICODE *ustr;
++    long int ch;
+ 
+     if (PyUnicode_Check(text))  //text_py is unicode string
+     {
+-        ustr = PyUnicode_AS_UNICODE(text);
+         screencols = 0;
+- 
++
+         for(i=start_offs; i<end_offs; i++)
+         {
+-            width = Py_GetWidth(ustr[i]);
+-            
++            if (Py_UnicodeCharAt(text, i, &ch) == -1)
++                return -1;
++            width = Py_GetWidth(ch);
++
+             if (width+screencols > pref_col)
+             {
+                 ret[0] = i;
+@@ -762,7 +790,7 @@
+ 
+             screencols += width;
+         }
+-        
++
+         ret[0] = i;
+         ret[1] = screencols;
+         return 0;

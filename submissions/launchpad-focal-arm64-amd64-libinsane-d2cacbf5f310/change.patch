@@ -1,0 +1,22 @@
+--- a/Makefile
++++ b/Makefile
+@@ -44,7 +44,7 @@
+ 	# Fedora
+ 	(cd build ; [ ! -f /usr/share/clang/run-clang-tidy.py ] || ! (/usr/share/clang/run-clang-tidy.py | grep warning 2>&1))
+ 
+-test: build/build.ninja
++test: build_c
+ 	(cd build && ninja test)
+ 
+ test_hw:
+--- a/debian/rules
++++ b/debian/rules
+@@ -6,5 +6,8 @@
+ %:
+ 	dh $@ --with gir
+ 
++override_dh_auto_build:
++	dh_auto_build -- build_c
++
+ override_dh_missing:
+ 	dh_missing --fail-missing

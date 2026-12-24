@@ -1,0 +1,30 @@
+--- a/docs/doxygen/Makefile.am
++++ b/docs/doxygen/Makefile.am
+@@ -7,7 +7,11 @@
+ install-data-am:
+ 	mkdir -p $(DESTDIR)$(docdir)/html
+ 	$(INSTALL_DATA) html/*.html $(DESTDIR)$(docdir)/html/
+-	$(INSTALL_DATA) html/*.png $(DESTDIR)$(docdir)/html/
++	@for f in html/*.png html/*.svg; do \
++		if [ -f "$$f" ]; then \
++			$(INSTALL_DATA) "$$f" $(DESTDIR)$(docdir)/html/; \
++		fi; \
++	done
+ 	$(INSTALL_DATA) html/*.css $(DESTDIR)$(docdir)/html/
+ 
+ uninstall-am:
+--- a/docs/doxygen/Makefile.in
++++ b/docs/doxygen/Makefile.in
+@@ -477,7 +477,11 @@
+ @WITH_LIBZMF_DOCS_TRUE@install-data-am:
+ @WITH_LIBZMF_DOCS_TRUE@	mkdir -p $(DESTDIR)$(docdir)/html
+ @WITH_LIBZMF_DOCS_TRUE@	$(INSTALL_DATA) html/*.html $(DESTDIR)$(docdir)/html/
+-@WITH_LIBZMF_DOCS_TRUE@	$(INSTALL_DATA) html/*.png $(DESTDIR)$(docdir)/html/
++@WITH_LIBZMF_DOCS_TRUE@	@for f in html/*.png html/*.svg; do \
++@WITH_LIBZMF_DOCS_TRUE@		if [ -f "$$f" ]; then \
++@WITH_LIBZMF_DOCS_TRUE@			$(INSTALL_DATA) "$$f" $(DESTDIR)$(docdir)/html/; \
++@WITH_LIBZMF_DOCS_TRUE@		fi; \
++@WITH_LIBZMF_DOCS_TRUE@	done
+ @WITH_LIBZMF_DOCS_TRUE@	$(INSTALL_DATA) html/*.css $(DESTDIR)$(docdir)/html/
+ 
+ @WITH_LIBZMF_DOCS_TRUE@uninstall-am:

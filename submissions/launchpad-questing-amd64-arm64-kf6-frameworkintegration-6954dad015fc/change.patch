@@ -1,0 +1,42 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -24,6 +24,26 @@
+ include(KDEGitCommitHooks)
+ include(ECMDeprecationSettings)
+ include(ECMGenerateQDoc)
++
++# GNU ld on aarch64 warns when linking against shared libraries that lack the
++# GCS property note ("GCS is required by -z gcs"). ECM's KDECompilerSettings
++# passes -Wl,--fatal-warnings to shared and module library links, which turns
++# those non-fatal toolchain warnings into hard link failures. Neutralise the
++# fatal-warnings flag so such warnings do not abort the build.
++foreach(_fi_ld_var IN ITEMS
++        CMAKE_SHARED_LINKER_FLAGS CMAKE_SHARED_LINKER_FLAGS_DEBIAN
++        CMAKE_MODULE_LINKER_FLAGS CMAKE_MODULE_LINKER_FLAGS_DEBIAN
++        CMAKE_EXE_LINKER_FLAGS CMAKE_EXE_LINKER_FLAGS_DEBIAN)
++    string(REPLACE "-Wl,--fatal-warnings" "" ${_fi_ld_var} "${${_fi_ld_var}}")
++endforeach()
++get_directory_property(_fi_link_options LINK_OPTIONS)
++if(_fi_link_options)
++    list(TRANSFORM _fi_link_options REPLACE "-Wl,--fatal-warnings" "")
++    set_property(DIRECTORY PROPERTY LINK_OPTIONS "${_fi_link_options}")
++endif()
++if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
++    add_link_options(-Wl,--no-fatal-warnings)
++endif()
+ 
+ set(REQUIRED_QT_VERSION 6.7.0)
+ find_package(Qt6 ${REQUIRED_QT_VERSION} CONFIG REQUIRED Gui Widgets)
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,6 +2,10 @@
+ # -*- makefile -*-
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
++# GNU ld on aarch64 warns about missing GCS property notes on dependency
++# libraries; keep those warnings non-fatal even when targets pass
++# -Wl,--fatal-warnings.
++export DEB_LDFLAGS_MAINT_APPEND = -Wl,--no-fatal-warnings
+ 
+ %:
+ 	dh $@

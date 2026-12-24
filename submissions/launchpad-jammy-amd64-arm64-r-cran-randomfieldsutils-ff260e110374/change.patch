@@ -1,0 +1,67 @@
+--- a/inst/include/zzz_RandomFieldsUtils.h
++++ b/inst/include/zzz_RandomFieldsUtils.h
+@@ -249,13 +249,22 @@
+ 	"=d"(s[3]):"a"(Blatt),"c"(0));					\
+       return s[Register] & (1 << (Bit));				\
+       }
++#elif defined __aarch64__
++  /* aarch64 has no x86 CPUID instruction, hence none of the x86 SIMD
++     extensions can be present: report them as unavailable rather than
++     aborting at run time. */
++  #define AVAILABLE_SIMD static inline bool				\
++      Available(unsigned VARIABLE_IS_NOT_USED B, int VARIABLE_IS_NOT_USED R, \
++		int VARIABLE_IS_NOT_USED Bit) {			\
++      return false;							\
++      }
+ #else
+   #define AVAILABLE_SIMD static inline bool				\
+       Available(unsigned VARIABLE_IS_NOT_USED B, int VARIABLE_IS_NOT_USED R, \
+ 		int VARIABLE_IS_NOT_USED Bit) {			\
+          ERR("SIMD checks are not available on your system (on MS systems only under Visual Studio). Use 'SERVER' on Linux systems and alike.");  \
+       return false;							\
+-      }						
++      }
+ #endif
+ 
+ 
+--- a/src/xport_import.cc
++++ b/src/xport_import.cc
+@@ -138,8 +138,12 @@
+ D_ASSERT_SIMD(avxfile);
+ // D_ASSERT_SIMD(avx512ffile);
+ void loadoptions() {
++#ifndef __aarch64__
++  /* The 'sse' check queries the x86 CPUID instruction; aarch64 has no
++     x86 SIMD extensions and no CPUID, so the check does not apply. */
+   if (!sse)
+     RFERROR("programm does not run on machine that old (even not having sse)\n");
++#endif
+   C_ASSERT_ANYSIMD(xport);
+   C_ASSERT_SIMD(avxfile, avx);
+   C_ASSERT_SIMD(avx2file, avx2);
+--- a/src/zzz_RandomFieldsUtils.h
++++ b/src/zzz_RandomFieldsUtils.h
+@@ -249,13 +249,22 @@
+ 	"=d"(s[3]):"a"(Blatt),"c"(0));					\
+       return s[Register] & (1 << (Bit));				\
+       }
++#elif defined __aarch64__
++  /* aarch64 has no x86 CPUID instruction, hence none of the x86 SIMD
++     extensions can be present: report them as unavailable rather than
++     aborting at run time. */
++  #define AVAILABLE_SIMD static inline bool				\
++      Available(unsigned VARIABLE_IS_NOT_USED B, int VARIABLE_IS_NOT_USED R, \
++		int VARIABLE_IS_NOT_USED Bit) {			\
++      return false;							\
++      }
+ #else
+   #define AVAILABLE_SIMD static inline bool				\
+       Available(unsigned VARIABLE_IS_NOT_USED B, int VARIABLE_IS_NOT_USED R, \
+ 		int VARIABLE_IS_NOT_USED Bit) {			\
+          ERR("SIMD checks are not available on your system (on MS systems only under Visual Studio). Use 'SERVER' on Linux systems and alike.");  \
+       return false;							\
+-      }						
++      }
+ #endif
+ 
+ 

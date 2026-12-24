@@ -1,0 +1,32 @@
+--- a/src/cbortojson.c
++++ b/src/cbortojson.c
+@@ -636,11 +636,24 @@
+             status->flags |= r == FP_NAN ? NumberWasNaN :
+                                            NumberWasInfinite | (val < 0 ? NumberWasNegative : 0);
+         } else {
+-            uint64_t ival = (uint64_t)fabs(val);
+-            if ((double)ival == fabs(val)) {
+-                /* print as integer so we get the full precision */
+-                r = fprintf(out, "%s%" PRIu64, val < 0 ? "-" : "", ival);
+-                status->flags |= TypeWasNotNative;   /* mark this integer number as a double */
++            double absval = fabs(val);
++            /* C11 6.3.1.4: converting a floating value outside the range of
++             * the integer type is undefined behavior. 2^64 is exactly
++             * representable as a double (and (double)UINT64_MAX rounds up
++             * to it), so only values strictly below 2^64 fit in uint64_t.
++             * Without this check, architectures that saturate the float to
++             * integer conversion (e.g. aarch64) turn 2^64 into UINT64_MAX,
++             * which then compares equal to (double)ival == 2^64. */
++            if (absval < 0x1p64) {
++                uint64_t ival = (uint64_t)absval;
++                if ((double)ival == absval) {
++                    /* print as integer so we get the full precision */
++                    r = fprintf(out, "%s%" PRIu64, val < 0 ? "-" : "", ival);
++                    status->flags |= TypeWasNotNative;   /* mark this integer number as a double */
++                } else {
++                    /* this number is definitely not a 64-bit integer */
++                    r = fprintf(out, "%." DBL_DECIMAL_DIG_STR "g", val);
++                }
+             } else {
+                 /* this number is definitely not a 64-bit integer */
+                 r = fprintf(out, "%." DBL_DECIMAL_DIG_STR "g", val);

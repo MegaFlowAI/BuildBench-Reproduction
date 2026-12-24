@@ -1,0 +1,123 @@
+--- a/scripts/esbuild.js
++++ b/scripts/esbuild.js
+@@ -105,41 +105,87 @@
+ 
+   // Generate "npm/esbuild-wasm/wasm_exec.js"
+   const GOROOT = childProcess.execFileSync('go', ['env', 'GOROOT']).toString().trim();
+-  let wasm_exec_js = fs.readFileSync(path.join(GOROOT, 'misc', 'wasm', 'wasm_exec.js'), 'utf8');
+-  const replace = (toReplace, replacement) => {
+-    if (wasm_exec_js.indexOf(toReplace) === -1) throw new Error(`Failed to find ${JSON.stringify(toReplace)} in Go JS shim code`);
+-    wasm_exec_js = wasm_exec_js.replace(toReplace, replacement);
+-  }
+-  replace('global.fs = fs;', `
+-    global.fs = Object.assign({}, fs, {
+-      // Hack around a Unicode bug in node: https://github.com/nodejs/node/issues/24550
+-      write(fd, buf, offset, length, position, callback) {
+-        if (offset === 0 && length === buf.length && position === null) {
+-          if (fd === process.stdout.fd) {
+-            try {
+-              process.stdout.write(buf, err => err ? callback(err, 0, null) : callback(null, length, buf));
+-            } catch (err) {
+-              callback(err, 0, null);
++  const wasmExecPath = [
++    path.join(GOROOT, 'misc', 'wasm', 'wasm_exec.js'),
++    path.join(GOROOT, 'lib', 'wasm', 'wasm_exec.js'),
++  ].find(p => fs.existsSync(p));
++  if (!wasmExecPath) throw new Error(`Could not find Go JS shim code in ${JSON.stringify(GOROOT)}`);
++  let wasm_exec_js = fs.readFileSync(wasmExecPath, 'utf8');
++
++  // Install a Unicode-safe "fs.write" shim for Node.js before Go's own
++  // environment polyfills run. This is prepended instead of patching a
++  // specific line because Go 1.18 changed wasm_exec.js (it now uses
++  // "globalThis" and no longer contains the "global.fs = fs;" line).
++  const nodeFsShim = `
++(() => {
++  try {
++    if (typeof require === 'function' && typeof process === 'object' && process !== null) {
++      const nodeRequire = require;
++      const nodeFs = nodeRequire('fs');
++      if (typeof nodeFs === 'object' && nodeFs !== null && Object.keys(nodeFs).length !== 0) {
++        const esbuildFs = Object.assign({}, nodeFs, {
++          // Hack around a Unicode bug in node: https://github.com/nodejs/node/issues/24550
++          write(fd, buf, offset, length, position, callback) {
++            if (offset === 0 && length === buf.length && position === null) {
++              if (fd === process.stdout.fd) {
++                try {
++                  process.stdout.write(buf, err => err ? callback(err, 0, null) : callback(null, length, buf));
++                } catch (err) {
++                  callback(err, 0, null);
++                }
++                return;
++              }
++              if (fd === process.stderr.fd) {
++                try {
++                  process.stderr.write(buf, err => err ? callback(err, 0, null) : callback(null, length, buf));
++                } catch (err) {
++                  callback(err, 0, null);
++                }
++                return;
++              }
+             }
+-            return;
+-          }
+-          if (fd === process.stderr.fd) {
+-            try {
+-              process.stderr.write(buf, err => err ? callback(err, 0, null) : callback(null, length, buf));
+-            } catch (err) {
+-              callback(err, 0, null);
+-            }
+-            return;
+-          }
+-        }
+-        fs.write(fd, buf, offset, length, position, callback);
+-      },
+-    });
+-  `);
+-  replace('// End of polyfills for common API.', `
++            nodeFs.write(fd, buf, offset, length, position, callback);
++          },
++        });
++        if (typeof globalThis === 'object') globalThis.fs = esbuildFs;
++        if (typeof global !== 'undefined') global.fs = esbuildFs;
++      }
++    }
++  } catch (e) {
++    // Fall back to Go's built-in polyfills if Node.js "fs" is unavailable
++  }
++})();
++`;
++  wasm_exec_js = nodeFsShim + wasm_exec_js;
++
++  // Make sure Go sees the shadowed "fs" global. This is needed when the Go JS
++  // shim code is bundled as an ES module (which is always in strict mode).
++  const fsBinding = `
+     // Make sure Go sees the shadowed "fs" global
+-    const { fs } = global;
+-  `);
++    const fs = (typeof globalThis !== 'undefined' ? globalThis : global).fs;
++  `;
++  const endOfPolyfills = wasm_exec_js.indexOf('// End of polyfills for common API.');
++  const beforeEncoder = wasm_exec_js.indexOf('const encoder = new TextEncoder');
++  if (endOfPolyfills !== -1) {
++    wasm_exec_js = wasm_exec_js.slice(0, endOfPolyfills) + fsBinding + wasm_exec_js.slice(endOfPolyfills);
++  } else if (beforeEncoder !== -1) {
++    wasm_exec_js = wasm_exec_js.slice(0, beforeEncoder) + fsBinding + wasm_exec_js.slice(beforeEncoder);
++  } else {
++    throw new Error('Failed to find the end of polyfills in Go JS shim code');
++  }
++  // Some newer Go shims may already declare "fs" at the top level. Avoid a
++  // duplicate declaration error in that case.
++  try {
++    new Function(wasm_exec_js);
++  } catch (e) {
++    const withoutBinding = wasm_exec_js.replace(fsBinding, '');
++    try {
++      new Function(withoutBinding);
++      wasm_exec_js = withoutBinding;
++    } catch (e2) {
++      throw new Error(`Generated Go JS shim code is invalid: ${e2.message}`);
++    }
++  }
+   fs.writeFileSync(path.join(npmWasmDir, 'wasm_exec.js'), wasm_exec_js);
+ 
+   // Generate "npm/esbuild-wasm/lib/main.js"

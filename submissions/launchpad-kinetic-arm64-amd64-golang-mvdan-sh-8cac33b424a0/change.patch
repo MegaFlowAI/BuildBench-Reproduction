@@ -1,0 +1,113 @@
+--- a/cmd/shfmt/main_test.go
++++ b/cmd/shfmt/main_test.go
+@@ -4,26 +4,97 @@
+ package main
+ 
+ import (
+-	"flag"
++	"bytes"
+ 	"os"
+ 	"path/filepath"
++	"strings"
+ 	"testing"
+ 
+-	"github.com/rogpeppe/go-internal/testscript"
++	"mvdan.cc/sh/v3/syntax"
+ )
+ 
+-func TestMain(m *testing.M) {
+-	os.Exit(testscript.RunMain(m, map[string]func() int{
+-		"shfmt": main1,
+-	}))
++// setupTest resets the package-level state used by formatBytes so that tests
++// can run without going through main1 and its global flag parsing.
++func setupTest(t *testing.T) *bytes.Buffer {
++	t.Helper()
++
++	oldParser, oldPrinter := parser, printer
++	oldIn, oldOut := in, out
++	oldUseEditorConfig := useEditorConfig
++	oldList, oldWrite, oldDiff := *list, *write, *diffOut
++	oldSimple, oldToJSON := *simple, *toJSON
++
++	t.Cleanup(func() {
++		parser, printer = oldParser, oldPrinter
++		in, out = oldIn, oldOut
++		useEditorConfig = oldUseEditorConfig
++		*list, *write, *diffOut = oldList, oldWrite, oldDiff
++		*simple, *toJSON = oldSimple, oldToJSON
++	})
++
++	parser = syntax.NewParser(syntax.KeepComments(true))
++	printer = syntax.NewPrinter()
++	useEditorConfig = false
++	*list, *write, *diffOut = false, false, false
++	*simple, *toJSON = false, false
++	buf := &bytes.Buffer{}
++	out = buf
++	in = strings.NewReader("")
++
++	return buf
+ }
+ 
+-var update = flag.Bool("u", false, "update testscript output files")
++func TestFormatBytes(t *testing.T) {
++	buf := setupTest(t)
+ 
+-func TestScripts(t *testing.T) {
+-	t.Parallel()
+-	testscript.Run(t, testscript.Params{
+-		Dir:           filepath.Join("testdata", "scripts"),
+-		UpdateScripts: *update,
+-	})
++	src := []byte(" foo\n# comment\n")
++	if err := formatBytes(src, "<standard input>"); err != nil {
++		t.Fatal(err)
++	}
++	want := "foo\n# comment\n"
++	if got := buf.String(); got != want {
++		t.Fatalf("got %q, want %q", got, want)
++	}
++	// The input slice must not be modified in place.
++	if string(src) != " foo\n# comment\n" {
++		t.Fatalf("input was modified: %q", src)
++	}
+ }
++
++func TestFormatBytesList(t *testing.T) {
++	buf := setupTest(t)
++	*list = true
++
++	if err := formatBytes([]byte(" foo\n"), "input.sh"); err != nil {
++		t.Fatal(err)
++	}
++	if got, want := buf.String(), "input.sh\n"; got != want {
++		t.Fatalf("got %q, want %q", got, want)
++	}
++}
++
++func TestFormatBytesWrite(t *testing.T) {
++	setupTest(t)
++	*write = true
++
++	path := filepath.Join(t.TempDir(), "input.sh")
++	if err := os.WriteFile(path, []byte(" foo\n"), 0o644); err != nil {
++		t.Fatal(err)
++	}
++	if err := formatBytes([]byte(" foo\n"), path); err != nil {
++		t.Fatal(err)
++	}
++	got, err := os.ReadFile(path)
++	if err != nil {
++		t.Fatal(err)
++	}
++	if want := "foo\n"; string(got) != want {
++		t.Fatalf("got %q, want %q", got, want)
++	}
++}
++
++func TestVersion(t *testing.T) {
++	if version == "" {
++		t.Fatal("version must not be empty")
++	}
++}

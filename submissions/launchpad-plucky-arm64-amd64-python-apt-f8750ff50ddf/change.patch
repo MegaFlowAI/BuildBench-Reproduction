@@ -1,0 +1,17 @@
+Binary file changed: apt/__pycache__/cache.cpython-310.pyc
+--- a/apt/cache.py
++++ b/apt/cache.py
+@@ -145,8 +145,11 @@
+                     "Dir::bin::dpkg", os.path.join(rootdir, "usr", "bin", "dpkg")
+                 )
+             # create required dirs/files when run with special rootdir
+-            # automatically
+-            self._check_and_create_required_dirs(rootdir)
++            # automatically; never write into the real system root, which
++            # may be read-only or missing optional files (e.g. the legacy
++            # /etc/apt/sources.list on deb822 systems)
++            if rootdir != "/":
++                self._check_and_create_required_dirs(rootdir)
+             # Call InitSystem so the change to Dir::State::Status is actually
+             # recognized (LP: #320665)
+             apt_pkg.init_system()

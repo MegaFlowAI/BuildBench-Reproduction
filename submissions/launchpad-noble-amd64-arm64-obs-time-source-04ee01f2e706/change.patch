@@ -1,0 +1,43 @@
+--- a/meson.build
++++ b/meson.build
+@@ -1,12 +1,35 @@
+ project('obs-time-source', 'c', version : '0.2',
+ 	default_options : ['buildtype=release', 'warning_level=3'])
+ 
+-deps = [
+-	dependency('libobs'),
+-	dependency('pangocairo'),
+-]
++pangocairo_dep = dependency('pangocairo')
++libobs_dep = dependency('libobs')
+ 
+-shared_library('time-source', 'time-source.c', dependencies : deps,
++# Some libobs.pc files (notably on architectures relying on SIMDe, such as
++# aarch64) leak CMake generator expressions like
++# '$<$<AND:$<COMPILE_LANGUAGE:C>,$<BOOL:C_COMPILER_SUPPORTS_OPENMP_SIMD>>:-fopenmp-simd>'
++# into the pkg-config Cflags. Those are meaningless to the compiler and get
++# treated as input files, so drop any such arguments.
++libobs_compile_args = []
++foreach arg : libobs_dep.get_compile_args()
++	if not (arg.contains('$<') or arg.contains('$>'))
++		libobs_compile_args += [arg]
++	endif
++endforeach
++
++libobs_link_args = []
++foreach arg : libobs_dep.get_link_args()
++	if not (arg.contains('$<') or arg.contains('$>'))
++		libobs_link_args += [arg]
++	endif
++endforeach
++
++libobs = declare_dependency(
++	compile_args : libobs_compile_args,
++	link_args : libobs_link_args,
++)
++
++shared_library('time-source', 'time-source.c',
++	dependencies : [libobs, pangocairo_dep],
+ 	install : true, install_dir : get_option('libdir') / 'obs-plugins',
+ 	name_prefix : '')
+ 

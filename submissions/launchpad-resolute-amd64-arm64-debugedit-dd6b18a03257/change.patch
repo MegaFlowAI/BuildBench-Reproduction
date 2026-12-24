@@ -1,0 +1,57 @@
+--- a/tests/find-debuginfo.at
++++ b/tests/find-debuginfo.at
+@@ -103,6 +103,14 @@
+ cd ..
+ ]])
+ 
++# eu-elflint may not support the processor-specific sections of the
++# target ELF files (for example aarch64 binaries carry an .ARM.attributes
++# section which older eu-elflint versions reject as an unsupported type).
++# Skip the check-elf tests in that case.
++m4_define([REQUIRE_ELF_CHECK_OK],[[
++AT_SKIP_IF([! eu-elflint --gnu subdir_build/foo >/dev/null 2>&1])
++]])
++
+ # Names of all output files produced by find-debuginfo
+ m4_define([FIND_DEBUGINFO_OUTPUT_FILES],
+ [debugfiles.list
+@@ -463,6 +471,7 @@
+ AT_SETUP([find-debuginfo check-elf])
+ AT_KEYWORDS([find-debuginfo] [check-elf])
+ FIND_DEBUGINFO_PKG_BUILD_SETUP
++REQUIRE_ELF_CHECK_OK
+ # We need to set some environment variables for running find-debuginfo
+ # normally set by rpmbuild.
+ AT_CHECK([env RPM_BUILD_DIR=${PWD} \
+@@ -480,6 +489,7 @@
+ AT_SETUP([find-debuginfo check-elf debugdata])
+ AT_KEYWORDS([find-debuginfo] [check-elf] [debugdata])
+ FIND_DEBUGINFO_PKG_BUILD_SETUP
++REQUIRE_ELF_CHECK_OK
+ # We need to set some environment variables for running find-debuginfo
+ # normally set by rpmbuild.
+ #
+@@ -501,6 +511,7 @@
+ # Too new gdb with too old gdb
+ AT_SKIP_IF([test "$GDB_ADD_INDEX_CHECKS_OK" = "no"])
+ FIND_DEBUGINFO_PKG_BUILD_SETUP
++REQUIRE_ELF_CHECK_OK
+ # We need to set some environment variables for running find-debuginfo
+ # normally set by rpmbuild.
+ #
+@@ -525,6 +536,7 @@
+ # Too new gdb with too old gdb
+ AT_SKIP_IF([test "$GDB_ADD_INDEX_CHECKS_OK" = "no"])
+ FIND_DEBUGINFO_PKG_BUILD_SETUP
++REQUIRE_ELF_CHECK_OK
+ # We need to set some environment variables for running find-debuginfo
+ # normally set by rpmbuild.
+ #
+@@ -547,6 +559,7 @@
+ # skip if ar too old to support O
+ AT_SKIP_IF([ test -z "`ar 2>&1 | grep -F '[O]'`" ])
+ FIND_DEBUGINFO_PKG_BUILD_SETUP
++REQUIRE_ELF_CHECK_OK
+ # Create an archive from the object files
+ mkdir -p subdir_ar
+ AT_CHECK([ar q ./subdir_ar/archive.a $(find subdir_build -name '*.o')],

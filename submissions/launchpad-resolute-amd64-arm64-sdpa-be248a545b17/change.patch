@@ -1,0 +1,44 @@
+--- a/configure.ac
++++ b/configure.ac
+@@ -161,10 +161,23 @@
+ fi
+ save_LIBS="$LIBS"
+ AC_FC_FUNC(dmumps)
+-LIBS="$LIBS $MUMPS_LIBS $LAPACK_LIBS $BLAS_LIBS $FCLIBS $PTHREAD_LIBS"
+-checkLIBS=$LIBS
+-AC_CHECK_FUNC($dmumps, [HAVE_MUMPS=yes])
+-LIBS="$save_LIBS"
++mumps_link_ok=no
++for mumps_libs_try in \
++  "$MUMPS_LIBS" \
++  "-ldmumps_seq -lsmumps_seq -lcmumps_seq -lzmumps_seq -lmumps_common_seq -lmpiseq_seq -lpord -lscotch -lscotcherr -lesmumps -lgfortran" \
++  "-ldmumps_seq -lsmumps_seq -lcmumps_seq -lzmumps_seq -lmumps_common_seq -lmpiseq_seq -lpord_seq -lscotch -lscotcherr -lesmumps -lgfortran" \
++  "-ldmumps_seq -lmumps_common_seq -lmpiseq_seq -lpord_seq -lscotch -lscotcherr -lesmumps -lgfortran" \
++  "-ldmumps_seq -lmumps_common_seq -lpord -lscotch -lesmumps -lgfortran" \
++  "-ldmumps_seq -lmumps_common_seq -lpord -lscotch -lesmumps -lgfortran -lquadmath"; do
++  LIBS="$save_LIBS $mumps_libs_try $LAPACK_LIBS $BLAS_LIBS $FCLIBS $PTHREAD_LIBS"
++  checkLIBS=$LIBS
++  AC_LINK_IFELSE([AC_LANG_PROGRAM([[extern char $dmumps ();]], [[return $dmumps ();]])],
++                 [HAVE_MUMPS=yes; MUMPS_LIBS="$mumps_libs_try"; mumps_link_ok=yes])
++  LIBS="$save_LIBS"
++  if test x"$mumps_link_ok" = xyes; then
++    break
++  fi
++done
+ 
+ if test x"$HAVE_MUMPS" != xyes; then
+   echo "MUMPS link failed"
+--- a/debian/rules
++++ b/debian/rules
+@@ -33,7 +33,10 @@
+ 	DEB_CONFIGURE_EXTRA_FLAGS = --with-lapack="/usr/lib/$(DEB_HOST_MULTIARCH)/openblas-pthread/liblapack.a" --with-blas="/usr/lib/$(DEB_HOST_MULTIARCH)/openblas-pthread/libblas.a"
+ endif
+ 
+-MUMPS_LIBS="-ldmumps_seq -lsmumps_seq -lcmumps_seq -lzmumps_seq -lmumps_common_seq -lpord -lscotch -lesmumps -lgfortran -lquadmath"
++# Do not pass -lquadmath explicitly: libquadmath is not available on all
++# target architectures (e.g. aarch64) and is pulled in by libgfortran when
++# needed. Also list the sequential MUMPS support libraries explicitly.
++MUMPS_LIBS="-ldmumps_seq -lsmumps_seq -lcmumps_seq -lzmumps_seq -lmumps_common_seq -lmpiseq_seq -lpord -lscotch -lscotcherr -lesmumps -lgfortran"
+ # "/usr/lib/$(DEB_HOST_MULTIARCH)/libdmumps_seq.a /usr/lib/$(DEB_HOST_MULTIARCH)/libmumps_common_seq.a /usr/lib/$(DEB_HOST_MULTIARCH)/libmpiseq_seq.a /usr/lib/$(DEB_HOST_MULTIARCH)/libpord_seq.a -lscotch -lesmumps"
+ DEB_CONFIGURE_EXTRA_FLAGS += --with-mumps-libs=$(MUMPS_LIBS)
+ 

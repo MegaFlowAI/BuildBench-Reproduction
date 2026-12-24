@@ -1,0 +1,21 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -80,7 +80,9 @@
+ 			$(shell $(dpkg_buildflags_arch) --export=cmdline); \
+ 	done
+ 
+-# We're only interested in gdbserver but we need to build everything
++# We're only interested in gdbserver here.  GDB itself is built in the arch
++# pass with the build compiler; when cross-building for the MinGW targets it
++# would require target GMP/MPFR, which are not available, so disable it.
+ override_dh_auto_configure-indep: unpack-stamp
+ 	set -e; \
+ 	for target in $(targets); do \
+@@ -89,6 +91,7 @@
+ 		$(upstream_dir)/configure \
+ 			--build=$(DEB_BUILD_GNU_TYPE) \
+ 			--host=$$target --target=$$target \
++			--disable-gdb --disable-sim \
+ 			--disable-werror \
+ 			$(shell $(dpkg_buildflags_indep) --export=cmdline); \
+ 	done

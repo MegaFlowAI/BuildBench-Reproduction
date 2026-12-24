@@ -1,0 +1,111 @@
+--- a/debian/patches/add-support-for-loong64.patch
++++ b/debian/patches/add-support-for-loong64.patch
+@@ -21,7 +21,7 @@
+  
+  #include <libmaus2/LibMausConfig.hpp>
+  
+-@@ -39,10 +40,17 @@
++@@ -39,10 +40,45 @@
+  /**
+   * @return size of a (level 1) cache line in bytes
+   **/
+@@ -30,14 +30,42 @@
+  static uint64_t getCacheLineSizeLocal()
+  {
+ -	return sysconf(_SC_LEVEL1_DCACHE_LINESIZE);
+-+	FILE *fp = NULL;
+-+	fp = fopen("/sys/devices/system/cpu/cpu0/cache/index0/coherency_line_size", "r");
+-+	uint64_t i = 0;
+-+	if(fp){
+-+		fscanf(fp, "%d", &i);
+++	uint64_t cachelinesize = 0;
+++
+++	// Try the sysfs interface first. This is the most reliable source on
+++	// Linux, but the file may be unavailable (e.g. sysfs not mounted in a
+++	// build chroot / container) or may return 0.
+++	FILE *fp = fopen("/sys/devices/system/cpu/cpu0/cache/index0/coherency_line_size", "r");
+++	if ( fp )
+++	{
+++		unsigned long v = 0;
+++		if ( fscanf(fp, "%lu", &v) == 1 )
+++			cachelinesize = static_cast<uint64_t>(v);
+ +		fclose(fp);
+ +	}
+-+	return i;
+++
+++	// Fall back to sysconf if sysfs did not provide a usable value.
+++#if defined(LIBMAUS2_HAVE_SYSCONF) && defined(_SC_LEVEL1_DCACHE_LINESIZE)
+++	if ( cachelinesize == 0 )
+++	{
+++		long const v = sysconf(_SC_LEVEL1_DCACHE_LINESIZE);
+++		if ( v > 0 )
+++			cachelinesize = static_cast<uint64_t>(v);
+++	}
+++#endif
+++
+++	// Sanity check: the value is used as an alignment for aligned operator
+++	// new/delete, which requires a valid power-of-two alignment (at least
+++	// the natural alignment of a pointer). Fall back to a conservative
+++	// default if we could not obtain such a value.
+++	if (
+++		cachelinesize < 16
+++		||
+++		(cachelinesize & (cachelinesize - 1)) != 0
+++	)
+++		cachelinesize = 64;
+++
+++	return cachelinesize;
+  }
+  #elif defined(_WIN32)
+  static uint64_t getCacheLineSizeLocal()
+--- a/src/libmaus2/arch/CacheLineSize.cpp
++++ b/src/libmaus2/arch/CacheLineSize.cpp
+@@ -43,14 +43,42 @@
+ #if defined(__linux__)
+ static uint64_t getCacheLineSizeLocal()
+ {
+-	FILE *fp = NULL;
+-	fp = fopen("/sys/devices/system/cpu/cpu0/cache/index0/coherency_line_size", "r");
+-	uint64_t i = 0;
+-	if(fp){
+-		fscanf(fp, "%d", &i);
++	uint64_t cachelinesize = 0;
++
++	// Try the sysfs interface first. This is the most reliable source on
++	// Linux, but the file may be unavailable (e.g. sysfs not mounted in a
++	// build chroot / container) or may return 0.
++	FILE *fp = fopen("/sys/devices/system/cpu/cpu0/cache/index0/coherency_line_size", "r");
++	if ( fp )
++	{
++		unsigned long v = 0;
++		if ( fscanf(fp, "%lu", &v) == 1 )
++			cachelinesize = static_cast<uint64_t>(v);
+ 		fclose(fp);
+ 	}
+-	return i;
++
++	// Fall back to sysconf if sysfs did not provide a usable value.
++#if defined(LIBMAUS2_HAVE_SYSCONF) && defined(_SC_LEVEL1_DCACHE_LINESIZE)
++	if ( cachelinesize == 0 )
++	{
++		long const v = sysconf(_SC_LEVEL1_DCACHE_LINESIZE);
++		if ( v > 0 )
++			cachelinesize = static_cast<uint64_t>(v);
++	}
++#endif
++
++	// Sanity check: the value is used as an alignment for aligned operator
++	// new/delete, which requires a valid power-of-two alignment (at least
++	// the natural alignment of a pointer). Fall back to a conservative
++	// default if we could not obtain such a value.
++	if (
++		cachelinesize < 16
++		||
++		(cachelinesize & (cachelinesize - 1)) != 0
++	)
++		cachelinesize = 64;
++
++	return cachelinesize;
+ }
+ #elif defined(_WIN32)
+ static uint64_t getCacheLineSizeLocal()

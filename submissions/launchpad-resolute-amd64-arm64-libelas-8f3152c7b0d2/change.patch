@@ -1,0 +1,266 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -1,5 +1,5 @@
+ # project
+-cmake_minimum_required (VERSION 2.6)
++cmake_minimum_required (VERSION 3.5)
+ project (libelas)
+ 
+ # directories
+@@ -36,6 +36,6 @@
+ include(GNUInstallDirs)
+ install(TARGETS elas
+         LIBRARY DESTINATION  ${CMAKE_INSTALL_LIBDIR})
+-install(FILES "src/elas.h"
++install(FILES "src/elas.h" "src/sse_compat.h"
+         DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+       
+--- a/src/descriptor.cpp
++++ b/src/descriptor.cpp
+@@ -21,7 +21,11 @@
+ 
+ #include "descriptor.h"
+ #include "filter.h"
++#ifdef __aarch64__
++#include "sse_compat.h"
++#else
+ #include <emmintrin.h>
++#endif
+ 
+ using namespace std;
+ using namespace Elas;
+--- a/src/elas.h
++++ b/src/elas.h
+@@ -29,7 +29,11 @@
+ #include <string.h>
+ #include <stdlib.h>
+ #include <vector>
++#ifdef __aarch64__
++#include "sse_compat.h"
++#else
+ #include <emmintrin.h>
++#endif
+ 
+ // define fixed-width datatypes for Visual Studio projects
+ #ifndef _MSC_VER
+--- a/src/filter.h
++++ b/src/filter.h
+@@ -22,8 +22,12 @@
+ #ifndef __FILTER_H__
+ #define __FILTER_H__
+ 
++#ifdef __aarch64__
++#include "sse_compat.h"
++#else
+ #include <emmintrin.h>
+ #include <pmmintrin.h>
++#endif
+ 
+ // define fixed-width datatypes for Visual Studio projects
+ #ifndef _MSC_VER
+--- a/src/sse_compat.h
++++ b/src/sse_compat.h
+@@ -0,0 +1,203 @@
++/*
++ * Scalar compatibility layer for the subset of SSE2/SSE3 intrinsics used by
++ * libelas.  On x86/x86_64 the real <emmintrin.h> headers are used (see the
++ * callers), on aarch64 the original SSE code cannot be compiled directly, so
++ * this header provides equivalent implementations of the intrinsics that are
++ * actually referenced by the library.
++ */
++
++#ifndef LIBELAS_SSE_COMPAT_H
++#define LIBELAS_SSE_COMPAT_H
++
++#include <stddef.h>
++#include <stdint.h>
++#include <stdlib.h>
++#include <string.h>
++
++typedef union {
++  int8_t   i8[16];
++  uint8_t  u8[16];
++  int16_t  i16[8];
++  uint16_t u16[8];
++  int32_t  i32[4];
++  uint32_t u32[4];
++  int64_t  i64[2];
++  uint64_t u64[2];
++  float    f32[4];
++} __attribute__((aligned(16), may_alias)) __m128i;
++
++typedef union {
++  float    f32[4];
++  int32_t  i32[4];
++  uint32_t u32[4];
++} __attribute__((aligned(16), may_alias)) __m128;
++
++static inline void* _mm_malloc(size_t size, size_t align) {
++  if (align < sizeof(void*)) align = sizeof(void*);
++  void* ptr = NULL;
++  if (posix_memalign(&ptr, align, size) != 0) return NULL;
++  return ptr;
++}
++
++static inline void _mm_free(void* ptr) {
++  free(ptr);
++}
++
++static inline __m128i _mm_setzero_si128(void) {
++  __m128i r;
++  memset(&r, 0, sizeof(r));
++  return r;
++}
++
++static inline __m128i _mm_set1_epi16(int16_t v) {
++  __m128i r;
++  for (int k = 0; k < 8; k++) r.i16[k] = v;
++  return r;
++}
++
++static inline __m128i _mm_load_si128(const __m128i* p) {
++  __m128i r;
++  memcpy(&r, p, sizeof(r));
++  return r;
++}
++
++static inline __m128i _mm_loadu_si128(const __m128i* p) {
++  __m128i r;
++  memcpy(&r, p, sizeof(r));
++  return r;
++}
++
++static inline void _mm_store_si128(__m128i* p, __m128i a) {
++  memcpy(p, &a, sizeof(a));
++}
++
++static inline void _mm_storeu_si128(__m128i* p, __m128i a) {
++  memcpy(p, &a, sizeof(a));
++}
++
++static inline __m128i _mm_add_epi16(__m128i a, __m128i b) {
++  __m128i r;
++  for (int k = 0; k < 8; k++)
++    r.u16[k] = (uint16_t)(a.u16[k] + b.u16[k]);
++  return r;
++}
++
++static inline __m128i _mm_sub_epi16(__m128i a, __m128i b) {
++  __m128i r;
++  for (int k = 0; k < 8; k++)
++    r.u16[k] = (uint16_t)(a.u16[k] - b.u16[k]);
++  return r;
++}
++
++static inline __m128i _mm_mullo_epi16(__m128i a, __m128i b) {
++  __m128i r;
++  for (int k = 0; k < 8; k++)
++    r.u16[k] = (uint16_t)((uint32_t)a.u16[k] * (uint32_t)b.u16[k]);
++  return r;
++}
++
++static inline __m128i _mm_srai_epi16(__m128i a, int n) {
++  __m128i r;
++  for (int k = 0; k < 8; k++)
++    r.i16[k] = (int16_t)(a.i16[k] >> n);
++  return r;
++}
++
++static inline __m128i _mm_unpacklo_epi8(__m128i a, __m128i b) {
++  __m128i r;
++  for (int k = 0; k < 8; k++) {
++    r.u8[2*k]     = a.u8[k];
++    r.u8[2*k + 1] = b.u8[k];
++  }
++  return r;
++}
++
++static inline __m128i _mm_unpackhi_epi8(__m128i a, __m128i b) {
++  __m128i r;
++  for (int k = 0; k < 8; k++) {
++    r.u8[2*k]     = a.u8[8 + k];
++    r.u8[2*k + 1] = b.u8[8 + k];
++  }
++  return r;
++}
++
++static inline __m128i _mm_packus_epi16(__m128i a, __m128i b) {
++  __m128i r;
++  for (int k = 0; k < 8; k++) {
++    int32_t va = a.i16[k];
++    int32_t vb = b.i16[k];
++    r.u8[k]     = (uint8_t)(va < 0 ? 0 : (va > 255 ? 255 : va));
++    r.u8[8 + k] = (uint8_t)(vb < 0 ? 0 : (vb > 255 ? 255 : vb));
++  }
++  return r;
++}
++
++static inline __m128i _mm_sad_epu8(__m128i a, __m128i b) {
++  __m128i r;
++  uint32_t s0 = 0, s1 = 0;
++  memset(&r, 0, sizeof(r));
++  for (int k = 0; k < 8; k++) {
++    int32_t d = (int32_t)a.u8[k] - (int32_t)b.u8[k];
++    s0 += (uint32_t)(d < 0 ? -d : d);
++  }
++  for (int k = 8; k < 16; k++) {
++    int32_t d = (int32_t)a.u8[k] - (int32_t)b.u8[k];
++    s1 += (uint32_t)(d < 0 ? -d : d);
++  }
++  r.u64[0] = s0;
++  r.u64[1] = s1;
++  return r;
++}
++
++static inline int _mm_extract_epi16(__m128i a, int n) {
++  return (int)a.u16[n];
++}
++
++static inline __m128 _mm_set1_ps(float v) {
++  __m128 r;
++  for (int k = 0; k < 4; k++) r.f32[k] = v;
++  return r;
++}
++
++static inline __m128 _mm_load_ps(const float* p) {
++  __m128 r;
++  memcpy(&r, p, sizeof(r));
++  return r;
++}
++
++static inline void _mm_store_ps(float* p, __m128 a) {
++  memcpy(p, &a, sizeof(a));
++}
++
++static inline __m128 _mm_add_ps(__m128 a, __m128 b) {
++  __m128 r;
++  for (int k = 0; k < 4; k++) r.f32[k] = a.f32[k] + b.f32[k];
++  return r;
++}
++
++static inline __m128 _mm_sub_ps(__m128 a, __m128 b) {
++  __m128 r;
++  for (int k = 0; k < 4; k++) r.f32[k] = a.f32[k] - b.f32[k];
++  return r;
++}
++
++static inline __m128 _mm_mul_ps(__m128 a, __m128 b) {
++  __m128 r;
++  for (int k = 0; k < 4; k++) r.f32[k] = a.f32[k] * b.f32[k];
++  return r;
++}
++
++static inline __m128 _mm_max_ps(__m128 a, __m128 b) {
++  __m128 r;
++  for (int k = 0; k < 4; k++)
++    r.f32[k] = (a.f32[k] > b.f32[k]) ? a.f32[k] : b.f32[k];
++  return r;
++}
++
++static inline __m128 _mm_and_ps(__m128 a, __m128 b) {
++  __m128 r;
++  for (int k = 0; k < 4; k++) r.u32[k] = a.u32[k] & b.u32[k];
++  return r;
++}
++
++#endif

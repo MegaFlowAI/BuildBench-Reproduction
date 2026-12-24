@@ -1,0 +1,26 @@
+--- a/docs/Makefile.am
++++ b/docs/Makefile.am
+@@ -33,8 +33,8 @@
+ 	$(NULL)
+ 
+ doc_DATA = \
+-	$(addprefix vala-doc/plank/,$(common_doc_files) index.htm *.js) \
+-	vala-doc/plank/img/*.png \
++	$(wildcard $(addprefix vala-doc/plank/,$(common_doc_files) index.htm *.js)) \
++	$(wildcard vala-doc/plank/img/*.png vala-doc/plank/img/*.svg) \
+ 	$(NULL)
+ 
+ plank_doc_files = \
+--- a/docs/Makefile.in
++++ b/docs/Makefile.in
+@@ -383,8 +383,8 @@
+ @HAVE_VALADOC_TRUE@	$(NULL)
+ 
+ @HAVE_VALADOC_TRUE@doc_DATA = \
+-@HAVE_VALADOC_TRUE@	$(addprefix vala-doc/plank/,$(common_doc_files) index.htm *.js) \
+-@HAVE_VALADOC_TRUE@	vala-doc/plank/img/*.png \
++@HAVE_VALADOC_TRUE@	$(wildcard $(addprefix vala-doc/plank/,$(common_doc_files) index.htm *.js)) \
++@HAVE_VALADOC_TRUE@	$(wildcard vala-doc/plank/img/*.png vala-doc/plank/img/*.svg) \
+ @HAVE_VALADOC_TRUE@	$(NULL)
+ 
+ @HAVE_VALADOC_TRUE@plank_doc_files = \

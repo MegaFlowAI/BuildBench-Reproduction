@@ -1,0 +1,48 @@
+--- a/docs/conf.py
++++ b/docs/conf.py
+@@ -4,11 +4,45 @@
+ # list see the documentation:
+ # https://www.sphinx-doc.org/en/master/usage/configuration.html
+ 
++import os
+ import pathlib
+ import re
+ import sys
+ 
++# Debian offline builds set latest_version and release_candidate to empty
++# values. Newer rocm-docs-core releases parse these as "site|version" pairs
++# and fail with an IndexError on entries that contain no separator, so drop
++# any value that is not a well-formed pair.
++for _version_var in ("latest_version", "release_candidate"):
++    _value = os.environ.get(_version_var)
++    if _value is not None and "|" not in _value:
++        os.environ.pop(_version_var)
++
+ from rocm_docs import ROCmDocs
++
++# Make rocm-docs-core robust against malformed version entries: parse each
++# entry individually and skip any that cannot be interpreted as a pair.
++try:
++    import rocm_docs.theme as _rocm_docs_theme
++
++    _orig_parse_version = _rocm_docs_theme._parse_version
++
++    def _parse_version_compat(latest_version_list):
++        if not latest_version_list:
++            return {}
++        if isinstance(latest_version_list, str):
++            latest_version_list = [latest_version_list]
++        parsed = {}
++        for entry in latest_version_list:
++            try:
++                parsed.update(_orig_parse_version([entry]))
++            except Exception:
++                continue
++        return parsed
++
++    _rocm_docs_theme._parse_version = _parse_version_compat
++except (ImportError, AttributeError):
++    pass
+ 
+ # We need to add the location of the hiprand Python module to the PATH
+ # in order to build the documentation of that module

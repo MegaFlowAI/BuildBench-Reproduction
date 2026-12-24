@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,7 +1,11 @@
+ #!/usr/bin/make -f
+ 
+ # https://launchpad.net/bugs/2144301
+-export DEB_SETUP_GHC_CONFIGURE_ARGS := --datasubdir=taffybar --ghc-options='-fllvm -optl -z -optl relro'
++# The LLVM backend needs an explicit -fPIC so that the dynamic objects used
++# by GHCi/haddock are position independent; without it linking on x86_64
++# fails with "relocation R_X86_64_PC32 ... can not be used when making a
++# shared object; recompile with -fPIC".
++export DEB_SETUP_GHC_CONFIGURE_ARGS := --datasubdir=taffybar --ghc-options='-fllvm -fPIC -optl -z -optl relro'
+ 
+ %:
+ 	dh $@

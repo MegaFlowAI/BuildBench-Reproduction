@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -18,6 +18,11 @@
+ 
+ include /usr/share/dpkg/buildopts.mk
+ MAKEFLAGS += $(DEB_BUILD_OPTION_PARALLEL:%=-j%)
++
++# The per-Python-version build and install targets all operate in the same
++# src/ directory and share setuptools' unversioned build/bdist.*/wheel
++# directory, so running them in parallel races and corrupts the wheels.
++.NOTPARALLEL:
+ 
+ # Use of lstat64 requires this macro.
+ export DEB_CPPFLAGS_MAINT_APPEND += -D_LARGEFILE64_SOURCE

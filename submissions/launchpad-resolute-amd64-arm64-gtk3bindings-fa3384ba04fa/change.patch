@@ -1,0 +1,12 @@
+--- a/Makefile
++++ b/Makefile
+@@ -27,3 +27,9 @@
+ 	${RM} -r units
+ 
+ .PHONY: clean
++
++# Every fpc invocation compiles its dependency chain into the same -FU output
++# directory. Running the top-level targets concurrently lets multiple fpc
++# processes overwrite the shared .ppu files, causing sporadic internal
++# compiler/I/O errors, so keep the build serial even under make -j.
++.NOTPARALLEL:
