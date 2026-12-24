@@ -1,0 +1,26 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -10,11 +10,22 @@
+ 	-dh_auto_clean
+ 	-rm -f ./config.mk ./tests/*.o
+ 
++# Map the Debian architecture to the Hare/QBE architecture name used by
++# configs/linux.mk (ARCH selects rt/+linux/*+$(ARCH).s and DEFAULT_TARGET).
++DEB_HOST_ARCH ?= $(shell dpkg-architecture -qDEB_HOST_ARCH)
++HARE_ARCH := $(shell case "$(DEB_HOST_ARCH)" in \
++	amd64) echo x86_64 ;; \
++	arm64) echo aarch64 ;; \
++	riscv64) echo riscv64 ;; \
++	*) echo "$(DEB_HOST_ARCH)" ;; \
++	esac)
++
+ override_dh_auto_configure:
+ 	cp ./configs/linux.mk ./config.mk
++	sed -i 's/^ARCH = .*/ARCH = $(HARE_ARCH)/' ./config.mk
+ 
+ override_dh_auto_build:
+-	dh_auto_build -- VERSION=$(DEB_VERSION)
++	dh_auto_build -- VERSION=$(DEB_VERSION) ARCH=$(HARE_ARCH)
+ 
+ override_dh_auto_install:
+ 	dh_auto_install -- PREFIX=/usr
