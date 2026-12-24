@@ -7,8 +7,8 @@
 +
 +# setup.py imports torch at module level, which fails in a clean build
 +# environment (torch's C extensions are not importable there).  The clean
-+# step does not need to run setup.py at all, so skip it.
-+export PYBUILD_DISABLE = clean
++# and config steps do not need to run setup.py at all, so skip them.
++export PYBUILD_DISABLE = clean config
  
  %:
  	dh $@ --buildsystem=pybuild
