@@ -1,12 +1,15 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -1,6 +1,8 @@
+@@ -1,6 +1,11 @@
  #!/usr/bin/make -f
  
 -export DEB_BUILD_MAINT_OPTIONS=hardening=+all
 +export DEB_BUILD_MAINT_OPTIONS=hardening=+all,-implicit
 +export DEB_CFLAGS_MAINT_APPEND=-Wno-error=implicit-function-declaration -Wno-error=implicit-int
 +export DEB_CXXFLAGS_MAINT_APPEND=-Wno-error=implicit-function-declaration -Wno-error=implicit-int
++
++export CFLAGS=-g -O2 -Wno-error=implicit-function-declaration -Wno-error=implicit-int
++export CXXFLAGS=-g -O2 -Wno-error=implicit-function-declaration -Wno-error=implicit-int
  
  %:
  	dh $@
