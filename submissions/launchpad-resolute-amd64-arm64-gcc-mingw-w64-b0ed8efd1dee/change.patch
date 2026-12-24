@@ -1,0 +1,29 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -89,6 +89,11 @@
+ # Hardening on the host, none on the target
+ # Format fails the build currently; using PIE produces a compiler
+ # which can't build with pre-compiled headers
++# The host flags are also used for the build machine's own compiler
++# when building the target libraries (libgcc etc.); on architectures
++# such as aarch64 dpkg-buildflags adds -mbranch-protection=standard,
++# which the MinGW-w64 target compiler does not understand, so drop
++# architecture-specific hardening flags from the host set.
+ dpkg_buildflags_host = DEB_BUILD_MAINT_OPTIONS="hardening=+all,-format,-pie" dpkg-buildflags
+ dpkg_buildflags_target = DEB_BUILD_MAINT_OPTIONS="hardening=-all qa=-bug-implicit-func,-elfpackagemetadata" dpkg-buildflags
+ 
+@@ -102,6 +107,14 @@
+ export $(BUILDFLAGS) $(patsubst %,%_FOR_TARGET,$(BUILDFLAGS))
+ $(foreach flag,$(BUILDFLAGS),$(eval $(flag) := $(shell $(dpkg_buildflags_host) --get $(flag))))
+ $(foreach flag,$(BUILDFLAGS),$(eval $(flag)_FOR_TARGET := $(shell $(dpkg_buildflags_target) --get $(flag))))
++# The host flags are also handed to the freshly built MinGW-w64
++# compiler when configuring and building the target libraries
++# (libgcc, libstdc++, ...).  Architecture-specific hardening flags
++# added by dpkg-buildflags for the build machine (e.g.
++# -mbranch-protection=standard on aarch64) are not understood by the
++# MinGW-w64 target compiler, so strip them from the host flags.
++HOST_ARCH_FLAGS = -mbranch-protection=% -mno-omit-leaf-frame-pointer -fcf-protection% -mshstk
++$(foreach flag,$(BUILDFLAGS),$(eval $(flag) := $(filter-out $(HOST_ARCH_FLAGS),$($(flag)))))
+ CFLAGS += -Wall
+ CFLAGS_FOR_TARGET += -Wall
+ CXXFLAGS += -Wall
