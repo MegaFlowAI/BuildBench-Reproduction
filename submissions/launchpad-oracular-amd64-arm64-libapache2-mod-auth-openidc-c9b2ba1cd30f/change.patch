@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -16,4 +16,14 @@
+ 	chown -R www-data:www-data debian/libapache2-mod-auth-openidc/var/cache/apache2/mod_auth_openidc
+ 	chmod -R go= debian/libapache2-mod-auth-openidc/var/cache/apache2/mod_auth_openidc
+ 
++# The upstream test-suite is not cross-build safe: the test binary is linked
++# with the build-architecture compiler/linker (gcc) while the objects come
++# from the target toolchain, so the resulting binary cannot be executed on
++# the build machine (e.g. test_plaintext_decrypt fails in cjose_jwe_import).
++# Only run the test-suite when we are building natively.
++override_dh_auto_test:
++ifeq ($(DEB_HOST_GNU_TYPE),$(DEB_BUILD_GNU_TYPE))
++	dh_auto_test
++endif
++
+ override_dh_auto_install:
