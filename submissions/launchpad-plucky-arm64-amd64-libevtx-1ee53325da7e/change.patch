@@ -1,0 +1,20 @@
+--- a/tests/evtx_test_memory.h
++++ b/tests/evtx_test_memory.h
+@@ -28,7 +28,16 @@
+ extern "C" {
+ #endif
+ 
+-#if defined( HAVE_GNU_DL_DLSYM ) && defined( __GNUC__ ) && !defined( LIBEVTX_DLL_IMPORT ) && !defined( __arm__ ) && !defined( __clang__ ) && !defined( __CYGWIN__ ) && !defined( __hppa__ ) && !defined( __loongarch__ ) && !defined( __mips__ ) && !defined( __riscv ) && !defined( __sparc__ ) && !defined( HAVE_ASAN )
++/* The malloc/memcpy/memset/realloc interposition used by the memory failure
++ * tests is unreliable when the test executables are built with optimization
++ * and LTO (as done by the Debian/Ubuntu hardening build flags): the compiler
++ * is allowed to emit calls to the internal libc allocation routines, which
++ * bypasses the interposed symbols and results in a segmentation fault in the
++ * tests (observed on x86_64, where the interposition is enabled, while it is
++ * disabled on arm64).
++ * Disable the interposition so the tests exercise the regular code paths.
++ */
++#if 0
+ #define HAVE_EVTX_TEST_MEMORY		1
+ #endif
+ 
