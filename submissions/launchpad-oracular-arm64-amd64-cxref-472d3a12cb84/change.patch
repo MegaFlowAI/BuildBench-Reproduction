@@ -1,6 +1,14 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -72,83 +72,52 @@
+@@ -37,6 +37,7 @@
+ 	./configure --prefix=/usr --mandir=/usr/share/man --enable-us-paper \
+ 		--datadir=/etc
+ 	! [ -e debian/cxref-cpp-supplement.defines.$(DEB_HOST_ARCH) ] || cp debian/cxref-cpp-supplement.defines.$(DEB_HOST_ARCH) debian/cxref-cpp-supplement.defines
++	! [ -e debian/cxref-cpp-supplemental.$(DEB_HOST_ARCH) ] || cp debian/cxref-cpp-supplemental.$(DEB_HOST_ARCH) debian/cxref-cpp-supplement.defines
+ 	$(MAKE) 
+ 
+ 	touch build-stamp
+@@ -72,83 +73,52 @@
  	$(MAKE) install DESTDIR=`pwd`/debian/tmp
  	$(MAKE) docs DESTDIR=`pwd`/debian/tmp
  
