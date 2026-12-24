@@ -1,25 +1,28 @@
---- a/debian/patches/intersphinx_use_local_inventory.patch
-+++ b/debian/patches/intersphinx_use_local_inventory.patch
-@@ -12,7 +12,9 @@
-  
-  intersphinx_mapping = {
- -    'python': ('https://docs.python.org/3/', None),
-+-    'numpy': ('https://numpy.org/doc/stable/', None),
- +    'python': ('https://docs.python.org/3/', ('/usr/share/doc/python3/html/objects.inv', None)),
--     'numpy': ('https://numpy.org/doc/stable/', None),
-++    'numpy': ('https://numpy.org/doc/stable/', ('/usr/share/doc/python3-numpy/html/objects.inv', None)),
-  }
-  
-+ napoleon_preprocess_types = True
---- a/docs/source/usrman/conf.py
-+++ b/docs/source/usrman/conf.py
-@@ -93,6 +93,9 @@
-     'python': ('https://docs.python.org/3/', ('/usr/share/doc/python3/html/objects.inv', None)),
-     'numpy': ('https://numpy.org/doc/stable/', None),
- }
-+
-+# Disable intersphinx fetching when building offline (no network access).
-+intersphinx_disabled_reftypes = ['*']
+--- a/debian/rules
++++ b/debian/rules
+@@ -17,6 +17,7 @@
+ # Specify a specific version of MPI to use in the build, otherwise
+ # just use the default.
+ # MPI=.openmpi
++MPI = $(if $(wildcard /usr/bin/mpicc.openmpi),.openmpi,)
  
- napoleon_preprocess_types = True
- 
+ export  http_proxy=http://127.0.0.1:9/
+ export  https_proxy=http://127.0.0.1:9/
+@@ -121,15 +122,5 @@
+ override_dh_auto_clean:
+ 	dh_auto_clean $@
+ 	rm -rf `find -name build -type d`
+-	rm -rf `find -name _build -type d`
+-	rm -rf docs/source/usrman/reference
+-
+-	: # Remove Cython generated files
+-	rm -f src/mpi4py.MPE.c src/mpi4py.MPI.c src/include/mpi4py/mpi4py.MPI_api.h
+-
+-get-orig-dev-source:
+-	cd ../mpi4py-hg/; \
+-	uver=`sed -ne "/__version__/s,.*= *'\(.*\)' *$$,\1,gp" src/__init__.py`; \
+-	tarball=../tarballs/mpi4py_$$uver+hg`date +"20%y%m%d"`.orig.tar.gz; \
+-	echo "I: Generating $$tarball"; \
+-	hg archive --exclude 'misc' -t tgz $$tarball;
++	rm -rf `find -name __pycache__ -type d`
++	rm -f `find -name '*.pyc' -type f`
