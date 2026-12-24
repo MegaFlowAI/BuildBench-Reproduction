@@ -1,6 +1,6 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -18,14 +18,9 @@
+@@ -18,15 +18,6 @@
  %:
  	dh $@ --buildsystem=golang --with=golang
  
@@ -12,9 +12,7 @@
 -	cd obj-$(DEB_HOST_GNU_TYPE)/src; \
 -	find v2ray.com/core -name '*.proto' -printf 'Regenerate %p\n' \
 -		-exec protoc -I./v2ray.com/core --go_out=plugins=grpc:. {} \;
-+# The pre-generated protobuf (*.pb.go) files shipped in the source tree are
-+# used as-is; regenerating them would require protoc and protoc-gen-go, which
-+# are not available in the build environment.
- 
+-
  override_dh_auto_build:
  	DH_GOPKG="v2ray.com/core/main" dh_auto_build -- -ldflags "$(LDFLAGS)"
+ 	cd obj-$(DEB_HOST_GNU_TYPE); mv bin/main bin/v2ray
