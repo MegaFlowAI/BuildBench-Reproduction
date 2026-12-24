@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -6,9 +6,10 @@
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+ 
+ 
+-# Extra hardening flags with cmake
+-export DEB_CXXFLAGS_MAINT_APPEND = -fpie
+-export DEB_LDFLAGS_MAINT_APPEND  = -z relro -pie -fPIE
++# Note: do not inject -fpie/-pie/-fPIE here. PIE is enabled by default by the
++# toolchain, and forcing it globally makes the LTO link of the plugin shared
++# objects fail with "relocation R_X86_64_PC32 ... can not be used when making
++# a shared object; recompile with -fPIC".
+ 
+ 
+ # Move plugins for cross builds
