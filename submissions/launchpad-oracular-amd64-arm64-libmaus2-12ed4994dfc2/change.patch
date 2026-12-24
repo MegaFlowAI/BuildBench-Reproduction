@@ -1,15 +1,22 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -29,7 +29,11 @@
- 		    --movedev debian/tmp/usr/include/* usr/include \
- 		    --movedev "debian/tmp/usr/lib/*/pkgconfig/*.pc" \
- 			      usr/lib/$(DEB_HOST_MULTIARCH)/pkgconfig \
+@@ -17,19 +17,6 @@
+ 
+ override_dh_install:
+ 	dh_install
+-	# following override suggestion from suggestion of Andreas to Michael
+-	# to overcome d-shlibmove bug on Jan 4, 2019
+-	d-shlibmove --commit \
+-		    --multiarch \
+-		    --devunversioned \
+-		    --exclude-la \
+-		    --override s/libdeflate0-dev/libdeflate-dev/ \
+-		    --override s/libmaus2_.*-dev/libmaus2-dev/ \
+-		    --override 's/libnettle.*-dev/nettle-dev/' \
+-		    --movedev debian/tmp/usr/include/* usr/include \
+-		    --movedev "debian/tmp/usr/lib/*/pkgconfig/*.pc" \
+-			      usr/lib/$(DEB_HOST_MULTIARCH)/pkgconfig \
 -		    debian/tmp/usr/lib/*/*.so
-+		    --movedev debian/tmp/usr/lib/*/libmaus2.a \
-+			      usr/lib/$(DEB_HOST_MULTIARCH) \
-+		    --movedev debian/tmp/usr/lib/*/libmaus2.so \
-+			      usr/lib/$(DEB_HOST_MULTIARCH) \
-+		    debian/tmp/usr/lib/$(DEB_HOST_MULTIARCH)/libmaus2.so.*
  	# Remove unneeded options from *.pc files
  	find debian -name "*.pc" \
  		    -exec sed -i -e 's/-Wdate-time *//' \
