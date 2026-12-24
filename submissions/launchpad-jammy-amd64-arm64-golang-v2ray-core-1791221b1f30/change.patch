@@ -1,0 +1,20 @@
+--- a/transport/internet/headers/http/http.go
++++ b/transport/internet/headers/http/http.go
+@@ -104,7 +104,7 @@
+ 	if h.expectedHeader == nil {
+ 		if buffer.IsEmpty() {
+ 			buffer.Release()
+-			return nil, nil
++			return buf.New(), nil
+ 		}
+ 		return buffer, nil
+ 	}
+@@ -131,7 +131,7 @@
+ 
+ 	if buffer.IsEmpty() {
+ 		buffer.Release()
+-		return nil, nil
++		return buf.New(), nil
+ 	}
+ 
+ 	return buffer, nil
