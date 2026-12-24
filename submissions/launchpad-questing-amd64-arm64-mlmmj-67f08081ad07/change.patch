@@ -1,0 +1,22 @@
+--- a/Makefile.am
++++ b/Makefile.am
+@@ -48,7 +48,7 @@
+ check-local: $(check_PROGRAMS) $(test_scripts)
+ 	failed=no; \
+ 	$(KYUA) --config='$(top_builddir)/kyua.conf' test \
+-	    --kyuafile='$(top_srcdir)/Kyuafile' --build-root='$(top_builddir)' \
++	    --kyuafile='$(top_srcdir)/Kyuafile' --build-root='$(top_builddir)' --parallelism=1 \
+ 	    || failed=yes; \
+ 	if [ "$${failed}" = yes ]; then \
+ 	    $(KYUA) report --results-file='$(abs_top_srcdir)' \
+--- a/Makefile.in
++++ b/Makefile.in
+@@ -1061,7 +1061,7 @@
+ @WANT_TESTS_TRUE@check-local: $(check_PROGRAMS) $(test_scripts)
+ @WANT_TESTS_TRUE@	failed=no; \
+ @WANT_TESTS_TRUE@	$(KYUA) --config='$(top_builddir)/kyua.conf' test \
+-@WANT_TESTS_TRUE@	    --kyuafile='$(top_srcdir)/Kyuafile' --build-root='$(top_builddir)' \
++@WANT_TESTS_TRUE@	    --kyuafile='$(top_srcdir)/Kyuafile' --build-root='$(top_builddir)' --parallelism=1 \
+ @WANT_TESTS_TRUE@	    || failed=yes; \
+ @WANT_TESTS_TRUE@	if [ "$${failed}" = yes ]; then \
+ @WANT_TESTS_TRUE@	    $(KYUA) report --results-file='$(abs_top_srcdir)' \

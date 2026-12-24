@@ -1,0 +1,22 @@
+--- a/src/auth.c
++++ b/src/auth.c
+@@ -1457,6 +1457,7 @@
+ 	    memmove(auth->r, m_auth->r, 16);
+ 	    if (auth->encgx) free(auth->encgx);
+ 	    auth->encgx = malloc(m_auth->encgx_len);
++	    auth->encgx_len = m_auth->encgx_len;
+ 	    memmove(auth->encgx, m_auth->encgx, m_auth->encgx_len);
+ 	    memmove(auth->hashgx, m_auth->hashgx, 32);
+ 
+--- a/tests/unit/test_auth.c
++++ b/tests/unit/test_auth.c
+@@ -65,6 +65,9 @@
+ {
+ 	struct context ctx;
+ 	OtrlAuthInfo *auth = &ctx.auth;
++
++	/* Initialize the context before clearing it. */
++	otrl_auth_new(&ctx);
+ 
+ 	/* API call. */
+ 	otrl_auth_clear(auth);

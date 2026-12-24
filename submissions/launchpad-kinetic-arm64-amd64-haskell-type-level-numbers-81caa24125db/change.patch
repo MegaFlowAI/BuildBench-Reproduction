@@ -1,0 +1,11 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,4 +1,8 @@
+ #!/usr/bin/make -f
++
++# Disable LTO: linking the Haskell shared library with ld.gold and LTO
++# fails with "requires dynamic R_X86_64_PC32 reloc ... recompile with -fPIC".
++export DEB_BUILD_MAINT_OPTIONS = optimize=-lto
+ 
+ DEB_CABAL_PACKAGE = type-level-numbers
+ DEB_DEFAULT_COMPILER = ghc

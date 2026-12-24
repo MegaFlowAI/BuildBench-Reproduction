@@ -1,0 +1,59 @@
+--- a/debian/libbpp-seq12.symbols.amd64
++++ b/debian/libbpp-seq12.symbols.amd64
+@@ -99,6 +99,7 @@
+  _ZN3bpp13AAVolumeIndexD0Ev@Base 2.4.1
+  _ZN3bpp13AAVolumeIndexD1Ev@Base 2.4.1
+  _ZN3bpp13AlphabetStateC1EiRKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEES8_@Base 2.4.1
++ _ZN3bpp13AlphabetStateC2EiRKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEES8_@Base 2.4.1-6
+  _ZN3bpp13AlphabetStateD0Ev@Base 2.4.1
+  _ZN3bpp13AlphabetStateD1Ev@Base 2.4.1
+  _ZN3bpp13AlphabetStateD2Ev@Base 2.4.1
+@@ -273,6 +274,7 @@
+  _ZN3bpp15NexusIOSequenceD1Ev@Base 2.4.1
+  _ZN3bpp15NucleicAlphabet10getStateAtEm@Base 2.4.1
+  _ZN3bpp15NucleicAlphabet13registerStateEPNS_13AlphabetStateE@Base 2.4.1
++ _ZN3bpp15NucleicAlphabet14updateBinMaps_EmRKNS_20NucleicAlphabetStateE@Base 2.4.1-6
+  _ZN3bpp15NucleicAlphabet8setStateEmPNS_13AlphabetStateE@Base 2.4.1
+  _ZN3bpp15NucleicAlphabetD2Ev@Base 2.4.1
+  _ZN3bpp15NumericAlphabet10getStateAtEm@Base 2.4.1
+@@ -1724,7 +1726,8 @@
+  _ZNKSt8_Rb_treeINSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEESt4pairIKS5_mESt10_Select1stIS8_ESt4lessIS5_ESaIS8_EE4findERS7_@Base 2.4.1
+  _ZNSt10unique_ptrIN3bpp8SequenceESt14default_deleteIS1_EED1Ev@Base 2.4.1
+  _ZNSt10unique_ptrIN3bpp8SequenceESt14default_deleteIS1_EED2Ev@Base 2.4.1
+- _ZNSt11_Deque_baseIiSaIiEE17_M_initialize_mapEm@Base 2.4.1
++ _ZNSt11_Deque_baseIiSaIiEEC1Ev@Base 2.4.1-6
++ _ZNSt11_Deque_baseIiSaIiEEC2Ev@Base 2.4.1-6
+  _ZNSt11_Deque_baseIiSaIiEED1Ev@Base 2.4.1
+  _ZNSt11_Deque_baseIiSaIiEED2Ev@Base 2.4.1
+  _ZNSt12_Vector_baseINSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEESaIS5_EED1Ev@Base 2.4.1
+@@ -1754,13 +1757,12 @@
+  _ZNSt3mapIiiSt4lessIiESaISt4pairIKiiEEEixEOi@Base 2.4.1
+  _ZNSt5dequeINSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEESaIS5_EED1Ev@Base 2.4.1
+  _ZNSt5dequeINSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEESaIS5_EED2Ev@Base 2.4.1
+- _ZNSt5dequeIiSaIiEE13emplace_frontIJiEEEvDpOT_@Base 2.4.1
+  _ZNSt5dequeIiSaIiEE17_M_push_front_auxIJRKiEEEvDpOT_@Base 2.4.1
+  _ZNSt5dequeIiSaIiEE17_M_reallocate_mapEmb@Base 2.4.1
+  _ZNSt6vectorIN3bpp13BasicSequenceESaIS1_EE17_M_realloc_insertIJS1_EEEvN9__gnu_cxx17__normal_iteratorIPS1_S3_EEDpOT_@Base 2.4.1
+  _ZNSt6vectorIN3bpp13BasicSequenceESaIS1_EED1Ev@Base 2.4.1
+  _ZNSt6vectorIN3bpp13BasicSequenceESaIS1_EED2Ev@Base 2.4.1
+- _ZNSt6vectorINSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEESaIS5_EE12emplace_backIJS5_EEEvDpOT_@Base 2.4.1
++ _ZNSt6vectorINSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEESaIS5_EE12emplace_backIJS5_EEERS5_DpOT_@Base 2.4.1-6
+  _ZNSt6vectorINSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEESaIS5_EE17_M_default_appendEm@Base 2.4.1
+  _ZNSt6vectorINSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEESaIS5_EE17_M_realloc_insertIJRKS5_EEEvN9__gnu_cxx17__normal_iteratorIPS5_S7_EEDpOT_@Base 2.4.1
+  _ZNSt6vectorINSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEESaIS5_EE17_M_realloc_insertIJS5_EEEvN9__gnu_cxx17__normal_iteratorIPS5_S7_EEDpOT_@Base 2.4.1
+@@ -1812,10 +1814,15 @@
+  _ZNSt6vectorIiSaIiEE17_M_realloc_insertIJiEEEvN9__gnu_cxx17__normal_iteratorIPiS1_EEDpOT_@Base 2.4.1
+  _ZNSt6vectorIiSaIiEE6insertEN9__gnu_cxx17__normal_iteratorIPKiS1_EERS4_@Base 2.4.1
+  _ZNSt6vectorIiSaIiEE8_M_eraseEN9__gnu_cxx17__normal_iteratorIPiS1_EE@Base 2.4.1
++ _ZNSt6vectorIiSaIiEEC1ISt15_Deque_iteratorIiRiPiEvEET_S7_RKS0_@Base 2.4.1-6
++ _ZNSt6vectorIiSaIiEEC2ISt15_Deque_iteratorIiRiPiEvEET_S7_RKS0_@Base 2.4.1-6
+  _ZNSt6vectorIiSaIiEEaSERKS1_@Base 2.4.1
+  _ZNSt6vectorImSaImEE17_M_default_appendEm@Base 2.4.1
+  _ZNSt6vectorImSaImEE17_M_realloc_insertIJRKmEEEvN9__gnu_cxx17__normal_iteratorIPmS1_EEDpOT_@Base 2.4.1
+  _ZNSt6vectorImSaImEE17_M_realloc_insertIJmEEEvN9__gnu_cxx17__normal_iteratorIPmS1_EEDpOT_@Base 2.4.1
++ _ZNSt6vectorImSaImEE9push_backERKm@Base 2.4.1-6
++ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC1IS3_EEPKcRKS3_@Base 2.4.1-6
++ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC2IS3_EEPKcRKS3_@Base 2.4.1-6
+  _ZNSt7__cxx1115basic_stringbufIcSt11char_traitsIcESaIcEED0Ev@Base 2.4.1
+  _ZNSt7__cxx1115basic_stringbufIcSt11char_traitsIcESaIcEED1Ev@Base 2.4.1
+  _ZNSt7__cxx1115basic_stringbufIcSt11char_traitsIcESaIcEED2Ev@Base 2.4.1

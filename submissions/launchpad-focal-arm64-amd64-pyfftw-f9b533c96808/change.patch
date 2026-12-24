@@ -1,0 +1,13 @@
+Binary file changed: test/__pycache__/test_pyfftw_dask_interface.cpython-310.pyc
+--- a/test/test_pyfftw_dask_interface.py
++++ b/test/test_pyfftw_dask_interface.py
+@@ -255,6 +255,9 @@
+                         # Make sure a warning is raised
+                         self.assertIs(
+                                 w[-1].category, numpy.ComplexWarning)
++
++        if hasattr(test_out_array, 'compute'):
++            test_out_array = test_out_array.compute()
+ 
+         self.assertTrue(
+                 numpy.allclose(output_array, test_out_array,

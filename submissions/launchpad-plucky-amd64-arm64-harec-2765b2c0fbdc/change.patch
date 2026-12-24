@@ -1,0 +1,19 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,6 +2,8 @@
+ include /usr/share/dpkg/pkg-info.mk
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
++
++DEB_HOST_GNU_CPU ?= $(shell dpkg-architecture -qDEB_HOST_GNU_CPU)
+ 
+ %:
+ 	dh $@
+@@ -12,6 +14,7 @@
+ 
+ override_dh_auto_configure:
+ 	cp ./configs/linux.mk ./config.mk
++	sed -i 's/^ARCH = .*/ARCH = $(DEB_HOST_GNU_CPU)/' ./config.mk
+ 
+ override_dh_auto_build:
+ 	dh_auto_build -- VERSION=$(DEB_VERSION)

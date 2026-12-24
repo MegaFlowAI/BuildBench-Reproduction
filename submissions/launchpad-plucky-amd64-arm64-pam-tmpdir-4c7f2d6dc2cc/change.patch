@@ -1,0 +1,22 @@
+Deleted file: .libs/pam_tmpdir.o
+Deleted file: .libs/util.o
+--- a/debian/rules
++++ b/debian/rules
+@@ -7,6 +7,13 @@
+ %:
+ 	dh $@ --with autoreconf
+ 
++override_dh_clean:
++	dh_clean
++	# Remove any prebuilt object files shipped in the upstream tarball so
++	# that they cannot be reused when building for a different architecture.
++	rm -f *.o *.lo *.la
++	rm -rf .libs
++
+ override_dh_auto_configure:
+ 	dh_auto_configure -- --with-pam-dir=/lib/$(DEB_HOST_MULTIARCH)/security 
+ 
+Deleted file: pam_tmpdir.o
+Deleted file: pam_tmpdir_helper-pam-tmpdir-helper.o
+Deleted file: pam_tmpdir_helper-util.o
+Deleted file: util.o

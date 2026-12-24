@@ -1,0 +1,38 @@
+--- a/setup.py
++++ b/setup.py
+@@ -208,6 +208,16 @@
+     def check_header(self, header):
+         return self._check_compiler_flag("-include {header}".format(header=header))
+ 
++    def _supports_flag(self, flag):
++        # Cache results, since the same flags are checked for many objects.
++        cache = getattr(self, "_flag_support_cache", None)
++        if cache is None:
++            cache = {}
++            self._flag_support_cache = cache
++        if flag not in cache:
++            cache[flag] = self._check_compiler_flag(flag)
++        return cache[flag]
++
+     def get_compiler_name(self):
+         if "BLIS_COMPILER" in os.environ:
+             return os.environ["BLIS_COMPILER"]
+@@ -255,6 +265,18 @@
+                 spec["flags"] = [
+                     f for f in spec["flags"] if "visibility=hidden" not in f
+                 ]
++                # Drop flags the compiler does not understand (e.g. GCC 15
++                # removed -mavx512pf / -mavx512er used by the KNL kernels).
++                filtered_flags = []
++                for f in spec["flags"]:
++                    if f.startswith("-m") and not self._supports_flag(f):
++                        # If the KNL march is unsupported, fall back to a
++                        # compatible AVX-512 march so the kernels still build.
++                        if f == "-march=knl":
++                            filtered_flags.append("-march=skylake-avx512")
++                        continue
++                    filtered_flags.append(f)
++                spec["flags"] = filtered_flags
+                 objects.append(self.build_object(env=env, **spec))
+         return objects
+ 

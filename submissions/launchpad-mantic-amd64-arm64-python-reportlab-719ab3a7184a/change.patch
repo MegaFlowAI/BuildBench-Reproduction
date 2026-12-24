@@ -1,0 +1,63 @@
+--- a/debian/changelog
++++ b/debian/changelog
+@@ -1,3 +1,12 @@
++python-reportlab (4.0.4-6) unstable; urgency=medium
++
++  * debian/rules: guard the python-reportlab-doc installation steps so that
++    they only run when the arch-indep doc package is actually being built.
++    This fixes the arch-only (binary-arch) build, which previously failed
++    because debian/python-reportlab-doc does not exist in that pass.
++
++ -- Georges Khaznadar <georgesk@debian.org>  Sun, 02 Jul 2023 00:00:00 +0200
++
+ python-reportlab (4.0.4-5) unstable; urgency=medium
+ 
+   * removed the clause Build-Depends-Indep and the -indep suffixes
+--- a/debian/rules
++++ b/debian/rules
+@@ -56,25 +56,27 @@
+ 	  fi; \
+ 	done
+ 	dh_installdocs -i README.txt
+-	dh_installdocs -ppython-reportlab-doc -X.buildinfo docs/*.pdf docs/build/html
+-	dh_sphinxdoc -i
+-	dh_installexamples -ppython-reportlab-doc demos/*
+-	rm -rf debian/python-reportlab-doc/usr/share/doc/python-reportlab-doc/examples/tests
+-	cp -p debian/testdemos.py debian/python-reportlab-doc/usr/share/doc/python-reportlab-doc/examples/.
+-	cp -rp tools/pythonpoint/demos debian/python-reportlab-doc/usr/share/doc/python-reportlab-doc/pythonpoint-demos
+-	: # Replace all '#!' calls to python with python3
+-	: # and make them executable
+-	for i in `find debian/python-reportlab-doc -mindepth 3 -type f`; do \
+-	  sed '1s,#!.*python[^ ]*\(.*\),#! /usr/bin/python3\1,' \
++	if [ -d debian/python-reportlab-doc ]; then \
++	  dh_installdocs -ppython-reportlab-doc -X.buildinfo docs/*.pdf docs/build/html; \
++	  dh_sphinxdoc -i; \
++	  dh_installexamples -ppython-reportlab-doc demos/*; \
++	  rm -rf debian/python-reportlab-doc/usr/share/doc/python-reportlab-doc/examples/tests; \
++	  cp -p debian/testdemos.py debian/python-reportlab-doc/usr/share/doc/python-reportlab-doc/examples/.; \
++	  cp -rp tools/pythonpoint/demos debian/python-reportlab-doc/usr/share/doc/python-reportlab-doc/pythonpoint-demos; \
++	  : # Replace all '#!' calls to python with python3; \
++	  : # and make them executable; \
++	  for i in `find debian/python-reportlab-doc -mindepth 3 -type f`; do \
++	    sed '1s,#!.*python[^ ]*\(.*\),#! /usr/bin/python3\1,' \
+ 		$$i > $$i.temp; \
+-	  if cmp --quiet $$i $$i.temp; then \
+-	    rm -f $$i.temp; \
+-	  else \
+-	    mv -f $$i.temp $$i; \
+-	    chmod 755 $$i; \
+-	    echo "fixed interpreter: $$i"; \
+-	  fi; \
+-	done
++	    if cmp --quiet $$i $$i.temp; then \
++	      rm -f $$i.temp; \
++	    else \
++	      mv -f $$i.temp $$i; \
++	      chmod 755 $$i; \
++	      echo "fixed interpreter: $$i"; \
++	    fi; \
++	  done; \
++	fi
+ 
+ override_dh_auto_test:
+ 	@echo "not yet running the tests"

@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,4 +1,9 @@
+ #!/usr/bin/make -f
++
++# Disable LTO: the LTO flags from dpkg-buildflags are passed to GHC via
++# -optl- and cause the linker to fail with non-PIC relocations when
++# building the shared library.
++export DEB_BUILD_MAINT_OPTIONS = hardening=+all,-lto
+ 
+ # Standard way of building Haskell libraries .
+ include /usr/share/cdbs/1/rules/debhelper.mk
