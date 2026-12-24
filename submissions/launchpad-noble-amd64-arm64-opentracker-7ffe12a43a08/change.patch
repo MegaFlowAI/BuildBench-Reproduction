@@ -1,0 +1,11 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -57,4 +57,7 @@
+ 	dh_auto_install -S none --sourcedirectory=opentracker-ipv4
+ 	dh_auto_install -S none --sourcedirectory=opentracker-ipv6
+ 
+-	rmdir debian/opentracker-common/usr/bin
++	# opentracker-common is Architecture: all, so it is not staged during an
++	# architecture-only build (dpkg-buildpackage -B); only clean up the
++	# spurious /usr/bin directory when it actually exists.
++	rmdir --ignore-fail-on-non-empty debian/opentracker-common/usr/bin 2>/dev/null || true
