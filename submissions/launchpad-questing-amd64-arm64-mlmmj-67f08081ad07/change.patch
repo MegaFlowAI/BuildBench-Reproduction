@@ -1,0 +1,91 @@
+--- a/tests/fakesmtpd.c
++++ b/tests/fakesmtpd.c
+@@ -60,21 +60,35 @@
+ 
+ 	s = socket(AF_INET, SOCK_STREAM, 0);
+ 	if (s < 0)
+-		exit(1);
++		err(EXIT_FAILURE, "socket");
+ 	if (setsockopt(s, SOL_SOCKET, SO_REUSEADDR, &(int) { 1 }, sizeof(int)) != 0)
+-		exit(2);
++		err(EXIT_FAILURE, "setsockopt");
+ 	me.sin_family = AF_INET;
+ 	me.sin_addr.s_addr = inet_addr("127.0.0.1");
+ 	/* specific interface */
+ 	me.sin_port = htons(25678);
+-	if (bind(s, (struct sockaddr *) &me, sizeof(me)) == -1)
+-		exit(EXIT_FAILURE);
++	/*
++	 * The port may still be in use by a daemon left over from a previous
++	 * test case (the tests only send it SIGTERM and do not wait for it to
++	 * exit), so retry for a while instead of failing immediately.
++	 */
++	for (int tries = 0; ; tries++) {
++		if (bind(s, (struct sockaddr *) &me, sizeof(me)) == 0)
++			break;
++		if (tries >= 200) {
++			warn("bind");
++			exit(EXIT_FAILURE);
++		}
++		usleep(50000);
++	}
+ 	if (listen(s, 1) == -1)
+-		exit(EXIT_FAILURE);
++		err(EXIT_FAILURE, "listen");
+ 
+ 	if (daemon(1, 0) != 0)
+ 		err(EXIT_FAILURE, "daemon");
+ 	f = fopen("fakesmtp.pid", "w+");
++	if (f == NULL)
++		err(EXIT_FAILURE, "fopen(fakesmtp.pid)");
+ 	fprintf(f, "%d\n", getpid());
+ 	fclose(f);
+ 	for (;;) {
+--- a/tests/test_env.sh.in
++++ b/tests/test_env.sh.in
+@@ -35,7 +35,44 @@
+ 
+ kill_fakesmtp()
+ {
++	[ -f fakesmtp.pid ] || return 0
+ 	pid=$(cat fakesmtp.pid)
+-	kill -15 $pid
++	kill -15 $pid 2>/dev/null || true
++	# Wait for the daemon to actually go away so that the next test case
++	# can bind the port again.
++	i=0
++	while kill -0 $pid 2>/dev/null && [ $i -lt 100 ]; do
++		sleep 0.05
++		i=$((i + 1))
++	done
++	rm -f fakesmtp.pid
+ }
+ 
++# Start the fake SMTP daemon and wait until it is ready to accept
++# connections (it daemonizes itself, so the pid file appears asynchronously).
++start_fakesmtp()
++{
++	rm -f fakesmtp.pid
++	# The daemon may still be shutting down from a previous test case, so
++	# retry a few times before declaring failure.
++	n=0
++	while :; do
++		if $top_builddir/tests/fakesmtpd; then
++			break
++		fi
++		n=$((n + 1))
++		if [ $n -ge 20 ]; then
++			atf_fail "fakesmtpd failed to start"
++		fi
++		sleep 0.5
++	done
++	i=0
++	while [ ! -s fakesmtp.pid ] && [ $i -lt 200 ]; do
++		sleep 0.05
++		i=$((i + 1))
++	done
++	if [ ! -s fakesmtp.pid ]; then
++		atf_fail "fakesmtpd did not start"
++	fi
++}
++
