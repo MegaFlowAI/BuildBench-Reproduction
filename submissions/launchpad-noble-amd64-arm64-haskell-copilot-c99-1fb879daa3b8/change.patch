@@ -1,0 +1,39 @@
+--- a/tests/Test/Copilot/Compile/C99.hs
++++ b/tests/Test/Copilot/Compile/C99.hs
+@@ -14,6 +14,8 @@
+ import Data.List                            (intercalate)
+ import Data.Type.Equality                   (testEquality)
+ import Data.Typeable                        (Proxy (..), (:~:) (Refl))
++import Foreign.C.Types                      (CLong)
++import Foreign.Storable                     (sizeOf)
+ import GHC.TypeLits                         (KnownNat, natVal)
+ import System.Directory                     (doesFileExist,
+                                              getTemporaryDirectory,
+@@ -813,17 +815,25 @@
+ 
+ -- ** Interfacing between Haskell and C
+ 
++-- | C length modifier for 64-bit integer types. On LP64 platforms (such as
++-- x86_64 and aarch64) @long@ is 64 bits wide, but on ILP32 platforms (such as
++-- 32-bit ARM) it is only 32 bits wide, so @long long@ must be used there.
++int64Format :: String
++int64Format = if longSize == 8 then "ld" else "lld"
++  where
++    longSize = sizeOf (0 :: CLong)
++
+ -- | C formatting string that can be used to print values of a given type.
+ formatC :: Typed a => Type a -> String
+ formatC Bool   = "%d"
+ formatC Int8   = "%d"
+ formatC Int16  = "%d"
+ formatC Int32  = "%d"
+-formatC Int64  = "%ld"
++formatC Int64  = "%" ++ int64Format
+ formatC Word8  = "%d"
+ formatC Word16 = "%d"
+ formatC Word32 = "%d"
+-formatC Word64 = "%ld"
++formatC Word64 = "%" ++ int64Format
+ formatC Float  = "%f"
+ formatC Double = "%lf"
+ formatC _      = error
