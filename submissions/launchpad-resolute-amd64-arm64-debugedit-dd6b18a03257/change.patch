@@ -1,0 +1,68 @@
+--- a/tests/atlocal.in
++++ b/tests/atlocal.in
+@@ -22,3 +22,20 @@
+ DWARF_5_DEBUGLINE=@DWARF_5_DEBUGLINE@
+ DWARF_5_DEBUGADDR=@DWARF_5_DEBUGADDR@
+ DEBUG_MACRO_FLAG=@DEBUG_MACRO_FLAG@
++
++# Some architectures (e.g. aarch64) emit ELF sections such as
++# .ARM.attributes that eu-elflint --gnu does not understand, so the
++# --check-elf-strict tests cannot pass there.  Detect that at test time.
++ELF_CHECK_OK="yes"
++if command -v eu-elflint >/dev/null 2>&1; then
++  _elf_check_tmp=`mktemp -d 2>/dev/null` || _elf_check_tmp=
++  if test -n "$_elf_check_tmp"; then
++    printf 'int main(void) { return 0; }\n' > "$_elf_check_tmp/t.c"
++    if $CC $CFLAGS -g -o "$_elf_check_tmp/t" "$_elf_check_tmp/t.c" 2>/dev/null; then
++      if ! eu-elflint --gnu "$_elf_check_tmp/t" 2>/dev/null | grep -q 'No errors'; then
++        ELF_CHECK_OK="no"
++      fi
++    fi
++    rm -rf "$_elf_check_tmp"
++  fi
++fi
+--- a/tests/find-debuginfo.at
++++ b/tests/find-debuginfo.at
+@@ -462,6 +462,10 @@
+ # Run find-debuginfo on a small build and check elf file
+ AT_SETUP([find-debuginfo check-elf])
+ AT_KEYWORDS([find-debuginfo] [check-elf])
++# eu-elflint --gnu doesn't understand all arch specific sections
++# (like .ARM.attributes on aarch64), so skip when it can't check
++# a trivial binary produced by the compiler.
++AT_SKIP_IF([test "$ELF_CHECK_OK" = "no"])
+ FIND_DEBUGINFO_PKG_BUILD_SETUP
+ # We need to set some environment variables for running find-debuginfo
+ # normally set by rpmbuild.
+@@ -479,6 +483,7 @@
+ # Run find-debuginfo on a small build and check elf file
+ AT_SETUP([find-debuginfo check-elf debugdata])
+ AT_KEYWORDS([find-debuginfo] [check-elf] [debugdata])
++AT_SKIP_IF([test "$ELF_CHECK_OK" = "no"])
+ FIND_DEBUGINFO_PKG_BUILD_SETUP
+ # We need to set some environment variables for running find-debuginfo
+ # normally set by rpmbuild.
+@@ -498,6 +503,7 @@
+ # Run find-debuginfo on a small build and check elf file
+ AT_SETUP([find-debuginfo check-elf debugdata gdb-index])
+ AT_KEYWORDS([find-debuginfo] [check-elf] [debugdata] [gdb-index])
++AT_SKIP_IF([test "$ELF_CHECK_OK" = "no"])
+ # Too new gdb with too old gdb
+ AT_SKIP_IF([test "$GDB_ADD_INDEX_CHECKS_OK" = "no"])
+ FIND_DEBUGINFO_PKG_BUILD_SETUP
+@@ -520,6 +526,7 @@
+ # Run find-debuginfo on a small build and check elf file
+ AT_SETUP([find-debuginfo check-elf debugdata gdb-index dwz])
+ AT_KEYWORDS([find-debuginfo] [check-elf] [debugdata] [gdb-index] [dwz])
++AT_SKIP_IF([test "$ELF_CHECK_OK" = "no"])
+ # At the moment dwz doesn't support .debug_addr
+ AT_SKIP_IF([test "$DWARF_5_DEBUGADDR" = "yes"])
+ # Too new gdb with too old gdb
+@@ -544,6 +551,7 @@
+ # Run find-debuginfo on a small build, create an archive and check files
+ AT_SETUP([find-debuginfo check-elf ar])
+ AT_KEYWORDS([find-debuginfo] [check-elf] [ar])
++AT_SKIP_IF([test "$ELF_CHECK_OK" = "no"])
+ # skip if ar too old to support O
+ AT_SKIP_IF([ test -z "`ar 2>&1 | grep -F '[O]'`" ])
+ FIND_DEBUGINFO_PKG_BUILD_SETUP
