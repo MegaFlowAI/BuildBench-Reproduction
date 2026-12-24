@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -7,6 +7,14 @@
+ 
+ ifeq ($(DEB_HOST_ARCH_CPU),i386)
+   export DEB_CXXFLAGS_MAINT_APPEND = -ffloat-store
++endif
++
++# On arm64 the toolchain marks objects with -z gcs, but the prebuilt
++# dependencies (Qt5, libstdc++, glibc) do not carry the GCS property note yet.
++# ld then warns for every such library, and upstream's -Wl,--fatal-warnings
++# turns those warnings into hard link errors. Silence only the GCS report.
++ifeq ($(DEB_HOST_ARCH_CPU),arm64)
++  export DEB_LDFLAGS_MAINT_APPEND = -Wl,-z,gcs-report=none
+ endif
+ 
+ testsuite_failing_archs := sparc64
