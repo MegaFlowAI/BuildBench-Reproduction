@@ -1,0 +1,48 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -7,8 +7,11 @@
+ 
+ 
+ # Extra hardening flags with cmake
+-export DEB_CXXFLAGS_MAINT_APPEND = -fpie
+-export DEB_LDFLAGS_MAINT_APPEND  = -z relro -pie -fPIE
++# Note: do NOT add -fpie/-pie globally here: the Qt plugins are built as
++# shared MODULE libraries and must be compiled/linked as PIC, otherwise the
++# LTO link fails on x86_64 with "relocation R_X86_64_PC32 ... recompile with
++# -fPIC". PIE is applied to the executable target in CMakeLists.txt instead.
++export DEB_LDFLAGS_MAINT_APPEND  = -z relro
+ 
+ 
+ # Move plugins for cross builds
+--- a/src/qt6ct/CMakeLists.txt
++++ b/src/qt6ct/CMakeLists.txt
+@@ -30,5 +30,10 @@
+ 
+ add_executable(qt6ct ${app_SRCS})
+ target_link_libraries(qt6ct PRIVATE Qt6::Widgets Qt6::Concurrent Qt6::WidgetsPrivate)
++# Build the executable as PIE (hardening) without forcing -fPIE onto the
++# shared plugin MODULE libraries, which must stay PIC.
++set_target_properties(qt6ct PROPERTIES POSITION_INDEPENDENT_CODE ON)
++target_compile_options(qt6ct PRIVATE -fPIE)
++target_link_options(qt6ct PRIVATE -pie)
+ install(TARGETS qt6ct DESTINATION ${CMAKE_INSTALL_BINDIR})
+ install(FILES qt6ct.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+--- a/src/qt6ct-qtplugin/CMakeLists.txt
++++ b/src/qt6ct-qtplugin/CMakeLists.txt
+@@ -9,6 +9,7 @@
+ include_directories(${CMAKE_CURRENT_SOURCE_DIR}/../)
+ 
+ add_library(qt6ct-qtplugin MODULE ${app_SRCS})
++set_target_properties(qt6ct-qtplugin PROPERTIES POSITION_INDEPENDENT_CODE ON)
+ set_target_properties(qt6ct-qtplugin PROPERTIES OUTPUT_NAME qt6ct)
+ target_link_libraries(qt6ct-qtplugin PRIVATE Qt6::Widgets Qt6::GuiPrivate)
+ install(TARGETS qt6ct-qtplugin DESTINATION ${PLUGINDIR}/platformthemes)
+--- a/src/qt6ct-style/CMakeLists.txt
++++ b/src/qt6ct-style/CMakeLists.txt
+@@ -11,5 +11,6 @@
+ include_directories(${CMAKE_CURRENT_SOURCE_DIR}/../)
+ 
+ add_library(qt6ct-style MODULE ${app_SRCS})
++set_target_properties(qt6ct-style PROPERTIES POSITION_INDEPENDENT_CODE ON)
+ target_link_libraries(qt6ct-style PRIVATE Qt6::Widgets)
+ install(TARGETS qt6ct-style DESTINATION ${PLUGINDIR}/styles)
