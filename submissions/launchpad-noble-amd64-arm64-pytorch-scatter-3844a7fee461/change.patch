@@ -9,7 +9,7 @@
 +# torch, which fails in a clean build environment where the PyTorch C
 +# extensions cannot be loaded.  The clean step is not needed here, so skip it.
 +override_dh_auto_clean:
-+	dh_auto_clean --buildsystem=pybuild -- --skip-clean || true
++	@echo "skipping dh_auto_clean (setup.py clean requires a working torch)"
  
  
  # If you need to rebuild the Sphinx documentation:
