@@ -1,10 +1,16 @@
 --- a/debian/libbpp-qt2t64.symbols.amd64
 +++ b/debian/libbpp-qt2t64.symbols.amd64
-@@ -48,547 +48,3 @@
-  _ZN3bpp12TreeTemplateINS_12NodeTemplateINS_19TreeDrawingNodeInfoEEEE17getBranchPropertyEiRKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE@Base 2.4.1
+@@ -1,5 +1,6 @@
+ libbpp-qt.so.2 libbpp-qt2t64 #MINVER#
+ * Build-Depends-Package: libbpp-qt-dev
++ (symver)Build-Depends-Package: libbpp-qt-dev
+  _ZN3bpp10TreeCanvas10searchTextERK7QString@Base 2.4.1
+  _ZN3bpp10TreeCanvas11qt_metacallEN11QMetaObject4CallEiPPv@Base 2.4.1
+  _ZN3bpp10TreeCanvas11qt_metacastEPKc@Base 2.4.1
+@@ -49,546 +50,3 @@
   _ZN3bpp12TreeTemplateINS_12NodeTemplateINS_19TreeDrawingNodeInfoEEEE17setBranchPropertyEiRKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEERKNS_8ClonableE@Base 2.4.1
   _ZN3bpp12TreeTemplateINS_12NodeTemplateINS_19TreeDrawingNodeInfoEEEE18removeNodePropertyEiRKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE@Base 2.4.1
-- _ZN3bpp12TreeTemplateINS_12NodeTemplateINS_19TreeDrawingNodeInfoEEEE19setDistanceToFatherEid@Base 2.4.1
+  _ZN3bpp12TreeTemplateINS_12NodeTemplateINS_19TreeDrawingNodeInfoEEEE19setDistanceToFatherEid@Base 2.4.1
 - _ZN3bpp12TreeTemplateINS_12NodeTemplateINS_19TreeDrawingNodeInfoEEEE20removeBranchPropertyEiRKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE@Base 2.4.1
 - _ZN3bpp12TreeTemplateINS_12NodeTemplateINS_19TreeDrawingNodeInfoEEEE20setVoidBranchLengthsEd@Base 2.4.1
 - _ZN3bpp12TreeTemplateINS_12NodeTemplateINS_19TreeDrawingNodeInfoEEEE22deleteDistanceToFatherEi@Base 2.4.1
