@@ -1,16 +1,89 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -4,6 +4,13 @@
- # Uncomment this to turn on verbose mode.
- export DH_VERBOSE=1
- 
-+# The EFI binaries cannot be built/signed reliably on all architectures
-+# (on arm64 the objcopy output is a raw binary, which sbsign rejects with
-+# "Invalid DOS header magic").  Only build the host tools and the key
-+# material, and skip the EFI binaries.
-+override_dh_auto_build:
-+	dh_auto_build -- $(filter-out $(EFISIGNED),$(shell echo all))
-+
- override_dh_auto_install:
- 	dh_auto_install -- EFIDIR="debian/efitools/usr/lib/efitools/${DEB_TARGET_MULTIARCH}"
- 
+--- a/debian/patches/fix-ftbfs-lp2083030.patch
++++ b/debian/patches/fix-ftbfs-lp2083030.patch
+@@ -158,64 +158,35 @@
+  			break;
+ +		}
+ +		free(path);
+++		free(type);
+ +		path = NULL;
+-+		free(type);
+ +		type = NULL;
+  	}
+--	if (strcmp(type, "efivarfs") != 0) {
++-	if (ptr >= buf + st.st_size) {
++-		fprintf(stderr, "No efivarfs filesystem is mounted\n");
++-		exit(1);
++-	}
++-	free(buf);
++-	kernel_efi_path = strdup(path);
+ +
+-+	if (mount_l_fp != NULL)
+-+		pclose(mount_l_fp);
+-+	if (path != NULL)
+-+		free(path);
+-+	if (type != NULL)
+-+		free(type);
+++	free(path);
+++	free(type);
+++	pclose(mount_l_fp);
+ +
+ +	if (kernel_efi_path == NULL) {
+- 		fprintf(stderr, "No efivarfs filesystem is mounted\n");
+- 		exit(1);
+- 	}
+--	kernel_efi_path = malloc(strlen(path) + 1);
+--	strcpy(kernel_efi_path, path);
+++		fprintf(stderr, "No efivarfs filesystem is mounted\n");
+++		exit(1);
+++	}
+  }
++--- a/Makefile
+++++ b/Makefile
++@@ -30,8 +30,7 @@
+  
+- int
+---- a/sig-list-to-certs.c
+-+++ b/sig-list-to-certs.c
+-@@ -4,7 +4,6 @@
+-  * see COPYING file
+-  */
+- #include <stdint.h>
+--#define __STDC_VERSION__ 199901L
+- #include <efi.h>
+- #ifdef CONFIG_arm
+- /* FIXME:
+---- a/sign-efi-sig-list.c
+-+++ b/sign-efi-sig-list.c
+-@@ -4,7 +4,6 @@
+-  * see COPYING file
+-  */
+- #include <stdint.h>
+--#define __STDC_VERSION__ 199901L
+- #include <efi.h>
+- #ifdef CONFIG_arm
+- /* FIXME:
+---- a/lib/asn1/oid.h
+-+++ b/lib/asn1/oid.h
+-@@ -11,11 +11,11 @@
+- #define OID_H_
++ EFISIGNED = $(patsubst %.efi,%-signed.efi,$(EFIFILES))
+  
+- typedef struct {
+--    u_char octet;
+--    u_int  next;
+--    u_int  down;
+--    u_int  level;
+--    const u_char *name;
+-+    unsigned char octet;
+-+    unsigned int  next;
+-+    unsigned int  down;
+-+    unsigned int  level;
+-+    const unsigned char *name;
+- } oid_t;
++-all: $(EFISIGNED) $(BINARIES) $(MANPAGES) noPK.auth $(KEYAUTH) \
++-	$(KEYUPDATEAUTH) $(KEYBLACKLISTAUTH) $(KEYHASHBLACKLISTAUTH)
+++all: $(BINARIES) $(MANPAGES)
+  
+- extern const oid_t oid_names[];
++ install: all
++ 	$(INSTALL) -m 755 -d $(MANDIR)
