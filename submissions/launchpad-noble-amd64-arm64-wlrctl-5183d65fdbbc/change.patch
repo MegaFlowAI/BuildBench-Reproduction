@@ -1,19 +1,47 @@
---- a/meson.build
-+++ b/meson.build
-@@ -6,7 +6,6 @@
- 	default_options: [
- 		'c_std=c11',
- 		'warning_level=2',
--		'werror=true',
- 	],
- )
+--- a/keyboard.c
++++ b/keyboard.c
+@@ -90,7 +90,7 @@
+ is_ascii(const char str[])
+ {
+ 	for (int i = 0; str[i] != '\0'; i++) {
+-		if (str[i] < 0) {
++		if ((unsigned char) str[i] > 127) {
+ 			return false;
+ 		}
+ 	}
+@@ -168,34 +168,4 @@
+ 	struct wlrctl_keyboard_command *cmd = state->cmd;
  
-@@ -57,7 +56,7 @@
- 
- scdoc = dependency('scdoc', native: true, required: get_option('man-pages'))
- if scdoc.found()
--	scdoc_cmd = find_program(scdoc.get_pkgconfig_variable('scdoc'), native: true)
-+	scdoc_cmd = find_program('scdoc', native: true)
- 	sh = find_program('sh', native: true)
- 	mandir = get_option('mandir')
- 	output = 'wlrctl.1'
+ 	cmd->device =
+-	zwp_virtual_keyboard_manager_v1_create_virtual_keyboard(
+-		state->vkbd_mgr, state->seat
+-	);
+-
+-	cmd->xkb_context = xkb_context_new(XKB_CONTEXT_NO_FLAGS);
+-	get_keymap(cmd);
+-
+-	zwp_virtual_keyboard_v1_keymap(cmd->device,
+-		cmd->keymap.format, cmd->keymap.fd, cmd->keymap.size
+-	);
+-	close(cmd->keymap.fd);
+-
+-	switch (cmd->action) {
+-	case KEYBOARD_ACTION_TYPE:
+-		zwp_virtual_keyboard_v1_modifiers(cmd->device, cmd->mods_depressed, 0, 0, 0);
+-		keyboard_type(cmd, cmd->text);
+-		break;
+-	default:
+-		break;
+-	}
+-
+-	struct wl_callback *callback = wl_display_sync(state->display);
+-	wl_callback_add_listener(callback, &completed_listener, state);
+-}
+-
+-void destroy_keyboard(struct wlrctl *state)
+-{
+-	struct wlrctl_keyboard_command *cmd = state->cmd;
+-	zwp_virtual_keyboard_v1_destroy(cmd->device);
+-	free(cmd);
+-}
++	zwp_virtual_keyboard
