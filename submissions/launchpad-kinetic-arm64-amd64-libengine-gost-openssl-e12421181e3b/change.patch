@@ -20,3 +20,15 @@
  
  OPENSSL_ENGINE_DIR=$(shell openssl version -e |sed -e 's/^[^.]*"//' -e 's/".*$$//' -e 's/$(DEB_BUILD_MULTIARCH)/$(DEB_HOST_MULTIARCH)/')
  OPENSSL_MODULE_DIR=$(shell openssl version -m |sed -e 's/^[^.]*"//' -e 's/".*$$//' -e 's/$(DEB_BUILD_MULTIARCH)/$(DEB_HOST_MULTIARCH)/')
+@@ -25,6 +29,11 @@
+ %:
+ 	dh $@ 
+ 
++# Make sure LTO is really off for the CMake-driven build: the upstream
++# CMakeLists overrides CMAKE_C_FLAGS_* and would otherwise re-add -flto.
++override_dh_auto_configure:
++	dh_auto_configure -- -DCMAKE_C_FLAGS="-g -O2 -ffat-lto-objects -fstack-protector-strong -Wformat -Werror=format-security -Wno-error=deprecated-declarations"
++
+ # Please also look if there are files or directories which have a
+ # different copyright/license attached and list them here.
+ # Please avoid to pick license terms that are more restrictive than the
