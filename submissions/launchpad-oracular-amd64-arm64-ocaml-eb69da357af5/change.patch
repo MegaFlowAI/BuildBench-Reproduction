@@ -1,11 +1,13 @@
---- a/debian/patches/0010-Avoid-atomic-64-bit-load-on-Debian-armel.patch
-+++ b/debian/patches/0010-Avoid-atomic-64-bit-load-on-Debian-armel.patch
-@@ -17,7 +17,7 @@
-    cursor->ring_file_size_bytes = GetFileSize(cursor->ring_file_handle, NULL);
-  #else
- -  ring_fd = open(runtime_events_loc, O_RDONLY, 0);
--+#if defined(__ARM_ARCH) && __ARM_ARCH <= 5
-++#if defined(__ARM_ARCH) && __ARM_ARCH <= 5 && !defined(__aarch64__)
- +  /* Atomic 64-bit load requires RW memory on Debian armel.  See:
- +     https://github.com/ocaml/ocaml/issues/13234 */
- +  const int open_flags = O_RDWR;
+--- a/debian/ocamlinit.mk
++++ b/debian/ocamlinit.mk
+@@ -8,8 +8,8 @@
+ # the Free Software Foundation; either version 2, or (at your option)
+ # any later version.
+ #
+-# This program is distributed in the hope that it will be useful, but
+-# WITHOUT ANY WARRANTY; without even the implied warranty of
++# This program is distributed in the hope that it will be useful,
++# but WITHOUT ANY WARRANTY; without even the implied warranty of
+ # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ # General Public License for more details.
+ #
