@@ -1,17 +1,27 @@
 --- a/debian/patches/arch_defines.patch
 +++ b/debian/patches/arch_defines.patch
-@@ -0,0 +1,20 @@
+@@ -0,0 +1,30 @@
 +Author: Debian QA Group <packages@qa.debian.org>
 +Description: Do not hardcode i386 defines in the generated Makefile
 + The imake-generated Makefile hardcodes -D__i386__ and -traditional in
-+ STD_CPP_DEFINES / STD_DEFINES.  On non-i386 architectures this makes the
-+ compiler use the wrong glibc headers (e.g. stddef.h fails with
-+ "unknown type name '__float128'" on arm64), and -traditional breaks
-+ modern headers.  Drop those defines so the compiler's own predefined
-+ macros are used.
++ STD_CPP_DEFINES / STD_DEFINES / CXXSTD_DEFINES.  On non-i386
++ architectures this makes the compiler use the wrong glibc headers
++ (e.g. stddef.h fails with "unknown type name '__float128'" on arm64),
++ and -traditional breaks modern headers.  Drop those defines so the
++ compiler's own predefined macros are used.
 +
 +--- a/Makefile
 ++++ b/Makefile
++@@ -128,7 +128,7 @@ XFREE86JAPANESEDOCDIR = $(XFREE86DOCDIR)
++ .SUFFIXES: .cxx
++ 
++               CXX = c++
++-    CXXDEBUGFLAGS = -O2 -fno-strength-reduce -m486
+++    CXXDEBUGFLAGS = -O2 -fno-strength-reduce
++  CXXEXTRA_DEFINES =
++ CXXEXTRA_INCLUDES =
++-   CXXSTD_DEFINES = -Dlinux -D__i386__ -D_POSIX_SOURCE -D_BSD_SOURCE -D_SVID_SOURCE -DX_LOCALE
+++   CXXSTD_DEFINES = -Dlinux -D_POSIX_SOURCE -D_BSD_SOURCE -D_SVID_SOURCE -DX_LOCALE
 +@@ -174,8 +174,8 @@ CXXEXTRA_INCLUDES =
 +      STD_INCLUDES =
 +-  STD_CPP_DEFINES = -traditional -Dlinux -D__i386__ -D_POSIX_SOURCE -D_BSD_SOURCE -D_SVID_SOURCE -DX_LOCALE
