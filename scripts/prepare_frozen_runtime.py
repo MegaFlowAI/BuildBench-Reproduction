@@ -13,6 +13,7 @@ from pilot import case_path, pilots
 
 MLMMJ = "launchpad-questing-amd64-arm64-mlmmj-67f08081ad07"
 HTML_XML_UTILS = "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84"
+GRUB2_SIGNED = "launchpad-focal-arm64-amd64-grub2-signed-cfe07d1b84a1"
 LIBGOVIRT = "launchpad-plucky-amd64-arm64-libgovirt-627f7c04c776"
 QTCONTACTS = "launchpad-oracular-amd64-arm64-qtcontacts-sqlite-40ab5e5a848d"
 PYTHON_INTBITSET = "launchpad-noble-arm64-amd64-python-intbitset-0ede6db7f446"
@@ -435,6 +436,26 @@ exec env PATH="$tools:$PATH" """ + command + "\n"
     return "/usr/src/packages/SOURCES/buildbench-runtime"
 
 
+def grub2_signed_command(runtime, command):
+    """Load the frozen signed GRUB UEFI block instead of internal ftpmaster."""
+    archive = runtime / "input/buildbench-grub2-uefi.tar.gz"
+    if not archive.is_file() or archive.stat().st_size == 0:
+        raise ValueError("Missing frozen GRUB UEFI signature archive")
+    downloader = runtime / "input/buildbench-grub2-download-signed"
+    shutil.copyfile(Path(__file__).with_name("download_frozen_grub_signatures.sh"), downloader)
+    downloader.chmod(0o755)
+    helper = runtime / "input/buildbench-runtime"
+    with helper.open("x", encoding="utf-8") as script:
+        script.write(
+            "#!/bin/sh\nset -eu\n"
+            "cp /usr/src/packages/SOURCES/buildbench-grub2-download-signed ./download-signed\n"
+            "chmod 755 ./download-signed\n"
+            "exec " + command + "\n"
+        )
+    helper.chmod(0o755)
+    return "/usr/src/packages/SOURCES/buildbench-runtime"
+
+
 def prepare(case_dir, runtime, settings):
     manifest = read_json(case_dir / "manifest.json")
     case_id = manifest["case_id"]
@@ -461,6 +482,8 @@ def prepare(case_dir, runtime, settings):
         bootstrap = ["coreutils-from-uutils", "rust-coreutils"]
         build_engine = "none"
         command = html_xml_utils_command(runtime, command)
+    elif case_id == GRUB2_SIGNED:
+        command = grub2_signed_command(runtime, command)
     elif case_id == LIBGOVIRT:
         command = libgovirt_command(runtime, command)
         conditions.update({"attempts": 1, "cpus": 1})
@@ -773,6 +796,15 @@ def prepare(case_dir, runtime, settings):
             if case_id == QTCONTACTS else None
         ),
         "runtime_recipe_adjustment": recipe_adjustment,
+        "runtime_signature_assets": (
+            {
+                "asset": "grub2-focal-updates-uefi-2.04-1ubuntu44.tar.gz",
+                "archive": "buildbench-grub2-uefi.tar.gz",
+                "replaces": "./download-signed",
+                "purpose": "use hash-verified frozen focal-updates GRUB UEFI signatures instead of ftpmaster.internal",
+            }
+            if case_id == GRUB2_SIGNED else None
+        ),
         "runtime_dependency_resolution_adjustment": (
             "allow the frozen pkgconf provider to satisfy libdbus-1-dev and pkg-config"
             if case_id == GEIS else
@@ -788,4 +820,3 @@ def prepare(case_dir, runtime, settings):
 
 if __name__ == "__main__":
     prepare(*map(Path, sys.argv[1:]))
-

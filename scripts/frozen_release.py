@@ -17,6 +17,16 @@ from export_frozen_case import ARCHITECTURES, sha256
 ROOT = Path(__file__).resolve().parents[1]
 RELEASE = "https://github.com/MegaFlowAI/BuildBench-Reproduction/releases/download/frozen-cases-v1"
 RUNNERS = {"amd64": "ubuntu-24.04", "arm64": "ubuntu-24.04-arm"}
+GRUB2_SIGNED = "launchpad-focal-arm64-amd64-grub2-signed-cfe07d1b84a1"
+GRUB2_SIGNATURE_ASSET = {
+    # The official build read focal-updates/main/uefi/grub2-amd64/current on
+    # 2021-05-20.  This frozen 2.04-1ubuntu44 block has grubx64.efi differing
+    # from the installed grub-efi-amd64-bin 2.04-1ubuntu44.2 binary at byte 162,
+    # exactly as the official cmp failure records.
+    "file": "grub2-focal-updates-uefi-2.04-1ubuntu44.tar.gz",
+    "bytes": 3135070,
+    "sha256": "e0f26e07effe1800c66b3c2f8c70b2c6a198edef4e55f118b73d49940b8e7f77",
+}
 
 
 def frozen_cases():
@@ -197,6 +207,21 @@ def recover_missing_packages(case, case_root, work):
     (work / "dependency-recoveries.json").write_text(json.dumps(applied, indent=2) + "\n", encoding="utf-8")
 
 
+def recover_signed_assets(case, case_root, work):
+    """Provide the frozen focal-updates signed GRUB block to download-signed."""
+    if case != GRUB2_SIGNED:
+        return
+    record = GRUB2_SIGNATURE_ASSET
+    downloaded = download(record, work, record["file"])
+    target = case_root / "source/input/buildbench-grub2-uefi.tar.gz"
+    shutil.copyfile(downloaded, target)
+    (work / "signed-asset-recoveries.json").write_text(
+        json.dumps([{**record, "target": "source/input/buildbench-grub2-uefi.tar.gz"}],
+                   indent=2) + "\n",
+        encoding="utf-8",
+    )
+
+
 def fetch_bundle(case, work):
     arch, metadata = frozen_cases()[case]
     work = work.resolve()
@@ -209,6 +234,7 @@ def fetch_bundle(case, work):
             verify_metadata_file(path, case_root, metadata.parent)
     apply_repairs(case, case_root, work)
     recover_missing_packages(case, case_root, work)
+    recover_signed_assets(case, case_root, work)
     return arch, case_root
 
 

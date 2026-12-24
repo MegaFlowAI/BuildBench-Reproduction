@@ -12,6 +12,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import compare_failure_log as compare
 import check_baseline
+import frozen_release
 import pilot
 import prepare_frozen_runtime
 
@@ -700,6 +701,74 @@ class InputTests(unittest.TestCase):
         )
         self.assertFalse(race_without_concurrent_links["matched"])
         self.assertIsNone(race_without_concurrent_links["outcome"])
+
+    def test_grub2_signed_uses_frozen_signed_block_and_historical_apt_package(self):
+        cid = "launchpad-focal-arm64-amd64-grub2-signed-cfe07d1b84a1"
+        original = pilot.case_path(cid)
+        records = pilot.read_json(Path(__file__).resolve().parents[1] / "cases/recovered-packages.json")
+        recovered = [item for item in records if item["package"] == "grub2-common" and cid in item["cases"]]
+        self.assertEqual(len(recovered), 1)
+        self.assertEqual(recovered[0]["version"], "2.04-1ubuntu26.11")
+        self.assertEqual(recovered[0]["architecture"], "amd64")
+        self.assertEqual(recovered[0]["bytes"], 590400)
+        self.assertEqual(recovered[0]["sha256"],
+                         "e1f42780f24dc81d614f6085957d18cd3c6ff9569af30e9c77358a5add73c5ee")
+        self.assertEqual(frozen_release.GRUB2_SIGNATURE_ASSET["file"],
+                         "grub2-focal-updates-uefi-2.04-1ubuntu44.tar.gz")
+        self.assertEqual(frozen_release.GRUB2_SIGNATURE_ASSET["bytes"], 3135070)
+        self.assertEqual(frozen_release.GRUB2_SIGNATURE_ASSET["sha256"],
+                         "e0f26e07effe1800c66b3c2f8c70b2c6a198edef4e55f118b73d49940b8e7f77")
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            case, runtime = root / "case", root / "runtime"
+            (case / "logs").mkdir(parents=True)
+            (runtime / "input").mkdir(parents=True)
+            (case / "logs/target-failure.log").write_bytes(
+                pilot.reference_bytes(original / "logs/target-failure.log.gz")
+            )
+            shutil.copyfile(original / "manifest.json", case / "manifest.json")
+            shutil.copytree(original / "config", runtime / "config")
+            (runtime / "input/buildbench-grub2-uefi.tar.gz").write_bytes(b"archive fixture")
+            settings = root / "settings.json"
+            prepare_frozen_runtime.prepare(case, runtime, settings)
+            effective = pilot.read_json(settings)
+            wrapper = (runtime / "input/buildbench-runtime").read_text(encoding="utf-8")
+            self.assertIn("cp /usr/src/packages/SOURCES/buildbench-grub2-download-signed ./download-signed",
+                          wrapper)
+            self.assertIn("exec dpkg-buildpackage", wrapper)
+            downloader = (runtime / "input/buildbench-grub2-download-signed").read_text(encoding="utf-8")
+            self.assertIn("buildbench-grub2-uefi.tar.gz", downloader)
+            self.assertIn("sha256sum --check", downloader)
+            self.assertEqual(effective["runtime_signature_assets"]["asset"],
+                             "grub2-focal-updates-uefi-2.04-1ubuntu44.tar.gz")
+            self.assertNotIn("runtime_source_patch", [k for k, v in effective.items() if v])
+
+            # Missing archive must fail before the long build starts.
+            (runtime / "input/buildbench-grub2-uefi.tar.gz").unlink()
+            (runtime / "input/buildbench-runtime").unlink()
+            (runtime / "input/buildbench-grub2-download-signed").unlink()
+            with self.assertRaisesRegex(ValueError, "Missing frozen GRUB UEFI signature archive"):
+                prepare_frozen_runtime.prepare(case, runtime, settings)
+
+    def test_grub2_signed_fetch_stages_hash_verified_release_asset(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            case_root, work = root / "case", root / "work"
+            (case_root / "source/input").mkdir(parents=True)
+            work.mkdir()
+            archive = work / frozen_release.GRUB2_SIGNATURE_ASSET["file"]
+            archive.write_bytes(b"signed block fixture")
+            with patch.object(frozen_release, "download", return_value=archive) as download:
+                frozen_release.recover_signed_assets(frozen_release.GRUB2_SIGNED, case_root, work)
+            download.assert_called_once_with(frozen_release.GRUB2_SIGNATURE_ASSET, work,
+                                             frozen_release.GRUB2_SIGNATURE_ASSET["file"])
+            self.assertEqual((case_root / "source/input/buildbench-grub2-uefi.tar.gz").read_bytes(),
+                             b"signed block fixture")
+            provenance = pilot.read_json(work / "signed-asset-recoveries.json")
+            self.assertEqual(provenance[0]["target"], "source/input/buildbench-grub2-uefi.tar.gz")
+            with patch.object(frozen_release, "download") as download:
+                frozen_release.recover_signed_assets("another-case", case_root, work)
+            download.assert_not_called()
 
 
 if __name__ == "__main__":
