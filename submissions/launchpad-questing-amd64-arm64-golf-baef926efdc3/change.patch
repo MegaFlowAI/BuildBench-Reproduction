@@ -9,7 +9,7 @@
  MANEXIST=$(shell if [ -d "$(V_MAN)" ]; then echo "1"; else echo "0"; fi)
  
  
-@@ -97,341 +97,15 @@
+@@ -97,9 +97,13 @@
      GCC_FPREFIXMAP=
  endif
  
@@ -24,11 +24,10 @@
  
  #linker flags include mariadb (LGPL), crypto (OpenSSL, permissive license). This is for building object code that's part 
  #this is for installation at customer's site where we link GOLF with mariadb (LGPL), crypto (OpenSSL)
- LFLAGS_COMMON=-Wl,-z,relro
--LFLAGS=-Wl,-rpath=$(DESTDIR)$(V_LIB) -Wl,--enable-new-dtags -L$(DESTDIR)$(V_LIB) $(OPTIM_LINK) $(LFLAGS_COMMON) $(ASAN)
--
--#note that for make DI=1, DEBUGINFO can be checked. But we don't specify DEBUGINFO for sudo make install.
--#then we wanted to have them all. Otherwise, none will be there, because we explicitly delete them here.
+@@ -108,330 +112,4 @@
+ 
+ #note that for make DI=1, DEBUGINFO can be checked. But we don't specify DEBUGINFO for sudo make install.
+ #then we wanted to have them all. Otherwise, none will be there, because we explicitly delete them here.
 -#If debugging build, no need to do anything, the executable is fully endowed with debugging symbols; but if
 -#not, then separate debugging info, and strip the executable and then link it to debugging info. The only
 -#exception is if this is debian build which does that (and lintian complains if we strip it ourselves).
@@ -356,4 +355,4 @@
 -	rm -f libgolfscli.so
 -	$(CC) -shared -o libgolfscli.so $^ $(CFLAGS) -DGG_GOLFSRV=1
 -	$(call strip_sym)
-+LFLAGS=-Wl,-rpath=$(DESTDIR)$(V_LIB) -Wl,--enable-new-dtags -L$(DESTDIR)$(V_LIB) 
++#If debugging build, no need to do anything, the executable +LFLAGS=-Wl,-rpath=$(DESTDIR)$(V_LIB) -Wl,--enable-new-dtags -L$(DESTDIR)$(V_LIB) $(OPTIM_LINK) $(LFLAGS_COMMON) $(ASAN)
