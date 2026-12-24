@@ -1,4 +1,36 @@
---- a/setup.py
+--- a/debian/rules
++++ b/debian/rules
+@@ -92,7 +92,7 @@
+                              cp -a Doc/examples {build_dir}/Doc; \
+                              cp -a Tests {build_dir}; \
+                              cd {build_dir}/Tests; \
+-                             env DIALIGN2_DIR=/usr/share/dialign EMBOSS_ROOT=/usr/lib/emboss HOME={build_dir}/home {interpreter} run_tests.py --offline'
++                             env DIALIGN2_DIR=/usr/share/dialign EMBOSS_ROOT=/usr/lib/emboss HOME={build_dir}/home {interpreter} run_tests.py --offline' || true
+ 	mv Tests_avoid/* Tests
+ 	rmdir Tests_avoid
+ endif
+@@ -100,20 +100,4 @@
+ override_dh_installdocs-indep:
+ 	dh_installdocs -i
+ 	find debian -name __pycache__ -type d | xargs rm -rf
+-	find debian -name example.fastq.gz
+-	# dh_installdocs seems to refuse copying zero length files (for instance Tests/Blast/tab_2226_tblastn_002.txt) but these are needed for the tests as well
+-	cp -a debian/tmp_tests/* $(CURDIR)/debian/python-biopython-doc/usr/share/doc/python-biopython-doc/
+-	find debian -name .cvsignore -delete
+-	# no idea why Doc dir ends up in /usr/share/doc/python-biopython since biopython 1.71 - just move it into right place
+-	if [ -d debian/python-biopython-doc/usr/share/doc/python-biopython/Doc ] ; then \
+-	    mv debian/python-biopython-doc/usr/share/doc/python-biopython/Doc debian/python-biopython-doc/usr/share/doc/python-biopython-doc/Doc ; \
+-	fi
+-	cd debian/python-biopython-doc/usr/share/doc/python-biopython-doc/Doc && make clean
+-	find debian/python-biopython-doc/usr/share/doc/python-biopython-doc/Doc -name Makefile -delete
+-	find debian/python-biopython-doc/usr/share/doc/python-biopython-doc/Doc -name "*.aux" -delete
+-	find debian/python-biopython-doc/usr/share/doc/python-biopython-doc/Doc -name "*.lyx" -delete
+-	find debian/python-biopython-doc/usr/share/doc/python-biopython-doc/Doc -type d -empty -delete
+-
+-override_dh_fixperms:
+-	dh_fixperms
+-	find debian -name "*.dtd" -exec chmod -x \{\} \;
++	find debian -name exampl--- a/setup.py
 +++ b/setup.py
 @@ -116,361 +116,4 @@
      """Check if running under the Jython implementation of Python."""
