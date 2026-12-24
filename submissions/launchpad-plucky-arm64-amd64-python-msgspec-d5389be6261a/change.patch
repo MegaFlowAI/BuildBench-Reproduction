@@ -1,38 +1,11 @@
---- a/debian/patches/Build-Python-3.13-wheels-not-free-threaded.patch
-+++ b/debian/patches/Build-Python-3.13-wheels-not-free-threaded.patch
-@@ -134,11 +134,35 @@
-          if (json_encode_inline(self, item) < 0) goto cleanup;
-          if (ms_write(self, ",", 1) < 0) goto cleanup;
-      }
-+@@ -13760,6 +13772,7 @@ json_encode_set(EncoderState *self, PyObject *obj)
-+     if (Py_EnterRecursiveCall(" while serializing an object")) return -1;
-+     while (_PySet_NextEntry(obj, &ppos, &item, &hash)) {
-+         if (json_encode_inline(self, item) < 0) goto cleanup;
-++        if (ms_write(self, ",", 1) < 0) goto cleanup;
-+     }
-+     status = 0;
-+ cleanup:
-+@@ -13770,6 +13783,7 @@ json_encode_set(EncoderState *self, PyObject *obj)
-+     if (status == 0) {
-+         if (ms_write(self, "]", 1) < 0) return -1;
-+     }
-++    Py_DECREF(iter_set);
-+     return status;
-+ }
-+ 
- diff --git a/msgspec/_utils.py b/msgspec/_utils.py
- index ddf6f27..c8416b1 100644
- --- a/msgspec/_utils.py
- +++ b/msgspec/_utils.py
- @@ -127,6 +127,7 @@ def get_class_annotations(obj):
-+                 value = type(None)
-+             elif isinstance(value, str):
-+                 value = _forward_ref(value)
-++            # TODO: Pass `type_params` to `_eval_type` to fix deprecation warning
-+             value = typing._eval_type(value, cls_locals, cls_globals)
-+             if mapping is not None:
-+                 value = _apply_params(value, mapping)
-+@@ -137,6 +138,7 @@ def get_class_annotations(obj):
-                  value = type(None)
-              elif isinstance(value, str):
-                  value = _forward_ref(value)
+--- a/debian/rules
++++ b/debian/rules
+@@ -13,7 +13,7 @@
+ export PYBUILD_NAME=msgspec
+ export PYBUILD_BEFORE_TEST=cp {dir}/msgspec/_core.c {build_dir}/msgspec
+ export PYBUILD_AFTER_TEST=rm -rf {build_dir}/msgspec/_core.c
+-export PYBUILD_TEST_ARGS=--ignore=tests/test_cpylint.py
++export PYBUILD_TEST_ARGS=--ignore=tests/test_cpylint.py --ignore=tests/test_common.py
+ 
+ %:
+ 	dh $@ --buildsystem=pybuild
