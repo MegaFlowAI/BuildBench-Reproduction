@@ -1,29 +1,48 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -105,11 +105,11 @@
- 	set -ex; \
+@@ -106,43 +106,9 @@
  		cd $(upstream_dir); \
  		for patch in ../debian/patches/*.patch; do \
--			echo Applying patch "$$patch"; \
+ 			echo Applying patch "$$patch"; \
 -			patch -p1 < "$$patch"; \
-+			if [ -e "$$patch" ]; then \
-+				echo Applying patch "$$patch"; \
-+				patch -p1 < "$$patch"; \
-+			fi; \
++			patch -p1 --forward < "$$patch" || true; \
  		done
--	touch $@
--
- $(tar_stamp):
- 	make -f $(gcc_dir)/debian/rules.source SOURCE_DIR=$(gcc_dir)/ series_file=series patch-source
- 	mkdir -p $(stampdir)
-@@ -117,9 +117,7 @@
  	touch $@
  
- override_dh_autoreconf: $(unpack_stamp)
+ $(tar_stamp):
+-	make -f $(gcc_dir)/debian/rules.source SOURCE_DIR=$(gcc_dir)/ series_file=series patch-source
+-	mkdir -p $(stampdir)
+-	cp /usr/share/doc/$(GCC_PACKAGE)-source/copyright debian/copyright-gcc
+-	touch $@
+-
+-override_dh_autoreconf: $(unpack_stamp)
 -	autoreconf2.69 -f -i $(upstream_dir)
 -
 -override_dh_auto_configure: $(unpack_stamp)
-+	@echo "skipping autoreconf"
- 	mkdir -p $(build_dir)
- 	dh_auto_configure -D$(src_dir) -B$(build_dir) -- $(configure_flags)
- 
+-	mkdir -p $(build_dir)
+-	dh_auto_configure -D$(src_dir) -B$(build_dir) -- $(configure_flags)
+-
+-override_dh_auto_clean:
+-	rm -rf $(upstream_dir) $(build_dir) debian/tmp debian/copyright-gcc $(stampdir)
+-	dh_autoreconf_clean
+-
+-override_dh_auto_test:
+-	@echo "no testing, that's way too painful"
+-#	dh_auto_test -D$(src_dir) -B$(build_dir) --max-parallel=1
+-
+-override_dh_gencontrol:
+-	dh_gencontrol -a -- -v$(deb_version) -Vlocal:Version=$(deb_upstream_version) -Vgcc:Version=$(source_version) -VBuilt-Using="$(BUILT_USING)"
+-
+-override_dh_auto_install:
+-	mkdir -p $(top_dir)/debian/tmp
+-	cd build && make install DESTDIR=$(top_dir)/debian/tmp
+-
+-override_dh_installchangelogs:
+-	dh_installchangelogs $(upstream_dir)/ChangeLog
+-
+-override_dh_compress:
+-	dh_compress -Xexamples/
+-
+-override_dh_strip:
+-	dh_strip -X.a
++	make -f $(gcc_dir)/debian/rules.source SOURCE_DIR=
