@@ -1,9 +1,26 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -10,6 +10,7 @@
+@@ -4,12 +4,23 @@
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+ 
++# The upstream Makefile only understands a limited set of CPU names
++# (x86_64/i686/amd64/i386 and arm/armv7/aarch64 variants).  Map the
++# Debian host CPU to the name the Makefile expects so that the correct
++# backend (gen_arm.o vs gen_x86.o) is selected and linked.
++ifeq ($(DEB_HOST_GNU_CPU),aarch64)
++BLASTEM_CPU := arm64
++else
++BLASTEM_CPU := $(DEB_HOST_GNU_CPU)
++endif
++
+ %:
+ 	dh $@
+ 
  override_dh_auto_build:
  	dh_auto_build -- HOST_ZLIB=1 CONFIG_PATH=/etc/blastem \
- 	CPU=$(DEB_HOST_GNU_CPU) \
+-	CPU=$(DEB_HOST_GNU_CPU) \
++	CPU=$(BLASTEM_CPU) \
 +	NOLTO=1 \
  	DATA_PATH=/usr/share/games/blastem
  
