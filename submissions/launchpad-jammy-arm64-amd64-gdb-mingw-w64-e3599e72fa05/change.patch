@@ -1,11 +1,22 @@
---- a/debian/control
-+++ b/debian/control
-@@ -15,7 +15,7 @@
-                libipt-dev [amd64 i386 x32],
-                liblzma-dev,
-                libmpfr-dev,
--               libncurses5-dev,
-+               libncurses-dev,
-                libreadline-dev,
-                m4,
-                mig [hurd-any],
+--- a/debian/rules
++++ b/debian/rules
+@@ -113,19 +113,3 @@
+ 		dh_auto_install -B$(build_gdb_dir)/$$target; \
+ 	done
+ # Drop files which will conflict with other packages
+-	rm -rf debian/tmp/usr/include
+-	rm -rf debian/tmp/usr/lib
+-	rm -rf debian/tmp/usr/share/gdb
+-	rm -rf debian/tmp/usr/share/info
+-	rm -rf debian/tmp/usr/share/locale
+-	rm -rf debian/tmp/usr/share/man
+-
+-override_dh_installchangelogs:
+-	dh_installchangelogs $(upstream_dir)/ChangeLog
+-
+-override_dh_gencontrol:
+-	dh_gencontrol -- -v$(deb_version) -Vlocal:Version=$(deb_upstream_version) -Vgdb:Version=$(source_version)
+-
+-override_dh_strip-indep:
+-	i686-w64-mingw32-strip debian/gdb-mingw-w64-target/usr/share/win32/*.exe
+-	x86_64-w64-mingw32-strip debian/gdb-mingw-w64-target/usr/share/win64/*.exe
