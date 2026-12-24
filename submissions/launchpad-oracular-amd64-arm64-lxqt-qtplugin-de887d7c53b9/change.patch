@@ -1,8 +1,10 @@
 --- a/src/CMakeLists.txt
 +++ b/src/CMakeLists.txt
-@@ -46,19 +46,26 @@
+@@ -45,20 +45,35 @@
+ # This directly returns the platformthemes dir. However, this does not work
  # in some distros, such as ubuntu.
  # Finally, I came up with a more reliable way by using qmake.
++set(QT_PLUGINS_DIR "")
  get_target_property(QT_QMAKE_EXECUTABLE Qt6::qmake IMPORTED_LOCATION)
 -if(NOT QT_QMAKE_EXECUTABLE)
 -    message(FATAL_ERROR "qmake is not found.")
@@ -12,7 +14,11 @@
 +        OUTPUT_VARIABLE QT_PLUGINS_DIR
 +        OUTPUT_STRIP_TRAILING_WHITESPACE
 +        ERROR_QUIET
++        RESULT_VARIABLE QT_QMAKE_RESULT
 +    )
++    if(NOT QT_QMAKE_RESULT EQUAL 0)
++        set(QT_PLUGINS_DIR "")
++    endif()
  endif()
  
 -# execute the command "qmake -query QT_INSTALL_PLUGINS" to get the path of plugins dir.
@@ -28,6 +34,9 @@
 +# qmake is unavailable or unusable, e.g. in cross builds).
 +if(NOT QT_PLUGINS_DIR)
 +    get_target_property(QT_PLUGINS_DIR Qt6::Core QT_PLUGINS_DIR)
++    if(NOT QT_PLUGINS_DIR OR QT_PLUGINS_DIR MATCHES "-NOTFOUND$")
++        set(QT_PLUGINS_DIR "")
++    endif()
  endif()
  
 +# Last resort: the standard multiarch Qt6 plugin location.
