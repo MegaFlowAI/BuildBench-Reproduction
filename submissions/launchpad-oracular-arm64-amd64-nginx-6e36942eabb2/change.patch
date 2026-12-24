@@ -1,25 +1,9 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -117,11 +117,23 @@
- 	cp -Pa $(CURDIR)/contrib $(BUILDDIR_$*)/
- 	cp -Pa $(CURDIR)/src $(BUILDDIR_$*)/
- 	cp -Pa $(CURDIR)/man $(BUILDDIR_$*)/
--	cd $(BUILDDIR_$*) && ./configure $($*_configure_flags)
-+	cd $(BUILDDIR_$*) && ./configure $(bin_configure_flags)
- 
- config.src:
- 	dh_testdir
+@@ -124,4 +124,9 @@
  	mkdir -p $(BUILDDIR_src)
-+	cp -Pa $(CURDIR)/auto $(BUILDDIR_src)/
-+	cp -Pa $(CURDIR)/conf $(BUILDDIR_src)/
-+	cp -Pa $(CURDIR)/configure $(BUILDDIR_src)/
-+	cp -Pa $(CURDIR)/contrib $(BUILDDIR_src)/
-+	cp -Pa $(CURDIR)/src $(BUILDDIR_src)/
-+	cp -Pa $(CURDIR)/man $(BUILDDIR_src)/
-+	cd $(BUILDDIR_src) && ./configure $(basic_configure_flags)
  
--clean.%:
-+clean.arch.%:
+ clean.%:
 +	dh_testdir
  	rm -rf $(BUILDDIR_$*)
 +
