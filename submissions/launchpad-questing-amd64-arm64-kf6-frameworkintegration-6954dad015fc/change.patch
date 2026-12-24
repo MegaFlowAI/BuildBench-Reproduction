@@ -1,9 +1,12 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -8,3 +8,6 @@
+@@ -2,6 +2,9 @@
+ # -*- makefile -*-
  
- override_dh_auto_test:
- 	xvfb-run -a dh_auto_test
-+
-+override_dh_auto_configure:
-+	dh_auto_configure -- -DBUILD_KPACKAGE_INSTALL_HANDLERS=ON
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
++export DEB_CXXFLAGS_MAINT_APPEND = -fno-lto
++export DEB_CFLAGS_MAINT_APPEND = -fno-lto
++export DEB_LDFLAGS_MAINT_APPEND = -Wl,--no-as-needed
+ 
+ %:
+ 	dh $@
