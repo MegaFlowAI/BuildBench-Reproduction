@@ -1,0 +1,42 @@
+--- a/HippoMocks/hippomocks.h
++++ b/HippoMocks/hippomocks.h
+@@ -110,6 +110,12 @@
+ extern "C" void __clear_cache(char *beg, char *end);
+ #endif
+ 
++// AArch64 (ARM64) needs its own instruction sequence for patching functions;
++// the 32-bit ARM sequence below is not valid AArch64 code.
++#if defined(__aarch64__) && defined(__GNUC__)
++#define HIPPOMOCKS_ARM64
++#endif
++
+ #if defined(__GNUC__) && !defined(__EXCEPTIONS)
+ #define HM_NO_EXCEPTIONS
+ class X{};
+@@ -290,6 +296,17 @@
+ 	  *(long long*)(horrible_cast<intptr_t>(origFunc) + 6) = (long long)(horrible_cast<intptr_t>(replacement));
+ 	}
+ #endif
++#elif defined(HIPPOMOCKS_ARM64)
++	// AArch64: load the absolute address of the replacement into x16 and
++	// branch to it.  This is position independent and needs no range check.
++	//   ldr  x16, #8        -> 0x58000050
++	//   br   x16            -> 0xD61F0200
++	//   .quad replacement
++	unsigned int *rawptr = (unsigned int *)((intptr_t)(origFunc) & (~3));
++	rawptr[0] = 0x58000050;
++	rawptr[1] = 0xD61F0200;
++	*(unsigned long long *)(rawptr + 2) = (unsigned long long)(intptr_t)replacement;
++	__clear_cache((char *)rawptr, (char *)rawptr+16);
+ #elif defined(SOME_ARM)
+ 	unsigned int *rawptr = (unsigned int *)((intptr_t)(origFunc) & (~3));
+ 	if ((intptr_t)origFunc & 1) {
+@@ -308,7 +325,7 @@
+   {
+ 	Unprotect _allow_write(origFunc, sizeof(backupData));
+ 	memcpy(origFunc, backupData, sizeof(backupData));
+-#ifdef SOME_ARM
++#if defined(HIPPOMOCKS_ARM64) || defined(SOME_ARM)
+ 	unsigned int *rawptr = (unsigned int *)((intptr_t)(origFunc) & (~3));
+ 	__clear_cache((char *)rawptr, (char *)rawptr+16);
+ #endif

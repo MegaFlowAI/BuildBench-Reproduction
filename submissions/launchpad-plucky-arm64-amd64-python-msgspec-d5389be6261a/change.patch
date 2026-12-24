@@ -1,0 +1,18 @@
+--- a/debian/patches/Build-Python-3.13-wheels-not-free-threaded.patch
++++ b/debian/patches/Build-Python-3.13-wheels-not-free-threaded.patch
+@@ -45,6 +45,7 @@
+  
+ +#if PY313_PLUS
+ +    PyObject *iter_set = PyObject_GetIter(state->structs_set);
+++    if (iter_set == NULL) goto cleanup;
+ +    while ((set_item = PyIter_Next(iter_set)) != NULL) {
+ +#else
+ +    Py_ssize_t set_pos = 0;
+@@ -100,6 +101,7 @@
+      if (Py_EnterRecursiveCall(" while serializing an object")) return -1;
+ +#if PY313_PLUS
+ +    PyObject *iter_set = PyObject_GetIter(obj);
+++    if (iter_set == NULL) goto cleanup;
+ +    while ((item = PyIter_Next(iter_set)) != NULL) {
+ +#else
+ +    Py_ssize_t ppos = 0;

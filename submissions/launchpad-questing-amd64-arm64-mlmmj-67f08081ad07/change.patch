@@ -1,0 +1,45 @@
+--- a/src/init_sockfd.c
++++ b/src/init_sockfd.c
+@@ -52,10 +52,11 @@
+ 	}
+ 
+ 	for (curai = ai; curai != NULL; curai = curai->ai_next) {
+-		if ((sd = socket(ai->ai_family, ai->ai_socktype, ai->ai_protocol)) < 0) {
++		if ((sd = socket(curai->ai_family, curai->ai_socktype,
++				 curai->ai_protocol)) < 0) {
+ 			continue;
+ 		}
+-		if (connect(sd, ai->ai_addr, ai->ai_addrlen) != 0) {
++		if (connect(sd, curai->ai_addr, curai->ai_addrlen) != 0) {
+ 			close(sd);
+ 			sd = -1;
+ 			continue;
+--- a/tests/fakesmtpd.c
++++ b/tests/fakesmtpd.c
+@@ -75,6 +75,8 @@
+ 	if (daemon(1, 0) != 0)
+ 		err(EXIT_FAILURE, "daemon");
+ 	f = fopen("fakesmtp.pid", "w+");
++	if (f == NULL)
++		exit(EXIT_FAILURE);
+ 	fprintf(f, "%d\n", getpid());
+ 	fclose(f);
+ 	for (;;) {
+@@ -85,11 +87,16 @@
+ 			exit(EXIT_FAILURE);
+ 
+ 		mailnum++;
+-		asprintf(&mail, "mail-%d.txt", mailnum);
++		if (asprintf(&mail, "mail-%d.txt", mailnum) < 0)
++			exit(EXIT_FAILURE);
+ 		fp = fopen(mail, "w+");
+ 		fp2 = fopen("debugmail.txt", "w+");
+ 		free(mail);
++		if (fp == NULL || fp2 == NULL)
++			exit(EXIT_FAILURE);
+ 		f = fdopen(c, "rb");
++		if (f == NULL)
++			exit(EXIT_FAILURE);
+ 		dprintf(c, "220 me fake smtp\n");
+ 		fprintf(fp2, "==>: 220 me fake smtp\n");
+ 		bool data = false;
