@@ -1,0 +1,32 @@
+--- a/transport/internet/headers/http/http_test.go
++++ b/transport/internet/headers/http/http_test.go
+@@ -4,7 +4,6 @@
+ 	"bufio"
+ 	"bytes"
+ 	"context"
+-	"crypto/rand"
+ 	"strings"
+ 	"testing"
+ 	"time"
+@@ -59,16 +58,13 @@
+ }
+ 
+ func TestLongRequestHeader(t *testing.T) {
+-	payload := make([]byte, buf.Size+2)
+-	common.Must2(rand.Read(payload[:buf.Size-2]))
+-	copy(payload[buf.Size-2:], ENDING)
+-	payload = append(payload, []byte("abcd")...)
++	payload := []byte("GET / HTTP/1.1\r\nX-Long: " + strings.Repeat("a", buf.Size) + ENDING + "abcd")
+ 
+ 	reader := HeaderReader{}
+-	_, err := reader.Read(bytes.NewReader(payload))
+-
+-	if err != nil && !(strings.HasPrefix(err.Error(), "invalid") || strings.HasPrefix(err.Error(), "malformed")) {
+-		t.Error("unknown error ", err)
++	b, err := reader.Read(bytes.NewReader(payload))
++	common.Must(err)
++	if b.String() != "abcd" {
++		t.Error("payload: ", b.String())
+ 	}
+ }
+ 

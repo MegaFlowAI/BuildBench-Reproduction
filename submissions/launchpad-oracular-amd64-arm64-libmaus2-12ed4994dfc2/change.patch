@@ -1,0 +1,70 @@
+--- a/src/libmaus2/arch/CacheLineSize.cpp
++++ b/src/libmaus2/arch/CacheLineSize.cpp
+@@ -41,16 +41,45 @@
+  * @return size of a (level 1) cache line in bytes
+  **/
+ #if defined(__linux__)
++static uint64_t getCacheLineSizeFromSysfs()
++{
++	char const * const paths[] = {
++		"/sys/devices/system/cpu/cpu0/cache/index0/coherency_line_size",
++		"/sys/devices/system/cpu/cpu0/cache/index1/coherency_line_size",
++		"/sys/devices/system/cpu/cpu0/cache/index2/coherency_line_size",
++		"/sys/devices/system/cpu/cpu0/cache/index3/coherency_line_size"
++	};
++
++	for ( unsigned int i = 0; i < sizeof(paths)/sizeof(paths[0]); ++i )
++	{
++		FILE * fp = fopen(paths[i], "r");
++
++		if ( ! fp )
++			continue;
++
++		unsigned long long v = 0;
++		int const ret = fscanf(fp, "%llu", &v);
++		fclose(fp);
++
++		if ( ret == 1 && v > 0 )
++			return static_cast<uint64_t>(v);
++	}
++
++	return 0;
++}
++
+ static uint64_t getCacheLineSizeLocal()
+ {
+-	FILE *fp = NULL;
+-	fp = fopen("/sys/devices/system/cpu/cpu0/cache/index0/coherency_line_size", "r");
+-	uint64_t i = 0;
+-	if(fp){
+-		fscanf(fp, "%d", &i);
+-		fclose(fp);
++	#if defined(LIBMAUS2_HAVE_SYSCONF) && defined(_SC_LEVEL1_DCACHE_LINESIZE)
++	{
++		long const v = sysconf(_SC_LEVEL1_DCACHE_LINESIZE);
++
++		if ( v > 0 )
++			return static_cast<uint64_t>(v);
+ 	}
+-	return i;
++	#endif
++
++	return getCacheLineSizeFromSysfs();
+ }
+ #elif defined(_WIN32)
+ static uint64_t getCacheLineSizeLocal()
+@@ -114,7 +143,13 @@
+ 
+ 	if ( ! cachelinesizeinitcomplete.load() )
+ 	{
+-		cachelinesize.store(getCacheLineSizeLocal());
++		uint64_t detected = getCacheLineSizeLocal();
++
++		/* ensure a valid non-zero power of two alignment for aligned allocation */
++		if ( detected < 16 || detected > (1ull << 16) || ((detected & (detected - 1)) != 0) )
++			detected = 64;
++
++		cachelinesize.store(static_cast<unsigned int>(detected));
+ 		cachelinesizeinitcomplete.store(1);
+ 	}
+ 

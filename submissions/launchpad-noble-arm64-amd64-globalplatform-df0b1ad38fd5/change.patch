@@ -1,0 +1,23 @@
+--- a/globalplatform/cmake_modules/AddMockedTest.cmake
++++ b/globalplatform/cmake_modules/AddMockedTest.cmake
+@@ -45,7 +45,7 @@
+     # create link flags for mocks
+     set(link_flags "")
+     foreach (mock ${ADD_MOCKED_TEST_MOCKS})
+-      set(link_flags "${link_flags} -Wl,--wrap=${mock}")
++      set(link_flags "${link_flags} -Wl,--wrap=${mock} -Wl,--undefined=__wrap_${mock}")
+     endforeach(mock)
+   ELSE()
+ 	MESSAGE(WARNING "--wrap linker flag not supported, mocked test not supported.")
+--- a/globalplatform/src/testUtil.c
++++ b/globalplatform/src/testUtil.c
+@@ -25,6 +25,9 @@
+ 
+ #define MIN(a,b) a < b ? a : b
+ 
++#if defined(__GNUC__)
++__attribute__((used, externally_visible))
++#endif
+ int __wrap_RAND_bytes(unsigned char *buf, int num) {
+ 	BYTE *__random = (BYTE *) mock();
+ 	check_expected(num);

@@ -1,0 +1,27 @@
+--- a/ecmwflibs/_ecmwflibs.cc
++++ b/ecmwflibs/_ecmwflibs.cc
+@@ -4,12 +4,8 @@
+ #include <eccodes.h>
+ #include <magics_config.h>
+ 
+-extern "C" const char* knowndrivers_();
+-
+ static PyObject* versions(PyObject *self, PyObject *args) {
+-    long s = grib_get_api_version(); // Force linking
+-    auto p = knowndrivers_();
+-
++    (void)grib_get_api_version(); // Force linking
+ 
+     return Py_BuildValue("{s:s,s:s}",
+         "eccodes", ECCODES_VERSION_STR,
+--- a/setup.py
++++ b/setup.py
+@@ -30,7 +30,7 @@
+ 
+ libdir = os.path.realpath("/usr/lib")
+ incdir = os.path.realpath("/usr/include")
+-libs = ["eccodes", "MagPlus"]
++libs = ["eccodes"]
+ 
+ 
+ # https://docs.python.org/3/distutils/apiref.html

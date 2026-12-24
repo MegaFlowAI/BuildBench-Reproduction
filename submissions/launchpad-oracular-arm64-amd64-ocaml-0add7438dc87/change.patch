@@ -1,0 +1,33 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,6 +2,21 @@
+ 
+ include /usr/share/dpkg/pkg-info.mk
+ include /usr/share/dpkg/buildflags.mk
++
++# OCaml does not support Link Time Optimization: its runtime relies on
++# symbols defined in hand-written assembly and it generates C stubs whose
++# declarations do not match the primitive definitions.  Ubuntu enables LTO
++# by default, which makes custom links emit -Wlto-type-mismatch warnings and
++# breaks -output-complete-obj links in the test suite.  Strip the LTO flags
++# from the build flags so that OCaml is built without LTO.
++LTO_FLAGS := -flto% -ffat-lto-objects
++DEB_CFLAGS := $(filter-out $(LTO_FLAGS),$(DEB_CFLAGS))
++DEB_CXXFLAGS := $(filter-out $(LTO_FLAGS),$(DEB_CXXFLAGS))
++DEB_LDFLAGS := $(filter-out $(LTO_FLAGS),$(DEB_LDFLAGS))
++CFLAGS := $(filter-out $(LTO_FLAGS),$(CFLAGS))
++CXXFLAGS := $(filter-out $(LTO_FLAGS),$(CXXFLAGS))
++LDFLAGS := $(filter-out $(LTO_FLAGS),$(LDFLAGS))
++export CFLAGS CXXFLAGS LDFLAGS
+ 
+ PACKAGE := ocaml
+ ALL_PACKAGES := $(shell dh_listpackages)
+@@ -51,7 +66,7 @@
+ export OCAML_STDLIB_DIR
+ 
+ export DEB_BUILD_MAINT_OPTIONS=hardening=+bindnow
+-export CCLINKFLAGS=$(shell dpkg-buildflags --get LDFLAGS)
++export CCLINKFLAGS=$(filter-out $(LTO_FLAGS),$(shell dpkg-buildflags --get LDFLAGS))
+ 
+ CONFIGURE_OPTS := \
+   --enable-ocamltest \

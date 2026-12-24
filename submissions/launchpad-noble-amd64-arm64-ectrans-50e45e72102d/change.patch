@@ -1,0 +1,69 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -17,6 +17,66 @@
+ ### Find (optional) dependencies 
+ 
+ ecbuild_find_package( NAME fiat REQUIRED )
++
++# Some Debian fiat packages export a compiler-specific Fortran module
++# directory that does not match the installed multi-arch module path.
++if( TARGET fiat )
++  get_target_property( _fiat_include_dirs fiat INTERFACE_INCLUDE_DIRECTORIES )
++  if( _fiat_include_dirs )
++    set( _fiat_missing_dirs "" )
++    foreach( _dir IN LISTS _fiat_include_dirs )
++      if( _dir MATCHES "^\\$<" )
++        continue()
++      endif()
++      if( NOT EXISTS "${_dir}" )
++        list( APPEND _fiat_missing_dirs "${_dir}" )
++      endif()
++    endforeach()
++    if( _fiat_missing_dirs )
++      set( _fiat_module_dir "" )
++      foreach( _dir IN LISTS _fiat_missing_dirs )
++        get_filename_component( _parent "${_dir}" DIRECTORY )
++        get_filename_component( _fortran_root "${_parent}" DIRECTORY )
++        get_filename_component( _lib_root "${_fortran_root}" DIRECTORY )
++        set( _fiat_mods "" )
++        file( GLOB_RECURSE _fiat_mods FOLLOW_SYMLINKS LIST_DIRECTORIES false "${_fortran_root}/yomhook.mod" )
++        if( NOT _fiat_mods )
++          file( GLOB_RECURSE _fiat_mods FOLLOW_SYMLINKS LIST_DIRECTORIES false "${_lib_root}/yomhook.mod" )
++        endif()
++        if( NOT _fiat_mods )
++          file( GLOB _fiat_mods
++            "${_fortran_root}/*/fiat/yomhook.mod"
++            "${_fortran_root}/*/yomhook.mod"
++            "${_fortran_root}/yomhook.mod"
++            "${_lib_root}/fiat/yomhook.mod"
++            "${_lib_root}/yomhook.mod"
++            "/usr/include/fiat/yomhook.mod"
++            "/usr/include/yomhook.mod"
++            "/usr/module/fiat/yomhook.mod" )
++        endif()
++        if( _fiat_mods )
++          list( SORT _fiat_mods )
++          list( GET _fiat_mods 0 _fiat_mod )
++          get_filename_component( _fiat_module_dir "${_fiat_mod}" DIRECTORY )
++          break()
++        endif()
++      endforeach()
++      if( _fiat_module_dir )
++        set( _fiat_include_dirs_fixed "" )
++        foreach( _dir IN LISTS _fiat_include_dirs )
++          if( _dir MATCHES "^\\$<" OR EXISTS "${_dir}" )
++            list( APPEND _fiat_include_dirs_fixed "${_dir}" )
++          else()
++            list( APPEND _fiat_include_dirs_fixed "${_fiat_module_dir}" )
++          endif()
++        endforeach()
++        list( REMOVE_DUPLICATES _fiat_include_dirs_fixed )
++        set_target_properties( fiat PROPERTIES
++          INTERFACE_INCLUDE_DIRECTORIES "${_fiat_include_dirs_fixed}" )
++      endif()
++    endif()
++  endif()
++endif()
+ 
+ ecbuild_add_option( FEATURE MPI 
+                     DESCRIPTION "Support for MPI distributed memory parallelism"

@@ -1,0 +1,58 @@
+--- a/src/Output.cxx
++++ b/src/Output.cxx
+@@ -17,6 +17,26 @@
+ #include "Output.h"
+ #include "Options.h"
+ #include "Utils.h"
++
++// GCC 14 on AArch64 predefines ACLE attribute keywords as macros in C++
++// mode (for example __arm_streaming expands to [[__arm_streaming__]]).
++// These definitions conflict with the keyword names expanded by Clang's
++// TokenKinds.def when compiling against the Clang headers.
++#if defined(__aarch64__)
++#  undef __arm_streaming
++#  undef __arm_streaming_compatible
++#  undef __arm_locally_streaming
++#  undef __arm_in
++#  undef __arm_out
++#  undef __arm_inout
++#  undef __arm_new
++#  undef __arm_preserves
++#  undef __arm_sme_state
++#  undef __arm_sme_state_size
++#  undef __arm_sme_callers
++#  undef __arm_sme_streaming_capable
++#  undef __arm_aarch64_sve_pcs
++#endif
+ 
+ #include "llvm/Config/llvm-config.h"
+ 
+--- a/src/RunClang.cxx
++++ b/src/RunClang.cxx
+@@ -18,6 +18,26 @@
+ #include "Options.h"
+ #include "Output.h"
+ #include "Utils.h"
++
++// GCC 14 on AArch64 predefines ACLE attribute keywords as macros in C++
++// mode (for example __arm_streaming expands to [[__arm_streaming__]]).
++// These definitions conflict with the keyword names expanded by Clang's
++// TokenKinds.def when compiling against the Clang headers.
++#if defined(__aarch64__)
++#  undef __arm_streaming
++#  undef __arm_streaming_compatible
++#  undef __arm_locally_streaming
++#  undef __arm_in
++#  undef __arm_out
++#  undef __arm_inout
++#  undef __arm_new
++#  undef __arm_preserves
++#  undef __arm_sme_state
++#  undef __arm_sme_state_size
++#  undef __arm_sme_callers
++#  undef __arm_sme_streaming_capable
++#  undef __arm_aarch64_sve_pcs
++#endif
+ 
+ #include "llvm/Config/llvm-config.h"
+ 

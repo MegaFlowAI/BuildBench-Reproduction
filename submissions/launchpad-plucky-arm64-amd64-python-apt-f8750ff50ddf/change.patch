@@ -1,0 +1,23 @@
+--- a/apt/cache.py
++++ b/apt/cache.py
+@@ -170,6 +170,9 @@
+         check if the required apt directories/files are there and if
+         not create them
+         """
++        if rootdir == "/":
++            # Never create files or directories in the real system root.
++            return
+         files = [
+             "/var/lib/dpkg/status",
+             "/etc/apt/sources.list",
+--- a/tests/test_lp659438.py
++++ b/tests/test_lp659438.py
+@@ -64,7 +64,7 @@
+     def tearDown(self):
+         # this resets the rootdir apt_pkg.config to ensure it does not
+         # "pollute" the later tests
+-        apt.cache.Cache(rootdir="/")
++        self.resetConfig()
+         shutil.rmtree(self.chroot_path)
+ 
+     def test_survive_reqreinst(self):

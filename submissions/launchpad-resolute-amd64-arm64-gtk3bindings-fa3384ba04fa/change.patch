@@ -1,0 +1,12 @@
+--- a/Makefile
++++ b/Makefile
+@@ -10,6 +10,9 @@
+  -FE.\
+ 
+ all:${UNITS_DIR}/gtk3.ppu ${UNITS_DIR}/pangocairo1.ppu
++
++# Both fpc invocations write to the same -FU directory; serialize them.
++.NOTPARALLEL:
+ 
+ install: all install-binaries install-sources
+ 

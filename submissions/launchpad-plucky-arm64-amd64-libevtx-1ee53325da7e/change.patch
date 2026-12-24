@@ -1,0 +1,20 @@
+--- a/common/memory.h
++++ b/common/memory.h
+@@ -117,8 +117,17 @@
+ /* Memory set
+  */
+ #if defined( HAVE_MEMSET ) || defined( WINAPI )
++#if defined( __GNUC__ ) && !defined( __clang__ ) && !defined( WINAPI )
++extern void *memory_set_data(
++              void *buffer,
++              int value,
++              size_t count ) __asm__( "memset" );
++#define memory_set( buffer, value, count ) \
++	memory_set_data( (void *) buffer, (int) value, count )
++#else
+ #define memory_set( buffer, value, count ) \
+ 	memset( (void *) buffer, (int) value, count )
++#endif
+ #endif
+ 
+ #if defined( __cplusplus )

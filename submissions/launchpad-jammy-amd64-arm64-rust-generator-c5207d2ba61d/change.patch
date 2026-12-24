@@ -1,0 +1,177 @@
+--- a/build.rs
++++ b/build.rs
+@@ -7,13 +7,17 @@
+ use rustc_version::{version_meta, Channel};
+ 
+ fn main() {
++    let target: String = env::var("TARGET").unwrap();
++
+     // Set cfg flags depending on release channel
+     if let Channel::Nightly = version_meta().unwrap().channel {
+-        return println!("cargo:rustc-cfg=nightly");
++        println!("cargo:rustc-cfg=nightly");
++        if !target.starts_with("aarch64") && !target.starts_with("arm64") {
++            return;
++        }
+     }
+ 
+     // for the stable build asm lib
+-    let target: String = env::var("TARGET").unwrap();
+     let is_win_gnu = target.ends_with("windows-gnu");
+     let is_win_msvc = target.ends_with("windows-msvc");
+     let is_win = is_win_gnu || is_win_msvc;
+@@ -26,6 +30,7 @@
+         // "powerpc" => "ppc32",
+         // "powerpc64" => "ppc64",
+         "x86_64" => "x86_64",
++        "aarch64" | "arm64" => "arm64",
+         _ => {
+             panic!("Unsupported architecture: {}", target);
+         }
+--- a/src/detail/aarch64_unix.rs
++++ b/src/detail/aarch64_unix.rs
+@@ -0,0 +1,62 @@
++use crate::detail::align_down;
++use crate::reg_context::InitFn;
++use crate::stack::Stack;
++
++#[link(name = "asm", kind = "static")]
++extern "C" {
++    pub fn bootstrap_green_task();
++    pub fn prefetch(data: *const usize);
++    pub fn swap_registers(out_regs: *mut Registers, in_regs: *const Registers);
++}
++
++// Layout must match src/detail/asm/asm_arm64_aapcs_elf_gas.S:
++// x19-x30, sp, padding, d8-d15.
++#[repr(C, align(16))]
++#[derive(Debug)]
++pub struct Registers {
++    gpr: [usize; 22],
++}
++
++impl Registers {
++    pub fn new() -> Registers {
++        Registers { gpr: [0; 22] }
++    }
++
++    #[inline]
++    pub fn prefetch(&self) {
++        unsafe {
++            prefetch(self as *const _ as *const usize);
++            prefetch(self.gpr[12] as *const usize);
++        }
++    }
++}
++
++pub fn initialize_call_frame(
++    regs: &mut Registers,
++    fptr: InitFn,
++    arg: usize,
++    arg2: *mut usize,
++    stack: &Stack,
++) {
++    // Register indices in Registers::gpr
++    const RUSTRT_X19: usize = 0;
++    const RUSTRT_X20: usize = 1;
++    const RUSTRT_X21: usize = 2;
++    const RUSTRT_X29: usize = 10;
++    const RUSTRT_X30: usize = 11;
++    const RUSTRT_SP: usize = 12;
++
++    let sp = align_down(stack.end());
++
++    // bootstrap_green_task passes arg/arg2 in x0/x1 and calls fptr via x21.
++    regs.gpr[RUSTRT_X19] = arg;
++    regs.gpr[RUSTRT_X20] = arg2 as usize;
++    regs.gpr[RUSTRT_X21] = fptr as usize;
++
++    // Last frame pointer on the stack should be 0.
++    regs.gpr[RUSTRT_X29] = 0;
++
++    // First return target after swap_registers loads this context.
++    regs.gpr[RUSTRT_X30] = bootstrap_green_task as usize;
++    regs.gpr[RUSTRT_SP] = sp as usize;
++}
+--- a/src/detail/asm/asm_arm64_aapcs_elf_gas.S
++++ b/src/detail/asm/asm_arm64_aapcs_elf_gas.S
+@@ -0,0 +1,55 @@
++.text
++.globl prefetch
++.type prefetch,@function
++.p2align 4
++prefetch:
++    prfm pldl1keep, [x0]
++    ret
++.size prefetch,.-prefetch
++
++.text
++.globl bootstrap_green_task
++.type bootstrap_green_task,@function
++.p2align 4
++bootstrap_green_task:
++    mov x0, x19
++    mov x1, x20
++    blr x21
++    brk #0
++.size bootstrap_green_task,.-bootstrap_green_task
++
++.text
++.globl swap_registers
++.type swap_registers,@function
++.p2align 4
++swap_registers:
++    stp x19, x20, [x0, #0]
++    stp x21, x22, [x0, #16]
++    stp x23, x24, [x0, #32]
++    stp x25, x26, [x0, #48]
++    stp x27, x28, [x0, #64]
++    stp x29, x30, [x0, #80]
++    mov x9, sp
++    str x9, [x0, #96]
++    stp d8, d9, [x0, #112]
++    stp d10, d11, [x0, #128]
++    stp d12, d13, [x0, #144]
++    stp d14, d15, [x0, #160]
++
++    ldp x19, x20, [x1, #0]
++    ldp x21, x22, [x1, #16]
++    ldp x23, x24, [x1, #32]
++    ldp x25, x26, [x1, #48]
++    ldp x27, x28, [x1, #64]
++    ldp x29, x30, [x1, #80]
++    ldr x9, [x1, #96]
++    mov sp, x9
++    ldp d8, d9, [x1, #112]
++    ldp d10, d11, [x1, #128]
++    ldp d12, d13, [x1, #144]
++    ldp d14, d15, [x1, #160]
++    ret
++.size swap_registers,.-swap_registers
++
++/* Mark that we don't need executable stack. */
++.section .note.GNU-stack,"",%progbits
+--- a/src/detail/mod.rs
++++ b/src/detail/mod.rs
+@@ -25,6 +25,10 @@
+ #[path = "x86_64_unix.rs"]
+ pub mod asm;
+ 
++#[cfg(all(unix, target_arch = "aarch64"))]
++#[path = "aarch64_unix.rs"]
++pub mod asm;
++
+ #[cfg(all(windows, target_arch = "x86_64"))]
+ #[path = "x86_64_windows.rs"]
+ pub mod asm;
+--- a/src/stack/mod.rs
++++ b/src/stack/mod.rs
+@@ -8,7 +8,7 @@
+ use std::os::raw::c_void;
+ use std::ptr;
+ 
+-#[cfg(all(unix, target_arch = "x86_64"))]
++#[cfg(all(unix, any(target_arch = "x86_64", target_arch = "aarch64")))]
+ #[path = "unix.rs"]
+ pub mod sys;
+ 

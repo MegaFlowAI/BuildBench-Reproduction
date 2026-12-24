@@ -1,0 +1,285 @@
+--- a/src/kem/kyber/pqclean_kyber1024_aarch64/kem.c
++++ b/src/kem/kyber/pqclean_kyber1024_aarch64/kem.c
+@@ -21,8 +21,8 @@
+ *
+ * Returns 0 (success)
+ **************************************************/
+-int PQCLEAN_KYBER1024_AARCH64_crypto_kem_keypair(uint8_t pk[KYBER_PUBLICKEYBYTES],
+-        uint8_t sk[KYBER_SECRETKEYBYTES]) {
++int PQCLEAN_KYBER1024_AARCH64_crypto_kem_keypair(uint8_t *pk,
++        uint8_t *sk) {
+     size_t i;
+     indcpa_keypair(pk, sk);
+     for (i = 0; i < KYBER_INDCPA_PUBLICKEYBYTES; i++) {
+@@ -49,9 +49,9 @@
+ *
+ * Returns 0 (success)
+ **************************************************/
+-int PQCLEAN_KYBER1024_AARCH64_crypto_kem_enc(uint8_t ct[KYBER_CIPHERTEXTBYTES],
+-        uint8_t ss[KYBER_SSBYTES],
+-        const uint8_t pk[KYBER_PUBLICKEYBYTES]) {
++int PQCLEAN_KYBER1024_AARCH64_crypto_kem_enc(uint8_t *ct,
++        uint8_t *ss,
++        const uint8_t *pk) {
+     uint8_t buf[2 * KYBER_SYMBYTES];
+     /* Will contain key, coins */
+     uint8_t kr[2 * KYBER_SYMBYTES];
+@@ -91,9 +91,9 @@
+ *
+ * On failure, ss will contain a pseudo-random value.
+ **************************************************/
+-int PQCLEAN_KYBER1024_AARCH64_crypto_kem_dec(uint8_t ss[KYBER_SSBYTES],
+-        const uint8_t ct[KYBER_CIPHERTEXTBYTES],
+-        const uint8_t sk[KYBER_SECRETKEYBYTES]) {
++int PQCLEAN_KYBER1024_AARCH64_crypto_kem_dec(uint8_t *ss,
++        const uint8_t *ct,
++        const uint8_t *sk) {
+     size_t i;
+     int fail;
+     uint8_t buf[2 * KYBER_SYMBYTES];
+--- a/src/kem/kyber/pqclean_kyber1024_aarch64/poly.c
++++ b/src/kem/kyber/pqclean_kyber1024_aarch64/poly.c
+@@ -15,7 +15,7 @@
+ *                            (of length KYBER_POLYCOMPRESSEDBYTES)
+ *              - const poly *a: pointer to input polynomial
+ **************************************************/
+-void poly_compress(uint8_t r[KYBER_POLYCOMPRESSEDBYTES], const int16_t *a) {
++void poly_compress(uint8_t r[KYBER_POLYCOMPRESSEDBYTES], const int16_t a[KYBER_N]) {
+     unsigned int i, j;
+     int16_t u;
+     uint8_t t[8];
+@@ -47,7 +47,7 @@
+ *              - const uint8_t *a: pointer to input byte array
+ *                                  (of length KYBER_POLYCOMPRESSEDBYTES bytes)
+ **************************************************/
+-void poly_decompress(int16_t *r, const uint8_t a[KYBER_POLYCOMPRESSEDBYTES]) {
++void poly_decompress(int16_t r[KYBER_N], const uint8_t a[KYBER_POLYCOMPRESSEDBYTES]) {
+     unsigned int i;
+ 
+     unsigned int j;
+@@ -78,7 +78,7 @@
+ *                            (needs space for KYBER_POLYBYTES bytes)
+ *              - const poly *a: pointer to input polynomial
+ **************************************************/
+-void poly_tobytes(uint8_t r[KYBER_POLYBYTES], const int16_t *a) {
++void poly_tobytes(uint8_t r[KYBER_POLYBYTES], const int16_t a[KYBER_N]) {
+     unsigned int i;
+     uint16_t t0, t1;
+ 
+@@ -104,7 +104,7 @@
+ *              - const uint8_t *a: pointer to input byte array
+ *                                  (of KYBER_POLYBYTES bytes)
+ **************************************************/
+-void poly_frombytes(int16_t *r, const uint8_t a[KYBER_POLYBYTES]) {
++void poly_frombytes(int16_t r[KYBER_N], const uint8_t a[KYBER_POLYBYTES]) {
+     uint8x16x3_t neon_buf;
+     uint16x8x4_t tmp;
+     int16x8x4_t value;
+@@ -148,7 +148,7 @@
+ * Arguments:   - poly *r: pointer to output polynomial
+ *              - const uint8_t *msg: pointer to input message
+ **************************************************/
+-void poly_frommsg(int16_t *r, const uint8_t msg[KYBER_INDCPA_MSGBYTES]) {
++void poly_frommsg(int16_t r[KYBER_N], const uint8_t msg[KYBER_INDCPA_MSGBYTES]) {
+     unsigned int i, j;
+     int16_t mask;
+ 
+@@ -169,7 +169,7 @@
+ * Arguments:   - uint8_t *msg: pointer to output message
+ *              - const poly *a: pointer to input polynomial
+ **************************************************/
+-void poly_tomsg(uint8_t msg[KYBER_INDCPA_MSGBYTES], const int16_t *a) {
++void poly_tomsg(uint8_t msg[KYBER_INDCPA_MSGBYTES], const int16_t a[KYBER_N]) {
+     unsigned int i, j;
+     uint16_t t;
+ 
+--- a/src/kem/kyber/pqclean_kyber512_aarch64/kem.c
++++ b/src/kem/kyber/pqclean_kyber512_aarch64/kem.c
+@@ -21,8 +21,8 @@
+ *
+ * Returns 0 (success)
+ **************************************************/
+-int PQCLEAN_KYBER512_AARCH64_crypto_kem_keypair(uint8_t pk[KYBER_PUBLICKEYBYTES],
+-        uint8_t sk[KYBER_SECRETKEYBYTES]) {
++int PQCLEAN_KYBER512_AARCH64_crypto_kem_keypair(uint8_t *pk,
++        uint8_t *sk) {
+     size_t i;
+     indcpa_keypair(pk, sk);
+     for (i = 0; i < KYBER_INDCPA_PUBLICKEYBYTES; i++) {
+@@ -49,9 +49,9 @@
+ *
+ * Returns 0 (success)
+ **************************************************/
+-int PQCLEAN_KYBER512_AARCH64_crypto_kem_enc(uint8_t ct[KYBER_CIPHERTEXTBYTES],
+-        uint8_t ss[KYBER_SSBYTES],
+-        const uint8_t pk[KYBER_PUBLICKEYBYTES]) {
++int PQCLEAN_KYBER512_AARCH64_crypto_kem_enc(uint8_t *ct,
++        uint8_t *ss,
++        const uint8_t *pk) {
+     uint8_t buf[2 * KYBER_SYMBYTES];
+     /* Will contain key, coins */
+     uint8_t kr[2 * KYBER_SYMBYTES];
+@@ -91,9 +91,9 @@
+ *
+ * On failure, ss will contain a pseudo-random value.
+ **************************************************/
+-int PQCLEAN_KYBER512_AARCH64_crypto_kem_dec(uint8_t ss[KYBER_SSBYTES],
+-        const uint8_t ct[KYBER_CIPHERTEXTBYTES],
+-        const uint8_t sk[KYBER_SECRETKEYBYTES]) {
++int PQCLEAN_KYBER512_AARCH64_crypto_kem_dec(uint8_t *ss,
++        const uint8_t *ct,
++        const uint8_t *sk) {
+     size_t i;
+     int fail;
+     uint8_t buf[2 * KYBER_SYMBYTES];
+--- a/src/kem/kyber/pqclean_kyber512_aarch64/poly.c
++++ b/src/kem/kyber/pqclean_kyber512_aarch64/poly.c
+@@ -15,7 +15,7 @@
+ *                            (of length KYBER_POLYCOMPRESSEDBYTES)
+ *              - const poly *a: pointer to input polynomial
+ **************************************************/
+-void poly_compress(uint8_t r[KYBER_POLYCOMPRESSEDBYTES], const int16_t *a) {
++void poly_compress(uint8_t r[KYBER_POLYCOMPRESSEDBYTES], const int16_t a[KYBER_N]) {
+     unsigned int i, j;
+     int16_t u;
+     uint8_t t[8];
+@@ -46,7 +46,7 @@
+ *              - const uint8_t *a: pointer to input byte array
+ *                                  (of length KYBER_POLYCOMPRESSEDBYTES bytes)
+ **************************************************/
+-void poly_decompress(int16_t *r, const uint8_t a[KYBER_POLYCOMPRESSEDBYTES]) {
++void poly_decompress(int16_t r[KYBER_N], const uint8_t a[KYBER_POLYCOMPRESSEDBYTES]) {
+     unsigned int i;
+ 
+     for (i = 0; i < KYBER_N / 2; i++) {
+@@ -65,7 +65,7 @@
+ *                            (needs space for KYBER_POLYBYTES bytes)
+ *              - const poly *a: pointer to input polynomial
+ **************************************************/
+-void poly_tobytes(uint8_t r[KYBER_POLYBYTES], const int16_t *a) {
++void poly_tobytes(uint8_t r[KYBER_POLYBYTES], const int16_t a[KYBER_N]) {
+     unsigned int i;
+     uint16_t t0, t1;
+ 
+@@ -91,7 +91,7 @@
+ *              - const uint8_t *a: pointer to input byte array
+ *                                  (of KYBER_POLYBYTES bytes)
+ **************************************************/
+-void poly_frombytes(int16_t *r, const uint8_t a[KYBER_POLYBYTES]) {
++void poly_frombytes(int16_t r[KYBER_N], const uint8_t a[KYBER_POLYBYTES]) {
+     uint8x16x3_t neon_buf;
+     uint16x8x4_t tmp;
+     int16x8x4_t value;
+@@ -135,7 +135,7 @@
+ * Arguments:   - poly *r: pointer to output polynomial
+ *              - const uint8_t *msg: pointer to input message
+ **************************************************/
+-void poly_frommsg(int16_t *r, const uint8_t msg[KYBER_INDCPA_MSGBYTES]) {
++void poly_frommsg(int16_t r[KYBER_N], const uint8_t msg[KYBER_INDCPA_MSGBYTES]) {
+     unsigned int i, j;
+     int16_t mask;
+ 
+@@ -156,7 +156,7 @@
+ * Arguments:   - uint8_t *msg: pointer to output message
+ *              - const poly *a: pointer to input polynomial
+ **************************************************/
+-void poly_tomsg(uint8_t msg[KYBER_INDCPA_MSGBYTES], const int16_t *a) {
++void poly_tomsg(uint8_t msg[KYBER_INDCPA_MSGBYTES], const int16_t a[KYBER_N]) {
+     unsigned int i, j;
+     uint16_t t;
+ 
+--- a/src/kem/kyber/pqclean_kyber768_aarch64/kem.c
++++ b/src/kem/kyber/pqclean_kyber768_aarch64/kem.c
+@@ -21,8 +21,8 @@
+ *
+ * Returns 0 (success)
+ **************************************************/
+-int PQCLEAN_KYBER768_AARCH64_crypto_kem_keypair(uint8_t pk[KYBER_PUBLICKEYBYTES],
+-        uint8_t sk[KYBER_SECRETKEYBYTES]) {
++int PQCLEAN_KYBER768_AARCH64_crypto_kem_keypair(uint8_t *pk,
++        uint8_t *sk) {
+     size_t i;
+     indcpa_keypair(pk, sk);
+     for (i = 0; i < KYBER_INDCPA_PUBLICKEYBYTES; i++) {
+@@ -49,9 +49,9 @@
+ *
+ * Returns 0 (success)
+ **************************************************/
+-int PQCLEAN_KYBER768_AARCH64_crypto_kem_enc(uint8_t ct[KYBER_CIPHERTEXTBYTES],
+-        uint8_t ss[KYBER_SSBYTES],
+-        const uint8_t pk[KYBER_PUBLICKEYBYTES]) {
++int PQCLEAN_KYBER768_AARCH64_crypto_kem_enc(uint8_t *ct,
++        uint8_t *ss,
++        const uint8_t *pk) {
+     uint8_t buf[2 * KYBER_SYMBYTES];
+     /* Will contain key, coins */
+     uint8_t kr[2 * KYBER_SYMBYTES];
+@@ -91,9 +91,9 @@
+ *
+ * On failure, ss will contain a pseudo-random value.
+ **************************************************/
+-int PQCLEAN_KYBER768_AARCH64_crypto_kem_dec(uint8_t ss[KYBER_SSBYTES],
+-        const uint8_t ct[KYBER_CIPHERTEXTBYTES],
+-        const uint8_t sk[KYBER_SECRETKEYBYTES]) {
++int PQCLEAN_KYBER768_AARCH64_crypto_kem_dec(uint8_t *ss,
++        const uint8_t *ct,
++        const uint8_t *sk) {
+     size_t i;
+     int fail;
+     uint8_t buf[2 * KYBER_SYMBYTES];
+--- a/src/kem/kyber/pqclean_kyber768_aarch64/poly.c
++++ b/src/kem/kyber/pqclean_kyber768_aarch64/poly.c
+@@ -15,7 +15,7 @@
+ *                            (of length KYBER_POLYCOMPRESSEDBYTES)
+ *              - const poly *a: pointer to input polynomial
+ **************************************************/
+-void poly_compress(uint8_t r[KYBER_POLYCOMPRESSEDBYTES], const int16_t *a) {
++void poly_compress(uint8_t r[KYBER_POLYCOMPRESSEDBYTES], const int16_t a[KYBER_N]) {
+     unsigned int i, j;
+     int16_t u;
+     uint8_t t[8];
+@@ -46,7 +46,7 @@
+ *              - const uint8_t *a: pointer to input byte array
+ *                                  (of length KYBER_POLYCOMPRESSEDBYTES bytes)
+ **************************************************/
+-void poly_decompress(int16_t *r, const uint8_t a[KYBER_POLYCOMPRESSEDBYTES]) {
++void poly_decompress(int16_t r[KYBER_N], const uint8_t a[KYBER_POLYCOMPRESSEDBYTES]) {
+     unsigned int i;
+ 
+     for (i = 0; i < KYBER_N / 2; i++) {
+@@ -65,7 +65,7 @@
+ *                            (needs space for KYBER_POLYBYTES bytes)
+ *              - const poly *a: pointer to input polynomial
+ **************************************************/
+-void poly_tobytes(uint8_t r[KYBER_POLYBYTES], const int16_t *a) {
++void poly_tobytes(uint8_t r[KYBER_POLYBYTES], const int16_t a[KYBER_N]) {
+     unsigned int i;
+     uint16_t t0, t1;
+ 
+@@ -91,7 +91,7 @@
+ *              - const uint8_t *a: pointer to input byte array
+ *                                  (of KYBER_POLYBYTES bytes)
+ **************************************************/
+-void poly_frombytes(int16_t *r, const uint8_t a[KYBER_POLYBYTES]) {
++void poly_frombytes(int16_t r[KYBER_N], const uint8_t a[KYBER_POLYBYTES]) {
+     uint8x16x3_t neon_buf;
+     uint16x8x4_t tmp;
+     int16x8x4_t value;
+@@ -135,7 +135,7 @@
+ * Arguments:   - poly *r: pointer to output polynomial
+ *              - const uint8_t *msg: pointer to input message
+ **************************************************/
+-void poly_frommsg(int16_t *r, const uint8_t msg[KYBER_INDCPA_MSGBYTES]) {
++void poly_frommsg(int16_t r[KYBER_N], const uint8_t msg[KYBER_INDCPA_MSGBYTES]) {
+     unsigned int i, j;
+     int16_t mask;
+ 
+@@ -156,7 +156,7 @@
+ * Arguments:   - uint8_t *msg: pointer to output message
+ *              - const poly *a: pointer to input polynomial
+ **************************************************/
+-void poly_tomsg(uint8_t msg[KYBER_INDCPA_MSGBYTES], const int16_t *a) {
++void poly_tomsg(uint8_t msg[KYBER_INDCPA_MSGBYTES], const int16_t a[KYBER_N]) {
+     unsigned int i, j;
+     uint16_t t;
+ 

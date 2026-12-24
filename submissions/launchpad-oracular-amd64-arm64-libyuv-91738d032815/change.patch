@@ -1,0 +1,76 @@
+--- a/source/rotate_neon64.cc
++++ b/source/rotate_neon64.cc
+@@ -27,7 +27,7 @@
+                         int dst_stride,
+                         int width) {
+   const uint8_t* src_temp;
+-  asm("1:                                                \n"
++  asm volatile("1:                                                \n"
+       "mov   %[src_temp], %[src]                         \n"
+ 
+       "ld1   {v16.16b}, [%[src_temp]], %[src_stride]     \n"
+@@ -144,7 +144,7 @@
+                          int dst_stride_b,
+                          int width) {
+   const uint8_t* temp;
+-  asm(
++  asm volatile(
+       // loops are on blocks of 8. loop will stop when
+       // counter gets to or below 0. starting the counter
+       // at w-8 allow for this
+--- a/source/row_neon64.cc
++++ b/source/row_neon64.cc
+@@ -261,7 +261,7 @@
+   const vec16* rgb_coeff = &yuvconstants->kRGBCoeffBias;
+   uint16_t limit = 0x3ff0;
+   uint16_t alpha = 0xc000;
+-  asm(YUVTORGB_SETUP
++  asm volatile(YUVTORGB_SETUP
+       "dup      v22.8h, %w[limit]                  \n"
+       "dup      v23.8h, %w[alpha]                  \n"
+       "1:                                          \n" READYUV210 NVTORGB
+@@ -289,7 +289,7 @@
+   const vec16* rgb_coeff = &yuvconstants->kRGBCoeffBias;
+   uint16_t limit = 0x3ff0;
+   uint16_t alpha = 0xc000;
+-  asm(YUVTORGB_SETUP
++  asm volatile(YUVTORGB_SETUP
+       "dup      v22.8h, %w[limit]                  \n"
+       "dup      v23.8h, %w[alpha]                  \n"
+       "1:                                          \n" READYUV410 NVTORGB
+@@ -313,7 +313,7 @@
+                         uint8_t* dst_argb,
+                         const struct YuvConstants* yuvconstants,
+                         int width) {
+-  asm(YUVTORGB_SETUP
++  asm volatile(YUVTORGB_SETUP
+       "movi        v19.8b, #255             \n"
+       "1:                                   \n" READYUV210 NVTORGB RGBTORGB8
+       "subs        %w[width], %w[width], #8 \n"
+@@ -335,7 +335,7 @@
+                         uint8_t* dst_argb,
+                         const struct YuvConstants* yuvconstants,
+                         int width) {
+-  asm(YUVTORGB_SETUP
++  asm volatile(YUVTORGB_SETUP
+       "movi        v19.8b, #255             \n"
+       "1:                                   \n" READYUV410 NVTORGB RGBTORGB8
+       "subs        %w[width], %w[width], #8 \n"
+@@ -408,7 +408,7 @@
+                              uint8_t* dst_argb,
+                              const struct YuvConstants* yuvconstants,
+                              int width) {
+-  asm(YUVTORGB_SETUP
++  asm volatile(YUVTORGB_SETUP
+       "1:                                     \n"
+       "ld1        {v19.16b}, [%[src_a]], #16  \n" READYUV410
+       "uqshrn     v19.8b, v19.8h, #2          \n" NVTORGB RGBTORGB8
+@@ -433,7 +433,7 @@
+                              uint8_t* dst_argb,
+                              const struct YuvConstants* yuvconstants,
+                              int width) {
+-  asm(YUVTORGB_SETUP
++  asm volatile(YUVTORGB_SETUP
+       "1:                                        \n"
+       "ld1         {v19.16b}, [%[src_a]], #16    \n" READYUV210
+       "uqshrn      v19.8b, v19.8h, #2            \n" NVTORGB RGBTORGB8

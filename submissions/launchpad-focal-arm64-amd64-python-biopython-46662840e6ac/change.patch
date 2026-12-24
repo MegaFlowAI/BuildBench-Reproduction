@@ -1,0 +1,28 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -12,7 +12,7 @@
+ # Fails to build with this option switched on
+ # export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+ 
+-BUILDARCH := $(shell dpkg-architecture -qDEB_BUILD_ARCH)
++HOSTARCH := $(shell dpkg-architecture -qDEB_HOST_ARCH)
+ 
+ # If `$(CURDIR)/setup.py test` would be called these tests need to be excluded since they require to be online
+ #EXCLUDEONLINE=Entrez_online HotRand NCBI_qblast SCOP_online SeqIO_online TogoWS
+@@ -28,10 +28,15 @@
+ EXCLUDENOTPACKAGED=MSAProbs_tool NACCESS_tool PopGen_GenePop PopGen_GenePop_EasyController XXmotif_tool PDB_ResidueDepth mmtf mmtf_online
+ 
+ # avoid amd64 only tools on other architectures
+-ifeq ($(BUILDARCH),amd64)
++ifeq ($(HOSTARCH),amd64)
+     EXCLUDEARCHamd64=
+ else
+     EXCLUDEARCHamd64=raxml_tool
++endif
++
++# ncbi-blast+ 2.9.0-3 crashes with SIGILL on amd64, breaking its pairwise tests
++ifeq ($(HOSTARCH),amd64)
++    EXCLUDEFAILINGTESTS=NCBI_BLAST_tools
+ endif
+ 
+ # avoid tests requiring data base connections if no server is running while we are doing the build

@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,11 +4,6 @@
+ 
+ export DH_VERBOSE = 1
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+-
+-
+-# Extra hardening flags with cmake
+-export DEB_CXXFLAGS_MAINT_APPEND = -fpie
+-export DEB_LDFLAGS_MAINT_APPEND  = -z relro -pie -fPIE
+ 
+ 
+ # Move plugins for cross builds

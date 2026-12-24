@@ -1,0 +1,51 @@
+--- a/src/_igraph/graphobject.c
++++ b/src/_igraph/graphobject.c
+@@ -1873,6 +1873,8 @@
+   igraph_neimode_t mode = IGRAPH_OUT;
+   igraph_real_t radius;
+   igraph_vector_t *weights;
++  igraph_vector_t ecc;
++  igraph_integer_t i, n;
+ 
+   static char *kwlist[] = { "mode", "weights", NULL };
+ 
+@@ -1888,10 +1890,18 @@
+     return NULL;
+   }
+ 
+-  if (igraph_radius_dijkstra(&self->g, weights, &radius, mode)) {
++  if (igraph_vector_init(&ecc, 0)) {
+     if (weights) {
+       igraph_vector_destroy(weights); free(weights);
+     }
++    return igraphmodule_handle_igraph_error();
++  }
++
++  if (igraph_eccentricity_dijkstra(&self->g, weights, &ecc, igraph_vss_all(), mode)) {
++    if (weights) {
++      igraph_vector_destroy(weights); free(weights);
++    }
++    igraph_vector_destroy(&ecc);
+     igraphmodule_handle_igraph_error();
+     return NULL;
+   }
+@@ -1899,6 +1909,19 @@
+   if (weights) {
+     igraph_vector_destroy(weights); free(weights);
+   }
++
++  n = igraph_vector_size(&ecc);
++  if (n == 0) {
++    radius = IGRAPH_NAN;
++  } else {
++    radius = VECTOR(ecc)[0];
++    for (i = 1; i < n; i++) {
++      if (VECTOR(ecc)[i] < radius) {
++        radius = VECTOR(ecc)[i];
++      }
++    }
++  }
++  igraph_vector_destroy(&ecc);
+ 
+   return igraphmodule_real_t_to_PyObject(radius, IGRAPHMODULE_TYPE_FLOAT_IF_FRACTIONAL_ELSE_INT);
+ }

@@ -1,0 +1,67 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -21,6 +21,13 @@
+ # The short upstream name, used for the module source directory
+ sname:=west-chamber
+ 
++# debhelper excludes Architecture: all packages from binary-arch builds
++# (e.g. dpkg-buildpackage -B). Remember when only arch-dependent packages
++# are being built so the hook below does not try to populate excluded ones.
++ifneq (,$(filter binary-arch,$(MAKECMDGOALS)))
++export DH_ONLY_ARCH_ANY := 1
++endif
++
+ 
+ %:
+ 	dh $@
+@@ -36,24 +43,34 @@
+ 	dh_auto_clean -- distclean
+ 
+ execute_after_dh_install:
+-	dh_install -p$(psource) mconfig usr/src/modules/$(sname)/
+-	dh_install -p$(psource) extensions/Kbuild extensions/xt_*.c usr/src/modules/$(sname)/extensions/
+-	dh_install -p$(psource) debian/changelog debian/copyright debian/clean debian/modules/* usr/src/modules/$(sname)/debian/
+-	tar c \
+-		-C debian/$(psource)/usr/src \
+-		--numeric-owner --owner=0 --group=0 \
+-		--mode=a=rX,u+w \
+-		--sort=name \
+-		--mtime='@$(SOURCE_DATE_EPOCH)' \
+-		--clamp-mtime \
+-		--remove-files \
+-		modules | bzip2 -9 > debian/$(psource)/usr/src/$(sname).tar.bz2
+-	tar tfv debian/$(psource)/usr/src/$(sname).tar.bz2
++ifneq (,$(DH_ONLY_ARCH_ANY))
++	@echo "Skipping arch:all packages in binary-arch-only build."
++else
++	@if dh_listpackages | grep -qx '$(psource)'; then \
++		set -e; \
++		dh_install -p$(psource) mconfig usr/src/modules/$(sname)/; \
++		dh_install -p$(psource) extensions/Kbuild extensions/xt_*.c usr/src/modules/$(sname)/extensions/; \
++		dh_install -p$(psource) debian/changelog debian/copyright debian/clean debian/modules/* usr/src/modules/$(sname)/debian/; \
++		tar c \
++			-C debian/$(psource)/usr/src \
++			--numeric-owner --owner=0 --group=0 \
++			--mode=a=rX,u+w \
++			--sort=name \
++			--mtime='@$(SOURCE_DATE_EPOCH)' \
++			--clamp-mtime \
++			--remove-files \
++			modules | bzip2 -9 > debian/$(psource)/usr/src/$(sname).tar.bz2; \
++		tar tfv debian/$(psource)/usr/src/$(sname).tar.bz2; \
++	fi
+ 
+ 	# DKMS
+-	dh_install -p$(dkmssource) mconfig usr/src/$(dkmssname)/
+-	dh_install -p$(dkmssource) extensions/Kbuild extensions/xt_*.c usr/src/$(dkmssname)/extensions/
+-	echo 'ccflags-y += -I$${XTABLESDIR}/extensions' >> debian/$(dkmssource)/usr/src/$(dkmssname)/extensions/Kbuild
++	@if dh_listpackages | grep -qx '$(dkmssource)'; then \
++		set -e; \
++		dh_install -p$(dkmssource) mconfig usr/src/$(dkmssname)/; \
++		dh_install -p$(dkmssource) extensions/Kbuild extensions/xt_*.c usr/src/$(dkmssname)/extensions/; \
++		echo 'ccflags-y += -I$${XTABLESDIR}/extensions' >> debian/$(dkmssource)/usr/src/$(dkmssname)/extensions/Kbuild; \
++	fi
++endif
+ 
+ override_dh_auto_test:
+ 

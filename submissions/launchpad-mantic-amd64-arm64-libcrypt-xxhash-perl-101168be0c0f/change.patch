@@ -1,0 +1,30 @@
+--- a/ext/xxHash/xxh_x86dispatch.c
++++ b/ext/xxHash/xxh_x86dispatch.c
+@@ -52,9 +52,18 @@
+ extern "C" {
+ #endif
+ 
+-#if !(defined(__x86_64__) || defined(__i386__) || defined(_M_IX86) || defined(_M_X64))
+-#  error "Dispatching is currently only supported on x86 and x86_64."
+-#endif
++/*
++ * Dispatching is only supported on x86 and x86_64.  This optional file may be
++ * picked up by a recursive build even on other targets, so keep it as an empty
++ * translation unit there instead of failing to compile.
++ */
++#if defined(__x86_64__) || defined(__i386__) || defined(_M_IX86) || defined(_M_X64)
++#  define XXH_X86DISPATCH_SUPPORTED 1
++#else
++#  define XXH_X86DISPATCH_SUPPORTED 0
++#endif
++
++#if XXH_X86DISPATCH_SUPPORTED
+ 
+ /*!
+  * @def XXH_X86DISPATCH_ALLOW_AVX
+@@ -767,4 +776,5 @@
+ #if defined (__cplusplus)
+ }
+ #endif
++#endif /* XXH_X86DISPATCH_SUPPORTED */
+ /*! @} */

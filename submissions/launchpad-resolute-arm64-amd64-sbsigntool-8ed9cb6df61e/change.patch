@@ -1,0 +1,33 @@
+--- a/configure.ac
++++ b/configure.ac
+@@ -14,8 +14,11 @@
+ AC_PROG_RANLIB
+ AC_PROG_MKDIR_P
+ 
++AC_CANONICAL_HOST
++
+ AC_CHECK_TOOL(OBJCOPY, [objcopy])
+ AC_CHECK_TOOL(STRIP, [strip])
++AC_CHECK_TOOL(LD, [ld])
+ 
+  AC_CHECK_HEADER([bfd.h], [],
+   AC_MSG_ERROR([bfd.h not found.]
+@@ -64,7 +67,6 @@
+     AC_MSG_ERROR([libuuid (from the uuid package) is required]))
+ 
+ dnl gnu-efi headers require extra include dirs
+-AC_CANONICAL_HOST
+ EFI_ARCH=$(echo $host_cpu | sed 's/i.86/ia32/;s/arm.*/arm/')
+ AM_CONDITIONAL(TEST_BINARY_FORMAT, [ test "$EFI_ARCH" = "arm" -o "$EFI_ARCH" = "aarch64" ])
+ 
+--- a/tests/Makefile.am
++++ b/tests/Makefile.am
+@@ -18,7 +18,7 @@
+ EFILDFLAGS = --defsym=EFI_SUBSYSTEM=0x0a
+ FORMAT = -O binary
+ else
+-FORMAT = --target=efi-app-$(EFI_ARCH)
++FORMAT = --output-target=efi-app-$(EFI_ARCH)
+ endif
+ check_DATA = $(test_key) $(test_cert)
+ check_SCRIPTS = test-wrapper.sh

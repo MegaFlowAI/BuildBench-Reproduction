@@ -1,0 +1,31 @@
+--- a/debian/bin/dpkg-buildflags
++++ b/debian/bin/dpkg-buildflags
+@@ -0,0 +1,11 @@
++#!/bin/sh
++# GHC's x86_64 dynamic objects use PC-relative relocations that GNU gold
++# rejects when LTO is enabled, so keep LTO flags away from GHC's linker.
++if [ "$1" = "--get" ] && [ "$2" = "LDFLAGS" ]; then
++    /usr/bin/dpkg-buildflags "$@" | sed \
++        -e 's/\(^\|[[:space:]]\)-flto=[^[:space:]]*/\1/g' \
++        -e 's/\(^\|[[:space:]]\)-ffat-lto-objects\([[:space:]]\|$\)/\1 /g' \
++        -e 's/\(^\|[[:space:]]\)-flto\([[:space:]]\|$\)/\1 /g'
++else
++    exec /usr/bin/dpkg-buildflags "$@"
++fi
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,4 +1,14 @@
+ #!/usr/bin/make -f
++
++# GHC's x86_64 dynamic objects use PC-relative relocations that GNU gold
++# rejects when LTO is enabled.  Keep LTO flags away from GHC's linker.
++DEB_BUILD_OPTIONS += nolto
++export DEB_BUILD_OPTIONS
++DEB_LDFLAGS_MAINT_STRIP = -flto=auto -ffat-lto-objects
++export DEB_LDFLAGS_MAINT_STRIP
++DEB_LDFLAGS_MAINT_APPEND += -fno-lto
++export DEB_LDFLAGS_MAINT_APPEND
++export PATH := $(CURDIR)/debian/bin:$(PATH)
+ 
+ DEB_ENABLE_TESTS = yes
+ DEB_SETUP_BIN_NAME = debian/hlibrary.setup

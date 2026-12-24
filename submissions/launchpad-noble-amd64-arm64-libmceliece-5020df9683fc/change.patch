@@ -1,0 +1,55 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -22,7 +22,7 @@
+ 	# disable duplicit portable implementation (reproducible build)
+ 	chmod +t crypto_xof/shake256/tweet
+ 	# run configure
+-	./configure --prefix=/usr
++	./configure --prefix=/usr --host=$(DEB_HOST_GNU_TYPE)
+ 
+ override_dh_auto_clean:
+ 	rm -rf ./build
+--- a/scripts-build/dispatch
++++ b/scripts-build/dispatch
+@@ -38,6 +38,12 @@
+ p = sys.argv[3]
+ host = sys.argv[4]
+ 
++# GNU ld for aarch64 (binutils 2.41/2.42 development snapshots) fails
++# with an assertion when linking a shared library containing IFUNC
++# symbols.  There are no instruction-set specific implementations for
++# aarch64 here, so use an ordinary dispatcher function instead.
++use_ifunc = host not in ('arm64','aarch64')
++
+ impls = []
+ selected = []
+ usedimpls = set()
+@@ -85,6 +91,28 @@
+   if which == 'resolver':
+     shortfun = '_'.join(fun[1:])
+     pshortfun = '_'.join([o,p]+fun[2:])
++    if not use_ifunc:
++      namedparams = args.split(',')
++      for i in range(len(namedparams)):
++        if namedparams[i][-1] != '*':
++          namedparams[i] += ' '
++        namedparams[i] += 'arg%d'%i
++      namedparams = ','.join(namedparams)
++      callargs = ','.join('arg%d'%i for i in range(len(args.split(','))))
++      print('%s mceliece_%s(%s)' % (rettype,pshortfun,namedparams))
++      print('{')
++      for a,i,c in selected:
++        cond = ''
++        if a != 'default':
++          cond = 'if (mceliece_supports_%s()) ' % sanitize(a)
++        call = 'mceliece_%s_%s_%s_%s_%s(%s)' % (o,p,sanitize(i),c,shortfun,callargs)
++        if rettype == 'void':
++          print('  %s%s;' % (cond,call))
++        else:
++          print('  %sreturn %s;' % (cond,call))
++        if a == 'default': break
++      print('}')
++      return
+     print('void *mceliece_auto_%s(void)' % (pshortfun))
+   elif which == 'implementation':
+     print('const char *mceliece_%s_%s_implementation(void)' % (o,p))

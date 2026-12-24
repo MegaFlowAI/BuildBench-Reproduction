@@ -1,0 +1,51 @@
+--- a/HippoMocks/hippomocks.h
++++ b/HippoMocks/hippomocks.h
+@@ -87,8 +87,10 @@
+ 
+ #if defined(_M_IX86) || defined(__i386__) || defined(i386) || defined(_X86_) || defined(__THW_INTEL) ||  defined(__x86_64__) || defined(_M_X64)
+ #define SOME_X86
+-#elif defined(arm) || defined(__arm__) || defined(ARM) || defined(_ARM_) || defined(__aarch64__)
++#elif defined(arm) || defined(__arm__) || defined(ARM) || defined(_ARM_)
+ #define SOME_ARM
++#elif defined(__aarch64__)
++#define SOME_ARM64
+ #endif
+ 
+ #if defined(__x86_64__) || defined(_M_X64)
+@@ -103,7 +105,7 @@
+ #elif defined(__APPLE__)
+ #define _HIPPOMOCKS__ENABLE_CFUNC_MOCKING_SUPPORT
+ #endif
+-#elif defined(SOME_ARM) && defined(__GNUC__)
++#elif (defined(SOME_ARM) || defined(SOME_ARM64)) && defined(__GNUC__)
+ #define _HIPPOMOCKS__ENABLE_CFUNC_MOCKING_SUPPORT
+ 
+ // This clear-cache is *required*. The tests will fail if you remove it.
+@@ -302,13 +304,26 @@
+ 	  rawptr[2] = (intptr_t)replacement;
+ 	}
+ 	__clear_cache((char *)rawptr, (char *)rawptr+16);
++#elif defined(SOME_ARM64)
++	unsigned int *rawptr = (unsigned int *)(intptr_t)origFunc;
++	uintptr_t target = (uintptr_t)(intptr_t)replacement;
++	long long delta = (long long)target - (long long)(intptr_t)origFunc - 4;
++	if (delta >= -(1LL << 27) && delta < (1LL << 27) && (delta % 4) == 0) {
++	  rawptr[0] = 0xD503245FU;
++	  rawptr[1] = 0x14000000U | (((unsigned int)(delta >> 2)) & 0x03FFFFFFU);
++	} else {
++	  rawptr[0] = 0x58000050U;
++	  rawptr[1] = 0xD61F0200U;
++	  memcpy(rawptr + 2, &target, sizeof(target));
++	}
++	__clear_cache((char *)rawptr, (char *)rawptr+16);
+ #endif
+   }
+   ~Replace()
+   {
+ 	Unprotect _allow_write(origFunc, sizeof(backupData));
+ 	memcpy(origFunc, backupData, sizeof(backupData));
+-#ifdef SOME_ARM
++#if defined(SOME_ARM) || defined(SOME_ARM64)
+ 	unsigned int *rawptr = (unsigned int *)((intptr_t)(origFunc) & (~3));
+ 	__clear_cache((char *)rawptr, (char *)rawptr+16);
+ #endif

@@ -1,0 +1,37 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -25,9 +25,9 @@
+ # $CC, $CFLAGS, $CPPFLAGS and $LDFLAGS
+ export PATH := $(shell pwd)/debian/compiler:$(PATH)
+ 
+-# Detects the correct ABINAME from the DEB_BUILD_ARCH
++# Detects the correct ABINAME from the DEB_HOST_ARCH
+ # instead of run-time detection. Fixes FTBR.
+-ABINAME=$(DEB_BUILD_ARCH)
++ABINAME=$(DEB_HOST_ARCH)
+ ifeq ($(ABINAME), x32)
+ ABINAME=amd64
+ endif
+@@ -38,13 +38,21 @@
+ DISABLE_VALGRIND += --no-valgrind
+ endif
+ 
++# GNU ld 2.46 for AArch64 triggers a BFD assertion when linking the
++# STT_GNU_IFUNC dispatch symbols into the shared library.  Upstream
++# supports falling back to the constructor-based dispatcher, which
++# avoids the IFUNC relocations, so use it on arm64.
++ifneq (,$(filter arm64 aarch64,$(DEB_HOST_ARCH) $(DEB_HOST_ARCH_CPU) $(DEB_HOST_GNU_CPU)))
++DISABLE_IFUNC += --no-tryifunc
++endif
++
+ override_dh_auto_configure:
+ ifeq (,$(filter nodoc,$(DEB_BUILD_OPTIONS)))
+ 	head -v $(shell find . -name lib1305.3)
+ 	(! command -v pandoc) || autogen/man
+ 	head -v $(shell find . -name lib1305.3)
+ endif
+-	./configure --host=$(ABINAME) --prefix=/usr $(DISABLE_VALGRIND)
++	./configure --host=$(ABINAME) --prefix=/usr $(DISABLE_VALGRIND) $(DISABLE_IFUNC)
+ 
+ override_dh_auto_clean:
+ 	rm -rf ./build

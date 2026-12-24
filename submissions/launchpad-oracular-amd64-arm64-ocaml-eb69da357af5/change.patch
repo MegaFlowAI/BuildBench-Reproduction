@@ -1,0 +1,22 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,6 +1,11 @@
+ #!/usr/bin/make -f
+ 
+ include /usr/share/dpkg/pkg-info.mk
++
++# LTO breaks bytecode custom linking (GCC 14 emits -Wlto-type-mismatch for
++# generated camlprim.c) and -output-complete-obj partial linking.
++export DEB_BUILD_MAINT_OPTIONS=hardening=+bindnow optimize=-lto
++
+ include /usr/share/dpkg/buildflags.mk
+ 
+ PACKAGE := ocaml
+@@ -50,7 +55,6 @@
+ export OCAML_OPT_ARCH
+ export OCAML_STDLIB_DIR
+ 
+-export DEB_BUILD_MAINT_OPTIONS=hardening=+bindnow
+ export CCLINKFLAGS=$(shell dpkg-buildflags --get LDFLAGS)
+ 
+ CONFIGURE_OPTS := \

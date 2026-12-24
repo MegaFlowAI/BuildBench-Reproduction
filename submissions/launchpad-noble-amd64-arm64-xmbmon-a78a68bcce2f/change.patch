@@ -1,0 +1,89 @@
+--- a/io_cpu.h
++++ b/io_cpu.h
+@@ -1,5 +1,9 @@
+ #if !defined(__io_cpu_h__)
+ #define	__io_cpu_h__
++
++extern int iopl_counter;
++
++#if defined(__i386__) || defined(__x86_64__) || defined(__amd64__)
+ 
+ #ifdef LINUX				/* LINUX */
+ #include <sys/io.h>
+@@ -27,8 +31,6 @@
+ #define   SET_IOPL()	(iofl = open("/dev/io",000))
+ #define RESET_IOPL()	close(iofl)
+ #endif
+-
+-extern int iopl_counter;
+ 
+ /*
+  * These assume GCC is being used with GAS.
+@@ -84,4 +86,67 @@
+ #define OUTl(x,y)	my_outl((x),(y))
+ #define WAIT	my_outb(0xEB,0x00)
+ 
++#else					/* non-x86 */
++
++/*
++ * Non-x86 architectures do not have x86 I/O port instructions.
++ * Report that I/O permissions cannot be obtained and provide
++ * harmless stubs so the package still builds on those targets.
++ */
++
++#define SET_IOPL()	(-1)
++#define RESET_IOPL()	((void)0)
++
++static __inline__ unsigned char
++my_inb(unsigned short port)
++{
++	(void)port;
++	return 0;
++}
++
++static __inline__ unsigned short
++my_inw(unsigned short port)
++{
++	(void)port;
++	return 0;
++}
++
++static __inline__ unsigned int
++my_inl(unsigned short port)
++{
++	(void)port;
++	return 0;
++}
++
++static __inline__ void
++my_outb(unsigned short port, unsigned char val)
++{
++	(void)port;
++	(void)val;
++}
++
++static __inline__ void
++my_outw(unsigned short port, unsigned short val)
++{
++	(void)port;
++	(void)val;
++}
++
++static __inline__ void
++my_outl(unsigned short port, unsigned int val)
++{
++	(void)port;
++	(void)val;
++}
++
++#define INb(x)	my_inb((x))
++#define INw(x)	my_inw((x))
++#define INl(x)	my_inl((x))
++#define OUTb(x,y)	my_outb((x),(y))
++#define OUTw(x,y)	my_outw((x),(y))
++#define OUTl(x,y)	my_outl((x),(y))
++#define WAIT	((void)0)
++
++#endif					/* x86 */
++
+ #endif	/*__io_cpu_h__*/

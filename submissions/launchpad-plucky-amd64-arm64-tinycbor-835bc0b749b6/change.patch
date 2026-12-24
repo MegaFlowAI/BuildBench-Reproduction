@@ -1,0 +1,37 @@
+--- a/src/cbortojson.c
++++ b/src/cbortojson.c
+@@ -166,6 +166,23 @@
+     int flags;
+ } ConversionStatus;
+ 
++#ifndef CBOR_NO_FLOATING_POINT
++static inline bool convertToUint64(double v, uint64_t *absolute)
++{
++    double supremum;
++    v = fabs(v);
++
++    /* Converting a floating-point value outside the range of the integer type
++     * is undefined behavior (C11 6.3.1.4), so reject values >= 2^64 first. */
++    supremum = -2.0 * INT64_MIN;     /* -2 * (-2^63) == 2^64 */
++    if (v >= supremum)
++        return false;
++
++    *absolute = v;
++    return *absolute == v;
++}
++#endif
++
+ static CborError value_to_json(FILE *out, CborValue *it, int flags, CborType type, ConversionStatus *status);
+ 
+ static CborError dump_bytestring_base16(char **result, CborValue *it)
+@@ -636,8 +653,8 @@
+             status->flags |= r == FP_NAN ? NumberWasNaN :
+                                            NumberWasInfinite | (val < 0 ? NumberWasNegative : 0);
+         } else {
+-            uint64_t ival = (uint64_t)fabs(val);
+-            if ((double)ival == fabs(val)) {
++            uint64_t ival;
++            if (convertToUint64(val, &ival)) {
+                 /* print as integer so we get the full precision */
+                 r = fprintf(out, "%s%" PRIu64, val < 0 ? "-" : "", ival);
+                 status->flags |= TypeWasNotNative;   /* mark this integer number as a double */
