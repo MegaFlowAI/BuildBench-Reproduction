@@ -5,7 +5,7 @@
  
  override_dh_auto_build:
 -	node scripts/build.js --force --libsass_ext=auto --libsass_cflags="$(CFLAGS)" --libsass_ldflags="$(LDFLAGS)"
-+	node scripts/build.js --force --target_arch=$(DEB_HOST_GNU_CPU) --libsass_ext=auto --libsass_cflags="$(CFLAGS)" --libsass_ldflags="$(LDFLAGS)"
++	node scripts/build.js --force --libsass_ext=yes --libsass_cflags="$(CFLAGS)" --libsass_ldflags="$(LDFLAGS)" --libsass_library="-lsass"
  	
  override_dh_install:
  	dh_install
