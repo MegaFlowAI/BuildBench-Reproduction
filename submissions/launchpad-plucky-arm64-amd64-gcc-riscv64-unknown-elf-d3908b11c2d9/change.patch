@@ -1,38 +1,39 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -106,43 +106,9 @@
- 		cd $(upstream_dir); \
- 		for patch in ../debian/patches/*.patch; do \
- 			echo Applying patch "$$patch"; \
--			patch -p1 < "$$patch"; \
-+			patch -p1 --forward < "$$patch" || true; \
- 		done
- 	touch $@
+@@ -121,28 +121,30 @@
  
- $(tar_stamp):
--	make -f $(gcc_dir)/debian/rules.source SOURCE_DIR=$(gcc_dir)/ series_file=series patch-source
--	mkdir -p $(stampdir)
--	cp /usr/share/doc/$(GCC_PACKAGE)-source/copyright debian/copyright-gcc
--	touch $@
--
--override_dh_autoreconf: $(unpack_stamp)
--	autoreconf2.69 -f -i $(upstream_dir)
--
--override_dh_auto_configure: $(unpack_stamp)
--	mkdir -p $(build_dir)
+ override_dh_auto_configure: $(unpack_stamp)
+ 	mkdir -p $(build_dir)
 -	dh_auto_configure -D$(src_dir) -B$(build_dir) -- $(configure_flags)
--
--override_dh_auto_clean:
++	cd $(build_dir) && \
++	../$(src_dir)/configure $(configure_flags)
++
++override_dh_auto_build: $(unpack_stamp)
++	$(MAKE) -C $(build_dir) all
+ 
+ override_dh_auto_clean:
 -	rm -rf $(upstream_dir) $(build_dir) debian/tmp debian/copyright-gcc $(stampdir)
 -	dh_autoreconf_clean
--
--override_dh_auto_test:
++	rm -rf $(build_dir)
++
++override_dh_auto_install: $(unpack_stamp)
++	$(MAKE) -C $(build_dir) install DESTDIR=$(top_dir)/debian/tmp
+ 
+ override_dh_auto_test:
 -	@echo "no testing, that's way too painful"
 -#	dh_auto_test -D$(src_dir) -B$(build_dir) --max-parallel=1
--
--override_dh_gencontrol:
++
++override_dh_strip:
++	dh_strip --no-automatic-dbgsym
++
++override_dh_auto_install-indep:
++	install -d $(build_doc_dir)
++	install -m 644 debian/copyright-gcc $(build_doc_dir)/copyright
+ 
+ override_dh_gencontrol:
 -	dh_gencontrol -a -- -v$(deb_version) -Vlocal:Version=$(deb_upstream_version) -Vgcc:Version=$(source_version) -VBuilt-Using="$(BUILT_USING)"
--
++	dh_gencontrol -- -VBuilt-Using="$(BUILT_USING)"
+ 
 -override_dh_auto_install:
 -	mkdir -p $(top_dir)/debian/tmp
 -	cd build && make install DESTDIR=$(top_dir)/debian/tmp
@@ -45,4 +46,6 @@
 -
 -override_dh_strip:
 -	dh_strip -X.a
-+	make -f $(gcc_dir)/debian/rules.source SOURCE_DIR=
++.PHONY: override_dh_autoreconf override_dh_auto_configure override_dh_auto_build \
++	override_dh_auto_clean override_dh_auto_install override_dh_auto_test \
++	override_dh_strip override_dh_auto_install-indep override_dh_gencontrol
