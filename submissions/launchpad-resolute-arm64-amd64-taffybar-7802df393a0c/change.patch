@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,5 +3,11 @@
+ # https://launchpad.net/bugs/2144301
+ export DEB_SETUP_GHC_CONFIGURE_ARGS := --datasubdir=taffybar --ghc-options='-fllvm -optl -z -optl relro'
+ 
++# The haddock invocation does not inherit the configure --ghc-options above, so
++# pass the LLVM backend (which emits PIC code) explicitly as well.  Without it
++# the native code generator produces non-PIC .dyn_o objects and linking the
++# haddock shared object fails on x86_64 with R_X86_64_PC32 relocation errors.
++export DEB_HADDOCK_OPTIONS := --ghc-option=-fllvm
++
+ %:
+ 	dh $@

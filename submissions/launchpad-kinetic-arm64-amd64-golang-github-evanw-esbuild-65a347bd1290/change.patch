@@ -1,0 +1,44 @@
+--- a/scripts/esbuild.js
++++ b/scripts/esbuild.js
+@@ -110,8 +110,17 @@
+     if (wasm_exec_js.indexOf(toReplace) === -1) throw new Error(`Failed to find ${JSON.stringify(toReplace)} in Go JS shim code`);
+     wasm_exec_js = wasm_exec_js.replace(toReplace, replacement);
+   }
+-  replace('global.fs = fs;', `
+-    global.fs = Object.assign({}, fs, {
++  // Go 1.18 moved the polyfills into a "polyfill()" function and renamed the
++  // "fs" module variable to "fs" being a local inside that function, so the
++  // exact text that used to be present is no longer there. Handle both the
++  // old and the new layout of the Go JS shim code.
++  const hasOldFsGlobal = wasm_exec_js.indexOf('global.fs = fs;') !== -1;
++  const hasNewFsGlobal = wasm_exec_js.indexOf('globalThis.fs = fs;') !== -1;
++  if (!hasOldFsGlobal && !hasNewFsGlobal) {
++    throw new Error('Failed to find the "fs" global in Go JS shim code');
++  }
++  replace(hasOldFsGlobal ? 'global.fs = fs;' : 'globalThis.fs = fs;', `
++    ${hasOldFsGlobal ? 'global' : 'globalThis'}.fs = Object.assign({}, fs, {
+       // Hack around a Unicode bug in node: https://github.com/nodejs/node/issues/24550
+       write(fd, buf, offset, length, position, callback) {
+         if (offset === 0 && length === buf.length && position === null) {
+@@ -136,10 +145,20 @@
+       },
+     });
+   `);
+-  replace('// End of polyfills for common API.', `
++  if (wasm_exec_js.indexOf('// End of polyfills for common API.') !== -1) {
++    replace('// End of polyfills for common API.', `
+     // Make sure Go sees the shadowed "fs" global
+     const { fs } = global;
+   `);
++  } else {
++    // Newer Go JS shim code (Go 1.18+) has no "End of polyfills" marker. The
++    // polyfills are inside a "polyfill()" function instead, so make sure Go
++    // sees the shadowed "fs" global by declaring it at the top of that
++    // function (the "fs" module variable is already in scope there).
++    replace('function polyfill() {', `function polyfill() {
++    // Make sure Go sees the shadowed "fs" global
++    const { fs } = globalThis;`);
++  }
+   fs.writeFileSync(path.join(npmWasmDir, 'wasm_exec.js'), wasm_exec_js);
+ 
+   // Generate "npm/esbuild-wasm/lib/main.js"

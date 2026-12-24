@@ -1,0 +1,33 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -21,11 +21,28 @@
+ override_dh_auto_configure:
+ 	# disable duplicit portable implementation (reproducible build)
+ 	chmod +t crypto_xof/shake256/tweet
+-	# run configure
+-	./configure --prefix=/usr
++	# run configure (pass the target host so cross builds use the right arch)
++	./configure --prefix=/usr --host=$(DEB_HOST_GNU_TYPE)
+ 
+ override_dh_auto_clean:
+ 	rm -rf ./build
+ 
++# The upstream build scripts invoke the compiler by bare name ("gcc"), which
++# resolves to the host compiler.  In a cross build the objects are compiled
++# for the target architecture, so the shared library link must also use the
++# target compiler; otherwise the host linker is fed foreign-architecture
++# objects (BFD assertion fail in elfnn-aarch64.c).
++override_dh_auto_build:
++	dh_auto_build
++ifeq ($(DEB_BUILD_GNU_TYPE),$(DEB_HOST_GNU_TYPE))
++else
++	cd build/$(DEB_HOST_ARCH) && \
++	  scripts/cdcompile . -shared \
++	    -Wl,-soname,libmceliece.so.1 \
++	    -o package/lib/libmceliece.so.1 \
++	    ofiles/*.o -lrandombytes && \
++	  chmod 644 package/lib/libmceliece.so.1
++endif
++
+ # disable auto installation
+ override_dh_auto_install:

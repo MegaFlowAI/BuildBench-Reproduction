@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -55,6 +55,9 @@
+ 
+ destdir := '$(CURDIR)/debian/tmp'
+ 
++# Serialize the per-interpreter installs: pip/setuptools stages the wheel in a
++# shared src/build/ directory, so parallel runs remove each other's output.
++.NOTPARALLEL:
+ override_dh_auto_install: $(PY3VERSIONS:%=install-python-%) \
+                           $(RUBY_VERSIONS:%=install-ruby-%)
+ 	$(MAKE) install $(extra_make_args) DESTDIR=$(destdir) \

@@ -1,0 +1,24 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -7,6 +7,12 @@
+ 
+ CFLAGS := $(subst -fno-cf-protection,,$(CXXFLAGS))
+ CXXFLAGS := $(subst -fno-cf-protection,,$(CXXFLAGS))
++
++# Multiarch library directory of the host (target) architecture, e.g.
++# lib/x86_64-linux-gnu or lib/aarch64-linux-gnu.  Used to locate the
++# AMDDeviceLibs CMake package generated in the device-libs build tree.
++DEB_HOST_MULTIARCH ?= $(shell dpkg-architecture -qDEB_HOST_MULTIARCH)
++DEVICE_LIBS_CMAKE_DIR = $(CURDIR)/build.device-libs/lib/$(DEB_HOST_MULTIARCH)/cmake/AMDDeviceLibs
+ 
+ ifneq ($(filter $(DEB_HOST_ARCH),armel mipsel powerpc),)
+ DEVICE_LIBS_CONFIG_FLAGS += -DCMAKE_CXX_STANDARD_LIBRARIES=-latomic
+@@ -23,7 +29,7 @@
+ 
+ 	dh_auto_configure --buildsystem=cmake --sourcedir=amd/comgr --builddir=build.comgr \
+ 				-- -DCMAKE_PREFIX_PATH="/usr/lib/llvm-20" \
+-				-DAMDDeviceLibs_DIR="$(CURDIR)/build.device-libs/lib/x86_64-linux-gnu/cmake/AMDDeviceLibs" \
++				-DAMDDeviceLibs_DIR="$(DEVICE_LIBS_CMAKE_DIR)" \
+ 				-DBUILD_TESTING=OFF -DCOMGR_BUILD_SHARED_LIBS=ON \
+ 				-DBUILD_FILE_REORG_BACKWARD_COMPATIBILITY=OFF
+ 

@@ -1,0 +1,158 @@
+--- a/getMBinfo.c
++++ b/getMBinfo.c
+@@ -85,6 +85,13 @@
+ {
+ 	int n;
+ 
++#ifndef XMBMON_HAVE_PORT_IO
++	/* No port I/O on this architecture: no hardware monitor reachable. */
++	fprintf(stderr, "No Hardware Monitor found!! "
++			"(port I/O not supported on this architecture)\n");
++	return 1;
++#endif
++
+ 	if (method != 'I') {
+ 		pm_smb_detected = set_smbus_io(&viahwm_base, &smb_base);
+ 	}
+--- a/io_cpu.h
++++ b/io_cpu.h
+@@ -1,10 +1,31 @@
+ #if !defined(__io_cpu_h__)
+ #define	__io_cpu_h__
+ 
+-#ifdef LINUX				/* LINUX */
++/*
++ * Legacy port I/O (inb/outb/iopl) only exists on x86 style hardware.
++ * On other architectures (arm64, ppc64el, s390x, riscv64, ...) there is
++ * neither <sys/io.h> nor any way to poke ISA/SMBus I/O ports, so provide
++ * a stub backend which reports failure.  This keeps the package buildable
++ * and lets the programs exit cleanly with "no hardware monitor found"
++ * instead of failing to compile.
++ */
++#if defined(__aarch64__) || defined(__arm64__)
++/* No legacy port I/O on arm64: use the stub backend below. */
++#undef XMBMON_HAVE_PORT_IO
++#elif defined(__x86_64__) || defined(__x86_64) || defined(_M_X64) || \
++      defined(__i386__) || defined(__i386) || defined(_M_IX86)
++#define XMBMON_HAVE_PORT_IO 1
++#endif
++
++#ifdef LINUX					/* LINUX */
++#ifdef XMBMON_HAVE_PORT_IO
+ #include <sys/io.h>
+ #define   SET_IOPL()	iopl(3)
+ #define RESET_IOPL()	iopl(0)
++#else	/* ! XMBMON_HAVE_PORT_IO */
++#define   SET_IOPL()	(-1)
++#define RESET_IOPL()	do { } while (0)
++#endif	/* XMBMON_HAVE_PORT_IO */
+ 
+ #elif defined(__svr4__)		/* Solaris for x86 */
+ #include <sys/sysi86.h>
+@@ -33,6 +54,8 @@
+ /*
+  * These assume GCC is being used with GAS.
+  */
++
++#ifdef XMBMON_HAVE_PORT_IO
+ 
+ static __inline__ unsigned char
+ my_inb(unsigned short port)
+@@ -76,6 +99,56 @@
+ 	__asm__ __volatile__("outl %0,%1" : : "a" (val), "d" (port));
+ }
+ 
++#else	/* ! XMBMON_HAVE_PORT_IO */
++
++/*
++ * No port I/O on this architecture: every access fails.  The probe
++ * routines treat the returned values as "no device present".
++ */
++static __inline__ unsigned char
++my_inb(unsigned short port)
++{
++	(void) port;
++	return (unsigned char) 0xFF;
++}
++
++static __inline__ unsigned short
++my_inw(unsigned short port)
++{
++	(void) port;
++	return (unsigned short) 0xFFFF;
++}
++
++static __inline__ unsigned int
++my_inl(unsigned short port)
++{
++	(void) port;
++	return (unsigned int) 0xFFFFFFFFU;
++}
++
++static __inline__ void
++my_outb(unsigned short port, unsigned char val)
++{
++	(void) port;
++	(void) val;
++}
++
++static __inline__ void
++my_outw(unsigned short port, unsigned short val)
++{
++	(void) port;
++	(void) val;
++}
++
++static __inline__ void
++my_outl(unsigned short port, unsigned int val)
++{
++	(void) port;
++	(void) val;
++}
++
++#endif	/* XMBMON_HAVE_PORT_IO */
++
+ #define INb(x)	my_inb((x))
+ #define INw(x)	my_inw((x))
+ #define INl(x)	my_inl((x))
+--- a/pci_pm.c
++++ b/pci_pm.c
+@@ -102,6 +102,12 @@
+ 	u_int dat;
+ 	u_char dev, fun;
+ 	int ret = 0, inq_smbba = 0;
++
++#ifndef XMBMON_HAVE_PORT_IO
++	/* No port I/O on this architecture: no chipset can be probed. */
++	*hwm_base = *smb_base = 0;
++	return 0;
++#endif
+ 
+ 	if(OpenIO() == -1) return -1;
+ 	*hwm_base = *smb_base = 0;
+@@ -250,6 +256,11 @@
+ 	int ret = 0;
+ 	u_int id;
+ 
++#ifndef XMBMON_HAVE_PORT_IO
++	/* No port I/O on this architecture. */
++	return 0;
++#endif
++
+ 	if(OpenIO() == -1) return -1;
+ 	for (dev = 0; dev < PCI_DEVM; ++dev) {
+ 	  for (fun = 0; fun < PCI_FUNM; ++fun) {
+@@ -318,6 +329,13 @@
+ /*		bus & 0xFF  */
+ 
+ 	u_int pix = 0, dat;
++
++#ifndef XMBMON_HAVE_PORT_IO
++	/* No port I/O on this architecture: no PCI config space access. */
++	(void) bus; (void) dev; (void) fun; (void) reg;
++	return 0;
++#endif
++
+ 	pix |= reg;
+ 	pix |= (fun << 8);
+ 	pix |= (dev << 11);

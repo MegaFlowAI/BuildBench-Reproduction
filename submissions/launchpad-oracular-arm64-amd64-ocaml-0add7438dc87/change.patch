@@ -1,0 +1,18 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -129,6 +129,15 @@
+ config-stamp: pre-config-stamp
+ 	./configure $(CONFIGURE_OPTS)
+ 	sed -r -i '/^CFLAGS/s/-f(file|debug)-prefix-map=[^ ]* //g' Makefile.config
++# LTO makes the C compiler emit -Wlto-type-mismatch warnings when linking the
++# generated camlprim.c of custom bytecode executables.  Those warnings end up
++# in the compiler output compared by the testsuite, so drop the LTO flags from
++# the flags used to compile/link OCaml programs.
++	sed -r -i -e '/^OCAMLC_CFLAGS=/s/-flto(=auto)? //g' \
++	          -e '/^OCAMLOPT_CFLAGS=/s/-flto(=auto)? //g' \
++	          -e '/^MKEXE=/s/-flto(=auto)? //g' \
++	          -e '/^MKDLL=/s/-flto(=auto)? //g' \
++	          -e '/^MKMAINDLL=/s/-flto(=auto)? //g' Makefile.config
+ 	touch $@
+ 
+ ocamlinit-stamp: $(TARBALL_TARGET) config-stamp

@@ -1,0 +1,46 @@
+--- a/test/lib/server.c
++++ b/test/lib/server.c
+@@ -1,18 +1,42 @@
++#include <errno.h>
+ #include <unistd.h>
+ 
+ #include "fs.h"
+ #include "server.h"
+ 
++/* Number of times to retry socket() when the system is temporarily out of
++ * file descriptors. */
++#define SOCKET_RETRIES 100
++
+ static int endpointConnect(void *data, const char *address, int *fd)
+ {
+ 	struct sockaddr_un addr;
+ 	int rv;
++	int i;
+ 	(void)address;
+ 	(void)data;
+ 	memset(&addr, 0, sizeof addr);
+ 	addr.sun_family = AF_UNIX;
+ 	strcpy(addr.sun_path + 1, address + 1);
+-	*fd = socket(AF_UNIX, SOCK_STREAM, 0);
++	/* The test suite runs many servers and clients in parallel, so the
++	 * process may transiently hit the file descriptor limit. Retry a few
++	 * times instead of aborting the whole test run. */
++	for (i = 0; i < SOCKET_RETRIES; i++) {
++		*fd = socket(AF_UNIX, SOCK_STREAM, 0);
++		if (*fd != -1) {
++			break;
++		}
++		if (errno != EMFILE && errno != ENFILE && errno != EAGAIN &&
++		    errno != ENOBUFS && errno != ENOMEM) {
++			break;
++		}
++		usleep(10000);
++	}
++	if (*fd == -1) {
++		fprintf(stderr,
++			"endpointConnect: socket() failed for address %s: %s\n",
++			address, strerror(errno));
++	}
+ 	munit_assert_int(*fd, !=, -1);
+ 	rv = connect(*fd, (struct sockaddr *)&addr,
+ 		     sizeof(sa_family_t) + strlen(address + 1) + 1);

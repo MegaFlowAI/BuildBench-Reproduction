@@ -1,0 +1,92 @@
+--- a/cvd/convolution.h
++++ b/cvd/convolution.h
+@@ -510,6 +510,89 @@
+ 	int h = I.size().y;
+ 	int swin = 2 * ksize;
+ 
++	// The fast path below assumes that the image is at least as wide as the
++	// convolution window (w >= swin). For narrower images the horizontal
++	// passes would read outside of the row, so use a bounded path instead.
++	if(w < swin)
++	{
++		std::vector<sum_type> rowbuf(w);
++		std::vector<sum_type> outbuf(w);
++		std::vector<sum_type> rows_v(w * (swin + 1));
++		std::vector<sum_type*> rows(swin + 1);
++		for(int k = 0; k < swin + 1; k++)
++			rows[k] = rows_v.data() + k * w;
++
++		T* output = out.data();
++		for(int i = 0; i < h; i++)
++		{
++			sum_type* next_row = rows[swin];
++			const sum_type* input = getPixelRowTyped(I[i], w, rowbuf.data());
++			// horizontal pass, clamped at the image borders
++			for(int j = 0; j < w; j++)
++			{
++				sum_type hsum = static_cast<sum_type>(input[j] * factor);
++				for(int k = 0; k < ksize; k++)
++					hsum += (input[std::max(j - k - 1, 0)] + input[std::min(j + k + 1, w - 1)]) * kernel[k];
++				next_row[j] = hsum;
++			}
++			// vertical pass, clamped at the image borders
++			if(i >= swin)
++			{
++				const sum_type* middle_row = rows[ksize];
++				assign_multiple(middle_row, factor, outbuf.data(), w);
++				for(int k = 0; k < ksize; k++)
++				{
++					const sum_comp_type m = kernel[k];
++					const sum_type* row1 = rows[ksize - k - 1];
++					const sum_type* row2 = rows[ksize + k + 1];
++					add_multiple_of_sum(row1, row2, m, outbuf.data(), w);
++				}
++				cast_copy(outbuf.data(), output, w);
++				output += w;
++				if(i == h - 1)
++				{
++					for(int r = 0; r < ksize; r++)
++					{
++						const sum_type* middle_row = rows[ksize + r + 1];
++						assign_multiple(middle_row, factor, outbuf.data(), w);
++						for(int k = 0; k < ksize; k++)
++						{
++							const sum_comp_type m = kernel[k];
++							const sum_type* row1 = rows[ksize + r - k];
++							const sum_type* row2 = rows[std::min(ksize + r + k + 2, swin)];
++							add_multiple_of_sum(row1, row2, m, outbuf.data(), w);
++						}
++						cast_copy(outbuf.data(), output, w);
++						output += w;
++					}
++				}
++			}
++			else if(i == swin - 1)
++			{
++				for(int r = 0; r < ksize; r++)
++				{
++					const sum_type* middle_row = rows[r + 1];
++					assign_multiple(middle_row, factor, outbuf.data(), w);
++					for(int k = 0; k < ksize; k++)
++					{
++						const sum_comp_type m = kernel[k];
++						const sum_type* row1 = rows[std::max(r - k - 1, 0) + 1];
++						const sum_type* row2 = rows[r + k + 2];
++						add_multiple_of_sum(row1, row2, m, outbuf.data(), w);
++					}
++					cast_copy(outbuf.data(), output, w);
++					output += w;
++				}
++			}
++
++			sum_type* tmp = rows[0];
++			for(int r = 0; r < swin; r++)
++				rows[r] = rows[r + 1];
++			rows[swin] = tmp;
++		}
++		return;
++	}
++
+ 	std::vector<sum_type> buffer(w * (swin + 1));
+ 	std::vector<sum_type> aligned_rowbuf(w);
+ 	std::vector<sum_type> aligned_outbuf(w);

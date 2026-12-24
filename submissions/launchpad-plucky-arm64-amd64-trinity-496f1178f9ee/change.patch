@@ -1,0 +1,53 @@
+--- a/include/arch-x86-64.h
++++ b/include/arch-x86-64.h
+@@ -17,21 +17,33 @@
+ #define SYSCALLS32 syscalls_i386
+ #define SYSCALLS64 syscalls_x86_64
+ 
++/*
++ * Note: we must not list %rbp as a clobber, nor push/pop it directly,
++ * because the compiler may be using it as the frame pointer
++ * (-fno-omit-frame-pointer is the default on some distros), in which case
++ * it cannot be used in an asm statement at all.
++ * Instead we save/restore it through a memory slot, and let the compiler
++ * know that memory may have been modified.
++ */
+ #define DO_32_SYSCALL \
+-	__asm__ volatile ( \
+-		"pushq %%rbp\n\t" \
+-		"pushq %%r8\n\t" \
+-		"pushq %%r9\n\t" \
+-		"pushq %%r10\n\t" \
+-		"pushq %%r11\n\t" \
+-		"movq %7, %%rbp\n\t" \
+-		"int $0x80\n\t" \
+-		"popq %%r11\n\t" \
+-		"popq %%r10\n\t" \
+-		"popq %%r9\n\t" \
+-		"popq %%r8\n\t" \
+-		"popq %%rbp\n\t" \
+-		: "=a" (__res) \
+-		: "0" (call),"b" ((long)(a1)),"c" ((long)(a2)),"d" ((long)(a3)), "S" ((long)(a4)),"D" ((long)(a5)), "g" ((long)(a6)) \
+-		: "%rbp" /* mark EBP reg as dirty */ \
+-	);
++	{ \
++		unsigned long __saved_rbp; \
++		__asm__ volatile ( \
++			"movq %%rbp, %[saved]\n\t" \
++			"pushq %%r8\n\t" \
++			"pushq %%r9\n\t" \
++			"pushq %%r10\n\t" \
++			"pushq %%r11\n\t" \
++			"movq %[arg6], %%rbp\n\t" \
++			"int $0x80\n\t" \
++			"popq %%r11\n\t" \
++			"popq %%r10\n\t" \
++			"popq %%r9\n\t" \
++			"popq %%r8\n\t" \
++			"movq %[saved], %%rbp\n\t" \
++			: "=a" (__res), [saved] "=m" (__saved_rbp) \
++			: "0" (call), "b" ((long)(a1)), "c" ((long)(a2)), "d" ((long)(a3)), \
++			  "S" ((long)(a4)), "D" ((long)(a5)), [arg6] "rm" ((long)(a6)) \
++			: "memory" \
++		); \
++	}
