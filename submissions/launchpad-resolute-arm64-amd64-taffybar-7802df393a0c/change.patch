@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,7 +1,11 @@
+ #!/usr/bin/make -f
+ 
+ # https://launchpad.net/bugs/2144301
+-export DEB_SETUP_GHC_CONFIGURE_ARGS := --datasubdir=taffybar --ghc-options='-fllvm -optl -z -optl relro'
++# The LTO flags injected by dpkg-buildflags break the GHC link step, so drop
++# them instead of switching to the LLVM backend (which produces non-PIC
++# dynamic objects on x86_64 and fails to link the shared library).
++export DEB_BUILD_MAINT_OPTIONS := optimize=-lto
++export DEB_SETUP_GHC_CONFIGURE_ARGS := --datasubdir=taffybar
+ 
+ %:
+ 	dh $@
