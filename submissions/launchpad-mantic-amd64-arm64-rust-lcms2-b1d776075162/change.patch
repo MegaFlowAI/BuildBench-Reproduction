@@ -1,0 +1,27 @@
+--- a/src/locale.rs
++++ b/src/locale.rs
+@@ -87,17 +87,19 @@
+ 
+ #[test]
+ fn locale() {
++    // `c_char` is `i8` on x86_64 and `u8` on aarch64, so the expected
++    // values must be expressed in terms of `c_char` rather than `i8`.
+     let l = Locale::new("");
+-    assert_eq!([0i8; 3], l.language);
+-    assert_eq!([0i8; 3], l.country);
++    assert_eq!([0 as c_char; 3], l.language);
++    assert_eq!([0 as c_char; 3], l.country);
+ 
+     let l = Locale::none();
+-    assert_eq!([0i8; 3], l.language);
+-    assert_eq!([0i8; 3], l.country);
++    assert_eq!([0 as c_char; 3], l.language);
++    assert_eq!([0 as c_char; 3], l.country);
+ 
+     let l = Locale::new("Ab");
+     assert_eq!(['A' as c_char, 'b' as c_char, 0], l.language);
+-    assert_eq!([0i8; 3], l.country);
++    assert_eq!([0 as c_char; 3], l.country);
+ 
+     let l = Locale::new("Ab-X");
+     assert_eq!(['A' as c_char, 'b' as c_char, 0], l.language);
