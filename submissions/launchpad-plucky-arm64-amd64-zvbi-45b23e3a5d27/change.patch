@@ -1,125 +1,13 @@
---- a/debian/patches/disable-test-pdc-on-debian.patch
-+++ b/debian/patches/disable-test-pdc-on-debian.patch
-@@ -1,10 +1,9 @@
--Description: Disable part of test-pdc on Debian
-+Description: Disable test-pdc on Debian
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,6 +3,10 @@
  
- test-pdc passes for local Debian unstable build, but it fails inside
--of chroots for function test_pil_validity_window().
--
--Patch contains debugging for FTBFS, Bug#1086327, for when function is
--enabled.
-+of chroots (Bug#1086327).  The whole test is disabled here, since the
-+remaining sub-tests also depend on the timezone and clock setup of the
-+build environment.
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+ export DEB_LDFLAGS_MAINT_APPEND = -ldl
++
++# Build with GCC 14: the sources do not compile cleanly with GCC 15.
++export CC = gcc-14
++export CXX = g++-14
  
- Author: Ileana Dumitrescu <ileanadumitrescu95@gmail.com>
- Date: 04 Dec 2024
-@@ -12,81 +11,32 @@
+ export PVER=$(shell dpkg-parsechangelog --show-field version | cut -d"-" -f1)
  
- --- a/test/test-pdc.cc
- +++ b/test/test-pdc.cc
--@@ -28,30 +28,31 @@
-- #include "src/misc.h"		/* mktime(), timegm() */
-- #include "test-pdc.h"
-- 
---#if 0 /* for debugging */
--+// #if 0 /* for debugging */
-- 
-- static void
---print_time			(time_t			time)
--+print_time			(time_t			time, const char * name)
-+@@ -1136,16 +1136,16 @@
-+ int
-+ main (int argc, char *argv[])
-  {
-- 	char buffer[80];
-- 	struct tm tm;
-- 
---	printf ("%ld ", (long) time);
--+	fprintf (stderr, "[%s]\n", name);
--+	fprintf (stderr, "time: %ld\n", (long) time);
-- 
-- 	memset (&tm, 0, sizeof (tm));
-- 	localtime_r (&time, &tm);
-- 	strftime (buffer, sizeof (buffer),
-- 		  "%Y-%m-%d %H:%M:%S %Z = ", &tm);
---	fputs (buffer, stdout);
--+	fputs (buffer, stderr);
-- 
-- 	memset (&tm, 0, sizeof (tm));
-- 	gmtime_r (&time, &tm);
-- 	strftime (buffer, sizeof (buffer),
---		  "%Y-%m-%d %H:%M:%S UTC", &tm);
---	puts (buffer);
--+		  "%Y-%m-%d %H:%M:%S UTC\n\n", &tm);
--+	fputs (buffer, stderr);
-+-	test_pil_is_valid_date ();
-+-	test_pil_to_time ();
-+-	test_pil_validity_window ();
-+-	test_pty_validity_window ();
-+-	test_pil_from_string ();
-+-
-+-	test_pdc_from_string ();
-+-	test_pdc_to_string ();
-+-
-+-	return 0;
-++	/* Disabled on Debian, due to failures in chroots (Bug#1086327) */
-++	(void) argc;
-++	(void) argv;
-++	(void) test_pil_is_valid_date;
-++	(void) test_pil_to_time;
-++	(void) test_pil_validity_window;
-++	(void) test_pty_validity_window;
-++	(void) test_pil_from_string;
-++	(void) test_pdc_from_string;
-++	(void) test_pdc_to_string;
-++
-++	return 0;
-  }
-  
---#endif /* 0 */
--+// #endif /* 0 */
-- 
-- static const vbi_pil
-- valid_dates [] = {
--@@ -491,15 +492,19 @@
-- 	if (NULL == tz) {
-- 		return;
-- 	} else if (0 == strcmp (tz, "UTC")) {
--+		fprintf(stderr, "seconds_east = 0\n");
-- 		seconds_east = 0;
-- 	} else if (0 == strcmp (tz, "CET")) {
-- 		if (VBI_PIL_MONTH (pil) >= 3
-- 		    && VBI_PIL_MONTH (pil) <= 10) {
--+			fprintf(stderr, "pil: %d\n", VBI_PIL_MONTH (pil));
-- 			/* GNU libc mktime() changes to CEST if DST is
-- 			   in effect at the given date. Is that
-- 			   expected? */
-- 			return;
-- 		} else {
--+			fprintf(stderr, "pil: %d\n", VBI_PIL_MONTH (pil));
--+			fprintf(stderr, "seconds_east = 3600\n");
-- 			seconds_east = 3600;
-- 		}
-- 	} else {
--@@ -514,6 +519,8 @@
-- 	assert (exp_success == success);
-- 	if (!exp_success)
-- 		assert_errno (exp_errno);
--+	print_time (begin2, "begin2");
--+	print_time (*begin, "*begin");
-- 	assert (begin2 == *begin);
-- 	assert (end2 == *end);
-- }
--@@ -1139,7 +1146,8 @@
-- {
-- 	test_pil_is_valid_date ();
-- 	test_pil_to_time ();
---	test_pil_validity_window ();
--+	// Disabled on Debian, due to failures in chroots
--+	// test_pil_validity_window ();
-- 	test_pty_validity_window ();
-- 	test_pil_from_string ();
-- 
-+ /* End of test-pdc.cc */
