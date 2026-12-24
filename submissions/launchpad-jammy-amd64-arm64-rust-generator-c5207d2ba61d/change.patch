@@ -1,0 +1,28 @@
+--- a/build.rs
++++ b/build.rs
+@@ -27,7 +27,11 @@
+         // "powerpc64" => "ppc64",
+         "x86_64" => "x86_64",
+         _ => {
+-            panic!("Unsupported architecture: {}", target);
++            // No assembly implementation is available for this architecture.
++            // The crate's x86_64-only modules are cfg'd out in that case, so
++            // there is nothing to assemble here.
++            println!("cargo:warning=generator: no asm support for {}", target);
++            return;
+         }
+     };
+ 
+--- a/src/detail/mod.rs
++++ b/src/detail/mod.rs
+@@ -29,6 +29,10 @@
+ #[path = "x86_64_windows.rs"]
+ pub mod asm;
+ 
++#[cfg(any(
++    all(unix, target_arch = "x86_64"),
++    all(windows, target_arch = "x86_64")
++))]
+ pub use self::asm::{initialize_call_frame, prefetch, swap_registers, Registers};
+ 
+ #[inline]

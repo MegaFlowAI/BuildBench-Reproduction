@@ -1,0 +1,11 @@
+--- a/tests/strings.batch
++++ b/tests/strings.batch
+@@ -39,7 +39,7 @@
+ 0xD8 to unicode
+ 	Ø
+ char(0xD8)
+-	'Ø'
++	"Ø"
+ char([0xD8, 0x61])
+ 	['Ø', 'a']
+ code(Ø) to hex
