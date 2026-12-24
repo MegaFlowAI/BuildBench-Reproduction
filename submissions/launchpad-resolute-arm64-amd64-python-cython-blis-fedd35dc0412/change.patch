@@ -1,0 +1,33 @@
+--- a/blis/_src/frame/base/bli_cpuid.c
++++ b/blis/_src/frame/base/bli_cpuid.c
+@@ -107,9 +107,13 @@
+ 		if ( bli_cpuid_is_skx( family, model, features ) )
+ 			return BLIS_ARCH_SKX;
+ #endif
++#if 0
++		// Disabled: the KNL kernels require -mavx512pf, which GCC 15 no longer
++		// accepts, so the KNL configuration is not built.
+ #ifdef BLIS_CONFIG_KNL
+ 		if ( bli_cpuid_is_knl( family, model, features ) )
+ 			return BLIS_ARCH_KNL;
++#endif
+ #endif
+ #ifdef BLIS_CONFIG_HASWELL
+ 		if ( bli_cpuid_is_haswell( family, model, features ) )
+--- a/blis/_src/frame/base/bli_gks.c
++++ b/blis/_src/frame/base/bli_gks.c
+@@ -70,10 +70,14 @@
+ 		                                              bli_cntx_init_skx_ref,
+ 		                                              bli_cntx_init_skx_ind );
+ #endif
++#if 0
++		// Disabled: the KNL kernels require -mavx512pf, which GCC 15 no longer
++		// accepts, so the KNL configuration is not built.
+ #ifdef BLIS_CONFIG_KNL
+ 		bli_gks_register_cntx( BLIS_ARCH_KNL,         bli_cntx_init_knl,
+ 		                                              bli_cntx_init_knl_ref,
+ 		                                              bli_cntx_init_knl_ind );
++#endif
+ #endif
+ #ifdef BLIS_CONFIG_KNC
+ 		bli_gks_register_cntx( BLIS_ARCH_KNC,         bli_cntx_init_knc,
