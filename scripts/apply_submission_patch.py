@@ -109,6 +109,24 @@ def main() -> int:
     version = fields.get("Version")
     if not source or not version:
         raise SystemExit("cannot parse Source/Version from dsc")
+    if fields.get("Format") == "1.0":
+        with tempfile.TemporaryDirectory(dir=out_dir.parent) as tmp:
+            work = Path(tmp)
+            tree = work / "src"
+            run(["dpkg-source", "-x", str(dsc), str(tree)], cwd=work)
+            how = apply_patch(tree, patch_file, work)
+            for orig in input_dir.glob("*.orig.tar.gz"):
+                shutil.copyfile(orig, work / orig.name)
+            run(["dpkg-source", "--format=1.0", "-Zgzip", "-b", str(tree)], cwd=work)
+            rebuilt = work / dsc.name
+            run(["dpkg-source", "-x", str(rebuilt), str(work / "check")], cwd=work)
+            for suffix in (".tar.gz", ".diff.gz"):
+                archive = rebuilt.with_suffix(suffix)
+                if archive.is_file():
+                    shutil.copyfile(archive, input_dir / archive.name)
+            shutil.copyfile(rebuilt, dsc)
+            print(f"applied patch via {how} and verified format 1.0 source package")
+        return 0
     if fields.get("Format") == "3.0 (native)":
         with tempfile.TemporaryDirectory(dir=out_dir.parent) as tmp:
             work = Path(tmp)
