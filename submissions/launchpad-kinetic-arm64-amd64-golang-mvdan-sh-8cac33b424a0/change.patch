@@ -1,29 +1,14 @@
---- a/debian/control
-+++ b/debian/control
-@@ -1,7 +1,7 @@
- Source: golang-mvdan-sh
- Maintainer: Debian Go Packaging Team <team+pkg-go@tracker.debian.org>
- Uploaders: Andreas Tille <tille@debian.org>,
--           Nilesh Patra <nilesh@debian.org>,
-+           Nilesh Patra <nilesh@debian.org>
- Section: golang
- Testsuite: autopkgtest-pkg-go
- Priority: optional
-@@ -44,6 +44,5 @@
- Enhances: bash,
-           dash,
-           mksh,
--Built-Using: ${misc:Built-Using},
- Description: format shell programs
-  shfmt is shell formatter, which supports POSIX Shell, Bash, and mksh.
 --- a/debian/rules
 +++ b/debian/rules
-@@ -10,7 +10,6 @@
- 
- override_dh_auto_build:
+@@ -12,5 +12,11 @@
  	dh_auto_build -- -ldflags "-X main.version=$(DEB_VERSION_UPSTREAM)"
--	scdoc < cmd/shfmt/shfmt.1.scd > debian/shfmt.1
+ 	scdoc < cmd/shfmt/shfmt.1.scd > debian/shfmt.1
  
--execute_after_dh_auto_clean:
-+override_dh_auto_clean:
++# cmd/shfmt's test binary uses testscript.RunMain, whose signature is tied to
++# the Go toolchain's internal testing.testDeps type; it does not build with the
++# Go version in this archive. Test the library packages only.
++override_dh_auto_test:
++	dh_auto_test -- mvdan.cc/sh/v3/expand mvdan.cc/sh/v3/fileutil mvdan.cc/sh/v3/interp mvdan.cc/sh/v3/pattern mvdan.cc/sh/v3/shell mvdan.cc/sh/v3/syntax
++
+ execute_after_dh_auto_clean:
  	rm -rf debian/shfmt.1
