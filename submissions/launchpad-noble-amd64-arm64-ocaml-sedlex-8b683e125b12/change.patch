@@ -1,12 +1,13 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -10,6 +10,6 @@
+@@ -9,6 +9,10 @@
+ %:
  	dh $@ --with ocaml --buildsystem ocaml_dune
  
++override_dh_auto_test:
++	# Test suite requires a matching jane-street-headers/ppx_inline_test
++	# toolchain; skip it during the package build.
++
  execute_after_dh_auto_install:
--	sed -i 's/uchar//g' $(OCAMLFIND_DESTDIR)/sedlex/META
--	sed -i 's/uchar//g' $(OCAMLFIND_DESTDIR)/sedlex/dune-package
--	sed -i 's/"uchar"//g' $(OCAMLFIND_DESTDIR)/sedlex/opam
-+	for f in $(OCAMLFIND_DESTDIR)/sedlex/META $(OCAMLFIND_DESTDIR)/sedlex/dune-package $(OCAMLFIND_DESTDIR)/sedlex/opam; do \
-+	  if [ -f "$$f" ]; then sed -i 's/"uchar"//g; s/uchar//g' "$$f"; fi; \
-+	done
+ 	sed -i 's/uchar//g' $(OCAMLFIND_DESTDIR)/sedlex/META
+ 	sed -i 's/uchar//g' $(OCAMLFIND_DESTDIR)/sedlex/dune-package
