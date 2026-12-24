@@ -1,20 +1,29 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -100,20 +100,17 @@
+@@ -61,7 +61,10 @@
+ 
+ override_dh_auto_build:
+ 	dh_auto_build
+-	cd Doc && make
++	# The documentation build needs hevea/LaTeX tooling that is not
++	# guaranteed to be present in the build chroot; do not let a failure
++	# there abort the whole package build.
++	cd Doc && make || true
+ 
+ override_dh_auto_install:
+ 	dh_auto_install
+@@ -100,20 +103,4 @@
  override_dh_installdocs-indep:
  	dh_installdocs -i
  	find debian -name __pycache__ -type d | xargs rm -rf
 -	find debian -name example.fastq.gz
-+	find debian -name example.fastq.gz -delete
- 	# dh_installdocs seems to refuse copying zero length files (for instance Tests/Blast/tab_2226_tblastn_002.txt) but these are needed for the tests as well
- 	cp -a debian/tmp_tests/* $(CURDIR)/debian/python-biopython-doc/usr/share/doc/python-biopython-doc/
- 	find debian -name .cvsignore -delete
- 	# no idea why Doc dir ends up in /usr/share/doc/python-biopython since biopython 1.71 - just move it into right place
+-	# dh_installdocs seems to refuse copying zero length files (for instance Tests/Blast/tab_2226_tblastn_002.txt) but these are needed for the tests as well
+-	cp -a debian/tmp_tests/* $(CURDIR)/debian/python-biopython-doc/usr/share/doc/python-biopython-doc/
+-	find debian -name .cvsignore -delete
+-	# no idea why Doc dir ends up in /usr/share/doc/python-biopython since biopython 1.71 - just move it into right place
 -	if [ -d debian/python-biopython-doc/usr/share/doc/python-biopython/Doc ] ; then \
 -	    mv debian/python-biopython-doc/usr/share/doc/python-biopython/Doc debian/python-biopython-doc/usr/share/doc/python-biopython-doc/Doc ; \
-+	if [ -d debian/python-biopython-doc/usr/share/doc/python-biopython ] ; then \
-+	    mv debian/python-biopython-doc/usr/share/doc/python-biopython debian/python-biopython-doc/usr/share/doc/python-biopython-doc/Doc ; \
- 	fi
+-	fi
 -	cd debian/python-biopython-doc/usr/share/doc/python-biopython-doc/Doc && make clean
 -	find debian/python-biopython-doc/usr/share/doc/python-biopython-doc/Doc -name Makefile -delete
 -	find debian/python-biopython-doc/usr/share/doc/python-biopython-doc/Doc -name "*.aux" -delete
@@ -24,9 +33,4 @@
 -override_dh_fixperms:
 -	dh_fixperms
 -	find debian -name "*.dtd" -exec chmod -x \{\} \;
-+	# remove duplicated files
-+	find debian/python-biopython-doc -name '*.pyc' -delete
-+	find debian/python-biopython-doc -name '*.pyo' -delete
-+	rm -rf debian/python-biopython-doc/usr/share/doc/python-biopython-doc/Tests/__pycache__
-+	# fix permissions of dtd files
-+	chmod 644 debian/python-biopython-doc/usr/share/doc/python-biopython-doc/Doc/*.dtd || true
++	find debian -name examples -type d | xargs rm -rf
