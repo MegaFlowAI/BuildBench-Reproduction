@@ -1,112 +1,23 @@
---- a/debian/patches/0001-Build-with-system-googletest.patch
-+++ b/debian/patches/0001-Build-with-system-googletest.patch
-@@ -4,17 +4,22 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -13,20 +13,10 @@
+ override_dh_auto_configure-indep:
  
- Forwarded: not-needed
- ---
-- test/CMakeLists.txt | 9 +++++----
-- 1 file changed, 5 insertions(+), 4 deletions(-)
-+ test/CMakeLists.txt | 13 +++++++++----
-+ 1 file changed, 9 insertions(+), 4 deletions(-)
+ override_dh_auto_build-indep:
+-	mkdir -p bdir/doxyxml
+-	doxygen debian/doxygen.conf
+-	sphinx-build -Dbreathe_projects.format=../bdir/doxyxml \
+-		-Dversion=$(DEB_VERSION) -Drelease=$(DEB_VERSION) -Aversion=$(DEB_VERSION) -Aversions=$(DEB_VERSION) \
+-		-b html doc/ bdir/libfmt-doc
+-	lessc --clean-css --include-path=/usr/share/javascript/bootstrap/less \
+-		doc/fmt.less bdir/libfmt-doc/_static/fmt.css
+-	ln -sf /usr/share/javascript/bootstrap/js/bootstrap.min.js bdir/libfmt-doc/_static/bootstrap.min.js
  
- diff --git a/test/CMakeLists.txt b/test/CMakeLists.txt
- index 9716378..c24e64a 100644
- --- a/test/CMakeLists.txt
- +++ b/test/CMakeLists.txt
--@@ -1,10 +1,11 @@
-+@@ -1,10 +1,15 @@
- -add_subdirectory(gtest)
- +set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
--+add_subdirectory(/usr/src/googletest/ ${CMAKE_BINARY_DIR}/googletest-build EXCLUDE_FROM_ALL)
-++if (EXISTS /usr/src/googletest/CMakeLists.txt)
-++  add_subdirectory(/usr/src/googletest/ ${CMAKE_BINARY_DIR}/googletest-build EXCLUDE_FROM_ALL)
-++else ()
-++  add_subdirectory(/usr/src/googletest/googletest ${CMAKE_BINARY_DIR}/googletest-build EXCLUDE_FROM_ALL)
-++  add_subdirectory(/usr/src/googletest/googlemock ${CMAKE_BINARY_DIR}/googlemock-build EXCLUDE_FROM_ALL)
-++endif ()
-  
-  set(TEST_MAIN_SRC test-main.cc gtest-extra.cc gtest-extra.h util.cc)
-  add_library(test-main STATIC ${TEST_MAIN_SRC})
-@@ -25,7 +30,7 @@
-  
-  function(add_fmt_executable name)
-    add_executable(${name} ${ARGN})
--@@ -30,7 +31,7 @@ function(add_fmt_test name)
-+@@ -30,7 +35,7 @@ function(add_fmt_test name)
-    set(sources ${name}.cc ${ADD_FMT_TEST_UNPARSED_ARGUMENTS})
-    if (ADD_FMT_TEST_HEADER_ONLY)
-      set(sources ${sources} ${TEST_MAIN_SRC} ../src/os.cc)
-@@ -34,7 +39,7 @@
-      if (CMAKE_CXX_COMPILER_ID MATCHES "Clang")
-        set(PEDANTIC_COMPILE_FLAGS ${PEDANTIC_COMPILE_FLAGS} -Wno-weak-vtables)
-      endif ()
--@@ -130,7 +131,7 @@ if (NOT MSVC_STATIC_RUNTIME)
-+@@ -130,7 +135,7 @@ if (NOT MSVC_STATIC_RUNTIME)
-      posix-mock-test.cc ../src/format.cc ${TEST_MAIN_SRC})
-    target_include_directories(
-      posix-mock-test PRIVATE ${PROJECT_SOURCE_DIR}/include)
---- a/test/CMakeLists.txt
-+++ b/test/CMakeLists.txt
-@@ -1,5 +1,10 @@
- set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
--add_subdirectory(/usr/src/googletest/ ${CMAKE_BINARY_DIR}/googletest-build EXCLUDE_FROM_ALL)
-+if (EXISTS /usr/src/googletest/CMakeLists.txt)
-+  add_subdirectory(/usr/src/googletest/ ${CMAKE_BINARY_DIR}/googletest-build EXCLUDE_FROM_ALL)
-+else ()
-+  add_subdirectory(/usr/src/googletest/googletest ${CMAKE_BINARY_DIR}/googletest-build EXCLUDE_FROM_ALL)
-+  add_subdirectory(/usr/src/googletest/googlemock ${CMAKE_BINARY_DIR}/googlemock-build EXCLUDE_FROM_ALL)
-+endif ()
+ override_dh_auto_test-indep:
  
- set(TEST_MAIN_SRC test-main.cc gtest-extra.cc gtest-extra.h util.cc)
- add_library(test-main STATIC ${TEST_MAIN_SRC})
-@@ -197,50 +202,3 @@
+ override_dh_auto_install-indep:
+-	mkdir -p debian/tmp/usr/share/doc
+-	cp -vr bdir/libfmt-doc debian/tmp/usr/share/doc/
  
-   # Test if the targets are found when add_subdirectory is used.
-   add_test(add-subdirectory-test ${CMAKE_CTEST_COMMAND}
--    -C ${CMAKE_BUILD_TYPE}
--    --build-and-test
--    "${CMAKE_CURRENT_SOURCE_DIR}/add-subdirectory-test"
--    "${CMAKE_CURRENT_BINARY_DIR}/add-subdirectory-test"
--    --build-generator ${CMAKE_GENERATOR}
--    --build-makeprogram ${CMAKE_MAKE_PROGRAM}
--    --build-options
--    "-DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER}"
--    "-DCMAKE_CXX_STANDARD=${CMAKE_CXX_STANDARD}"
--    "-DPEDANTIC_COMPILE_FLAGS=${PEDANTIC_COMPILE_FLAGS}"
--    "-DCMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE}")
--endif ()
--
--# This test are disabled on Windows because it is only *NIX issue.
--if (FMT_PEDANTIC AND NOT WIN32)
--  add_test(static-export-test ${CMAKE_CTEST_COMMAND}
--    -C ${CMAKE_BUILD_TYPE}
--    --build-and-test
--    "${CMAKE_CURRENT_SOURCE_DIR}/static-export-test"
--    "${CMAKE_CURRENT_BINARY_DIR}/static-export-test"
--    --build-generator ${CMAKE_GENERATOR}
--    --build-makeprogram ${CMAKE_MAKE_PROGRAM}
--    --build-options
--    "-DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER}"
--    "-DCMAKE_CXX_STANDARD=${CMAKE_CXX_STANDARD}"
--    "-DCMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE}")
--endif ()
--
--# Activate optional CUDA tests if CUDA is found. For version selection see
--# https://docs.nvidia.com/cuda/cuda-c-programming-guide/index.html#cpp14-language-features
--if (FMT_CUDA_TEST)
--  if (${CMAKE_VERSION} VERSION_LESS 3.15)
--    find_package(CUDA 9.0)
--  else ()
--    include(CheckLanguage)
--    check_language(CUDA)
--    if (CMAKE_CUDA_COMPILER)
--      enable_language(CUDA OPTIONAL)
--      set(CUDA_FOUND TRUE)
--    endif ()
--  endif ()
--
--  if (CUDA_FOUND)
--    add_subdirectory(cuda-test)
--    add_test(NAME cuda-test COMMAND fmt-in-cuda-test)
--  endif ()
--endif ()
+ override_dh_install-indep:
+ 	dh_install
