@@ -1,11 +1,13 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -2,7 +2,7 @@
+--- a/TypeLevel/Number/Nat/TH.hs
++++ b/TypeLevel/Number/Nat/TH.hs
+@@ -21,5 +21,9 @@
+     con _ = error "natT: Strange bit nor 0 nor 1"
  
- DEB_CABAL_PACKAGE = type-level-numbers
- DEB_DEFAULT_COMPILER = ghc
--DEB_ENABLE_TESTS = yes
-+DEB_ENABLE_TESTS = no
- 
- include /usr/share/cdbs/1/rules/debhelper.mk
- include /usr/share/cdbs/1/class/hlibrary.mk
+ -- | Create value for type level natural. Value itself is undefined.
++-- The value is produced by a top-level splice so that no reference to the
++-- (non-existent) data constructors of the type-level naturals is emitted
++-- into the object code; such references break linking of the shared
++-- library with GHC >= 9.4.
+ nat :: Integer -> ExpQ
+-nat n = sigE [|undefined|] (natT n)
++nat n = [|undefined|]
