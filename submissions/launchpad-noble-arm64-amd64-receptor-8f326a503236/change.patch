@@ -1,23 +1,5 @@
 --- a/debian/control
 +++ b/debian/control
-@@ -42,7 +42,7 @@
-  golang-gopkg-yaml.v2-dev,
-  golang-k8s-api-dev,
-  golang-k8s-apimachinery-dev,
-- golang-k8s-client-go-dev,
-+ golang-k8s-client-go-dev
- Standards-Version: 4.6.2
- Vcs-Browser: https://salsa.debian.org/go-team/packages/receptor
- Vcs-Git: https://salsa.debian.org/go-team/packages/receptor.git
-@@ -72,7 +72,7 @@
-  golang-gopkg-yaml.v2-dev,
-  golang-k8s-api-dev,
-  golang-k8s-apimachinery-dev,
-- golang-k8s-client-go-dev,
-+ golang-k8s-client-go-dev
- Description: Daemon for controlling a mesh of nodes and workers (library)
-  Receptor is an overlay network intended to ease the distribution
-  of work across a large and dispersed collection of workers.
 @@ -127,4 +127,3 @@
   a node.
   .
