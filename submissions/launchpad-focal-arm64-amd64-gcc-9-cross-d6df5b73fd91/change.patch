@@ -1,13 +1,14 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -47,8 +47,8 @@
- endif
- 
- ifeq ($(GCC_VER),9)
--  MIN_VER_GCC      := 9.2.1-21~
--  PPA_VER_GCC      := 9.2.1-21~
-+  MIN_VER_GCC      := 9.2.1-21ubuntu1~
-+  PPA_VER_GCC      := 9.2.1-21ubuntu1~
- endif
- 
- ifndef MIN_VER_GCC
+--- a/debian/control.source.in
++++ b/debian/control.source.in
+@@ -9,8 +9,11 @@
+   chrpath, debhelper (>= 9), dpkg-dev (>= 1.14.15), flex, gawk, gettext,
+   gperf (>= 3.0.1), GCC_BUILD_DEPS
+   BINUTILS_BUILD_DEPS
++  binutils-powerpc-linux-gnu (>= VER_BINUTILS) [amd64 i386 x32 ppc64el],
+   GLIBC_BUILD_DEPS EXTRA_BUILD_DEPS
++  libc6-dev-powerpc-cross (>= MIN_VER_GLIBC) [amd64 i386 x32 ppc64el],
+   LINUX_BUILD_DEPS
++  linux-libc-dev-powerpc-cross [amd64 i386 x32 ppc64el],
+   libisl-dev (>= VER_ISL), libmpc-dev,
+   libmpfr-dev (>= 2.3.0), libtool, lsb-release, m4, make (>= 3.81),
+   dwz, pkg-config, libgc-dev,
