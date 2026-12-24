@@ -1,7 +1,16 @@
 --- a/debian/rules
 +++ b/debian/rules
+@@ -17,7 +17,7 @@
+ override_dh_auto_build:
+ 	dh_auto_build
+ 	for PY in $(shell py3versions -rs); do \
+-		$$PY setup.py build; done
++		$$PY setup.py build --build-base=build-$$($$PY -c 'import sys;print(sys.implementation.cache_tag)'); done
+ 
+ override_dh_auto_install:
+ 	dh_auto_install
 @@ -29,3 +29,4 @@
  override_dh_auto_clean:
  	dh_auto_clean -O-Scmake
  	dh_auto_clean -O-Smakefile
-+	rm -rf build jsonnet.egg-info
++	rm -rf build build-* jsonnet.egg-info
