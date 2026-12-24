@@ -8,20 +8,15 @@
                 libtag-dev,
                 pkgconf,
                 qt6-5compat-dev (>= 6.5.0~),
-@@ -81,15 +82,4 @@
-    - uTorrent compatible peer exchange.
-    - Autoconfiguration for LANs like Zeroconf extension and port forwarding via
-      uPnP.
--   - Scripting support via Kross and interprocess control via DBus interface.
--   - SOCKSv4 and SOCKSv5 proxy, IPv6 support.
--   - Lots of other useful built-in features and plugins.
--
--Package: ktorrent-data
--Architecture: all
--Depends: ${misc:Depends},
+@@ -88,8 +89,7 @@
+ Package: ktorrent-data
+ Architecture: all
+ Depends: ${misc:Depends},
 -Recommends: ktorrent (>= ${source:Version}),
--Description: KTorrent data and other architecture independent files
++Recommends: ktorrent
+ Description: KTorrent data and other architecture independent files
 - This package contains architecture independent data files for KTorrent,
 - a BitTorrent peer-to-peer network client. Unless you have ktorrent package
 - installed, you probably won't find this package useful.
-+   - Scripting support via Kross and interpr
++ This package contains the architecture independent files for KTorrent,
++ a BitTorrent peer-to-peer network client based on the KDE platform.
