@@ -1,0 +1,14 @@
+--- a/src/format.c
++++ b/src/format.c
+@@ -48,9 +48,9 @@
+   char *res = kissat_next_format_string (format);
+   if (value < 0) {
+     *res = '-';
+-    format_count (res + 1, ABS (value));
++    format_count (res + 1, (uint64_t) -(int64_t) value);
+   } else
+-    format_count (res, value);
++    format_count (res, (uint64_t) value);
+   return res;
+ }
+ 
