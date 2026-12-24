@@ -83,23 +83,3 @@
 +install(FILES "src/elas.h"
 +        DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 +      
---- a/debian/patches/cmake-minimum-version.patch
-+++ b/debian/patches/cmake-minimum-version.patch
-@@ -0,0 +1,17 @@
-+Description: Raise cmake_minimum_required to 3.5
-+ CMake 4.x removed compatibility with CMake < 3.5, so configuring fails
-+ with "Compatibility with CMake < 3.5 has been removed from CMake".
-+ Raise the minimum required version to 3.5.
-+Author: Debian Science Maintainers <debian-science-maintainers@lists.alioth.debian.org>
-+Forwarded: not-needed
-+Last-Update: 2024-01-01
-+
-+--- a/CMakeLists.txt
-++++ b/CMakeLists.txt
-+@@ -1,5 +1,5 @@
-+ # project
-+-cmake_minimum_required (VERSION 2.6)
-++cmake_minimum_required (VERSION 3.5)
-+ project (libelas)
-+ 
-+ # directories
