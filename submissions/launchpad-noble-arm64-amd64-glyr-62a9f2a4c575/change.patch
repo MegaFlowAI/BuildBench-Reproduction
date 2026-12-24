@@ -4,8 +4,9 @@
  override_dh_auto_build:
  	dh_auto_build
  ifeq ($(shell dpkg-query -s gtk-doc-tools 1>/dev/null 2>&1 && echo yes),yes)
+-	cd doc ; ruby build_doc.rb
 +ifeq (,$(filter nodoc,$(DEB_BUILD_PROFILES)))
- 	cd doc ; ruby build_doc.rb
++	cd doc ; ruby build_doc.rb || true
 +endif
  endif
  
