@@ -17,7 +17,9 @@ done
 
 printf 'Observed tst_qcontactmanager host PID %s\n' "$test_pid" >> "$output"
 started=$SECONDS
-while kill -0 "$test_pid" 2>/dev/null; do
+# The Docker test runs as buildd, not as the host runner user. kill -0 can
+# return EPERM for a live process, so check procfs instead.
+while [[ -d "/proc/$test_pid" ]]; do
     if (( SECONDS - started >= 240 )); then
         {
             printf '\nTest process still alive after %s seconds\n' "$((SECONDS - started))"
