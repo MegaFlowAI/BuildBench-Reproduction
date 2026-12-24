@@ -1,0 +1,18 @@
+--- a/Makefile
++++ b/Makefile
+@@ -109,7 +109,14 @@
+ # compiler to chill
+ mrgingham_pywrap.o: CFLAGS += -Wno-cast-function-type
+ 
+-mrgingham_pywrap.o: CCXXFLAGS += $(PY_MRBUILD_CFLAGS)
++# The python wrapper includes <numpy/arrayobject.h>, so I need the numpy
++# include directory in the search path. I ask the python interpreter that
++# corresponds to the extension I'm building (PYTHON_VERSION_FOR_EXTENSIONS,
++# set by debian/rules when building for multiple python versions) for it.
++PYTHON_FOR_NUMPY := python$(PYTHON_VERSION_FOR_EXTENSIONS)
++NUMPY_CFLAGS := $(shell $(PYTHON_FOR_NUMPY) -c 'import numpy; print("-I" + numpy.get_include())' 2>/dev/null)
++
++mrgingham_pywrap.o: CCXXFLAGS += $(PY_MRBUILD_CFLAGS) $(NUMPY_CFLAGS)
+ mrgingham_pywrap_cplusplus_bridge.o: CCXXFLAGS += -fPIC
+ mrgingham_pywrap.o: $(addsuffix .h,$(wildcard *.docstring))
+ 

@@ -1,0 +1,25 @@
+--- a/meson.build
++++ b/meson.build
+@@ -1,8 +1,21 @@
+ project('obs-time-source', 'c', version : '0.2',
+ 	default_options : ['buildtype=release', 'warning_level=3'])
+ 
++# libobs' pkg-config file exports CMake generator expressions in Cflags, e.g.
++#   $<$<AND:$<COMPILE_LANGUAGE:C>,$<BOOL:C_COMPILER_SUPPORTS_OPENMP_SIMD>>:-fopenmp-simd>
++# Meson passes them verbatim to the compiler, which then fails with
++# "linker input file not found". Filter such tokens out.
++libobs_dep = dependency('libobs')
++libobs_cflags = []
++foreach flag : libobs_dep.get_compile_args()
++	if not flag.contains('$<')
++		libobs_cflags += flag
++	endif
++endforeach
++
+ deps = [
+-	dependency('libobs'),
++	declare_dependency(compile_args : libobs_cflags,
++		link_args : libobs_dep.get_link_args()),
+ 	dependency('pangocairo'),
+ ]
+ 

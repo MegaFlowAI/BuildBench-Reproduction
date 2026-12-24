@@ -1,0 +1,64 @@
+--- a/test/GroupAndSubgroupInstructions.spvasm
++++ b/test/GroupAndSubgroupInstructions.spvasm
+@@ -31,7 +31,7 @@
+ ; spirv-dis tmp.spv -o llvm-spirv/test/GroupAndSubgroupInstructions.spvasm
+ 
+ ; REQUIRES: spirv-as
+-; RUN: spirv-as < %s --target-env spv1.0 -o %t.spv
++; RUN: spirv-as %s --target-env spv1.0 -o %t.spv
+ ; RUN: spirv-val %t.spv
+ ; RUN: llvm-spirv -r %t.spv --spirv-target-env=CL1.2 -o %t.bc
+ ; RUN: llvm-dis %t.bc -o %t.ll
+--- a/test/spirv-tools-dis.ll
++++ b/test/spirv-tools-dis.ll
+@@ -1,6 +1,7 @@
+ ; RUN: llvm-as %s -o %t.bc
+ ; RUN: llvm-spirv %t.bc --spirv-tools-dis -o - | FileCheck %s
+-; RUN: llvm-spirv %t.bc --spirv-tools-dis -o - | spirv-as
++; RUN: llvm-spirv %t.bc --spirv-tools-dis -o %t.spvasm
++; RUN: spirv-as %t.spvasm -o %t.spv
+ 
+ ; Verify that the --spirv-tools-dis options results in SPIRV-Tools compatible assembly.
+ 
+--- a/test/DebugInfo/SourceLanguageSPIRVToLLVM.spvasm
++++ b/test/DebugInfo/SourceLanguageSPIRVToLLVM.spvasm
+@@ -9,7 +9,8 @@
+ 
+ ; REQUIRES: spirv-as
+ 
+-; RUN: sed -e 's/SOURCE_LANGUAGE/OpenCL_CPP/' %s | spirv-as --target-env spv1.3 - -o %t.spv
++; RUN: sed -e 's/SOURCE_LANGUAGE/OpenCL_CPP/' %s > %t.spvasm
++; RUN: spirv-as --target-env spv1.3 %t.spvasm -o %t.spv
+ ; RUN: llvm-spirv -r %t.spv -o - | llvm-dis | FileCheck %s --check-prefix=CHECK-CPP14
+ 
+ ; COM: TODO: Enable this test when the version of SPIRV-Tools used by buildbot is updated to 
+@@ -17,19 +18,24 @@
+ ; COM: sed -e 's/SOURCE_LANGUAGE/CPP_for_OpenCL/' %s | spirv-as --target-env spv1.3 - -o %t.spv
+ ; COM: llvm-spirv -r %t.spv -o - | llvm-dis | FileCheck %s --check-prefix=CHECK-CPP14
+ 
+-; RUN: sed -e 's/SOURCE_LANGUAGE/OpenCL_C/' %s | spirv-as --target-env spv1.3 - -o %t.spv
++; RUN: sed -e 's/SOURCE_LANGUAGE/OpenCL_C/' %s > %t.spvasm
++; RUN: spirv-as --target-env spv1.3 %t.spvasm -o %t.spv
+ ; RUN: llvm-spirv -r %t.spv -o - | llvm-dis | FileCheck %s --check-prefix=CHECK-OPENCL
+ 
+-; RUN: sed -e 's/SOURCE_LANGUAGE/GLSL/' %s | spirv-as --target-env spv1.3 - -o %t.spv
++; RUN: sed -e 's/SOURCE_LANGUAGE/GLSL/' %s > %t.spvasm
++; RUN: spirv-as --target-env spv1.3 %t.spvasm -o %t.spv
+ ; RUN: llvm-spirv -r %t.spv -o - | llvm-dis | FileCheck %s --check-prefix=CHECK-OPENCL
+ 
+-; RUN: sed -e 's/SOURCE_LANGUAGE/HLSL/' %s | spirv-as --target-env spv1.3 - -o %t.spv
++; RUN: sed -e 's/SOURCE_LANGUAGE/HLSL/' %s > %t.spvasm
++; RUN: spirv-as --target-env spv1.3 %t.spvasm -o %t.spv
+ ; RUN: llvm-spirv -r %t.spv -o - | llvm-dis | FileCheck %s --check-prefix=CHECK-OPENCL
+ 
+-; RUN: sed -e 's/SOURCE_LANGUAGE/ESSL/' %s | spirv-as --target-env spv1.3 - -o %t.spv
++; RUN: sed -e 's/SOURCE_LANGUAGE/ESSL/' %s > %t.spvasm
++; RUN: spirv-as --target-env spv1.3 %t.spvasm -o %t.spv
+ ; RUN: llvm-spirv -r %t.spv -o - | llvm-dis | FileCheck %s --check-prefix=CHECK-OPENCL
+ 
+-; RUN: sed -e 's/SOURCE_LANGUAGE/Unknown/' %s | spirv-as --target-env spv1.3 - -o %t.spv
++; RUN: sed -e 's/SOURCE_LANGUAGE/Unknown/' %s > %t.spvasm
++; RUN: spirv-as --target-env spv1.3 %t.spvasm -o %t.spv
+ ; RUN: llvm-spirv -r %t.spv -o - | llvm-dis | FileCheck %s --check-prefix=CHECK-OPENCL
+ 
+ ; SPIR-V
