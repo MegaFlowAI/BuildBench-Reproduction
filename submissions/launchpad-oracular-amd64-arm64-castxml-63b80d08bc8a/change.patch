@@ -1,16 +1,14 @@
---- a/debian/patches/0003_libatomic.patch
-+++ b/debian/patches/0003_libatomic.patch
-@@ -8,7 +8,7 @@
-    set(maybe_PRIVATE "")
-  endif()
- -target_link_libraries(castxml ${maybe_PRIVATE} ${clang_libs})
--+target_link_libraries(castxml ${maybe_PRIVATE} ${clang_libs} atomic)
-++target_link_libraries(castxml ${maybe_PRIVATE} ${clang_libs} ${CMAKE_THREAD_LIBS_INIT} atomic)
-  
-  set_property(SOURCE Utils.cxx APPEND PROPERTY COMPILE_DEFINITIONS
--   "CASTXML_INSTALL_DATA_DIR=\"${CastXML_INSTALL_DATA_DIR}\"")
-+   "CASTXML_INSTALL_DATA_DIR=\"${CastXML_INSTALL_DATA_DIR}\"")--- a/debian/patches/series
-+++ b/debian/patches/series
-@@ -1,2 +1 @@
- 0002-dont-install-license-file.patch
--0003_libatomic.patch
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -83,6 +83,11 @@
+ endif()
+ target_link_libraries(castxml ${maybe_PRIVATE} ${clang_libs} atomic)
+ 
++# Clang 17 headers (clang/Basic/TokenKinds.def) use the KEYWORD5 macro which
++# is only defined by newer C++ standards; without it the preprocessor falls
++# back to the 2-argument KEYWORD macro and fails to paste "kw_" and "[".
++set_property(TARGET castxml APPEND PROPERTY COMPILE_OPTIONS -std=gnu++17)
++
+ set_property(SOURCE Utils.cxx APPEND PROPERTY COMPILE_DEFINITIONS
+   "CASTXML_INSTALL_DATA_DIR=\"${CastXML_INSTALL_DATA_DIR}\"")
+ install(TARGETS castxml DESTINATION ${CastXML_INSTALL_RUNTIME_DIR})
