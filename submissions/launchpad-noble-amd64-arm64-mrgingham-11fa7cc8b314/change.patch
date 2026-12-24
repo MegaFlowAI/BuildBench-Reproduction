@@ -1,6 +1,6 @@
 --- a/Makefile
 +++ b/Makefile
-@@ -109,21 +109,20 @@
+@@ -109,21 +109,16 @@
  # compiler to chill
  mrgingham_pywrap.o: CFLAGS += -Wno-cast-function-type
  
@@ -20,6 +20,9 @@
 -DIST_PY3_MODULES := mrgingham$(PY_EXT_SUFFIX)
 -
 -all: mrgingham$(PY_EXT_SUFFIX)
+-
+-include $(MRBUILD_MK)/Makefile.common.footer
+-
 +# normal way of creating a "mrgingham" subdirectory for all the python
 +# libraries would be much more confusing. So I do this
 +PYTHON_EXTENSION_NAME := mrgingham
@@ -27,8 +30,3 @@
 +PYTHON_EXTENSION_EXTRA_OBJECTS := $(LIB_SOURCES:.cc=.o)
 +PYTHON_EXTENSION_EXTRA_OBJECTS := $(PYTHON_EXTENSION_EXTRA_OBJECTS:.c=.o)
 +PYTHON_EXTENSION_EXTRA_OBJECTS := $(filter-out mrgingham.o,$(PYTHON_EXTENSION_EXTRA_OBJECTS))
-+PYTHON_EXTENSION_EXTRA_OBJECTS += mrgingham.o
-+PYTHON_EXTENSION_EXTRA_LDLIBS := $(LDLIBS)
- 
- include $(MRBUILD_MK)/Makefile.common.footer
--
