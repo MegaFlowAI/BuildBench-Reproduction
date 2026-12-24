@@ -465,7 +465,10 @@ def prepare(case_dir, runtime, settings):
         command = libgovirt_command(runtime, command)
         conditions.update({"attempts": 1, "cpus": 1})
     elif case_id == QTCONTACTS:
-        conditions.update({"attempts": 1})
+        # Keep the historical source and dependency pool intact. Probe whether
+        # the contact signal test's scheduling changes with two visible CPUs;
+        # never inject a delay into QContactManager or the Qt test itself.
+        conditions.update(historical["variants"]["two-cpus"])
     elif case_id == PYTHON_INTBITSET:
         # The exporter-added wget came from a newer Noble update and depends
         # on libssl3t64, while the recorded build used libssl3.  It is not a
@@ -763,7 +766,10 @@ def prepare(case_dir, runtime, settings):
             "QEMU 10.0.13 max,-fma,-bmi2 executes Go test binaries in the disposable chroot"
             if conditions.get("go_test_runtime") == "qemu10-no-fma-bmi2" else None
         ),
-        "runtime_scheduler_probe": None,
+        "runtime_scheduler_probe": (
+            {"profile": "two-cpus", "purpose": "unmodified Qt contact signal test scheduling probe"}
+            if case_id == QTCONTACTS else None
+        ),
         "runtime_recipe_adjustment": recipe_adjustment,
         "runtime_dependency_resolution_adjustment": (
             "allow the frozen pkgconf provider to satisfy libdbus-1-dev and pkg-config"
