@@ -1,13 +1,15 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -2,5 +2,10 @@
+@@ -2,5 +2,12 @@
  
  # DEB_ENABLE_TESTS = yes
  
 +# The shared library is linked with ld.gold on amd64, which rejects the
 +# R_X86_64_PC32 relocations emitted for the dynamic objects unless they are
-+# compiled as position independent code.
-+DEB_GHC_EXTRA_OPTS = -fPIC
++# compiled as position independent code.  Pass -fPIC to GHC via the
++# haskell-devscripts/cdbs hlibrary.mk hook (DEB_GHC_EXTRA_OPTS is not a
++# variable understood by hlibrary.mk, so it had no effect).
++DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-option=-fPIC
 +
  include /usr/share/cdbs/1/rules/debhelper.mk
  include /usr/share/cdbs/1/class/hlibrary.mk
