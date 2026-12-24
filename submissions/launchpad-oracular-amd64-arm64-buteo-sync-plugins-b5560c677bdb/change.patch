@@ -1,15 +1,13 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -13,6 +13,12 @@
- %:
- 	dh $@
- 
-+# The build uses qmake and parallel make races on generated Makefiles
-+# (qmake is invoked concurrently from several subdirectories), so build
-+# serially to keep the build deterministic.
-+override_dh_auto_build:
-+	dh_auto_build --no-parallel
-+
- override_dh_auto_install:
- 	dh_auto_install --no-parallel
- 	# fix erroneously executable file
+--- a/debian/buteo-syncfw-plugins.install
++++ b/debian/buteo-syncfw-plugins.install
+@@ -1,4 +1,4 @@
+ etc/buteo/plugins
+ etc/buteo/profiles
+ etc/buteo/xml
+-usr/lib/x86_64-linux-gnu/buteo-plugins-qt5
++usr/lib/*/buteo-plugins-qt5
+--- a/debian/libsyncmlcommon5-1.install
++++ b/debian/libsyncmlcommon5-1.install
+@@ -1 +1 @@
+-usr/lib/x86_64-linux-gnu/libsyncmlcommon5.so.*
++usr/lib/*/libsyncmlcommon5.so.*
