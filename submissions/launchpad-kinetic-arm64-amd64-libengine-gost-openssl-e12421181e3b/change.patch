@@ -1,29 +1,22 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -29,3 +29,9 @@
- # different copyright/license attached and list them here.
- # Please avoid to pick license terms that are more restrictive than the
- # packaged work, as it may make Debian's contributions unacceptable upstream.
-+
-+override_dh_auto_configure:
-+	dh_auto_configure -- \
-+		-DOPENSSL_ENGINES_DIR=$(OPENSSL_ENGINE_DIR) \
-+		-DOPENSSL_MODULES_DIR=$(OPENSSL_MODULE_DIR) \
-+		-DCMAKE_C_FLAGS="$(CFLAGS) -Wno-error"
---- a/gosthash2012.c
-+++ b/gosthash2012.c
-@@ -13,7 +13,13 @@
- # ifdef _MSC_VER
- #  include <intrin.h>
- # else
--#  include <x86intrin.h>
-+#  if defined(__has_include)
-+#   if __has_include(<x86intrin.h>)
-+#    include <x86intrin.h>
-+#   endif
-+#  else
-+#   include <x86intrin.h>
-+#  endif
- # endif
- #endif
+@@ -8,6 +8,10 @@
  
+ export DEB_CFLAGS_MAINT_APPEND = -Wno-error=deprecated-declarations
+ 
++# Disable LTO: the gost engine links against OpenSSL internals and the
++# LTO-compiled objects fail to link/resolve symbols in this environment.
++export DEB_BUILD_MAINT_OPTIONS = optimize=-lto
++
+ include /usr/share/dpkg/default.mk
+ 
+ # see FEATURE AREAS in dpkg-buildflags(1)
+@@ -17,7 +21,7 @@
+ # package maintainers to append CFLAGS
+ #export DEB_CFLAGS_MAINT_APPEND  = -Wall -pedantic
+ # package maintainers to append LDFLAGS
+-#export DEB_LDFLAGS_MAINT_APPEND = -Wl,--as-needed
++#export DEB_LDFLAGS_MAINT_APPEND  = -Wl,--as-needed
+ 
+ OPENSSL_ENGINE_DIR=$(shell openssl version -e |sed -e 's/^[^.]*"//' -e 's/".*$$//' -e 's/$(DEB_BUILD_MULTIARCH)/$(DEB_HOST_MULTIARCH)/')
+ OPENSSL_MODULE_DIR=$(shell openssl version -m |sed -e 's/^[^.]*"//' -e 's/".*$$//' -e 's/$(DEB_BUILD_MULTIARCH)/$(DEB_HOST_MULTIARCH)/')
