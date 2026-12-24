@@ -9,3 +9,16 @@
  override_dh_auto_configure:
  	# Enable linking on arm64, armel, armhf, mips64el, mipsel, ppc64el and s390x and others
  	dh_auto_configure -- --configure-args=-DREQUIRED_SIMD=0
+@@ -11,3 +11,12 @@
+ 	# so just hack in the wanted SERVER_FLAG
+ 	sed -i 's/^\(MY_PKG_FLAGS.*\)$${SERVER_FLAG}/\1-DREQUIRED_SIMD=0/' configure
+ endif
++
++# The SIMD objects (avx.o, avx2.o) are compiled with -mavx/-mavx2 and cannot be
++# linked on architectures without those instruction sets (e.g. arm64), so drop
++# them from the generated Makevars on non-x86 architectures.
++ifeq (,$(filter $(DEB_HOST_ARCH), amd64 i386 x32))
++override_dh_auto_build:
++	sed -i -e 's/\bavx\.o\b//g' -e 's/\bavx2\.o\b//g' src/Makevars
++	dh_auto_build
++endif
