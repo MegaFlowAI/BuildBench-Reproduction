@@ -1,21 +1,14 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -37,6 +37,7 @@
- 	./configure --prefix=/usr --mandir=/usr/share/man --enable-us-paper \
- 		--datadir=/etc
- 	! [ -e debian/cxref-cpp-supplement.defines.$(DEB_HOST_ARCH) ] || cp debian/cxref-cpp-supplement.defines.$(DEB_HOST_ARCH) debian/cxref-cpp-supplement.defines
-+	! [ -e debian/cxref-cpp-supplemental.$(DEB_HOST_ARCH) ] || cp debian/cxref-cpp-supplemental.$(DEB_HOST_ARCH) debian/cxref-cpp-supplement.defines
- 	$(MAKE) 
- 
- 	touch build-stamp
-@@ -72,83 +73,4 @@
+@@ -72,83 +72,52 @@
  	$(MAKE) install DESTDIR=`pwd`/debian/tmp
  	$(MAKE) docs DESTDIR=`pwd`/debian/tmp
  
 -#	Remove log file (contains non-reproducible timestamp) 
--	rm -f doc/example/cxref.log
--
--# 	Remove build path from documentation
++#	Remove log file (contains non-reproducible timestamp)
+ 	rm -f doc/example/cxref.log
+ 
+ # 	Remove build path from documentation
 -	find doc/ -type f -exec sed -i -e "s,$(CURDIR),BUILDPATH,g" '{}' \;
 -
 -	mkdir -p debian/tmp/usr/share/cxref
@@ -40,9 +33,10 @@
 -#	chmod 644 debian/tmp/etc/cxref/config
 -
 -	dh_install
--
--	touch install-stamp
--
++	find doc/ -type f -exec sed -i -e 's|`pwd`||g' {} \;
+ 
+ 	touch install-stamp
+ 
 -# Build architecture-independent files here.
 -binary-indep: build install
 -	dh_testdir -i
@@ -62,7 +56,24 @@
 -	dh_gencontrol -i
 -	dh_md5sums -i
 -	dh_builddeb -i
--
++binary-indep: install
++	dh_testdir
++	dh_testroot
++	dh_installdocs
++	dh_installchangelogs ChangeLog
++	dh_installexamples
++	dh_installmenu
++	dh_installman
++	dh_installinfo
++	dh_install
++	dh_link
++	dh_compress
++	dh_fixperms
++	dh_installdeb
++	dh_gencontrol
++	dh_md5sums
++	dh_builddeb
+ 
 -# Build architecture-dependent files here.
 -binary-arch: build install
 -	dh_testdir -a
@@ -88,8 +99,28 @@
 -
 -source diff:                                                                  
 -	@echo >&2 'source and diff are obsolete - use dpkg-source -b'; false
--
--binary: binary-indep binary-arch
++binary-arch: install
++	dh_testdir
++	dh_testroot
++	dh_installdocs
++	dh_installchangelogs ChangeLog
++	dh_installexamples
++	dh_installmenu
++	dh_installman
++	dh_installinfo
++	dh_install
++	dh_link
++	dh_strip
++	dh_compress
++	dh_fixperms
++	dh_makeshlibs
++	dh_installdeb
++	dh_shlibdeps
++	dh_gencontrol
++	dh_md5sums
++	dh_builddeb
+ 
+ binary: binary-indep binary-arch
 -.PHONY: build build-arch build-indep clean binary-indep binary-arch binary
 -
-+#	Remove log file (cont
++.PHONY: build clean binary-indep binary-arch binary install
