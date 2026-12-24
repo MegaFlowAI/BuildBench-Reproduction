@@ -1,25 +1,14 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -6,5 +6,22 @@
+@@ -6,5 +6,11 @@
  %:
  	dh $@ --with gir
  
-+# The upstream Makefile drives meson/ninja in a "build" directory that is
-+# created by a plain "meson" invocation.  That directory is not managed by
-+# debhelper, so it is not cleaned between builds and stale/truncated object
-+# files can be reused ("file not recognized: file truncated").
-+override_dh_auto_clean:
-+	dh_auto_clean
-+	rm -rf build
-+
-+override_dh_auto_configure:
-+	dh_auto_configure
-+
++# The build is memory hungry; parallel compilation of the C sources
++# occasionally gets killed by the OOM killer, leaving truncated object
++# files ("file not recognized: file truncated" at link time).
 +override_dh_auto_build:
-+	dh_auto_build
-+
-+override_dh_auto_test:
-+	dh_auto_test
++	dh_auto_build -- -j1
 +
  override_dh_missing:
  	dh_missing --fail-missing
