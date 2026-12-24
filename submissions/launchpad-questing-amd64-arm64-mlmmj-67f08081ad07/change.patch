@@ -1,10 +1,9 @@
---- a/src/dumpfd2fd.c
-+++ b/src/dumpfd2fd.c
-@@ -26,6 +26,7 @@
- #include <unistd.h>
- #include <errno.h>
- #include <stdbool.h>
-+#include <stdint.h>
- #include <limits.h>
+--- a/debian/rules
++++ b/debian/rules
+@@ -15,3 +15,6 @@
  
- #include "config.h"
+ override_dh_auto_configure:
+ 	dh_auto_configure -- $(EXTRA_CONF_OPTS)
++
++override_dh_auto_build:
++	dh_auto_build -- CFLAGS="$(CFLAGS) -Wno-error=implicit-function-declaration"
