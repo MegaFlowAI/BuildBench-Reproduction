@@ -1,0 +1,74 @@
+--- a/Makefile.am
++++ b/Makefile.am
+@@ -1,8 +1,4 @@
+-if HAVE_PACKAGE_MUMPS
+-  SUBDIRS = etc 
+-else
+-  SUBDIRS = etc mumps
+-endif
++SUBDIRS = etc
+ 
+ includedir     = ${prefix}/include
+ datadir        = ${prefix}/share/@PACKAGE_NAME@
+@@ -36,24 +32,7 @@
+ sdpa_LDADD =  ./libsdpa.a $(MUMPS_LIBS) $(LAPACK_LIBS) $(BLAS_LIBS) $(PTHREAD_LIBS) $(FCLIBS)
+ sdpa_CXXFLAGS = $(pthread_cflags) $(MUMPS_INCLUDE) $(PTHREAD_INCLUDE)
+ 
+-# each file of mumps is copied by 'nobase' option
+-#   due to sub-directory
+-if HAVE_PACKAGE_MUMPS
+-  # nothing to install 
+-else # install mumps
+-mumpsdir     = ${prefix}/share/@PACKAGE_NAME@
+-
+-nobase_mumps_HEADERS = mumps/build/include/dmumps_c.h \
+-mumps/build/include/dmumps_struc.h \
+-mumps/build/include/mumps_c_types.h \
+-mumps/build/include/mumps_compat.h
+-
+-nobase_mumps_DATA = mumps/build/lib/libdmumps.a \
+-mumps/build/lib/libmumps_common.a \
+-mumps/build/lib/libpord.a \
+-mumps/build/libseq/libmpiseq.a
+-
+-endif # end of 'if HAVE_PACKAGE_MUMPS'
++# MUMPS is taken from the system (libmumps-seq-dev); nothing to install here.
+ 
+ example_DATA = example1.dat-s example1.dat example1.ini \
+ example1.ini-s example2.dat
+--- a/configure.ac
++++ b/configure.ac
+@@ -171,10 +171,9 @@
+   echo "MUMPS function (dmumps) was compiled by"
+   echo "( $CC $CFLAGS $MUMPS_INCLUDE conftest.c $checkLIBS )"
+   echo "but failed."
+-  echo "MUMPS packages will be downloaded by wget command."
+-  MUMPS_DIR=`pwd`/mumps/build
+-  MUMPS_INCLUDE="-I${MUMPS_DIR}/include"
+-  MUMPS_LIBS="-L${MUMPS_DIR}/lib -ldmumps -lmumps_common -lpord -L${MUMPS_DIR}/libseq -lmpiseq"
++  echo "(1) Please verify config.log to check whether libraries are linked correctly"
++  echo "(2) Please install MUMPS (e.g. libmumps-seq-dev) or pass --with-mumps-libs"
++  AC_MSG_ERROR([MUMPS link failed])
+ fi
+ AC_SUBST(MUMPS_INCLUDE)
+ AC_SUBST(MUMPS_LIBS)
+--- a/debian/rules
++++ b/debian/rules
+@@ -33,7 +33,7 @@
+ 	DEB_CONFIGURE_EXTRA_FLAGS = --with-lapack="/usr/lib/$(DEB_HOST_MULTIARCH)/openblas-pthread/liblapack.a" --with-blas="/usr/lib/$(DEB_HOST_MULTIARCH)/openblas-pthread/libblas.a"
+ endif
+ 
+-MUMPS_LIBS="-ldmumps_seq -lsmumps_seq -lcmumps_seq -lzmumps_seq -lmumps_common_seq -lpord -lscotch -lesmumps -lgfortran -lquadmath"
++MUMPS_LIBS="-ldmumps_seq -lsmumps_seq -lcmumps_seq -lzmumps_seq -lmumps_common_seq -lpord -lscotch -lesmumps -lgfortran -lquadmath -lmpiseq_seq"
+ # "/usr/lib/$(DEB_HOST_MULTIARCH)/libdmumps_seq.a /usr/lib/$(DEB_HOST_MULTIARCH)/libmumps_common_seq.a /usr/lib/$(DEB_HOST_MULTIARCH)/libmpiseq_seq.a /usr/lib/$(DEB_HOST_MULTIARCH)/libpord_seq.a -lscotch -lesmumps"
+ DEB_CONFIGURE_EXTRA_FLAGS += --with-mumps-libs=$(MUMPS_LIBS)
+ 
+@@ -60,7 +60,7 @@
+ 
+ override_dh_auto_configure:
+ 	autoreconf -fi
+-	dh_auto_configure -- $(DEB_CONFIGURE_EXTRA_FLAGS)
++	dh_auto_configure -- $(DEB_CONFIGURE_EXTRA_FLAGS) --with-mumps-include="-I/usr/include/mumps"
+ 
+ override_dh_auto_install:
+ 	# Default install
