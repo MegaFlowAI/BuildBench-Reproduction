@@ -26,3 +26,5 @@
 追加对照（2026-12-03）：[六项非 root 构建用户实验](amd64-97-wave35-findings.md)共 23 次构建，没有严格匹配；[zim-tools 官方内存扰动值实验](amd64-97-wave36-findings.md)共 5 次构建，也没有重现 SIGSEGV。[`dqlite` 两组对照](amd64-97-wave37-38-findings.md)中，固定官方 Munit 种子的第 4 次严格匹配。[`fenics-dolfinx` 原始日志复核](amd64-97-fenics-root-audit.md)又确认一项主失败同根因，但全量严格比较仍不通过。因此仍有 14 项未严格匹配，其中 1 项有同根因较弱证据、13 项没有。
 
 后续更新（2026-12-24）：上表的 `grub2-signed` 行是当时的快照。恢复缺失依赖并使用可核验的公开 GRUB UEFI 文件后，单独 Actions 重放已在官方 `cmp` 第 162 字节、第 2 行失败，并通过专门的失败签名判定。见 [grub2-signed 复核记录](grub2-signed-reproduction-20261224.md)。这仍不能证明签名输入差异由 ISA 迁移造成。
+
+后续更新（2026-12-24）：`alertmanager-irc-relay` 的单核、`GOMAXPROCS=1` 探针 5 次均通过目标测试，仍未复现官方超时。见 [单核调度探针记录](alertmanager-irc-relay-probe-20261224.md)。
