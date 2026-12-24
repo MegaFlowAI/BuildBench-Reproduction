@@ -9,7 +9,7 @@
 +# Debian host CPU to the name the Makefile expects so that the correct
 +# backend (gen_arm.o vs gen_x86.o) is selected and linked.
 +ifeq ($(DEB_HOST_GNU_CPU),aarch64)
-+BLASTEM_CPU := arm64
++BLASTEM_CPU := aarch64
 +else
 +BLASTEM_CPU := $(DEB_HOST_GNU_CPU)
 +endif
