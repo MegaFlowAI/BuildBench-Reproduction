@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,5 +1,10 @@
+ #!/usr/bin/make -f
+ export DEB_BUILD_MAINT_OPTIONS = hardening=-all
++
++# The cf-protection hardening flag is only understood by the x86 toolchain;
++# strip it so the C compiler probe succeeds on architectures that reject it.
++export DEB_CFLAGS_MAINT_STRIP = -fno-cf-protection
++export DEB_CXXFLAGS_MAINT_STRIP = -fno-cf-protection
+ 
+ ifneq ($(filter $(DEB_HOST_ARCH),armel mipsel powerpc),)
+ CMAKEFLAGS += -DCMAKE_CXX_STANDARD_LIBRARIES=-latomic
