@@ -1,0 +1,13 @@
+--- a/gost_prov_digest.c
++++ b/gost_prov_digest.c
+@@ -72,7 +72,9 @@
+         gctx->digest = GOST_init_digest(descriptor);
+         gctx->dctx = EVP_MD_CTX_new();
+ 
+-        if (gctx->digest == NULL || gctx->dctx == NULL) {
++        if (gctx->digest == NULL || gctx->dctx == NULL
++            || EVP_DigestInit_ex(gctx->dctx, gctx->digest,
++                                 gctx->provctx->e) <= 0) {
+             digest_freectx(gctx);
+             gctx = NULL;
+         }
