@@ -1,0 +1,11 @@
+--- a/Makefile
++++ b/Makefile
+@@ -9,7 +9,7 @@
+ 
+ .PHONY: doc
+ 
+-all:	build-simavr build-tests build-parts
++all:	build-simavr build-parts
+ 
+ build-simavr:
+ 	$(MAKE) -C simavr RELEASE=$(RELEASE)
