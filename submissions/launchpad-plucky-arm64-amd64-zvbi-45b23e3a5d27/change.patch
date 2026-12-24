@@ -1,6 +1,6 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -3,6 +3,10 @@
+@@ -3,6 +3,11 @@
  
  export DEB_BUILD_MAINT_OPTIONS = hardening=+all
  export DEB_LDFLAGS_MAINT_APPEND = -ldl
@@ -8,6 +8,16 @@
 +# Build with GCC 14: the sources do not compile cleanly with GCC 15.
 +export CC = gcc-14
 +export CXX = g++-14
++export CPP = cpp-14
  
  export PVER=$(shell dpkg-parsechangelog --show-field version | cut -d"-" -f1)
  
+@@ -13,7 +18,7 @@
+ 	./autogen.sh
+ 
+ override_dh_auto_configure:
+-	dh_auto_configure -- --enable-proxy
++	dh_auto_configure -- --enable-proxy CC=gcc-14 CXX=g++-14
+ 
+ override_dh_installdocs:
+ 	dh_installdocs -A README.md TODO NEWS AUTHORS
