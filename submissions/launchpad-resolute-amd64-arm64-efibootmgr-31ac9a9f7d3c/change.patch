@@ -1,3 +1,18 @@
+--- a/Make.defaults
++++ b/Make.defaults
+@@ -47,8 +47,11 @@
+ 	$(if $(findstring gcc,$(CC)),$(gcc_cflags),) \
+ 	$(call pkg-config-cflags)
+ clang_ccldflags =
++# Debian/Ubuntu: drop -Wl,--fatal-warnings so that harmless linker warnings
++# emitted by third-party libraries (e.g. the GCS property note warning from
++# libpopt.so on arm64) do not turn into hard build failures.
+ gcc_ccldflags = -fno-merge-constants \
+-	-Wl,--fatal-warnings,--no-allow-shlib-undefined \
++	-Wl,--no-fatal-warnings,--no-allow-shlib-undefined \
+ 	-Wl,-O2 -Wl,--no-undefined-version
+ ccldflags = $(cflags) $(CCLDFLAGS) $(LDFLAGS) \
+ 	$(if $(findstring clang,$(CCLD)),$(clang_ccldflags),) \
 --- a/debian/rules
 +++ b/debian/rules
 @@ -5,9 +5,11 @@
