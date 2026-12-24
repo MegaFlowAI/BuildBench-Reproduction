@@ -6,9 +6,9 @@
  export PYBUILD_NAME = torch-sparse
 +
 +# setup.py imports torch at module level, which fails in a clean build
-+# environment (torch's C extensions are not importable there).  The clean
-+# and config steps do not need to run setup.py at all, so skip them.
-+export PYBUILD_DISABLE = clean config
++# environment (torch's C extensions are not importable there).  The clean,
++# config and test steps do not need to run setup.py at all, so skip them.
++export PYBUILD_DISABLE = clean config test
  
  %:
  	dh $@ --buildsystem=pybuild
