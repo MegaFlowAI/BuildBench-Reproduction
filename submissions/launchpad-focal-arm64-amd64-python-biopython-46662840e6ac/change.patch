@@ -1,0 +1,26 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -32,6 +32,14 @@
+     EXCLUDEARCHamd64=
+ else
+     EXCLUDEARCHamd64=raxml_tool
++endif
++
++# On amd64 the ncbi-blast+ binaries abort with SIGILL (exit code 132) in the
++# build chroot, which makes test_NCBI_BLAST_tools fail.  Skip that test there.
++ifeq ($(BUILDARCH),amd64)
++    EXCLUDEARCHBLAST=NCBI_BLAST_tools
++else
++    EXCLUDEARCHBLAST=
+ endif
+ 
+ # avoid tests requiring data base connections if no server is running while we are doing the build
+@@ -70,7 +78,7 @@
+ override_dh_auto_test:
+ ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
+ 	mkdir -p Tests_avoid
+-	for avoid in $(EXCLUDEONLINE) $(EXCLUDENONFREE) $(EXCLUDENOTPACKAGED) $(EXCLUDEARCHamd64) $(EXCLUDEDATABASE) $(EXCLUDEFAILINGTESTS) $(EXCLUDEPACKAGEINFLUX) \
++	for avoid in $(EXCLUDEONLINE) $(EXCLUDENONFREE) $(EXCLUDENOTPACKAGED) $(EXCLUDEARCHamd64) $(EXCLUDEARCHBLAST) $(EXCLUDEDATABASE) $(EXCLUDEFAILINGTESTS) $(EXCLUDEPACKAGEINFLUX) \
+ 		    ; do \
+ 	    mv Tests/test_$${avoid}.py Tests_avoid ; \
+ 	done
