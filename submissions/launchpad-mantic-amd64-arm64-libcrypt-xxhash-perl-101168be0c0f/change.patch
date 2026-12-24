@@ -18,3 +18,25 @@
      xs_files       => {
          './xs/xxHash.xs' => './lib/Crypt/xxHash.xs' 
      },
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,5 +2,19 @@
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+ 
++# ext/xxHash/xxh_x86dispatch.c is x86/x86_64-only (uses SSE2/AVX intrinsics
++# and x86-specific headers); drop it from the build on other architectures.
++DEB_HOST_ARCH ?= $(shell dpkg-architecture -qDEB_HOST_ARCH)
++ifneq (,$(filter $(DEB_HOST_ARCH), amd64 i386))
++else
++  EXCLUDE_X86DISPATCH = 1
++endif
++
+ %:
+ 	dh $@
++
++override_dh_auto_configure:
++	dh_auto_configure
++ifeq ($(EXCLUDE_X86DISPATCH),1)
++	sed -i "/xxh_x86dispatch\.c/d" Build
++endif
