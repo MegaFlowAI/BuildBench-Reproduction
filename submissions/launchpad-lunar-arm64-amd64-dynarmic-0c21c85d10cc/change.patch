@@ -1,11 +1,8 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -1,9 +1,9 @@
- #!/usr/bin/make -f
- 
+@@ -3,7 +3,7 @@
  # optimize=+all,-lto because I use CMake's LTO support
--export DEB_BUILD_MAINT_OPTIONS = hardening=+all optimize=+all,-lto qa=+all
-+export DEB_BUILD_MAINT_OPTIONS = hardening=+all optimize=+all,-lto
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all optimize=+all,-lto qa=+all
  # Added by qa=bug, triggers some false positives in xbyak
 -export DEB_CXXFLAGS_MAINT_STRIP = -Werror=array-bounds
 +export DEB_CXXFLAGS_MAINT_STRIP = -Werror=array-bounds -Werror=clobbered -Werror=volatile-register-var
