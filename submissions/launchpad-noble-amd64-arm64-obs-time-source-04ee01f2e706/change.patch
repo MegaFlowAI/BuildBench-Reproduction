@@ -1,0 +1,29 @@
+--- a/meson.build
++++ b/meson.build
+@@ -1,10 +1,25 @@
+ project('obs-time-source', 'c', version : '0.2',
+ 	default_options : ['buildtype=release', 'warning_level=3'])
+ 
+-deps = [
++# libobs' pkg-config file can leak CMake generator expressions (for example
++# $<$<AND:$<COMPILE_LANGUAGE:C>,$<BOOL:C_COMPILER_SUPPORTS_OPENMP_SIMD>>:-fopenmp-simd>)
++# into Cflags on some architectures. Those are meaningless to a plain C
++# compiler and are passed verbatim to cc, breaking the build. Filter them out.
++raw_deps = [
+ 	dependency('libobs'),
+ 	dependency('pangocairo'),
+ ]
++
++cflags = []
++foreach d : raw_deps
++	foreach flag : d.get_compile_args()
++		if not flag.contains('$<')
++			cflags += flag
++		endif
++	endforeach
++endforeach
++
++deps = [declare_dependency(compile_args : cflags, dependencies : raw_deps)]
+ 
+ shared_library('time-source', 'time-source.c', dependencies : deps,
+ 	install : true, install_dir : get_option('libdir') / 'obs-plugins',
