@@ -1,21 +1,14 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -12,6 +12,19 @@
+@@ -12,6 +12,12 @@
  configure_flags += --enable-gtk-doc --enable-gtk-doc-html
  endif
  
-+# gtkdocize comes from gtk-doc-tools, which is only a Build-Depends-Indep.
-+# Arch-only builds do not have it installed, so provide a no-op stub when
-+# autoreconf is run for them.
++# The source tree ships a pre-generated configure script, so autoreconf is not
++# needed. Skipping it also avoids requiring gtkdocize, which comes from
++# gtk-doc-tools (only a Build-Depends-Indep and thus unavailable in arch-only
++# builds).
 +override_dh_autoreconf:
-+	@if ! command -v gtkdocize >/dev/null 2>&1; then \
-+		mkdir -p debian/autoreconf-stub; \
-+		printf '#!/bin/sh\nexit 0\n' > debian/autoreconf-stub/gtkdocize; \
-+		chmod +x debian/autoreconf-stub/gtkdocize; \
-+		PATH="$(CURDIR)/debian/autoreconf-stub:$$PATH" dh_autoreconf; \
-+	else \
-+		dh_autoreconf; \
-+	fi
 +
  override_dh_auto_configure:
  	dh_auto_configure -- --enable-introspection=yes $(configure_flags)
