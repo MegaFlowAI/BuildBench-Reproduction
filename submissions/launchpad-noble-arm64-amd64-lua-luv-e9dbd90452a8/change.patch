@@ -1,14 +1,14 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -3,6 +3,11 @@
+@@ -1,7 +1,10 @@
+ #!/usr/bin/make -f
+ 
  DPKG_EXPORT_BUILDFLAGS = 1
- DEB_BUILD_MAINT_OPTIONS = hardening=+all
- include /usr/share/dpkg/buildflags.mk
-+
+-DEB_BUILD_MAINT_OPTIONS = hardening=+all
 +# The Lua buildsystem (dh-lua) drives libtool directly; LTO objects produced
 +# by the default -flto=auto flag break the libtool link step for the shared
 +# Lua module, so drop LTO for this package.
-+DEB_BUILD_MAINT_OPTIONS += optimize=-lto
++DEB_BUILD_MAINT_OPTIONS = hardening=+all optimize=-lto
+ include /usr/share/dpkg/buildflags.mk
  
  %:
- 	dh $@ --buildsystem=lua --with lua
