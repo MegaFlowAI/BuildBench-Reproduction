@@ -1,10 +1,6 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -36,9 +36,11 @@
- 	dh_auto_clean -- distclean
- 
- execute_after_dh_install:
-+	mkdir -p debian/$(psource)/usr/src/modules/$(sname)
+@@ -39,6 +39,7 @@
  	dh_install -p$(psource) mconfig usr/src/modules/$(sname)/
  	dh_install -p$(psource) extensions/Kbuild extensions/xt_*.c usr/src/modules/$(sname)/extensions/
  	dh_install -p$(psource) debian/changelog debian/copyright debian/clean debian/modules/* usr/src/modules/$(sname)/debian/
@@ -12,11 +8,3 @@
  	tar c \
  		-C debian/$(psource)/usr/src \
  		--numeric-owner --owner=0 --group=0 \
-@@ -51,6 +53,7 @@
- 	tar tfv debian/$(psource)/usr/src/$(sname).tar.bz2
- 
- 	# DKMS
-+	mkdir -p debian/$(dkmssource)/usr/src/$(dkmssname)/extensions
- 	dh_install -p$(dkmssource) mconfig usr/src/$(dkmssname)/
- 	dh_install -p$(dkmssource) extensions/Kbuild extensions/xt_*.c usr/src/$(dkmssname)/extensions/
- 	echo 'ccflags-y += -I$${XTABLESDIR}/extensions' >> debian/$(dkmssource)/usr/src/$(dkmssname)/extensions/Kbuild
