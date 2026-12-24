@@ -4,7 +4,7 @@
  		-DOQS_ENABLE_KEM_hqc_192=OFF \
  		-DOQS_ENABLE_KEM_hqc_256=OFF \
  		-DOQS_PERMIT_UNSUPPORTED_ARCHITECTURE=ON \
-+		-DOQS_DIST_BUILD=ON \
++		-DOQS_OPT_TARGET=generic \
  		-GNinja
  
  # Do not execute dh_dwz due to #968670
