@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -13,6 +13,9 @@
+ endif
+ export DEB_LDFLAGS_MAINT_APPEND=-Wl,-Bsymbolic-functions
+ export DEB_BUILD_MAINT_OPTIONS=hardening=-all,+format,+relro
++# The toolchain used for this build does not know the negative CF protection
++# flag emitted by dpkg-buildflags; strip it so the compiler probe succeeds.
++export DEB_CFLAGS_MAINT_STRIP=-fno-cf-protection
+ 
+ %:
+ 	dh  $@  --with movetousr
