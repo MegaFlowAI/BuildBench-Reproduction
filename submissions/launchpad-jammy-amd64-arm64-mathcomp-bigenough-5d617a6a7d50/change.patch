@@ -1,6 +1,6 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -8,8 +8,9 @@
+@@ -8,8 +8,10 @@
  
  override_dh_auto_build:
  	make
@@ -12,3 +12,4 @@
 +
 +override_dh_auto_clean:
 +	make distclean
++	rm -f Makefile.coq Makefile.coq.conf
