@@ -14,7 +14,7 @@
  
    if (NOT APPLE)
      set ( CMAKE_SHARED_LINKER_FLAGS "-Wl,--fatal-warnings -Wl,--no-undefined ${CMAKE_SHARED_LINKER_FLAGS}")
-@@ -109,221 +108,44 @@
+@@ -109,221 +108,19 @@
  set(CMAKECONFIG_INSTALL_DIR "${LIB_INSTALL_DIR}/cmake/Grantlee${Grantlee5_VERSION_MAJOR}" )
  
  if (GRANTLEE_BUILD_WITH_QT6)
@@ -33,36 +33,23 @@
    @ONLY
  )
  
+-include(CMakePackageConfigHelpers)
+-write_basic_package_version_file("${CMAKE_BINARY_DIR}/Grantlee${Grantlee5_VERSION_MAJOR}ConfigVersion.cmake"
+-  VERSION ${Grantlee5_VERSION}
+-  COMPATIBILITY AnyNewerVersion
 +install(FILES
 +  "${CMAKE_CURRENT_BINARY_DIR}/Grantlee5Config.cmake"
 +  DESTINATION "${CMAKECONFIG_INSTALL_DIR}"
 +  COMPONENT Devel
-+)
-+
-+install(EXPORT Grantlee5Targets
-+  DESTINATION "${CMAKECONFIG_INSTALL_DIR}"
-+  FILE Grantlee5Targets.cmake
-+  COMPONENT Devel
-+)
-+
- include(CMakePackageConfigHelpers)
--write_basic_package_version_file("${CMAKE_BINARY_DIR}/Grantlee${Grantlee5_VERSION_MAJOR}ConfigVersion.cmake"
-+write_basic_package_version_file(
-+  "${CMAKE_CURRENT_BINARY_DIR}/Grantlee5ConfigVersion.cmake"
-   VERSION ${Grantlee5_VERSION}
--  COMPATIBILITY AnyNewerVersion
-+  COMPATIBILITY SameMajorVersion
  )
- 
- install(FILES
+-
+-install(FILES
 -  "${CMAKE_BINARY_DIR}/Grantlee${Grantlee5_VERSION_MAJOR}Config.cmake"
 -  "${CMAKE_BINARY_DIR}/Grantlee${Grantlee5_VERSION_MAJOR}ConfigVersion.cmake"
-+  "${CMAKE_CURRENT_BINARY_DIR}/Grantlee5ConfigVersion.cmake"
-   DESTINATION "${CMAKECONFIG_INSTALL_DIR}"
+-  DESTINATION "${CMAKECONFIG_INSTALL_DIR}"
 -  COMPONENT Common
-+  COMPONENT Devel
- )
- 
+-)
+-
 -install(FILES
 -  "${Grantlee_MODULE_DIR}/GrantleeMacros.cmake"
 -  DESTINATION "${CMAKECONFIG_INSTALL_DIR}"
@@ -135,10 +122,8 @@
 -  add_custom_target(docs
 -    ${DOCS_ARGS}
 -  )
-+if (BUILD_TESTS)
-+  add_subdirectory(tests)
- endif()
- 
+-endif()
+-
 -find_package(LCov)
 -
 -if(LCOV_FOUND)
@@ -259,4 +244,3 @@
 -endif()
 -
 -include(CPack)
-+feature_summary(WHAT ALL FATAL_ON_MISSING_REQUIRED_PACKAGES)
