@@ -1,8 +1,10 @@
 --- a/build.rs
 +++ b/build.rs
-@@ -27,7 +27,14 @@
+@@ -26,8 +26,16 @@
+         // "powerpc" => "ppc32",
          // "powerpc64" => "ppc64",
          "x86_64" => "x86_64",
++        "aarch64" => "aarch64",
          _ => {
 -            panic!("Unsupported architecture: {}", target);
 +            // No prebuilt assembly is shipped for this architecture; the crate
@@ -16,3 +18,159 @@
          }
      };
  
+--- a/src/detail/aarch64_unix.rs
++++ b/src/detail/aarch64_unix.rs
+@@ -0,0 +1,70 @@
++use crate::detail::{align_down, mut_offset};
++use crate::reg_context::InitFn;
++use crate::stack::Stack;
++
++#[link(name = "asm", kind = "static")]
++extern "C" {
++    pub fn bootstrap_green_task();
++    pub fn prefetch(data: *const usize);
++    pub fn swap_registers(out_regs: *mut Registers, in_regs: *const Registers);
++}
++
++#[repr(C)]
++#[derive(Debug)]
++pub struct Registers {
++    // x19..x28 (callee-saved), x29 (fp), x30 (lr), sp
++    gpr: [usize; 12],
++}
++
++impl Registers {
++    pub fn new() -> Registers {
++        Registers { gpr: [0; 12] }
++    }
++
++    #[inline]
++    pub fn prefetch(&self) {
++        unsafe {
++            prefetch(self as *const _ as *const usize);
++            prefetch(self.gpr[1] as *const usize);
++        }
++    }
++}
++
++pub fn initialize_call_frame(
++    regs: &mut Registers,
++    fptr: InitFn,
++    arg: usize,
++    arg2: *mut usize,
++    stack: &Stack,
++) {
++    // Register layout used by the aarch64 asm helpers:
++    //   0..9  -> x19..x28
++    //   10    -> x29 (frame pointer)
++    //   11    -> x30 (link register)
++    const RUSTRT_X19: usize = 0;
++    const RUSTRT_X20: usize = 1;
++    const RUSTRT_X29: usize = 10;
++    const RUSTRT_X30: usize = 11;
++
++    let sp = align_down(stack.end());
++
++    // These registers are frobbed by bootstrap_green_task into the right
++    // location so we can invoke the "real init function", `fptr`.
++    regs.gpr[RUSTRT_X19] = arg;
++    regs.gpr[RUSTRT_X20] = arg2 as usize;
++
++    // Last base pointer on the stack should be 0
++    regs.gpr[RUSTRT_X29] = 0;
++
++    // The link register holds the address the swap returns to; point it at
++    // the bootstrap trampoline which will call `fptr`.
++    regs.gpr[RUSTRT_X30] = bootstrap_green_task as usize;
++
++    // setup the init stack, prepared for the swap context
++    let sp = mut_offset(sp, -2);
++    unsafe {
++        *sp = fptr as usize;
++        *mut_offset(sp, 1) = 0;
++    }
++    regs.gpr[RUSTRT_X29] = sp as usize;
++}
+--- a/src/detail/asm/asm_aarch64_sysv_elf_gas.S
++++ b/src/detail/asm/asm_aarch64_sysv_elf_gas.S
+@@ -0,0 +1,59 @@
++/*
++   aarch64 context switch helpers for the generator crate.
++
++   Registers layout (see src/detail/aarch64_unix.rs):
++     0..9  -> x19..x28
++     10    -> x29 (frame pointer)
++     11    -> x30 (link register)
++*/
++
++.text
++
++/* void swap_registers(Registers *out, const Registers *in) */
++.globl swap_registers
++.type swap_registers, %function
++.align 2
++swap_registers:
++    /* save callee-saved registers into *out (x0) */
++    stp x19, x20, [x0, #0]
++    stp x21, x22, [x0, #16]
++    stp x23, x24, [x0, #32]
++    stp x25, x26, [x0, #48]
++    stp x27, x28, [x0, #64]
++    stp x29, x30, [x0, #80]
++
++    /* restore callee-saved registers from *in (x1) */
++    ldp x19, x20, [x1, #0]
++    ldp x21, x22, [x1, #16]
++    ldp x23, x24, [x1, #32]
++    ldp x25, x26, [x1, #48]
++    ldp x27, x28, [x1, #64]
++    ldp x29, x30, [x1, #80]
++
++    ret
++.size swap_registers, .-swap_registers
++
++/* void bootstrap_green_task(void) */
++.globl bootstrap_green_task
++.type bootstrap_green_task, %function
++.align 2
++bootstrap_green_task:
++    /* x19 holds the function argument, x20 the second argument,
++       x30 the address of the real init function. */
++    mov x0, x19
++    mov x1, x20
++    blr x30
++    /* should never return */
++    brk #0
++.size bootstrap_green_task, .-bootstrap_green_task
++
++/* void prefetch(const void *data) */
++.globl prefetch
++.type prefetch, %function
++.align 2
++prefetch:
++    prfm pldl1keep, [x0]
++    ret
++.size prefetch, .-prefetch
++
++.section .note.GNU-stack,"",%progbits
+--- a/src/detail/mod.rs
++++ b/src/detail/mod.rs
+@@ -29,6 +29,10 @@
+ #[path = "x86_64_windows.rs"]
+ pub mod asm;
+ 
++#[cfg(all(unix, target_arch = "aarch64"))]
++#[path = "aarch64_unix.rs"]
++pub mod asm;
++
+ pub use self::asm::{initialize_call_frame, prefetch, swap_registers, Registers};
+ 
+ #[inline]
+@@ -41,6 +45,6 @@
+ #[inline]
+ fn mut_offset<T>(ptr: *mut T, count: isize) -> *mut T {
+     // use std::mem::size_of;
+-    // (ptr as isize + count * (size_of::<T>() as isize)) as *mut T
++    // let sp = (sp as isize + count * (size_of::<T>() as isize)) as isize
+     unsafe { ptr.offset(count) }
+ }
