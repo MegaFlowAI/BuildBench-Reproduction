@@ -1,10 +1,11 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -1,6 +1,6 @@
- #!/usr/bin/make -f
+@@ -12,7 +12,7 @@
+ 	dh $@
  
--export DEB_CFLAGS_MAINT_APPEND = -D_DEFAULT_SOURCE
-+export DEB_CFLAGS_MAINT_APPEND = -D_DEFAULT_SOURCE -Wno-error=implicit-function-declaration
- export DEB_BUILD_MAINT_OPTIONS = hardening=+all optimize=+lto
- DPKG_EXPORT_BUILDFLAGS = 1
+ override_dh_auto_configure:
+-	./configure -g
++	CFLAGS="$(CFLAGS) -Wno-error=implicit-function-declaration" ./configure -g
  
+ execute_after_dh_auto_build:
+ 	help2man --version-string=$(DEB_VERSION_UPSTREAM) --name="Kissat Satisfiability Solver" -N -o kissat.1 build/kissat
