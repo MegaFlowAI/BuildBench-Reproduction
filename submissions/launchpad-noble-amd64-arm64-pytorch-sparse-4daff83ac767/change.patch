@@ -1,0 +1,19 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,6 +5,16 @@
+ #export DH_VERBOSE = 1
+ 
+ export PYBUILD_NAME = torch-sparse
++
++# python3-torch is only built for the default Python 3 interpreter, so build
++# the extension for that interpreter only (pybuild would otherwise also try
++# every other python3.x available in the build environment).
++export PYBUILD_INTERPRETERS = python3
++export PYBUILD_DISABLE = 1
++export PYBUILD_DISABLE_python3 = $(if $(filter $(shell py3versions -d),$(shell py3versions -r)),,1)
++export PYBUILD_DISABLE_python3.11 = $(if $(filter 3.11,$(shell py3versions -d)),,1)
++export PYBUILD_DISABLE_python3.12 = $(if $(filter 3.12,$(shell py3versions -d)),,1)
++export PYBUILD_DISABLE_python3.13 = $(if $(filter 3.13,$(shell py3versions -d)),,1)
+ 
+ %:
+ 	dh $@ --buildsystem=pybuild

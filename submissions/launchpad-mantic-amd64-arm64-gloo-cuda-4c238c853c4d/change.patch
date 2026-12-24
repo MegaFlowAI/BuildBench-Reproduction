@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -6,6 +6,10 @@
+ ifneq (,$(shell command -v nvcc))
+ export CC = cuda-gcc
+ export CXX = cuda-g++
++# nvcc must use the same host compiler as the rest of the build. Otherwise it
++# picks up the default system gcc, whose (aarch64) glibc headers use vector
++# types that cudafe++ cannot parse.
++export NVCC_PREPEND_FLAGS = -ccbin cuda-g++
+ endif
+ 
+ %:

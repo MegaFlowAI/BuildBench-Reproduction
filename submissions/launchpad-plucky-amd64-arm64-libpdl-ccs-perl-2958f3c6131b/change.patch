@@ -1,0 +1,14 @@
+--- a/CCS/Ufunc/ccsufunc.pd
++++ b/CCS/Ufunc/ccsufunc.pd
+@@ -338,7 +338,10 @@
+ ccs_accum_def('and', 'logical "and"',
+               tmp_type       => 'char',
+               init_missingOut=>'missingOut = missingVal;',
+-              tmp_addmissing =>'if (nMissing > 0) { tmp = tmp && missingVal; }   tmp = !!tmp; /* canonicalize */',
++              ##-- NB: 'tmp' is a char, so a non-zero missing value (e.g. 1, 31)
++              ##--     must be canonicalized to 1 before the logical 'and':
++              ##--     otherwise (char)31 && (char)31 == 1, but (char)31 && (char)1 == 0.
++              tmp_addmissing =>'if (nMissing > 0) { tmp = (tmp && missingVal) ? 1 : 0; }   tmp = !!tmp; /* canonicalize */',
+               tmp_addval     =>'tmp = tmp && $nzvalsIn(NnzIn=>nnzii);',
+               doc_addmissing => <<'EOMD',
+ 

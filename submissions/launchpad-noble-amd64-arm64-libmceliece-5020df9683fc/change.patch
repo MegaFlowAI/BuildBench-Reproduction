@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,6 +4,13 @@
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+ export DEB_LDFLAGS_MAINT_APPEND = -Wl,-z,noexecstack
++
++# The upstream build links the shared library with a single ld invocation over
++# a very large number of objects.  On aarch64, binutils 2.41 hits an internal
++# BFD assertion (elfnn-aarch64.c:9754) in that situation.  Linking through the
++# compiler driver with --no-rosegment keeps the linker from creating the
++# separate read-only segment that triggers the assertion.
++export DEB_LDFLAGS_MAINT_APPEND += -Wl,--no-rosegment
+ 
+ # crossbuild
+ ifneq  ($(DEB_BUILD_GNU_TYPE),$(DEB_HOST_GNU_TYPE))

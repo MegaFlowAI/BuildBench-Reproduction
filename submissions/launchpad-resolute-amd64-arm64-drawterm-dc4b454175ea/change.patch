@@ -1,0 +1,44 @@
+--- a/Make.unix
++++ b/Make.unix
+@@ -19,5 +19,5 @@
+ all: default
+ 
+ libmachdep.a:
+-	arch=`uname -m|sed 's/i.86/386/;s/Power Macintosh/power/; s/x86_64/amd64/'`; \
++	arch=`uname -m|sed 's/i.86/386/;s/Power Macintosh/power/; s/x86_64/amd64/; s/aarch64/port/; s/arm64/port/'`; \
+ 	(cd posix-$$arch &&  make)
+--- a/posix-port/Makefile
++++ b/posix-port/Makefile
+@@ -6,6 +6,7 @@
+ 	getcallerpc.$O\
+ 	md5block.$O\
+ 	sha1block.$O\
++	tas.$O
+ 
+ default: $(LIB)
+ $(LIB): $(OFILES)
+--- a/posix-port/tas.c
++++ b/posix-port/tas.c
+@@ -0,0 +1,22 @@
++#include "u.h"
++#include "libc.h"
++
++/*
++ * Portable test-and-set used by the non-pthread lock implementation.
++ * Returns the previous value of *x and sets it to 1.
++ */
++int
++tas(long *x)
++{
++	int v;
++
++	v = __sync_lock_test_and_set(x, 1);
++	switch(v) {
++	case 0:
++	case 1:
++		return v;
++	default:
++		print("canlock: corrupted 0x%lux\n", v);
++		return 1;
++	}
++}

@@ -1,0 +1,50 @@
+--- a/src/libmaus2/arch/CacheLineSize.cpp
++++ b/src/libmaus2/arch/CacheLineSize.cpp
+@@ -47,9 +47,14 @@
+ 	fp = fopen("/sys/devices/system/cpu/cpu0/cache/index0/coherency_line_size", "r");
+ 	uint64_t i = 0;
+ 	if(fp){
+-		fscanf(fp, "%d", &i);
++		if ( fscanf(fp, "%lu", &i) != 1 )
++			i = 0;
+ 		fclose(fp);
+ 	}
++	/* fall back to a sane default if the value could not be determined
++	 * (e.g. in restricted build environments where sysfs is not readable) */
++	if ( i == 0 )
++		i = 64;
+ 	return i;
+ }
+ #elif defined(_WIN32)
+@@ -114,11 +119,12 @@
+ 
+ 	if ( ! cachelinesizeinitcomplete.load() )
+ 	{
+-		cachelinesize.store(getCacheLineSizeLocal());
++		uint64_t const detected = getCacheLineSizeLocal();
++		cachelinesize.store(detected ? detected : 64);
+ 		cachelinesizeinitcomplete.store(1);
+ 	}
+ 
+ 	std::size_t const lcachelinesize = cachelinesize.load();
+ 
+-	return lcachelinesize;
++	return lcachelinesize ? lcachelinesize : 64;
+ }
+--- a/src/libmaus2/arch/PageSize.cpp
++++ b/src/libmaus2/arch/PageSize.cpp
+@@ -82,11 +82,12 @@
+ 
+ 	if ( ! pagesizeinitcomplete.load() )
+ 	{
+-		pagesize.store(getPageSizeLocal());
++		uint64_t const detected = getPageSizeLocal();
++		pagesize.store(detected ? detected : 4096);
+ 		pagesizeinitcomplete.store(1);
+ 	}
+ 
+ 	std::size_t const lpagesize = pagesize.load();
+ 
+-	return lpagesize;
++	return lpagesize ? lpagesize : 4096;
+ }

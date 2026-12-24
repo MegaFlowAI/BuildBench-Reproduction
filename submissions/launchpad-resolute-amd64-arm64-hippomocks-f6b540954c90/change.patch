@@ -1,0 +1,40 @@
+--- a/HippoMocks/hippomocks.h
++++ b/HippoMocks/hippomocks.h
+@@ -290,7 +290,7 @@
+ 	  *(long long*)(horrible_cast<intptr_t>(origFunc) + 6) = (long long)(horrible_cast<intptr_t>(replacement));
+ 	}
+ #endif
+-#elif defined(SOME_ARM)
++#elif defined(SOME_ARM) && !defined(__aarch64__)
+ 	unsigned int *rawptr = (unsigned int *)((intptr_t)(origFunc) & (~3));
+ 	if ((intptr_t)origFunc & 1) {
+ 	  rawptr[0] = 0x6800A001;
+@@ -302,13 +302,27 @@
+ 	  rawptr[2] = (intptr_t)replacement;
+ 	}
+ 	__clear_cache((char *)rawptr, (char *)rawptr+16);
++#elif defined(__aarch64__)
++	/* AArch64: absolute jump via literal load + branch register.
++	 *   ldr x16, #8   ; 0x58000050
++	 *   br  x16       ; 0xD61F0200
++	 *   .quad replacement
++	 */
++	unsigned int *rawptr = (unsigned int *)((intptr_t)(origFunc) & (~3));
++	rawptr[0] = 0x58000050;
++	rawptr[1] = 0xD61F0200;
++	*(unsigned long long *)(rawptr + 2) = (unsigned long long)(intptr_t)replacement;
++	__clear_cache((char *)rawptr, (char *)rawptr+16);
+ #endif
+   }
+   ~Replace()
+   {
+ 	Unprotect _allow_write(origFunc, sizeof(backupData));
+ 	memcpy(origFunc, backupData, sizeof(backupData));
+-#ifdef SOME_ARM
++#if defined(SOME_ARM) && !defined(__aarch64__)
++	unsigned int *rawptr = (unsigned int *)((intptr_t)(origFunc) & (~3));
++	__clear_cache((char *)rawptr, (char *)rawptr+16);
++#elif defined(__aarch64__)
+ 	unsigned int *rawptr = (unsigned int *)((intptr_t)(origFunc) & (~3));
+ 	__clear_cache((char *)rawptr, (char *)rawptr+16);
+ #endif

@@ -1,0 +1,20 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -9,6 +9,17 @@
+ %:
+ 	dh $@ --with ocaml --buildsystem ocaml_dune
+ 
++# `dune runtest' would also build the inline-test runner for test/, which links
++# the packaged ppx_inline_test/base libraries and thus jane-street-headers.cmxa.
++# That (zero-module) library is still built against the previous OCaml ABI on
++# some architectures, so linking the runner fails with
++#   Error: The file .../jane_street_headers.cmxa is not a compilation unit description
++# Run the example/regression tests only; they do not depend on it.
++override_dh_auto_test:
++ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
++	dune runtest -p sedlex examples
++endif
++
+ execute_after_dh_auto_install:
+ 	sed -i 's/uchar//g' $(OCAMLFIND_DESTDIR)/sedlex/META
+ 	sed -i 's/uchar//g' $(OCAMLFIND_DESTDIR)/sedlex/dune-package

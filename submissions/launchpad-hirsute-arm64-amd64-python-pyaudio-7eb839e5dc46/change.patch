@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -18,3 +18,11 @@
+ override_dh_auto_clean:
+ 	dh_auto_clean
+ 	rm -rf docs
++
++# Newer Sphinx versions ship their own copies of jquery/underscore inside
++# docs/_static, so the linktree entries would collide with an existing
++# directory.  Only apply the linktree entries when that directory is absent.
++override_dh_linktree:
++	if [ ! -d debian/python-pyaudio-doc/usr/share/doc/python-pyaudio-doc/docs/_static ]; then \
++	    dh_linktree; \
++	fi

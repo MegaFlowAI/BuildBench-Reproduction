@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,6 +5,11 @@
+ space +=
+ $(space) := 
+ $(space) +=
++
++# The compiler self-tests are run with the freshly built cross compiler and
++# fail for some targets (e.g. powerpc: '-msecure-plt' not supported by the
++# assembler).  They are not needed to build the cross toolchain.
++export ac_cv_selftest=no
+ 
+ NJOBS =
+ # Support parallel=<n> in DEB_BUILD_OPTIONS (see #209008)

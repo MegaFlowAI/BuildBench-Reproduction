@@ -1,0 +1,12 @@
+--- a/cvd_src/convolution.cc
++++ b/cvd_src/convolution.cc
+@@ -339,6 +339,9 @@
+ 		}
+ 
+ 		{
++			// The loop above leaves 'in' pointing one row before the top of the
++			// image, so the top row is at in + stride.  Reading in[stride] here
++			// would dereference memory past the end of the image buffer.
+ 			const double i_plus = in[stride];
+ 			double y0 = i_plus - (b0 * y1 + b1 * y2 + b2 * y3);
+ 			y3 = y2;

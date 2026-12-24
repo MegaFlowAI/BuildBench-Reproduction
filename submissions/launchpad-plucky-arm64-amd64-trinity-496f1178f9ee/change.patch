@@ -1,0 +1,24 @@
+--- a/include/arch-x86-64.h
++++ b/include/arch-x86-64.h
+@@ -17,6 +17,14 @@
+ #define SYSCALLS32 syscalls_i386
+ #define SYSCALLS64 syscalls_x86_64
+ 
++/*
++ * The 32-bit syscall ABI passes the 6th argument in %ebp, so we have to
++ * temporarily put a6 there.  We must not clobber %rbp from the compiler's
++ * point of view though, otherwise this breaks when the frame pointer is
++ * kept (eg. -fno-omit-frame-pointer, which is the default on Ubuntu).
++ * So save/restore %rbp inside the asm and only tell the compiler about
++ * the registers we really do modify.
++ */
+ #define DO_32_SYSCALL \
+ 	__asm__ volatile ( \
+ 		"pushq %%rbp\n\t" \
+@@ -33,5 +41,5 @@
+ 		"popq %%rbp\n\t" \
+ 		: "=a" (__res) \
+ 		: "0" (call),"b" ((long)(a1)),"c" ((long)(a2)),"d" ((long)(a3)), "S" ((long)(a4)),"D" ((long)(a5)), "g" ((long)(a6)) \
+-		: "%rbp" /* mark EBP reg as dirty */ \
++		: "r8", "r9", "r10", "r11", "memory" \
+ 	);

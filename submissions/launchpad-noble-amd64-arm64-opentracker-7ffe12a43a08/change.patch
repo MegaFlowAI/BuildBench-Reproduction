@@ -1,0 +1,10 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -57,4 +57,6 @@
+ 	dh_auto_install -S none --sourcedirectory=opentracker-ipv4
+ 	dh_auto_install -S none --sourcedirectory=opentracker-ipv6
+ 
+-	rmdir debian/opentracker-common/usr/bin
++	# the directory is only created when the arch:all package is staged
++	# (debian/dirs), so do not fail if it is absent
++	rmdir --ignore-fail-on-non-empty debian/opentracker-common/usr/bin 2>/dev/null || true

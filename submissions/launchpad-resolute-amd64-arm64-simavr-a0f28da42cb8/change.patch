@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -22,7 +22,12 @@
+ 	dh_auto_clean
+ 
+ override_dh_auto_build:
+-	dh_auto_build -- RELEASE=1 SIMAVR_VERSION=$(VER) all doc
++	# The test binaries are linked with the host compiler; LTO combined with
++	# the Ubuntu --package-metadata linker option makes ld.bfd crash with
++	# SIGSEGV on some architectures, so build without LTO.
++	dh_auto_build -- RELEASE=1 SIMAVR_VERSION=$(VER) all doc \
++	  DEB_CFLAGS_MAINT_APPEND="$(DEB_CFLAGS_MAINT_APPEND) -fno-lto" \
++	  DEB_LDFLAGS_MAINT_APPEND="-fno-lto"
+ 	ln -s /usr/share/arduino/hardware/arduino/bootloaders/atmega/ATmegaBOOT_168_atmega328.hex debian/examples/board_simduino/ATmegaBOOT_168_atmega328.ihex
+ 	tar cf examples.tar \
+ 	  --mode=644 \

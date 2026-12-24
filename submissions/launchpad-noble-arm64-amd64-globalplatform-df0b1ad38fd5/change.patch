@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -6,9 +6,10 @@
+ 	dh $@ --builddirectory=.
+ 
+ # https://github.com/kaoh/globalplatform/issues/84
+-ifeq ($(filter arm64 armel armhf mips64el ppc64el s390x alpha ia64 ppc64, $(DEB_HOST_ARCH)),)
+-unittest = $(if $(filter nocheck,$(DEB_BUILD_OPTIONS)),,-DTESTING=ON)
+-endif
++# The mocked self-tests use -Wl,--wrap=RAND_bytes, which does not work
++# together with the LTO enabled by default in the Ubuntu build flags
++# (undefined reference to `__wrap_RAND_bytes').  Disable them everywhere.
++unittest =
+ 
+ override_dh_auto_configure:
+ 	dh_auto_configure -- \

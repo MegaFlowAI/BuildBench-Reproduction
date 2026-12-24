@@ -1,0 +1,30 @@
+--- a/scripts/esbuild.js
++++ b/scripts/esbuild.js
+@@ -109,6 +109,13 @@
+   const replace = (toReplace, replacement) => {
+     if (wasm_exec_js.indexOf(toReplace) === -1) throw new Error(`Failed to find ${JSON.stringify(toReplace)} in Go JS shim code`);
+     wasm_exec_js = wasm_exec_js.replace(toReplace, replacement);
++  }
++  // Go 1.18 removed the "global.fs = fs;" polyfill from wasm_exec.js, so the
++  // "fs" module is now only available as a local variable inside the
++  // polyfill function.  Expose it as a global again so that the patched
++  // "fs" object below is what the Go runtime actually uses.
++  if (wasm_exec_js.indexOf('global.fs = fs;') === -1) {
++    replace('const fs = require("fs");', 'const fs = global.fs = require("fs");');
+   }
+   replace('global.fs = fs;', `
+     global.fs = Object.assign({}, fs, {
+@@ -136,10 +143,12 @@
+       },
+     });
+   `);
+-  replace('// End of polyfills for common API.', `
++  if (wasm_exec_js.indexOf('// End of polyfills for common API.') !== -1) {
++    replace('// End of polyfills for common API.', `
+     // Make sure Go sees the shadowed "fs" global
+     const { fs } = global;
+   `);
++  }
+   fs.writeFileSync(path.join(npmWasmDir, 'wasm_exec.js'), wasm_exec_js);
+ 
+   // Generate "npm/esbuild-wasm/lib/main.js"

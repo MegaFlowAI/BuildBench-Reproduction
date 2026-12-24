@@ -1,0 +1,21 @@
+--- a/tests/test-thread.lua
++++ b/tests/test-thread.lua
+@@ -169,12 +169,17 @@
+       print('priority in thread', priority)
+     end)
+ 
++    -- Wait for the thread to finish before querying its priority: once the
++    -- thread has exited its pthread handle may already be reaped, and
++    -- uv_thread_getpriority()/uv_thread_setpriority() would then operate on
++    -- a stale handle (segfault on some architectures).
++    thread:join()
++
+     local priority = assert(thread:getpriority())
+     print('default priority', priority)
+ 
+     assert(thread:setpriority(uv.constants.THREAD_PRIORITY_LOWEST))
+     priority = assert(thread:getpriority())
+     print('priority after change', priority)
+-    thread:join()
+   end, "1.48.0")
+ end)

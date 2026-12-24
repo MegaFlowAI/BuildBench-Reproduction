@@ -1,0 +1,53 @@
+--- a/test/lib/server.c
++++ b/test/lib/server.c
+@@ -1,19 +1,47 @@
++#include <errno.h>
++#include <string.h>
+ #include <unistd.h>
+ 
+ #include "fs.h"
+ #include "server.h"
+ 
++/* Open a socket for the given address, retrying a few times if the process
++ * temporarily ran out of file descriptors (which can happen when many test
++ * servers are started concurrently). */
++static int endpointSocket(const char *address, int *fd)
++{
++	int i;
++	int rv;
++
++	for (i = 0; i < 100; i++) {
++		*fd = socket(AF_UNIX, SOCK_STREAM, 0);
++		if (*fd != -1) {
++			return 0;
++		}
++		rv = errno;
++		if (rv != EMFILE && rv != ENFILE && rv != ENOBUFS &&
++		    rv != ENOMEM) {
++			break;
++		}
++		usleep(10000);
++	}
++
++	munit_errorf("socket(): %s (address %s)", strerror(errno), address);
++	return -1;
++}
++
+ static int endpointConnect(void *data, const char *address, int *fd)
+ {
+ 	struct sockaddr_un addr;
+ 	int rv;
+-	(void)address;
+ 	(void)data;
+ 	memset(&addr, 0, sizeof addr);
+ 	addr.sun_family = AF_UNIX;
+ 	strcpy(addr.sun_path + 1, address + 1);
+-	*fd = socket(AF_UNIX, SOCK_STREAM, 0);
+-	munit_assert_int(*fd, !=, -1);
++	rv = endpointSocket(address, fd);
++	if (rv != 0) {
++		return rv;
++	}
+ 	rv = connect(*fd, (struct sockaddr *)&addr,
+ 		     sizeof(sa_family_t) + strlen(address + 1) + 1);
+ 	return rv;

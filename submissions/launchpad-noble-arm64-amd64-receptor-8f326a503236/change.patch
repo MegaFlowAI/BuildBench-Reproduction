@@ -1,0 +1,77 @@
+--- a/pkg/netceptor/ping_test.go
++++ b/pkg/netceptor/ping_test.go
+@@ -11,6 +11,13 @@
+ 	"github.com/ansible/receptor/pkg/netceptor/mock_netceptor"
+ 	"github.com/golang/mock/gomock"
+ )
++
++// readFromGate is closed by the test once SendPing has reached its select
++// statement, so that the mocked ReadFrom result cannot be delivered before
++// SendPing is ready to receive it. Without this gate the test is racy: the
++// reply/error can be dropped and an unrelated select case (timeout, context
++// cancellation, ...) wins nondeterministically.
++var readFromGate = make(chan struct{})
+ 
+ // setupTest sets up TestPing tests.
+ func setupTest(t *testing.T) (*gomock.Controller, *mock_netceptor.MockNetcForPing, *mock_netceptor.MockPacketConner) {
+@@ -76,15 +83,21 @@
+ 			mockPacketConn.EXPECT().WriteTo(gomock.Any(), gomock.Any()).Return(testCase.returnWriteTo.packetLen, testCase.returnWriteTo.err).Times(testCase.returnWriteTo.times)
+ 		},
+ 		"ReadFromReturn": func() {
+-			mockPacketConn.EXPECT().ReadFrom(gomock.Any()).Return(0, testCase.returnReadFrom.address, testCase.returnReadFrom.err).MaxTimes(testCase.returnReadFrom.times)
++			mockPacketConn.EXPECT().ReadFrom(gomock.Any()).DoAndReturn(func([]byte) (int, net.Addr, error) {
++				<-readFromGate
++
++				return 0, testCase.returnReadFrom.address, testCase.returnReadFrom.err
++			}).MaxTimes(testCase.returnReadFrom.times)
+ 		},
+ 		"ReadFromDo": func() {
+ 			mockPacketConn.EXPECT().ReadFrom(gomock.Any()).Do(func([]byte) {
++				<-readFromGate
+ 				time.Sleep(time.Second * 11)
+ 			}).Times(testCase.returnReadFrom.times)
+ 		},
+ 		"ReadFromDoAndReturn": func() {
+ 			mockPacketConn.EXPECT().ReadFrom(gomock.Any()).DoAndReturn(func([]byte) (int, net.Addr, error) {
++				<-readFromGate
+ 				time.Sleep(time.Second * 2)
+ 
+ 				return 0, testCase.returnReadFrom.address, testCase.returnReadFrom.err
+@@ -309,6 +322,19 @@
+ 		ctx := context.Background()
+ 		t.Run(testCase.name, func(t *testing.T) {
+ 			testCase.setupTestExpects(mockNetceptor, mockPacketConn, testCase)
++			// Release the mocked ReadFrom only once SendPing is blocked in its
++			// select statement, so the reply/error is always delivered to a
++			// ready receiver instead of racing with the other select cases.
++			gate := make(chan struct{})
++			readFromGate = gate
++			releaseGate := func() {
++				select {
++				case <-gate:
++				default:
++					close(gate)
++				}
++			}
++			defer releaseGate()
+ 			if testCase.name == "NetceptorShutdown Error" {
+ 				time.Sleep(time.Second * 1)
+ 			}
+@@ -317,9 +343,17 @@
+ 
+ 				time.AfterFunc(1*time.Second, ctxCancel)
+ 
++				go func() {
++					time.Sleep(100 * time.Millisecond)
++					releaseGate()
++				}()
+ 				duration, remote, err := netceptor.SendPing(newCtx, mockNetceptor, testCase.pingTarget, testCase.pingHopsToLive)
+ 				checkPing(duration, testCase.expectedDuration, remote, testCase.expectedRemote, err, testCase.expectedError, t)
+ 			} else {
++				go func() {
++					time.Sleep(100 * time.Millisecond)
++					releaseGate()
++				}()
+ 				duration, remote, err := netceptor.SendPing(ctx, mockNetceptor, testCase.pingTarget, testCase.pingHopsToLive)
+ 				checkPing(duration, testCase.expectedDuration, remote, testCase.expectedRemote, err, testCase.expectedError, t)
+ 			}

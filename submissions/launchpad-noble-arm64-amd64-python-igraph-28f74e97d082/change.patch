@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -11,7 +11,11 @@
+ DEB_PYTHON_SITE_PKG=/usr/lib/python$(PY3DOTVERSION)/dist-packages
+ 
+ ## see README.md for furhter information (2023/09/18)
+-export IGRAPH_USE_PKG_CONFIG=1
++## Do not use pkg-config to pick up the system libigraph headers: the
++## extension must be built against the same C core version that it links
++## against, otherwise symbols added in newer C cores (e.g.
++## igraph_radius_dijkstra) end up undefined at link/import time.
++export IGRAPH_USE_PKG_CONFIG=0
+ 
+ # Work around #920337. This is a temporary fix addressing a bug
+ # in python3-stdlib-extensions, should be removed as soon as it
