@@ -1,11 +1,9 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -7,7 +7,7 @@
- 	dh $@ --with ocaml
- 
- override_dh_auto_build:
--	dune build @all
-+	dune build @install
+@@ -11,3 +11,6 @@
  
  override_dh_auto_install:
  	dune install --destdir=$(CURDIR)/debian/tmp
++
++override_dh_auto_clean:
++	dune clean
