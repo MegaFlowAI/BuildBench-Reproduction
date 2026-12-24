@@ -538,7 +538,7 @@ class InputTests(unittest.TestCase):
             self.assertFalse((old_dir / old["filename"]).exists())
             self.assertEqual(pilot.read_json(original / "config/dependency-lock.json"), original_lock)
 
-    def test_qtcontacts_runtime_probe_is_recorded(self):
+    def test_qtcontacts_does_not_inject_a_test_timeout(self):
         cid = "launchpad-oracular-amd64-arm64-qtcontacts-sqlite-40ab5e5a848d"
         original = pilot.case_path(cid)
         with tempfile.TemporaryDirectory() as temp:
@@ -553,11 +553,10 @@ class InputTests(unittest.TestCase):
             prepare_frozen_runtime.prepare(case, runtime, settings)
             effective = pilot.read_json(settings)
             self.assertEqual(effective["reproduction_conditions"]["attempts"], 1)
-            self.assertEqual(effective["runtime_scheduler_probe"]["delay_call"], 48)
-            self.assertIn("third manager construction in signalEmission",
-                          effective["runtime_scheduler_perturbation"])
-            self.assertIn("fromUri call", (runtime / "input/buildbench-qtcontacts-race.cpp").read_text())
-            self.assertIn("LD_PRELOAD", (runtime / "input/buildbench-runtime").read_text())
+            self.assertIsNone(effective["runtime_scheduler_probe"])
+            self.assertIsNone(effective["runtime_scheduler_perturbation"])
+            self.assertFalse((runtime / "input/buildbench-qtcontacts-race.cpp").exists())
+            self.assertFalse((runtime / "input/buildbench-runtime").exists())
 
     def test_lua_luv_flaky_failure_gets_ten_attempts(self):
         cid = "launchpad-noble-arm64-amd64-lua-luv-e9dbd90452a8"

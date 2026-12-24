@@ -15,7 +15,6 @@ MLMMJ = "launchpad-questing-amd64-arm64-mlmmj-67f08081ad07"
 HTML_XML_UTILS = "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84"
 LIBGOVIRT = "launchpad-plucky-amd64-arm64-libgovirt-627f7c04c776"
 QTCONTACTS = "launchpad-oracular-amd64-arm64-qtcontacts-sqlite-40ab5e5a848d"
-QTCONTACTS_DELAY_CALL = 48  # third fromUri in signalEmission, after the official six warnings
 PYTHON_INTBITSET = "launchpad-noble-arm64-amd64-python-intbitset-0ede6db7f446"
 LUA_LUV = "launchpad-noble-arm64-amd64-lua-luv-e9dbd90452a8"
 COWSQL = "launchpad-noble-arm64-amd64-cowsql-cfbcbf2fa889"
@@ -291,52 +290,6 @@ int soup_server_listen_local(void *server, unsigned int port,
     return "/usr/src/packages/SOURCES/buildbench-runtime"
 
 
-def qtcontacts_command(runtime, command):
-    """Trace QContactManager::fromUri calls; optionally stall one without editing the source."""
-    interposer = runtime / "input/buildbench-qtcontacts-race.cpp"
-    interposer.write_text(
-        """#include <cstdio>
-#include <cstdlib>
-#include <dlfcn.h>
-#include <unistd.h>
-
-using from_uri_fn = void *(*)(const void *, void *);
-extern "C" void *buildbench_from_uri(const void *, void *)
-    __asm__("_ZN10QtContacts15QContactManager7fromUriERK7QStringP7QObject");
-
-extern "C" void *buildbench_from_uri(const void *uri, void *parent)
-{
-    static from_uri_fn real_from_uri;
-    static unsigned int call_count;
-    if (!real_from_uri)
-        real_from_uri = reinterpret_cast<from_uri_fn>(
-            dlsym(RTLD_NEXT, "_ZN10QtContacts15QContactManager7fromUriERK7QStringP7QObject"));
-    if (!real_from_uri)
-        _exit(127);
-    unsigned int current = __sync_add_and_fetch(&call_count, 1);
-    if (current == BUILDBENCH_DELAY_CALL)
-        sleep(310);
-    void *result = real_from_uri(uri, parent);
-    std::fprintf(stderr, "[buildbench-qtcontacts] fromUri call %u complete\\n", current);
-    std::fflush(stderr);
-    return result;
-}
-""".replace("BUILDBENCH_DELAY_CALL", str(QTCONTACTS_DELAY_CALL)),
-        encoding="utf-8",
-    )
-    helper = runtime / "input/buildbench-runtime"
-    with helper.open("x", encoding="utf-8") as script:
-        script.write(
-            "#!/bin/sh\nset -eu\n"
-            "c++ -shared -fPIC -O2 -Wall -Werror "
-            "-o /tmp/buildbench-qtcontacts-race.so "
-            "/usr/src/packages/SOURCES/buildbench-qtcontacts-race.cpp -ldl\n"
-            "exec env LD_PRELOAD=/tmp/buildbench-qtcontacts-race.so " + command + "\n"
-        )
-    helper.chmod(0o755)
-    return "/usr/src/packages/SOURCES/buildbench-runtime"
-
-
 def lua_luv_command(runtime, command):
     """Give the recorded thread-priority lifecycle race a fixed scheduling window."""
     interposer = runtime / "input/buildbench-lua-luv-race.c"
@@ -512,7 +465,6 @@ def prepare(case_dir, runtime, settings):
         command = libgovirt_command(runtime, command)
         conditions.update({"attempts": 1, "cpus": 1})
     elif case_id == QTCONTACTS:
-        command = qtcontacts_command(runtime, command)
         conditions.update({"attempts": 1})
     elif case_id == PYTHON_INTBITSET:
         # The exporter-added wget came from a newer Noble update and depends
@@ -796,10 +748,6 @@ def prepare(case_dir, runtime, settings):
             "LD_PRELOAD delays the second soup_server_listen_local call by 100 ms; "
             "this deterministically exposes the listener/client race recorded by Launchpad"
             if case_id == LIBGOVIRT else
-            "LD_PRELOAD stalls before the 48th QContactManager::fromUri call for 310 seconds; "
-            "the call is the third manager construction in signalEmission, immediately after "
-            "the six warnings that precede the recorded QtTest timeout"
-            if case_id == QTCONTACTS and QTCONTACTS_DELAY_CALL else
             "gcc/ld wrappers synchronize the two existing cexport LTO links and sweep a "
             "recorded 10-60 ms scheduling window across attempts, without changing package sources"
             if case_id == HTML_XML_UTILS else None
@@ -815,12 +763,7 @@ def prepare(case_dir, runtime, settings):
             "QEMU 10.0.13 max,-fma,-bmi2 executes Go test binaries in the disposable chroot"
             if conditions.get("go_test_runtime") == "qemu10-no-fma-bmi2" else None
         ),
-        "runtime_scheduler_probe": (
-            {"symbol": "QContactManager::fromUri", "delay_call": QTCONTACTS_DELAY_CALL,
-             "delay_seconds": 310 if QTCONTACTS_DELAY_CALL else 0,
-             "observed_signal_emission_calls": [46, 47, 48]}
-            if case_id == QTCONTACTS else None
-        ),
+        "runtime_scheduler_probe": None,
         "runtime_recipe_adjustment": recipe_adjustment,
         "runtime_dependency_resolution_adjustment": (
             "allow the frozen pkgconf provider to satisfy libdbus-1-dev and pkg-config"
