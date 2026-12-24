@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -18,3 +18,11 @@
+ override_dh_auto_clean:
+ 	dh_auto_clean
+ 	rm -rf docs
++
++# Sphinx >= 1.8 always creates a real docs/_static directory (containing
++# e.g. documentation_options.js).  dh_linktree cannot replace an existing
++# directory with a symlink, so drop the generated directory first and let
++# dh_linktree point _static at the packaged jquery/underscore copies.
++override_dh_linktree:
++	rm -rf debian/python-pyaudio-doc/usr/share/doc/python-pyaudio-doc/docs/_static
++	dh_linktree
