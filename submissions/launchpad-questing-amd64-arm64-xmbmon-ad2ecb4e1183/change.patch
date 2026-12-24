@@ -1,55 +1,68 @@
---- a/debian/patches/0014-Add-non-x86-stub-implementation-of-io_cpu.h.patch
-+++ b/debian/patches/0014-Add-non-x86-stub-implementation-of-io_cpu.h.patch
-@@ -0,0 +1,45 @@
-+Description: Add non-x86 stub implementation of io_cpu.h
-+ The xmbmon code uses x86-only inline assembly (inb/outb/inw/outw/inl/outl)
-+ and iopl() to access the hardware directly.  On non-x86 architectures
-+ (e.g. arm64) these instructions do not exist, so the build fails.
-+ .
-+ Provide a stub implementation for non-x86 architectures that compiles
-+ cleanly and reports that hardware access is unavailable at runtime.
-+Author: Debian QA
-+Forwarded: not-needed
-+---
-+--- a/io_cpu.h
-++++ b/io_cpu.h
-+@@ -1,6 +1,8 @@
-+ #if !defined(__io_cpu_h__)
-+ #define	__io_cpu_h__
-+ 
-++#if defined(__i386__) || defined(__x86_64__)
-++
-+ #ifdef LINUX				/* LINUX */
-+ #include <sys/io.h>
-+ #define   SET_IOPL()	iopl(3)
-+@@ -83,4 +85,27 @@ my_outl(unsigned short port, unsigned int val)
-+ #define OUTw(x,y)	my_outw((x),(y))
-+ #define OUTl(x,y)	my_outl((x),(y))
-+ #define WAIT	my_outb(0xEB,0x00)
-++
-++#else					/* non-x86 architectures */
-++
-++#include <stdio.h>
-++#include <stdlib.h>
-++
-++#define SET_IOPL()	(0)
-++#define RESET_IOPL()	(0)
-++
-++#define INb(x)		(0)
-++#define INw(x)		(0)
-++#define INl(x)		(0)
-++#define OUTb(x,y)	((void)0)
-++#define OUTw(x,y)	((void)0)
-++#define OUTl(x,y)	((void)0)
-++#define WAIT		((void)0)
-++
-++#endif
-+ 
-+ #endif	/*__io_cpu_h__*/
---- a/debian/patches/series
-+++ b/debian/patches/series
-@@ -11,3 +11,4 @@
- 0011-xmbmon-FTCBFS-hard-codes-the-build-architecture-comp.patch
- 0012-Fix-if-variable-0xF0-0x30.patch
- 0013-Fix-FTBFS-with-GCC-15-Closes-1098153.patch
-+0014-Add-non-x86-stub-implementation-of-io_cpu.h.patch
+--- a/io_cpu.h
++++ b/io_cpu.h
+@@ -1,5 +1,7 @@
+ #if !defined(__io_cpu_h__)
+ #define	__io_cpu_h__
++
++#if defined(__i386__) || defined(__x86_64__) || defined(__i386) || defined(__x86_64)
+ 
+ #ifdef LINUX				/* LINUX */
+ #include <sys/io.h>
+@@ -76,6 +78,57 @@
+ 	__asm__ __volatile__("outl %0,%1" : : "a" (val), "d" (port));
+ }
+ 
++#else	/* non-x86 architectures: no port I/O available */
++
++extern int iopl_counter;
++
++#define   SET_IOPL()	(0)
++#define RESET_IOPL()	(0)
++
++static __inline__ unsigned char
++my_inb(unsigned short port)
++{
++	(void) port;
++	return 0;
++}
++
++static __inline__ unsigned short
++my_inw(unsigned short port)
++{
++	(void) port;
++	return 0;
++}
++
++static __inline__ unsigned int
++my_inl(unsigned short port)
++{
++	(void) port;
++	return 0;
++}
++
++static __inline__ void
++my_outb(unsigned short port, unsigned char val)
++{
++	(void) port;
++	(void) val;
++}
++
++static __inline__ void
++my_outw(unsigned short port, unsigned short val)
++{
++	(void) port;
++	(void) val;
++}
++
++static __inline__ void
++my_outl(unsigned short port, unsigned int val)
++{
++	(void) port;
++	(void) val;
++}
++
++#endif	/* x86 */
++
+ #define INb(x)	my_inb((x))
+ #define INw(x)	my_inw((x))
+ #define INl(x)	my_inl((x))
