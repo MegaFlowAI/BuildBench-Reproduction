@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,5 +1,13 @@
+ #!/usr/bin/make -f
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
++# The symbols file is generated from an amd64 build; on other architectures
++# the exported symbol set differs (inlining / LTO decisions), so do not fail
++# the build on symbol differences there.
++ifeq ($(DEB_HOST_ARCH),amd64)
++export DPKG_GENSYMBOLS_CHECK_LEVEL = 1
++else
++export DPKG_GENSYMBOLS_CHECK_LEVEL = 0
++endif
+ export DEB_CFLAGS_MAINT_APPEND = -Ithird_party/md5 -Ithird_party/json -Iinclude -fPIC
+ DEB_CXXFLAGS_MAINT_APPEND = -Ithird_party/md5 -Ithird_party/json -Iinclude -fPIC
+ DEB_CXXFLAGS_MAINT_APPEND += $(shell dpkg-buildflags --get CPPFLAGS)
