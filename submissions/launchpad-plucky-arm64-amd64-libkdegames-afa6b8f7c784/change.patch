@@ -73,7 +73,7 @@
      Archive
      ColorScheme
      Completion
-@@ -79,63 +38,31 @@
+@@ -79,63 +38,30 @@
      ConfigWidgets
      DNSSD
      GuiAddons
@@ -85,9 +85,8 @@
  )
  
 -include(InternalMacros)
-+# Audio backend selection. The OpenAL backend fails to compile against the
-+# current libopenal-dev in the archive, so fall back to the null backend.
-+set(KGAUDIO_BACKEND "null" CACHE STRING "Audio backend to use (openal or null)")
++# Audio backend selection
++set(KGAUDIO_BACKEND "openal" CACHE STRING "Audio backend to use (openal or null)")
 +set_property(CACHE KGAUDIO_BACKEND PROPERTY STRINGS openal null)
  
 -set(EXCLUDE_DEPRECATED_BEFORE_AND_AT 0 CACHE STRING "Control the range of deprecated API excluded from the build [default=0].")
