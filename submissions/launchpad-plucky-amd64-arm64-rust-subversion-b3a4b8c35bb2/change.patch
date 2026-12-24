@@ -1,0 +1,20 @@
+--- a/src/io.rs
++++ b/src/io.rs
+@@ -243,7 +243,7 @@
+         let err = unsafe {
+             crate::generated::svn_stream_read_full(
+                 self.0.as_mut_ptr(),
+-                buf.as_mut_ptr() as *mut i8,
++                buf.as_mut_ptr() as *mut std::os::raw::c_char,
+                 &mut len,
+             )
+         };
+@@ -266,7 +266,7 @@
+         let err = unsafe {
+             crate::generated::svn_stream_read2(
+                 self.0.as_mut_ptr(),
+-                buf.as_mut_ptr() as *mut i8,
++                buf.as_mut_ptr() as *mut std::os::raw::c_char,
+                 &mut len,
+             )
+         };

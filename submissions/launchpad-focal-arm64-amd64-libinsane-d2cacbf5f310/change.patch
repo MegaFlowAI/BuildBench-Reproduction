@@ -1,0 +1,15 @@
+--- a/Makefile
++++ b/Makefile
+@@ -1,6 +1,12 @@
+ PYTHON ?= python3
+ VERBOSE ?=
+ PREFIX ?= /usr/local
++
++# The targets below share the same "build" directory (meson/ninja): running
++# them concurrently (e.g. "make -j4" on "all: build check test") makes several
++# ninja processes write the same object files at once, which results in
++# truncated objects and random link failures. Serialize them.
++.NOTPARALLEL:
+ 
+ SRCS = $(wildcard src/libinsane/*.c)
+ HEADERS = $(wildcard include/libinsane/*.h)

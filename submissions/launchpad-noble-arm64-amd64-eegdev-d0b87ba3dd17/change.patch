@@ -1,0 +1,18 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -13,6 +13,15 @@
+ endif
+ export DEB_LDFLAGS_MAINT_APPEND=-Wl,-Bsymbolic-functions
+ export DEB_BUILD_MAINT_OPTIONS=hardening=-all,+format,+relro
++
++# Some toolchains emit a negative control-flow-protection flag
++# (-fno-cf-protection) that the compiler in use does not understand.
++# Strip it from the computed build flags so the configure probe and the
++# actual compilation succeed.
++export DEB_CFLAGS_MAINT_STRIP=-fno-cf-protection
++export DEB_CPPFLAGS_MAINT_STRIP=-fno-cf-protection
++export DEB_CXXFLAGS_MAINT_STRIP=-fno-cf-protection
++export DEB_LDFLAGS_MAINT_STRIP=-fno-cf-protection
+ 
+ %:
+ 	dh  $@  --with movetousr
