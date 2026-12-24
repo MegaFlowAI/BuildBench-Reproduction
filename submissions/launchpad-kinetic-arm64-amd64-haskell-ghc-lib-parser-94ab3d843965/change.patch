@@ -1,6 +1,6 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -9,5 +9,12 @@
+@@ -9,5 +9,19 @@
         DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-options="-O0 -optc--param -optcggc-min-expand=10"
  endif
  
@@ -10,6 +10,13 @@
 +# "requires dynamic R_X86_64_PC32 reloc against ... which may overflow".
 +# Build with the medium code model so that the relocations are in range.
 +DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-options="-optc-mcmodel=medium"
++
++# The medium code model alone is not enough: the linker still needs to be
++# told that the resulting shared object may exceed the 2GB window, otherwise
++# ld.gold keeps rejecting the R_X86_64_PC32 relocations.  Pass the code model
++# to the C compiler as well (GHC's driver forwards -mcmodel to gcc) and let
++# the linker know about the large text segment.
++DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-options="-optc-mcmodel=medium -optl-Wl,-mcmodel=medium"
 +
  include /usr/share/cdbs/1/rules/debhelper.mk
  include /usr/share/cdbs/1/class/hlibrary.mk
