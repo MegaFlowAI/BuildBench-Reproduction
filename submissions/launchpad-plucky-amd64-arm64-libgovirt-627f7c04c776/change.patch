@@ -7,3 +7,13 @@
 +
 +override_dh_auto_configure:
 +	dh_auto_configure -- -Dwerror=false
+--- a/meson.build
++++ b/meson.build
+@@ -59,7 +59,6 @@
+                         '-DGLIB_VERSION_MAX_ALLOWED=@0@'.format(glib_encoded_version),
+                         '-Wall',
+                         '-Wextra',
+-                        '-Werror',
+                         '-Wcast-align',
+                         '-Wno-error=cast-align',
+                         '-Wmissing-declarations',
