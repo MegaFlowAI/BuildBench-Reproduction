@@ -1,8 +1,11 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -7,4 +7,4 @@
- 	dh $@
+@@ -1,7 +1,7 @@
+ #!/usr/bin/make -f
+ # -*- makefile -*-
  
- override_dh_auto_configure:
--	dh_auto_configure -- -DBUILD_QCH=ON
-+	dh_auto_configure -- -DBUILD_QCH=OFF
+-export DEB_BUILD_MAINT_OPTIONS = hardening=+all optimize=+lto
++export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+ 
+ %:
+ 	dh $@
