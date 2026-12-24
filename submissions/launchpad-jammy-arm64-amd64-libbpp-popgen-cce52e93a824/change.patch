@@ -1,0 +1,59 @@
+--- a/debian/libbpp-popgen8.symbols.amd64
++++ b/debian/libbpp-popgen8.symbols.amd64
+@@ -61,6 +61,7 @@
+  _ZN3bpp11PopgenlibIOD1Ev@Base 2.4.1
+  _ZN3bpp11PopgenlibIOD2Ev@Base 2.4.1
+  _ZN3bpp11RandomTools9getSampleImEEvRKSt6vectorIT_SaIS3_EERS5_b@Base 2.4.1
++ _ZN3bpp11VectorTools11countValuesINSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEEEESt3mapIT_mSt4lessIS9_ESaISt4pairIKS9_mEEERKSt6vectorIS9_SaIS9_EE@Base 2.4.1-5
+  _ZN3bpp11VectorTools3covIddEET0_RKSt6vectorIT_SaIS4_EES8_b@Base 2.4.1
+  _ZN3bpp11VectorTools6uniqueINSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEEEESt6vectorIT_SaIS9_EERKSB_@Base 2.4.1
+  _ZN3bpp11VectorTools6uniqueImEESt6vectorIT_SaIS3_EERKS5_@Base 2.4.1
+@@ -662,7 +663,7 @@
+  _ZN3bpp9TextTools8toStringIcEENSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEET_@Base 2.4.1
+  _ZN3bpp9TextTools8toStringIiEENSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEET_@Base 2.4.1
+  _ZN3bpp9TextTools8toStringImEENSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEET_@Base 2.4.1
+- _ZN3bppdvIdEESt6vectorIT_SaIS2_EERKS4_S6_@Base 2.4.1
++ (optional)_ZN3bppdvIdEESt6vectorIT_SaIS2_EERKS4_S6_@Base 2.4.1
+  _ZN3bppdvIdiEESt6vectorIT_SaIS2_EERKS4_RKT0_@Base 2.4.1
+  _ZN3bppmiIdiEESt6vectorIT_SaIS2_EERKS4_RKT0_@Base 2.4.1
+  _ZN3bppmlIdEESt6vectorIT_SaIS2_EERKS4_S6_@Base 2.4.1
+@@ -759,6 +760,7 @@
+  _ZNK3bpp19VectorSiteContainer7valueAtEmm@Base 2.4.1
+  _ZNK3bpp19VectorSiteContainerclERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEEm@Base 2.4.1
+  _ZNK3bpp19VectorSiteContainerclEmm@Base 2.4.1
++ _ZNK3bpp20AbstractCoreSequence11getCommentsB5cxx11Ev@Base 2.4.1-5
+  _ZNK3bpp20AbstractCoreSequence7getNameB5cxx11Ev@Base 2.4.1
+  _ZNK3bpp20AbstractOutputStream12getPrecisionEv@Base 2.4.1
+  _ZNK3bpp20AbstractOutputStream27isScientificNotationEnabledEv@Base 2.4.1
+@@ -935,11 +937,13 @@
+  _ZNSt12_Vector_baseImSaImEED2Ev@Base 2.4.1
+  _ZNSt13_Bvector_baseISaIbEE13_M_deallocateEv@Base 2.4.1
+  _ZNSt3mapINSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEEdSt4lessIS5_ESaISt4pairIKS5_dEEEixEOS5_@Base 2.4.1
++ _ZNSt3mapINSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEEmSt4lessIS5_ESaISt4pairIKS5_mEEEixERS9_@Base 2.4.1-5
+  _ZNSt5dequeINSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEESaIS5_EED1Ev@Base 2.4.1
+  _ZNSt5dequeINSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEESaIS5_EED2Ev@Base 2.4.1
+  _ZNSt6vectorIN3bpp19GeneMapperCsvExport6AlleleESaIS2_EE17_M_realloc_insertIJRKS2_EEEvN9__gnu_cxx17__normal_iteratorIPS2_S4_EEDpOT_@Base 2.4.1
+  _ZNSt6vectorIN3bpp9LocusInfoESaIS1_EE17_M_realloc_insertIJS1_EEEvN9__gnu_cxx17__normal_iteratorIPS1_S3_EEDpOT_@Base 2.4.1
+- _ZNSt6vectorINSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEESaIS5_EE12emplace_backIJS5_EEEvDpOT_@Base 2.4.1
++ _ZNSt6vectorINSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEESaIS5_EE12emplace_backIJS5_EEERS5_DpOT_@Base 2.4.1-5
++ (optional)_ZNSt6vectorINSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEESaIS5_EE12emplace_backIJS5_EEEvDpOT_@Base 2.4.1
+  _ZNSt6vectorINSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEESaIS5_EE17_M_default_appendEm@Base 2.4.1
+  _ZNSt6vectorINSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEESaIS5_EE17_M_realloc_insertIJRKS5_EEEvN9__gnu_cxx17__normal_iteratorIPS5_S7_EEDpOT_@Base 2.4.1
+  _ZNSt6vectorINSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEESaIS5_EE17_M_realloc_insertIJS5_EEEvN9__gnu_cxx17__normal_iteratorIPS5_S7_EEDpOT_@Base 2.4.1
+@@ -982,6 +986,8 @@
+  _ZNSt6vectorImSaImEE17_M_realloc_insertIJRKmEEEvN9__gnu_cxx17__normal_iteratorIPmS1_EEDpOT_@Base 2.4.1
+  _ZNSt6vectorImSaImEE17_M_realloc_insertIJmEEEvN9__gnu_cxx17__normal_iteratorIPmS1_EEDpOT_@Base 2.4.1
+  _ZNSt6vectorImSaImEE8_M_eraseEN9__gnu_cxx17__normal_iteratorIPmS1_EE@Base 2.4.1
++ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC1IS3_EEPKcRKS3_@Base 2.4.1-5
++ _ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC2IS3_EEPKcRKS3_@Base 2.4.1-5
+  _ZNSt7__cxx1115basic_stringbufIcSt11char_traitsIcESaIcEED0Ev@Base 2.4.1
+  _ZNSt7__cxx1115basic_stringbufIcSt11char_traitsIcESaIcEED1Ev@Base 2.4.1
+  _ZNSt7__cxx1115basic_stringbufIcSt11char_traitsIcESaIcEED2Ev@Base 2.4.1
+@@ -1343,6 +1349,7 @@
+  _ZTv0_n56_N3bpp4Site11setPositionEi@Base 2.4.1
+  _ZTv0_n56_NK3bpp15BasicSymbolList4sizeEv@Base 2.4.1
+  _ZTv0_n56_NK3bpp25AbstractSequenceContainer8toStringERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE@Base 2.4.1
++ _ZTv0_n64_NK3bpp20AbstractCoreSequence11getCommentsB5cxx11Ev@Base 2.4.1-5
+  _ZTv0_n72_NK3bpp15DarwinVarSingle5writeERSoRKNS_7DataSetE@Base 2.4.1
+  _ZTv0_n72_NK3bpp9DarwinDon5writeERSoRKNS_7DataSetE@Base 2.4.1
+  _ZTv0_n80_N3bpp29PolymorphismSequenceContainer11addSequenceERKNS_8SequenceEb@Base 2.4.1

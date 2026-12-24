@@ -1,0 +1,71 @@
+--- a/SConstruct
++++ b/SConstruct
+@@ -12,7 +12,7 @@
+ cflags += ' -DREGFI_VERSION=\'"%s"\' ' % REGFI_VERSION
+ cflags += os.environ.get('CFLAGS','-fPIE -pie -fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2')
+ 
+-linkflags = "-fPIE -pie " + os.environ.get('LDFLAGS','-z relro -z now')
++linkflags = os.environ.get('LDFLAGS','-z relro -z now')
+ 
+ lib_src = ['lib/regfi.c',
+            'lib/winsec.c',
+@@ -33,7 +33,9 @@
+ # Libraries
+ libregfi_static = env.Library(lib_src)
+ libregfi = env.SharedLibrary(lib_src, LIBS=['m','pthread', 'talloc'], 
+-                             SHLIBVERSION=ABI_VERSION)
++                             SHLIBVERSION=ABI_VERSION,
++                             CCFLAGS=cflags + ' -fPIC',
++                             LINKFLAGS=linkflags + ' -shared')
+ 
+ 
+ # Executables
+--- a/debian/patches/fix-install.patch
++++ b/debian/patches/fix-install.patch
+@@ -10,7 +10,7 @@
+  cflags += os.environ.get('CFLAGS','-fPIE -pie -fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2')
+  
+ -linkflags = "-fPIC " + os.environ.get('LDFLAGS',"-Wl,-z,relro,-z,now")
+-+linkflags = "-fPIE -pie " + os.environ.get('LDFLAGS','-z relro -z now')
+++linkflags = os.environ.get('LDFLAGS','-z relro -z now')
+  
+  lib_src = ['lib/regfi.c',
+             'lib/winsec.c',
+@@ -25,7 +25,18 @@
+                    LIBS=['m', 'pthread', 'regfi', 'talloc'])
+  
+  
+-@@ -63,7 +63,6 @@
++@@ -33,7 +33,9 @@
++ # Libraries
++ libregfi_static = env.Library(lib_src)
++ libregfi = env.SharedLibrary(lib_src, LIBS=['m','pthread', 'talloc'], 
++-                             SHLIBVERSION=ABI_VERSION)
+++                             SHLIBVERSION=ABI_VERSION,
+++                             CCFLAGS=cflags + ' -fPIC',
+++                             LINKFLAGS=linkflags + ' -shared')
++ 
++ 
++ # Executables
++@@ -63,7 +65,6 @@
+  mandir     = os.environ.get('MANDIR', prefix + 'man')
+  
+  install_bin = [destdir + bindir, destdir + mandir]
+@@ -33,7 +44,7 @@
+  
+  env.Install(destdir+bindir, [reglookup, reglookup_recover, 'bin/reglookup-timeline'])
+  libinstall = env.InstallVersionedLib(destdir+libdir, [libregfi, libregfi_static], SHLIBVERSION=ABI_VERSION)
+-@@ -99,7 +98,7 @@
++@@ -99,7 +100,7 @@
+                            Glob('python/pyregfi/*.py')+['doc/devel/Doxyfile.pyregfi', regfi_doc],
+                            'doxygen doc/devel/Doxyfile.pyregfi')
+  
+@@ -42,7 +53,7 @@
+  
+  # User Friendly Targets
+  env.Alias('libregfi', libregfi)
+-@@ -109,7 +108,6 @@
++@@ -109,7 +110,6 @@
+  env.Alias('doc', [man_reglookup,man_reglookup_recover,man_reglookup_timeline])
+  env.Alias('doc-devel', [regfi_doc, pyregfi_doc])
+  env.Alias('install_bin', install_bin)

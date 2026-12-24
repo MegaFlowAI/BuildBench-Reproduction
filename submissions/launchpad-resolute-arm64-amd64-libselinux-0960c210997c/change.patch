@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -55,6 +55,10 @@
+ 
+ destdir := '$(CURDIR)/debian/tmp'
+ 
++# The python/ruby wrappers all build inside the same src/build directory, so
++# they must not run concurrently (pip's bdist_wheel removes build/bdist.*/wheel).
++.NOTPARALLEL: override_dh_auto_install
++
+ override_dh_auto_install: $(PY3VERSIONS:%=install-python-%) \
+                           $(RUBY_VERSIONS:%=install-ruby-%)
+ 	$(MAKE) install $(extra_make_args) DESTDIR=$(destdir) \

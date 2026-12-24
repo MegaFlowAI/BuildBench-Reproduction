@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,5 +1,14 @@
+ #!/usr/bin/make -f
++# This package only builds LLVM bitcode for the amdgcn target, so the
++# host hardening flags are meaningless here.  Note that
++# "hardening=-all" makes dpkg negate the default +cf-protection
++# feature, emitting -fno-cf-protection, which GCC does not accept (it
++# only knows -fcf-protection).  Strip that flag from the command lines.
+ export DEB_BUILD_MAINT_OPTIONS = hardening=-all
++export DEB_CFLAGS_MAINT_STRIP = -fno-cf-protection
++export DEB_CXXFLAGS_MAINT_STRIP = -fno-cf-protection
++export DEB_CPPFLAGS_MAINT_STRIP = -fno-cf-protection
++export DEB_LDFLAGS_MAINT_STRIP = -fno-cf-protection
+ 
+ ifneq ($(filter $(DEB_HOST_ARCH),armel mipsel powerpc),)
+ CMAKEFLAGS += -DCMAKE_CXX_STANDARD_LIBRARIES=-latomic
