@@ -770,6 +770,30 @@ class InputTests(unittest.TestCase):
                 frozen_release.recover_signed_assets("another-case", case_root, work)
             download.assert_not_called()
 
+    def test_grub2_signed_cmp_signature_accepts_coreutils_byte_or_char_at_same_offset(self):
+        command = "cmp current/grubx64.efi /usr/lib/grub/x86_64-efi/monolithic/grubx64.efi"
+        tail = [
+            "make[1]: *** [Makefile:27: check] Error 1",
+            "dh_auto_test: error: make -j1 check returned exit code 2",
+        ]
+        official = [
+            command,
+            "current/grubx64.efi /usr/lib/grub/x86_64-efi/monolithic/grubx64.efi differ: byte 162, line 2",
+            *tail,
+        ]
+        replay = [
+            command,
+            "current/grubx64.efi /usr/lib/grub/x86_64-efi/monolithic/grubx64.efi differ: char 162, line 2",
+            *tail,
+        ]
+        self.assertTrue(compare.grub2_signed_cmp_signature(official)["matched"])
+        self.assertTrue(compare.grub2_signed_cmp_signature(replay)["matched"])
+        wrong_offset = list(replay)
+        wrong_offset[1] = wrong_offset[1].replace("162", "163")
+        self.assertFalse(compare.grub2_signed_cmp_signature(wrong_offset)["matched"])
+        missing_command = replay[1:]
+        self.assertFalse(compare.grub2_signed_cmp_signature(missing_command)["matched"])
+
 
 if __name__ == "__main__":
     unittest.main()

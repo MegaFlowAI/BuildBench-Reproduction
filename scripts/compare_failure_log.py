@@ -44,6 +44,7 @@ HISTORICAL_IDLE_CASES = {
 }
 GTK3BINDINGS = "launchpad-resolute-amd64-arm64-gtk3bindings-fa3384ba04fa"
 HTML_XML_UTILS = "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84"
+GRUB2_SIGNED = "launchpad-focal-arm64-amd64-grub2-signed-cfe07d1b84a1"
 DQLITE = "launchpad-oracular-arm64-amd64-dqlite-73a783215973"
 
 
@@ -174,6 +175,25 @@ def html_lto_race_signature(lines):
                     "lto_resolution_corruption" if resolution_corruption else
                     "lto_debug_info_corruption" if debug_info_corruption else
                     "cexport_text_file_busy" if text_file_busy else None),
+    }
+
+
+def grub2_signed_cmp_signature(lines):
+    """Recognize the signed-binary mismatch that the generic extractor misses."""
+    command = "cmp current/grubx64.efi /usr/lib/grub/x86_64-efi/monolithic/grubx64.efi"
+    mismatch = re.compile(
+        r"^current/grubx64\.efi /usr/lib/grub/x86_64-efi/monolithic/grubx64\.efi "
+        r"differ: (?:byte|char) 162, line 2$"
+    )
+    return {
+        "matched": (
+            any(line.strip() == command for line in lines)
+            and any(mismatch.fullmatch(line.strip()) for line in lines)
+            and any(line.strip() == "make[1]: *** [Makefile:27: check] Error 1" for line in lines)
+            and any(line.strip() == "dh_auto_test: error: make -j1 check returned exit code 2"
+                    for line in lines)
+        ),
+        "mismatch_line": next((line.strip() for line in lines if mismatch.fullmatch(line.strip())), None),
     }
 
 
@@ -464,6 +484,26 @@ def main() -> int:
                 ref_diag = Counter(["concurrent cexport LTO output corruption"])
                 replay_diag = Counter(["concurrent cexport LTO output corruption"])
                 verdict["diagnostic_scope"] = "same_concurrent_lto_output_corruption"
+    if case_id == GRUB2_SIGNED:
+        historical_cmp = grub2_signed_cmp_signature(ref_lines or [])
+        actual_cmp = grub2_signed_cmp_signature(replay_lines or [])
+        verdict["grub2_signed_cmp_signature"] = {
+            "matched": historical_cmp["matched"] and actual_cmp["matched"],
+            "historical": historical_cmp,
+            "actual": actual_cmp,
+        }
+        if verdict["grub2_signed_cmp_signature"]["matched"]:
+            # GNU coreutils says "byte", while the frozen replay's cmp says
+            # "char"; both report the same offset.  The generic diagnostic
+            # regexes do not classify the cmp line as a failure at all, so
+            # record the concrete cmp mismatch token for the generic checks.
+            reference_cmp = Counter([
+                "grub2-signed cmp mismatch: grubx64.efi differs from installed "
+                "grub-efi-amd64-bin at byte 162, line 2"
+            ])
+            ref_diag = reference_cmp
+            replay_diag = reference_cmp
+            verdict["diagnostic_scope"] = "same_grub2_signed_cmp_mismatch_byte_162_line_2"
     if case_id == TINYCBOR:
         historical_tests = qt_test_result(reference_cleaned)
         actual_tests = qt_test_result(replay_cleaned)
