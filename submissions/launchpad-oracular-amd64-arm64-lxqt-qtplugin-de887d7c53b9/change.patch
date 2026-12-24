@@ -1,6 +1,6 @@
 --- a/src/CMakeLists.txt
 +++ b/src/CMakeLists.txt
-@@ -45,20 +45,35 @@
+@@ -45,20 +45,42 @@
  # This directly returns the platformthemes dir. However, this does not work
  # in some distros, such as ubuntu.
  # Finally, I came up with a more reliable way by using qmake.
@@ -42,6 +42,13 @@
 +# Last resort: the standard multiarch Qt6 plugin location.
 +if(NOT QT_PLUGINS_DIR)
 +    set(QT_PLUGINS_DIR "${CMAKE_INSTALL_LIBDIR}/qt6/plugins")
++endif()
++
++# The plugin directory must be an absolute install path; if it is still
++# relative (e.g. a bare "lib/qt6/plugins" from a cross build), anchor it at
++# the install prefix so that the module lands in the right place.
++if(NOT IS_ABSOLUTE "${QT_PLUGINS_DIR}")
++    set(QT_PLUGINS_DIR "${CMAKE_INSTALL_PREFIX}/${QT_PLUGINS_DIR}")
 +endif()
 +
 +message(STATUS "Qt6 plugin directory:" "${QT_PLUGINS_DIR}")
