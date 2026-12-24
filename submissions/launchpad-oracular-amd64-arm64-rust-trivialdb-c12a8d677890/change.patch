@@ -1,10 +1,11 @@
 --- a/debian/control
 +++ b/debian/control
-@@ -12,6 +12,7 @@
+@@ -12,7 +12,7 @@
   librust-pkg-config-0.3+default-dev <!nocheck>,
   librust-system-deps-6+default-dev (>= 6.1.1-~~) <!nocheck>,
   libtdb-dev <!nocheck>,
-+ libclang-dev <!nocheck>,
-  libtdb-dev
+- libtdb-dev
++ libclang-dev <!nocheck>
  Maintainer: Debian Rust Maintainers <pkg-rust-maintainers@alioth-lists.debian.net>
  Uploaders:
+  Jelmer Vernooĳ <jelmer@debian.org>
