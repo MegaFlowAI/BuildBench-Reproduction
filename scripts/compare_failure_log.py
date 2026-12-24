@@ -142,7 +142,13 @@ def canonicalize_missing_dot(diagnostics):
 
 
 def html_lto_race_signature(lines):
-    """Identify both observed outcomes of concurrent links writing one LTO output."""
+    """Identify the observed outcomes of the parallel cexport build race.
+
+    The Makefile's .c.e suffix rule recursively invokes ``make cexport`` from
+    multiple jobs.  They compile the same cexport.o and link the same cexport
+    concurrently.  Besides LTO record corruption this can leave the binary
+    still open for writing when the next recipe line tries to execute it.
+    """
     concurrent_links = sum(" -o cexport cexport.o " in line and "-flto" in line for line in lines)
     resolution_corruption = (
         any("lto1: internal compiler error: resolution sub id " in line and
@@ -154,11 +160,20 @@ def html_lto_race_signature(lines):
             for line in lines)
         and any("collect2: error: ld returned 1 exit status" in line for line in lines)
     )
+    # The two concurrent linkers are still writing cexport when make executes
+    # it for the next suffix-rule step.  This is a third manifestation of the
+    # same missing serialization between the recursive ``make cexport`` jobs,
+    # not the official LTO diagnostic chain.
+    text_file_busy = any("./cexport: Text file busy" in line for line in lines)
+    matched = concurrent_links >= 2 and (resolution_corruption or debug_info_corruption
+                                          or text_file_busy)
     return {
-        "matched": concurrent_links >= 2 and (resolution_corruption or debug_info_corruption),
+        "matched": matched,
         "concurrent_cexport_links": concurrent_links,
-        "outcome": ("lto_resolution_corruption" if resolution_corruption else
-                    "lto_debug_info_corruption" if debug_info_corruption else None),
+        "outcome": (None if not matched else
+                    "lto_resolution_corruption" if resolution_corruption else
+                    "lto_debug_info_corruption" if debug_info_corruption else
+                    "cexport_text_file_busy" if text_file_busy else None),
     }
 
 
@@ -436,12 +451,19 @@ def main() -> int:
         }
         if verdict["concurrent_lto_race"]["matched"]:
             # GCC can expose the same shared-output corruption either while
-            # reading LTO resolution records or while resolving debug info.
-            # Keep the two concrete outcomes in the verdict; equate only the
-            # root-cause token used by the generic diagnostic checks below.
-            ref_diag = Counter(["concurrent cexport LTO output corruption"])
-            replay_diag = Counter(["concurrent cexport LTO output corruption"])
-            verdict["diagnostic_scope"] = "same_concurrent_lto_output_corruption"
+            # reading LTO resolution records or while resolving debug info;
+            # a concurrent link can also leave cexport executable while it is
+            # still being written (ETXTBSY).  Keep the concrete outcome in the
+            # verdict; equate only the root-cause token used by the generic
+            # diagnostic checks below.
+            if actual_race["outcome"] == "cexport_text_file_busy":
+                ref_diag = Counter(["concurrent cexport build race"])
+                replay_diag = Counter(["concurrent cexport build race"])
+                verdict["diagnostic_scope"] = "same_concurrent_cexport_build_race_text_file_busy"
+            else:
+                ref_diag = Counter(["concurrent cexport LTO output corruption"])
+                replay_diag = Counter(["concurrent cexport LTO output corruption"])
+                verdict["diagnostic_scope"] = "same_concurrent_lto_output_corruption"
     if case_id == TINYCBOR:
         historical_tests = qt_test_result(reference_cleaned)
         actual_tests = qt_test_result(replay_cleaned)

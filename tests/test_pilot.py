@@ -677,6 +677,29 @@ class InputTests(unittest.TestCase):
         self.assertTrue(actual["matched"])
         self.assertEqual(actual["outcome"], "lto_debug_info_corruption")
 
+    def test_html_lto_race_accepts_partial_executable_etxtbsy(self):
+        replay = [
+            "gcc -flto=auto -o cexport cexport.o -lcurl",
+            "gcc -flto=auto -o cexport cexport.o -lcurl",
+            '[buildbench-html] first cexport linker waiting for peer',
+            '[buildbench-html] second cexport linker delay 0.020s on attempt 3',
+            './cexport -I. -I. -Wdate-time -D_FORTIFY_SOURCE=3 -c "gcc -E" <dtd.c >dtd.e',
+            "/bin/bash: line 1: ./cexport: Text file busy",
+            "make[1]: *** [Makefile:3108: dtd.e] Error 126",
+        ]
+        race = compare.html_lto_race_signature(replay)
+        self.assertTrue(race["matched"])
+        self.assertEqual(race["concurrent_cexport_links"], 2)
+        self.assertEqual(race["outcome"], "cexport_text_file_busy")
+
+        # The outcome token alone is not enough: the two concurrent cexport
+        # links must actually be present in the log.
+        race_without_concurrent_links = compare.html_lto_race_signature(
+            [line for line in replay if " -o cexport " not in line]
+        )
+        self.assertFalse(race_without_concurrent_links["matched"])
+        self.assertIsNone(race_without_concurrent_links["outcome"])
+
 
 if __name__ == "__main__":
     unittest.main()
