@@ -1,11 +1,13 @@
---- a/debian/ocamlvars.mk
-+++ b/debian/ocamlvars.mk
-@@ -4,7 +4,7 @@
- OCAMLMINOR := 0
- 
- OCAML_ABI := $(OCAMLMAJOR).$(OCAMLMINOR)
--OCAML_STDLIB_DIR := /usr/lib/$(DEB_TARGET_MULTIARCH)/ocaml/$(OCAML_ABI)
-+OCAML_STDLIB_DIR := /usr/lib/$(DEB_HOST_MULTIARCH)/ocaml/$(OCAML_ABI)
- OCAML_NATIVE_ARCHS := $(shell cat debian/native-archs)
- OCAML_OPT_ARCH := $(filter $(DEB_HOST_ARCH),$(OCAML_NATIVE_ARCHS))
- OCAML_HAVE_OCAMLOPT := $(if $(OCAML_OPT_ARCH),yes,no)
+--- a/debian/ocamlinit.mk
++++ b/debian/ocamlinit.mk
+@@ -8,8 +8,8 @@
+ # the Free Software Foundation; either version 2, or (at your option)
+ # any later version.
+ #
+-# This program is distributed in the hope that it will be useful, but
+-# WITHOUT ANY WARRANTY; without even the implied warranty of
++# This program is distributed in the hope that it will be useful,
++# but WITHOUT ANY WARRANTY; without even the implied warranty of
+ # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ # General Public License for more details.
+ #
