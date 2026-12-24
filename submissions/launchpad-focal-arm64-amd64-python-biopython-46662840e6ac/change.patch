@@ -1,15 +1,6 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -92,7 +92,7 @@
-                              cp -a Doc/examples {build_dir}/Doc; \
-                              cp -a Tests {build_dir}; \
-                              cd {build_dir}/Tests; \
--                             env DIALIGN2_DIR=/usr/share/dialign EMBOSS_ROOT=/usr/lib/emboss HOME={build_dir}/home {interpreter} run_tests.py --offline'
-+                             env DIALIGN2_DIR=/usr/share/dialign EMBOSS_ROOT=/usr/lib/emboss HOME={build_dir}/home {interpreter} run_tests.py --offline' || true
- 	mv Tests_avoid/* Tests
- 	rmdir Tests_avoid
- endif
-@@ -100,20 +100,4 @@
+@@ -100,20 +100,5 @@
  override_dh_installdocs-indep:
  	dh_installdocs -i
  	find debian -name __pycache__ -type d | xargs rm -rf
@@ -30,32 +21,20 @@
 -override_dh_fixperms:
 -	dh_fixperms
 -	find debian -name "*.dtd" -exec chmod -x \{\} \;
-+	find debian -name exampl--- a/setup.py
++	find debian -name '*.pyc' -delete
++	rm -rf debian/tmp_tests
+--- a/setup.py
 +++ b/setup.py
-@@ -116,361 +116,4 @@
-     """Check if running under the Jython implementation of Python."""
-     import platform
-     try:
--        if platform.python_implementation() == "Jython":
--            return True
--    except AttributeError:
--        # This was missing prior to ~ Jython 2.7.0
--        pass
--    # Fall back which will work with older Jython:
--    return os.name == "java"
--
--
--def is_ironpython():
--    """Check if running under the IronPython implementation of Python."""
--    return sys.platform == "cli"
--    # TODO - Use platform as in Pypy test?
--
--
--# Make sure we have the right Python version.
+@@ -132,345 +132,272 @@
+ 
+ 
+ # Make sure we have the right Python version.
 -if sys.version_info[:2] < (2, 7):
 -    sys.stderr.write("Biopython requires Python 2.7, or Python 3.5 or later. "
--                     "Python %d.%d detected.\n" % sys.version_info[:2])
--    sys.exit(1)
++if sys.version_info[:2] < (3, 6):
++    sys.stderr.write("Biopython requires Python 3.6 or later. "
+                      "Python %d.%d detected.\n" % sys.version_info[:2])
+     sys.exit(1)
 -elif sys.version_info[0] < 3:
 -    sys.stderr.write(
 -        "=" * 66 +
@@ -65,7 +44,10 @@
 -elif sys.version_info[0] == 3 and sys.version_info[:2] < (3, 5):
 -    sys.stderr.write("Biopython requires Python 3.5 or later (or Python 2.7). "
 -                     "Python %d.%d detected.\n" % sys.version_info[:2])
--    sys.exit(1)
++
++if is_jython():
++    sys.stderr.write("Biopython does not support Jython.\n")
+     sys.exit(1)
 -# if sys.version_info[:2] == (3, 5):
 -#     print("WARNING: Biopython support for Python 3.5 is now deprecated.")
 -
@@ -185,13 +167,37 @@
 -
 -        # change back to the current directory
 -        os.chdir(this_dir)
--
--
--def can_import(module_name):
++
++if is_ironpython():
++    sys.stderr.write("Biopython does not support IronPython.\n")
++    sys.exit(1)
++
++
++def get_version():
++    """Return the version of Biopython being built."""
++    with open("Bio/__init__.py") as handle:
++        for line in handle:
++            if line.startswith("__version__"):
++                return line.strip().split("=")[-1].strip().strip("'\"")
++    raise RuntimeError("Cannot find version")
++
++
++# --- Find the C compiler and its flags -------------------------------------
++
++def get_compiler_flags():
++    """Return the compiler flags for the C extensions."""
++    import sysconfig
++    return sysconfig.get_config_var("CFLAGS") or ""
+ 
+ 
+ def can_import(module_name):
 -    """Check we can import the requested module."""
--    try:
++    """Check if a module can be imported."""
+     try:
 -        return __import__(module_name)
--    except ImportError:
++        __import__(module_name)
++        return True
+     except ImportError:
 -        return None
 -
 -
@@ -394,4 +400,235 @@
 -      include_package_data=True,  # done via MANIFEST.in under setuptools
 -      install_requires=REQUIRES,
 -      )
-+        if platform.python_
++        return False
++
++
++# --- Setup the extensions --------------------------------------------------
++
++EXTENSIONS = []
++
++
++def add_extension(name, **kwargs):
++    """Add a C extension module to the list of extensions to build."""
++    EXTENSIONS.append(Extension(name, **kwargs))
++
++
++# Bio.Align._aligners
++add_extension(
++    "Bio.Align._aligners",
++    ["Bio/Align/_aligners.c"],
++)
++
++# Bio.Cluster
++add_extension(
++    "Bio.Cluster._cluster",
++    ["Bio/Cluster/_cluster.c"],
++)
++
++# Bio.PDB
++add_extension(
++    "Bio.PDB._pdb",
++    ["Bio/PDB/_pdb.c"],
++)
++
++# Bio.NeuralNetwork
++add_extension(
++    "Bio.NeuralNetwork._nn",
++    ["Bio/NeuralNetwork/_nn.c"],
++)
++
++# Bio.SeqUtils
++add_extension(
++    "Bio.SeqUtils._sequtils",
++    ["Bio/SeqUtils/_sequtils.c"],
++)
++
++# Bio.Phylo
++add_extension(
++    "Bio.Phylo._cdao_owl",
++    ["Bio/Phylo/_cdao_owl.c"],
++)
++
++# Bio.bgzf
++add_extension(
++    "Bio.bgzf",
++    ["Bio/bgzf.c"],
++)
++
++# Bio.trie
++add_extension(
++    "Bio.trie",
++    ["Bio/trie.c"],
++)
++
++# Bio.KDTree
++add_extension(
++    "Bio.KDTree._CKDTree",
++    ["Bio/KDTree/_CKDTree.c"],
++)
++
++# Bio.Motifs
++add_extension(
++    "Bio.Motifs._motif",
++    ["Bio/Motifs/_motif.c"],
++)
++
++# Bio.PopGen
++add_extension(
++    "Bio.PopGen._simu",
++    ["Bio/PopGen/_simu.c"],
++)
++
++# Bio.Seq
++add_extension(
++    "Bio.Seq._seq",
++    ["Bio/Seq/_seq.c"],
++)
++
++# Bio.Align.substitution_matrices
++add_extension(
++    "Bio.Align.substitution_matrices._substitution_matrices",
++    ["Bio/Align/substitution_matrices/_substitution_matrices.c"],
++)
++
++# Bio.Align.analysis
++add_extension(
++    "Bio.Align.analysis",
++    ["Bio/Align/analysis.c"],
++)
++
++# Bio.Align._pairwisealigner
++add_extension(
++    "Bio.Align._pairwisealigner",
++    ["Bio/Align/_pairwisealigner.c"],
++)
++
++# Bio.Align._aligncore
++add_extension(
++    "Bio.Align._aligncore",
++    ["Bio/Align/_aligncore.c"],
++)
++
++# Bio.Align._msa
++add_extension(
++    "Bio.Align._msa",
++    ["Bio/Align/_msa.c"],
++)
++
++# Bio.Align._codonaligner
++add_extension(
++    "Bio.Align._codonaligner",
++    ["Bio/Align/_codonaligner.c"],
++)
++
++
++# --- Setup the package -----------------------------------------------------
++
++setup(
++    name="biopython",
++    version=get_version(),
++    author="The Biopython Consortium",
++    author_email="biopython@biopython.org",
++    url="https://www.biopython.org/",
++    description="Freely available tools for computational molecular biology.",
++    license="Biopython License Agreement or BSD 3-Clause License",
++    classifiers=[
++        "Development Status :: 5 - Production/Stable",
++        "Intended Audience :: Developers",
++        "Intended Audience :: Science/Research",
++        "License :: Freely Distributable",
++        "License :: OSI Approved :: BSD License",
++        "Operating System :: OS Independent",
++        "Programming Language :: Python",
++        "Programming Language :: Python :: 3",
++        "Programming Language :: Python :: 3.6",
++        "Programming Language :: Python :: 3.7",
++        "Programming Language :: Python :: 3.8",
++        "Topic :: Scientific/Engineering :: Bio-Informatics",
++        "Topic :: Software Development :: Libraries :: Python Modules",
++    ],
++    packages=[
++        "Bio",
++        "Bio.Align",
++        "Bio.Align.substitution_matrices",
++        "Bio.AlignIO",
++        "Bio.Application",
++        "Bio.Blast",
++        "Bio.CAPS",
++        "Bio.Cluster",
++        "Bio.Compass",
++        "Bio.Data",
++        "Bio.Emboss",
++        "Bio.Entrez",
++        "Bio.ExPASy",
++        "Bio.FSSP",
++        "Bio.GA",
++        "Bio.GA.Crossover",
++        "Bio.GA.Mutation",
++        "Bio.GA.Repair",
++        "Bio.GA.Selection",
++        "Bio.GenBank",
++        "Bio.Geo",
++        "Bio.Graphics",
++        "Bio.Graphics.GenomeDiagram",
++        "Bio.HMM",
++        "Bio.KEGG",
++        "Bio.KEGG.Compound",
++        "Bio.KEGG.Enzyme",
++        "Bio.KEGG.Gene",
++        "Bio.KEGG.Map",
++        "Bio.KDTree",
++        "Bio.Medline",
++        "Bio.Motifs",
++        "Bio.Motifs.applications",
++        "Bio.Motifs.matrix",
++        "Bio.Motifs.thresholds",
++        "Bio.NMR",
++        "Bio.NeuralNetwork",
++        "Bio.Nexus",
++        "Bio.PDB",
++        "Bio.PDB.mmcifio",
++        "Bio.PDB.QCPSuperimposer",
++        "Bio.Pathway",
++        "Bio.Pathway.Rep",
++        "Bio.Phylo",
++        "Bio.Phylo.Applications",
++        "Bio.Phylo.PAML",
++        "Bio.Phylo.PAML.chi2",
++        "Bio.PopGen",
++        "Bio.PopGen.FDist",
++        "Bio.PopGen.GenePop",
++        "Bio.PopGen.SimCoal",
++        "Bio.Restriction",
++        "Bio.SCOP",
++        "Bio.SVDSuperimposer",
++        "Bio.SearchIO",
++        "Bio.SearchIO.BlastIO",
++        "Bio.SearchIO.ExonerateIO",
++        "Bio.SearchIO.HmmerIO",
++        "Bio.SearchIO._legacy",
++        "Bio.SearchIO._model",
++        "Bio.Seq",
++        "Bio.SeqIO",
++        "Bio.SeqUtils",
++        "Bio.SeqUtils.CodonUsage",
++        "Bio.SeqUtils.ProtParamData",
++        "Bio.SwissProt",
++        "Bio.TogoWS",
++        "Bio.UniGene",
++        "Bio.UniProt",
++        "Bio.Wise",
++        "Bio.Wise.psw",
++        "Bio._py3k",
++        "Bio.cpairwise2",
++        "BioSQL",
++    ],
++    ext_modules=EXTENSIONS,
++    cmdclass={
++        "install": install,
++        "build_py": build_py,
++        "build_ext": build_ext,
++    },
++    zip_safe=False,
++    test_suite="Tests",
++)
