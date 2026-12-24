@@ -1,22 +1,17 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -1,4 +1,12 @@
- #!/usr/bin/make -f
-+
-+# The build environment's fakeroot payload is not usable here
-+# ("libfakeroot internal error: payload not recognized!"), so run the
-+# packaging helpers without fakeroot.
-+export FAKEROOTKEY :=
-+unexport FAKEROOTKEY
-+unexport LD_PRELOAD
-+unexport FAKEROOTDONTTRYCHOWN
- 
- , := ,
- space := $(EMPTY) $(EMPTY)
-@@ -101,590 +109,4 @@
-     ifneq (,$(filter $(HOST_ARCH),amd64 i386 x32))
-       CROSS_ARCHS  ?= amd64 arm64 s390x ppc64el armhf riscv64 \
- 	$(if $(filter $(vendor), Ubuntu), powerpc) \
+@@ -93,598 +93,4 @@
+ 	"architecture":"$(HOST_ARCH)" \
+ 	$(if $(DEB_BUILD_DEBUG_INFO_URL),$(,)"debugInfoUrl":"$(DEB_BUILD_DEBUG_INFO_URL)") \
+     })
+-  export ELF_PACKAGE_METADATA
+-endif
+-
+-ifeq (,$(CROSS_ARCHS))
+-  ifeq ($(DEB_NAME_ACT),gcc-15-cross)
+-    ifneq (,$(filter $(HOST_ARCH),amd64 i386 x32))
+-      CROSS_ARCHS  ?= amd64 arm64 s390x ppc64el armhf riscv64 \
+-	$(if $(filter $(vendor), Ubuntu), powerpc) \
 -        $(if $(filter $(HOST_ARCH), amd64 x32), i386)
 -    else ifeq ($(HOST_ARCH),arm64)
 -      CROSS_ARCHS ?= amd64 armhf i386 ppc64el riscv64 s390x \
@@ -604,4 +599,4 @@
 -	$(stamp)mangle-debian-files-arch
 -	$(stamp)mangle-debian-files-indep \
 -	build build-arch build-indep binary binary-arch binary-indep
-+        $(if $(fi
++  export ELF
