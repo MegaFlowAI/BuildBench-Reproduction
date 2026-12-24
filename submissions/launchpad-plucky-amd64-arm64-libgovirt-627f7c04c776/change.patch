@@ -1,12 +1,3 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -6,3 +6,6 @@
- 
- %:
- 	dh $@
-+
-+override_dh_auto_configure:
-+	dh_auto_configure -- -Dwerror=false
 --- a/meson.build
 +++ b/meson.build
 @@ -59,7 +59,6 @@
