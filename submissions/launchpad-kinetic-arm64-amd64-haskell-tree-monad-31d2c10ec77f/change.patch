@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,6 +4,11 @@
+ DEB_CABAL_PACKAGE = tree-monad
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# GHC on amd64 defaults to the gold linker, which fails to link the
++# profiling library when LTO is enabled (R_X86_64_PC32 reloc overflow).
++# Force the BFD linker to avoid this.
++DEB_SETUP_GHC_CONFIGURE_ARGS = --ghc-option=-optl-fuse-ld=bfd
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
+ 

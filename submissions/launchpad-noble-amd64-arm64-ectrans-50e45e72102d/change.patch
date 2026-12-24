@@ -1,0 +1,29 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -17,6 +17,26 @@
+ ### Find (optional) dependencies 
+ 
+ ecbuild_find_package( NAME fiat REQUIRED )
++
++# Work around broken INTERFACE_INCLUDE_DIRECTORIES in the installed fiat
++# CMake targets, which may reference non-existent compiler-specific paths
++# (e.g. /usr/lib/<multiarch>/fortran/<compiler>/fiat). Remove any such
++# non-existent directories so that CMake's generate step succeeds.
++foreach( _fiat_target fiat parkind_sp parkind_dp mpi_serial )
++  if( TARGET ${_fiat_target} )
++    get_target_property( _fiat_inc ${_fiat_target} INTERFACE_INCLUDE_DIRECTORIES )
++    if( _fiat_inc )
++      set( _fiat_inc_clean "" )
++      foreach( _dir ${_fiat_inc} )
++        if( EXISTS "${_dir}" )
++          list( APPEND _fiat_inc_clean "${_dir}" )
++        endif()
++      endforeach()
++      set_target_properties( ${_fiat_target} PROPERTIES
++        INTERFACE_INCLUDE_DIRECTORIES "${_fiat_inc_clean}" )
++    endif()
++  endif()
++endforeach()
+ 
+ ecbuild_add_option( FEATURE MPI 
+                     DESCRIPTION "Support for MPI distributed memory parallelism"

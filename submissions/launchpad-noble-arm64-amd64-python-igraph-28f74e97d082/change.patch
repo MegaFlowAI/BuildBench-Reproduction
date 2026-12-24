@@ -1,0 +1,68 @@
+--- a/src/_igraph/graphobject.c
++++ b/src/_igraph/graphobject.c
+@@ -1873,6 +1873,9 @@
+   igraph_neimode_t mode = IGRAPH_OUT;
+   igraph_real_t radius;
+   igraph_vector_t *weights;
++  igraph_vector_t res;
++  igraph_vs_t vs;
++  long int i, n;
+ 
+   static char *kwlist[] = { "mode", "weights", NULL };
+ 
+@@ -1888,7 +1891,10 @@
+     return NULL;
+   }
+ 
+-  if (igraph_radius_dijkstra(&self->g, weights, &radius, mode)) {
++  /* igraph_radius_dijkstra() is only available from igraph 0.11 onwards.
++   * For older versions, compute the radius as the minimum eccentricity
++   * over all vertices using igraph_eccentricity_dijkstra(). */
++  if (igraph_vs_all(&vs)) {
+     if (weights) {
+       igraph_vector_destroy(weights); free(weights);
+     }
+@@ -1896,9 +1902,43 @@
+     return NULL;
+   }
+ 
++  if (igraph_vector_init(&res, 0)) {
++    igraph_vs_destroy(&vs);
++    if (weights) {
++      igraph_vector_destroy(weights); free(weights);
++    }
++    igraphmodule_handle_igraph_error();
++    return NULL;
++  }
++
++  if (igraph_eccentricity_dijkstra(&self->g, weights, &res, vs, mode)) {
++    igraph_vs_destroy(&vs);
++    igraph_vector_destroy(&res);
++    if (weights) {
++      igraph_vector_destroy(weights); free(weights);
++    }
++    igraphmodule_handle_igraph_error();
++    return NULL;
++  }
++
++  igraph_vs_destroy(&vs);
+   if (weights) {
+     igraph_vector_destroy(weights); free(weights);
+   }
++
++  n = igraph_vector_size(&res);
++  if (n == 0) {
++    radius = IGRAPH_NAN;
++  } else {
++    radius = VECTOR(res)[0];
++    for (i = 1; i < n; i++) {
++      if (VECTOR(res)[i] < radius) {
++        radius = VECTOR(res)[i];
++      }
++    }
++  }
++
++  igraph_vector_destroy(&res);
+ 
+   return igraphmodule_real_t_to_PyObject(radius, IGRAPHMODULE_TYPE_FLOAT_IF_FRACTIONAL_ELSE_INT);
+ }

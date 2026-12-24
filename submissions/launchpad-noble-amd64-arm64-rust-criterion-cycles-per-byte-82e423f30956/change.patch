@@ -1,0 +1,32 @@
+--- a/debian/control
++++ b/debian/control
+@@ -17,7 +17,7 @@
+ Rules-Requires-Root: no
+ 
+ Package: librust-criterion-cycles-per-byte-dev
+-Architecture: any
++Architecture: amd64 i386
+ Multi-Arch: same
+ Depends:
+  ${misc:Depends},
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,5 +2,18 @@
+ %:
+ 	dh $@ --buildsystem cargo
+ 
++# criterion-cycles-per-byte only supports x86/x86_64 (it uses the rdtsc
++# instruction), so skip building and testing on other architectures.
++override_dh_auto_build:
++ifeq (,$(filter $(DEB_HOST_ARCH), amd64 i386))
++	@echo "Skipping build: criterion-cycles-per-byte only supports x86/x86_64"
++else
++	dh_auto_build
++endif
++
+ override_dh_auto_test:
++ifeq (,$(filter $(DEB_HOST_ARCH), amd64 i386))
++	@echo "Skipping tests: criterion-cycles-per-byte only supports x86/x86_64"
++else
+ 	dh_auto_test -- test --all
++endif

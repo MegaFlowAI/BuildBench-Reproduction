@@ -1,0 +1,20 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -42,6 +42,17 @@
+ extra_make_args := ARCH=$(patsubst i%86,i386,$(DEB_HOST_GNU_CPU))
+ extra_make_args += USE_PCRE2=y
+ 
++# The python bindings for the various supported python versions share the
++# same build/ directory (see src/setup.py), so they must not be built or
++# installed in parallel.  Serialize them by chaining each version onto the
++# previous one.
++py3_chain :=
++$(foreach v,$(PY3VERSIONS),$(eval build-python-$(v): $(py3_chain))$(eval py3_chain := build-python-$(v)))
++py3_chain :=
++$(foreach v,$(PY3VERSIONS),$(eval install-python-$(v): $(py3_chain))$(eval py3_chain := install-python-$(v)))
++py3_chain :=
++$(foreach v,$(PY3VERSIONS),$(eval clean-python-$(v): $(py3_chain))$(eval py3_chain := clean-python-$(v)))
++
+ override_dh_auto_build: $(PY3VERSIONS:%=build-python-%) $(RUBY_VERSIONS:%=build-ruby-%) build-all
+ 
+ build-all:

@@ -1,0 +1,44 @@
+--- a/meson.build
++++ b/meson.build
+@@ -1,8 +1,40 @@
+ project('obs-time-source', 'c', version : '0.2',
+ 	default_options : ['buildtype=release', 'warning_level=3'])
+ 
++# libobs's pkg-config file (obs.pc) leaks CMake generator expressions such as
++#   $<$<AND:$<COMPILE_LANGUAGE:C>,$<BOOL:C_COMPILER_SUPPORTS_OPENMP_SIMD>>:-fopenmp-simd>
++# into its Cflags on architectures that use SIMDE (e.g. arm64).  Meson passes
++# those literally to the compiler, which then fails with
++# "linker input file not found".  Query pkg-config ourselves and drop any
++# generator-expression tokens.
++pkgconfig = find_program('pkg-config', required : true)
++
++obs_cflags_raw = run_command(pkgconfig, '--cflags', 'libobs',
++	check : true).stdout().strip().split()
++obs_libs_raw = run_command(pkgconfig, '--libs', 'libobs',
++	check : true).stdout().strip().split()
++
++obs_cflags = []
++foreach flag : obs_cflags_raw
++	if not flag.contains('$<')
++		obs_cflags += flag
++	endif
++endforeach
++
++obs_libs = []
++foreach flag : obs_libs_raw
++	if not flag.contains('$<')
++		obs_libs += flag
++	endif
++endforeach
++
++obs_dep = declare_dependency(
++	compile_args : obs_cflags,
++	link_args : obs_libs,
++)
++
+ deps = [
+-	dependency('libobs'),
++	obs_dep,
+ 	dependency('pangocairo'),
+ ]
+ 

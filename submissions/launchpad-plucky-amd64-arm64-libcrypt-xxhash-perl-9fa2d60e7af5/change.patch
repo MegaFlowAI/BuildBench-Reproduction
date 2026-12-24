@@ -1,0 +1,10 @@
+--- a/debian/patches/compiler-flags.patch
++++ b/debian/patches/compiler-flags.patch
+@@ -58,5 +58,6 @@
+ -    extra_compiler_flags => [@cc_flags],
+ -    extra_linker_flags   => [@cc_flags],
+      include_dirs   => ['.', 'src', 'ext/xxHash'], # ext/xxHash/tests/collisions/allcodecs
+-     c_source       => ['.', 'src'],
++-    c_source       => ['.', 'src'],
+++    c_source       => ['ext/xxHash/xxhash.c'],
+      xs_files       => {

@@ -1,0 +1,42 @@
+--- a/build.rs
++++ b/build.rs
+@@ -213,6 +213,7 @@
+ }
+ 
+ fn build_neon_c_intrinsics() {
++    println!("dh-cargo:deb-built-using=blake3_neon=0={}", env::var("CARGO_MANIFEST_DIR").unwrap());
+     let mut build = new_build();
+     // Note that blake3_neon.c normally depends on the blake3_portable.c
+     // for the single-instance compression function, but we expose
+--- a/debian/patches/fix-build.rs
++++ b/debian/patches/fix-build.rs
+@@ -4,7 +4,7 @@
+ 
+ --- rust-blake3-0.3.7.orig/build.rs
+ +++ rust-blake3-0.3.7/build.rs
+-@@ -134,6 +134,7 @@ fn build_sse2_sse41_avx2_assembly() {
++@@ -146,6 +146,7 @@
+      println!("cargo:rustc-cfg=blake3_sse2_ffi");
+      println!("cargo:rustc-cfg=blake3_sse41_ffi");
+      println!("cargo:rustc-cfg=blake3_avx2_ffi");
+@@ -12,7 +12,7 @@
+      let mut build = new_build();
+      if is_windows_msvc() {
+          build.file("c/blake3_sse2_x86-64_windows_msvc.asm");
+-@@ -178,6 +179,7 @@ fn build_avx512_assembly() {
++@@ -190,6 +191,7 @@
+      // only supports x86_64.
+      assert!(is_x86_64());
+      println!("cargo:rustc-cfg=blake3_avx512_ffi");
+@@ -20,3 +20,11 @@
+      let mut build = new_build();
+      if is_windows_msvc() {
+          build.file("c/blake3_avx512_x86-64_windows_msvc.asm");
++@@ -211,6 +213,7 @@
++ }
++ 
++ fn build_neon_c_intrinsics() {
+++    println!("dh-cargo:deb-built-using=blake3_neon=0={}", env::var("CARGO_MANIFEST_DIR").unwrap());
++     let mut build = new_build();
++     // Note that blake3_neon.c normally depends on the blake3_portable.c
++     // for the single-instance compression function, but we expose

@@ -1,0 +1,22 @@
+--- a/ext/xxHash/xxh_x86dispatch.c
++++ b/ext/xxHash/xxh_x86dispatch.c
+@@ -52,9 +52,7 @@
+ extern "C" {
+ #endif
+ 
+-#if !(defined(__x86_64__) || defined(__i386__) || defined(_M_IX86) || defined(_M_X64))
+-#  error "Dispatching is currently only supported on x86 and x86_64."
+-#endif
++#if defined(__x86_64__) || defined(__i386__) || defined(_M_IX86) || defined(_M_X64)
+ 
+ /*!
+  * @def XXH_X86DISPATCH_ALLOW_AVX
+@@ -764,6 +762,8 @@
+     return XXH_g_dispatch128.update(state, (const xxh_u8*)input, len);
+ }
+ 
++#endif /* x86 dispatch guard */
++
+ #if defined (__cplusplus)
+ }
+ #endif

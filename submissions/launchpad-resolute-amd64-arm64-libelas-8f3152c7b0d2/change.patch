@@ -1,0 +1,425 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -1,41 +1,41 @@
+-# project
+-cmake_minimum_required (VERSION 2.6)
+-project (libelas)
+-
+-# directories
+-set (LIBELAS_SRC_DIR src)
+-
+-# include directory
+-include_directories("${LIBELAS_SRC_DIR}")
+-
+-# everything except main.cpp
+-set(LIBELAS_SRC_FILES
+-  src/descriptor.cpp
+-  src/elas.cpp
+-  src/filter.cpp
+-  src/matrix.cpp
+-  src/triangle.cpp)
+-
+-# make release version
+-set(CMAKE_BUILD_TYPE Release)
+-
+-# build demo program
+-add_executable(elas-demo "src/main.cpp")
+-
+-set(BUILD_SHARED_LIBS ON)
+-add_library( elas ${LIBELAS_SRC_FILES} )
+-set_target_properties( elas PROPERTIES
+-                       SOVERSION 0
+-                       VERSION   0.20150630 )
+-
+-target_link_libraries(elas-demo elas)
+-
+-SET(CMAKE_CXX_FLAGS "-Wno-format -Wno-narrowing")
+-
+-
+-include(GNUInstallDirs)
+-install(TARGETS elas
+-        LIBRARY DESTINATION  ${CMAKE_INSTALL_LIBDIR})
+-install(FILES "src/elas.h"
+-        DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+-      
++# project
++cmake_minimum_required (VERSION 3.5)
++project (libelas)
++
++# directories
++set (LIBELAS_SRC_DIR src)
++
++# include directory
++include_directories("${LIBELAS_SRC_DIR}")
++
++# everything except main.cpp
++set(LIBELAS_SRC_FILES
++  src/descriptor.cpp
++  src/elas.cpp
++  src/filter.cpp
++  src/matrix.cpp
++  src/triangle.cpp)
++
++# make release version
++set(CMAKE_BUILD_TYPE Release)
++
++# build demo program
++add_executable(elas-demo "src/main.cpp")
++
++set(BUILD_SHARED_LIBS ON)
++add_library( elas ${LIBELAS_SRC_FILES} )
++set_target_properties( elas PROPERTIES
++                       SOVERSION 0
++                       VERSION   0.20150630 )
++
++target_link_libraries(elas-demo elas)
++
++SET(CMAKE_CXX_FLAGS "-Wno-format -Wno-narrowing")
++
++
++include(GNUInstallDirs)
++install(TARGETS elas
++        LIBRARY DESTINATION  ${CMAKE_INSTALL_LIBDIR})
++install(FILES "src/elas.h"
++        DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
++      
+--- a/src/descriptor.cpp
++++ b/src/descriptor.cpp
+@@ -21,23 +21,23 @@
+ 
+ #include "descriptor.h"
+ #include "filter.h"
+-#include <emmintrin.h>
++#include "simd_compat.h"
+ 
+ using namespace std;
+ using namespace Elas;
+ 
+ Descriptor::Descriptor(uint8_t* I,int32_t width,int32_t height,int32_t bpl,bool half_resolution) {
+-  I_desc        = (uint8_t*)_mm_malloc(16*width*height*sizeof(uint8_t),16);
+-  uint8_t* I_du = (uint8_t*)_mm_malloc(bpl*height*sizeof(uint8_t),16);
+-  uint8_t* I_dv = (uint8_t*)_mm_malloc(bpl*height*sizeof(uint8_t),16);
++  I_desc        = (uint8_t*)LIBELAS_MALLOC(16*width*height*sizeof(uint8_t),16);
++  uint8_t* I_du = (uint8_t*)LIBELAS_MALLOC(bpl*height*sizeof(uint8_t),16);
++  uint8_t* I_dv = (uint8_t*)LIBELAS_MALLOC(bpl*height*sizeof(uint8_t),16);
+   filter::sobel3x3(I,I_du,I_dv,bpl,height);
+   createDescriptor(I_du,I_dv,width,height,bpl,half_resolution);
+-  _mm_free(I_du);
+-  _mm_free(I_dv);
++  LIBELAS_FREE(I_du);
++  LIBELAS_FREE(I_dv);
+ }
+ 
+ Descriptor::~Descriptor() {
+-  _mm_free(I_desc);
++  LIBELAS_FREE(I_desc);
+ }
+ 
+ void Descriptor::createDescriptor (uint8_t* I_du,uint8_t* I_dv,int32_t width,int32_t height,int32_t bpl,bool half_resolution) {
+--- a/src/elas.cpp
++++ b/src/elas.cpp
+@@ -37,8 +37,8 @@
+   bpl    = width + 15-(width-1)%16;
+   
+   // copy images to byte aligned memory
+-  I1 = (uint8_t*)_mm_malloc(bpl*height*sizeof(uint8_t),16);
+-  I2 = (uint8_t*)_mm_malloc(bpl*height*sizeof(uint8_t),16);
++  I1 = (uint8_t*)LIBELAS_MALLOC(bpl*height*sizeof(uint8_t),16);
++  I2 = (uint8_t*)LIBELAS_MALLOC(bpl*height*sizeof(uint8_t),16);
+   memset (I1,0,bpl*height*sizeof(uint8_t));
+   memset (I2,0,bpl*height*sizeof(uint8_t));
+   if (bpl==dims[2]) {
+@@ -65,8 +65,8 @@
+   // if not enough support points for triangulation
+   if (p_support.size()<3) {
+     cout << "ERROR: Need at least 3 support points!" << endl;
+-    _mm_free(I1);
+-    _mm_free(I2);
++    LIBELAS_FREE(I1);
++    LIBELAS_FREE(I2);
+     return;
+   }
+ 
+@@ -146,8 +146,8 @@
+   // release memory
+   free(disparity_grid_1);
+   free(disparity_grid_2);
+-  _mm_free(I1);
+-  _mm_free(I2);
++  LIBELAS_FREE(I1);
++  LIBELAS_FREE(I2);
+ }
+ 
+ void Elas::Elas::removeInconsistentSupportPoints (int16_t* D_can,int32_t D_can_width,int32_t D_can_height) {
+@@ -1312,9 +1312,9 @@
+   __m128 xconst4 = _mm_set1_ps(4);
+   __m128 xval,xweight1,xweight2,xfactor1,xfactor2;
+   
+-  float *val     = (float *)_mm_malloc(8*sizeof(float),16);
+-  float *weight  = (float*)_mm_malloc(4*sizeof(float),16);
+-  float *factor  = (float*)_mm_malloc(4*sizeof(float),16);
++  float *val     = (float *)LIBELAS_MALLOC(8*sizeof(float),16);
++  float *weight  = (float*)LIBELAS_MALLOC(4*sizeof(float),16);
++  float *factor  = (float*)LIBELAS_MALLOC(4*sizeof(float),16);
+   
+   // set absolute mask
+   __m128 xabsmask = _mm_set1_ps(0x7FFFFFFF);
+@@ -1484,9 +1484,9 @@
+   }
+   
+   // free memory
+-  _mm_free(val);
+-  _mm_free(weight);
+-  _mm_free(factor);
++  LIBELAS_FREE(val);
++  LIBELAS_FREE(weight);
++  LIBELAS_FREE(factor);
+   free(D_copy);
+   free(D_tmp);
+ }
+--- a/src/elas.h
++++ b/src/elas.h
+@@ -29,7 +29,7 @@
+ #include <string.h>
+ #include <stdlib.h>
+ #include <vector>
+-#include <emmintrin.h>
++#include "simd_compat.h"
+ 
+ // define fixed-width datatypes for Visual Studio projects
+ #ifndef _MSC_VER
+--- a/src/filter.cpp
++++ b/src/filter.cpp
+@@ -406,23 +406,23 @@
+   };
+   
+   void sobel3x3( const uint8_t* in, uint8_t* out_v, uint8_t* out_h, int w, int h ) {
+-    int16_t* temp_h = (int16_t*)( _mm_malloc( w*h*sizeof( int16_t ), 16 ) );
+-    int16_t* temp_v = (int16_t*)( _mm_malloc( w*h*sizeof( int16_t ), 16 ) );    
++    int16_t* temp_h = (int16_t*)( LIBELAS_MALLOC( w*h*sizeof( int16_t ), 16 ) );
++    int16_t* temp_v = (int16_t*)( LIBELAS_MALLOC( w*h*sizeof( int16_t ), 16 ) );    
+     detail::convolve_cols_3x3( in, temp_v, temp_h, w, h );
+     detail::convolve_101_row_3x3_16bit( temp_v, out_v, w, h );
+     detail::convolve_121_row_3x3_16bit( temp_h, out_h, w, h );
+-    _mm_free( temp_h );
+-    _mm_free( temp_v );
++    LIBELAS_FREE( temp_h );
++    LIBELAS_FREE( temp_v );
+   }
+   
+   void sobel5x5( const uint8_t* in, uint8_t* out_v, uint8_t* out_h, int w, int h ) {
+-    int16_t* temp_h = (int16_t*)( _mm_malloc( w*h*sizeof( int16_t ), 16 ) );
+-    int16_t* temp_v = (int16_t*)( _mm_malloc( w*h*sizeof( int16_t ), 16 ) );
++    int16_t* temp_h = (int16_t*)( LIBELAS_MALLOC( w*h*sizeof( int16_t ), 16 ) );
++    int16_t* temp_v = (int16_t*)( LIBELAS_MALLOC( w*h*sizeof( int16_t ), 16 ) );
+     detail::convolve_cols_5x5( in, temp_v, temp_h, w, h );
+     detail::convolve_12021_row_5x5_16bit( temp_v, out_v, w, h );
+     detail::convolve_14641_row_5x5_16bit( temp_h, out_h, w, h );
+-    _mm_free( temp_h );
+-    _mm_free( temp_v );
++    LIBELAS_FREE( temp_h );
++    LIBELAS_FREE( temp_v );
+   }
+   
+   // -1 -1  0  1  1
+@@ -431,10 +431,10 @@
+   //  1  1  0 -1 -1
+   //  1  1  0 -1 -1
+   void checkerboard5x5( const uint8_t* in, int16_t* out, int w, int h ) {
+-    int16_t* temp = (int16_t*)( _mm_malloc( w*h*sizeof( int16_t ), 16 ) );
++    int16_t* temp = (int16_t*)( LIBELAS_MALLOC( w*h*sizeof( int16_t ), 16 ) );
+     detail::convolve_col_p1p1p0m1m1_5x5( in, temp, w, h );
+     detail::convolve_row_p1p1p0m1m1_5x5( temp, out, w, h );
+-    _mm_free( temp );
++    LIBELAS_FREE( temp );
+   }
+   
+   // -1 -1 -1 -1 -1
+@@ -443,7 +443,7 @@
+   // -1  1  1  1 -1
+   // -1 -1 -1 -1 -1
+   void blob5x5( const uint8_t* in, int16_t* out, int w, int h ) {
+-    int32_t* integral = (int32_t*)( _mm_malloc( w*h*sizeof( int32_t ), 16 ) );
++    int32_t* integral = (int32_t*)( LIBELAS_MALLOC( w*h*sizeof( int32_t ), 16 ) );
+     detail::integral_image( in, integral, w, h );
+     int16_t* out_ptr   = out + 3 + 3*w;
+     int16_t* out_end   = out + w * h - 2 - 2*w;
+@@ -463,6 +463,6 @@
+       result += 7* *im22;
+       *out_ptr = result;
+     }
+-    _mm_free( integral );
++    LIBELAS_FREE( integral );
+   }
+ };
+--- a/src/filter.h
++++ b/src/filter.h
+@@ -22,8 +22,7 @@
+ #ifndef __FILTER_H__
+ #define __FILTER_H__
+ 
+-#include <emmintrin.h>
+-#include <pmmintrin.h>
++#include "simd_compat.h"
+ 
+ // define fixed-width datatypes for Visual Studio projects
+ #ifndef _MSC_VER
+--- a/src/simd_compat.h
++++ b/src/simd_compat.h
+@@ -0,0 +1,156 @@
++/*
++ * Portable SIMD compatibility layer for libelas.
++ *
++ * On x86/x86_64 the original SSE2/SSE3 intrinsics are used.
++ * On other architectures (e.g. aarch64) a portable scalar fallback
++ * implementing the small subset of intrinsics used by libelas is provided.
++ */
++#ifndef LIBELAS_SIMD_COMPAT_H
++#define LIBELAS_SIMD_COMPAT_H
++
++#include <stdlib.h>
++#include <stdint.h>
++#include <string.h>
++
++#if defined(__SSE2__) || defined(__x86_64__) || defined(_M_X64) || defined(_M_IX86)
++#define LIBELAS_HAVE_SSE 1
++#include <emmintrin.h>
++#include <pmmintrin.h>
++#else
++#define LIBELAS_HAVE_SSE 0
++
++/* ---- aligned allocation helpers ---- */
++static inline void* libelas_aligned_malloc(size_t size, size_t alignment) {
++  void* ptr = NULL;
++  if (alignment < sizeof(void*)) alignment = sizeof(void*);
++  if (posix_memalign(&ptr, alignment, size) != 0) return NULL;
++  return ptr;
++}
++static inline void libelas_aligned_free(void* ptr) { free(ptr); }
++
++/* ---- scalar emulation of the SSE2/SSE3 intrinsics used by libelas ---- */
++
++/* 128-bit integer vector: 16 bytes */
++typedef struct { uint8_t b[16]; } __m128i;
++
++/* 128-bit float vector: 4 floats */
++typedef struct { float f[4]; } __m128;
++
++static inline __m128i _mm_setzero_si128(void) {
++  __m128i r; memset(r.b, 0, 16); return r;
++}
++static inline __m128i _mm_set1_epi16(int16_t v) {
++  __m128i r; int16_t* p = (int16_t*)r.b;
++  for (int i = 0; i < 8; i++) p[i] = v;
++  return r;
++}
++static inline __m128i _mm_loadu_si128(const __m128i* p) {
++  __m128i r; memcpy(r.b, p, 16); return r;
++}
++static inline __m128i _mm_load_si128(const __m128i* p) {
++  __m128i r; memcpy(r.b, p, 16); return r;
++}
++static inline void _mm_storeu_si128(__m128i* p, __m128i v) {
++  memcpy(p, v.b, 16);
++}
++static inline __m128i _mm_unpacklo_epi8(__m128i a, __m128i b) {
++  __m128i r; int16_t* p = (int16_t*)r.b;
++  for (int i = 0; i < 8; i++) p[i] = (int16_t)((uint16_t)a.b[i] | ((uint16_t)b.b[i] << 8));
++  return r;
++}
++static inline __m128i _mm_unpackhi_epi8(__m128i a, __m128i b) {
++  __m128i r; int16_t* p = (int16_t*)r.b;
++  for (int i = 0; i < 8; i++) p[i] = (int16_t)((uint16_t)a.b[i+8] | ((uint16_t)b.b[i+8] << 8));
++  return r;
++}
++static inline __m128i _mm_packus_epi16(__m128i a, __m128i b) {
++  __m128i r; int16_t* pa = (int16_t*)a.b; int16_t* pb = (int16_t*)b.b;
++  for (int i = 0; i < 8; i++) {
++    int v = pa[i]; if (v < 0) v = 0; if (v > 255) v = 255; r.b[i] = (uint8_t)v;
++  }
++  for (int i = 0; i < 8; i++) {
++    int v = pb[i]; if (v < 0) v = 0; if (v > 255) v = 255; r.b[i+8] = (uint8_t)v;
++  }
++  return r;
++}
++static inline __m128i _mm_add_epi16(__m128i a, __m128i b) {
++  __m128i r; int16_t* pa = (int16_t*)a.b; int16_t* pb = (int16_t*)b.b; int16_t* pr = (int16_t*)r.b;
++  for (int i = 0; i < 8; i++) pr[i] = (int16_t)(pa[i] + pb[i]);
++  return r;
++}
++static inline __m128i _mm_sub_epi16(__m128i a, __m128i b) {
++  __m128i r; int16_t* pa = (int16_t*)a.b; int16_t* pb = (int16_t*)b.b; int16_t* pr = (int16_t*)r.b;
++  for (int i = 0; i < 8; i++) pr[i] = (int16_t)(pa[i] - pb[i]);
++  return r;
++}
++static inline __m128i _mm_mullo_epi16(__m128i a, __m128i b) {
++  __m128i r; int16_t* pa = (int16_t*)a.b; int16_t* pb = (int16_t*)b.b; int16_t* pr = (int16_t*)r.b;
++  for (int i = 0; i < 8; i++) pr[i] = (int16_t)((uint16_t)pa[i] * (uint16_t)pb[i]);
++  return r;
++}
++static inline __m128i _mm_srai_epi16(__m128i a, int imm) {
++  __m128i r; int16_t* pa = (int16_t*)a.b; int16_t* pr = (int16_t*)r.b;
++  for (int i = 0; i < 8; i++) pr[i] = (int16_t)(pa[i] >> imm);
++  return r;
++}
++static inline __m128i _mm_sad_epu8(__m128i a, __m128i b) {
++  __m128i r; memset(r.b, 0, 16);
++  uint64_t s0 = 0, s1 = 0;
++  for (int i = 0; i < 8; i++) {
++    int d = (int)a.b[i] - (int)b.b[i]; if (d < 0) d = -d; s0 += (uint64_t)d;
++  }
++  for (int i = 8; i < 16; i++) {
++    int d = (int)a.b[i] - (int)b.b[i]; if (d < 0) d = -d; s1 += (uint64_t)d;
++  }
++  memcpy(r.b, &s0, 8);
++  memcpy(r.b + 8, &s1, 8);
++  return r;
++}
++static inline int _mm_extract_epi16(__m128i a, int imm) {
++  int16_t* p = (int16_t*)a.b;
++  return (int)(uint16_t)p[imm];
++}
++
++/* float vector intrinsics */
++static inline __m128 _mm_set1_ps(float v) {
++  __m128 r; for (int i = 0; i < 4; i++) r.f[i] = v; return r;
++}
++static inline __m128 _mm_load_ps(const float* p) {
++  __m128 r; memcpy(r.f, p, 16); return r;
++}
++static inline void _mm_store_ps(float* p, __m128 v) {
++  memcpy(p, v.f, 16);
++}
++static inline __m128 _mm_sub_ps(__m128 a, __m128 b) {
++  __m128 r; for (int i = 0; i < 4; i++) r.f[i] = a.f[i] - b.f[i]; return r;
++}
++static inline __m128 _mm_add_ps(__m128 a, __m128 b) {
++  __m128 r; for (int i = 0; i < 4; i++) r.f[i] = a.f[i] + b.f[i]; return r;
++}
++static inline __m128 _mm_mul_ps(__m128 a, __m128 b) {
++  __m128 r; for (int i = 0; i < 4; i++) r.f[i] = a.f[i] * b.f[i]; return r;
++}
++static inline __m128 _mm_max_ps(__m128 a, __m128 b) {
++  __m128 r; for (int i = 0; i < 4; i++) r.f[i] = a.f[i] > b.f[i] ? a.f[i] : b.f[i]; return r;
++}
++static inline __m128 _mm_and_ps(__m128 a, __m128 b) {
++  __m128 r;
++  uint32_t ua[4], ub[4], ur[4];
++  memcpy(ua, a.f, 16); memcpy(ub, b.f, 16);
++  for (int i = 0; i < 4; i++) ur[i] = ua[i] & ub[i];
++  memcpy(r.f, ur, 16);
++  return r;
++}
++
++#endif /* LIBELAS_HAVE_SSE */
++
++/* Portable aligned allocation wrappers used throughout libelas */
++#if LIBELAS_HAVE_SSE
++#define LIBELAS_MALLOC(size, align) _mm_malloc((size), (align))
++#define LIBELAS_FREE(ptr)           _mm_free(ptr)
++#else
++#define LIBELAS_MALLOC(size, align) libelas_aligned_malloc((size), (align))
++#define LIBELAS_FREE(ptr)           libelas_aligned_free(ptr)
++#endif
++
++#endif /* LIBELAS_SIMD_COMPAT_H */

@@ -1,0 +1,11 @@
+--- a/globalplatform/src/testUtil.c
++++ b/globalplatform/src/testUtil.c
+@@ -25,7 +25,7 @@
+ 
+ #define MIN(a,b) a < b ? a : b
+ 
+-int __wrap_RAND_bytes(unsigned char *buf, int num) {
++__attribute__((used, externally_visible)) int __wrap_RAND_bytes(unsigned char *buf, int num) {
+ 	BYTE *__random = (BYTE *) mock();
+ 	check_expected(num);
+ 	memcpy(buf, __random,  num);

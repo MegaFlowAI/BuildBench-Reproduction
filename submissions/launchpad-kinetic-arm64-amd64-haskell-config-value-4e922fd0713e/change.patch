@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,4 +1,9 @@
+ #!/usr/bin/make -f
++
++# Disable LTO: GHC's dynamic objects are not compiled with -fPIC on x86_64,
++# and linking them with gold's LTO produces "requires dynamic R_X86_64_PC32
++# reloc ... recompile with -fPIC" errors.
++export DEB_BUILD_MAINT_OPTIONS = optimize=-lto
+ 
+ # DEB_ENABLE_TESTS = yes
+ 
