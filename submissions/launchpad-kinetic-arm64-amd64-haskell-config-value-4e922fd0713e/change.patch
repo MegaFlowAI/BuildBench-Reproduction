@@ -1,6 +1,6 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -2,5 +2,12 @@
+@@ -2,5 +2,17 @@
  
  # DEB_ENABLE_TESTS = yes
  
@@ -10,6 +10,11 @@
 +# haskell-devscripts/cdbs hlibrary.mk hook (DEB_GHC_EXTRA_OPTS is not a
 +# variable understood by hlibrary.mk, so it had no effect).
 +DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-option=-fPIC
++
++# hlibrary.mk also links the shared library with the global LDFLAGS, which
++# on amd64 carry -Bsymbolic-functions; that combination breaks the GHC
++# dynamic link.  Drop the leaked linker flags for the Haskell build.
++DEB_SETUP_GHC_CONFIGURE_ARGS += --ld-option=-Wl,-z,relro
 +
  include /usr/share/cdbs/1/rules/debhelper.mk
  include /usr/share/cdbs/1/class/hlibrary.mk
