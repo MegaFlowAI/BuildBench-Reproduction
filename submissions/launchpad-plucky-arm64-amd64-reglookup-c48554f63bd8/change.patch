@@ -1,32 +1,11 @@
---- a/SConstruct
-+++ b/SConstruct
-@@ -12,7 +12,7 @@
- cflags += ' -DREGFI_VERSION=\'"%s"\' ' % REGFI_VERSION
- cflags += os.environ.get('CFLAGS','-fPIE -pie -fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2')
- 
--linkflags = "-fPIE -pie " + os.environ.get('LDFLAGS','-z relro -z now')
-+linkflags = "-fPIC " + os.environ.get('LDFLAGS',"-Wl,-z,relro,-z,now")
- 
- lib_src = ['lib/regfi.c',
-            'lib/winsec.c',
-@@ -94,7 +94,7 @@
- regfi_doc = env.Command('doc/devel/regfi/index.html', 
-                         Glob('lib/*.c')+Glob('include/*.h')+['doc/devel/Doxyfile.regfi'],
-                         'doxygen doc/devel/Doxyfile.regfi')
--pyregfi_doc = env.Command('doc/devel/pyregfi/index.html', 
-+pyregfi_doc = env.Command('doc/devel/pyregfi/index.html',
-                           Glob('python/pyregfi/*.py')+['doc/devel/Doxyfile.pyregfi', regfi_doc],
-                           'doxygen doc/devel/Doxyfile.pyregfi')
- 
-@@ -104,11 +104,8 @@
- env.Alias('libregfi', libregfi)
- env.Alias('reglookup', reglookup)
- env.Alias('reglookup-recover', reglookup_recover)
--env.Alias('bin', [reglookup_recover, reglookup])
- env.Alias('doc', [man_reglookup,man_reglookup_recover,man_reglookup_timeline])
- env.Alias('doc-devel', [regfi_doc, pyregfi_doc])
- env.Alias('install_bin', install_bin)
- env.Alias('install_pyregfi', install_pyregfi)
- env.Alias('install', install_items)
--
--Default('bin', libregfi)
+--- a/debian/patches/fix-install.patch
++++ b/debian/patches/fix-install.patch
+@@ -10,7 +10,7 @@
+  cflags += os.environ.get('CFLAGS','-fPIE -pie -fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2')
+  
+ -linkflags = "-fPIC " + os.environ.get('LDFLAGS',"-Wl,-z,relro,-z,now")
+-+linkflags = "-fPIE -pie " + os.environ.get('LDFLAGS','-z relro -z now')
+++linkflags = "-fPIC " + os.environ.get('LDFLAGS','-z relro -z now')
+  
+  lib_src = ['lib/regfi.c',
+             'lib/winsec.c',
