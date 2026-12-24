@@ -1,62 +1,11 @@
---- a/src/CMakeLists.txt
-+++ b/src/CMakeLists.txt
-@@ -319,6 +319,10 @@
- # LV2 RobTk UIs
- if (BUILD_LV2_UI_RTK)
-     
-+    set(LV2UI_RTK_ARP_HEADERS
-+        arpwidget_lv2_rtk.h
-+    )
-+
-     set(LV2UI_RTK_ARP_SOURCES
-         ../robtk/pugl/pugl_x11.c
-         ../robtk/ui_gl.c 
-@@ -341,6 +345,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,7 +2,7 @@
  
-     set(LV2UI_RTK_LFO_SOURCES
-         ../robtk/pugl/pugl_x11.c
-+    set(LV2UI_RTK_LFO_HEADERS
-+        lfowidget_lv2_rtk.h
-+    )
-+
-+    set(LV2UI_RTK_LFO_SOURCES
-+        ../robtk/pugl/pugl_x11.c
-         ../robtk/ui_gl.c 
-     )
-   
-@@ -348,16 +358,16 @@
-       ${LV2UI_RTK_LFO_HEADERS}
-       ${LV2UI_RTK_LFO_SOURCES}
-     )
--
--    set_target_properties (${PROJECT_NAME}_lfo_ui_gl PROPERTIES C_STANDARD 11 PREFIX "")
--    target_compile_options(${PROJECT_NAME}_lfo_ui_gl PRIVATE   -g -Wall 
--                                    -Wno-unused-function -fvisibility=hidden -DHAVE_LV2_1_8
--                                    -DUSE_GUI_THREAD -pthread -DUINQHACK="168162529512469" 
--                                    -DHAVE_IDLE_IFACE -I.
-                                     -DPLUGIN_SOURCE="lfowidget_lv2_rtk.c"
-                                     )
-     
-     target_link_libraries (${PROJECT_NAME}_lfo_ui_gl PUBLIC -lX11)
-+
-+    set(LV2UI_RTK_SEQ_SOURCES
-+        ../robtk/pugl/pugl_x11.c
-+    set(LV2UI_RTK_SEQ_HEADERS
-+        seqwidget_lv2_rtk.h
-+    )
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
  
-     set(LV2UI_RTK_SEQ_SOURCES
-         ../robtk/pugl/pugl_x11.c
-@@ -368,12 +378,6 @@
-       ${LV2UI_RTK_SEQ_HEADERS}
-       ${LV2UI_RTK_SEQ_SOURCES}
-     )
--
--    set_target_properties (${PROJECT_NAME}_seq_ui_gl PROPERTIES C_STANDARD 11 PREFIX "")
--    target_compile_options(${PROJECT_NAME}_seq_ui_gl PRIVATE   -g -Wall 
--                                    -Wno-unused-function -fvisibility=hidden -DHAVE_LV2_1_8
--                                    -DUSE_GUI_THREAD -pthread -DUINQHACK="168162529512469" 
--                                    -DHAVE_IDLE_IFACE -I.
-                                     -DPLUGIN_SOURCE="seqwidget_lv2_rtk.c"
-                                     )
-     
+-#export QT_SELECT=qt6
++export QT_SELECT=qt5
+ 
+ 
+ %:
