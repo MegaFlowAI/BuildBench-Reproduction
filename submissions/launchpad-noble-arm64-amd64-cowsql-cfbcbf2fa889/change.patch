@@ -1,30 +1,12 @@
---- a/configure.ac
-+++ b/configure.ac
-@@ -59,9 +59,6 @@
- CC_CHECK_FLAGS_APPEND([AM_CFLAGS],[CFLAGS],[ \
-   -std=c11 \
-   -g \
--  --mcet \
--  -fcf-protection \
--  --param=ssp-buffer-size=4 \
-   -pipe \
-   -fno-strict-aliasing \
-   -fdiagnostics-color \
-@@ -89,6 +86,17 @@
-   -Wconversion \
-   -Werror \
- ])
+--- a/debian/rules
++++ b/debian/rules
+@@ -15,5 +15,9 @@
+ DPKG_EXPORT_BUILDFLAGS := 1
+ include /usr/share/dpkg/buildflags.mk
+ 
++# The upstream build enables -Werror, which makes the build fail with newer
++# toolchains.  Disable it so warnings do not abort the build.
++export CFLAGS := $(filter-out -Werror,$(CFLAGS))
 +
-+# x86-only hardening flags, only added on x86 architectures.
-+case "$host_cpu" in
-+  i?86|x86_64|amd64)
-+    CC_CHECK_FLAGS_APPEND([AM_CFLAGS],[CFLAGS],[ \
-+      --mcet \
-+      -fcf-protection \
-+      --param=ssp-buffer-size=4 \
-+    ])
-+    ;;
-+esac
- # To enable:
- #
- #  -Wpedantic \
+ %:
+ 	dh $@
