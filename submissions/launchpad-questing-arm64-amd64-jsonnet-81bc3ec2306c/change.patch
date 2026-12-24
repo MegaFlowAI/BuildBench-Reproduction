@@ -1,11 +1,11 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -1,7 +1,7 @@
- #!/usr/bin/make -f
- export DEB_BUILD_MAINT_OPTIONS = hardening=+all
- export DEB_CFLAGS_MAINT_APPEND = -Ithird_party/md5 -Ithird_party/json -Iinclude -fPIC
--DEB_CXXFLAGS_MAINT_APPEND = -Ithird_party/md5 -Ithird_party/json -Iinclude -fPIC
-+DEB_CXXFLAGS_MAINT_APPEND = -Ithird_party/md5 -Ithird_party/json -Iinclude -fPIC -Wno-error
- DEB_CXXFLAGS_MAINT_APPEND += $(shell dpkg-buildflags --get CPPFLAGS)
- export DEB_CXXFLAGS_MAINT_APPEND
+@@ -17,7 +17,7 @@
+ override_dh_auto_build:
+ 	dh_auto_build
+ 	for PY in $(shell py3versions -rs); do \
+-		$$PY setup.py build; done
++		$$PY setup.py build --build-base=build-$$($$PY -c 'import sys;print(sys.implementation.cache_tag)'); done
  
+ override_dh_auto_install:
+ 	dh_auto_install
