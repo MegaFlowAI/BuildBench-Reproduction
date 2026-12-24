@@ -1,8 +1,17 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -7,4 +7,4 @@
+@@ -1,4 +1,7 @@
+ #!/usr/bin/make -f
++
++export CC = gcc-14
++export CXX = g++-14
+ 
+ %:
+ 	dh $@
+@@ -7,4 +10,5 @@
  	dh_auto_configure -- \
  		-DKDSoap_QT6=ON \
  		-DKDSoap_EXAMPLES=OFF \
 -		-DKDSoap_DOCS=$(if $(filter libkdsoap-doc, $(shell dh_listpackages)),ON,OFF)
-+		-DKDSoap_DOCS=OFF
++		-DCMAKE_C_COMPILER=gcc-14 \
++		-DCMAKE_CXX_COMPILER=g++-14
