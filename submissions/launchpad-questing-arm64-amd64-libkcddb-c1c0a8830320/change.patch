@@ -1,6 +1,6 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -6,7 +6,7 @@
+@@ -6,10 +6,10 @@
  include /usr/share/pkg-kde-tools/qt-kde-team/3/library-packages.mk
  
  %:
@@ -8,4 +8,8 @@
 +	dh $@ --buildsystem=kf6
  
  override_dh_auto_configure:
- 	dh_auto_configure -Skf6 -- -DQT_MAJOR_VERSION=6 -DBUILD_TESTING=OFF
+-	dh_auto_configure -Skf6 -- -DQT_MAJOR_VERSION=6 -DBUILD_TESTING=OFF
++	dh_auto_configure -- -DQT_MAJOR_VERSION=6 -DBUILD_TESTING=OFF
+ 
+ override_dh_auto_test:
+ 	# Disable dh_auto_test at build time
