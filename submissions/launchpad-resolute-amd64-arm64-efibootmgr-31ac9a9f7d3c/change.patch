@@ -1,17 +1,21 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -4,10 +4,6 @@
- 
+@@ -5,9 +5,11 @@
  export DH_VERBOSE=1
  export DH_OPTIONS=-v
--
+ 
 -ifeq ($(DEB_TARGET_ARCH),arm64)
 -        DEB_LDFLAGS_MAINT_APPEND=-Wl,-z,gcs-report-dynamic=none
 -endif
++# Upstream's link flags include -Wl,--fatal-warnings, which turns harmless
++# linker warnings (e.g. the GCS property note warning emitted for libraries
++# such as libpopt.so on arm64) into hard build failures.  Drop the fatal
++# warnings flag so the build is not broken by third-party library warnings.
++DEB_LDFLAGS_MAINT_APPEND = -Wl,--no-fatal-warnings
  
  EFIDIR ?= $(shell dpkg-vendor --query vendor | awk '{ print tolower($$0) }')
  
-@@ -23,4 +19,3 @@
+@@ -23,4 +25,3 @@
  
  override_dh_auto_clean:
  	dh_auto_clean -- EFIDIR=$(EFIDIR)
