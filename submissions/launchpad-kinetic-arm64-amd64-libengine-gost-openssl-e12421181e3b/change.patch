@@ -1,0 +1,82 @@
+--- a/gost_prov_cipher.c
++++ b/gost_prov_cipher.c
+@@ -54,6 +54,9 @@
+ {
+     GOST_CTX *gctx = vgctx;
+ 
++    if (gctx == NULL)
++        return;
++
+     /*
+      * We don't free gctx->cipher here.
+      * That will be done by the provider teardown, via
+@@ -190,8 +193,8 @@
+         || keylen > EVP_CIPHER_key_length(gctx->cipher)
+         || ivlen > EVP_CIPHER_iv_length(gctx->cipher))
+         return 0;
+-    return EVP_CipherInit_ex(gctx->cctx, gctx->cipher, gctx->provctx->e,
+-                             key, iv, 1);
++    return EVP_CipherInit_ex(gctx->cctx, gctx->cipher, NULL,
++                             key, iv, 1) > 0;
+ }
+ 
+ static int cipher_decrypt_init(void *vgctx,
+@@ -205,7 +208,7 @@
+         || keylen > EVP_CIPHER_key_length(gctx->cipher)
+         || ivlen > EVP_CIPHER_iv_length(gctx->cipher))
+         return 0;
+-    return EVP_CipherInit_ex(gctx->cctx, gctx->cipher, gctx->provctx->e,
++    return EVP_CipherInit_ex(gctx->cctx, gctx->cipher, NULL,
+                              key, iv, 0) > 0;
+ }
+ 
+--- a/gost_prov_digest.c
++++ b/gost_prov_digest.c
+@@ -51,6 +51,9 @@
+ {
+     GOST_CTX *gctx = vgctx;
+ 
++    if (gctx == NULL)
++        return;
++
+     /*
+      * We don't free gctx->digest here.
+      * That will be done by the provider teardown, via
+@@ -109,7 +112,14 @@
+ {
+     GOST_CTX *gctx = vgctx;
+ 
+-    return EVP_DigestInit_ex(gctx->dctx, gctx->digest, gctx->provctx->e) > 0;
++    /*
++     * Do not pass the engine here: this code runs inside the provider, and
++     * handing a legacy ENGINE pointer to EVP_DigestInit_ex() while a
++     * provider is active makes OpenSSL 3.0 look the algorithm up through
++     * the engine path, which crashes.  The EVP_MD is already fully
++     * initialised by GOST_init_digest(), so NULL is correct.
++     */
++    return EVP_DigestInit_ex(gctx->dctx, gctx->digest, NULL) > 0;
+ }
+ 
+ static int digest_update(void *vgctx, const unsigned char *in, size_t inl)
+--- a/gost_prov_mac.c
++++ b/gost_prov_mac.c
+@@ -66,6 +66,9 @@
+ {
+     GOST_CTX *gctx = vgctx;
+ 
++    if (gctx == NULL)
++        return;
++
+     /*
+      * We don't free gctx->digest here.
+      * That will be done by the provider teardown, via
+@@ -88,8 +91,7 @@
+ 
+         if (gctx->digest == NULL
+             || gctx->dctx == NULL
+-            || EVP_DigestInit_ex(gctx->dctx, gctx->digest,
+-                                 gctx->provctx->e) <= 0) {
++            || EVP_DigestInit_ex(gctx->dctx, gctx->digest, NULL) <= 0) {
+             mac_freectx(gctx);
+             gctx = NULL;
+         }
