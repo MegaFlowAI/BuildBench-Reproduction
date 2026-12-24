@@ -86,6 +86,12 @@ run_validator() {
     local code=0
     local container_name="buildbench-$(basename "$result_root")"
     local started=$SECONDS
+    local monitor_pid=
+    if [[ "$(basename "$root")" == launchpad-oracular-amd64-arm64-qtcontacts-sqlite-40ab5e5a848d ]]; then
+        bash scripts/capture_qtcontacts_hang.sh "$container_name" \
+            "$workspace/qtcontacts-debug-$label.txt" &
+        monitor_pid=$!
+    fi
     set +e
     "${timeout_args[@]}" docker run --name "$container_name" --rm --network none --privileged "${docker_args[@]}" \
         -e HOME=/tmp -e TMPDIR=/tmp \
@@ -97,6 +103,10 @@ run_validator() {
         2>&1 | tee "$workspace/validator-$label.log" >&2
     code=${PIPESTATUS[0]}
     set -e
+    if [[ -n "$monitor_pid" ]]; then
+        kill "$monitor_pid" >/dev/null 2>&1 || true
+        wait "$monitor_pid" >/dev/null 2>&1 || true
+    fi
     docker rm -f "$container_name" >/dev/null 2>&1 || true
     printf '{"elapsed_seconds":%s,"validator_exit":%s}\n' "$((SECONDS-started))" "$code" > "$workspace/timing-$label.json"
     printf '%s\n' "$code" > "$workspace/validator-$label.exit"

@@ -538,7 +538,7 @@ class InputTests(unittest.TestCase):
             self.assertFalse((old_dir / old["filename"]).exists())
             self.assertEqual(pilot.read_json(original / "config/dependency-lock.json"), original_lock)
 
-    def test_qtcontacts_two_cpu_probe_does_not_inject_a_test_timeout(self):
+    def test_qtcontacts_affinity_probe_keeps_source_and_dependencies(self):
         cid = "launchpad-oracular-amd64-arm64-qtcontacts-sqlite-40ab5e5a848d"
         original = pilot.case_path(cid)
         with tempfile.TemporaryDirectory() as temp:
@@ -553,8 +553,9 @@ class InputTests(unittest.TestCase):
             prepare_frozen_runtime.prepare(case, runtime, settings)
             effective = pilot.read_json(settings)
             self.assertEqual(effective["reproduction_conditions"]["attempts"], 3)
-            self.assertEqual(effective["reproduction_conditions"]["cpus"], 2)
-            self.assertEqual(effective["runtime_scheduler_probe"]["profile"], "two-cpus")
+            self.assertEqual(effective["reproduction_conditions"]["cpuset"], "0-1")
+            self.assertNotIn("cpus", effective["reproduction_conditions"])
+            self.assertEqual(effective["runtime_scheduler_probe"]["profile"], "cpuset-0-1")
             self.assertIsNone(effective["runtime_scheduler_perturbation"])
             self.assertFalse((runtime / "input/buildbench-qtcontacts-race.cpp").exists())
             self.assertFalse((runtime / "input/buildbench-runtime").exists())

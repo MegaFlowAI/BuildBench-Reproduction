@@ -465,10 +465,12 @@ def prepare(case_dir, runtime, settings):
         command = libgovirt_command(runtime, command)
         conditions.update({"attempts": 1, "cpus": 1})
     elif case_id == QTCONTACTS:
-        # Keep the historical source and dependency pool intact. Probe whether
-        # the contact signal test's scheduling changes with two visible CPUs;
-        # never inject a delay into QContactManager or the Qt test itself.
+        # --cpus is a CPU-time quota, not a two-core affinity. Keep the
+        # recorded build parallelism while probing the unmodified test on
+        # two specific cores.
         conditions.update(historical["variants"]["two-cpus"])
+        conditions.pop("cpus", None)
+        conditions["cpuset"] = "0-1"
     elif case_id == PYTHON_INTBITSET:
         # The exporter-added wget came from a newer Noble update and depends
         # on libssl3t64, while the recorded build used libssl3.  It is not a
@@ -767,7 +769,7 @@ def prepare(case_dir, runtime, settings):
             if conditions.get("go_test_runtime") == "qemu10-no-fma-bmi2" else None
         ),
         "runtime_scheduler_probe": (
-            {"profile": "two-cpus", "purpose": "unmodified Qt contact signal test scheduling probe"}
+            {"profile": "cpuset-0-1", "purpose": "unmodified Qt contact signal test scheduling probe"}
             if case_id == QTCONTACTS else None
         ),
         "runtime_recipe_adjustment": recipe_adjustment,
