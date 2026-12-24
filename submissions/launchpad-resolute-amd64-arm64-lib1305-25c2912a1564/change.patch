@@ -1,10 +1,11 @@
---- a/cryptoint/crypto_uint32.h
-+++ b/cryptoint/crypto_uint32.h
-@@ -61,6 +61,7 @@
-   crypto_uint32_signed crypto_uint32_y;
-   __asm__ ("asr %w0,%w1,31" : "=r"(crypto_uint32_y) : "r"(crypto_uint32_x) : );
-   return crypto_uint32_y;
-+#elif defined(__GNUC__) && defined(__arm__) && defined(__ARM_ARCH) && (__ARM_ARCH >= 6) && !defined(__thumb__)
- #elif defined(__GNUC__) && defined(__arm__) && defined(__ARM_ARCH) && (__ARM_ARCH >= 6) && !defined(__thumb__)
-   crypto_uint32_signed crypto_uint32_y;
-   __asm__ ("asr %0,%1,#31" : "=r"(crypto_uint32_y) : "r"(crypto_uint32_x) : );
+--- a/debian/rules
++++ b/debian/rules
+@@ -23,7 +23,7 @@
+ # The debian/compiler directory contains gcc and clang wrappers.
+ # It adds Debian specifific options distributed in
+ # $CC, $CFLAGS, $CPPFLAGS and $LDFLAGS
+-export PATH := $(shell pwd)/debian/compiler:$(PATH)
++export PATH := $(shell pwd)/debian/compiler:$(shell pwd)/scripts-build:$(PATH)
+ 
+ # Detects the correct ABINAME from the DEB_BUILD_ARCH
+ # instead of run-time detection. Fixes FTBR.
