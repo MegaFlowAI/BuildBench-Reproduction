@@ -17,8 +17,8 @@
    -e 's%@OCamlABI@%$(OCAML_ABI)%g' \
 -  -e 's%@OCamlStdlibDir@%$(OCAML_STDLIB_DIR)%g' \
 -  -e 's%@OCamlDllDir@%$(OCAML_DLL_DIR)%g'
-+  -e 's@s%@OCamlStdlibDir@@%$(OCAML_STDLIB_DIR)%g' \
-+  -e 's@s%@OCamlDllDir@%$(OCAML_DLL_DIR)%g'
++  -e 's@%OCAML_STDLIB_DIR%@$(OCAML_STDLIB_DIR)%g' \
++  -e 's@%OCAML_DLL_DIR%@$(OCAML_DLL_DIR)%g'
  
  # When using these prefixs in *.install.in they must appear in the same order
  # as below, with STD: going last since it's processed by gen_modules.pl
