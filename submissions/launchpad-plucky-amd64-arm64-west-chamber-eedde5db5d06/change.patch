@@ -1,0 +1,28 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -35,7 +35,11 @@
+ 	dh_auto_clean
+ 	dh_auto_clean -- distclean
+ 
+-execute_after_dh_install:
++# The -source and -dkms packages are Architecture: all, so they are only
++# built during binary-indep.  dh_install -p<arch:all package> is a no-op
++# during binary-arch (the package is excluded there), which would leave
++# debian/$(psource) missing and break the tarball creation below.
++execute_after_dh_install-indep:
+ 	dh_install -p$(psource) mconfig usr/src/modules/$(sname)/
+ 	dh_install -p$(psource) extensions/Kbuild extensions/xt_*.c usr/src/modules/$(sname)/extensions/
+ 	dh_install -p$(psource) debian/changelog debian/copyright debian/clean debian/modules/* usr/src/modules/$(sname)/debian/
+@@ -55,6 +59,12 @@
+ 	dh_install -p$(dkmssource) extensions/Kbuild extensions/xt_*.c usr/src/$(dkmssname)/extensions/
+ 	echo 'ccflags-y += -I$${XTABLESDIR}/extensions' >> debian/$(dkmssource)/usr/src/$(dkmssname)/extensions/Kbuild
+ 
++# The -source and -dkms packages are Architecture: all, so they are only
++# built in the binary-indep pass.  During binary-arch dh excludes them and
++# `dh_install -p<arch:all pkg>` becomes a no-op, leaving debian/$(psource)
++# missing and breaking the tarball creation below.
++execute_after_dh_install-indep: execute_after_dh_install-indep-hook
++
+ override_dh_auto_test:
+ 
+ get-orig-source:

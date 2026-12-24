@@ -1,0 +1,44 @@
+--- a/testsuite/x11_mocks/x11_mocks.c
++++ b/testsuite/x11_mocks/x11_mocks.c
+@@ -7,6 +7,7 @@
+ #include <sys/eventfd.h>
+ #include <stdio.h>
+ #include <stdlib.h>
++#include <string.h>
+ #include <unistd.h>
+ 
+ int xmock_xi2_opcode = 42;
+@@ -48,7 +49,24 @@
+ void xmock_add_to_event_queue(const XEvent *event)
+ {
+   struct EventQueueItem *new_item = malloc(sizeof(struct EventQueueItem));
+-  new_item->event = *event;
++  /* The caller may pass a pointer to a concrete event structure that is
++     smaller than a full XEvent (e.g. XSyncAlarmNotifyEvent).  Copying a
++     whole XEvent would read past the end of that object, so only copy the
++     bytes that actually belong to the event. */
++  memset(&new_item->event, 0, sizeof(new_item->event));
++  size_t event_size = sizeof(new_item->event);
++  if (event->type == GenericEvent)
++  {
++    const XGenericEventCookie *cookie = (const XGenericEventCookie *)event;
++    if (cookie->length > 0)
++    {
++      size_t cookie_size = sizeof(XGenericEventCookie)
++                         + (size_t)cookie->length * sizeof(long);
++      if (cookie_size < event_size)
++        event_size = cookie_size;
++    }
++  }
++  memcpy(&new_item->event, event, event_size);
+   new_item->next = NULL;
+ 
+   if (!xmock_event_queue)
+@@ -369,6 +387,7 @@
+   (void)values_mask;
+ 
+   XSyncAlarmNotifyEvent alarm_notify;
++  memset(&alarm_notify, 0, sizeof(alarm_notify));
+   alarm_notify.type = xmock_xsync_event_base + XSyncAlarmNotify;
+   alarm_notify.alarm = _xmock_next_alarm;
+   alarm_notify.counter_value = values->trigger.wait_value;
