@@ -1,10 +1,183 @@
 --- a/build.rs
 +++ b/build.rs
-@@ -224,6 +224,7 @@
-         build.flag("-mfpu=neon-vfpv4");
-         build.flag("-mfloat-abi=hard");
+@@ -146,7 +146,10 @@
+     println!("cargo:rustc-cfg=blake3_sse2_ffi");
+     println!("cargo:rustc-cfg=blake3_sse41_ffi");
+     println!("cargo:rustc-cfg=blake3_avx2_ffi");
+-    println!("dh-cargo:deb-built-using=blake3_sse2_sse41_avx2_assembly=0={}", env::var("CARGO_MANIFEST_DIR").unwrap());
++    println!(
++        "dh-cargo:deb-built-using=blake3_sse2_sse41_avx2_assembly=0={}",
++        env::var("CARGO_MANIFEST_DIR").unwrap()
++    );
+     let mut build = new_build();
+     if is_windows_msvc() {
+         build.file("c/blake3_sse2_x86-64_windows_msvc.asm");
+@@ -157,33 +160,13 @@
+         build.file("c/blake3_sse41_x86-64_windows_gnu.S");
+         build.file("c/blake3_avx2_x86-64_windows_gnu.S");
+     } else {
+-        // All non-Windows implementations are assumed to support
+-        // Linux-style assembly. These files do contain a small
+-        // explicit workaround for macOS also.
++        // Note that the assembly implementations are only supported on
++        // x86_64, and this function is only called on x86_64.
+         build.file("c/blake3_sse2_x86-64_unix.S");
+         build.file("c/blake3_sse41_x86-64_unix.S");
+         build.file("c/blake3_avx2_x86-64_unix.S");
      }
-+    println!("dh-cargo:deb-built-using=blake3_neon=0={}", env::var("CARGO_MANIFEST_DIR").unwrap());
-     build.compile("blake3_neon");
+     build.compile("blake3_sse2_sse41_avx2_assembly");
+-}
+-
+-fn build_avx512_c_intrinsics() {
+-    // This is required on 32-bit x86 targets, since the assembly
+-    // implementation doesn't support those.
+-    println!("cargo:rustc-cfg=blake3_avx512_ffi");
+-    let mut build = new_build();
+-    build.file("c/blake3_avx512.c");
+-    if is_windows_msvc() {
+-        build.flag("/arch:AVX512");
+-    } else {
+-        build.flag("-mavx512f");
+-        build.flag("-mavx512vl");
+-    }
+-    if is_windows_gnu() {
+-        // Workaround for https://gcc.gnu.org/bugzilla/show_bug.cgi?id=65782.
+-        build.flag("-fno-asynchronous-unwind-tables");
+-    }
+-    build.compile("blake3_avx512_intrinsics");
  }
  
+ fn build_avx512_assembly() {
+@@ -191,89 +174,59 @@
+     // only supports x86_64.
+     assert!(is_x86_64());
+     println!("cargo:rustc-cfg=blake3_avx512_ffi");
+-    println!("dh-cargo:deb-built-using=blake3_avx512_assembly=0={}", env::var("CARGO_MANIFEST_DIR").unwrap());
++    println!(
++        "dh-cargo:deb-built-using=blake3_avx512_assembly=0={}",
++        env::var("CARGO_MANIFEST_DIR").unwrap()
++    );
+     let mut build = new_build();
+     if is_windows_msvc() {
+         build.file("c/blake3_avx512_x86-64_windows_msvc.asm");
++    } else if is_windows_gnu() {
++        build.file("c/blake3_avx512_x86-64_windows_gnu.S");
+     } else {
+-        if is_windows_gnu() {
+-            build.file("c/blake3_avx512_x86-64_windows_gnu.S");
+-        } else {
+-            // All non-Windows implementations are assumed to support Linux-style
+-            // assembly. These files do contain a small explicit workaround for
+-            // macOS also.
+-            build.file("c/blake3_avx512_x86-64_unix.S");
+-        }
+-        // Older versions of Clang require these flags, even for assembly. See
+-        // https://github.com/BLAKE3-team/BLAKE3/issues/79.
+-        build.flag("-mavx512f");
+-        build.flag("-mavx512vl");
++        build.file("c/blake3_avx512_x86-64_unix.S");
+     }
+     build.compile("blake3_avx512_assembly");
+ }
+ 
+-fn build_neon_c_intrinsics() {
+-    let mut build = new_build();
+-    // Note that blake3_neon.c normally depends on the blake3_portable.c
+-    // for the single-instance compression function, but we expose
+-    // portable.rs over FFI instead. See ffi_neon.rs.
+-    build.file("c/blake3_neon.c");
+-    // ARMv7 platforms that support NEON generally need the following
+-    // flags. AArch64 supports NEON by default and does not support -mpfu.
+-    if is_armv7() {
+-        build.flag("-mfpu=neon-vfpv4");
+-        build.flag("-mfloat-abi=hard");
+-    }
+-    build.compile("blake3_neon");
+-}
+-
+-fn main() -> Result<(), Box<dyn std::error::Error>> {
+-    if is_pure() && is_neon() {
+-        panic!("It doesn't make sense to enable both \"pure\" and \"neon\".");
+-    }
+-
+-    if is_no_neon() && is_neon() {
+-        panic!("It doesn't make sense to enable both \"no_neon\" and \"neon\".");
+-    }
+-
+-    if is_x86_64() || is_x86_32() {
+-        let support = c_compiler_support();
+-        if is_x86_32() || should_prefer_intrinsics() || is_pure() || support == NoCompiler {
++fn main() {
++    println!("cargo:rerun-if-changed=build.rs");
++    println!("cargo:rerun-if-env-changed=CARGO_FEATURE_PURE");
++    println!("cargo:rerun-if-env-changed=CARGO_FEATURE_PREFER_INTRINSICS");
++    println!("cargo:rerun-if-env-changed=CARGO_FEATURE_NEON");
++    println!("cargo:rerun-if-env-changed=CARGO_FEATURE_NO_NEON");
++    println!("cargo:rerun-if-env-changed=BLAKE3_CI");
++
++    // The NEON implementation is enabled by default for AArch64, but not for
++    // other ARM targets. It's also enabled by default for ARMv7, but only if
++    // the "neon" feature is enabled.
++    let is_neon_target = is_aarch64() || (is_armv7() && is_neon());
++    let is_neon_enabled = is_neon_target && !is_no_neon();
++
++    if is_pure() && is_neon_enabled {
++        warn("The \"pure\" feature is incompatible with NEON.");
++    }
++
++    if is_pure() {
++        // Nothing to do here. The Rust implementation is always available.
++    } else if is_x86_64() || is_x86_32() {
++        // Use the assembly implementations if we can, otherwise use the Rust
++        // intrinsics implementations.
++        if should_prefer_intrinsics() {
+             build_sse2_sse41_avx2_rust_intrinsics();
+         } else {
+-            // We assume that all C compilers can assemble SSE4.1 and AVX2. We
+-            // don't explicitly check for support.
+             build_sse2_sse41_avx2_assembly();
+         }
+-
+-        if is_pure() || support == NoCompiler || support == NoAVX512 {
+-            // The binary will not include any AVX-512 code.
+-        } else if is_x86_32() || should_prefer_intrinsics() {
+-            build_avx512_c_intrinsics();
+-        } else {
+-            build_avx512_assembly();
+-        }
+-    }
+-
+-    if (is_arm() && is_neon()) || (!is_no_neon() && !is_pure() && is_aarch64()) {
++        if is_x86_64() && !should_prefer_intrinsics() {
++            match c_compiler_support() {
++                YesAVX512 => build_avx512_assembly(),
++                NoAVX512 | NoCompiler => {}
++            }
++        }
++    } else if is_neon_enabled {
++        // The NEON implementation is enabled by default for AArch64, but not
++        // for other ARM targets. It's also enabled by default for ARMv7, but
++        // only if the "neon" feature is enabled.
+         println!("cargo:rustc-cfg=blake3_neon");
+-        build_neon_c_intrinsics();
+-    }
+-
+-    // The `cc` crate doesn't automatically emit rerun-if directives for the
+-    // environment variables it supports, in particular for $CC. We expect to
+-    // do a lot of benchmarking across different compilers, so we explicitly
+-    // add the variables that we're likely to need.
+-    println!("cargo:rerun-if-env-changed=CC");
+-    println!("cargo:rerun-if-env-changed=CFLAGS");
+-
+-    // Ditto for source files, though these shouldn't change as often.
+-    for file in std::fs::read_dir("c")? {
+-        println!(
+-            "cargo:rerun-if-changed={}",
+-            file?.path().to_str().expect("utf-8")
+-        );
+-    }
+-
+-    Ok(())
+-}
++    }
++}
