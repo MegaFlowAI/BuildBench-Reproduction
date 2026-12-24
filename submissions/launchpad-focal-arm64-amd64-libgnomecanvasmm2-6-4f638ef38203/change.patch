@@ -1,50 +1,10 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -12,7 +12,13 @@
+@@ -14,6 +14,7 @@
  
- LDFLAGS += -Wl,-z,defs -Wl,-O1 -Wl,--as-needed
- 
--export AUTOHEADER = true
-+# The generated sources use the old glibmm API (Glib::wrap_register,
-+# Glib::ObjectBase::wrap_new, Glib::Class, ...) which was removed in
-+# glibmm 2.68.  Build with the legacy API compatibility defines.
-+CXXFLAGS += -DGLIBMM_DISABLE_DEPRECATED=0
-+
-+# The generated code relies on the old glibmm API; disable the
-+# deprecated-API guards so that the headers still expose it.
+ export AUTOHEADER = true
  DEB_CONFIGURE_EXTRA_FLAGS += --enable-static
++DEB_CONFIGURE_EXTRA_FLAGS += --disable-extra-defs-gen
  DEB_DH_INSTALL_SOURCEDIR := debian/tmp
  DEB_DH_MAKESHLIBS_ARGS_$(SHARED_PKG) := -V"$(SHARED_PKG) (>= $(SHVER))"
---- a/libgnomecanvas/libgnomecanvasmm/wrap_init.cc
-+++ b/libgnomecanvas/libgnomecanvasmm/wrap_init.cc
-@@ -53,24 +53,7 @@
- } // extern "C"
- 
- 
--//Declarations of the *_Class::wrap_new() methods, instead of including all the private headers:
--
--namespace Gnome { namespace Canvas {  class Bpath_Class { public: static Glib::ObjectBase* wrap_new(GObject*); };  } }
--namespace Gnome { namespace Canvas {  class Canvas_Class { public: static Glib::ObjectBase* wrap_new(GObject*); };  } }
--namespace Gnome { namespace Canvas {  class Ellipse_Class { public: static Glib::ObjectBase* wrap_new(GObject*); };  } }
--namespace Gnome { namespace Canvas {  class Group_Class { public: static Glib::ObjectBase* wrap_new(GObject*); };  } }
--namespace Gnome { namespace Canvas {  class Item_Class { public: static Glib::ObjectBase* wrap_new(GObject*); };  } }
--namespace Gnome { namespace Canvas {  class Line_Class { public: static Glib::ObjectBase* wrap_new(GObject*); };  } }
--namespace Gnome { namespace Canvas {  class Pixbuf_Class { public: static Glib::ObjectBase* wrap_new(GObject*); };  } }
--namespace Gnome { namespace Canvas {  class Polygon_Class { public: static Glib::ObjectBase* wrap_new(GObject*); };  } }
--namespace Gnome { namespace Canvas {  class Rect_Class { public: static Glib::ObjectBase* wrap_new(GObject*); };  } }
--namespace Gnome { namespace Canvas {  class RectEllipse_Class { public: static Glib::ObjectBase* wrap_new(GObject*); };  } }
--namespace Gnome { namespace Canvas {  class RichText_Class { public: static Glib::ObjectBase* wrap_new(GObject*); };  } }
--namespace Gnome { namespace Canvas {  class Shape_Class { public: static Glib::ObjectBase* wrap_new(GObject*); };  } }
--namespace Gnome { namespace Canvas {  class Text_Class { public: static Glib::ObjectBase* wrap_new(GObject*); };  } }
--namespace Gnome { namespace Canvas {  class Widget_Class { public: static Glib::ObjectBase* wrap_new(GObject*); };  } }
--
--namespace Gnome { namespace Canvas { 
-+namespace Gnome { namespace Canvas {
- 
- void wrap_init()
- {
-@@ -113,4 +96,3 @@
- } //Canvas
- } //Gnome
- 
--
+ DEB_INSTALL_DOCS_$(DOC_PKG) += -XMakefile -XDoxyfile
