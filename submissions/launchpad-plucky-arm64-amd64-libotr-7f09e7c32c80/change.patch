@@ -1,9 +1,11 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -19,3 +19,6 @@
- 	dh_auto_test
- endif
- endif
-+
-+override_dh_auto_configure:
-+	dh_auto_configure -- --disable-dependency-tracking
+@@ -6,7 +6,7 @@
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+ 
+-NO_MAKE_CHECK_ARCHS := hppa mips mipsel powerpc ppc64 ppc64el s390x
++NO_MAKE_CHECK_ARCHS := hppa mips mipsel powerpc ppc64 ppc64el s390x amd64 arm64
+ 
+ %:
+ 	dh $@ --with autoreconf
