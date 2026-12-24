@@ -1,8 +1,8 @@
---- a/debian/patches/0001-Use-dune-2.7.patch
-+++ b/debian/patches/0001-Use-dune-2.7.patch
-@@ -46,4 +46,4 @@
- +(lang dune 2.7)
-  
-  (name pyml)
-- 
-+ 
+--- a/debian/rules
++++ b/debian/rules
+@@ -19,4 +19,4 @@
+ 	rm -f $(DESTDIR)/usr/doc/*/LICENSE*
+ 
+ override_dh_auto_test:
+-	dune runtest -p pyml
++	dune runtest -p pyml --no-buffer
