@@ -1,10 +1,17 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -19,3 +19,7 @@
+@@ -8,14 +8,5 @@
+ %:
+ 	dh $@ --buildsystem cargo
  
+-execute_before_dh_installman:
+-	help2man \
+-		--name $(BIN_DESCRIPTION) \
+-		--no-info \
+-		--no-discard-stderr \
+-		--version-string $(DEB_VERSION_UPSTREAM) \
+-		--output debian/$(BIN_NAME).1 \
+-		debian/$(BIN_NAME)/usr/bin/$(BIN_NAME)
+-
  override_dh_dwz:
  	dh_dwz -Xusr/share/cargo/registry
-+
-+override_dh_auto_test:
-+	# Skip upstream test suite during package build to avoid
-+	# architecture-specific test failures.
