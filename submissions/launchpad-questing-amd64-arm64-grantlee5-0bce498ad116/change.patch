@@ -1,11 +1,13 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -9,7 +9,7 @@
-   export DEB_CXXFLAGS_MAINT_APPEND = -ffloat-store
- endif
+@@ -4,6 +4,10 @@
  
--testsuite_failing_archs := sparc64
-+testsuite_failing_archs := sparc64 arm64
- ifneq (,$(filter $(DEB_HOST_ARCH),$(testsuite_failing_archs)))
-   fail_param := || true
- endif
+ # Disable fixfilepath, as it triggers build failures.
+ export DEB_BUILD_MAINT_OPTIONS = reproducible=-fixfilepath
++
++# Build with GCC 14: the code does not compile with GCC 15.
++export CC = gcc-14
++export CXX = g++-14
+ 
+ ifeq ($(DEB_HOST_ARCH_CPU),i386)
+   export DEB_CXXFLAGS_MAINT_APPEND = -ffloat-store
