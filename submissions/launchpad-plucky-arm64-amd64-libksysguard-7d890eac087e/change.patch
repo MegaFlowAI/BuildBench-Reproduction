@@ -5,7 +5,7 @@
  
  override_dh_auto_configure:
 -	dh_auto_configure -- -DBUILD_TESTING=OFF
-+	dh_auto_configure -- -DBUILD_TESTING=OFF -DKDE_INSTALL_USE_QT_SYS_PATHS=ON
++	dh_auto_configure -- -DBUILD_TESTING=OFF -DWITH_NETWORK_PLUGIN=OFF
  
  override_dh_auto_test:
  	# Disable dh_auto_test at build time
