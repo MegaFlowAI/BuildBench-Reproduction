@@ -1,206 +1,23 @@
-Deleted file: .github/FUNDING.yml
-Deleted file: .gitignore
-Deleted file: .pc/.quilt_patches
-Deleted file: .pc/.quilt_series
-Deleted file: .pc/.version
-Deleted file: .pc/applied-patches
-Deleted file: .pc/use-MAJOR-version-as-SOVERSION.patch/globalplatform/CMakeLists.txt
-Deleted file: .pc/use-MAJOR-version-as-SOVERSION.patch/globalplatform/src/CMakeLists.txt
-Deleted file: .pc/use-MAJOR-version-as-SOVERSION.patch/gppcscconnectionplugin/CMakeLists.txt
-Deleted file: .pc/use-MAJOR-version-as-SOVERSION.patch/gppcscconnectionplugin/src/CMakeLists.txt
-Deleted file: .pc/use-system-minizip.patch/globalplatform/src/globalplatform.c
-Deleted file: .pc/use-system-minizip.patch/globalplatform/src/loadfile.c
-Deleted file: .pc/use-versioned-so-for-dlopen.patch/gpshell/src/gpshell.c
-Deleted file: CMakeLists.txt
-Deleted file: README.md
-Deleted file: card-tests-release.md
-Deleted file: cleanCMake.sh
-Deleted file: debian/changelog
-Deleted file: debian/control
-Deleted file: debian/copyright
-Deleted file: debian/gpshell.examples
-Deleted file: debian/gpshell.install
-Deleted file: debian/gpshell.manpages
-Deleted file: debian/libglobalplatform-dev.install
-Deleted file: debian/libglobalplatform7.install
-Deleted file: debian/libglobalplatform7.symbols
-Deleted file: debian/libgppcscconnectionplugin1.install
-Deleted file: debian/libgppcscconnectionplugin1.symbols
-Deleted file: debian/not-installed
-Deleted file: debian/patches/series
-Deleted file: debian/patches/use-MAJOR-version-as-SOVERSION.patch
-Deleted file: debian/patches/use-system-minizip.patch
-Deleted file: debian/patches/use-versioned-so-for-dlopen.patch
-Deleted file: debian/rules
-Deleted file: debian/source/format
-Deleted file: debian/source/options
-Deleted file: debian/tests/cli
-Deleted file: debian/tests/control
-Deleted file: debian/tests/lib
-Deleted file: debian/upstream/metadata
-Deleted file: debian/watch
-Deleted file: docs/.gitignore
-Deleted file: docs/404.html
-Deleted file: docs/600px-GlobalPlatformArchitecture.png
-Deleted file: docs/Gemfile
-Deleted file: docs/Gemfile.lock
-Deleted file: docs/GlobalPlatformUseCases.png
-Deleted file: docs/LoadingAndInstallationSteps.png
-Deleted file: docs/_config.yml
-Deleted file: docs/connectionPlugins.md
-Deleted file: docs/favicon.ico
-Deleted file: docs/globalPlatformSpecification.md
-Deleted file: docs/images/apple-touch-icon.png
-Deleted file: docs/images/touch-icon.png
-Deleted file: docs/index.md
-Deleted file: globalplatform/AUTHORS
-Deleted file: globalplatform/CMakeLists.txt
-Deleted file: globalplatform/COPYING
-Deleted file: globalplatform/COPYING.LESSER
-Deleted file: globalplatform/ChangeLog
-Deleted file: globalplatform/Doxyfile.in
-Deleted file: globalplatform/LICENSE
-Deleted file: globalplatform/LICENSE.OpenSSL
-Deleted file: globalplatform/NEWS
-Deleted file: globalplatform/README.md
-Deleted file: globalplatform/cmake_modules/AddCMockaTest.cmake
-Deleted file: globalplatform/cmake_modules/AddMockedTest.cmake
-Deleted file: globalplatform/cmake_modules/FindCMocka.cmake
-Deleted file: globalplatform/cmake_modules/FindGlobalPlatform.cmake
-Deleted file: globalplatform/cmake_modules/FindPCSC.cmake
-Deleted file: globalplatform/cmake_modules/UseDoxygen.cmake
-Deleted file: globalplatform/description.txt
-Deleted file: globalplatform/globalplatform.pc.in
-Deleted file: globalplatform/src/CMakeLists.txt
-Deleted file: globalplatform/src/DLLMain.c
-Deleted file: globalplatform/src/connection.c
-Deleted file: globalplatform/src/crypto.c
-Deleted file: globalplatform/src/crypto.h
-Deleted file: globalplatform/src/cryptoTest.c
-Deleted file: globalplatform/src/debug.c
-Deleted file: globalplatform/src/dyn_generic.h
-Deleted file: globalplatform/src/dyn_unix.c
-Deleted file: globalplatform/src/dyn_win32.c
-Deleted file: globalplatform/src/globalplatform.c
-Deleted file: globalplatform/src/globalplatform/CMakeLists.txt
-Deleted file: globalplatform/src/globalplatform/connection.h
-Deleted file: globalplatform/src/globalplatform/connectionplugin.h
-Deleted file: globalplatform/src/globalplatform/debug.h
-Deleted file: globalplatform/src/globalplatform/error.h
-Deleted file: globalplatform/src/globalplatform/errorcodes.h
-Deleted file: globalplatform/src/globalplatform/globalplatform.h
-Deleted file: globalplatform/src/globalplatform/library.h
-Deleted file: globalplatform/src/globalplatform/security.h
-Deleted file: globalplatform/src/globalplatform/stringify.h
-Deleted file: globalplatform/src/globalplatform/types.h
-Deleted file: globalplatform/src/globalplatform/unicode.h
-Deleted file: globalplatform/src/globalplatformTest.c
-Deleted file: globalplatform/src/helloworld.cap
-Deleted file: globalplatform/src/init.c
-Deleted file: globalplatform/src/init.h
-Deleted file: globalplatform/src/loadfile.c
-Deleted file: globalplatform/src/loadfile.h
-Deleted file: globalplatform/src/rsa_pub_key_test.pem
-Deleted file: globalplatform/src/rsa_test_key.pem
-Deleted file: globalplatform/src/scp01Test.c
-Deleted file: globalplatform/src/scp02Test.c
-Deleted file: globalplatform/src/scp03Test.c
-Deleted file: globalplatform/src/statusTest.c
-Deleted file: globalplatform/src/stdafx.c
-Deleted file: globalplatform/src/stdafx.h
-Deleted file: globalplatform/src/stringify.c
-Deleted file: globalplatform/src/testUtil.c
-Deleted file: globalplatform/src/testUtil.h
-Deleted file: globalplatform/src/unistd.h
-Deleted file: globalplatform/src/util.c
-Deleted file: globalplatform/src/util.h
-Deleted file: gppcscconnectionplugin/AUTHORS
-Deleted file: gppcscconnectionplugin/CMakeLists.txt
-Deleted file: gppcscconnectionplugin/COPYING
-Deleted file: gppcscconnectionplugin/COPYING.LESSER
-Deleted file: gppcscconnectionplugin/ChangeLog
-Deleted file: gppcscconnectionplugin/NEWS
-Deleted file: gppcscconnectionplugin/README.md
-Deleted file: gppcscconnectionplugin/description.txt
-Deleted file: gppcscconnectionplugin/src/CMakeLists.txt
-Deleted file: gppcscconnectionplugin/src/DLLMain.c
-Deleted file: gppcscconnectionplugin/src/gppcscconnectionplugin.c
-Deleted file: gppcscconnectionplugin/src/gppcscconnectionplugin.h
-Deleted file: gppcscconnectionplugin/src/gppcscconnectionpluginTest.c
-Deleted file: gppcscconnectionplugin/src/stdafx.c
-Deleted file: gppcscconnectionplugin/src/stdafx.h
-Deleted file: gpshell/AUTHORS
-Deleted file: gpshell/CMakeLists.txt
-Deleted file: gpshell/COPYING
-Deleted file: gpshell/ChangeLog
-Deleted file: gpshell/LICENSE
-Deleted file: gpshell/LICENSE.OpenSSL
-Deleted file: gpshell/NEWS
-Deleted file: gpshell/README.md
-Deleted file: gpshell/description.txt
-Deleted file: gpshell/getCardRecognitionData.txt
-Deleted file: gpshell/getCardRecognitionDataGemaltoIDPrimeV2.txt
-Deleted file: gpshell/getExtCardResourcesInfoGP231.txt
-Deleted file: gpshell/getKeyInformationTemplatesCyberflexe-gate32k.txt
-Deleted file: gpshell/getKeyInformationTemplatesGP211.txt
-Deleted file: gpshell/getKeyInformationTemplatesOberthurCosmo640.txt
-Deleted file: gpshell/getSIMICCIDAndDiversificationData.txt
-Deleted file: gpshell/get_data.txt
-Deleted file: gpshell/get_dataJCOP.txt
-Deleted file: gpshell/get_data_var.txt
-Deleted file: gpshell/helloDelete.txt
-Deleted file: gpshell/helloDeleteGP211.txt
-Deleted file: gpshell/helloDeletegemXpressoProR3_2E64.txt
-Deleted file: gpshell/helloInstall.txt
-Deleted file: gpshell/helloInstallCyberflexAccess64k.txt
-Deleted file: gpshell/helloInstallCyberflexe-gate32k.txt
-Deleted file: gpshell/helloInstallGP211.txt
-Deleted file: gpshell/helloInstallJCOP10.txt
-Deleted file: gpshell/helloInstallJCOP21OrJTopV15.txt
-Deleted file: gpshell/helloInstallJCOP31.txt
-Deleted file: gpshell/helloInstallNokia6131NFC.txt
-Deleted file: gpshell/helloInstallOberthurCosmo64.txt
-Deleted file: gpshell/helloInstallPalmeraProtectV5.txt
-Deleted file: gpshell/helloInstallSCP03.txt
-Deleted file: gpshell/helloInstallSCP03OtherKeySet.txt
-Deleted file: gpshell/helloInstallSTK.txt
-Deleted file: gpshell/helloInstallSmartCafeExpert30.txt
-Deleted file: gpshell/helloInstallgemXpressoProR3_2E64.txt
-Deleted file: gpshell/helloworld.cap
-Deleted file: gpshell/helloworld.cap.transf
-Deleted file: gpshell/list.txt
-Deleted file: gpshell/listCyberflexe-gate32k.txt
-Deleted file: gpshell/listGP211.txt
-Deleted file: gpshell/listGemaltoIDCore3010.txt
-Deleted file: gpshell/listGemaltoIDPrimeV2.txt
-Deleted file: gpshell/listJCOP10.txt
-Deleted file: gpshell/listNokia6131NFC.txt
-Deleted file: gpshell/listOberthurCosmo64.txt
-Deleted file: gpshell/listPalmeraProtectV5.txt
-Deleted file: gpshell/listSCP03.txt
-Deleted file: gpshell/listSCP03OtherKeySet.txt
-Deleted file: gpshell/listgemXpressoProR3_2E64.txt
-Deleted file: gpshell/putKeysSCP03.txt
-Deleted file: gpshell/putKeysSCP03OtherKeySet.txt
-Deleted file: gpshell/putKeysSmartCafeExpert50.txt
-Deleted file: gpshell/putdefault-cflex.txt
-Deleted file: gpshell/read_seac_rule.txt
-Deleted file: gpshell/recyclekey-cosmo-gp211.txt
-Deleted file: gpshell/replacekey-cflex.txt
-Deleted file: gpshell/replacekey-cosmo-gp211.txt
-Deleted file: gpshell/send_apdu.txt
-Deleted file: gpshell/src/CMakeLists.txt
-Deleted file: gpshell/src/GPShell-large.png
-Deleted file: gpshell/src/GPShell.ico
-Deleted file: gpshell/src/GPShell.png
-Deleted file: gpshell/src/GPShell.svg
-Deleted file: gpshell/src/gpshell.1.md
-Deleted file: gpshell/src/gpshell.c
-Deleted file: gpshell/src/stdafx.c
-Deleted file: gpshell/src/stdafx.h
-Deleted file: gpshell/store_seac_rule.txt
-Deleted file: helloworldapplet/README.md
-Deleted file: helloworldapplet/pom.xml
-Deleted file: helloworldapplet/src/main/java/net/sourceforge/globalplatform/jc/helloworld/HelloWorldApplet.java
-Deleted file: tagGit.sh
-Deleted file: windows-bundle.bat
+--- a/globalplatform/cmake_modules/AddMockedTest.cmake
++++ b/globalplatform/cmake_modules/AddMockedTest.cmake
+@@ -45,7 +45,7 @@
+     # create link flags for mocks
+     set(link_flags "")
+     foreach (mock ${ADD_MOCKED_TEST_MOCKS})
+-      set(link_flags "${link_flags} -Wl,--wrap=${mock}")
++      set(link_flags "${link_flags} -Wl,--wrap=${mock} -Wl,--undefined=__wrap_${mock}")
+     endforeach(mock)
+   ELSE()
+ 	MESSAGE(WARNING "--wrap linker flag not supported, mocked test not supported.")
+--- a/globalplatform/src/testUtil.c
++++ b/globalplatform/src/testUtil.c
+@@ -25,6 +25,9 @@
+ 
+ #define MIN(a,b) a < b ? a : b
+ 
++#if defined(__GNUC__)
++__attribute__((used, externally_visible))
++#endif
+ int __wrap_RAND_bytes(unsigned char *buf, int num) {
+ 	BYTE *__random = (BYTE *) mock();
+ 	check_expected(num);

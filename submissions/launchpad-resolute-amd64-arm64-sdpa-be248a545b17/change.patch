@@ -1,119 +1,16 @@
-Deleted file: .deps/libsdpa_a-sdpa_block.Po
-Deleted file: .deps/libsdpa_a-sdpa_call.Po
-Deleted file: .deps/libsdpa_a-sdpa_chordal.Po
-Deleted file: .deps/libsdpa_a-sdpa_dataset.Po
-Deleted file: .deps/libsdpa_a-sdpa_dpotrf.Po
-Deleted file: .deps/libsdpa_a-sdpa_io.Po
-Deleted file: .deps/libsdpa_a-sdpa_jordan.Po
-Deleted file: .deps/libsdpa_a-sdpa_linear.Po
-Deleted file: .deps/libsdpa_a-sdpa_newton.Po
-Deleted file: .deps/libsdpa_a-sdpa_parts.Po
-Deleted file: .deps/libsdpa_a-sdpa_solve.Po
-Deleted file: .deps/libsdpa_a-sdpa_struct.Po
-Deleted file: .deps/libsdpa_a-sdpa_tool.Po
-Deleted file: .deps/sdpa-sdpa_exe.Po
-Deleted file: .pc/.quilt_patches
-Deleted file: .pc/.quilt_series
-Deleted file: .pc/.version
-Deleted file: .pc/applied-patches
-Deleted file: AUTHORS
-Deleted file: COPYING
-Deleted file: ChangeLog
-Deleted file: INSTALL
-Deleted file: Makefile.am
-Deleted file: Makefile.in
-Deleted file: NEWS
-Deleted file: README
-Deleted file: aclocal.m4
-Deleted file: bin/param.sdpa
-Deleted file: compile
-Deleted file: config.guess
-Deleted file: config.sub
-Deleted file: configure
-Deleted file: configure.ac
-Deleted file: configure~
-Deleted file: debian/README
-Deleted file: debian/changelog
-Deleted file: debian/control
-Deleted file: debian/copyright
-Deleted file: debian/libsdpa-dev.dirs
-Deleted file: debian/libsdpa-dev.install
-Deleted file: debian/not-installed
-Deleted file: debian/rules
-Deleted file: debian/sdpa.dirs
-Deleted file: debian/sdpa.docs
-Deleted file: debian/sdpa.install
-Deleted file: debian/sdpa.manpages
-Deleted file: debian/sdpam.dirs
-Deleted file: debian/sdpam.install
-Deleted file: debian/source/format
-Deleted file: debian/watch
-Deleted file: depcomp
-Deleted file: etc/Makefile
-Deleted file: example1.dat
-Deleted file: example1.dat-s
-Deleted file: example1.ini
-Deleted file: example1.ini-s
-Deleted file: example2.dat
-Deleted file: install-sh
-Deleted file: libexample/Makefile
-Deleted file: libexample/example1.cpp
-Deleted file: libexample/example2.cpp
-Deleted file: libexample/example3.cpp
-Deleted file: libexample/example4.cpp
-Deleted file: libexample/example5.cpp
-Deleted file: libexample/example6.cpp
-Deleted file: libexample/param.sdpa
-Deleted file: mex/CommandList.txt
-Deleted file: mex/Makefile
-Deleted file: mex/SDPAToSedumi.m
-Deleted file: mex/SedumiToSDPA.m
-Deleted file: mex/gensdpafile.m
-Deleted file: mex/initial_point.m
-Deleted file: mex/mexAggSDPcones.cpp
-Deleted file: mex/mexDisAggSDPsol.cpp
-Deleted file: mex/mexFprintf.c
-Deleted file: mex/mexReadOutput.cpp
-Deleted file: mex/mexReadSDPAToSedumi.cpp
-Deleted file: mex/mexSedumiWrap.cpp
-Deleted file: mex/mexWriteSedumiToSDPA.cpp
-Deleted file: mex/mexsdpa.cpp
-Deleted file: mex/param.m
-Deleted file: mex/read_data.m
-Deleted file: mex/read_output.m
-Deleted file: mex/read_outputSedumi.m
-Deleted file: mex/sdpam.m
-Deleted file: mex/sedumiwrap.m
-Deleted file: missing
-Deleted file: mumps/Makefile
-Deleted file: param.sdpa
-Deleted file: sdpa.1
-Deleted file: sdpa_algebra.h
-Deleted file: sdpa_block.cpp
-Deleted file: sdpa_block.h
-Deleted file: sdpa_call.cpp
-Deleted file: sdpa_call.h
-Deleted file: sdpa_chordal.cpp
-Deleted file: sdpa_chordal.h
-Deleted file: sdpa_dataset.cpp
-Deleted file: sdpa_dataset.h
-Deleted file: sdpa_dpotrf.cpp
-Deleted file: sdpa_dpotrf.h
-Deleted file: sdpa_exe.cpp
-Deleted file: sdpa_include.h
-Deleted file: sdpa_io.cpp
-Deleted file: sdpa_io.h
-Deleted file: sdpa_jordan.cpp
-Deleted file: sdpa_jordan.h
-Deleted file: sdpa_linear.cpp
-Deleted file: sdpa_linear.h
-Deleted file: sdpa_newton.cpp
-Deleted file: sdpa_newton.h
-Deleted file: sdpa_parts.cpp
-Deleted file: sdpa_parts.h
-Deleted file: sdpa_right.h
-Deleted file: sdpa_solve.cpp
-Deleted file: sdpa_struct.cpp
-Deleted file: sdpa_struct.h
-Deleted file: sdpa_tool.cpp
-Deleted file: sdpa_tool.h
+--- a/debian/rules
++++ b/debian/rules
+@@ -33,7 +33,12 @@
+ 	DEB_CONFIGURE_EXTRA_FLAGS = --with-lapack="/usr/lib/$(DEB_HOST_MULTIARCH)/openblas-pthread/liblapack.a" --with-blas="/usr/lib/$(DEB_HOST_MULTIARCH)/openblas-pthread/libblas.a"
+ endif
+ 
+-MUMPS_LIBS="-ldmumps_seq -lsmumps_seq -lcmumps_seq -lzmumps_seq -lmumps_common_seq -lpord -lscotch -lesmumps -lgfortran -lquadmath"
++# libquadmath is not provided by the toolchain for the arm64 target
++MUMPS_QUADMATH =
++ifneq ($(DEB_HOST_ARCH),arm64)
++	MUMPS_QUADMATH = -lquadmath
++endif
++MUMPS_LIBS="-ldmumps_seq -lsmumps_seq -lcmumps_seq -lzmumps_seq -lmumps_common_seq -lpord -lscotch -lesmumps -lgfortran $(MUMPS_QUADMATH)"
+ # "/usr/lib/$(DEB_HOST_MULTIARCH)/libdmumps_seq.a /usr/lib/$(DEB_HOST_MULTIARCH)/libmumps_common_seq.a /usr/lib/$(DEB_HOST_MULTIARCH)/libmpiseq_seq.a /usr/lib/$(DEB_HOST_MULTIARCH)/libpord_seq.a -lscotch -lesmumps"
+ DEB_CONFIGURE_EXTRA_FLAGS += --with-mumps-libs=$(MUMPS_LIBS)
+ 

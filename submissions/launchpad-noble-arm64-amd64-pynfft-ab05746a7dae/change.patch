@@ -1,59 +1,64 @@
-Deleted file: .pc/.quilt_patches
-Deleted file: .pc/.quilt_series
-Deleted file: .pc/.version
-Deleted file: .pc/0004-Update-setuptools-distutils-imports.patch/setup.py
-Deleted file: .pc/Fix-compatibility-with-NFFT-3.3.patch/pynfft/cnfft3.pxd
-Deleted file: .pc/Fix-compatibility-with-NFFT-3.3.patch/pynfft/cnfft3util.pxd
-Deleted file: .pc/Fix-compatibility-with-NFFT-3.3.patch/pynfft/util.pyx
-Deleted file: .pc/applied-patches
-Deleted file: .pc/dont-change-version-py.patch/setup.py
-Deleted file: .pc/no-malign-double.diff/setup.py
-Deleted file: CHANGELOG.txt
-Deleted file: COPYING.txt
-Deleted file: MANIFEST.in
-Deleted file: PKG-INFO
-Deleted file: README.rst
-Deleted file: debian/changelog
-Deleted file: debian/control
-Deleted file: debian/copyright
-Deleted file: debian/patches/0004-Update-setuptools-distutils-imports.patch
-Deleted file: debian/patches/Fix-compatibility-with-NFFT-3.3.patch
-Deleted file: debian/patches/dont-change-version-py.patch
-Deleted file: debian/patches/no-malign-double.diff
-Deleted file: debian/patches/series
-Deleted file: debian/python-pynfft-doc.doc-base
-Deleted file: debian/python-pynfft-doc.docs
-Deleted file: debian/rules
-Deleted file: debian/salsa-ci.yml
-Deleted file: debian/source/format
-Deleted file: debian/tests/control
-Deleted file: debian/tests/python3
-Deleted file: debian/upstream/metadata
-Deleted file: debian/watch
-Deleted file: doc/Makefile
-Deleted file: doc/source/api.rst
-Deleted file: doc/source/api/nfft.rst
-Deleted file: doc/source/api/solver.rst
-Deleted file: doc/source/api/util.rst
-Deleted file: doc/source/conf.py
-Deleted file: doc/source/index.rst
-Deleted file: doc/source/tutorial.rst
-Deleted file: pyNFFT.egg-info/PKG-INFO
-Deleted file: pyNFFT.egg-info/SOURCES.txt
-Deleted file: pyNFFT.egg-info/dependency_links.txt
-Deleted file: pyNFFT.egg-info/top_level.txt
-Deleted file: pynfft/__init__.py
-Deleted file: pynfft/cnfft3.pxd
-Deleted file: pynfft/nfft.c
-Deleted file: pynfft/nfft.pxd
-Deleted file: pynfft/nfft.pyx
-Deleted file: pynfft/solver.c
-Deleted file: pynfft/solver.pxd
-Deleted file: pynfft/solver.pyx
-Deleted file: pynfft/tests/__init__.py
-Deleted file: pynfft/tests/test_nfft.py
-Deleted file: pynfft/util.c
-Deleted file: pynfft/util.pyx
-Deleted file: pynfft/version.py
-Deleted file: setup.cfg
-Deleted file: setup.py
+--- a/pynfft/nfft.pxd
++++ b/pynfft/nfft.pxd
+@@ -15,7 +15,7 @@
+ # You should have received a copy of the GNU General Public License
+ # along with this program. If not, see <http://www.gnu.org/licenses/>.
+ 
+-from cnfft3 cimport nfft_plan
++from .cnfft3 cimport nfft_plan
+ 
+ cdef object nfft_flags_dict
+ cdef object fftw_flags_dict
+--- a/pynfft/nfft.pyx
++++ b/pynfft/nfft.pyx
+@@ -20,7 +20,7 @@
+ cimport numpy as np
+ from libc.stdlib cimport malloc, free
+ from libc cimport limits
+-from cnfft3 cimport *
++from .cnfft3 cimport *
+ 
+ cdef extern from *:
+     int Py_AtExit(void (*callback)()) 
+@@ -34,7 +34,7 @@
+ fftw_init_threads()
+ 
+ # register cleanup callbacks
+-cdef void _cleanup():
++cdef void _cleanup() noexcept:
+     fftw_cleanup()
+     fftw_cleanup_threads()
+ 
+--- a/pynfft/solver.pxd
++++ b/pynfft/solver.pxd
+@@ -18,7 +18,7 @@
+ import numpy as np
+ cimport numpy as np
+ from libc.stdlib cimport malloc, free
+-from cnfft3 cimport solver_plan_complex
++from .cnfft3 cimport solver_plan_complex
+ from .nfft cimport NFFT
+ 
+ cdef object solver_flags_dict
+--- a/pynfft/solver.pyx
++++ b/pynfft/solver.pyx
+@@ -19,7 +19,7 @@
+ import numpy as np
+ cimport numpy as np
+ from libc.stdlib cimport malloc, free
+-from cnfft3 cimport *
++from .cnfft3 cimport *
+ from .nfft cimport NFFT
+ from .nfft import NFFT
+ 
+--- a/pynfft/util.pyx
++++ b/pynfft/util.pyx
+@@ -17,7 +17,7 @@
+ 
+ import numpy as np
+ cimport numpy as np
+-from cnfft3 cimport *
++from .cnfft3 cimport *
+ 
+ 
+ # Numpy must be initialized. When using numpy from C or Cython you must

@@ -1,0 +1,11 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,6 +5,8 @@
+ #export DH_VERBOSE = 1
+ 
+ export PYBUILD_NAME = torch-sparse
++# python3-torch is only built for the default Python 3 version (3.11).
++export PYBUILD_VERSIONS = $(shell py3versions -d)
+ 
+ %:
+ 	dh $@ --buildsystem=pybuild

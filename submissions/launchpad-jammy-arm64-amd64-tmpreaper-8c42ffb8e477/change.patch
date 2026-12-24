@@ -84,46 +84,50 @@
  
 --- a/debian/rules
 +++ b/debian/rules
-@@ -3,7 +3,8 @@
+@@ -3,7 +3,6 @@
  package=tmpreaper
  
  SHELL := /bin/sh
 -CC = gcc
-+
-+export DEB_CFLAGS_MAINT_APPEND = -DDEBIAN
  
  VERSION=$(shell dpkg-parsechangelog 2>/dev/null | perl -ne 'print "$$1_DEB" if /^Version:\s+(.*)/')
  
-@@ -37,9 +38,14 @@
- # ======================================================================
- 
+@@ -39,18 +38,22 @@
  build: build-stamp
-+	@:
-+
  build-stamp:
  	dh_testdir
 -	./tmpreaper -h 2>&1 | grep 'tmpreaper -- Version: '$(debian_version)-DEB || (echo "You forgot to fix the VERSION in configure.ac!"; exit 1)
-+	touch configure config.h.in Makefile.in aclocal.m4
-+	dh_auto_configure -- --prefix=/usr
++	touch aclocal.m4 config.h.in Makefile.in configure
++	dh_auto_configure -- CFLAGS="$$(dpkg-buildflags --get CFLAGS) -DDEBIAN"
 +	dh_auto_build
-+	grep -q '^#define VERSION "$(debian_version)"$$' config.h || (echo "You forgot to fix the VERSION in configure.ac!"; exit 1)
++	if [ "$$(dpkg-architecture -qDEB_BUILD_GNU_TYPE)" = "$$(dpkg-architecture -qDEB_HOST_GNU_TYPE)" ]; then \
++		./tmpreaper -h 2>&1 | grep 'tmpreaper -- Version: '$(debian_version)-DEB || (echo "You forgot to fix the VERSION in configure.ac!"; exit 1); \
++	else \
++		grep -q '#define VERSION "$(debian_version)"' config.h || (echo "You forgot to fix the VERSION in configure.ac!"; exit 1); \
++	fi
  	touch build-stamp
  
  clean:
-@@ -80,10 +86,13 @@
+ 	dh_testdir
+ 	dh_testroot
+-	-[ -s Makefile ] && $(MAKE) clean mostlyclean-am
+-	# automake
+-	# autoconf
+-	-[ -s Makefile ] && $(MAKE) clean
+-	dh_clean stamp-h config.status config.log config.h Makefile build-stamp tmpreaper tmpreaper.8 stamp-h.in debian/substvars
++	rm -f config.status config.log config.h Makefile build-stamp tmpreaper tmpreaper.8 *.o
+ 	rm -rf .deps
++	dh_clean stamp-h stamp-h1 config.status config.log config.h Makefile build-stamp tmpreaper tmpreaper.8 stamp-h.in debian/substvars
+ 	debconf-updatepo
+ 	sleep 1
+ 	touch stamp-h.in
+@@ -80,8 +83,7 @@
  
  binary: binary-arch
  
 -build-arch:
 -	CFLAGS="-DDEBIAN" dh build-arch
 +build-arch: build
-+	@:
-+
-+build-indep: build
-+	@:
  
  %:
  	dh $@
- 
--.PHONY: build clean binary-arch binary binary-indep
-+.PHONY: build build-arch build-indep clean binary-arch binary binary-indep

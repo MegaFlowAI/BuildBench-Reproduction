@@ -1,61 +1,51 @@
-Deleted file: .gitignore
-Deleted file: .pc/.quilt_patches
-Deleted file: .pc/.quilt_series
-Deleted file: .pc/.version
-Deleted file: .pc/applied-patches
-Deleted file: .travis.yml
-Deleted file: CMakeLists.txt
-Deleted file: HippoMocks/CMakeLists.txt
-Deleted file: HippoMocks/comsupport.h
-Deleted file: HippoMocks/hippomocks.h
-Deleted file: HippoMocksTest/CMakeLists.txt
-Deleted file: HippoMocksTest/Framework.cpp
-Deleted file: HippoMocksTest/Framework.h
-Deleted file: HippoMocksTest/HippoMocks.dev
-Deleted file: HippoMocksTest/HippoMocks.pro
-Deleted file: HippoMocksTest/HippoMocksTest.sln
-Deleted file: HippoMocksTest/HippoMocksTest.vcproj
-Deleted file: HippoMocksTest/HippoMocksTest_2012.sln
-Deleted file: HippoMocksTest/HippoMocksTest_2012.vcxproj
-Deleted file: HippoMocksTest/is_virtual.cpp
-Deleted file: HippoMocksTest/main.cpp
-Deleted file: HippoMocksTest/makefile
-Deleted file: HippoMocksTest/test.cpp
-Deleted file: HippoMocksTest/test_args.cpp
-Deleted file: HippoMocksTest/test_array.cpp
-Deleted file: HippoMocksTest/test_autoptr.cpp
-Deleted file: HippoMocksTest/test_cfuncs.cpp
-Deleted file: HippoMocksTest/test_class_args.cpp
-Deleted file: HippoMocksTest/test_com_support_stdcall.cpp
-Deleted file: HippoMocksTest/test_constref_params.cpp
-Deleted file: HippoMocksTest/test_cv_funcs.cpp
-Deleted file: HippoMocksTest/test_do.cpp
-Deleted file: HippoMocksTest/test_dontcare.cpp
-Deleted file: HippoMocksTest/test_except.cpp
-Deleted file: HippoMocksTest/test_exception_quality.cpp
-Deleted file: HippoMocksTest/test_filter.cpp
-Deleted file: HippoMocksTest/test_inparam.cpp
-Deleted file: HippoMocksTest/test_membermock.cpp
-Deleted file: HippoMocksTest/test_mi.cpp
-Deleted file: HippoMocksTest/test_nevercall.cpp
-Deleted file: HippoMocksTest/test_objectreturn.cpp
-Deleted file: HippoMocksTest/test_optional.cpp
-Deleted file: HippoMocksTest/test_outparam.cpp
-Deleted file: HippoMocksTest/test_overload.cpp
-Deleted file: HippoMocksTest/test_ref_args.cpp
-Deleted file: HippoMocksTest/test_regression_arg_count.cpp
-Deleted file: HippoMocksTest/test_retval.cpp
-Deleted file: HippoMocksTest/test_transaction.cpp
-Deleted file: HippoMocksTest/test_zombie.cpp
-Deleted file: LICENSE
-Deleted file: Makefile
-Deleted file: README.md
-Deleted file: debian/changelog
-Deleted file: debian/control
-Deleted file: debian/copyright
-Deleted file: debian/docs
-Deleted file: debian/gbp.conf
-Deleted file: debian/rules
-Deleted file: debian/source/format
-Deleted file: debian/upstream/metadata
-Deleted file: debian/watch
+--- a/HippoMocks/hippomocks.h
++++ b/HippoMocks/hippomocks.h
+@@ -87,8 +87,10 @@
+ 
+ #if defined(_M_IX86) || defined(__i386__) || defined(i386) || defined(_X86_) || defined(__THW_INTEL) ||  defined(__x86_64__) || defined(_M_X64)
+ #define SOME_X86
+-#elif defined(arm) || defined(__arm__) || defined(ARM) || defined(_ARM_) || defined(__aarch64__)
++#elif defined(arm) || defined(__arm__) || defined(ARM) || defined(_ARM_)
+ #define SOME_ARM
++#elif defined(__aarch64__)
++#define SOME_ARM64
+ #endif
+ 
+ #if defined(__x86_64__) || defined(_M_X64)
+@@ -103,7 +105,7 @@
+ #elif defined(__APPLE__)
+ #define _HIPPOMOCKS__ENABLE_CFUNC_MOCKING_SUPPORT
+ #endif
+-#elif defined(SOME_ARM) && defined(__GNUC__)
++#elif (defined(SOME_ARM) || defined(SOME_ARM64)) && defined(__GNUC__)
+ #define _HIPPOMOCKS__ENABLE_CFUNC_MOCKING_SUPPORT
+ 
+ // This clear-cache is *required*. The tests will fail if you remove it.
+@@ -302,13 +304,26 @@
+ 	  rawptr[2] = (intptr_t)replacement;
+ 	}
+ 	__clear_cache((char *)rawptr, (char *)rawptr+16);
++#elif defined(SOME_ARM64)
++	unsigned int *rawptr = (unsigned int *)(intptr_t)origFunc;
++	uintptr_t target = (uintptr_t)(intptr_t)replacement;
++	long long delta = (long long)target - (long long)(intptr_t)origFunc - 4;
++	if (delta >= -(1LL << 27) && delta < (1LL << 27) && (delta % 4) == 0) {
++	  rawptr[0] = 0xD503245FU;
++	  rawptr[1] = 0x14000000U | (((unsigned int)(delta >> 2)) & 0x03FFFFFFU);
++	} else {
++	  rawptr[0] = 0x58000050U;
++	  rawptr[1] = 0xD61F0200U;
++	  memcpy(rawptr + 2, &target, sizeof(target));
++	}
++	__clear_cache((char *)rawptr, (char *)rawptr+16);
+ #endif
+   }
+   ~Replace()
+   {
+ 	Unprotect _allow_write(origFunc, sizeof(backupData));
+ 	memcpy(origFunc, backupData, sizeof(backupData));
+-#ifdef SOME_ARM
++#if defined(SOME_ARM) || defined(SOME_ARM64)
+ 	unsigned int *rawptr = (unsigned int *)((intptr_t)(origFunc) & (~3));
+ 	__clear_cache((char *)rawptr, (char *)rawptr+16);
+ #endif

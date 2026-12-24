@@ -8,18 +8,18 @@
  #include <unistd.h>
  
  int xmock_xi2_opcode = 42;
-@@ -369,10 +370,15 @@
+@@ -368,11 +369,14 @@
+   (void)dpy;
    (void)values_mask;
  
-   XSyncAlarmNotifyEvent alarm_notify;
-+  memset(&alarm_notify, 0, sizeof(alarm_notify));
+-  XSyncAlarmNotifyEvent alarm_notify;
++  XSyncAlarmNotifyEvent alarm_notify = { 0 };
    alarm_notify.type = xmock_xsync_event_base + XSyncAlarmNotify;
    alarm_notify.alarm = _xmock_next_alarm;
    alarm_notify.counter_value = values->trigger.wait_value;
 -  xmock_add_to_event_queue((XEvent*)&alarm_notify);
 +
-+  XEvent event;
-+  memset(&event, 0, sizeof(event));
++  XEvent event = { 0 };
 +  memcpy(&event, &alarm_notify, sizeof(alarm_notify));
 +  xmock_add_to_event_queue(&event);
  

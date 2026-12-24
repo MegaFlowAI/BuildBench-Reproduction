@@ -1,0 +1,154 @@
+--- a/cmd/shfmt/main_test.go
++++ b/cmd/shfmt/main_test.go
+@@ -4,26 +4,138 @@
+ package main
+ 
+ import (
+-	"flag"
++	"bytes"
+ 	"os"
++	"os/exec"
+ 	"path/filepath"
++	"strings"
+ 	"testing"
+-
+-	"github.com/rogpeppe/go-internal/testscript"
+ )
+ 
++// The upstream tests rely on github.com/rogpeppe/go-internal/testscript.
++// Debian's packaged version of that library predates Go 1.18's change to
++// testing.MainStart, so run the command directly through a self-contained
++// harness instead.
++
+ func TestMain(m *testing.M) {
+-	os.Exit(testscript.RunMain(m, map[string]func() int{
+-		"shfmt": main1,
+-	}))
++	if os.Getenv("SHFMT_TEST_HELPER") == "1" {
++		args := os.Args[1:]
++		if len(args) > 0 && args[0] == "--" {
++			args = args[1:]
++		}
++		os.Args = append([]string{"shfmt"}, args...)
++		os.Exit(main1())
++	}
++	os.Exit(m.Run())
+ }
+ 
+-var update = flag.Bool("u", false, "update testscript output files")
++type shfmtResult struct {
++	stdout string
++	stderr string
++	code   int
++}
+ 
+-func TestScripts(t *testing.T) {
+-	t.Parallel()
+-	testscript.Run(t, testscript.Params{
+-		Dir:           filepath.Join("testdata", "scripts"),
+-		UpdateScripts: *update,
+-	})
++func runShfmt(t *testing.T, dir, stdin string, args ...string) shfmtResult {
++	t.Helper()
++
++	exe, err := os.Executable()
++	if err != nil {
++		exe = os.Args[0]
++	}
++	cmdArgs := append([]string{"--"}, args...)
++	cmd := exec.Command(exe, cmdArgs...)
++	cmd.Dir = dir
++	cmd.Env = append(os.Environ(), "SHFMT_TEST_HELPER=1", "SHFMT_NO_EDITORCONFIG=true")
++	if stdin != "" {
++		cmd.Stdin = strings.NewReader(stdin)
++	}
++	var stdout, stderr bytes.Buffer
++	cmd.Stdout = &stdout
++	cmd.Stderr = &stderr
++	err = cmd.Run()
++
++	code := 0
++	if err != nil {
++		exitErr, ok := err.(*exec.ExitError)
++		if !ok {
++			t.Fatalf("running shfmt: %v", err)
++		}
++		code = exitErr.ExitCode()
++	}
++	return shfmtResult{
++		stdout: stdout.String(),
++		stderr: stderr.String(),
++		code:   code,
++	}
+ }
++
++func TestFormatStdin(t *testing.T) {
++	res := runShfmt(t, t.TempDir(), " foo\n")
++	if res.code != 0 || res.stderr != "" {
++		t.Fatalf("shfmt failed: code=%d stderr=%q", res.code, res.stderr)
++	}
++	if want := "foo\n"; res.stdout != want {
++		t.Fatalf("stdout = %q, want %q", res.stdout, want)
++	}
++}
++
++func TestFormatFile(t *testing.T) {
++	dir := t.TempDir()
++	path := filepath.Join(dir, "input.sh")
++	if err := os.WriteFile(path, []byte(" foo\n"), 0o644); err != nil {
++		t.Fatal(err)
++	}
++
++	res := runShfmt(t, dir, "", "-l", "input.sh")
++	if res.code != 0 || res.stderr != "" {
++		t.Fatalf("shfmt -l failed: code=%d stderr=%q", res.code, res.stderr)
++	}
++	if want := "input.sh\n"; res.stdout != want {
++		t.Fatalf("-l stdout = %q, want %q", res.stdout, want)
++	}
++
++	res = runShfmt(t, dir, "", "-w", "input.sh")
++	if res.code != 0 || res.stderr != "" {
++		t.Fatalf("shfmt -w failed: code=%d stderr=%q", res.code, res.stderr)
++	}
++	got, err := os.ReadFile(path)
++	if err != nil {
++		t.Fatal(err)
++	}
++	if want := "foo\n"; string(got) != want {
++		t.Fatalf("file contents = %q, want %q", got, want)
++	}
++
++	res = runShfmt(t, dir, "", "-l", "input.sh")
++	if res.code != 0 || res.stderr != "" || res.stdout != "" {
++		t.Fatalf("second shfmt -l: code=%d stdout=%q stderr=%q", res.code, res.stdout, res.stderr)
++	}
++}
++
++func TestDiff(t *testing.T) {
++	dir := t.TempDir()
++	if err := os.WriteFile(filepath.Join(dir, "input.sh"), []byte(" foo\n"), 0o644); err != nil {
++		t.Fatal(err)
++	}
++
++	res := runShfmt(t, dir, "", "-d", "input.sh")
++	if res.code == 0 {
++		t.Fatal("shfmt -d succeeded on unformatted input")
++	}
++	if res.stderr != "" {
++		t.Fatalf("stderr = %q, want empty", res.stderr)
++	}
++	if want := "--- input.sh.orig\n+++ input.sh\n"; !strings.HasPrefix(res.stdout, want) {
++		t.Fatalf("stdout = %q, want prefix %q", res.stdout, want)
++	}
++}
++
++func TestInvalidOptions(t *testing.T) {
++	res := runShfmt(t, t.TempDir(), "", "-ln=bash", "-p")
++	if res.code == 0 {
++		t.Fatal("shfmt succeeded with conflicting options")
++	}
++	if !strings.Contains(res.stderr, "cannot coexist") {
++		t.Fatalf("stderr = %q, want it to contain %q", res.stderr, "cannot coexist")
++	}
++}

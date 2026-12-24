@@ -1,113 +1,73 @@
-Deleted file: .pc/.quilt_patches
-Deleted file: .pc/.quilt_series
-Deleted file: .pc/.version
-Deleted file: .pc/0011-xmbmon-FTCBFS-hard-codes-the-build-architecture-comp.patch/configure.in
-Deleted file: .pc/0012-Fix-if-variable-0xF0-0x30.patch/sens_lm90.c
-Deleted file: .pc/0013-Fix-FTBFS-with-GCC-15-Closes-1098153.patch/mbmon.c
-Deleted file: .pc/0013-Fix-FTBFS-with-GCC-15-Closes-1098153.patch/xmbmon.c
-Deleted file: .pc/applied-patches
-Deleted file: .pc/changed-readme_binaryname.patch/ReadMe
-Deleted file: .pc/fix-autoreconf_missing_template.patch/configure.in
-Deleted file: .pc/fix_hardening_issues.patch/Makefile.in
-Deleted file: .pc/fix_makefile_install.patch/Makefile.in
-Deleted file: .pc/fix_manpage_errors.patch/mbmon.1
-Deleted file: .pc/fix_manpage_typos.patch/mbmon.1
-Deleted file: .pc/fix_manpage_typos.patch/xmbmon.1x
-Deleted file: .pc/makefile.patch/Makefile.in
-Deleted file: .pc/manpage_read_mbmon-rrd.patch/mbmon-rrd.1
-Deleted file: .pc/replace_mbmon-rrd.patch/mbmon-rrd.pl
-Deleted file: .pc/restart_without_wait.patch/mbmon.c
-Deleted file: AC-TOOLS/config.guess
-Deleted file: AC-TOOLS/config.sub
-Deleted file: AC-TOOLS/install-sh
-Deleted file: ChangeLog
-Deleted file: ChangeLog.jp
-Deleted file: CopyRight
-Deleted file: Makefile.in
-Deleted file: ReadMe
-Deleted file: ReadMe.jp
-Deleted file: ReadMe.tech
-Deleted file: config.h.in
-Deleted file: configure
-Deleted file: configure.in
-Deleted file: debian/changelog
-Deleted file: debian/control
-Deleted file: debian/copyright
-Deleted file: debian/mbmon-rrd.fr.1
-Deleted file: debian/mbmon.default
-Deleted file: debian/mbmon.docs
-Deleted file: debian/mbmon.fr.1
-Deleted file: debian/mbmon.init.d
-Deleted file: debian/mbmon.install
-Deleted file: debian/mbmon.links
-Deleted file: debian/mbmon.manpages
-Deleted file: debian/mbmon.postinst
-Deleted file: debian/mbmon.service
-Deleted file: debian/patches/0011-xmbmon-FTCBFS-hard-codes-the-build-architecture-comp.patch
-Deleted file: debian/patches/0012-Fix-if-variable-0xF0-0x30.patch
-Deleted file: debian/patches/0013-Fix-FTBFS-with-GCC-15-Closes-1098153.patch
-Deleted file: debian/patches/changed-readme_binaryname.patch
-Deleted file: debian/patches/fix-autoreconf_missing_template.patch
-Deleted file: debian/patches/fix_hardening_issues.patch
-Deleted file: debian/patches/fix_makefile_install.patch
-Deleted file: debian/patches/fix_manpage_errors.patch
-Deleted file: debian/patches/fix_manpage_typos.patch
-Deleted file: debian/patches/makefile.patch
-Deleted file: debian/patches/manpage_read_mbmon-rrd.patch
-Deleted file: debian/patches/replace_mbmon-rrd.patch
-Deleted file: debian/patches/restart_without_wait.patch
-Deleted file: debian/patches/series
-Deleted file: debian/rules
-Deleted file: debian/source/format
-Deleted file: debian/watch
-Deleted file: debian/xmbmon.docs
-Deleted file: debian/xmbmon.fr.1x
-Deleted file: debian/xmbmon.install
-Deleted file: debian/xmbmon.manpages
-Deleted file: debian/xmbmon.menu
-Deleted file: debian/xmbmon.postinst
-Deleted file: getMB-isa.c
-Deleted file: getMB-smb.c
-Deleted file: getMB-smb_ioctl.c
-Deleted file: getMB-via.c
-Deleted file: getMBinfo.c
-Deleted file: io_cpu.h
-Deleted file: io_static.c
-Deleted file: mbmon-rrd.1
-Deleted file: mbmon-rrd.pl
-Deleted file: mbmon.1
-Deleted file: mbmon.c
-Deleted file: mbmon.h
-Deleted file: mbmon_small.c
-Deleted file: methods.h
-Deleted file: pci_pm.c
-Deleted file: pci_pm.h
-Deleted file: pci_smb.c
-Deleted file: sens_gl52.c
-Deleted file: sens_it87.c
-Deleted file: sens_lm75.c
-Deleted file: sens_lm80.c
-Deleted file: sens_lm85.c
-Deleted file: sens_lm90.c
-Deleted file: sens_via686.c
-Deleted file: sens_winbond.c
-Deleted file: sens_winbond.h
-Deleted file: sens_wl784.c
-Deleted file: sens_wl784.h
-Deleted file: sensors.c
-Deleted file: sensors.h
-Deleted file: smb_extemp.c
-Deleted file: smb_extemp.h
-Deleted file: smbus_ali.c
-Deleted file: smbus_amd.c
-Deleted file: smbus_amd8.c
-Deleted file: smbus_piix4.c
-Deleted file: smbuses.c
-Deleted file: smbuses.h
-Deleted file: testhwm.c
-Deleted file: testpci.c
-Deleted file: testsmb.c
-Deleted file: tyan_tiger.c
-Deleted file: xmbmon.1x
-Deleted file: xmbmon.c
-Deleted file: xmbmon.resources
+--- a/io_cpu.h
++++ b/io_cpu.h
+@@ -1,5 +1,12 @@
+ #if !defined(__io_cpu_h__)
+ #define	__io_cpu_h__
++
++/*
++ * I/O port access is only available on x86.  On other architectures
++ * (e.g. aarch64) there is no <sys/io.h> and no inb/outb instructions,
++ * so provide stubs which make OpenIO() fail gracefully.
++ */
++#if defined(__i386__) || defined(__x86_64__) || defined(__amd64__)
+ 
+ #ifdef LINUX				/* LINUX */
+ #include <sys/io.h>
+@@ -76,6 +83,57 @@
+ 	__asm__ __volatile__("outl %0,%1" : : "a" (val), "d" (port));
+ }
+ 
++#else					/* non-x86 (e.g. aarch64) */
++
++extern int iopl_counter;
++
++#define   SET_IOPL()	(-1)
++#define RESET_IOPL()	(0)
++
++static __inline__ unsigned char
++my_inb(unsigned short port)
++{
++	(void) port;
++	return 0xFF;
++}
++
++static __inline__ unsigned short
++my_inw(unsigned short port)
++{
++	(void) port;
++	return 0xFFFF;
++}
++
++static __inline__ unsigned int
++my_inl(unsigned short port)
++{
++	(void) port;
++	return 0xFFFFFFFFU;
++}
++
++static __inline__ void
++my_outb(unsigned short port, unsigned char val)
++{
++	(void) port;
++	(void) val;
++}
++
++static __inline__ void
++my_outw(unsigned short port, unsigned short val)
++{
++	(void) port;
++	(void) val;
++}
++
++static __inline__ void
++my_outl(unsigned short port, unsigned int val)
++{
++	(void) port;
++	(void) val;
++}
++
++#endif					/* x86 */
++
+ #define INb(x)	my_inb((x))
+ #define INw(x)	my_inw((x))
+ #define INl(x)	my_inl((x))

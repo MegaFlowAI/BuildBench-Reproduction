@@ -1,0 +1,10 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -112,6 +112,7 @@
+ 
+ $(tar_stamp):
+ 	make -f $(gcc_dir)/debian/rules.source SOURCE_DIR=$(gcc_dir)/ series_file=series patch-source
++	sed -i '/^#define DIST_DEFAULT_CF_PROTECTION/d' $(upstream_dir)/gcc/distro-defaults.h
+ 	mkdir -p $(stampdir)
+ 	cp /usr/share/doc/$(GCC_PACKAGE)-source/copyright debian/copyright-gcc
+ 	touch $@

@@ -1,48 +1,15 @@
-Deleted file: .gitignore
 Deleted file: .libs/pam_tmpdir.o
 Deleted file: .libs/util.o
-Deleted file: Makefile.am
-Deleted file: Makefile.in
-Deleted file: README
-Deleted file: aclocal.m4
-Deleted file: build-aux/compile
-Deleted file: build-aux/config.guess
-Deleted file: build-aux/config.sub
-Deleted file: build-aux/depcomp
-Deleted file: build-aux/install-sh
-Deleted file: build-aux/ltmain.sh
-Deleted file: build-aux/missing
-Deleted file: configure
-Deleted file: configure.ac
-Deleted file: debian/README.Debian
-Deleted file: debian/changelog
-Deleted file: debian/control
-Deleted file: debian/copyright
-Deleted file: debian/docs
-Deleted file: debian/libpam-tmpdir.install
-Deleted file: debian/libpam-tmpdir.manpages
-Deleted file: debian/libpam-tmpdir.tmpfiles
-Deleted file: debian/lintian-overrides/libpam-tmpdir
-Deleted file: debian/pam-configs/tmpdir
-Deleted file: debian/postinst
-Deleted file: debian/prerm
-Deleted file: debian/rules
-Deleted file: debian/tests/control
-Deleted file: debian/tests/test-directory-creation
-Deleted file: debian/tests/test-env
-Deleted file: install-sh
-Deleted file: m4/libtool.m4
-Deleted file: m4/ltoptions.m4
-Deleted file: m4/ltsugar.m4
-Deleted file: m4/ltversion.m4
-Deleted file: m4/lt~obsolete.m4
-Deleted file: pam-tmpdir-helper.8
-Deleted file: pam-tmpdir-helper.c
-Deleted file: pam_tmpdir.8
-Deleted file: pam_tmpdir.c
+--- a/debian/clean
++++ b/debian/clean
+@@ -0,0 +1,6 @@
++# Remove stale build artifacts that may be present in the source tarball
++*.o
++*.lo
++*.la
++.libs
++.deps
 Deleted file: pam_tmpdir.o
 Deleted file: pam_tmpdir_helper-pam-tmpdir-helper.o
 Deleted file: pam_tmpdir_helper-util.o
-Deleted file: util.c
-Deleted file: util.h
 Deleted file: util.o

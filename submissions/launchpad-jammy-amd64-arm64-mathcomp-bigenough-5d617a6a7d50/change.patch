@@ -1,23 +1,33 @@
-Deleted file: .github/workflows/docker-action.yml
-Deleted file: .pc/.quilt_patches
-Deleted file: .pc/.quilt_series
-Deleted file: .pc/.version
-Deleted file: .pc/applied-patches
-Deleted file: CeCILL-B
-Deleted file: Makefile
-Deleted file: Makefile.common
-Deleted file: README.md
-Deleted file: _CoqProject
-Deleted file: bigenough.v
-Deleted file: coq-mathcomp-bigenough.opam
-Deleted file: debian/changelog
-Deleted file: debian/control
-Deleted file: debian/copyright
-Deleted file: debian/libcoq-mathcomp-bigenough.docs
-Deleted file: debian/libcoq-mathcomp-bigenough.install
-Deleted file: debian/rules
-Deleted file: debian/source/format
-Deleted file: debian/upstream/metadata
-Deleted file: debian/watch
-Deleted file: descr
-Deleted file: meta.yml
+--- a/debian/control
++++ b/debian/control
+@@ -8,8 +8,7 @@
+ Build-Depends: coq,
+                debhelper-compat (= 13),
+                dh-ocaml,
+-               libcoq-mathcomp-ssreflect,
+-               ocaml-dune
++               libcoq-mathcomp-ssreflect
+ Vcs-Browser: https://salsa.debian.org/ocaml-team/mathcomp-bigenough
+ Vcs-Git: https://salsa.debian.org/ocaml-team/mathcomp-bigenough.git
+ Homepage: https://github.com/math-comp/bigenough
+--- a/debian/libcoq-mathcomp-bigenough.docs
++++ b/debian/libcoq-mathcomp-bigenough.docs
+@@ -1 +1 @@
+-usr/doc/coq-mathcomp-bigenough/README.md
++README.md
+--- a/debian/libcoq-mathcomp-bigenough.install
++++ b/debian/libcoq-mathcomp-bigenough.install
+@@ -1,2 +1 @@
+-usr/lib/ocaml/coq-mathcomp-bigenough/*
+ usr/lib/ocaml/coq/user-contrib/mathcomp/bigenough/*
+--- a/debian/rules
++++ b/debian/rules
+@@ -8,8 +8,6 @@
+ 
+ override_dh_auto_build:
+ 	make
+-	dune build
+ 
+ override_dh_auto_install:
+ 	make install DESTDIR=$(CURDIR)/debian/tmp
+-	dune install --destdir $(CURDIR)/debian/tmp

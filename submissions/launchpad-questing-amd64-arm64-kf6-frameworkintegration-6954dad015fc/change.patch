@@ -1,0 +1,11 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -56,6 +56,8 @@
+     KF 6.13.0
+ )
+ 
++add_link_options(-Wl,--no-fatal-warnings)
++
+ add_subdirectory(src)
+ if (BUILD_TESTING)
+     add_subdirectory(autotests)

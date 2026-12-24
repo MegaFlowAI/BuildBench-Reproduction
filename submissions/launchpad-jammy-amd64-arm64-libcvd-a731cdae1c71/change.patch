@@ -1,137 +1,55 @@
 --- a/cvd/convolution.h
 +++ b/cvd/convolution.h
-@@ -491,6 +491,18 @@
- 	convolveGaussian(I, I, sigma, sigmas);
- }
- 
-+template <class T, class S>
-+inline void convolveGaussianRow(const T* input, int w, int ksize, double factor, const S* kernel, T* output)
-+{
-+	for(int j = 0; j < w; j++)
-+	{
-+		T hsum = static_cast<T>(input[j] * factor);
-+		for(int k = 0; k < ksize; k++)
-+			hsum += (input[std::max(j - k - 1, 0)] + input[std::min(j + k + 1, w - 1)]) * kernel[k];
-+		output[j] = hsum;
-+	}
-+}
-+
- template <class T>
- void convolveGaussian(const BasicImage<T>& I, BasicImage<T>& out, double sigma, double sigmas = 3.0)
- {
-@@ -510,43 +522,92 @@
+@@ -508,7 +508,52 @@
+ 	double factor = 1.0 / (2 * ksum + 1);
+ 	int w = I.size().x;
  	int h = I.size().y;
- 	int swin = 2 * ksize;
- 
--	std::vector<sum_type> buffer(w * (swin + 1));
- 	std::vector<sum_type> aligned_rowbuf(w);
- 	std::vector<sum_type> aligned_outbuf(w);
- 
- 	sum_type* rowbuf = aligned_rowbuf.data();
- 	sum_type* outbuf = aligned_outbuf.data();
- 
 +	if(w <= 0 || h <= 0)
 +		return;
+ 	int swin = 2 * ksize;
 +
- 	std::vector<sum_type*> rows(swin + 1);
-+	T* output = out.data();
-+
-+	if(ksize <= 0)
++	// The fast path below assumes that the filter window fits within the
++	// image in both directions. Use an edge-clamped separable convolution
++	// for images smaller than the window.
++	if(w < swin || h <= swin)
 +	{
-+		for(int i = 0; i < h; i++)
-+		{
-+			const sum_type* input = getPixelRowTyped(I[i], w, rowbuf);
-+			cast_copy(input, output, w);
-+			output += w;
-+		}
-+		return;
-+	}
++		typedef typename std::vector<sum_type>::size_type size_type;
++		std::vector<sum_type> tmp(static_cast<size_type>(w) * static_cast<size_type>(h));
++		std::vector<sum_type> rowbuf(w);
++		std::vector<sum_type> outbuf(w);
 +
-+	// The streaming ring-buffer approach requires the image to be larger than
-+	// the filter window in both dimensions. For smaller images, convolve
-+	// directly using border replication so that no access goes out of bounds.
-+	if(h <= swin)
-+	{
-+		std::vector<sum_type> hrows(static_cast<size_t>(w) * static_cast<size_t>(h));
-+		for(int i = 0; i < h; i++)
++		for(int y = 0; y < h; y++)
 +		{
-+			const sum_type* input = getPixelRowTyped(I[i], w, rowbuf);
-+			convolveGaussianRow(input, w, ksize, factor, kernel.data(), hrows.data() + static_cast<size_t>(i) * static_cast<size_t>(w));
-+		}
-+		for(int i = 0; i < h; i++)
-+		{
-+			assign_multiple(hrows.data() + static_cast<size_t>(i) * static_cast<size_t>(w), factor, outbuf, w);
-+			for(int k = 0; k < ksize; k++)
++			const sum_type* input = getPixelRowTyped(I[y], w, rowbuf.data());
++			sum_type* dst = tmp.data() + static_cast<size_type>(y) * w;
++			for(int x = 0; x < w; x++)
 +			{
-+				const sum_comp_type m = kernel[k];
-+				const sum_type* row1 = hrows.data() + static_cast<size_t>(std::max(i - k - 1, 0)) * static_cast<size_t>(w);
-+				const sum_type* row2 = hrows.data() + static_cast<size_t>(std::min(i + k + 1, h - 1)) * static_cast<size_t>(w);
-+				add_multiple_of_sum(row1, row2, m, outbuf, w);
-+			}
-+			cast_copy(outbuf, output, w);
-+			output += w;
-+		}
-+		return;
-+	}
-+
-+	std::vector<sum_type> buffer(w * (swin + 1));
- 	for(int k = 0; k < swin + 1; k++)
- 		rows[k] = buffer.data() + k * w;
- 
--	T* output = out.data();
- 	for(int i = 0; i < h; i++)
- 	{
- 		sum_type* next_row = rows[swin];
- 		const sum_type* input = getPixelRowTyped(I[i], w, rowbuf);
--		// beginning of row
--		for(int j = 0; j < ksize; j++)
--		{
--			sum_type hsum = static_cast<sum_type>(input[j] * factor);
--			for(int k = 0; k < ksize; k++)
--				hsum += (input[std::max(j - k - 1, 0)] + input[j + k + 1]) * kernel[k];
--			next_row[j] = hsum;
--		}
--		// middle of row
--		input += ksize;
--		input = convolveMiddle<sum_type, sum_comp_type>(input, static_cast<sum_comp_type>(factor), &kernel.front(), ksize, w - swin, next_row + ksize);
--		// end of row
--		for(int j = w - ksize; j < w; j++, input++)
--		{
--			sum_type hsum = static_cast<sum_type>(*input * factor);
--			const int room = w - j;
--			for(int k = 0; k < ksize; k++)
--			{
--				hsum += (input[-k - 1] + input[std::min(k + 1, room - 1)]) * kernel[k];
--			}
--			next_row[j] = hsum;
-+		if(w < swin)
-+		{
-+			convolveGaussianRow(input, w, ksize, factor, kernel.data(), next_row);
-+		}
-+		else
-+		{
-+			// beginning of row
-+			for(int j = 0; j < ksize; j++)
-+			{
-+				sum_type hsum = static_cast<sum_type>(input[j] * factor);
-+				for(int k = 0; k < ksize; k++)
-+					hsum += (input[std::max(j - k - 1, 0)] + input[j + k + 1]) * kernel[k];
-+				next_row[j] = hsum;
-+			}
-+			// middle of row
-+			input += ksize;
-+			input = convolveMiddle<sum_type, sum_comp_type>(input, static_cast<sum_comp_type>(factor), &kernel.front(), ksize, w - swin, next_row + ksize);
-+			// end of row
-+			for(int j = w - ksize; j < w; j++, input++)
-+			{
-+				sum_type hsum = static_cast<sum_type>(*input * factor);
-+				const int room = w - j;
++				sum_type hsum = static_cast<sum_type>(input[x] * factor);
 +				for(int k = 0; k < ksize; k++)
 +				{
-+					hsum += (input[-k - 1] + input[std::min(k + 1, room - 1)]) * kernel[k];
++					const int x1 = std::max(x - k - 1, 0);
++					const int x2 = std::min(x + k + 1, w - 1);
++					hsum += (input[x1] + input[x2]) * kernel[k];
 +				}
-+				next_row[j] = hsum;
++				dst[x] = hsum;
 +			}
- 		}
- 		// vertical
- 		if(i >= swin)
++		}
++
++		for(int y = 0; y < h; y++)
++		{
++			const sum_type* middle = tmp.data() + static_cast<size_type>(y) * w;
++			assign_multiple(middle, factor, outbuf.data(), w);
++			for(int k = 0; k < ksize; k++)
++			{
++				const int y1 = std::max(y - k - 1, 0);
++				const int y2 = std::min(y + k + 1, h - 1);
++				add_multiple_of_sum(tmp.data() + static_cast<size_type>(y1) * w,
++				    tmp.data() + static_cast<size_type>(y2) * w, kernel[k], outbuf.data(), w);
++			}
++			cast_copy(outbuf.data(), out[y], w);
++		}
++		return;
++	}
+ 
+ 	std::vector<sum_type> buffer(w * (swin + 1));
+ 	std::vector<sum_type> aligned_rowbuf(w);

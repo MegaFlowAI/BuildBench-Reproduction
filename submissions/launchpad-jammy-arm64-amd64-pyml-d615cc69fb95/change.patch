@@ -9,33 +9,44 @@
  
  static void *xmalloc(size_t size)
  {
-@@ -1211,7 +1211,7 @@
-         exit(EXIT_FAILURE);
+@@ -1212,6 +1212,7 @@
      }
      char *s = xmalloc((n + 1) * sizeof (char));
--    wcstombs(s, ws, n);
-+    wcstombs(s, ws, n + 1);
+     wcstombs(s, ws, n);
++    s[n] = '\0';
      result = caml_copy_string(s);
      free(s);
      CAMLreturn(result);
-@@ -1226,7 +1226,7 @@
-         exit(EXIT_FAILURE);
+@@ -1227,6 +1228,7 @@
      }
      wchar_t *ws = xmalloc((n + 1) * sizeof (wchar_t));
--    mbstowcs(ws, s, n);
-+    mbstowcs(ws, s, n + 1);
+     mbstowcs(ws, s, n);
++    ws[n] = L'\0';
      return ws;
  }
  
-@@ -1350,8 +1350,10 @@
+@@ -1345,17 +1347,23 @@
+     FILE *result;
+     if (Tag_val(file) == 0) {
+         const char *filename = String_val(Field(file, 0));
++#ifdef _WIN32
+         if (Python__Py_fopen != NULL) {
+             result = Python__Py_fopen(filename, mode);
          }
          else if (Python__Py_wfopen != NULL) {
              wchar_t *wide_filename = wide_string_of_string(filename);
 -            result = Python__Py_wfopen(wide_filename, mode);
 +            wchar_t *wide_mode = wide_string_of_string(mode);
 +            result = Python__Py_wfopen(wide_filename, wide_mode);
-             free(wide_filename);
 +            free(wide_mode);
+             free(wide_filename);
          }
          else {
              result = fopen(filename, mode);
+         }
++#else
++        result = fopen(filename, mode);
++#endif
+     }
+     else {
+         result = file_of_file_descr(Field(file, 0), mode);

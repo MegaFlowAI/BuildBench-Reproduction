@@ -1,0 +1,20 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -23,6 +23,7 @@
+ 	dh_clean
+ 
+ override_dh_auto_install:
++ifneq (,$(filter python3-reportlab,$(shell dh_listpackages 2>/dev/null)))
+ 	python3 setup.py install \
+ 		$(setup_options) \
+ 		--root $(CURDIR)/debian/python3-reportlab \
+@@ -75,6 +76,9 @@
+ 	    echo "fixed interpreter: $$i"; \
+ 	  fi; \
+ 	done
++else
++	@: # architecture-dependent packages only; no arch:all files to install
++endif
+ 
+ override_dh_auto_test:
+ 	@echo "not yet running the tests"

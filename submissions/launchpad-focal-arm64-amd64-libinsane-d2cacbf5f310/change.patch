@@ -1,14 +1,5 @@
 --- a/Makefile
 +++ b/Makefile
-@@ -24,7 +24,7 @@
- 
- version:
- 
--doc: build/build.ninja
-+doc: build_c
- 	# Libinsane doc
- 	(cd build && ninja subprojects/libinsane/doc/doc_out)
- 	# Libinsane-gobject doc (Meson 0.37.1 || Meson 0.47.1)
 @@ -44,7 +44,7 @@
  	# Fedora
  	(cd build ; [ ! -f /usr/share/clang/run-clang-tidy.py ] || ! (/usr/share/clang/run-clang-tidy.py | grep warning 2>&1))

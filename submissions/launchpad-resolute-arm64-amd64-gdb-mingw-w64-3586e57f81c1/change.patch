@@ -1,9 +1,46 @@
-Deleted file: debian/changelog
-Deleted file: debian/control
-Deleted file: debian/copyright
-Deleted file: debian/gdb-mingw-w64-target.install
-Deleted file: debian/gdb-mingw-w64.install
-Deleted file: debian/gdb-mingw-w64.links
-Deleted file: debian/rules
-Deleted file: debian/source/format
-Deleted file: debian/source/lintian-overrides
+--- a/debian/rules
++++ b/debian/rules
+@@ -52,6 +52,9 @@
+ dpkg_buildflags_indep_32 = DEB_HOST_ARCH=i386 DEB_BUILD_MAINT_OPTIONS="hardening=-relro,-bindnow,-pie,-format" DEB_LDFLAGS_MAINT_APPEND="-Xlinker --no-insert-timestamp -static" dpkg-buildflags
+ dpkg_buildflags_indep_64 = DEB_HOST_ARCH=amd64 DEB_BUILD_MAINT_OPTIONS="hardening=-relro,-bindnow,-pie,-format" DEB_LDFLAGS_MAINT_APPEND="-Xlinker --no-insert-timestamp -static" dpkg-buildflags
+ 
++# The MinGW PE linkers don't support Ubuntu's ELF-specific package metadata note
++filter_pe_ldflags = sed -e 's/-Wl,--package-metadata=[^ "]*//g'
++
+ spelling = grep -rl "$(1)" $(upstream_dir) | xargs -r sed -i "s/$(1)/$(2)/g"
+ 
+ %:
+@@ -97,7 +100,7 @@
+ 				--host=$$target --target=$$target \
+ 				CC=$$target-gcc-posix CXX=$$target-g++-posix \
+ 				--disable-werror \
+-				$(shell $(dpkg_buildflags_indep_32) --export=cmdline); \
++				$(shell $(dpkg_buildflags_indep_32) --export=cmdline | $(filter_pe_ldflags)); \
+ 		done; \
+ 	done
+ 	for target in $(targets64); do \
+@@ -109,7 +112,7 @@
+ 				--host=$$target --target=$$target \
+ 				CC=$$target-gcc-posix CXX=$$target-g++-posix \
+ 				--disable-werror \
+-				$(shell $(dpkg_buildflags_indep_64) --export=cmdline); \
++				$(shell $(dpkg_buildflags_indep_64) --export=cmdline | $(filter_pe_ldflags)); \
+ 		done; \
+ 	done
+ 
+@@ -124,13 +127,13 @@
+ 	set -e; \
+ 	for target in $(targets32); do \
+ 		for project in $(gdbserver_projects); do \
+-			$(shell $(dpkg_buildflags_indep_32) --export=sh); \
++			$(shell $(dpkg_buildflags_indep_32) --export=sh | $(filter_pe_ldflags)); \
+ 			dh_auto_build --parallel -B$(build_gdbserver_dir)/$$target/$$project -- V=1; \
+ 		done; \
+ 	done; \
+ 	for target in $(targets64); do \
+ 		for project in $(gdbserver_projects); do \
+-			$(shell $(dpkg_buildflags_indep_64) --export=sh); \
++			$(shell $(dpkg_buildflags_indep_64) --export=sh | $(filter_pe_ldflags)); \
+ 			dh_auto_build --parallel -B$(build_gdbserver_dir)/$$target/$$project -- V=1; \
+ 		done; \
+ 	done

@@ -1,32 +1,87 @@
-Deleted file: .pc/.quilt_patches
-Deleted file: .pc/.quilt_series
-Deleted file: .pc/.version
-Deleted file: .pc/applied-patches
-Deleted file: AUTHORS
-Deleted file: CHANGELOG
-Deleted file: CMakeLists.txt
-Deleted file: LICENSE
-Deleted file: README.md
-Deleted file: debian/changelog
-Deleted file: debian/control
-Deleted file: debian/copyright
-Deleted file: debian/docs
-Deleted file: debian/gbp.conf
-Deleted file: debian/rules
-Deleted file: debian/source/format
-Deleted file: debian/source/options
-Deleted file: debian/upstream/metadata
-Deleted file: debian/upstream/signing-key.asc
-Deleted file: debian/watch
-Deleted file: src/CMakeLists.txt
-Deleted file: src/lxqtplatformtheme.cpp
-Deleted file: src/lxqtplatformtheme.h
-Deleted file: src/lxqtplatformtheme.json
-Deleted file: src/lxqtsystemtrayicon.cpp
-Deleted file: src/lxqtsystemtrayicon.h
-Deleted file: src/main.cpp
-Deleted file: src/statusnotifieritem/dbustypes.cpp
-Deleted file: src/statusnotifieritem/dbustypes.h
-Deleted file: src/statusnotifieritem/org.kde.StatusNotifierItem.xml
-Deleted file: src/statusnotifieritem/statusnotifieritem.cpp
-Deleted file: src/statusnotifieritem/statusnotifieritem.h
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -40,25 +40,68 @@
+ )
+ 
+ 
+-# there is no standard way to get the plugin dir of Qt5 with cmake
+-# The best way is get_target_property(QT_PLUGINS_DIR Qt5::QGtk2ThemePlugin LOCATION).
+-# This directly returns the platformthemes dir. However, this does not work
+-# in some distros, such as ubuntu.
+-# Finally, I came up with a more reliable way by using qmake.
+-get_target_property(QT_QMAKE_EXECUTABLE Qt6::qmake IMPORTED_LOCATION)
+-if(NOT QT_QMAKE_EXECUTABLE)
+-    message(FATAL_ERROR "qmake is not found.")
++# Determine the Qt6 plugin installation directory for the target architecture.
++# Running qmake is not reliable here: under multiarch packaging Qt6::qmake may
++# point to a path that does not exist (or to a host-architecture tool), which
++# made "qmake -query QT_INSTALL_PLUGINS" silently return nothing.
++# Prefer the install paths exported by Qt6, then the configured GNU install
++# library directory, and only then fall back to the imported library path/qmake.
++set(QT_PLUGINS_DIR "")
++
++if(QT6_INSTALL_PLUGINS)
++    if(IS_ABSOLUTE "${QT6_INSTALL_PLUGINS}")
++        set(QT_PLUGINS_DIR "${QT6_INSTALL_PLUGINS}")
++    elseif(QT6_INSTALL_PREFIX)
++        set(QT_PLUGINS_DIR "${QT6_INSTALL_PREFIX}/${QT6_INSTALL_PLUGINS}")
++    endif()
+ endif()
+ 
+-# execute the command "qmake -query QT_INSTALL_PLUGINS" to get the path of plugins dir.
+-execute_process(COMMAND ${QT_QMAKE_EXECUTABLE} -query QT_INSTALL_PLUGINS
+-    OUTPUT_VARIABLE QT_PLUGINS_DIR
+-    OUTPUT_STRIP_TRAILING_WHITESPACE
+-)
+-if(QT_PLUGINS_DIR)
+-    message(STATUS "Qt6 plugin directory:" "${QT_PLUGINS_DIR}")
+-else()
++if(NOT QT_PLUGINS_DIR)
++    if(IS_ABSOLUTE "${CMAKE_INSTALL_LIBDIR}")
++        set(QT_PLUGINS_DIR "${CMAKE_INSTALL_LIBDIR}/qt6/plugins")
++    else()
++        set(QT_PLUGINS_DIR "${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_LIBDIR}/qt6/plugins")
++    endif()
++endif()
++
++if(NOT QT_PLUGINS_DIR AND TARGET Qt6::Core)
++    get_target_property(_qt6_core_configs Qt6::Core IMPORTED_CONFIGURATIONS)
++    set(_qt6_core_location "")
++    foreach(_qt6_core_config IN LISTS _qt6_core_configs)
++        get_target_property(_qt6_core_location Qt6::Core "IMPORTED_LOCATION_${_qt6_core_config}")
++        if(_qt6_core_location)
++            break()
++        endif()
++    endforeach()
++    if(NOT _qt6_core_location)
++        get_target_property(_qt6_core_location Qt6::Core IMPORTED_LOCATION)
++    endif()
++    if(_qt6_core_location AND NOT "${_qt6_core_location}" MATCHES "-NOTFOUND$")
++        get_filename_component(_qt6_core_libdir "${_qt6_core_location}" DIRECTORY)
++        if(_qt6_core_libdir)
++            set(QT_PLUGINS_DIR "${_qt6_core_libdir}/qt6/plugins")
++        endif()
++    endif()
++endif()
++
++if(NOT QT_PLUGINS_DIR)
++    get_target_property(QT_QMAKE_EXECUTABLE Qt6::qmake IMPORTED_LOCATION)
++    if(QT_QMAKE_EXECUTABLE AND NOT "${QT_QMAKE_EXECUTABLE}" MATCHES "-NOTFOUND$")
++        execute_process(COMMAND "${QT_QMAKE_EXECUTABLE}" -query QT_INSTALL_PLUGINS
++            OUTPUT_VARIABLE QT_PLUGINS_DIR
++            OUTPUT_STRIP_TRAILING_WHITESPACE
++            RESULT_VARIABLE _qt_qmake_result
++        )
++        if(NOT "${_qt_qmake_result}" STREQUAL "0")
++            set(QT_PLUGINS_DIR "")
++        endif()
++    endif()
++endif()
++
++if(NOT QT_PLUGINS_DIR)
+     message(FATAL_ERROR "Qt6 plugin directory cannot be detected.")
+ endif()
+ 
++message(STATUS "Qt6 plugin directory:" "${QT_PLUGINS_DIR}")
++
+ install(TARGETS qtlxqt LIBRARY DESTINATION "${QT_PLUGINS_DIR}/platformthemes")

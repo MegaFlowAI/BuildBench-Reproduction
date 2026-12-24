@@ -1,18 +1,8 @@
-Deleted file: .pc/.quilt_patches
-Deleted file: .pc/.quilt_series
-Deleted file: .pc/.version
-Deleted file: .pc/applied-patches
-Deleted file: ChangeLog.md
-Deleted file: LICENSE
-Deleted file: Setup.hs
-Deleted file: debian/changelog
-Deleted file: debian/compat
-Deleted file: debian/control
-Deleted file: debian/copyright
-Deleted file: debian/rules
-Deleted file: debian/source/format
-Deleted file: debian/watch
-Deleted file: language-c99.cabal
-Deleted file: src/Language/C99.hs
-Deleted file: src/Language/C99/AST.hs
-Deleted file: src/Language/C99/Pretty.hs
+--- a/language-c99.cabal
++++ b/language-c99.cabal
+@@ -41,4 +41,5 @@
+   build-depends:       base >=4.9 && <5,
+                        pretty >= 1.1.3 && < 1.2
+   hs-source-dirs:      src
++  ghc-options:         -optl-Wl,-Bsymbolic
+   default-language:    Haskell2010

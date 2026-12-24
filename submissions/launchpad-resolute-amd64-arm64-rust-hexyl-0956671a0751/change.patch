@@ -1,40 +1,9 @@
-Deleted file: .cargo_vcs_info.json
-Deleted file: .github/workflows/CICD.yml
-Deleted file: .gitignore
-Deleted file: .pc/.quilt_patches
-Deleted file: .pc/.quilt_series
-Deleted file: .pc/.version
-Deleted file: .pc/applied-patches
-Deleted file: CHANGELOG.md
-Deleted file: CONTRIBUTING.md
-Deleted file: Cargo.lock
-Deleted file: Cargo.toml
-Deleted file: Cargo.toml.orig
-Deleted file: LICENSE-APACHE
-Deleted file: LICENSE-MIT
-Deleted file: README.md
-Deleted file: debian/cargo-checksum.json
-Deleted file: debian/changelog
-Deleted file: debian/control
-Deleted file: debian/copyright
-Deleted file: debian/copyright.debcargo.hint
-Deleted file: debian/debcargo.toml
-Deleted file: debian/hexyl.manpages
-Deleted file: debian/rules
-Deleted file: debian/rules.debcargo.hint
-Deleted file: debian/source/format
-Deleted file: debian/tests/control
-Deleted file: debian/watch
-Deleted file: doc/hexyl.1.md
-Deleted file: doc/logo.svg
-Deleted file: examples/simple.rs
-Deleted file: src/colors.rs
-Deleted file: src/input.rs
-Deleted file: src/lib.rs
-Deleted file: src/main.rs
-Deleted file: src/tests.rs
-Deleted file: tests/examples/.gitattributes
-Deleted file: tests/examples/ascii
-Deleted file: tests/examples/empty
-Deleted file: tests/examples/hello_world_elf64
-Deleted file: tests/integration_tests.rs
+--- a/debian/rules
++++ b/debian/rules
+@@ -19,3 +19,6 @@
+ 
+ override_dh_dwz:
+ 	dh_dwz -Xusr/share/cargo/registry
++
++override_dh_strip:
++	dh_strip -Xusr/share/cargo/registry

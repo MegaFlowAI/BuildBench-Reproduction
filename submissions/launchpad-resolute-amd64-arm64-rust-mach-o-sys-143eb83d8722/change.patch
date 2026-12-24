@@ -5,7 +5,7 @@
  pub const INT32_MAX: ::std::os::raw::c_uint = 2147483647;
  pub const INT64_MAX: ::std::os::raw::c_ulonglong = 9223372036854775807;
 -pub const INT8_MIN: ::std::os::raw::c_char = -128;
-+pub const INT8_MIN: ::std::os::raw::c_schar = -128;
++pub const INT8_MIN: i8 = -128;
  pub const INT16_MIN: ::std::os::raw::c_short = -32768;
  pub const INT32_MIN: ::std::os::raw::c_int = -2147483648;
  pub const INT64_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
@@ -14,8 +14,8 @@
  pub const UINT32_MAX: ::std::os::raw::c_uint = 4294967295;
 -pub const UINT64_MAX: ::std::os::raw::c_char = -1;
 -pub const INT_LEAST8_MIN: ::std::os::raw::c_char = -128;
-+pub const UINT64_MAX: ::std::os::raw::c_schar = -1;
-+pub const INT_LEAST8_MIN: ::std::os::raw::c_schar = -128;
++pub const UINT64_MAX: i8 = -1;
++pub const INT_LEAST8_MIN: i8 = -128;
  pub const INT_LEAST16_MIN: ::std::os::raw::c_short = -32768;
  pub const INT_LEAST32_MIN: ::std::os::raw::c_int = -2147483648;
  pub const INT_LEAST64_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
@@ -25,8 +25,8 @@
  pub const UINT_LEAST32_MAX: ::std::os::raw::c_uint = 4294967295;
 -pub const UINT_LEAST64_MAX: ::std::os::raw::c_char = -1;
 -pub const INT_FAST8_MIN: ::std::os::raw::c_char = -128;
-+pub const UINT_LEAST64_MAX: ::std::os::raw::c_schar = -1;
-+pub const INT_FAST8_MIN: ::std::os::raw::c_schar = -128;
++pub const UINT_LEAST64_MAX: i8 = -1;
++pub const INT_FAST8_MIN: i8 = -128;
  pub const INT_FAST16_MIN: ::std::os::raw::c_short = -32768;
  pub const INT_FAST32_MIN: ::std::os::raw::c_int = -2147483648;
  pub const INT_FAST64_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
@@ -35,24 +35,33 @@
  pub const UINT_FAST16_MAX: ::std::os::raw::c_ushort = 65535;
  pub const UINT_FAST32_MAX: ::std::os::raw::c_uint = 4294967295;
 -pub const UINT_FAST64_MAX: ::std::os::raw::c_char = -1;
-+pub const UINT_FAST64_MAX: ::std::os::raw::c_schar = -1;
++pub const UINT_FAST64_MAX: i8 = -1;
  pub const INTPTR_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
  pub const INTPTR_MAX: ::std::os::raw::c_ulonglong = 9223372036854775807;
 -pub const UINTPTR_MAX: ::std::os::raw::c_char = -1;
-+pub const UINTPTR_MAX: ::std::os::raw::c_schar = -1;
++pub const UINTPTR_MAX: i8 = -1;
  pub const INTMAX_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
  pub const INTMAX_MAX: ::std::os::raw::c_ulonglong = 9223372036854775807;
 -pub const UINTMAX_MAX: ::std::os::raw::c_char = -1;
-+pub const UINTMAX_MAX: ::std::os::raw::c_schar = -1;
++pub const UINTMAX_MAX: i8 = -1;
  pub const PTRDIFF_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
  pub const PTRDIFF_MAX: ::std::os::raw::c_ulonglong = 9223372036854775807;
 -pub const SIZE_MAX: ::std::os::raw::c_char = -1;
 -pub const RSIZE_MAX: ::std::os::raw::c_char = -1;
-+pub const SIZE_MAX: ::std::os::raw::c_schar = -1;
-+pub const RSIZE_MAX: ::std::os::raw::c_schar = -1;
++pub const SIZE_MAX: i8 = -1;
++pub const RSIZE_MAX: i8 = -1;
  pub const WINT_MIN: ::std::os::raw::c_int = -2147483648;
  pub const WINT_MAX: ::std::os::raw::c_uint = 2147483647;
  pub const SIG_ATOMIC_MIN: ::std::os::raw::c_int = -2147483648;
+@@ -159,7 +159,7 @@
+ pub type uint_fast16_t = uint16_t;
+ pub type uint_fast32_t = uint32_t;
+ pub type uint_fast64_t = uint64_t;
+-pub type __int8_t = ::std::os::raw::c_char;
++pub type __int8_t = i8;
+ pub type __uint8_t = ::std::os::raw::c_uchar;
+ pub type __int16_t = ::std::os::raw::c_short;
+ pub type __uint16_t = ::std::os::raw::c_ushort;
 --- a/src/compact_unwind_encoding.rs
 +++ b/src/compact_unwind_encoding.rs
 @@ -32,15 +32,15 @@
@@ -60,7 +69,7 @@
  pub const INT32_MAX: ::std::os::raw::c_uint = 2147483647;
  pub const INT64_MAX: ::std::os::raw::c_ulonglong = 9223372036854775807;
 -pub const INT8_MIN: ::std::os::raw::c_char = -128;
-+pub const INT8_MIN: ::std::os::raw::c_schar = -128;
++pub const INT8_MIN: i8 = -128;
  pub const INT16_MIN: ::std::os::raw::c_short = -32768;
  pub const INT32_MIN: ::std::os::raw::c_int = -2147483648;
  pub const INT64_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
@@ -69,8 +78,8 @@
  pub const UINT32_MAX: ::std::os::raw::c_uint = 4294967295;
 -pub const UINT64_MAX: ::std::os::raw::c_char = -1;
 -pub const INT_LEAST8_MIN: ::std::os::raw::c_char = -128;
-+pub const UINT64_MAX: ::std::os::raw::c_schar = -1;
-+pub const INT_LEAST8_MIN: ::std::os::raw::c_schar = -128;
++pub const UINT64_MAX: i8 = -1;
++pub const INT_LEAST8_MIN: i8 = -128;
  pub const INT_LEAST16_MIN: ::std::os::raw::c_short = -32768;
  pub const INT_LEAST32_MIN: ::std::os::raw::c_int = -2147483648;
  pub const INT_LEAST64_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
@@ -80,8 +89,8 @@
  pub const UINT_LEAST32_MAX: ::std::os::raw::c_uint = 4294967295;
 -pub const UINT_LEAST64_MAX: ::std::os::raw::c_char = -1;
 -pub const INT_FAST8_MIN: ::std::os::raw::c_char = -128;
-+pub const UINT_LEAST64_MAX: ::std::os::raw::c_schar = -1;
-+pub const INT_FAST8_MIN: ::std::os::raw::c_schar = -128;
++pub const UINT_LEAST64_MAX: i8 = -1;
++pub const INT_FAST8_MIN: i8 = -128;
  pub const INT_FAST16_MIN: ::std::os::raw::c_short = -32768;
  pub const INT_FAST32_MIN: ::std::os::raw::c_int = -2147483648;
  pub const INT_FAST64_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
@@ -90,24 +99,33 @@
  pub const UINT_FAST16_MAX: ::std::os::raw::c_ushort = 65535;
  pub const UINT_FAST32_MAX: ::std::os::raw::c_uint = 4294967295;
 -pub const UINT_FAST64_MAX: ::std::os::raw::c_char = -1;
-+pub const UINT_FAST64_MAX: ::std::os::raw::c_schar = -1;
++pub const UINT_FAST64_MAX: i8 = -1;
  pub const INTPTR_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
  pub const INTPTR_MAX: ::std::os::raw::c_ulonglong = 9223372036854775807;
 -pub const UINTPTR_MAX: ::std::os::raw::c_char = -1;
-+pub const UINTPTR_MAX: ::std::os::raw::c_schar = -1;
++pub const UINTPTR_MAX: i8 = -1;
  pub const INTMAX_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
  pub const INTMAX_MAX: ::std::os::raw::c_ulonglong = 9223372036854775807;
 -pub const UINTMAX_MAX: ::std::os::raw::c_char = -1;
-+pub const UINTMAX_MAX: ::std::os::raw::c_schar = -1;
++pub const UINTMAX_MAX: i8 = -1;
  pub const PTRDIFF_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
  pub const PTRDIFF_MAX: ::std::os::raw::c_ulonglong = 9223372036854775807;
 -pub const SIZE_MAX: ::std::os::raw::c_char = -1;
 -pub const RSIZE_MAX: ::std::os::raw::c_char = -1;
-+pub const SIZE_MAX: ::std::os::raw::c_schar = -1;
-+pub const RSIZE_MAX: ::std::os::raw::c_schar = -1;
++pub const SIZE_MAX: i8 = -1;
++pub const RSIZE_MAX: i8 = -1;
  pub const WINT_MIN: ::std::os::raw::c_int = -2147483648;
  pub const WINT_MAX: ::std::os::raw::c_uint = 2147483647;
  pub const SIG_ATOMIC_MIN: ::std::os::raw::c_int = -2147483648;
+@@ -105,7 +105,7 @@
+ pub type uint_fast16_t = uint16_t;
+ pub type uint_fast32_t = uint32_t;
+ pub type uint_fast64_t = uint64_t;
+-pub type __int8_t = ::std::os::raw::c_char;
++pub type __int8_t = i8;
+ pub type __uint8_t = ::std::os::raw::c_uchar;
+ pub type __int16_t = ::std::os::raw::c_short;
+ pub type __uint16_t = ::std::os::raw::c_ushort;
 --- a/src/dyld.rs
 +++ b/src/dyld.rs
 @@ -32,15 +32,15 @@
@@ -115,7 +133,7 @@
  pub const INT32_MAX: ::std::os::raw::c_uint = 2147483647;
  pub const INT64_MAX: ::std::os::raw::c_ulonglong = 9223372036854775807;
 -pub const INT8_MIN: ::std::os::raw::c_char = -128;
-+pub const INT8_MIN: ::std::os::raw::c_schar = -128;
++pub const INT8_MIN: i8 = -128;
  pub const INT16_MIN: ::std::os::raw::c_short = -32768;
  pub const INT32_MIN: ::std::os::raw::c_int = -2147483648;
  pub const INT64_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
@@ -124,8 +142,8 @@
  pub const UINT32_MAX: ::std::os::raw::c_uint = 4294967295;
 -pub const UINT64_MAX: ::std::os::raw::c_char = -1;
 -pub const INT_LEAST8_MIN: ::std::os::raw::c_char = -128;
-+pub const UINT64_MAX: ::std::os::raw::c_schar = -1;
-+pub const INT_LEAST8_MIN: ::std::os::raw::c_schar = -128;
++pub const UINT64_MAX: i8 = -1;
++pub const INT_LEAST8_MIN: i8 = -128;
  pub const INT_LEAST16_MIN: ::std::os::raw::c_short = -32768;
  pub const INT_LEAST32_MIN: ::std::os::raw::c_int = -2147483648;
  pub const INT_LEAST64_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
@@ -135,8 +153,8 @@
  pub const UINT_LEAST32_MAX: ::std::os::raw::c_uint = 4294967295;
 -pub const UINT_LEAST64_MAX: ::std::os::raw::c_char = -1;
 -pub const INT_FAST8_MIN: ::std::os::raw::c_char = -128;
-+pub const UINT_LEAST64_MAX: ::std::os::raw::c_schar = -1;
-+pub const INT_FAST8_MIN: ::std::os::raw::c_schar = -128;
++pub const UINT_LEAST64_MAX: i8 = -1;
++pub const INT_FAST8_MIN: i8 = -128;
  pub const INT_FAST16_MIN: ::std::os::raw::c_short = -32768;
  pub const INT_FAST32_MIN: ::std::os::raw::c_int = -2147483648;
  pub const INT_FAST64_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
@@ -145,21 +163,21 @@
  pub const UINT_FAST16_MAX: ::std::os::raw::c_ushort = 65535;
  pub const UINT_FAST32_MAX: ::std::os::raw::c_uint = 4294967295;
 -pub const UINT_FAST64_MAX: ::std::os::raw::c_char = -1;
-+pub const UINT_FAST64_MAX: ::std::os::raw::c_schar = -1;
++pub const UINT_FAST64_MAX: i8 = -1;
  pub const INTPTR_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
  pub const INTPTR_MAX: ::std::os::raw::c_ulonglong = 9223372036854775807;
 -pub const UINTPTR_MAX: ::std::os::raw::c_char = -1;
-+pub const UINTPTR_MAX: ::std::os::raw::c_schar = -1;
++pub const UINTPTR_MAX: i8 = -1;
  pub const INTMAX_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
  pub const INTMAX_MAX: ::std::os::raw::c_ulonglong = 9223372036854775807;
 -pub const UINTMAX_MAX: ::std::os::raw::c_char = -1;
-+pub const UINTMAX_MAX: ::std::os::raw::c_schar = -1;
++pub const UINTMAX_MAX: i8 = -1;
  pub const PTRDIFF_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
  pub const PTRDIFF_MAX: ::std::os::raw::c_ulonglong = 9223372036854775807;
 -pub const SIZE_MAX: ::std::os::raw::c_char = -1;
 -pub const RSIZE_MAX: ::std::os::raw::c_char = -1;
-+pub const SIZE_MAX: ::std::os::raw::c_schar = -1;
-+pub const RSIZE_MAX: ::std::os::raw::c_schar = -1;
++pub const SIZE_MAX: i8 = -1;
++pub const RSIZE_MAX: i8 = -1;
  pub const WINT_MIN: ::std::os::raw::c_int = -2147483648;
  pub const WINT_MAX: ::std::os::raw::c_uint = 2147483647;
  pub const SIG_ATOMIC_MIN: ::std::os::raw::c_int = -2147483648;
@@ -169,11 +187,20 @@
  pub const BIND_SPECIAL_DYLIB_SELF: ::std::os::raw::c_uchar = 0;
 -pub const BIND_SPECIAL_DYLIB_MAIN_EXECUTABLE: ::std::os::raw::c_char = -1;
 -pub const BIND_SPECIAL_DYLIB_FLAT_LOOKUP: ::std::os::raw::c_char = -2;
-+pub const BIND_SPECIAL_DYLIB_MAIN_EXECUTABLE: ::std::os::raw::c_schar = -1;
-+pub const BIND_SPECIAL_DYLIB_FLAT_LOOKUP: ::std::os::raw::c_schar = -2;
++pub const BIND_SPECIAL_DYLIB_MAIN_EXECUTABLE: i8 = -1;
++pub const BIND_SPECIAL_DYLIB_FLAT_LOOKUP: i8 = -2;
  pub const BIND_SYMBOL_FLAGS_WEAK_IMPORT: ::std::os::raw::c_uchar = 1;
  pub const BIND_SYMBOL_FLAGS_NON_WEAK_DEFINITION: ::std::os::raw::c_uchar = 8;
  pub const BIND_OPCODE_MASK: ::std::os::raw::c_uchar = 240;
+@@ -702,7 +702,7 @@
+ pub type uint_fast16_t = uint16_t;
+ pub type uint_fast32_t = uint32_t;
+ pub type uint_fast64_t = uint64_t;
+-pub type __int8_t = ::std::os::raw::c_char;
++pub type __int8_t = i8;
+ pub type __uint8_t = ::std::os::raw::c_uchar;
+ pub type __int16_t = ::std::os::raw::c_short;
+ pub type __uint16_t = ::std::os::raw::c_ushort;
 --- a/src/fat.rs
 +++ b/src/fat.rs
 @@ -32,15 +32,15 @@
@@ -181,7 +208,7 @@
  pub const INT32_MAX: ::std::os::raw::c_uint = 2147483647;
  pub const INT64_MAX: ::std::os::raw::c_ulonglong = 9223372036854775807;
 -pub const INT8_MIN: ::std::os::raw::c_char = -128;
-+pub const INT8_MIN: ::std::os::raw::c_schar = -128;
++pub const INT8_MIN: i8 = -128;
  pub const INT16_MIN: ::std::os::raw::c_short = -32768;
  pub const INT32_MIN: ::std::os::raw::c_int = -2147483648;
  pub const INT64_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
@@ -190,8 +217,8 @@
  pub const UINT32_MAX: ::std::os::raw::c_uint = 4294967295;
 -pub const UINT64_MAX: ::std::os::raw::c_char = -1;
 -pub const INT_LEAST8_MIN: ::std::os::raw::c_char = -128;
-+pub const UINT64_MAX: ::std::os::raw::c_schar = -1;
-+pub const INT_LEAST8_MIN: ::std::os::raw::c_schar = -128;
++pub const UINT64_MAX: i8 = -1;
++pub const INT_LEAST8_MIN: i8 = -128;
  pub const INT_LEAST16_MIN: ::std::os::raw::c_short = -32768;
  pub const INT_LEAST32_MIN: ::std::os::raw::c_int = -2147483648;
  pub const INT_LEAST64_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
@@ -201,8 +228,8 @@
  pub const UINT_LEAST32_MAX: ::std::os::raw::c_uint = 4294967295;
 -pub const UINT_LEAST64_MAX: ::std::os::raw::c_char = -1;
 -pub const INT_FAST8_MIN: ::std::os::raw::c_char = -128;
-+pub const UINT_LEAST64_MAX: ::std::os::raw::c_schar = -1;
-+pub const INT_FAST8_MIN: ::std::os::raw::c_schar = -128;
++pub const UINT_LEAST64_MAX: i8 = -1;
++pub const INT_FAST8_MIN: i8 = -128;
  pub const INT_FAST16_MIN: ::std::os::raw::c_short = -32768;
  pub const INT_FAST32_MIN: ::std::os::raw::c_int = -2147483648;
  pub const INT_FAST64_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
@@ -211,24 +238,33 @@
  pub const UINT_FAST16_MAX: ::std::os::raw::c_ushort = 65535;
  pub const UINT_FAST32_MAX: ::std::os::raw::c_uint = 4294967295;
 -pub const UINT_FAST64_MAX: ::std::os::raw::c_char = -1;
-+pub const UINT_FAST64_MAX: ::std::os::raw::c_schar = -1;
++pub const UINT_FAST64_MAX: i8 = -1;
  pub const INTPTR_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
  pub const INTPTR_MAX: ::std::os::raw::c_ulonglong = 9223372036854775807;
 -pub const UINTPTR_MAX: ::std::os::raw::c_char = -1;
-+pub const UINTPTR_MAX: ::std::os::raw::c_schar = -1;
++pub const UINTPTR_MAX: i8 = -1;
  pub const INTMAX_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
  pub const INTMAX_MAX: ::std::os::raw::c_ulonglong = 9223372036854775807;
 -pub const UINTMAX_MAX: ::std::os::raw::c_char = -1;
-+pub const UINTMAX_MAX: ::std::os::raw::c_schar = -1;
++pub const UINTMAX_MAX: i8 = -1;
  pub const PTRDIFF_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
  pub const PTRDIFF_MAX: ::std::os::raw::c_ulonglong = 9223372036854775807;
 -pub const SIZE_MAX: ::std::os::raw::c_char = -1;
 -pub const RSIZE_MAX: ::std::os::raw::c_char = -1;
-+pub const SIZE_MAX: ::std::os::raw::c_schar = -1;
-+pub const RSIZE_MAX: ::std::os::raw::c_schar = -1;
++pub const SIZE_MAX: i8 = -1;
++pub const RSIZE_MAX: i8 = -1;
  pub const WINT_MIN: ::std::os::raw::c_int = -2147483648;
  pub const WINT_MAX: ::std::os::raw::c_uint = 2147483647;
  pub const SIG_ATOMIC_MIN: ::std::os::raw::c_int = -2147483648;
+@@ -161,7 +161,7 @@
+ pub type uint_fast16_t = uint16_t;
+ pub type uint_fast32_t = uint32_t;
+ pub type uint_fast64_t = uint64_t;
+-pub type __int8_t = ::std::os::raw::c_char;
++pub type __int8_t = i8;
+ pub type __uint8_t = ::std::os::raw::c_uchar;
+ pub type __int16_t = ::std::os::raw::c_short;
+ pub type __uint16_t = ::std::os::raw::c_ushort;
 --- a/src/getsect.rs
 +++ b/src/getsect.rs
 @@ -32,15 +32,15 @@
@@ -236,7 +272,7 @@
  pub const INT32_MAX: ::std::os::raw::c_uint = 2147483647;
  pub const INT64_MAX: ::std::os::raw::c_ulonglong = 9223372036854775807;
 -pub const INT8_MIN: ::std::os::raw::c_char = -128;
-+pub const INT8_MIN: ::std::os::raw::c_schar = -128;
++pub const INT8_MIN: i8 = -128;
  pub const INT16_MIN: ::std::os::raw::c_short = -32768;
  pub const INT32_MIN: ::std::os::raw::c_int = -2147483648;
  pub const INT64_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
@@ -245,8 +281,8 @@
  pub const UINT32_MAX: ::std::os::raw::c_uint = 4294967295;
 -pub const UINT64_MAX: ::std::os::raw::c_char = -1;
 -pub const INT_LEAST8_MIN: ::std::os::raw::c_char = -128;
-+pub const UINT64_MAX: ::std::os::raw::c_schar = -1;
-+pub const INT_LEAST8_MIN: ::std::os::raw::c_schar = -128;
++pub const UINT64_MAX: i8 = -1;
++pub const INT_LEAST8_MIN: i8 = -128;
  pub const INT_LEAST16_MIN: ::std::os::raw::c_short = -32768;
  pub const INT_LEAST32_MIN: ::std::os::raw::c_int = -2147483648;
  pub const INT_LEAST64_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
@@ -256,8 +292,8 @@
  pub const UINT_LEAST32_MAX: ::std::os::raw::c_uint = 4294967295;
 -pub const UINT_LEAST64_MAX: ::std::os::raw::c_char = -1;
 -pub const INT_FAST8_MIN: ::std::os::raw::c_char = -128;
-+pub const UINT_LEAST64_MAX: ::std::os::raw::c_schar = -1;
-+pub const INT_FAST8_MIN: ::std::os::raw::c_schar = -128;
++pub const UINT_LEAST64_MAX: i8 = -1;
++pub const INT_FAST8_MIN: i8 = -128;
  pub const INT_FAST16_MIN: ::std::os::raw::c_short = -32768;
  pub const INT_FAST32_MIN: ::std::os::raw::c_int = -2147483648;
  pub const INT_FAST64_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
@@ -266,21 +302,21 @@
  pub const UINT_FAST16_MAX: ::std::os::raw::c_ushort = 65535;
  pub const UINT_FAST32_MAX: ::std::os::raw::c_uint = 4294967295;
 -pub const UINT_FAST64_MAX: ::std::os::raw::c_char = -1;
-+pub const UINT_FAST64_MAX: ::std::os::raw::c_schar = -1;
++pub const UINT_FAST64_MAX: i8 = -1;
  pub const INTPTR_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
  pub const INTPTR_MAX: ::std::os::raw::c_ulonglong = 9223372036854775807;
 -pub const UINTPTR_MAX: ::std::os::raw::c_char = -1;
-+pub const UINTPTR_MAX: ::std::os::raw::c_schar = -1;
++pub const UINTPTR_MAX: i8 = -1;
  pub const INTMAX_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
  pub const INTMAX_MAX: ::std::os::raw::c_ulonglong = 9223372036854775807;
 -pub const UINTMAX_MAX: ::std::os::raw::c_char = -1;
-+pub const UINTMAX_MAX: ::std::os::raw::c_schar = -1;
++pub const UINTMAX_MAX: i8 = -1;
  pub const PTRDIFF_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
  pub const PTRDIFF_MAX: ::std::os::raw::c_ulonglong = 9223372036854775807;
 -pub const SIZE_MAX: ::std::os::raw::c_char = -1;
 -pub const RSIZE_MAX: ::std::os::raw::c_char = -1;
-+pub const SIZE_MAX: ::std::os::raw::c_schar = -1;
-+pub const RSIZE_MAX: ::std::os::raw::c_schar = -1;
++pub const SIZE_MAX: i8 = -1;
++pub const RSIZE_MAX: i8 = -1;
  pub const WINT_MIN: ::std::os::raw::c_int = -2147483648;
  pub const WINT_MAX: ::std::os::raw::c_uint = 2147483647;
  pub const SIG_ATOMIC_MIN: ::std::os::raw::c_int = -2147483648;
@@ -290,11 +326,20 @@
  pub const BIND_SPECIAL_DYLIB_SELF: ::std::os::raw::c_uchar = 0;
 -pub const BIND_SPECIAL_DYLIB_MAIN_EXECUTABLE: ::std::os::raw::c_char = -1;
 -pub const BIND_SPECIAL_DYLIB_FLAT_LOOKUP: ::std::os::raw::c_char = -2;
-+pub const BIND_SPECIAL_DYLIB_MAIN_EXECUTABLE: ::std::os::raw::c_schar = -1;
-+pub const BIND_SPECIAL_DYLIB_FLAT_LOOKUP: ::std::os::raw::c_schar = -2;
++pub const BIND_SPECIAL_DYLIB_MAIN_EXECUTABLE: i8 = -1;
++pub const BIND_SPECIAL_DYLIB_FLAT_LOOKUP: i8 = -2;
  pub const BIND_SYMBOL_FLAGS_WEAK_IMPORT: ::std::os::raw::c_uchar = 1;
  pub const BIND_SYMBOL_FLAGS_NON_WEAK_DEFINITION: ::std::os::raw::c_uchar = 8;
  pub const BIND_OPCODE_MASK: ::std::os::raw::c_uchar = 240;
+@@ -634,7 +634,7 @@
+ pub type uint_fast16_t = uint16_t;
+ pub type uint_fast32_t = uint32_t;
+ pub type uint_fast64_t = uint64_t;
+-pub type __int8_t = ::std::os::raw::c_char;
++pub type __int8_t = i8;
+ pub type __uint8_t = ::std::os::raw::c_uchar;
+ pub type __int16_t = ::std::os::raw::c_short;
+ pub type __uint16_t = ::std::os::raw::c_ushort;
 --- a/src/i386/swap.rs
 +++ b/src/i386/swap.rs
 @@ -32,15 +32,15 @@
@@ -302,7 +347,7 @@
  pub const INT32_MAX: ::std::os::raw::c_uint = 2147483647;
  pub const INT64_MAX: ::std::os::raw::c_ulonglong = 9223372036854775807;
 -pub const INT8_MIN: ::std::os::raw::c_char = -128;
-+pub const INT8_MIN: ::std::os::raw::c_schar = -128;
++pub const INT8_MIN: i8 = -128;
  pub const INT16_MIN: ::std::os::raw::c_short = -32768;
  pub const INT32_MIN: ::std::os::raw::c_int = -2147483648;
  pub const INT64_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
@@ -311,8 +356,8 @@
  pub const UINT32_MAX: ::std::os::raw::c_uint = 4294967295;
 -pub const UINT64_MAX: ::std::os::raw::c_char = -1;
 -pub const INT_LEAST8_MIN: ::std::os::raw::c_char = -128;
-+pub const UINT64_MAX: ::std::os::raw::c_schar = -1;
-+pub const INT_LEAST8_MIN: ::std::os::raw::c_schar = -128;
++pub const UINT64_MAX: i8 = -1;
++pub const INT_LEAST8_MIN: i8 = -128;
  pub const INT_LEAST16_MIN: ::std::os::raw::c_short = -32768;
  pub const INT_LEAST32_MIN: ::std::os::raw::c_int = -2147483648;
  pub const INT_LEAST64_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
@@ -322,8 +367,8 @@
  pub const UINT_LEAST32_MAX: ::std::os::raw::c_uint = 4294967295;
 -pub const UINT_LEAST64_MAX: ::std::os::raw::c_char = -1;
 -pub const INT_FAST8_MIN: ::std::os::raw::c_char = -128;
-+pub const UINT_LEAST64_MAX: ::std::os::raw::c_schar = -1;
-+pub const INT_FAST8_MIN: ::std::os::raw::c_schar = -128;
++pub const UINT_LEAST64_MAX: i8 = -1;
++pub const INT_FAST8_MIN: i8 = -128;
  pub const INT_FAST16_MIN: ::std::os::raw::c_short = -32768;
  pub const INT_FAST32_MIN: ::std::os::raw::c_int = -2147483648;
  pub const INT_FAST64_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
@@ -332,24 +377,33 @@
  pub const UINT_FAST16_MAX: ::std::os::raw::c_ushort = 65535;
  pub const UINT_FAST32_MAX: ::std::os::raw::c_uint = 4294967295;
 -pub const UINT_FAST64_MAX: ::std::os::raw::c_char = -1;
-+pub const UINT_FAST64_MAX: ::std::os::raw::c_schar = -1;
++pub const UINT_FAST64_MAX: i8 = -1;
  pub const INTPTR_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
  pub const INTPTR_MAX: ::std::os::raw::c_ulonglong = 9223372036854775807;
 -pub const UINTPTR_MAX: ::std::os::raw::c_char = -1;
-+pub const UINTPTR_MAX: ::std::os::raw::c_schar = -1;
++pub const UINTPTR_MAX: i8 = -1;
  pub const INTMAX_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
  pub const INTMAX_MAX: ::std::os::raw::c_ulonglong = 9223372036854775807;
 -pub const UINTMAX_MAX: ::std::os::raw::c_char = -1;
-+pub const UINTMAX_MAX: ::std::os::raw::c_schar = -1;
++pub const UINTMAX_MAX: i8 = -1;
  pub const PTRDIFF_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
  pub const PTRDIFF_MAX: ::std::os::raw::c_ulonglong = 9223372036854775807;
 -pub const SIZE_MAX: ::std::os::raw::c_char = -1;
 -pub const RSIZE_MAX: ::std::os::raw::c_char = -1;
-+pub const SIZE_MAX: ::std::os::raw::c_schar = -1;
-+pub const RSIZE_MAX: ::std::os::raw::c_schar = -1;
++pub const SIZE_MAX: i8 = -1;
++pub const RSIZE_MAX: i8 = -1;
  pub const WINT_MIN: ::std::os::raw::c_int = -2147483648;
  pub const WINT_MAX: ::std::os::raw::c_uint = 2147483647;
  pub const SIG_ATOMIC_MIN: ::std::os::raw::c_int = -2147483648;
+@@ -406,7 +406,7 @@
+ pub type uint_fast16_t = uint16_t;
+ pub type uint_fast32_t = uint32_t;
+ pub type uint_fast64_t = uint64_t;
+-pub type __int8_t = ::std::os::raw::c_char;
++pub type __int8_t = i8;
+ pub type __uint8_t = ::std::os::raw::c_uchar;
+ pub type __int16_t = ::std::os::raw::c_short;
+ pub type __uint16_t = ::std::os::raw::c_ushort;
 --- a/src/ldsyms.rs
 +++ b/src/ldsyms.rs
 @@ -32,15 +32,15 @@
@@ -357,7 +411,7 @@
  pub const INT32_MAX: ::std::os::raw::c_uint = 2147483647;
  pub const INT64_MAX: ::std::os::raw::c_ulonglong = 9223372036854775807;
 -pub const INT8_MIN: ::std::os::raw::c_char = -128;
-+pub const INT8_MIN: ::std::os::raw::c_schar = -128;
++pub const INT8_MIN: i8 = -128;
  pub const INT16_MIN: ::std::os::raw::c_short = -32768;
  pub const INT32_MIN: ::std::os::raw::c_int = -2147483648;
  pub const INT64_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
@@ -366,8 +420,8 @@
  pub const UINT32_MAX: ::std::os::raw::c_uint = 4294967295;
 -pub const UINT64_MAX: ::std::os::raw::c_char = -1;
 -pub const INT_LEAST8_MIN: ::std::os::raw::c_char = -128;
-+pub const UINT64_MAX: ::std::os::raw::c_schar = -1;
-+pub const INT_LEAST8_MIN: ::std::os::raw::c_schar = -128;
++pub const UINT64_MAX: i8 = -1;
++pub const INT_LEAST8_MIN: i8 = -128;
  pub const INT_LEAST16_MIN: ::std::os::raw::c_short = -32768;
  pub const INT_LEAST32_MIN: ::std::os::raw::c_int = -2147483648;
  pub const INT_LEAST64_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
@@ -377,8 +431,8 @@
  pub const UINT_LEAST32_MAX: ::std::os::raw::c_uint = 4294967295;
 -pub const UINT_LEAST64_MAX: ::std::os::raw::c_char = -1;
 -pub const INT_FAST8_MIN: ::std::os::raw::c_char = -128;
-+pub const UINT_LEAST64_MAX: ::std::os::raw::c_schar = -1;
-+pub const INT_FAST8_MIN: ::std::os::raw::c_schar = -128;
++pub const UINT_LEAST64_MAX: i8 = -1;
++pub const INT_FAST8_MIN: i8 = -128;
  pub const INT_FAST16_MIN: ::std::os::raw::c_short = -32768;
  pub const INT_FAST32_MIN: ::std::os::raw::c_int = -2147483648;
  pub const INT_FAST64_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
@@ -387,21 +441,21 @@
  pub const UINT_FAST16_MAX: ::std::os::raw::c_ushort = 65535;
  pub const UINT_FAST32_MAX: ::std::os::raw::c_uint = 4294967295;
 -pub const UINT_FAST64_MAX: ::std::os::raw::c_char = -1;
-+pub const UINT_FAST64_MAX: ::std::os::raw::c_schar = -1;
++pub const UINT_FAST64_MAX: i8 = -1;
  pub const INTPTR_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
  pub const INTPTR_MAX: ::std::os::raw::c_ulonglong = 9223372036854775807;
 -pub const UINTPTR_MAX: ::std::os::raw::c_char = -1;
-+pub const UINTPTR_MAX: ::std::os::raw::c_schar = -1;
++pub const UINTPTR_MAX: i8 = -1;
  pub const INTMAX_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
  pub const INTMAX_MAX: ::std::os::raw::c_ulonglong = 9223372036854775807;
 -pub const UINTMAX_MAX: ::std::os::raw::c_char = -1;
-+pub const UINTMAX_MAX: ::std::os::raw::c_schar = -1;
++pub const UINTMAX_MAX: i8 = -1;
  pub const PTRDIFF_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
  pub const PTRDIFF_MAX: ::std::os::raw::c_ulonglong = 9223372036854775807;
 -pub const SIZE_MAX: ::std::os::raw::c_char = -1;
 -pub const RSIZE_MAX: ::std::os::raw::c_char = -1;
-+pub const SIZE_MAX: ::std::os::raw::c_schar = -1;
-+pub const RSIZE_MAX: ::std::os::raw::c_schar = -1;
++pub const SIZE_MAX: i8 = -1;
++pub const RSIZE_MAX: i8 = -1;
  pub const WINT_MIN: ::std::os::raw::c_int = -2147483648;
  pub const WINT_MAX: ::std::os::raw::c_uint = 2147483647;
  pub const SIG_ATOMIC_MIN: ::std::os::raw::c_int = -2147483648;
@@ -411,11 +465,20 @@
  pub const BIND_SPECIAL_DYLIB_SELF: ::std::os::raw::c_uchar = 0;
 -pub const BIND_SPECIAL_DYLIB_MAIN_EXECUTABLE: ::std::os::raw::c_char = -1;
 -pub const BIND_SPECIAL_DYLIB_FLAT_LOOKUP: ::std::os::raw::c_char = -2;
-+pub const BIND_SPECIAL_DYLIB_MAIN_EXECUTABLE: ::std::os::raw::c_schar = -1;
-+pub const BIND_SPECIAL_DYLIB_FLAT_LOOKUP: ::std::os::raw::c_schar = -2;
++pub const BIND_SPECIAL_DYLIB_MAIN_EXECUTABLE: i8 = -1;
++pub const BIND_SPECIAL_DYLIB_FLAT_LOOKUP: i8 = -2;
  pub const BIND_SYMBOL_FLAGS_WEAK_IMPORT: ::std::os::raw::c_uchar = 1;
  pub const BIND_SYMBOL_FLAGS_NON_WEAK_DEFINITION: ::std::os::raw::c_uchar = 8;
  pub const BIND_OPCODE_MASK: ::std::os::raw::c_uchar = 240;
+@@ -634,7 +634,7 @@
+ pub type uint_fast16_t = uint16_t;
+ pub type uint_fast32_t = uint32_t;
+ pub type uint_fast64_t = uint64_t;
+-pub type __int8_t = ::std::os::raw::c_char;
++pub type __int8_t = i8;
+ pub type __uint8_t = ::std::os::raw::c_uchar;
+ pub type __int16_t = ::std::os::raw::c_short;
+ pub type __uint16_t = ::std::os::raw::c_ushort;
 --- a/src/loader.rs
 +++ b/src/loader.rs
 @@ -32,15 +32,15 @@
@@ -423,7 +486,7 @@
  pub const INT32_MAX: ::std::os::raw::c_uint = 2147483647;
  pub const INT64_MAX: ::std::os::raw::c_ulonglong = 9223372036854775807;
 -pub const INT8_MIN: ::std::os::raw::c_char = -128;
-+pub const INT8_MIN: ::std::os::raw::c_schar = -128;
++pub const INT8_MIN: i8 = -128;
  pub const INT16_MIN: ::std::os::raw::c_short = -32768;
  pub const INT32_MIN: ::std::os::raw::c_int = -2147483648;
  pub const INT64_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
@@ -432,8 +495,8 @@
  pub const UINT32_MAX: ::std::os::raw::c_uint = 4294967295;
 -pub const UINT64_MAX: ::std::os::raw::c_char = -1;
 -pub const INT_LEAST8_MIN: ::std::os::raw::c_char = -128;
-+pub const UINT64_MAX: ::std::os::raw::c_schar = -1;
-+pub const INT_LEAST8_MIN: ::std::os::raw::c_schar = -128;
++pub const UINT64_MAX: i8 = -1;
++pub const INT_LEAST8_MIN: i8 = -128;
  pub const INT_LEAST16_MIN: ::std::os::raw::c_short = -32768;
  pub const INT_LEAST32_MIN: ::std::os::raw::c_int = -2147483648;
  pub const INT_LEAST64_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
@@ -443,8 +506,8 @@
  pub const UINT_LEAST32_MAX: ::std::os::raw::c_uint = 4294967295;
 -pub const UINT_LEAST64_MAX: ::std::os::raw::c_char = -1;
 -pub const INT_FAST8_MIN: ::std::os::raw::c_char = -128;
-+pub const UINT_LEAST64_MAX: ::std::os::raw::c_schar = -1;
-+pub const INT_FAST8_MIN: ::std::os::raw::c_schar = -128;
++pub const UINT_LEAST64_MAX: i8 = -1;
++pub const INT_FAST8_MIN: i8 = -128;
  pub const INT_FAST16_MIN: ::std::os::raw::c_short = -32768;
  pub const INT_FAST32_MIN: ::std::os::raw::c_int = -2147483648;
  pub const INT_FAST64_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
@@ -453,21 +516,21 @@
  pub const UINT_FAST16_MAX: ::std::os::raw::c_ushort = 65535;
  pub const UINT_FAST32_MAX: ::std::os::raw::c_uint = 4294967295;
 -pub const UINT_FAST64_MAX: ::std::os::raw::c_char = -1;
-+pub const UINT_FAST64_MAX: ::std::os::raw::c_schar = -1;
++pub const UINT_FAST64_MAX: i8 = -1;
  pub const INTPTR_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
  pub const INTPTR_MAX: ::std::os::raw::c_ulonglong = 9223372036854775807;
 -pub const UINTPTR_MAX: ::std::os::raw::c_char = -1;
-+pub const UINTPTR_MAX: ::std::os::raw::c_schar = -1;
++pub const UINTPTR_MAX: i8 = -1;
  pub const INTMAX_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
  pub const INTMAX_MAX: ::std::os::raw::c_ulonglong = 9223372036854775807;
 -pub const UINTMAX_MAX: ::std::os::raw::c_char = -1;
-+pub const UINTMAX_MAX: ::std::os::raw::c_schar = -1;
++pub const UINTMAX_MAX: i8 = -1;
  pub const PTRDIFF_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
  pub const PTRDIFF_MAX: ::std::os::raw::c_ulonglong = 9223372036854775807;
 -pub const SIZE_MAX: ::std::os::raw::c_char = -1;
 -pub const RSIZE_MAX: ::std::os::raw::c_char = -1;
-+pub const SIZE_MAX: ::std::os::raw::c_schar = -1;
-+pub const RSIZE_MAX: ::std::os::raw::c_schar = -1;
++pub const SIZE_MAX: i8 = -1;
++pub const RSIZE_MAX: i8 = -1;
  pub const WINT_MIN: ::std::os::raw::c_int = -2147483648;
  pub const WINT_MAX: ::std::os::raw::c_uint = 2147483647;
  pub const SIG_ATOMIC_MIN: ::std::os::raw::c_int = -2147483648;
@@ -477,11 +540,20 @@
  pub const BIND_SPECIAL_DYLIB_SELF: ::std::os::raw::c_uchar = 0;
 -pub const BIND_SPECIAL_DYLIB_MAIN_EXECUTABLE: ::std::os::raw::c_char = -1;
 -pub const BIND_SPECIAL_DYLIB_FLAT_LOOKUP: ::std::os::raw::c_char = -2;
-+pub const BIND_SPECIAL_DYLIB_MAIN_EXECUTABLE: ::std::os::raw::c_schar = -1;
-+pub const BIND_SPECIAL_DYLIB_FLAT_LOOKUP: ::std::os::raw::c_schar = -2;
++pub const BIND_SPECIAL_DYLIB_MAIN_EXECUTABLE: i8 = -1;
++pub const BIND_SPECIAL_DYLIB_FLAT_LOOKUP: i8 = -2;
  pub const BIND_SYMBOL_FLAGS_WEAK_IMPORT: ::std::os::raw::c_uchar = 1;
  pub const BIND_SYMBOL_FLAGS_NON_WEAK_DEFINITION: ::std::os::raw::c_uchar = 8;
  pub const BIND_OPCODE_MASK: ::std::os::raw::c_uchar = 240;
+@@ -634,7 +634,7 @@
+ pub type uint_fast16_t = uint16_t;
+ pub type uint_fast32_t = uint32_t;
+ pub type uint_fast64_t = uint64_t;
+-pub type __int8_t = ::std::os::raw::c_char;
++pub type __int8_t = i8;
+ pub type __uint8_t = ::std::os::raw::c_uchar;
+ pub type __int16_t = ::std::os::raw::c_short;
+ pub type __uint16_t = ::std::os::raw::c_ushort;
 --- a/src/nlist.rs
 +++ b/src/nlist.rs
 @@ -32,15 +32,15 @@
@@ -489,7 +561,7 @@
  pub const INT32_MAX: ::std::os::raw::c_uint = 2147483647;
  pub const INT64_MAX: ::std::os::raw::c_ulonglong = 9223372036854775807;
 -pub const INT8_MIN: ::std::os::raw::c_char = -128;
-+pub const INT8_MIN: ::std::os::raw::c_schar = -128;
++pub const INT8_MIN: i8 = -128;
  pub const INT16_MIN: ::std::os::raw::c_short = -32768;
  pub const INT32_MIN: ::std::os::raw::c_int = -2147483648;
  pub const INT64_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
@@ -498,8 +570,8 @@
  pub const UINT32_MAX: ::std::os::raw::c_uint = 4294967295;
 -pub const UINT64_MAX: ::std::os::raw::c_char = -1;
 -pub const INT_LEAST8_MIN: ::std::os::raw::c_char = -128;
-+pub const UINT64_MAX: ::std::os::raw::c_schar = -1;
-+pub const INT_LEAST8_MIN: ::std::os::raw::c_schar = -128;
++pub const UINT64_MAX: i8 = -1;
++pub const INT_LEAST8_MIN: i8 = -128;
  pub const INT_LEAST16_MIN: ::std::os::raw::c_short = -32768;
  pub const INT_LEAST32_MIN: ::std::os::raw::c_int = -2147483648;
  pub const INT_LEAST64_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
@@ -509,8 +581,8 @@
  pub const UINT_LEAST32_MAX: ::std::os::raw::c_uint = 4294967295;
 -pub const UINT_LEAST64_MAX: ::std::os::raw::c_char = -1;
 -pub const INT_FAST8_MIN: ::std::os::raw::c_char = -128;
-+pub const UINT_LEAST64_MAX: ::std::os::raw::c_schar = -1;
-+pub const INT_FAST8_MIN: ::std::os::raw::c_schar = -128;
++pub const UINT_LEAST64_MAX: i8 = -1;
++pub const INT_FAST8_MIN: i8 = -128;
  pub const INT_FAST16_MIN: ::std::os::raw::c_short = -32768;
  pub const INT_FAST32_MIN: ::std::os::raw::c_int = -2147483648;
  pub const INT_FAST64_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
@@ -519,24 +591,33 @@
  pub const UINT_FAST16_MAX: ::std::os::raw::c_ushort = 65535;
  pub const UINT_FAST32_MAX: ::std::os::raw::c_uint = 4294967295;
 -pub const UINT_FAST64_MAX: ::std::os::raw::c_char = -1;
-+pub const UINT_FAST64_MAX: ::std::os::raw::c_schar = -1;
++pub const UINT_FAST64_MAX: i8 = -1;
  pub const INTPTR_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
  pub const INTPTR_MAX: ::std::os::raw::c_ulonglong = 9223372036854775807;
 -pub const UINTPTR_MAX: ::std::os::raw::c_char = -1;
-+pub const UINTPTR_MAX: ::std::os::raw::c_schar = -1;
++pub const UINTPTR_MAX: i8 = -1;
  pub const INTMAX_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
  pub const INTMAX_MAX: ::std::os::raw::c_ulonglong = 9223372036854775807;
 -pub const UINTMAX_MAX: ::std::os::raw::c_char = -1;
-+pub const UINTMAX_MAX: ::std::os::raw::c_schar = -1;
++pub const UINTMAX_MAX: i8 = -1;
  pub const PTRDIFF_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
  pub const PTRDIFF_MAX: ::std::os::raw::c_ulonglong = 9223372036854775807;
 -pub const SIZE_MAX: ::std::os::raw::c_char = -1;
 -pub const RSIZE_MAX: ::std::os::raw::c_char = -1;
-+pub const SIZE_MAX: ::std::os::raw::c_schar = -1;
-+pub const RSIZE_MAX: ::std::os::raw::c_schar = -1;
++pub const SIZE_MAX: i8 = -1;
++pub const RSIZE_MAX: i8 = -1;
  pub const WINT_MIN: ::std::os::raw::c_int = -2147483648;
  pub const WINT_MAX: ::std::os::raw::c_uint = 2147483647;
  pub const SIG_ATOMIC_MIN: ::std::os::raw::c_int = -2147483648;
+@@ -134,7 +134,7 @@
+ pub type uint_fast16_t = uint16_t;
+ pub type uint_fast32_t = uint32_t;
+ pub type uint_fast64_t = uint64_t;
+-pub type __int8_t = ::std::os::raw::c_char;
++pub type __int8_t = i8;
+ pub type __uint8_t = ::std::os::raw::c_uchar;
+ pub type __int16_t = ::std::os::raw::c_short;
+ pub type __uint16_t = ::std::os::raw::c_ushort;
 --- a/src/ranlib.rs
 +++ b/src/ranlib.rs
 @@ -32,15 +32,15 @@
@@ -544,7 +625,7 @@
  pub const INT32_MAX: ::std::os::raw::c_uint = 2147483647;
  pub const INT64_MAX: ::std::os::raw::c_ulonglong = 9223372036854775807;
 -pub const INT8_MIN: ::std::os::raw::c_char = -128;
-+pub const INT8_MIN: ::std::os::raw::c_schar = -128;
++pub const INT8_MIN: i8 = -128;
  pub const INT16_MIN: ::std::os::raw::c_short = -32768;
  pub const INT32_MIN: ::std::os::raw::c_int = -2147483648;
  pub const INT64_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
@@ -553,8 +634,8 @@
  pub const UINT32_MAX: ::std::os::raw::c_uint = 4294967295;
 -pub const UINT64_MAX: ::std::os::raw::c_char = -1;
 -pub const INT_LEAST8_MIN: ::std::os::raw::c_char = -128;
-+pub const UINT64_MAX: ::std::os::raw::c_schar = -1;
-+pub const INT_LEAST8_MIN: ::std::os::raw::c_schar = -128;
++pub const UINT64_MAX: i8 = -1;
++pub const INT_LEAST8_MIN: i8 = -128;
  pub const INT_LEAST16_MIN: ::std::os::raw::c_short = -32768;
  pub const INT_LEAST32_MIN: ::std::os::raw::c_int = -2147483648;
  pub const INT_LEAST64_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
@@ -564,8 +645,8 @@
  pub const UINT_LEAST32_MAX: ::std::os::raw::c_uint = 4294967295;
 -pub const UINT_LEAST64_MAX: ::std::os::raw::c_char = -1;
 -pub const INT_FAST8_MIN: ::std::os::raw::c_char = -128;
-+pub const UINT_LEAST64_MAX: ::std::os::raw::c_schar = -1;
-+pub const INT_FAST8_MIN: ::std::os::raw::c_schar = -128;
++pub const UINT_LEAST64_MAX: i8 = -1;
++pub const INT_FAST8_MIN: i8 = -128;
  pub const INT_FAST16_MIN: ::std::os::raw::c_short = -32768;
  pub const INT_FAST32_MIN: ::std::os::raw::c_int = -2147483648;
  pub const INT_FAST64_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
@@ -574,24 +655,33 @@
  pub const UINT_FAST16_MAX: ::std::os::raw::c_ushort = 65535;
  pub const UINT_FAST32_MAX: ::std::os::raw::c_uint = 4294967295;
 -pub const UINT_FAST64_MAX: ::std::os::raw::c_char = -1;
-+pub const UINT_FAST64_MAX: ::std::os::raw::c_schar = -1;
++pub const UINT_FAST64_MAX: i8 = -1;
  pub const INTPTR_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
  pub const INTPTR_MAX: ::std::os::raw::c_ulonglong = 9223372036854775807;
 -pub const UINTPTR_MAX: ::std::os::raw::c_char = -1;
-+pub const UINTPTR_MAX: ::std::os::raw::c_schar = -1;
++pub const UINTPTR_MAX: i8 = -1;
  pub const INTMAX_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
  pub const INTMAX_MAX: ::std::os::raw::c_ulonglong = 9223372036854775807;
 -pub const UINTMAX_MAX: ::std::os::raw::c_char = -1;
-+pub const UINTMAX_MAX: ::std::os::raw::c_schar = -1;
++pub const UINTMAX_MAX: i8 = -1;
  pub const PTRDIFF_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
  pub const PTRDIFF_MAX: ::std::os::raw::c_ulonglong = 9223372036854775807;
 -pub const SIZE_MAX: ::std::os::raw::c_char = -1;
 -pub const RSIZE_MAX: ::std::os::raw::c_char = -1;
-+pub const SIZE_MAX: ::std::os::raw::c_schar = -1;
-+pub const RSIZE_MAX: ::std::os::raw::c_schar = -1;
++pub const SIZE_MAX: i8 = -1;
++pub const RSIZE_MAX: i8 = -1;
  pub const WINT_MIN: ::std::os::raw::c_int = -2147483648;
  pub const WINT_MAX: ::std::os::raw::c_uint = 2147483647;
  pub const SIG_ATOMIC_MIN: ::std::os::raw::c_int = -2147483648;
+@@ -116,7 +116,7 @@
+ pub type uint_fast16_t = uint16_t;
+ pub type uint_fast32_t = uint32_t;
+ pub type uint_fast64_t = uint64_t;
+-pub type __int8_t = ::std::os::raw::c_char;
++pub type __int8_t = i8;
+ pub type __uint8_t = ::std::os::raw::c_uchar;
+ pub type __int16_t = ::std::os::raw::c_short;
+ pub type __uint16_t = ::std::os::raw::c_ushort;
 --- a/src/reloc.rs
 +++ b/src/reloc.rs
 @@ -32,15 +32,15 @@
@@ -599,7 +689,7 @@
  pub const INT32_MAX: ::std::os::raw::c_uint = 2147483647;
  pub const INT64_MAX: ::std::os::raw::c_ulonglong = 9223372036854775807;
 -pub const INT8_MIN: ::std::os::raw::c_char = -128;
-+pub const INT8_MIN: ::std::os::raw::c_schar = -128;
++pub const INT8_MIN: i8 = -128;
  pub const INT16_MIN: ::std::os::raw::c_short = -32768;
  pub const INT32_MIN: ::std::os::raw::c_int = -2147483648;
  pub const INT64_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
@@ -608,8 +698,8 @@
  pub const UINT32_MAX: ::std::os::raw::c_uint = 4294967295;
 -pub const UINT64_MAX: ::std::os::raw::c_char = -1;
 -pub const INT_LEAST8_MIN: ::std::os::raw::c_char = -128;
-+pub const UINT64_MAX: ::std::os::raw::c_schar = -1;
-+pub const INT_LEAST8_MIN: ::std::os::raw::c_schar = -128;
++pub const UINT64_MAX: i8 = -1;
++pub const INT_LEAST8_MIN: i8 = -128;
  pub const INT_LEAST16_MIN: ::std::os::raw::c_short = -32768;
  pub const INT_LEAST32_MIN: ::std::os::raw::c_int = -2147483648;
  pub const INT_LEAST64_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
@@ -619,8 +709,8 @@
  pub const UINT_LEAST32_MAX: ::std::os::raw::c_uint = 4294967295;
 -pub const UINT_LEAST64_MAX: ::std::os::raw::c_char = -1;
 -pub const INT_FAST8_MIN: ::std::os::raw::c_char = -128;
-+pub const UINT_LEAST64_MAX: ::std::os::raw::c_schar = -1;
-+pub const INT_FAST8_MIN: ::std::os::raw::c_schar = -128;
++pub const UINT_LEAST64_MAX: i8 = -1;
++pub const INT_FAST8_MIN: i8 = -128;
  pub const INT_FAST16_MIN: ::std::os::raw::c_short = -32768;
  pub const INT_FAST32_MIN: ::std::os::raw::c_int = -2147483648;
  pub const INT_FAST64_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
@@ -629,24 +719,33 @@
  pub const UINT_FAST16_MAX: ::std::os::raw::c_ushort = 65535;
  pub const UINT_FAST32_MAX: ::std::os::raw::c_uint = 4294967295;
 -pub const UINT_FAST64_MAX: ::std::os::raw::c_char = -1;
-+pub const UINT_FAST64_MAX: ::std::os::raw::c_schar = -1;
++pub const UINT_FAST64_MAX: i8 = -1;
  pub const INTPTR_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
  pub const INTPTR_MAX: ::std::os::raw::c_ulonglong = 9223372036854775807;
 -pub const UINTPTR_MAX: ::std::os::raw::c_char = -1;
-+pub const UINTPTR_MAX: ::std::os::raw::c_schar = -1;
++pub const UINTPTR_MAX: i8 = -1;
  pub const INTMAX_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
  pub const INTMAX_MAX: ::std::os::raw::c_ulonglong = 9223372036854775807;
 -pub const UINTMAX_MAX: ::std::os::raw::c_char = -1;
-+pub const UINTMAX_MAX: ::std::os::raw::c_schar = -1;
++pub const UINTMAX_MAX: i8 = -1;
  pub const PTRDIFF_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
  pub const PTRDIFF_MAX: ::std::os::raw::c_ulonglong = 9223372036854775807;
 -pub const SIZE_MAX: ::std::os::raw::c_char = -1;
 -pub const RSIZE_MAX: ::std::os::raw::c_char = -1;
-+pub const SIZE_MAX: ::std::os::raw::c_schar = -1;
-+pub const RSIZE_MAX: ::std::os::raw::c_schar = -1;
++pub const SIZE_MAX: i8 = -1;
++pub const RSIZE_MAX: i8 = -1;
  pub const WINT_MIN: ::std::os::raw::c_int = -2147483648;
  pub const WINT_MAX: ::std::os::raw::c_uint = 2147483647;
  pub const SIG_ATOMIC_MIN: ::std::os::raw::c_int = -2147483648;
+@@ -104,7 +104,7 @@
+ pub type uint_fast16_t = uint16_t;
+ pub type uint_fast32_t = uint32_t;
+ pub type uint_fast64_t = uint64_t;
+-pub type __int8_t = ::std::os::raw::c_char;
++pub type __int8_t = i8;
+ pub type __uint8_t = ::std::os::raw::c_uchar;
+ pub type __int16_t = ::std::os::raw::c_short;
+ pub type __uint16_t = ::std::os::raw::c_ushort;
 --- a/src/swap.rs
 +++ b/src/swap.rs
 @@ -32,15 +32,15 @@
@@ -654,7 +753,7 @@
  pub const INT32_MAX: ::std::os::raw::c_uint = 2147483647;
  pub const INT64_MAX: ::std::os::raw::c_ulonglong = 9223372036854775807;
 -pub const INT8_MIN: ::std::os::raw::c_char = -128;
-+pub const INT8_MIN: ::std::os::raw::c_schar = -128;
++pub const INT8_MIN: i8 = -128;
  pub const INT16_MIN: ::std::os::raw::c_short = -32768;
  pub const INT32_MIN: ::std::os::raw::c_int = -2147483648;
  pub const INT64_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
@@ -663,8 +762,8 @@
  pub const UINT32_MAX: ::std::os::raw::c_uint = 4294967295;
 -pub const UINT64_MAX: ::std::os::raw::c_char = -1;
 -pub const INT_LEAST8_MIN: ::std::os::raw::c_char = -128;
-+pub const UINT64_MAX: ::std::os::raw::c_schar = -1;
-+pub const INT_LEAST8_MIN: ::std::os::raw::c_schar = -128;
++pub const UINT64_MAX: i8 = -1;
++pub const INT_LEAST8_MIN: i8 = -128;
  pub const INT_LEAST16_MIN: ::std::os::raw::c_short = -32768;
  pub const INT_LEAST32_MIN: ::std::os::raw::c_int = -2147483648;
  pub const INT_LEAST64_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
@@ -674,8 +773,8 @@
  pub const UINT_LEAST32_MAX: ::std::os::raw::c_uint = 4294967295;
 -pub const UINT_LEAST64_MAX: ::std::os::raw::c_char = -1;
 -pub const INT_FAST8_MIN: ::std::os::raw::c_char = -128;
-+pub const UINT_LEAST64_MAX: ::std::os::raw::c_schar = -1;
-+pub const INT_FAST8_MIN: ::std::os::raw::c_schar = -128;
++pub const UINT_LEAST64_MAX: i8 = -1;
++pub const INT_FAST8_MIN: i8 = -128;
  pub const INT_FAST16_MIN: ::std::os::raw::c_short = -32768;
  pub const INT_FAST32_MIN: ::std::os::raw::c_int = -2147483648;
  pub const INT_FAST64_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
@@ -684,21 +783,21 @@
  pub const UINT_FAST16_MAX: ::std::os::raw::c_ushort = 65535;
  pub const UINT_FAST32_MAX: ::std::os::raw::c_uint = 4294967295;
 -pub const UINT_FAST64_MAX: ::std::os::raw::c_char = -1;
-+pub const UINT_FAST64_MAX: ::std::os::raw::c_schar = -1;
++pub const UINT_FAST64_MAX: i8 = -1;
  pub const INTPTR_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
  pub const INTPTR_MAX: ::std::os::raw::c_ulonglong = 9223372036854775807;
 -pub const UINTPTR_MAX: ::std::os::raw::c_char = -1;
-+pub const UINTPTR_MAX: ::std::os::raw::c_schar = -1;
++pub const UINTPTR_MAX: i8 = -1;
  pub const INTMAX_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
  pub const INTMAX_MAX: ::std::os::raw::c_ulonglong = 9223372036854775807;
 -pub const UINTMAX_MAX: ::std::os::raw::c_char = -1;
-+pub const UINTMAX_MAX: ::std::os::raw::c_schar = -1;
++pub const UINTMAX_MAX: i8 = -1;
  pub const PTRDIFF_MIN: ::std::os::raw::c_longlong = -9223372036854775808;
  pub const PTRDIFF_MAX: ::std::os::raw::c_ulonglong = 9223372036854775807;
 -pub const SIZE_MAX: ::std::os::raw::c_char = -1;
 -pub const RSIZE_MAX: ::std::os::raw::c_char = -1;
-+pub const SIZE_MAX: ::std::os::raw::c_schar = -1;
-+pub const RSIZE_MAX: ::std::os::raw::c_schar = -1;
++pub const SIZE_MAX: i8 = -1;
++pub const RSIZE_MAX: i8 = -1;
  pub const WINT_MIN: ::std::os::raw::c_int = -2147483648;
  pub const WINT_MAX: ::std::os::raw::c_uint = 2147483647;
  pub const SIG_ATOMIC_MIN: ::std::os::raw::c_int = -2147483648;
@@ -708,8 +807,17 @@
  pub const BIND_SPECIAL_DYLIB_SELF: ::std::os::raw::c_uchar = 0;
 -pub const BIND_SPECIAL_DYLIB_MAIN_EXECUTABLE: ::std::os::raw::c_char = -1;
 -pub const BIND_SPECIAL_DYLIB_FLAT_LOOKUP: ::std::os::raw::c_char = -2;
-+pub const BIND_SPECIAL_DYLIB_MAIN_EXECUTABLE: ::std::os::raw::c_schar = -1;
-+pub const BIND_SPECIAL_DYLIB_FLAT_LOOKUP: ::std::os::raw::c_schar = -2;
++pub const BIND_SPECIAL_DYLIB_MAIN_EXECUTABLE: i8 = -1;
++pub const BIND_SPECIAL_DYLIB_FLAT_LOOKUP: i8 = -2;
  pub const BIND_SYMBOL_FLAGS_WEAK_IMPORT: ::std::os::raw::c_uchar = 1;
  pub const BIND_SYMBOL_FLAGS_NON_WEAK_DEFINITION: ::std::os::raw::c_uchar = 8;
  pub const BIND_OPCODE_MASK: ::std::os::raw::c_uchar = 240;
+@@ -684,7 +684,7 @@
+ pub type uint_fast16_t = uint16_t;
+ pub type uint_fast32_t = uint32_t;
+ pub type uint_fast64_t = uint64_t;
+-pub type __int8_t = ::std::os::raw::c_char;
++pub type __int8_t = i8;
+ pub type __uint8_t = ::std::os::raw::c_uchar;
+ pub type __int16_t = ::std::os::raw::c_short;
+ pub type __uint16_t = ::std::os::raw::c_ushort;

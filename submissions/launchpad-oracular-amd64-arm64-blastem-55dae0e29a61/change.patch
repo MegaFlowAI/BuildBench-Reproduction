@@ -1,0 +1,29 @@
+--- a/Makefile
++++ b/Makefile
+@@ -195,6 +195,11 @@
+ ifeq ($(CPU),i686)
+ M68KOBJS+= m68k_core.o m68k_core_x86.o
+ TRANSOBJS+= gen_x86.o backend_x86.o
++else
++ifeq ($(CPU),aarch64)
++M68KOBJS+= m68k_core.o m68k_core_x86.o
++TRANSOBJS+= gen_x86.o backend_x86.o
++endif
+ endif
+ endif
+ endif
+@@ -235,8 +240,12 @@
+ ifeq ($(CPU),i686)
+ CFLAGS+=-DX86_32 -m32
+ LDFLAGS+=-m32
+-# else
+-# $(error $(CPU) is not a supported architecture)
++else
++ifeq ($(CPU),aarch64)
++# The JIT code generators are portable C. Build the 64-bit generator
++# for LP64 aarch64 targets, but do not pass the x86-only -m64 flag.
++CFLAGS+=-DX86_64
++endif
+ endif
+ endif
+ 

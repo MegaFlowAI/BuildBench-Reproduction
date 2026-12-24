@@ -1,57 +1,13 @@
-Deleted file: .github/workflows/ci.yml
-Deleted file: .gitignore
-Deleted file: .pc/.quilt_patches
-Deleted file: .pc/.quilt_series
-Deleted file: .pc/.version
-Deleted file: .pc/applied-patches
-Deleted file: .pc/fix-active-inactive-commands.patch/src/efibootmgr.c
-Deleted file: AUTHORS
-Deleted file: CODE_OF_CONDUCT.md
-Deleted file: COPYING
-Deleted file: INSTALL
-Deleted file: MODULE_LICENSE_GPL2
-Deleted file: Make.coverity
-Deleted file: Make.defaults
-Deleted file: Make.deps
-Deleted file: Make.fanalyzer
-Deleted file: Make.rules
-Deleted file: Make.scan-build
-Deleted file: Make.version
-Deleted file: Makefile
-Deleted file: NOTICE
-Deleted file: README
-Deleted file: README.md
-Deleted file: TODO
-Deleted file: debian/README.Debian
-Deleted file: debian/changelog
-Deleted file: debian/control
-Deleted file: debian/copyright
-Deleted file: debian/efibootmgr.dirs
-Deleted file: debian/efibootmgr.docs
-Deleted file: debian/efibootmgr.install
-Deleted file: debian/efibootmgr.manpages
-Deleted file: debian/gbp.conf
-Deleted file: debian/patches/fix-active-inactive-commands.patch
-Deleted file: debian/patches/series
-Deleted file: debian/rules
-Deleted file: debian/source/format
-Deleted file: debian/watch
-Deleted file: efibootmgr.spec
-Deleted file: efibootmgr.spec.in
-Deleted file: src/.gitignore
-Deleted file: src/Android.mk
-Deleted file: src/Makefile
-Deleted file: src/efi.c
-Deleted file: src/efibootdump.8.in
-Deleted file: src/efibootdump.c
-Deleted file: src/efibootmgr.8.in
-Deleted file: src/efibootmgr.c
-Deleted file: src/efibootnext.c
-Deleted file: src/eficonman.c
-Deleted file: src/error.h
-Deleted file: src/fix_coverity.h
-Deleted file: src/include/efi.h
-Deleted file: src/include/efibootmgr.h
-Deleted file: src/include/list.h
-Deleted file: src/include/parse_loader_data.h
-Deleted file: src/parse_loader_data.c
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,8 +5,8 @@
+ export DH_VERBOSE=1
+ export DH_OPTIONS=-v
+ 
+-ifeq ($(DEB_TARGET_ARCH),arm64)
+-        DEB_LDFLAGS_MAINT_APPEND=-Wl,-z,gcs-report-dynamic=none
++ifneq (,$(filter arm64,$(DEB_TARGET_ARCH) $(DEB_HOST_ARCH)))
++export DEB_LDFLAGS_MAINT_APPEND = -Wl,-z,gcs-report-dynamic=none
+ endif
+ 
+ EFIDIR ?= $(shell dpkg-vendor --query vendor | awk '{ print tolower($$0) }')

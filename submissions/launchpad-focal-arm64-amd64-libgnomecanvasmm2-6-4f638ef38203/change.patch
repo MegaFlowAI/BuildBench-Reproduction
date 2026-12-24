@@ -5,7 +5,7 @@
  build/$(DOC_PKG)::
  	$(MAKE) -C docs/reference
 -	find docs/reference/html -name '*.md5' -print0 | xargs -0 rm -v
-+	find docs/reference/html -name '*.md5' -print0 | xargs -0 -r rm -v
++	find docs/reference/html -name '*.md5' -delete
  
  install/$(DOC_PKG)::
  	$(MAKE) -C examples clean

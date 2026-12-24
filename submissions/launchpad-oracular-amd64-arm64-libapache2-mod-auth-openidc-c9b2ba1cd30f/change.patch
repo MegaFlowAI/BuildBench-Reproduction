@@ -1,0 +1,158 @@
+--- a/auth_openidc.conf
++++ b/auth_openidc.conf
+@@ -321,7 +321,7 @@
+ # The algorithm that the OP should use to encrypt the Content Encryption Key that is used to encrypt the id_token.
+ # When not defined the default (by spec) is that the OP does not encrypt the id_token.
+ # NB: this can be overridden on a per-OP basis in the .conf file using the key: id_token_encrypted_response_alg
+-#OIDCIDTokenEncryptedResponseAlg [RSA1_5|A128KW|A256KW|RSA-OAEP]
++#OIDCIDTokenEncryptedResponseAlg [A128KW|A256KW|RSA-OAEP]
+ 
+ # The algorithm that the OP should use to encrypt to the id_token with the Content Encryption Key.
+ # If OIDCIDTokenEncryptedResponseAlg is specified, the default for this value is A128CBC-HS256.
+@@ -339,7 +339,7 @@
+ # The algorithm that the OP should use to encrypt the Content Encryption Key that is used to encrypt the UserInfo response.
+ # When not defined the default (by spec) is that the OP does not encrypt the response.
+ # NB: this can be overridden on a per-OP basis in the .conf file using the key: userinfo_encrypted_response_alg
+-#OIDCUserInfoEncryptedResponseAlg [RSA1_5|A128KW|A256KW|RSA-OAEP]
++#OIDCUserInfoEncryptedResponseAlg [A128KW|A256KW|RSA-OAEP]
+ 
+ # The algorithm that the OP should use to encrypt to encrypt the UserInfo response with the Content Encryption Key
+ # If OIDCUserInfoEncryptedResponseAlg is specified, the default for this value is A128CBC-HS256.
+--- a/src/config.c
++++ b/src/config.c
+@@ -2949,7 +2949,7 @@
+ 				oidc_set_encrypted_response_alg,
+ 				(void *)APR_OFFSETOF(oidc_cfg, provider.id_token_encrypted_response_alg),
+ 				RSRC_CONF,
+-				"The algorithm that the OP should use to encrypt the Content Encryption Key that is used to encrypt the id_token (used only in dynamic client registration); must be one of [RSA1_5|A128KW|A256KW|RSA-OAEP]"),
++				"The algorithm that the OP should use to encrypt the Content Encryption Key that is used to encrypt the id_token (used only in dynamic client registration); must be one of [A128KW|A256KW|RSA-OAEP]"),
+ 		AP_INIT_TAKE1(OIDCIDTokenEncryptedResponseEnc,
+ 				oidc_set_encrypted_response_enc,
+ 				(void *)APR_OFFSETOF(oidc_cfg, provider.id_token_encrypted_response_enc),
+@@ -2964,7 +2964,7 @@
+ 				oidc_set_encrypted_response_alg,
+ 				(void *)APR_OFFSETOF(oidc_cfg, provider.userinfo_encrypted_response_alg),
+ 				RSRC_CONF,
+-				"The algorithm that the OP should use to encrypt the Content Encryption Key that is used to encrypt the UserInfo response (used only in dynamic client registration); must be one of [RSA1_5|A128KW|A256KW|RSA-OAEP]"),
++				"The algorithm that the OP should use to encrypt the Content Encryption Key that is used to encrypt the UserInfo response (used only in dynamic client registration); must be one of [A128KW|A256KW|RSA-OAEP]"),
+ 		AP_INIT_TAKE1(OIDCUserInfoEncryptedResponseEnc,
+ 				oidc_set_encrypted_response_enc,
+ 				(void *)APR_OFFSETOF(oidc_cfg, provider.userinfo_encrypted_response_enc),
+--- a/src/jose.c
++++ b/src/jose.c
+@@ -226,7 +226,7 @@
+ 	if ((_oidc_strcmp(alg, CJOSE_HDR_ALG_A128KW) == 0) || (_oidc_strcmp(alg, CJOSE_HDR_ALG_A192KW) == 0) ||
+ 	    (_oidc_strcmp(alg, CJOSE_HDR_ALG_A256KW) == 0))
+ 		return CJOSE_JWK_KTY_OCT;
+-	if ((_oidc_strcmp(alg, CJOSE_HDR_ALG_RSA1_5) == 0) || (_oidc_strcmp(alg, CJOSE_HDR_ALG_RSA_OAEP) == 0))
++	if (_oidc_strcmp(alg, CJOSE_HDR_ALG_RSA_OAEP) == 0)
+ 		return CJOSE_JWK_KTY_RSA;
+ 	return -1;
+ }
+@@ -611,7 +611,6 @@
+  */
+ apr_array_header_t *oidc_jose_jwe_supported_algorithms(apr_pool_t *pool) {
+ 	apr_array_header_t *result = apr_array_make(pool, 4, sizeof(const char *));
+-	APR_ARRAY_PUSH(result, const char *) = CJOSE_HDR_ALG_RSA1_5;
+ 	APR_ARRAY_PUSH(result, const char *) = CJOSE_HDR_ALG_A128KW;
+ 	APR_ARRAY_PUSH(result, const char *) = CJOSE_HDR_ALG_A192KW;
+ 	APR_ARRAY_PUSH(result, const char *) = CJOSE_HDR_ALG_A256KW;
+--- a/test/test.c
++++ b/test/test.c
+@@ -810,19 +810,18 @@
+ 	TST_ASSERT_ERR("oidc_jwk_parse", _jwk_parse(pool, k, &jwk, &err) == 0, pool, err);
+ 	apr_hash_set(keys, "dummy", APR_HASH_KEY_STRING, jwk);
+ 
+-	cjose_err cjose_err;
+-	cjose_jwe_t *jwe = cjose_jwe_import(s, _oidc_strlen(s), &cjose_err);
+-	TST_ASSERT_CJOSE_ERR("cjose_jwe_import", jwe != NULL, pool, cjose_err);
+-
+-	size_t content_len = 0;
+-	uint8_t *decrypted = cjose_jwe_decrypt(jwe, jwk->cjose_jwk, &content_len, &cjose_err);
+-	TST_ASSERT_CJOSE_ERR("cjose_jwe_decrypt", decrypted != NULL, pool, cjose_err);
+-
+-	TST_ASSERT_STRN("decrypted", (const char *)decrypted, "Live long and prosper.", content_len);
+-
+-	cjose_get_dealloc()(decrypted);
++	// RSA PKCS v1.5 (RSA1_5) is disabled as it is considered insecure
++	// (Marvin attack) and has been removed from libcjose >= 0.6.2.3 as well
++	TST_ASSERT("RSA1_5 JWE algorithm must not be supported",
++		   oidc_jose_jwe_algorithm_is_supported(pool, CJOSE_HDR_ALG_RSA1_5) == FALSE);
++	TST_ASSERT("RSA-OAEP JWE algorithm must still be supported",
++		   oidc_jose_jwe_algorithm_is_supported(pool, CJOSE_HDR_ALG_RSA_OAEP) == TRUE);
++
++	char *plaintext = NULL;
++	TST_ASSERT("RSA1_5 JWE must not be decrypted",
++		   oidc_jwe_decrypt(pool, s, keys, &plaintext, NULL, &err, TRUE) == FALSE);
++
+ 	oidc_jwk_destroy(jwk);
+-	cjose_jwe_release(jwe);
+ 
+ 	return 0;
+ }
+@@ -902,25 +901,16 @@
+ 
+ 	apr_hash_set(keys, "frodo.baggins@hobbiton.example", APR_HASH_KEY_STRING, jwk);
+ 
+-	cjose_err cjose_err;
+-	cjose_jwe_t *jwe = cjose_jwe_import(s, _oidc_strlen(s), &cjose_err);
+-	TST_ASSERT_CJOSE_ERR("cjose_jwe_import", jwe != NULL, pool, cjose_err);
+-
+-	size_t content_len = 0;
+-	uint8_t *decrypted = cjose_jwe_decrypt(jwe, jwk->cjose_jwk, &content_len, &cjose_err);
+-	TST_ASSERT_CJOSE_ERR("cjose_jwe_decrypt", decrypted != NULL, pool, cjose_err);
+-
+-	TST_ASSERT_STRN("decrypted", (const char *)decrypted,
+-			"You can trust us to stick with you through thick and "
+-			"thin\u2013to the bitter end. And you can trust us to "
+-			"keep any secret of yours\u2013closer than you keep it "
+-			"yourself. But you cannot trust us to let you face trouble "
+-			"alone, and go off without a word. We are your friends, Frodo.",
+-			content_len);
+-
+-	cjose_get_dealloc()(decrypted);
++	TST_ASSERT("RSA1_5 must be rejected as an encryption algorithm",
++		   oidc_jose_jwe_algorithm_is_supported(pool, CJOSE_HDR_ALG_RSA1_5) == FALSE);
++	TST_ASSERT("RSA1_5 must be rejected as a configured algorithm",
++		   oidc_valid_encrypted_response_alg(pool, CJOSE_HDR_ALG_RSA1_5) != NULL);
++
++	char *plaintext = NULL;
++	TST_ASSERT("RSA1_5 JWE must not be decrypted",
++		   oidc_jwe_decrypt(pool, s, keys, &plaintext, NULL, &err, TRUE) == FALSE);
++
+ 	oidc_jwk_destroy(jwk);
+-	cjose_jwe_release(jwe);
+ 
+ 	return 0;
+ }
+@@ -1038,20 +1028,18 @@
+ 	oidc_jwt_t *jwt = NULL;
+ 
+ 	TST_ASSERT_ERR("oidc_jwk_parse (encryption key)", _jwk_parse(pool, ek, &jwk_e, &err) == 0, pool, err);
+-	apr_hash_set(keys, "dummy", APR_HASH_KEY_STRING, jwk_e);
+-
+-	TST_ASSERT_ERR("oidc_jwt_parse", oidc_jwt_parse(pool, s, &jwt, keys, FALSE, &err), pool, err);
++	apr_hash_set(keys, "enc", APR_HASH_KEY_STRING, jwk_e);
++
++	TST_ASSERT_ERR("oidc_jwk_parse (signing key)", _jwk_parse(pool, sk, &jwk_s, &err) == 0, pool, err);
++	apr_hash_set(keys, "sig", APR_HASH_KEY_STRING, jwk_s);
++
++	// RSA PKCS v1.5 (RSA1_5) is disabled as it is considered insecure
++	// (Marvin attack) and has been removed from libcjose >= 0.6.2.3 as well
++	TST_ASSERT("oidc_jwt_parse (RSA1_5 must be rejected)",
++		   oidc_jwt_parse(pool, s, &jwt, keys, FALSE, &err) == FALSE);
++
+ 	oidc_jwk_destroy(jwk_e);
+-
+-	TST_ASSERT_ERR("oidc_jwk_parse (signing key)", _jwk_parse(pool, sk, &jwk_s, &err) == 0, pool, err);
+-	apr_hash_set(keys, "dummy", APR_HASH_KEY_STRING, jwk_s);
+-	TST_ASSERT_ERR("oidc_jwt_verify", oidc_jwt_verify(pool, jwt, keys, &err), pool, err);
+ 	oidc_jwk_destroy(jwk_s);
+-
+-	TST_ASSERT_STR("header.alg", jwt->header.alg, CJOSE_HDR_ALG_RS256);
+-	TST_ASSERT_STR("payload.iss", jwt->payload.iss, "joe");
+-	TST_ASSERT_LONG("payload.exp", (long)jwt->payload.exp, 1300819380L);
+-
+ 	oidc_jwt_destroy(jwt);
+ 
+ 	return 0;

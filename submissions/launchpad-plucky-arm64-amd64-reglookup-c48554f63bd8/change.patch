@@ -1,0 +1,34 @@
+--- a/SConstruct
++++ b/SConstruct
+@@ -10,9 +10,9 @@
+ # package build, instead relying on CFLAGS/LDFLAGS to specify them when appropriate?
+ cflags = '-std=gnu99 -pedantic -Wall -Werror=format-security -D_FILE_OFFSET_BITS=64 -fvisibility=hidden'
+ cflags += ' -DREGFI_VERSION=\'"%s"\' ' % REGFI_VERSION
+-cflags += os.environ.get('CFLAGS','-fPIE -pie -fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2')
++cflags += os.environ.get('CFLAGS','-fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2')
+ 
+-linkflags = "-fPIE -pie " + os.environ.get('LDFLAGS','-z relro -z now')
++linkflags = os.environ.get('LDFLAGS','-Wl,-z,relro -Wl,-z,now')
+ 
+ lib_src = ['lib/regfi.c',
+            'lib/winsec.c',
+@@ -32,13 +32,15 @@
+ 
+ # Libraries
+ libregfi_static = env.Library(lib_src)
+-libregfi = env.SharedLibrary(lib_src, LIBS=['m','pthread', 'talloc'], 
+-                             SHLIBVERSION=ABI_VERSION)
++libenv = env.Clone(LINKFLAGS=linkflags + ' -fPIC')
++libregfi = libenv.SharedLibrary(lib_src, LIBS=['m','pthread', 'talloc'],
++                                SHLIBVERSION=ABI_VERSION)
+ 
+ 
+ # Executables
+-reglookup = env.Program(['src/reglookup.c'])
+-reglookup_recover = env.Program(['src/reglookup-recover.c'])
++progenv = env.Clone(CFLAGS=cflags + ' -fPIE', LINKFLAGS=linkflags + ' -fPIE -pie')
++reglookup = progenv.Program(['src/reglookup.c'])
++reglookup_recover = progenv.Program(['src/reglookup-recover.c'])
+ 
+ 
+ # Documentation

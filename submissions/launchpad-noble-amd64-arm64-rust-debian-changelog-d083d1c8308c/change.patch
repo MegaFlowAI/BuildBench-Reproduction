@@ -1,38 +1,65 @@
-Deleted file: .cargo_vcs_info.json
-Deleted file: .github/workflows/rust.yml
-Deleted file: .gitignore
-Deleted file: .pc/.quilt_patches
-Deleted file: .pc/.quilt_series
-Deleted file: .pc/.version
-Deleted file: .pc/applied-patches
-Deleted file: .pc/older-chrono/Cargo.toml
-Deleted file: .pc/older-lazy-regex/Cargo.toml
-Deleted file: .pc/older-whoami/Cargo.toml
-Deleted file: .pc/older-whoami/src/lib.rs
-Deleted file: Cargo.lock
-Deleted file: Cargo.toml
-Deleted file: Cargo.toml.orig
-Deleted file: LICENSE
-Deleted file: README.md
-Deleted file: debian/cargo-checksum.json
-Deleted file: debian/changelog
-Deleted file: debian/compat
-Deleted file: debian/control
-Deleted file: debian/copyright
-Deleted file: debian/copyright.debcargo.hint
-Deleted file: debian/debcargo.toml
-Deleted file: debian/patches/older-chrono
-Deleted file: debian/patches/older-lazy-regex
-Deleted file: debian/patches/older-whoami
-Deleted file: debian/patches/series
-Deleted file: debian/rules
-Deleted file: debian/source/format
-Deleted file: debian/tests/control
-Deleted file: debian/watch
-Deleted file: disperse.conf
-Deleted file: examples/simple.rs
-Deleted file: src/changes.rs
-Deleted file: src/lex.rs
-Deleted file: src/lib.rs
-Deleted file: src/parse.rs
-Deleted file: src/textwrap.rs
+--- a/src/parse.rs
++++ b/src/parse.rs
+@@ -5,6 +5,53 @@
+ use debversion::Version;
+ use rowan::ast::AstNode;
+ use std::str::FromStr;
++
++fn increment_debian_revision(version: &mut Version) {
++    let current = version.to_string();
++    let (prefix, revision) = match current.rsplit_once('-') {
++        Some((prefix, revision)) => (prefix, Some(revision)),
++        None => (current.as_str(), None),
++    };
++    let next_revision = match revision {
++        Some(rev) => {
++            let digit_start = rev
++                .char_indices()
++                .rev()
++                .find(|(_, c)| !c.is_ascii_digit())
++                .map(|(idx, c)| idx + c.len_utf8())
++                .unwrap_or(0);
++            if digit_start < rev.len() {
++                let mut digits = rev[digit_start..].as_bytes().to_vec();
++                let mut carry = true;
++                for byte in digits.iter_mut().rev() {
++                    if carry {
++                        if *byte == b'9' {
++                            *byte = b'0';
++                        } else {
++                            *byte += 1;
++                            carry = false;
++                        }
++                    }
++                }
++                if carry {
++                    digits.insert(0, b'1');
++                }
++                format!(
++                    "{}{}",
++                    &rev[..digit_start],
++                    String::from_utf8(digits).unwrap()
++                )
++            } else {
++                format!("{}1", rev)
++            }
++        }
++        None => "1".to_string(),
++    };
++    let updated = format!("{}-{}", prefix, next_revision);
++    if let Ok(parsed) = updated.parse() {
++        *version = parsed;
++    }
++}
+ 
+ #[derive(Debug, Clone, PartialEq, Eq, Hash, Default, PartialOrd, Ord)]
+ pub enum Urgency {
+@@ -743,7 +790,7 @@
+             .as_ref()
+             .and_then(|first_entry| first_entry.version());
+         if let Some(version) = version.as_mut() {
+-            version.increment_debian();
++            increment_debian_revision(version);
+         }
+         EntryBuilder {
+             root: self.0.clone(),

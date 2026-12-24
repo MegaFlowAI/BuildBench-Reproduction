@@ -1,244 +1,52 @@
-Deleted file: .pc/.quilt_patches
-Deleted file: .pc/.quilt_series
-Deleted file: .pc/.version
-Deleted file: .pc/0002-Drop-deprecated-asyncio.coroutine.patch/urwid/tests/test_event_loops.py
-Deleted file: .pc/0002-Use-non-deprecated-template.patch/docs/tools/templates/indexcontent.html
-Deleted file: .pc/applied-patches
-Deleted file: COPYING
-Deleted file: MANIFEST.in
-Deleted file: PKG-INFO
-Deleted file: README.rst
-Deleted file: debian/changelog
-Deleted file: debian/control
-Deleted file: debian/copyright
-Deleted file: debian/patches/0002-Drop-deprecated-asyncio.coroutine.patch
-Deleted file: debian/patches/0002-Use-non-deprecated-template.patch
-Deleted file: debian/patches/series
-Deleted file: debian/python-urwid-doc.docs
-Deleted file: debian/python-urwid-doc.examples
-Deleted file: debian/rules
-Deleted file: debian/source/format
-Deleted file: debian/upstream/metadata
-Deleted file: debian/watch
-Deleted file: docs/Makefile
-Deleted file: docs/changelog.rst
-Deleted file: docs/conf.py
-Deleted file: docs/examples/bigtext.py
-Deleted file: docs/examples/bigtext.py.xdotool
-Deleted file: docs/examples/bigtext1.png
-Deleted file: docs/examples/bigtext2.png
-Deleted file: docs/examples/bigtext3.png
-Deleted file: docs/examples/browse.py
-Deleted file: docs/examples/browse.py.xdotool
-Deleted file: docs/examples/browse1.png
-Deleted file: docs/examples/browse2.png
-Deleted file: docs/examples/edit.py
-Deleted file: docs/examples/edit.py.xdotool
-Deleted file: docs/examples/edit1.png
-Deleted file: docs/examples/edit2.png
-Deleted file: docs/examples/graph.py
-Deleted file: docs/examples/graph.py.xdotool
-Deleted file: docs/examples/graph1.png
-Deleted file: docs/examples/graph2.png
-Deleted file: docs/examples/index.rst
-Deleted file: docs/examples/palette_test.py
-Deleted file: docs/examples/palette_test.py.xdotool
-Deleted file: docs/examples/palette_test1.png
-Deleted file: docs/examples/palette_test2.png
-Deleted file: docs/examples/pop_up.py
-Deleted file: docs/examples/pop_up.py.xdotool
-Deleted file: docs/examples/pop_up1.png
-Deleted file: docs/examples/pop_up2.png
-Deleted file: docs/examples/real_browse.py
-Deleted file: docs/examples/real_edit.py
-Deleted file: docs/examples/subproc.py
-Deleted file: docs/examples/subproc.py.xdotool
-Deleted file: docs/examples/subproc1.png
-Deleted file: docs/examples/subproc2.png
-Deleted file: docs/examples/subproc2.py
-Deleted file: docs/examples/tour.py
-Deleted file: docs/examples/tour.py.xdotool
-Deleted file: docs/examples/tour1.png
-Deleted file: docs/examples/tour2.png
-Deleted file: docs/index.rst
-Deleted file: docs/manual/bright_combinations.py
-Deleted file: docs/manual/bright_combinations.py.xdotool
-Deleted file: docs/manual/bright_combinations1.png
-Deleted file: docs/manual/canvascache.rst
-Deleted file: docs/manual/displayattributes.rst
-Deleted file: docs/manual/displaymodules.rst
-Deleted file: docs/manual/encodings.rst
-Deleted file: docs/manual/images/display_modules.png
-Deleted file: docs/manual/images/introduction.png
-Deleted file: docs/manual/images/urwid_widgets_1.png
-Deleted file: docs/manual/images/urwid_widgets_2.png
-Deleted file: docs/manual/images/widget_layout.png
-Deleted file: docs/manual/index.rst
-Deleted file: docs/manual/mainloop.rst
-Deleted file: docs/manual/overview.rst
-Deleted file: docs/manual/safe_combinations.py
-Deleted file: docs/manual/safe_combinations.py.xdotool
-Deleted file: docs/manual/safe_combinations1.png
-Deleted file: docs/manual/textlayout.rst
-Deleted file: docs/manual/userinput.rst
-Deleted file: docs/manual/wanat.py
-Deleted file: docs/manual/wanat_multi.py
-Deleted file: docs/manual/wcur1.py
-Deleted file: docs/manual/wcur2.py
-Deleted file: docs/manual/widgets.rst
-Deleted file: docs/manual/wmod.py
-Deleted file: docs/manual/wsel.py
-Deleted file: docs/reference/attrspec.rst
-Deleted file: docs/reference/canvas.rst
-Deleted file: docs/reference/command_map.rst
-Deleted file: docs/reference/constants.rst
-Deleted file: docs/reference/deprecated.rst
-Deleted file: docs/reference/display_modules.rst
-Deleted file: docs/reference/exceptions.rst
-Deleted file: docs/reference/global_settings.rst
-Deleted file: docs/reference/index.rst
-Deleted file: docs/reference/list_walkers.rst
-Deleted file: docs/reference/main_loop.rst
-Deleted file: docs/reference/meta.rst
-Deleted file: docs/reference/signals.rst
-Deleted file: docs/reference/text_layout.rst
-Deleted file: docs/reference/widget.rst
-Deleted file: docs/tools/compile_pngs.sh
-Deleted file: docs/tools/screenshots.sh
-Deleted file: docs/tools/templates/indexcontent.html
-Deleted file: docs/tools/templates/indexsidebar.html
-Deleted file: docs/tools/templates/localtoc.html
-Deleted file: docs/tutorial/adventure.py
-Deleted file: docs/tutorial/adventure.py.xdotool
-Deleted file: docs/tutorial/adventure1.png
-Deleted file: docs/tutorial/adventure2.png
-Deleted file: docs/tutorial/adventure3.png
-Deleted file: docs/tutorial/adventure4.png
-Deleted file: docs/tutorial/attr.py
-Deleted file: docs/tutorial/attr.py.xdotool
-Deleted file: docs/tutorial/attr1.png
-Deleted file: docs/tutorial/attr2.png
-Deleted file: docs/tutorial/attr3.png
-Deleted file: docs/tutorial/attr4.png
-Deleted file: docs/tutorial/cmenu.py
-Deleted file: docs/tutorial/cmenu.py.xdotool
-Deleted file: docs/tutorial/cmenu1.png
-Deleted file: docs/tutorial/cmenu2.png
-Deleted file: docs/tutorial/cmenu3.png
-Deleted file: docs/tutorial/cmenu4.png
-Deleted file: docs/tutorial/highcolors.py
-Deleted file: docs/tutorial/highcolors.py.xdotool
-Deleted file: docs/tutorial/highcolors1.png
-Deleted file: docs/tutorial/hmenu.py
-Deleted file: docs/tutorial/hmenu.py.xdotool
-Deleted file: docs/tutorial/hmenu1.png
-Deleted file: docs/tutorial/hmenu2.png
-Deleted file: docs/tutorial/hmenu3.png
-Deleted file: docs/tutorial/hmenu4.png
-Deleted file: docs/tutorial/index.rst
-Deleted file: docs/tutorial/input.py
-Deleted file: docs/tutorial/input.py.xdotool
-Deleted file: docs/tutorial/input1.png
-Deleted file: docs/tutorial/input2.png
-Deleted file: docs/tutorial/input3.png
-Deleted file: docs/tutorial/input4.png
-Deleted file: docs/tutorial/input5.png
-Deleted file: docs/tutorial/menu25.png
-Deleted file: docs/tutorial/minimal.py
-Deleted file: docs/tutorial/minimal.py.xdotool
-Deleted file: docs/tutorial/minimal1.png
-Deleted file: docs/tutorial/multiple.py
-Deleted file: docs/tutorial/multiple.py.xdotool
-Deleted file: docs/tutorial/multiple1.png
-Deleted file: docs/tutorial/multiple2.png
-Deleted file: docs/tutorial/multiple3.png
-Deleted file: docs/tutorial/multiple4.png
-Deleted file: docs/tutorial/qa.py
-Deleted file: docs/tutorial/qa.py.xdotool
-Deleted file: docs/tutorial/qa1.png
-Deleted file: docs/tutorial/qa2.png
-Deleted file: docs/tutorial/qa3.png
-Deleted file: docs/tutorial/sig.py
-Deleted file: docs/tutorial/sig.py.xdotool
-Deleted file: docs/tutorial/sig1.png
-Deleted file: docs/tutorial/sig2.png
-Deleted file: docs/tutorial/sig3.png
-Deleted file: docs/tutorial/sig4.png
-Deleted file: docs/tutorial/smenu.py
-Deleted file: docs/tutorial/smenu.py.xdotool
-Deleted file: docs/tutorial/smenu1.png
-Deleted file: docs/tutorial/smenu2.png
-Deleted file: docs/tutorial/smenu3.png
-Deleted file: docs/urwid-logo.png
-Deleted file: examples/asyncio_socket_server.py
-Deleted file: examples/bigtext.py
-Deleted file: examples/browse.py
-Deleted file: examples/calc.py
-Deleted file: examples/dialog.py
-Deleted file: examples/edit.py
-Deleted file: examples/fib.py
-Deleted file: examples/graph.py
-Deleted file: examples/input_test.py
-Deleted file: examples/lcd_cf635.py
-Deleted file: examples/palette_test.py
-Deleted file: examples/pop_up.py
-Deleted file: examples/subproc.py
-Deleted file: examples/subproc2.py
-Deleted file: examples/terminal.py
-Deleted file: examples/tour.py
-Deleted file: examples/treesample.py
-Deleted file: examples/twisted_serve_ssh.py
-Deleted file: examples/twisted_serve_ssh.tac
-Deleted file: setup.cfg
-Deleted file: setup.py
-Deleted file: source/str_util.c
-Deleted file: urwid.egg-info/PKG-INFO
-Deleted file: urwid.egg-info/SOURCES.txt
-Deleted file: urwid.egg-info/dependency_links.txt
-Deleted file: urwid.egg-info/not-zip-safe
-Deleted file: urwid.egg-info/top_level.txt
-Deleted file: urwid/__init__.py
-Deleted file: urwid/_async_kw_event_loop.py
-Deleted file: urwid/canvas.py
-Deleted file: urwid/command_map.py
-Deleted file: urwid/compat.py
-Deleted file: urwid/container.py
-Deleted file: urwid/curses_display.py
-Deleted file: urwid/decoration.py
-Deleted file: urwid/display_common.py
-Deleted file: urwid/escape.py
-Deleted file: urwid/font.py
-Deleted file: urwid/graphics.py
-Deleted file: urwid/html_fragment.py
-Deleted file: urwid/lcd_display.py
-Deleted file: urwid/listbox.py
-Deleted file: urwid/main_loop.py
-Deleted file: urwid/monitored_list.py
-Deleted file: urwid/numedit.py
-Deleted file: urwid/old_str_util.py
-Deleted file: urwid/raw_display.py
-Deleted file: urwid/signals.py
-Deleted file: urwid/split_repr.py
-Deleted file: urwid/tests/__init__.py
-Deleted file: urwid/tests/test_canvas.py
-Deleted file: urwid/tests/test_container.py
-Deleted file: urwid/tests/test_decoration.py
-Deleted file: urwid/tests/test_doctests.py
-Deleted file: urwid/tests/test_escapes.py
-Deleted file: urwid/tests/test_event_loops.py
-Deleted file: urwid/tests/test_graphics.py
-Deleted file: urwid/tests/test_listbox.py
-Deleted file: urwid/tests/test_str_util.py
-Deleted file: urwid/tests/test_text_layout.py
-Deleted file: urwid/tests/test_util.py
-Deleted file: urwid/tests/test_vterm.py
-Deleted file: urwid/tests/test_widget.py
-Deleted file: urwid/tests/util.py
-Deleted file: urwid/text_layout.py
-Deleted file: urwid/treetools.py
-Deleted file: urwid/util.py
-Deleted file: urwid/version.py
-Deleted file: urwid/vterm.py
-Deleted file: urwid/web_display.py
-Deleted file: urwid/widget.py
-Deleted file: urwid/wimp.py
+--- a/source/str_util.c
++++ b/source/str_util.c
+@@ -476,13 +476,11 @@
+ static int Py_IsWideChar(PyObject *text, Py_ssize_t offs)
+ {
+     const unsigned char *str;
+-    Py_UNICODE *ustr;
+     Py_ssize_t ret[2], str_len;
+ 
+     if (PyUnicode_Check(text))  //text_py is unicode string
+     {
+-        ustr = PyUnicode_AS_UNICODE(text);
+-        return (Py_GetWidth((long int)ustr[offs]) == 2);
++        return (Py_GetWidth((long int)PyUnicode_ReadChar(text, offs)) == 2);
+     }
+ 
+ #ifndef PYTHON3
+@@ -656,15 +654,13 @@
+     unsigned char * str;
+     Py_ssize_t i, ret[2], str_len;
+     int screencols;
+-    Py_UNICODE *ustr;
+ 
+     if (PyUnicode_Check(text))  //text_py is unicode string
+     {
+-        ustr = PyUnicode_AS_UNICODE(text);
+         screencols = 0;
+  
+         for(i=start_offs; i<end_offs; i++) 
+-            screencols += Py_GetWidth(ustr[i]);
++            screencols += Py_GetWidth((long int)PyUnicode_ReadChar(text, i));
+ 
+         return screencols;
+     }
+@@ -742,16 +738,14 @@
+     unsigned char * str;
+     Py_ssize_t i, dummy[2], str_len;
+     int screencols, width;
+-    Py_UNICODE *ustr;
+ 
+     if (PyUnicode_Check(text))  //text_py is unicode string
+     {
+-        ustr = PyUnicode_AS_UNICODE(text);
+         screencols = 0;
+  
+         for(i=start_offs; i<end_offs; i++)
+         {
+-            width = Py_GetWidth(ustr[i]);
++            width = Py_GetWidth((long int)PyUnicode_ReadChar(text, i));
+             
+             if (width+screencols > pref_col)
+             {

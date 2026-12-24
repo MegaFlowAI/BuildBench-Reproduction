@@ -1,0 +1,237 @@
+--- a/pkg/netceptor/ping.go
++++ b/pkg/netceptor/ping.go
+@@ -2,8 +2,10 @@
+ 
+ import (
+ 	"context"
++	"errors"
+ 	"fmt"
+ 	"strings"
++	"sync"
+ 	"time"
+ )
+ 
+@@ -27,30 +29,53 @@
+ 		return 0, "", err
+ 	}
+ 	ctxPing, ctxCancel := context.WithCancel(ctx)
++	netCtx := s.Context()
++	doneChan := make(chan struct{})
++	unrCh := pc.SubscribeUnreachable(doneChan)
++	var wg sync.WaitGroup
+ 	defer func() {
+ 		ctxCancel()
++		close(doneChan)
+ 		_ = pc.Close()
++		wg.Wait()
+ 	}()
+ 	pc.SetHopsToLive(hopsToLive)
+-	doneChan := make(chan struct{})
+-	unrCh := pc.SubscribeUnreachable(doneChan)
+-	defer close(doneChan)
+ 	type errorResult struct {
+ 		err      error
+ 		fromNode string
+ 	}
+-	errorChan := make(chan errorResult)
++	errorChan := make(chan errorResult, 1)
++	replyChan := make(chan string, 1)
++	wg.Add(1)
+ 	go func() {
+-		for msg := range unrCh {
+-			errorChan <- errorResult{
+-				err:      fmt.Errorf(msg.Problem),
+-				fromNode: msg.ReceivedFromNode,
++		defer wg.Done()
++		for {
++			select {
++			case msg, ok := <-unrCh:
++				if !ok {
++					return
++				}
++				select {
++				case errorChan <- errorResult{
++					err:      errors.New(msg.Problem),
++					fromNode: msg.ReceivedFromNode,
++				}:
++				case <-ctxPing.Done():
++					return
++				case <-netCtx.Done():
++					return
++				}
++			case <-ctxPing.Done():
++				return
++			case <-netCtx.Done():
++				return
+ 			}
+ 		}
+ 	}()
+ 	startTime := time.Now()
+-	replyChan := make(chan string)
++	wg.Add(1)
+ 	go func() {
++		defer wg.Done()
+ 		buf := make([]byte, 8)
+ 		_, addr, err := pc.ReadFrom(buf)
+ 		fromNode := ""
+@@ -62,7 +87,7 @@
+ 			select {
+ 			case replyChan <- fromNode:
+ 			case <-ctxPing.Done():
+-			case <-s.Context().Done():
++			case <-netCtx.Done():
+ 			}
+ 		} else {
+ 			select {
+@@ -70,14 +95,21 @@
+ 				err:      err,
+ 				fromNode: fromNode,
+ 			}:
+-			case <-ctx.Done():
+-			case <-s.Context().Done():
++			case <-ctxPing.Done():
++			case <-netCtx.Done():
+ 			}
+ 		}
+ 	}()
+ 	_, err = pc.WriteTo([]byte{}, s.NewAddr(target, "ping"))
+ 	if err != nil {
+ 		return time.Since(startTime), s.NodeID(), err
++	}
++	select {
++	case <-ctxPing.Done():
++		return time.Since(startTime), "", fmt.Errorf("user cancelled")
++	case <-netCtx.Done():
++		return time.Since(startTime), "", fmt.Errorf("netceptor shutdown")
++	default:
+ 	}
+ 	select {
+ 	case errRes := <-errorChan:
+@@ -88,7 +120,7 @@
+ 		return time.Since(startTime), "", fmt.Errorf("timeout")
+ 	case <-ctxPing.Done():
+ 		return time.Since(startTime), "", fmt.Errorf("user cancelled")
+-	case <-s.Context().Done():
++	case <-netCtx.Done():
+ 		return time.Since(startTime), "", fmt.Errorf("netceptor shutdown")
+ 	}
+ }
+--- a/pkg/netceptor/ping_test.go
++++ b/pkg/netceptor/ping_test.go
+@@ -67,7 +67,11 @@
+ 
+ 	testExpects := map[string]func(){
+ 		"ListenPacketReturn": func() {
+-			mockNetceptor.EXPECT().ListenPacket(gomock.Any()).Return(testCase.returnListenPacket.packetConn, testCase.returnListenPacket.err).Times(testCase.returnListenPacket.times)
++			var packetConn netceptor.PacketConner
++			if testCase.returnListenPacket.useMockPacketConn {
++				packetConn = mockPacketConn
++			}
++			mockNetceptor.EXPECT().ListenPacket(gomock.Any()).Return(packetConn, testCase.returnListenPacket.err).Times(testCase.returnListenPacket.times)
+ 		},
+ 		"SubscribeUnreachableReturn": func() {
+ 			mockPacketConn.EXPECT().SubscribeUnreachable(gomock.Any()).Return(make(chan netceptor.UnreachableNotification))
+@@ -117,10 +121,10 @@
+ }
+ 
+ type listenPacketReturn struct {
+-	packetConn netceptor.PacketConner
+-	err        error
+-	times      int
+-	returnType string
++	useMockPacketConn bool
++	err               error
++	times             int
++	returnType        string
+ }
+ 
+ type writeToReturn struct {
+@@ -164,8 +168,6 @@
+ 
+ // TestCreatePing tests CreatePing inside ping.go.
+ func TestCreatePing(t *testing.T) {
+-	ctrl, mockNetceptor, mockPacketConn := setupTest(t)
+-
+ 	pingTestCases := []pingTestCaseStruct{
+ 		{
+ 			"NetceptorShutdown Error",
+@@ -174,7 +176,7 @@
+ 			1,
+ 			1,
+ 			1,
+-			listenPacketReturn{mockPacketConn, nil, 1, "return"},
++			listenPacketReturn{true, nil, 1, "return"},
+ 			writeToReturn{0, nil, 1, "return"},
+ 			contextReturn{context.Background(), 2, "doAndReturn"},
+ 			readFromReturn{0, nil, nil, 1, "return"},
+@@ -191,7 +193,7 @@
+ 			1,
+ 			1,
+ 			1,
+-			listenPacketReturn{mockPacketConn, nil, 1, "return"},
++			listenPacketReturn{true, nil, 1, "return"},
+ 			writeToReturn{0, nil, 1, "return"},
+ 			contextReturn{context.Background(), 2, "return"},
+ 			readFromReturn{0, nil, nil, 1, "return"},
+@@ -208,7 +210,7 @@
+ 			1,
+ 			1,
+ 			1,
+-			listenPacketReturn{mockPacketConn, nil, 1, "return"},
++			listenPacketReturn{true, nil, 1, "return"},
+ 			writeToReturn{0, nil, 1, "return"},
+ 			contextReturn{context.Background(), 2, "return"},
+ 			readFromReturn{0, &netceptor.Addr{}, nil, 1, "return"},
+@@ -225,7 +227,7 @@
+ 			1,
+ 			1,
+ 			1,
+-			listenPacketReturn{nil, errors.New("Catch ListenPacket error"), 1, "return"},
++			listenPacketReturn{false, errors.New("Catch ListenPacket error"), 1, "return"},
+ 			writeToReturn{0, nil, 0, "return"},
+ 			contextReturn{context.Background(), 0, "return"},
+ 			readFromReturn{0, &netceptor.Addr{}, nil, 0, "return"},
+@@ -242,7 +244,7 @@
+ 			1,
+ 			1,
+ 			1,
+-			listenPacketReturn{mockPacketConn, nil, 1, "return"},
++			listenPacketReturn{true, nil, 1, "return"},
+ 			writeToReturn{0, nil, 1, "return"},
+ 			contextReturn{context.Background(), 2, "return"},
+ 			readFromReturn{0, nil, errors.New("ReadFrom error"), 1, "return"},
+@@ -259,7 +261,7 @@
+ 			1,
+ 			1,
+ 			1,
+-			listenPacketReturn{mockPacketConn, nil, 1, "return"},
++			listenPacketReturn{true, nil, 1, "return"},
+ 			writeToReturn{0, errors.New("WriteTo error"), 1, "return"},
+ 			contextReturn{context.Background(), 2, "return"},
+ 			readFromReturn{0, nil, nil, 1, "return"},
+@@ -276,7 +278,7 @@
+ 			1,
+ 			1,
+ 			1,
+-			listenPacketReturn{mockPacketConn, nil, 1, "return"},
++			listenPacketReturn{true, nil, 1, "return"},
+ 			writeToReturn{0, nil, 1, "return"},
+ 			contextReturn{context.Background(), 2, "return"},
+ 			readFromReturn{0, nil, nil, 1, "do"},
+@@ -293,7 +295,7 @@
+ 			1,
+ 			1,
+ 			1,
+-			listenPacketReturn{mockPacketConn, nil, 1, "return"},
++			listenPacketReturn{true, nil, 1, "return"},
+ 			writeToReturn{0, nil, 1, "return"},
+ 			contextReturn{context.Background(), 2, "return"},
+ 			readFromReturn{0, nil, nil, 1, "doAndReturn"},
+@@ -308,6 +310,7 @@
+ 	for _, testCase := range pingTestCases {
+ 		ctx := context.Background()
+ 		t.Run(testCase.name, func(t *testing.T) {
++			ctrl, mockNetceptor, mockPacketConn := setupTest(t)
+ 			testCase.setupTestExpects(mockNetceptor, mockPacketConn, testCase)
+ 			if testCase.name == "NetceptorShutdown Error" {
+ 				time.Sleep(time.Second * 1)

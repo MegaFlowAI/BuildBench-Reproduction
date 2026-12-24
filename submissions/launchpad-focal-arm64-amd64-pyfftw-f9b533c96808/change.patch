@@ -1,0 +1,13 @@
+--- a/test/test_pyfftw_config.py
++++ b/test/test_pyfftw_config.py
+@@ -29,6 +29,10 @@
+                 os.environ.pop(key, None)
+             else:
+                 os.environ[key] = val
++        # Restore the runtime configuration to match the restored
++        # environment so that one test cannot leak its settings into the
++        # rest of the test suite.
++        config._env_reloader.reset()
+         return
+ 
+     def test_default_config(self):

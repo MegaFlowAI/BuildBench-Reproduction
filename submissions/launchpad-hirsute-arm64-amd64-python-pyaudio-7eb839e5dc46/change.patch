@@ -1,43 +1,23 @@
-Deleted file: .gitignore
-Deleted file: .pc/.quilt_patches
-Deleted file: .pc/.quilt_series
-Deleted file: .pc/.version
-Deleted file: .pc/Use-Python3-in-Makefile.patch/Makefile
-Deleted file: .pc/applied-patches
-Deleted file: CHANGELOG
-Deleted file: INSTALL
-Deleted file: MANIFEST.in
-Deleted file: Makefile
-Deleted file: README
-Deleted file: debian/changelog
-Deleted file: debian/compat
-Deleted file: debian/control
-Deleted file: debian/copyright
-Deleted file: debian/gbp.conf
-Deleted file: debian/patches/Use-Python3-in-Makefile.patch
-Deleted file: debian/patches/series
-Deleted file: debian/python-pyaudio-doc.doc-base
-Deleted file: debian/python-pyaudio-doc.docs
+--- a/debian/control
++++ b/debian/control
+@@ -2,7 +2,7 @@
+ Section: python
+ Priority: optional
+ Standards-Version: 3.9.8
+-Build-Depends: python3-all-dev, debhelper(>= 9), portaudio19-dev, python3-sphinx, dh-linktree, dh-python, libjs-jquery, libjs-underscore
++Build-Depends: python3-all-dev, debhelper(>= 9), portaudio19-dev, python3-sphinx, dh-python
+ Maintainer: Hubert Pham <hubert@mit.edu>
+ Uploaders: Felipe Sateler <fsateler@debian.org>, Justin Mazzola Paluska <jmp@mit.edu>
+ Homepage: https://people.csail.mit.edu/hubert/pyaudio/
 Deleted file: debian/python-pyaudio-doc.linktrees
-Deleted file: debian/python3-pyaudio.examples
-Deleted file: debian/python3-pyaudio.install
-Deleted file: debian/rules
-Deleted file: debian/source/format
-Deleted file: examples/error.py
-Deleted file: examples/play_wave.py
-Deleted file: examples/play_wave_callback.py
-Deleted file: examples/play_wave_macosx_channelmap.py
-Deleted file: examples/record.py
-Deleted file: examples/system_info.py
-Deleted file: examples/wire_callback.py
-Deleted file: examples/wire_full.py
-Deleted file: examples/wire_half.py
-Deleted file: setup.py
-Deleted file: sphinx/conf.py
-Deleted file: sphinx/examples.rst
-Deleted file: sphinx/index.rst
-Deleted file: src/_portaudiomodule.c
-Deleted file: src/_portaudiomodule.h
-Deleted file: src/pyaudio.py
-Deleted file: tests/error_tests.py
-Deleted file: tests/pyaudio_tests.py
+--- a/debian/rules
++++ b/debian/rules
+@@ -9,7 +9,7 @@
+ export DEB_BUILD_MAINT_OPTIONS=hardening=+all
+ 
+ %:
+-	dh $@ --with python3,linktree --buildsystem=pybuild
++	dh $@ --with python3 --buildsystem=pybuild
+ 
+ override_dh_auto_build:
+ 	dh_auto_build

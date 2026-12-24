@@ -1,14 +1,11 @@
 --- a/keyboard.c
 +++ b/keyboard.c
-@@ -89,8 +89,9 @@
- static bool
+@@ -90,7 +90,7 @@
  is_ascii(const char str[])
  {
--	for (int i = 0; str[i] != '\0'; i++) {
+ 	for (int i = 0; str[i] != '\0'; i++) {
 -		if (str[i] < 0) {
-+	const unsigned char *p = (const unsigned char *)str;
-+	for (size_t i = 0; p[i] != '\0'; i++) {
-+		if (p[i] > 127) {
++		if ((unsigned char) str[i] > 127) {
  			return false;
  		}
  	}

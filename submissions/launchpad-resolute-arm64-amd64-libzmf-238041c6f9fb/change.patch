@@ -1,135 +1,32 @@
-Deleted file: .pc/.quilt_patches
-Deleted file: .pc/.quilt_series
-Deleted file: .pc/.version
-Deleted file: .pc/applied-patches
-Deleted file: AUTHORS
-Deleted file: COPYING
-Deleted file: ChangeLog
-Deleted file: Makefile.am
-Deleted file: Makefile.in
-Deleted file: NEWS
-Deleted file: README
-Deleted file: aclocal.m4
-Deleted file: ar-lib
-Deleted file: autogen.sh
-Deleted file: build/Makefile.am
-Deleted file: build/Makefile.in
-Deleted file: build/win32/Makefile.am
-Deleted file: build/win32/Makefile.in
-Deleted file: build/win32/compile-resource
-Deleted file: build/win32/libzmf.dsp
-Deleted file: build/win32/libzmf.dsw
-Deleted file: build/win32/libzmf.vcproj
-Deleted file: build/win32/libzmf.vcproj.sln
-Deleted file: build/win32/libzmf.vcxproj
-Deleted file: build/win32/libzmf.vcxproj.sln
-Deleted file: build/win32/lt-compile-resource
-Deleted file: build/win32/zmf2raw.dsp
-Deleted file: build/win32/zmf2raw.vcproj
-Deleted file: build/win32/zmf2raw.vcxproj
-Deleted file: build/win32/zmf2svg.dsp
-Deleted file: build/win32/zmf2svg.vcproj
-Deleted file: build/win32/zmf2svg.vcxproj
-Deleted file: compile
-Deleted file: config.guess
-Deleted file: config.h.in
-Deleted file: config.sub
-Deleted file: configure
-Deleted file: configure.ac
-Deleted file: debian/changelog
-Deleted file: debian/compat
-Deleted file: debian/control
-Deleted file: debian/copyright
-Deleted file: debian/docs
-Deleted file: debian/libzmf-0.0-0.dirs
-Deleted file: debian/libzmf-0.0-0.install
-Deleted file: debian/libzmf-dev.dirs
-Deleted file: debian/libzmf-dev.install
-Deleted file: debian/libzmf-doc.install
-Deleted file: debian/libzmf-tools.install
-Deleted file: debian/rules
-Deleted file: debian/source/format
-Deleted file: depcomp
-Deleted file: docs/Makefile.am
-Deleted file: docs/Makefile.in
-Deleted file: docs/doxygen/Makefile.am
-Deleted file: docs/doxygen/Makefile.in
-Deleted file: docs/doxygen/doxygen.cfg
-Deleted file: docs/doxygen/footer.html.in
-Deleted file: docs/doxygen/header.html.in
-Deleted file: inc/Makefile.am
-Deleted file: inc/Makefile.in
-Deleted file: inc/libzmf/Makefile.am
-Deleted file: inc/libzmf/Makefile.in
-Deleted file: inc/libzmf/ZMFDocument.h
-Deleted file: inc/libzmf/libzmf.h
-Deleted file: install-sh
-Deleted file: libzmf.pc.in
-Deleted file: ltmain.sh
-Deleted file: m4/ax_cxx_compile_stdcxx.m4
-Deleted file: m4/ax_cxx_compile_stdcxx_11.m4
-Deleted file: m4/ax_gcc_func_attribute.m4
-Deleted file: m4/dlp_fallthrough.m4
-Deleted file: m4/libtool.m4
-Deleted file: m4/ltoptions.m4
-Deleted file: m4/ltsugar.m4
-Deleted file: m4/ltversion.m4
-Deleted file: m4/lt~obsolete.m4
-Deleted file: missing
-Deleted file: src/Makefile.am
-Deleted file: src/Makefile.in
-Deleted file: src/conv/Makefile.am
-Deleted file: src/conv/Makefile.in
-Deleted file: src/conv/raw/Makefile.am
-Deleted file: src/conv/raw/Makefile.in
-Deleted file: src/conv/raw/zmf2raw.cpp
-Deleted file: src/conv/raw/zmf2raw.rc.in
-Deleted file: src/conv/svg/Makefile.am
-Deleted file: src/conv/svg/Makefile.in
-Deleted file: src/conv/svg/zmf2svg.cpp
-Deleted file: src/conv/svg/zmf2svg.rc.in
-Deleted file: src/fuzz/Makefile.am
-Deleted file: src/fuzz/Makefile.in
-Deleted file: src/fuzz/bmifuzzer.cpp
-Deleted file: src/fuzz/zmffuzzer.cpp
-Deleted file: src/lib/BMIHeader.cpp
-Deleted file: src/lib/BMIHeader.h
-Deleted file: src/lib/BMIParser.cpp
-Deleted file: src/lib/BMIParser.h
-Deleted file: src/lib/BMITypes.cpp
-Deleted file: src/lib/BMITypes.h
-Deleted file: src/lib/Makefile.am
-Deleted file: src/lib/Makefile.in
-Deleted file: src/lib/ZBRHeader.cpp
-Deleted file: src/lib/ZBRHeader.h
-Deleted file: src/lib/ZBRParser.cpp
-Deleted file: src/lib/ZBRParser.h
-Deleted file: src/lib/ZMF2Header.cpp
-Deleted file: src/lib/ZMF2Header.h
-Deleted file: src/lib/ZMF2Parser.cpp
-Deleted file: src/lib/ZMF2Parser.h
-Deleted file: src/lib/ZMF4Header.cpp
-Deleted file: src/lib/ZMF4Header.h
-Deleted file: src/lib/ZMF4Parser.cpp
-Deleted file: src/lib/ZMF4Parser.h
-Deleted file: src/lib/ZMFCollector.cpp
-Deleted file: src/lib/ZMFCollector.h
-Deleted file: src/lib/ZMFDocument.cpp
-Deleted file: src/lib/ZMFTypes.cpp
-Deleted file: src/lib/ZMFTypes.h
-Deleted file: src/lib/libzmf.rc.in
-Deleted file: src/lib/libzmf_utils.cpp
-Deleted file: src/lib/libzmf_utils.h
-Deleted file: src/test/Makefile.am
-Deleted file: src/test/Makefile.in
-Deleted file: src/test/ZMFDocumentTest.cpp
-Deleted file: src/test/ZMFTypesTest.cpp
-Deleted file: src/test/data/bitmap.bmi
-Deleted file: src/test/data/draw2.zmf
-Deleted file: src/test/data/draw3.zmf
-Deleted file: src/test/data/draw4.zmf
-Deleted file: src/test/data/draw5-uncompressed.zmf
-Deleted file: src/test/data/draw5.zmf
-Deleted file: src/test/data/zebra.zbr
-Deleted file: src/test/test.cpp
-Deleted file: test-driver
+--- a/docs/doxygen/Makefile.am
++++ b/docs/doxygen/Makefile.am
+@@ -7,8 +7,11 @@
+ install-data-am:
+ 	mkdir -p $(DESTDIR)$(docdir)/html
+ 	$(INSTALL_DATA) html/*.html $(DESTDIR)$(docdir)/html/
+-	$(INSTALL_DATA) html/*.png $(DESTDIR)$(docdir)/html/
+-	$(INSTALL_DATA) html/*.css $(DESTDIR)$(docdir)/html/
++	for f in html/*.css html/*.js html/*.png html/*.svg; do \
++		if test -f "$$f"; then \
++			$(INSTALL_DATA) "$$f" $(DESTDIR)$(docdir)/html/; \
++		fi; \
++	done
+ 
+ uninstall-am:
+ 	-rm -rf $(DESTDIR)$(docdir)/html
+--- a/docs/doxygen/Makefile.in
++++ b/docs/doxygen/Makefile.in
+@@ -477,8 +477,11 @@
+ @WITH_LIBZMF_DOCS_TRUE@install-data-am:
+ @WITH_LIBZMF_DOCS_TRUE@	mkdir -p $(DESTDIR)$(docdir)/html
+ @WITH_LIBZMF_DOCS_TRUE@	$(INSTALL_DATA) html/*.html $(DESTDIR)$(docdir)/html/
+-@WITH_LIBZMF_DOCS_TRUE@	$(INSTALL_DATA) html/*.png $(DESTDIR)$(docdir)/html/
+-@WITH_LIBZMF_DOCS_TRUE@	$(INSTALL_DATA) html/*.css $(DESTDIR)$(docdir)/html/
++@WITH_LIBZMF_DOCS_TRUE@	for f in html/*.css html/*.js html/*.png html/*.svg; do \
++@WITH_LIBZMF_DOCS_TRUE@		if test -f "$$f"; then \
++@WITH_LIBZMF_DOCS_TRUE@			$(INSTALL_DATA) "$$f" $(DESTDIR)$(docdir)/html/; \
++@WITH_LIBZMF_DOCS_TRUE@		fi; \
++@WITH_LIBZMF_DOCS_TRUE@	done
+ 
+ @WITH_LIBZMF_DOCS_TRUE@uninstall-am:
+ @WITH_LIBZMF_DOCS_TRUE@	-rm -rf $(DESTDIR)$(docdir)/html

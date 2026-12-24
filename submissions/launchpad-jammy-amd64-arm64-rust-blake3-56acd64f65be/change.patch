@@ -1,10 +1,10 @@
 --- a/build.rs
 +++ b/build.rs
-@@ -213,6 +213,7 @@
- }
+@@ -214,6 +214,7 @@
  
  fn build_neon_c_intrinsics() {
-+    println!("dh-cargo:deb-built-using=blake3_neon=0={}", env::var("CARGO_MANIFEST_DIR").unwrap());
      let mut build = new_build();
++    println!("dh-cargo:deb-built-using=blake3_neon=0={}", env::var("CARGO_MANIFEST_DIR").unwrap());
      // Note that blake3_neon.c normally depends on the blake3_portable.c
      // for the single-instance compression function, but we expose
+     // portable.rs over FFI instead. See ffi_neon.rs.

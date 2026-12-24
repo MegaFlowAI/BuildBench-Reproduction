@@ -1,56 +1,113 @@
-Deleted file: .pc/.quilt_patches
-Deleted file: .pc/.quilt_series
-Deleted file: .pc/.version
-Deleted file: .pc/applied-patches
-Deleted file: .pc/gcc-driver.diff/configure.ac
-Deleted file: COPYING
-Deleted file: COPYING.LIB
-Deleted file: COPYING3
-Deleted file: Makefile.am
-Deleted file: Makefile.in
-Deleted file: README
-Deleted file: aclocal.m4
-Deleted file: compile
-Deleted file: config.guess
-Deleted file: config.h.in
-Deleted file: config.sub
-Deleted file: configure
-Deleted file: configure.ac
-Deleted file: debian/changelog
-Deleted file: debian/control
-Deleted file: debian/copyright
-Deleted file: debian/debugedit.manpages
-Deleted file: debian/patches/gcc-driver.diff
-Deleted file: debian/patches/series
-Deleted file: debian/rules
-Deleted file: debian/source/format
-Deleted file: debian/watch
-Deleted file: debugedit-classify-ar.1
-Deleted file: debugedit.1
-Deleted file: depcomp
-Deleted file: find-debuginfo.1
-Deleted file: install-sh
-Deleted file: missing
-Deleted file: scripts/find-debuginfo.in
-Deleted file: sepdebugcrcfix.1
-Deleted file: tests/Makefile.am
-Deleted file: tests/Makefile.in
-Deleted file: tests/atlocal.in
-Deleted file: tests/data/SOURCES/bar.c
-Deleted file: tests/data/SOURCES/baz.c
-Deleted file: tests/data/SOURCES/dupe.c
-Deleted file: tests/data/SOURCES/foo.c
-Deleted file: tests/data/SOURCES/foobar.h
-Deleted file: tests/data/SOURCES/large.c
-Deleted file: tests/debugedit-classify-ar.at
-Deleted file: tests/debugedit.at
-Deleted file: tests/find-debuginfo.at
-Deleted file: tests/package.m4
-Deleted file: tests/testsuite
-Deleted file: tests/testsuite.at
-Deleted file: tools/ansidecl.h
-Deleted file: tools/debugedit-classify-ar.c
-Deleted file: tools/debugedit.c
-Deleted file: tools/hashtab.c
-Deleted file: tools/hashtab.h
-Deleted file: tools/sepdebugcrcfix.c
+--- a/tests/find-debuginfo.at
++++ b/tests/find-debuginfo.at
+@@ -103,6 +103,13 @@
+ cd ..
+ ]])
+ 
++# eu-elflint may not understand every target-specific section (for example
++# .ARM.attributes on AArch64 with older elfutils versions).  Skip the
++# --check-elf tests when eu-elflint cannot validate the built binaries.
++m4_define([FIND_DEBUGINFO_CHECK_ELF_SETUP],[[
++AT_SKIP_IF([! eu-elflint --gnu ./subdir_build/bar 2>&1 | grep -q 'No errors'])
++]])
++
+ # Names of all output files produced by find-debuginfo
+ m4_define([FIND_DEBUGINFO_OUTPUT_FILES],
+ [debugfiles.list
+@@ -463,6 +470,7 @@
+ AT_SETUP([find-debuginfo check-elf])
+ AT_KEYWORDS([find-debuginfo] [check-elf])
+ FIND_DEBUGINFO_PKG_BUILD_SETUP
++FIND_DEBUGINFO_CHECK_ELF_SETUP
+ # We need to set some environment variables for running find-debuginfo
+ # normally set by rpmbuild.
+ AT_CHECK([env RPM_BUILD_DIR=${PWD} \
+@@ -480,6 +488,7 @@
+ AT_SETUP([find-debuginfo check-elf debugdata])
+ AT_KEYWORDS([find-debuginfo] [check-elf] [debugdata])
+ FIND_DEBUGINFO_PKG_BUILD_SETUP
++FIND_DEBUGINFO_CHECK_ELF_SETUP
+ # We need to set some environment variables for running find-debuginfo
+ # normally set by rpmbuild.
+ #
+@@ -501,6 +510,7 @@
+ # Too new gdb with too old gdb
+ AT_SKIP_IF([test "$GDB_ADD_INDEX_CHECKS_OK" = "no"])
+ FIND_DEBUGINFO_PKG_BUILD_SETUP
++FIND_DEBUGINFO_CHECK_ELF_SETUP
+ # We need to set some environment variables for running find-debuginfo
+ # normally set by rpmbuild.
+ #
+@@ -525,6 +535,7 @@
+ # Too new gdb with too old gdb
+ AT_SKIP_IF([test "$GDB_ADD_INDEX_CHECKS_OK" = "no"])
+ FIND_DEBUGINFO_PKG_BUILD_SETUP
++FIND_DEBUGINFO_CHECK_ELF_SETUP
+ # We need to set some environment variables for running find-debuginfo
+ # normally set by rpmbuild.
+ #
+@@ -547,6 +558,7 @@
+ # skip if ar too old to support O
+ AT_SKIP_IF([ test -z "`ar 2>&1 | grep -F '[O]'`" ])
+ FIND_DEBUGINFO_PKG_BUILD_SETUP
++FIND_DEBUGINFO_CHECK_ELF_SETUP
+ # Create an archive from the object files
+ mkdir -p subdir_ar
+ AT_CHECK([ar q ./subdir_ar/archive.a $(find subdir_build -name '*.o')],
+--- a/tests/testsuite
++++ b/tests/testsuite
+@@ -7813,6 +7813,10 @@
+ $CC $CFLAGS -Wl,--build-id -g3 -I. -o baz baz.o foo.o bar.o
+ cd ..
+ 
++printf "%s\n" "find-debuginfo.at:473" >"$at_check_line_file"
++(! eu-elflint --gnu ./subdir_build/bar 2>&1 | grep -q 'No errors') \
++  && at_fn_check_skip 77 "$at_srcdir/find-debuginfo.at:473"
++
+ # We need to set some environment variables for running find-debuginfo
+ # normally set by rpmbuild.
+ { set +x
+@@ -7885,6 +7889,10 @@
+ $CC $CFLAGS -Wl,--build-id -g3 -I. -o baz baz.o foo.o bar.o
+ cd ..
+ 
++printf "%s\n" "find-debuginfo.at:491" >"$at_check_line_file"
++(! eu-elflint --gnu ./subdir_build/bar 2>&1 | grep -q 'No errors') \
++  && at_fn_check_skip 77 "$at_srcdir/find-debuginfo.at:491"
++
+ # We need to set some environment variables for running find-debuginfo
+ # normally set by rpmbuild.
+ #
+@@ -7963,6 +7971,10 @@
+ $CC $CFLAGS -Wl,--build-id -g3 -I. -o baz baz.o foo.o bar.o
+ cd ..
+ 
++printf "%s\n" "find-debuginfo.at:513" >"$at_check_line_file"
++(! eu-elflint --gnu ./subdir_build/bar 2>&1 | grep -q 'No errors') \
++  && at_fn_check_skip 77 "$at_srcdir/find-debuginfo.at:513"
++
+ # We need to set some environment variables for running find-debuginfo
+ # normally set by rpmbuild.
+ #
+@@ -8046,6 +8058,10 @@
+ $CC $CFLAGS -Wl,--build-id -g3 -I. -o baz baz.o foo.o bar.o
+ cd ..
+ 
++printf "%s\n" "find-debuginfo.at:538" >"$at_check_line_file"
++(! eu-elflint --gnu ./subdir_build/bar 2>&1 | grep -q 'No errors') \
++  && at_fn_check_skip 77 "$at_srcdir/find-debuginfo.at:538"
++
+ # We need to set some environment variables for running find-debuginfo
+ # normally set by rpmbuild.
+ #
+@@ -8125,6 +8141,10 @@
+ $CC $CFLAGS -Wl,--build-id -g3 -I. -o baz baz.o foo.o bar.o
+ cd ..
+ 
++printf "%s\n" "find-debuginfo.at:561" >"$at_check_line_file"
++(! eu-elflint --gnu ./subdir_build/bar 2>&1 | grep -q 'No errors') \
++  && at_fn_check_skip 77 "$at_srcdir/find-debuginfo.at:561"
++
+ # Create an archive from the object files
+ mkdir -p subdir_ar
+ { set +x

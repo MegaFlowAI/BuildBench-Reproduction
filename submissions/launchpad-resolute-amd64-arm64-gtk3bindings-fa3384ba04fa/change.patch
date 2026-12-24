@@ -1,28 +1,12 @@
-Deleted file: .pc/.quilt_patches
-Deleted file: .pc/.quilt_series
-Deleted file: .pc/.version
-Deleted file: .pc/applied-patches
-Deleted file: Makefile
-Deleted file: README.md
-Deleted file: atk1.pas
-Deleted file: cairo1.pas
-Deleted file: debian/changelog
-Deleted file: debian/control
-Deleted file: debian/copyright
-Deleted file: debian/gbp.conf
-Deleted file: debian/install
-Deleted file: debian/rules
-Deleted file: debian/source/format
-Deleted file: debian/watch
-Deleted file: freetype2_2.pas
-Deleted file: gdk3.pas
-Deleted file: gdkpixbuf2.pas
-Deleted file: gio2.pas
-Deleted file: glib2.pas
-Deleted file: gmodule2.pas
-Deleted file: gobject2.pas
-Deleted file: gtk3.pas
-Deleted file: harfbuzz0.pas
-Deleted file: pango1.pas
-Deleted file: pangocairo1.pas
-Deleted file: xlib2.pas
+--- a/Makefile
++++ b/Makefile
+@@ -10,6 +10,9 @@
+  -FE.\
+ 
+ all:${UNITS_DIR}/gtk3.ppu ${UNITS_DIR}/pangocairo1.ppu
++
++# Both fpc invocations write to the same -FU directory; serialize them.
++.NOTPARALLEL:
+ 
+ install: all install-binaries install-sources
+ 
