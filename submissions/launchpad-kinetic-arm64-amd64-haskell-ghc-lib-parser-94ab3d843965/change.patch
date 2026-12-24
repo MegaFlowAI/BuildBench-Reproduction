@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -9,5 +9,12 @@
+        DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-options="-O0 -optc--param -optcggc-min-expand=10"
+ endif
+ 
++# Linking the shared library with -Wl,-Bsymbolic-functions (injected by
++# dpkg-buildflags into LDFLAGS) makes ld.gold reject the dynamic
++# R_X86_64_PC32 relocations against the package's own symbols
++# ("requires dynamic R_X86_64_PC32 reloc ... which may overflow at runtime;
++# recompile with -fPIC").  Drop that flag for the GHC link step.
++DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-option=-optl-Wl,--no-Bsymbolic-functions
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
