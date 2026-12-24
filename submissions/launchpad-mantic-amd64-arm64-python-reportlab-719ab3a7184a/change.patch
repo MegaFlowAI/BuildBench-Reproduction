@@ -1,22 +1,13 @@
---- a/docs/userguide/genuserguide.py
-+++ b/docs/userguide/genuserguide.py
-@@ -19,10 +19,15 @@
-     from reportlab.pdfbase.pdfmetrics import registerFontFamily
-     from reportlab.pdfbase import pdfmetrics
-     from reportlab.pdfbase.ttfonts import TTFont
--    pdfmetrics.registerFont(TTFont('Vera', 'Vera.ttf'))
--    pdfmetrics.registerFont(TTFont('VeraBd', 'VeraBd.ttf'))
--    pdfmetrics.registerFont(TTFont('VeraIt', 'VeraIt.ttf'))
--    pdfmetrics.registerFont(TTFont('VeraBI', 'VeraBI.ttf'))
-+    from reportlab.lib.utils import rl_isfile
-+    _fontsDir = os.path.join(topDir, 'src', 'reportlab', 'fonts')
-+    def _fontPath(name):
-+        p = os.path.join(_fontsDir, name)
-+        return p if rl_isfile(p) else name
-+    pdfmetrics.registerFont(TTFont('Vera', _fontPath('Vera.ttf')))
-+    pdfmetrics.registerFont(TTFont('VeraBd', _fontPath('VeraBd.ttf')))
-+    pdfmetrics.registerFont(TTFont('VeraIt', _fontPath('VeraIt.ttf')))
-+    pdfmetrics.registerFont(TTFont('VeraBI', _fontPath('VeraBI.ttf')))
-     registerFontFamily('Vera',normal='Vera',bold='VeraBd',italic='VeraIt',boldItalic='VeraBI')
-     from reportlab.rl_config import defaultPageSize
-     from tools.docco.rl_doc_utils import setStory, getStory, H1, H2, H3, H4
+--- a/debian/rules
++++ b/debian/rules
+@@ -59,6 +59,10 @@
+ 	dh_installdocs -ppython-reportlab-doc -X.buildinfo docs/*.pdf docs/build/html
+ 	dh_sphinxdoc -i
+ 	dh_installexamples -ppython-reportlab-doc demos/*
++	: # dh_installexamples may not create the examples directory (e.g. when
++	: # the demos are installed elsewhere), so make sure it exists before
++	: # copying extra files into it.
++	mkdir -p debian/python-reportlab-doc/usr/share/doc/python-reportlab-doc/examples
+ 	rm -rf debian/python-reportlab-doc/usr/share/doc/python-reportlab-doc/examples/tests
+ 	cp -p debian/testdemos.py debian/python-reportlab-doc/usr/share/doc/python-reportlab-doc/examples/.
+ 	cp -rp tools/pythonpoint/demos debian/python-reportlab-doc/usr/share/doc/python-reportlab-doc/pythonpoint-demos
