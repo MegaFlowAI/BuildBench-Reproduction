@@ -1,17 +1,15 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -4,10 +4,10 @@
- DEB_CABAL_PACKAGE = ghc-lib-parser
- DEB_DEFAULT_COMPILER = ghc
+@@ -9,5 +9,12 @@
+        DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-options="-O0 -optc--param -optcggc-min-expand=10"
+ endif
  
--DEB_BUILD_ARCH ?= $(shell dpkg-architecture -qDEB_BUILD_ARCH)
--ifneq (,$(filter $(DEB_BUILD_ARCH),arm64 armhf armel))
--       DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-options="-O0 -optc--param -optcggc-min-expand=10"
--endif
-+# This package is enormous (a full copy of the GHC API); building it with the
-+# default optimisation level exhausts the memory available on the builders.
-+# Reduce the compiler's memory footprint on every architecture.
-+DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-options="-O0 -j1 -optc-g0 -optc--param -optcggc-min-expand=10"
- 
++# The shared library produced by this package is far too large for the
++# default small code model: the dynamic relocations emitted by GHC cannot be
++# resolved within the 2GB window, which makes ld.gold fail with
++# "requires dynamic R_X86_64_PC32 reloc against ... which may overflow".
++# Build with the medium code model so that the relocations are in range.
++DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-options="-optc-mcmodel=medium"
++
  include /usr/share/cdbs/1/rules/debhelper.mk
  include /usr/share/cdbs/1/class/hlibrary.mk
