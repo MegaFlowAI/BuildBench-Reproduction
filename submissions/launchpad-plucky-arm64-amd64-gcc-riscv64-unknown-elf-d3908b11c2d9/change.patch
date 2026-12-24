@@ -1,3 +1,10 @@
+--- a/debian/patches/series
++++ b/debian/patches/series
+@@ -0,0 +1,4 @@
++0001-Ignore-document-errors-during-build.patch
++0002-Add-more-multi-lib-for-rv32-and-rv64.patch
++0003-riscv-Preserve-qnan-fraction-and-sign.patch
++0004-Remove-use-of-include_next-from-c-headers.patch
 --- a/debian/rules
 +++ b/debian/rules
 @@ -121,28 +121,30 @@
