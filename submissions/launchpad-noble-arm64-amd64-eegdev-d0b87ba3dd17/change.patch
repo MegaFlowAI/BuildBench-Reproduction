@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -13,6 +13,11 @@
+ endif
+ export DEB_LDFLAGS_MAINT_APPEND=-Wl,-Bsymbolic-functions
+ export DEB_BUILD_MAINT_OPTIONS=hardening=-all,+format,+relro
++
++# dpkg-buildflags on amd64 (noble) adds -fno-cf-protection (from the "future"
++# hardening feature) which is not understood by the gcc-13 available there.
++# Strip it so that the compiler probe in configure succeeds.
++export DEB_CFLAGS_MAINT_STRIP=-fno-cf-protection
+ 
+ %:
+ 	dh  $@  --with movetousr
