@@ -1,12 +1,8 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -15,5 +15,9 @@
- DPKG_EXPORT_BUILDFLAGS := 1
- include /usr/share/dpkg/buildflags.mk
- 
-+# The upstream build enables -Werror, which makes the build fail with newer
-+# toolchains.  Disable it so warnings do not abort the build.
-+export CFLAGS := $(filter-out -Werror,$(CFLAGS))
-+
- %:
- 	dh $@
+--- a/debian/patches/series
++++ b/debian/patches/series
+@@ -1 +1,4 @@
+-time_t.patch
++# time_t.patch is only needed on 32-bit architectures where time_t became
++# 64-bit (e.g. armhf).  On 64-bit architectures the cast it adds is a no-op
++# and the patch does not apply cleanly, so it is disabled here.
++#time_t.patch
