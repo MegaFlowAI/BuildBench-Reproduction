@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -50,7 +50,11 @@
+ export OCAML_OPT_ARCH
+ export OCAML_STDLIB_DIR
+ 
+-export DEB_BUILD_MAINT_OPTIONS=hardening=+bindnow
++# LTO is not supported by the OCaml build system: the runtime is compiled with
++# -flto, and ocamlc then links the generated camlprim.c against those LTO
++# objects, which makes the linker emit -Wlto-type-mismatch warnings.  The
++# testsuite treats any compiler output as a failure, so drop LTO here.
++export DEB_BUILD_MAINT_OPTIONS=hardening=+bindnow optimize=-lto
+ export CCLINKFLAGS=$(shell dpkg-buildflags --get LDFLAGS)
+ 
+ CONFIGURE_OPTS := \
