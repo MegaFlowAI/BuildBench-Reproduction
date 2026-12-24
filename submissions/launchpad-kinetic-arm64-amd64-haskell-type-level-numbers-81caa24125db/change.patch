@@ -1,13 +1,15 @@
 --- a/TypeLevel/Number/Nat/TH.hs
 +++ b/TypeLevel/Number/Nat/TH.hs
-@@ -21,5 +21,9 @@
+@@ -21,5 +21,11 @@
      con _ = error "natT: Strange bit nor 0 nor 1"
  
  -- | Create value for type level natural. Value itself is undefined.
-+-- The value is produced by a top-level splice so that no reference to the
-+-- (non-existent) data constructors of the type-level naturals is emitted
-+-- into the object code; such references break linking of the shared
-+-- library with GHC >= 9.4.
++--
++-- The value is built from 'undefined' only, i.e. no reference to the
++-- (non-existent) data constructors of the type level naturals is emitted
++-- into the object code.  Such references cannot be resolved when linking
++-- the shared library with GHC >= 9.4 (ld.gold: requires dynamic
++-- R_X86_64_PC32 reloc against ..._nat4_bytes).
  nat :: Integer -> ExpQ
 -nat n = sigE [|undefined|] (natT n)
 +nat n = [|undefined|]
