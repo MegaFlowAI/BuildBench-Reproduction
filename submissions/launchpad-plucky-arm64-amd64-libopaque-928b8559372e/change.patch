@@ -19,3 +19,14 @@
 +0001-makefile-installation.patch
 +0002-fix-fcf-protection=full_error.patch
 +0003-cppflags.patch
+--- a/debian/rules
++++ b/debian/rules
+@@ -16,7 +16,6 @@
+ 
+ override_dh_auto_install:
+ 	dh_auto_install --sourcedirectory=python --buildsystem=pybuild --package=python3-opaque
+-	dh_auto_install -- PREFIX=/usr
++	dh_auto_install --sourcedirectory=src -- PREFIX=/usr
+ 
+ # 	dh $@ --with javahelper
+-
