@@ -1,13 +1,16 @@
 --- a/src/CMakeLists.txt
 +++ b/src/CMakeLists.txt
-@@ -83,6 +83,11 @@
+@@ -83,6 +83,14 @@
  endif()
  target_link_libraries(castxml ${maybe_PRIVATE} ${clang_libs} atomic)
  
 +# Clang 17 headers (clang/Basic/TokenKinds.def) use the KEYWORD5 macro which
 +# is only defined by newer C++ standards; without it the preprocessor falls
 +# back to the 2-argument KEYWORD macro and fails to paste "kw_" and "[".
-+set_property(TARGET castxml APPEND PROPERTY COMPILE_OPTIONS -std=gnu++17)
++# Use target_compile_features() so the flag is applied to the actual
++# compilation of castxml's sources (a COMPILE_OPTIONS property set after
++# add_executable() is not reliably honoured by all CMake generators).
++target_compile_features(castxml PRIVATE cxx_std_17)
 +
  set_property(SOURCE Utils.cxx APPEND PROPERTY COMPILE_DEFINITIONS
    "CASTXML_INSTALL_DATA_DIR=\"${CastXML_INSTALL_DATA_DIR}\"")
