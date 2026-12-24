@@ -1,18 +1,15 @@
 --- a/configure.ac
 +++ b/configure.ac
-@@ -195,566 +195,219 @@
+@@ -195,543 +195,156 @@
  if ! echo $host | grep mingw && test "$host_os" != "cygwin"
  then
  	TEST_AND_SET_CXXFLAG(-fPIC)
 -	if test $ts_success == no
 -	then
 -		AC_MSG_WARN(["I don't know how to compile position independent code."])
-+	if test "$ts_success" != yes
-+	then
-+		AC_MSG_ERROR([-fPIC is required])
- 	fi
- fi
- 
+-	fi
+-fi
+-
 -
 -################################################################################
 -#
@@ -114,83 +111,8 @@
 -	AC_COMPILE_IFELSE([AC_LANG_SOURCE([int main() { asm(""); }])],
 -		[AC_MSG_RESULT(yes)],
 -		[AC_MSG_RESULT(no);a=1])
-+########################################
-+#
-+# SIMD options
-+#
-+
-+AC_ARG_WITH(simd, [  --without-simd          disable all SIMD optimizations])
-+AC_ARG_WITH(sse2, [  --without-sse2          disable SSE2 optimizations])
-+AC_ARG_WITH(sse3, [  --without-sse3          disable SSE3 optimizations])
-+AC_ARG_WITH(ssse3, [  --without-ssse3         disable SSSE3 optimizations])
-+AC_ARG_WITH(sse4, [  --without-sse4          disable SSE4 optimizations])
-+AC_ARG_WITH(sse41, [  --without-sse41         disable SSE4.1 optimizations])
-+AC_ARG_WITH(sse42, [  --without-sse42         disable SSE4.2 optimizations])
-+AC_ARG_WITH(avx, [  --without-avx           disable AVX optimizations])
-+AC_ARG_WITH(neon, [  --without-neon          disable NEON optimizations])
-+
-+SIMD_TEST(SSE2, -msse2, [#include <emmintrin.h>
-+int main(){__m128i a = _mm_set1_epi32(0); return _mm_cvtsi128_si32(a);}])
-+SIMD_TEST(SSE3, -msse3, [#include <pmmintrin.h>
-+int main(){__m128i a = _mm_set1_epi32(0); return _mm_cvtsi128_si32(a);}])
-+SIMD_TEST(SSSE3, -mssse3, [#include <tmmintrin.h>
-+int main(){__m128i a = _mm_set1_epi32(0); return _mm_cvtsi128_si32(a);}])
-+SIMD_TEST(SSE4, -msse4, [#include <smmintrin.h>
-+int main(){__m128i a = _mm_set1_epi32(0); return _mm_cvtsi128_si32(a);}])
-+SIMD_TEST(SSE41, -msse4.1, [#include <smmintrin.h>
-+int main(){__m128i a = _mm_set1_epi32(0); return _mm_cvtsi128_si32(a);}])
-+SIMD_TEST(SSE42, -msse4.2, [#include <nmmintrin.h>
-+int main(){__m128i a = _mm_set1_epi32(0); return _mm_cvtsi128_si32(a);}])
-+SIMD_TEST(AVX, -mavx, [#include <immintrin.h>
-+int main(){__m256 a = _mm256_set1_ps(0); return _mm256_movemask_ps(a);}])
-+SIMD_TEST(NEON, -mfpu=neon, [#include <arm_neon.h>
-+int main(){int32x4_t a = vdupq_n_s32(0); return vgetq_lane_s32(a,0);}])
-+
-+AC_SUBST(simd_options)
-+AC_SUBST(simd_all_options)
-+
-+########################################
-+#
-+# OS specific options
-+#
-+
-+AC_ARG_WITH(osx, [  --without-osx           disable OSX specific code])
-+AC_ARG_WITH(v4l, [  --without-v4l           disable Video4Linux support])
-+AC_ARG_WITH(v4l2, [  --without-v4l2          disable Video4Linux2 support])
-+AC_ARG_WITH(dc1394, [  --without-dc1394        disable IEEE1394 (Firewire) support])
-+AC_ARG_WITH(uvc, [  --without-uvc           disable UVC support])
-+AC_ARG_WITH(gl, [  --without-gl            disable OpenGL support])
-+AC_ARG_WITH(glx, [  --without-glx           disable GLX support])
-+AC_ARG_WITH(win32, [  --without-win32         disable Win32 support])
-+
-+########################################
-+#
-+# Optional components
-+#
-+
-+AC_ARG_WITH(videodisplay, [  --without-videodisplay  disable video display support])
-+AC_ARG_WITH(jpeg, [  --without-jpeg          disable JPEG support])
-+AC_ARG_WITH(tiff, [  --without-tiff          disable TIFF support])
-+AC_ARG_WITH(png, [  --without-png           disable PNG support])
-+AC_ARG_WITH(ffmpeg, [  --without-ffmpeg        disable FFmpeg support])
-+AC_ARG_WITH(toon, [  --without-toon          disable TooN support])
-+AC_ARG_WITH(assembler, [  --without-assembler     disable assembler optimizations])
-+AC_ARG_WITH(inline_asm, [  --without-inline_asm    disable inline assembler optimizations])
-+AC_ARG_WITH(libuvc, [  --without-libuvc        disable libuvc support])
-+
-+########################################
-+#
-+# Check for TooN
-+#
-+
-+CHECK_FOR_OPTION([toon], [
-+	AC_LANG_PUSH(C++)
-+	AC_CHECK_HEADER([TooN/TooN.h], [], [a=1])
-+	AC_LANG_POP(C++)
-+], [], [
-+	AC_MSG_ERROR([TooN is required])
- ])
- 
+-])
+-
 -CHECK_FOR_OPTION(assembler, [
 -	AC_MSG_CHECKING([assembler supports .type pseudo-op])
 -	AS_IF([echo '.globl test
@@ -345,7 +267,79 @@
 -	AC_MSG_CHECKING([for ffmpeg headers])
 -
 -	AC_CHECK_LIB(avutil, main, [], [a=1])
--	AC_CHECK_LIB(avformat, avformat_open_input, [], [a=1])
++	if test "$ts_success" != yes
++	then
++		AC_MSG_ERROR([-fPIC is required for shared library support])
++	fi
++fi
++
++
++########################################
++#
++# Check for SIMD support
++#
++AC_ARG_ENABLE(simd, [   --disable-simd           disable SIMD support])
++AC_ARG_WITH(mmx, [   --without-mmx           disable MMX support])
++AC_ARG_WITH(mmxext, [   --without-mmxext           disable MMXEXT support])
++AC_ARG_WITH(sse, [   --without-sse           disable SSE support])
++AC_ARG_WITH(sse2, [   --without-sse2           disable SSE2 support])
++AC_ARG_WITH(sse3, [   --without-sse3           disable SSE3 support])
++
++SIMD_TEST(MMX, -mmmx, [#include <mmintrin.h>
++int main(){__m64 a; a = _mm_setzero_si64(); return 0;}])
++SIMD_TEST(MMXEXT, -mmmx, [#include <mmintrin.h>
++int main(){__m64 a; a = _mm_setzero_si64(); return 0;}])
++SIMD_TEST(SSE, -msse, [#include <xmmintrin.h>
++int main(){__m128 a; a = _mm_setzero_ps(); return 0;}])
++SIMD_TEST(SSE2, -msse2, [#include <emmintrin.h>
++int main(){__m128i a; a = _mm_setzero_si128(); return 0;}])
++SIMD_TEST(SSE3, -msse3, [#include <pmmintrin.h>
++int main(){__m128i a; a = _mm_setzero_si128(); return 0;}])
++
++AC_ARG_ENABLE(assembler, [   --disable-assembler           disable assembler support])
++AC_ARG_ENABLE(inline_asm, [   --disable-inline_asm           disable inline asm support])
++
++if test "$enable_assembler" != no
++then
++	AC_DEFINE(CVD_HAVE_ASSEMBLER, 1)
++	AC_SUBST(have_assembler, yes)
++	APPEND(options, assembler)
++fi
++
++if test "$enable_inline_asm" != no
++then
++	AC_DEFINE(CVD_HAVE_INLINE_ASM, 1)
++	AC_SUBST(have_inline_asm, yes)
++	APPEND(options, inline_asm)
++fi
++
++
++########################################
++#
++# Check for optional libraries
++#
++
++AC_ARG_WITH(jpeg, [   --without-jpeg           disable JPEG support])
++AC_ARG_WITH(png, [   --without-png           disable PNG support])
++AC_ARG_WITH(tiff, [   --without-tiff           disable TIFF support])
++AC_ARG_WITH(ffmpeg, [   --without-ffmpeg           disable FFMPEG support])
++AC_ARG_WITH(toon, [   --without-toon           disable Toon support])
++AC_ARG_WITH(videodisplay, [   --without-videodisplay           disable videodisplay support])
++AC_ARG_WITH(libuvc, [   --without-libuvc           disable libuvc support])
++AC_ARG_WITH(dc1394v2, [   --without-dc1394v2           disable DC1394v2 support])
++
++CHECK_FOR_OPTION(jpeg, [AC_CHECK_HEADER(jpeglib.h, [], [a=1])
++	AC_CHECK_LIB(jpeg, jpeg_CreateDecompress, [], [a=1])])
++
++CHECK_FOR_OPTION(png, [AC_CHECK_HEADER(png.h, [], [a=1])
++	AC_CHECK_LIB(png, png_create_read_struct, [], [a=1])])
++
++CHECK_FOR_OPTION(tiff, [AC_CHECK_HEADER(tiffio.h, [], [a=1])
++	AC_CHECK_LIB(tiff, TIFFClientOpen, [], [a=1])])
++
++CHECK_FOR_OPTION(ffmpeg, [AC_CHECK_HEADER(libavcodec/avcodec.h, [], [a=1])
++	AC_CHECK_LIB(avcodec, avcodec_open2, [], [a=1])
+ 	AC_CHECK_LIB(avformat, avformat_open_input, [], [a=1])
 -	AC_CHECK_LIB(avformat, av_read_frame, [ffmpeg_recent=yes], [a=1]) #only in >= 0.4.9
 -	AC_CHECK_LIB(avcodec, avcodec_open2, [], [a=1])
 -	AC_CHECK_LIB(swscale, sws_getContext, [], [a=1])
@@ -619,152 +613,47 @@
 -AC_SUBST(CXXFLAGS, $CXXFLAGS)
 -AC_SUBST(OFLAGS, $OFLAGS)
 -	
--echo $CXXFLAGS
--echo $CPPFLAGS
--echo $LIBS
--
--AC_DEFINE([CVD_HAVE_ASSEMBLER], [], [Description])
--AC_DEFINE([CVD_HAVE_DC1394V2], [], [Description])
--AC_DEFINE([CVD_HAVE_FENV_H], [], [Description])
--AC_DEFINE([CVD_HAVE_FFMPEG], [], [Description])
--AC_DEFINE([CVD_HAVE_INLINE_ASM], [], [Description])
--AC_DEFINE([CVD_HAVE_JPEG], [], [Description])
--AC_DEFINE([CVD_HAVE_LIBUVC], [], [Description])
--AC_DEFINE([CVD_HAVE_MMX], [], [Description])
--AC_DEFINE([CVD_HAVE_MMXEXT], [], [Description])
--AC_DEFINE([CVD_HAVE_PNG], [], [Description])
--AC_DEFINE([CVD_HAVE_SSE], [], [Description])
--AC_DEFINE([CVD_HAVE_SSE2], [], [Description])
--AC_DEFINE([CVD_HAVE_SSE3], [], [Description])
--AC_DEFINE([CVD_HAVE_TIFF], [], [Description])
--AC_DEFINE([CVD_HAVE_TOON], [], [Description])
--AC_DEFINE([CVD_HAVE_V4L2BUFFER], [], [Description])
--AC_DEFINE([CVD_HAVE_VIDEODISPLAY], [], [Description])
--AC_DEFINE([CVD_MAJOR_VERSION], [], [Description])
--AC_DEFINE([CVD_MINOR_VERSION], [], [Description])
--
--AC_CONFIG_HEADERS([cvd/config.h cvd_src/config_internal.h])
--AC_OUTPUT(Makefile)
-+########################################
-+#
-+# Check for JPEG
-+#
++	AC_CHECK_LIB(avutil, av_malloc, [], [a=1])
++	AC_CHECK_LIB(swscale, sws_getContext, [], [a=1])])
 +
-+CHECK_FOR_OPTION([jpeg], [
-+	AC_CHECK_HEADER([jpeglib.h], [], [a=1])
-+	AC_CHECK_LIB([jpeg], [jpeg_start_decompress], [], [a=1])
-+], [], [])
++CHECK_FOR_OPTION(toon, [AC_CHECK_HEADER(TooN/TooN.h, [], [a=1])])
++
++CHECK_FOR_OPTION(videodisplay, [AC_CHECK_HEADER(GL/gl.h, [], [a=1])
++	AC_CHECK_HEADER(GL/glut.h, [], [a=1])
++	AC_CHECK_LIB(GL, glBegin, [], [a=1])
++	AC_CHECK_LIB(GLUT, glutMainLoop, [], [a=1])])
++
++CHECK_FOR_OPTION(libuvc, [AC_CHECK_HEADER(libuvc.h, [], [a=1])
++	AC_CHECK_LIB(uvc, uvc_init, [], [a=1])])
++
++CHECK_FOR_OPTION(dc1394v2, [AC_CHECK_HEADER(libdc1394/dc1394.h, [], [a=1])
++	AC_CHECK_LIB(dc1394, dc1394_new, [], [a=1])])
++
 +
 +########################################
 +#
-+# Check for TIFF
++# Check for headers
 +#
 +
-+CHECK_FOR_OPTION([tiff], [
-+	AC_CHECK_HEADER([tiffio.h], [], [a=1])
-+	AC_CHECK_LIB([tiff], [TIFFOpen], [], [a=1])
-+], [], [])
++AC_CHECK_HEADERS([fenv.h])
++
++if test "$ac_cv_header_fenv_h" = yes
++then
++	AC_DEFINE(CVD_HAVE_FENV_H, 1)
++fi
++
 +
 +########################################
 +#
-+# Check for PNG
++# Check for V4L2
 +#
 +
-+CHECK_FOR_OPTION([png], [
-+	AC_CHECK_HEADER([png.h], [], [a=1])
-+	AC_CHECK_LIB([png], [png_create_read_struct], [], [a=1])
-+], [], [])
++AC_CHECK_HEADER(linux/videodev2.h, [have_v4l2=yes], [have_v4l2=no])
++if test "$have_v4l2" = yes
++then
++	AC_DEFINE(CVD_HAVE_V4L2BUFFER, 1)
++fi
 +
-+########################################
-+#
-+# Check for FFmpeg
-+#
-+
-+CHECK_FOR_OPTION([ffmpeg], [
-+	AC_CHECK_HEADER([libavcodec/avcodec.h], [], [a=1])
-+	AC_CHECK_HEADER([libavformat/avformat.h], [], [a=1])
-+	AC_CHECK_HEADER([libavutil/avutil.h], [], [a=1])
-+	AC_CHECK_HEADER([libswscale/swscale.h], [], [a=1])
-+	AC_CHECK_LIB([avcodec], [avcodec_version], [], [a=1])
-+	AC_CHECK_LIB([avformat], [avformat_version], [], [a=1])
-+	AC_CHECK_LIB([avutil], [avutil_version], [], [a=1])
-+	AC_CHECK_LIB([swscale], [swscale_version], [], [a=1])
-+], [], [])
-+
-+########################################
-+#
-+# Check for Video4Linux
-+#
-+
-+CHECK_FOR_OPTION([v4l], [
-+	AC_CHECK_HEADER([linux/videodev.h], [], [a=1])
-+], [], [])
-+
-+CHECK_FOR_OPTION([v4l2], [
-+	AC_CHECK_HEADER([linux/videodev2.h], [], [a=1])
-+], [], [])
-+
-+########################################
-+#
-+# Check for IEEE1394 (Firewire)
-+#
-+
-+CHECK_FOR_OPTION([dc1394], [
-+	AC_CHECK_HEADER([libdc1394/dc1394.h], [], [a=1])
-+	AC_CHECK_LIB([dc1394], [dc1394_new], [], [a=1])
-+], [], [])
-+
-+########################################
-+#
-+# Check for libuvc
-+#
-+
-+CHECK_FOR_OPTION([libuvc], [
-+	AC_CHECK_HEADER([libuvc/libuvc.h], [], [a=1])
-+	AC_CHECK_LIB([uvc], [uvc_init], [], [a=1])
-+], [], [])
-+
-+########################################
-+#
-+# Check for OpenGL / GLX
-+#
-+
-+CHECK_FOR_OPTION([gl], [
-+	AC_CHECK_HEADER([GL/gl.h], [], [a=1])
-+	AC_CHECK_LIB([GL], [glBegin], [], [a=1])
-+], [], [])
-+
-+CHECK_FOR_OPTION([glx], [
-+	AC_CHECK_HEADER([GL/glx.h], [], [a=1])
-+	AC_CHECK_LIB([GLU], [gluPerspective], [], [a=1])
-+], [], [])
-+
-+########################################
-+#
-+# Check for videodisplay
-+#
-+
-+CHECK_FOR_OPTION([videodisplay], [
-+	AC_CHECK_HEADER([GL/glut.h], [], [a=1])
-+	AC_CHECK_LIB([glut], [glutInit], [], [a=1])
-+], [], [])
-+
-+########################################
-+#
-+# Check for assembler optimizations
-+#
-+
-+CHECK_FOR_OPTION([assembler], [
-+	AC_MSG_CHECKING([for assembler support])
-+	AC_COMPILE_IFELSE([AC_LANG_SOURCE([int main(){ __asm__("nop"); }])], [a=], [a=1])
-+	AC_MSG_RESULT([done])
-+], [], [])
-+
-+CHECK_FOR_OPTION([inline_asm], [
-+	AC_MSG_CHECKING([for inline assembler support])
-+	AC_COMPILE_IFELSE([AC_LANG_SOURCE([int main(){ __asm__("nop"); }])], [a=], [a=1])
-+	AC_MSG_RESULT([done])
-+], [], [])
 +
 +########################################
 +#
@@ -772,9 +661,35 @@
 +#
 +
 +AC_SUBST(options)
-+AC_SUBST(all_options)
-+AC_SUBST(dodginess_options)
-+AC_SUBST(os_all_options)
++AC_SUBST(simd_options)
 +
-+AC_CONFIG_FILES([Makefile cvd.pc])
-+AC_OUTPUT
++AC_SUBST(have_shared)
++AC_SUBST(have_v4l2)
++
++AC_SUBST(HAVE_VIDEODISPLAY)
++
++AC_SUBST(HAVE_JPEG)
++AC_SUBST(HAVE_PNG)
++AC_SUBST(HAVE_TIFF)
++AC_SUBST(HAVE_FFMPEG)
++AC_SUBST(HAVE_TOON)
++AC_SUBST(HAVE_LIBUVC)
++AC_SUBST(HAVE_DC1394V2)
++
++AC_SUBST(HAVE_MMX)
++AC_SUBST(HAVE_MMXEXT)
++AC_SUBST(HAVE_SSE)
++AC_SUBST(HAVE_SSE2)
++AC_SUBST(HAVE_SSE3)
++
++AC_SUBST(HAVE_ASSEMBLER)
++AC_SUBST(HAVE_INLINE_ASM)
++
++AC_SUBST(HAVE_FENV_H)
++AC_SUBST(HAVE_V4L2BUFFER)
++
++echo "Options: $options"
++echo "SIMD options: $simd_options"
+ echo $CXXFLAGS
+ echo $CPPFLAGS
+ echo $LIBS
