@@ -1,15 +1,12 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -25,6 +25,12 @@
- 	GOPATH=$(CURDIR)/_build GOCACHE=$(CURDIR)/_build/go-build \
- 	    node scripts/esbuild.js ./esbuild --wasm
+@@ -21,9 +21,6 @@
+ 	ln -s _build/bin/esbuild .
+ 	# Generate npm/esbuild/*
+ 	node scripts/esbuild.js ./esbuild --neutral
+-	# Generate npm/esbuild-wasm/*
+-	GOPATH=$(CURDIR)/_build GOCACHE=$(CURDIR)/_build/go-build \
+-	    node scripts/esbuild.js ./esbuild --wasm
  
-+ifneq ($(NPM_DIR),)
-+	# Generate npm/$(NPM_DIR)/*
-+	$(MAKE) --no-print-directory GOOS=linux GOARCH=$(DEB_HOST_GNU_TYPE) \
-+	    NPMDIR=npm/$(NPM_DIR) platform-unixlike
-+endif
-+
  execute_after_dh_auto_test-arch:
  	node -e 'require("./npm/esbuild")'
- endif
