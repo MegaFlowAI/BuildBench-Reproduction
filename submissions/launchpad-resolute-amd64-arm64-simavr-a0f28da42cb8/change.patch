@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -20,6 +20,11 @@
+ 	rm -f examples.tar
+ 	rm -f debian/examples/board_simduino/ATmegaBOOT_168_atmega328.ihex
+ 	dh_auto_clean
++
++# LTO (enabled by default in Ubuntu) makes the linker crash with a
++# segmentation fault when linking the simavr test binaries on some
++# architectures (e.g. aarch64). Disable LTO for this package.
++export DEB_BUILD_MAINT_OPTIONS = optimize=-lto
+ 
+ override_dh_auto_build:
+ 	dh_auto_build -- RELEASE=1 SIMAVR_VERSION=$(VER) all doc
