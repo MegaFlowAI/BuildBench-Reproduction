@@ -1,6 +1,6 @@
 --- a/io_cpu.h
 +++ b/io_cpu.h
-@@ -1,10 +1,24 @@
+@@ -1,10 +1,25 @@
  #if !defined(__io_cpu_h__)
  #define	__io_cpu_h__
  
@@ -19,13 +19,14 @@
  #define   SET_IOPL()	iopl(3)
  #define RESET_IOPL()	iopl(0)
 +#else
-+#define   SET_IOPL()	do { } while (0)
-+#define RESET_IOPL()	do { } while (0)
++/* Must be usable as an expression (callers test the result for < 0). */
++#define   SET_IOPL()	(0)
++#define RESET_IOPL()	(0)
 +#endif
  
  #elif defined(__svr4__)		/* Solaris for x86 */
  #include <sys/sysi86.h>
-@@ -33,6 +47,8 @@
+@@ -33,6 +48,8 @@
  /*
   * These assume GCC is being used with GAS.
   */
@@ -34,7 +35,7 @@
  
  static __inline__ unsigned char
  my_inb(unsigned short port)
-@@ -76,6 +92,52 @@
+@@ -76,6 +93,52 @@
  	__asm__ __volatile__("outl %0,%1" : : "a" (val), "d" (port));
  }
  
@@ -87,7 +88,7 @@
  #define INb(x)	my_inb((x))
  #define INw(x)	my_inw((x))
  #define INl(x)	my_inl((x))
-@@ -84,4 +146,4 @@
+@@ -84,4 +147,4 @@
  #define OUTl(x,y)	my_outl((x),(y))
  #define WAIT	my_outb(0xEB,0x00)
  
