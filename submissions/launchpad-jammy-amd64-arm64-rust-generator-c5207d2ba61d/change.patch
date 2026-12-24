@@ -1,0 +1,11 @@
+--- a/debian/control
++++ b/debian/control
+@@ -23,7 +23,7 @@
+ Rules-Requires-Root: no
+ 
+ Package: librust-generator-dev
+-Architecture: any
++Architecture: any-amd64 any-i386
+ Multi-Arch: same
+ Depends:
+  ${misc:Depends},
