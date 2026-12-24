@@ -1,0 +1,21 @@
+--- a/debian/control
++++ b/debian/control
+@@ -8,6 +8,7 @@
+  doxygen,
+  libssl-dev,
+  ninja-build,
++ pkg-config,
+  python3-pytest <!nocheck>,
+  python3-yaml <!nocheck>,
+  qemu-user-static [amd64 arm64 i386 s390x] <!nocheck>,
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,7 +4,7 @@
+ 	dh $@
+ 
+ override_dh_auto_configure:
+-	dh_auto_configure -- -DBUILD_SHARED_LIBS=ON -GNinja
++	dh_auto_configure -- -DBUILD_SHARED_LIBS=ON -GNinja -DOPENSSL_ROOT_DIR=/usr
+ 
+ override_dh_auto_clean:
+ 	dh_auto_clean
