@@ -1,0 +1,21 @@
+--- a/SConstruct
++++ b/SConstruct
+@@ -12,7 +12,7 @@
+ cflags += ' -DREGFI_VERSION=\'"%s"\' ' % REGFI_VERSION
+ cflags += '-fPIE ' + os.environ.get('CFLAGS','-fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2')
+ 
+-linkflags = '-fPIE -pie ' + os.environ.get('LDFLAGS','-z relro -z now')
++linkflags = '-fPIC ' + os.environ.get('LDFLAGS','-z relro -z now')
+ 
+ lib_src = ['lib/regfi.c',
+            'lib/winsec.c',
+@@ -33,7 +33,8 @@
+ # Libraries
+ libregfi_static = env.Library(lib_src)
+ libregfi = env.SharedLibrary(lib_src, LIBS=['m','pthread', 'talloc'], 
+-                             SHLIBVERSION=ABI_VERSION)
++                             SHLIBVERSION=ABI_VERSION,
++                             SHLINKFLAGS=env['LINKFLAGS'] + ['-shared'])
+ 
+ 
+ # Executables
