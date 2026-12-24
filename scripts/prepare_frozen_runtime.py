@@ -592,6 +592,11 @@ def prepare(case_dir, runtime, settings):
         # the default worker profile. Probe the catalogued Go scheduler width
         # while preserving the frozen source and package versions.
         conditions.update(historical["variants"]["two-go-threads"])
+    if case_id == ALERTMANAGER:
+        # The historical test misses a JOIN event when the server processes
+        # all pre-join messages before the test registers its JOIN callback.
+        # Probe a single Go scheduler and CPU without changing test sources.
+        conditions.update({"cpuset": "0", "vars": {"GOMAXPROCS": "1"}, "attempts": 5})
     if case_id in {LIBINSANE, ZIM_TOOLS}:
         # The official libinsane parallel link saw a partially written object;
         # zim-tools' parallel test run crashed in zimcheck. A one-CPU quota
@@ -793,7 +798,9 @@ def prepare(case_dir, runtime, settings):
         ),
         "runtime_scheduler_probe": (
             {"profile": "cpuset-0-1", "purpose": "unmodified Qt contact signal test scheduling probe"}
-            if case_id == QTCONTACTS else None
+            if case_id == QTCONTACTS else
+            {"profile": "single-cpu-gomaxprocs-1", "purpose": "unmodified IRC JOIN handler scheduling probe"}
+            if case_id == ALERTMANAGER else None
         ),
         "runtime_recipe_adjustment": recipe_adjustment,
         "runtime_signature_assets": (
