@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -22,7 +22,12 @@
+ 		accounts-qml-module.pro
+ 
+ override_dh_install:
+-	rmdir debian/tmp/usr/share/doc/accounts-qml-module/html/images/
++	# The API docs (and thus the empty html/images directory) are only
++	# generated when docs are enabled; in cross builds CONFIG+=no_docs is
++	# set, so only clean up the directory if it was actually installed.
++	if [ -d debian/tmp/usr/share/doc/accounts-qml-module/html/images ]; then \
++		rmdir debian/tmp/usr/share/doc/accounts-qml-module/html/images; \
++	fi
+ 	dh_install -X .gitignore
+ 
+ override_dh_missing:
