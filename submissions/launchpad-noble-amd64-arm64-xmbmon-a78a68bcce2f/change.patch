@@ -88,9 +88,3 @@
  #define INb(x)	my_inb((x))
  #define INw(x)	my_inw((x))
  #define INl(x)	my_inl((x))
-@@ -84,4 +147,4 @@
- #define OUTl(x,y)	my_outl((x),(y))
- #define WAIT	my_outb(0xEB,0x00)
- 
--#endif	/*__io_cpu_h__*/
-+#endif	/*__io_cpu_h__*/
