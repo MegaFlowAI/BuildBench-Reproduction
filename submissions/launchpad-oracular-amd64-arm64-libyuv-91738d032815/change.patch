@@ -1,6 +1,6 @@
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -107,97 +107,11 @@
+@@ -107,97 +107,98 @@
      TARGET_COMPILE_OPTIONS(${ly_lib_name}_neon64 PRIVATE -march=armv8-a+dotprod+i8mm)
      LIST(APPEND ly_lib_parts $<TARGET_OBJECTS:${ly_lib_name}_neon64>)
  
@@ -14,17 +14,59 @@
 +#    # Enable AArch64 SVE kernels.
 +#    ADD_LIBRARY(${ly_lib_name}_sve OBJECT
 +#      ${ly_src_dir}/row_sve.cc)
-+#    TARGET_COMPILE_OPTIONS(${ly_lib_name}_sve PRIVATE -march=armv8-a+sve)
++#    TARGET_COMPILE_OPTIONS(${ly_lib_name}_sve PRIVATE -march=armv9-a+sve2)
 +#    LIST(APPEND ly_lib_parts $<TARGET_OBJECTS:${ly_lib_name}_sve>)
++  endif()
++
++  if(arch_lowercase STREQUAL "x86_64" OR arch_lowercase STREQUAL "amd64")
++    # Enable AVX2 and AVX-512 kernels.
++    ADD_LIBRARY(${ly_lib_name}_avx2 OBJECT
++      ${ly_src_dir}/compare_avx2.cc
++      ${ly_src_dir}/rotate_avx2.cc
++      ${ly_src_dir}/row_avx2.cc
++      ${ly_src_dir}/scale_avx2.cc)
++    TARGET_COMPILE_OPTIONS(${ly_lib_name}_avx2 PRIVATE -mavx2 -mfma)
++    LIST(APPEND ly_lib_parts $<TARGET_OBJECTS:${ly_lib_name}_avx2>)
++
++    ADD_LIBRARY(${ly_lib_name}_avx512 OBJECT
++      ${ly_src_dir}/rotate_avx512.cc)
++    TARGET_COMPILE_OPTIONS(${ly_lib_name}_avx512 PRIVATE -mavx512f -mavx512bw -mavx512vl -mavx512vbmi -mavx512vbmi2)
++    LIST(APPEND ly_lib_parts $<TARGET_OBJECTS:${ly_lib_name}_avx512>)
++  endif()
++
++  if(arch_lowercase STREQUAL "ppc64le" OR arch_lowercase STREQUAL "ppc64")
++    ADD_LIBRARY(${ly_lib_name}_vsx OBJECT
++      ${ly_src_dir}/row_vsx.cc)
++    TARGET_COMPILE_OPTIONS(${ly_lib_name}_vsx PRIVATE -maltivec -mvsx)
++    LIST(APPEND ly_lib_parts $<TARGET_OBJECTS:${ly_lib_name}_vsx>)
++  endif()
++
++  if(arch_lowercase STREQUAL "loongarch64")
++    ADD_LIBRARY(${ly_lib_name}_lsx OBJECT
++      ${ly_src_dir}/rotate_lsx.cc
++      ${ly_src_dir}/row_lsx.cc
++      ${ly_src_dir}/scale_lsx.cc)
++    TARGET_COMPILE_OPTIONS(${ly_lib_name}_lsx PRIVATE -mlsx)
++    LIST(APPEND ly_lib_parts $<TARGET_OBJECTS:${ly_lib_name}_lsx>)
++  endif()
++
++  if(arch_lowercase STREQUAL "riscv64")
++    ADD_LIBRARY(${ly_lib_name}_rvv OBJECT
++      ${ly_src_dir}/row_rvv.cc
++      ${ly_src_dir}/scale_rvv.cc)
++    TARGET_COMPILE_OPTIONS(${ly_lib_name}_rvv PRIVATE -march=rv64gcv)
++    LIST(APPEND ly_lib_parts $<TARGET_OBJECTS:${ly_lib_name}_rvv>)
    endif()
--endif()
--
+ endif()
+ 
 -# this creates the static library (.a)
 -ADD_LIBRARY( ${ly_lib_static} STATIC ${ly_lib_parts})
 -
 -# this creates the shared library (.so)
 -ADD_LIBRARY( ${ly_lib_shared} SHARED ${ly_lib_parts})
--SET_TARGET_PROPERTIES( ${ly_lib_shared} PROPERTIES OUTPUT_NAME "${ly_lib_name}" )
++ADD_LIBRARY( ${ly_lib_static} STATIC ${ly_lib_parts} )
++ADD_LIBRARY( ${ly_lib_shared} SHARED ${ly_lib_parts} )
+ SET_TARGET_PROPERTIES( ${ly_lib_shared} PROPERTIES OUTPUT_NAME "${ly_lib_name}" )
 -SET_TARGET_PROPERTIES( ${ly_lib_shared} PROPERTIES PREFIX "lib" )
 -if(WIN32)
 -  SET_TARGET_PROPERTIES( ${ly_lib_shared} PROPERTIES IMPORT_PREFIX "lib" )
@@ -105,3 +147,45 @@
 -# create the .deb and .rpm packages using cpack
 -INCLUDE ( CM_linux_packages.cmake )
 -
++SET_TARGET_PROPERTIES( ${ly_lib_shared} PROPERTIES VERSION ${YUV_VERSION} SOVERSION ${YUV_SOVERSION} )
++
++IF (BUILD_SHARED_LIBS)
++  SET ( ly_lib_name ${ly_lib_shared} )
++ENDIF ()
++
++IF (JPEG_FOUND)
++  TARGET_INCLUDE_DIRECTORIES( ${ly_lib_static} PUBLIC ${JPEG_INCLUDE_DIR} )
++  TARGET_INCLUDE_DIRECTORIES( ${ly_lib_shared} PUBLIC ${JPEG_INCLUDE_DIR} )
++  TARGET_LINK_LIBRARIES( ${ly_lib_static} ${JPEG_LIBRARY} )
++  TARGET_LINK_LIBRARIES( ${ly_lib_shared} ${JPEG_LIBRARY} )
++ENDIF ()
++
++SET_TARGET_PROPERTIES( ${ly_lib_static} PROPERTIES OUTPUT_NAME "${ly_lib_name}" )
++
++IF (UNIT_TEST)
++  # add gtest from source and alias it to what gtest's own build system
++  # would provide
++  ADD_SUBDIRECTORY( ${GTEST_SRC_DIR} ${CMAKE_CURRENT_BINARY_DIR}/googletest )
++  ADD_LIBRARY( gtest ALIAS gtest )
++
++  ADD_EXECUTABLE( libyuv_unittest ${ly_unittest_sources} )
++  TARGET_LINK_LIBRARIES( libyuv_unittest PRIVATE yuv gtest )
++
++  IF (JPEG_FOUND)
++    TARGET_INCLUDE_DIRECTORIES( libyuv_unittest PRIVATE ${JPEG_INCLUDE_DIR} )
++    TARGET_LINK_LIBRARIES( libyuv_unittest PRIVATE ${JPEG_LIBRARY} )
++  ENDIF ()
++
++  SET_TARGET_PROPERTIES(libyuv_unittest PROPERTIES COMPILE_FLAGS "${CMAKE_CXX_FLAGS} -Wno-sign-compare")
++  ADD_TEST( libyuv_unittest libyuv_unittest )
++ENDIF ()
++
++INSTALL ( TARGETS ${ly_lib_static} ${ly_lib_shared}
++          LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
++          ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR} )
++
++INSTALL ( FILES ${ly_inc_dir}/libyuv.h ${ly_inc_dir}/libyuv/convert.h
++          DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/libyuv )
++
++INSTALL ( TARGETS yuvconvert
++          RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} )
