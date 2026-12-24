@@ -1,11 +1,20 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -38,7 +38,7 @@
+@@ -18,14 +18,9 @@
+ %:
+ 	dh $@ --buildsystem=golang --with=golang
  
- ifeq ($(filter nocheck, $(DEB_BUILD_OPTIONS)),)
- override_dh_auto_test:
--ifneq ($(filter $(DEB_TARGET_ARCH), armel armhf mips64el mipsel riscv64),)
-+ifneq ($(filter $(DEB_TARGET_ARCH), arm64 armel armhf mips64el mipsel riscv64),)
- # Ignore failure on some slow systems
- 	-dh_auto_test -- -timeout 30m
- else
+-# Regenerate protobuf (*.pb.go) files from *.proto
+-override_dh_auto_configure:
+-	dh_auto_configure
+-	find obj-$(DEB_HOST_GNU_TYPE)/src/v2ray.com/core -type f -name '*.pb.go' \
+-		-delete -printf 'Remove %p\n'
+-	cd obj-$(DEB_HOST_GNU_TYPE)/src; \
+-	find v2ray.com/core -name '*.proto' -printf 'Regenerate %p\n' \
+-		-exec protoc -I./v2ray.com/core --go_out=plugins=grpc:. {} \;
++# The pre-generated protobuf (*.pb.go) files shipped in the source tree are
++# used as-is; regenerating them would require protoc and protoc-gen-go, which
++# are not available in the build environment.
+ 
+ override_dh_auto_build:
+ 	DH_GOPKG="v2ray.com/core/main" dh_auto_build -- -ldflags "$(LDFLAGS)"
