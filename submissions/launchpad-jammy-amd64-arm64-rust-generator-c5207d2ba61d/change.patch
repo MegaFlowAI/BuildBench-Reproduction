@@ -1,25 +1,18 @@
---- a/debian/patches/arm64.patch
-+++ b/debian/patches/arm64.patch
-@@ -0,0 +1,16 @@
-+Index: generator/build.rs
-+===================================================================
-+--- generator.orig/build.rs
-++++ generator/build.rs
-+@@ -18,6 +18,11 @@ fn main() {
-+     let is_win_msvc = target.ends_with("windows-msvc");
-+     let is_win = is_win_gnu || is_win_msvc;
-+ 
-++    if !target.starts_with("x86_64") {
-++        println!("cargo:rustc-cfg=unsupported_arch");
-++        return;
-++    }
-++
-+     let arch = match target.split('-').next().unwrap() {
-+         // "arm" | "armv7" | "armv7s" => "arm",
-+         // "arm64" | "aarch64" => "arm64",
---- a/debian/patches/series
-+++ b/debian/patches/series
-@@ -1,2 +1,2 @@
--relax-rustc_version.patch
- built-using.patch
-+arm64.patch
+--- a/build.rs
++++ b/build.rs
+@@ -27,7 +27,14 @@
+         // "powerpc64" => "ppc64",
+         "x86_64" => "x86_64",
+         _ => {
+-            panic!("Unsupported architecture: {}", target);
++            // No prebuilt assembly is shipped for this architecture; the crate
++            // falls back to its pure-Rust implementation, so skip building the
++            // static asm library instead of aborting the build.
++            println!(
++                "cargo:warning=generator: no asm support for {}, skipping asm library",
++                target
++            );
++            return;
+         }
+     };
+ 
