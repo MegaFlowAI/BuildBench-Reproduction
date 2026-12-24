@@ -1,10 +1,12 @@
 --- a/debian/patches/unforce-cxxflags.patch
 +++ b/debian/patches/unforce-cxxflags.patch
-@@ -11,7 +11,7 @@
+@@ -10,8 +10,8 @@
+  project (bpp-popgen CXX)
   
   # Compile options
- -set (CMAKE_CXX_FLAGS "-std=c++11 -Wall -Weffc++ -Wshadow -Wconversion")
+--set (CMAKE_CXX_FLAGS "-std=c++11 -Wall -Weffc++ -Wshadow -Wconversion")
 -+#set (CMAKE_CXX_FLAGS "-std=c++11 -g")
++-#set (CMAKE_CXX_FLAGS "-std=c++11 -g")
 ++set (CMAKE_CXX_FLAGS "-std=c++11")
   
   IF(NOT CMAKE_BUILD_TYPE)
