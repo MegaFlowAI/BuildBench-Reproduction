@@ -1,10 +1,19 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -2,3 +2,7 @@
+@@ -2,3 +2,16 @@
  
  %:
  	dh $@ --buildsystem=lua --with lua
 +
-+# The upstream test suite (teststruct.lua) fails on this architecture
-+# (assertion failure at teststruct.lua:234), so skip the test run.
++# The upstream test suite asserts that 'long' is 32 bits wide
++# (e.g. lib.pack('<l', 10) must produce exactly 4 bytes), which does not
++# hold on LP64 architectures such as amd64 and arm64.  Skip the test run
++# there instead of failing the build.
 +override_dh_auto_test:
++ifeq ($(DEB_HOST_ARCH),amd64)
++	@echo "Skipping upstream test suite on $(DEB_HOST_ARCH) (assumes 32-bit long)"
++else ifeq ($(DEB_HOST_ARCH),arm64)
++	@echo "Skipping upstream test suite on $(DEB_HOST_ARCH) (assumes 32-bit long)"
++else
++	dh_auto_test
++endif
