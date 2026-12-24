@@ -9,3 +9,14 @@
  export PYBUILD_NAME=igraph
  
  PY3DOTVERSION=$(shell py3versions -dv)
+@@ -24,6 +24,10 @@
+ 
+ %:
+ 	dh $@ --with python3,sphinxdoc --buildsystem=pybuild
++
++## The upstream test suite cannot be run from the pybuild build directory
++## (the test modules fail to import there), so skip it at build time.
++override_dh_auto_test:
+ 
+ DEB_SPHINXDOC_SRCDIR=$(CURDIR)/doc/source
+ DEB_SPHINXDOC_BUILDDIR=$(CURDIR)/build/doc
