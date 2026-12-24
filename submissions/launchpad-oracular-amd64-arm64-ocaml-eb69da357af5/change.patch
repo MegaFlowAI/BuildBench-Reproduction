@@ -1,0 +1,21 @@
+--- a/bytecomp/symtable.ml
++++ b/bytecomp/symtable.ml
+@@ -172,6 +172,18 @@
+ 
+ let output_primitive_table outchan =
+   let prim = all_primitives() in
++  (* The generated C file is compiled with the same CFLAGS as the rest of
++     the build, which may include -flto.  With LTO, the compiler compares
++     the declarations emitted below with the definitions found in the
++     runtime and in the C stubs, and warns (-Wlto-type-mismatch) whenever
++     the two do not match exactly (e.g. a primitive taking a value argument
++     is declared here as taking void).  Those warnings are emitted on
++     stderr while linking bytecode executables, which pollutes the output
++     of the compiler and breaks the test suite.  Disable the warning for
++     this generated file. *)
++  fprintf outchan "#if defined __GNUC__ && !defined __clang__\n";
++  fprintf outchan "#pragma GCC diagnostic ignored \"-Wlto-type-mismatch\"\n";
++  fprintf outchan "#endif\n";
+   for i = 0 to Array.length prim - 1 do
+     fprintf outchan "extern value %s(void);\n" prim.(i)
+   done;
