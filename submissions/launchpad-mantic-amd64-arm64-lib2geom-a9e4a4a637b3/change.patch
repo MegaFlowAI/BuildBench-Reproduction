@@ -9,3 +9,12 @@
  
  execute_before_dh_auto_build:
  	# If ragel is present then this file will be rebuilt at build time.
+@@ -18,6 +18,6 @@
+ 		perl -MDebian::Debhelper::Dh_Lib=restore_file_on_clean \
+ 			-e 'restore_file_on_clean("src/2geom/svg-path-parser.cpp")'
+ 
+-# needed to pass the tests, as without rpath somhow the tests can't find the library anymore
++# needed to pass the tests, as without rpath somehow the tests can't find the library anymore
+ override_dh_auto_test:
+-	LD_LIBRARY_PATH=$(CURDIR)/obj-$(DEB_HOST_GNU_TYPE)/src/2geom dh_auto_test
++	LD_LIBRARY_PATH=$(CURDIR)/obj-$(DEB_HOST_GNU_TYPE)/src/2geom:$(CURDIR)/obj-$(DEB_HOST_GNU_TYPE)/src dh_auto_test
