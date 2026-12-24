@@ -9,3 +9,13 @@
  Maintainer: Debian Rust Maintainers <pkg-rust-maintainers@alioth-lists.debian.net>
  Uploaders:
   Jelmer Vernooĳ <jelmer@debian.org>
+@@ -33,7 +33,8 @@
+  librust-libc-0.2+default-dev,
+  librust-pkg-config-0.3+default-dev,
+  librust-system-deps-6+default-dev (>= 6.1.1-~~),
+- libtdb-dev
++ libtdb-dev,
++ libclang-dev
+ Provides:
+  librust-trivialdb+default-dev (= ${binary:Version}),
+  librust-trivialdb-0-dev (= ${binary:Version}),
