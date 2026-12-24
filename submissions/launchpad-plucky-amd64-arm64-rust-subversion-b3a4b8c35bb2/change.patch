@@ -1,16 +1,25 @@
---- a/build.rs
-+++ b/build.rs
-@@ -32,7 +32,12 @@
-     }
- 
-     // Generate bindings using bindgen
--    let svn_bindings = builder.generate().expect("Failed to generate bindings");
-+    let svn_bindings = match builder.generate() {
-+        Ok(bindings) => bindings,
-+        Err(err) => {
-+            panic!("Failed to generate bindings: {:?}", err);
-+        }
-+    };
- 
-     svn_bindings
-         .write_to_file(out_path.join("subversion.rs"))
+--- a/debian/control
++++ b/debian/control
+@@ -16,21 +16,7 @@
+  libsvn-dev <!nocheck>,
+  libutf8proc-dev <!nocheck>,
+  pkgconf <!nocheck>,
+- liblz4-dev <!nocheck>,
+- libsqlite3-dev <!nocheck>,
+- libsvn-dev <!nocheck>,
+- libutf8proc-dev <!nocheck>,
+- pkgconf <!nocheck>,
+- liblz4-dev <!nocheck>,
+- libsqlite3-dev <!nocheck>,
+- libsvn-dev <!nocheck>,
+- libutf8proc-dev <!nocheck>,
+- pkgconf <!nocheck>,
+- liblz4-dev <!nocheck>,
+- libsqlite3-dev <!nocheck>,
+- libsvn-dev <!nocheck>,
+- libutf8proc-dev <!nocheck>,
+- pkgconf <!nocheck>
++ libclang-dev <!nocheck>
+ Maintainer: Debian Rust Maintainers <pkg-rust-maintainers@alioth-lists.debian.net>
+ Uploaders:
+  Jelmer Vernooĳ <jelmer@debian.org>
