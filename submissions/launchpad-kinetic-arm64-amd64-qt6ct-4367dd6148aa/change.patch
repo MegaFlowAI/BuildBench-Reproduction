@@ -1,0 +1,18 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -7,8 +7,13 @@
+ 
+ 
+ # Extra hardening flags with cmake
+-export DEB_CXXFLAGS_MAINT_APPEND = -fpie
+-export DEB_LDFLAGS_MAINT_APPEND  = -z relro -pie -fPIE
++# Note: do not force -fpie/-pie here.  The package builds shared modules
++# (Qt plugins) as well as the qt6ct executable; a global -fpie/-fPIE would
++# override the PIC code generation required for those shared objects and
++# break the link ("relocation R_X86_64_PC32 ... can not be used when making
++# a shared object; recompile with -fPIC").  PIE for the executable is
++# already provided by the default hardening (hardening=+all).
++export DEB_LDFLAGS_MAINT_APPEND  = -z relro
+ 
+ 
+ # Move plugins for cross builds
