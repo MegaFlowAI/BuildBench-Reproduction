@@ -1,0 +1,19 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -10,6 +10,16 @@
+ # be compatible with older distros for now, so I still set this manually
+ export PKG_CONFIG := $(DEB_HOST_GNU_TYPE)-pkg-config
+ export DEB_BUILD_MAINT_OPTIONS=hardening=+all
++
++# The python extension includes numpy/arrayobject.h. The numpy headers are
++# arch-independent, but they live in the python3-numpy package, which is not
++# necessarily installed in a cross build environment. Ask the interpreter for
++# the include directory, and fall back to the multiarch location
++NUMPY_INCLUDE := $(shell python3 -c 'import numpy; print(numpy.get_include())' 2>/dev/null)
++ifeq ($(NUMPY_INCLUDE),)
++NUMPY_INCLUDE := /usr/include/python3/numpy
++endif
++export PY_MRBUILD_CFLAGS := -I$(NUMPY_INCLUDE)
+ 
+ %:
+ 	dh $@ --with python3

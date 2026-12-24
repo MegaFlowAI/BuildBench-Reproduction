@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,8 +4,11 @@
+ 	dh $@
+ 
+ override_dh_auto_configure:
+-	dh_auto_configure -- -DBUILD_SHARED_LIBS=ON -GNinja
++	dh_auto_configure -- -DBUILD_SHARED_LIBS=ON -GNinja \
++		-DOPENSSL_ROOT_DIR=/usr \
++		-DOPENSSL_CRYPTO_LIBRARY=/usr/lib/$(DEB_HOST_MULTIARCH)/libcrypto.so \
++		-DOPENSSL_SSL_LIBRARY=/usr/lib/$(DEB_HOST_MULTIARCH)/libssl.so
+ 
+ override_dh_auto_clean:
+ 	dh_auto_clean
+-	rm -rf .pytest_cache tests/__pycache__ tmp
++	rm -rf obj-*
