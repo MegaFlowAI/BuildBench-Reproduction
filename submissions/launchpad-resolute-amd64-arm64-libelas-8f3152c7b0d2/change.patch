@@ -1,3 +1,88 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -1,41 +1,41 @@
+-# project
+-cmake_minimum_required (VERSION 2.6)
+-project (libelas)
+-
+-# directories
+-set (LIBELAS_SRC_DIR src)
+-
+-# include directory
+-include_directories("${LIBELAS_SRC_DIR}")
+-
+-# everything except main.cpp
+-set(LIBELAS_SRC_FILES
+-  src/descriptor.cpp
+-  src/elas.cpp
+-  src/filter.cpp
+-  src/matrix.cpp
+-  src/triangle.cpp)
+-
+-# make release version
+-set(CMAKE_BUILD_TYPE Release)
+-
+-# build demo program
+-add_executable(elas-demo "src/main.cpp")
+-
+-set(BUILD_SHARED_LIBS ON)
+-add_library( elas ${LIBELAS_SRC_FILES} )
+-set_target_properties( elas PROPERTIES
+-                       SOVERSION 0
+-                       VERSION   0.20150630 )
+-
+-target_link_libraries(elas-demo elas)
+-
+-SET(CMAKE_CXX_FLAGS "-Wno-format -Wno-narrowing")
+-
+-
+-include(GNUInstallDirs)
+-install(TARGETS elas
+-        LIBRARY DESTINATION  ${CMAKE_INSTALL_LIBDIR})
+-install(FILES "src/elas.h"
+-        DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+-      
++# project
++cmake_minimum_required (VERSION 3.5)
++project (libelas)
++
++# directories
++set (LIBELAS_SRC_DIR src)
++
++# include directory
++include_directories("${LIBELAS_SRC_DIR}")
++
++# everything except main.cpp
++set(LIBELAS_SRC_FILES
++  src/descriptor.cpp
++  src/elas.cpp
++  src/filter.cpp
++  src/matrix.cpp
++  src/triangle.cpp)
++
++# make release version
++set(CMAKE_BUILD_TYPE Release)
++
++# build demo program
++add_executable(elas-demo "src/main.cpp")
++
++set(BUILD_SHARED_LIBS ON)
++add_library( elas ${LIBELAS_SRC_FILES} )
++set_target_properties( elas PROPERTIES
++                       SOVERSION 0
++                       VERSION   0.20150630 )
++
++target_link_libraries(elas-demo elas)
++
++SET(CMAKE_CXX_FLAGS "-Wno-format -Wno-narrowing")
++
++
++include(GNUInstallDirs)
++install(TARGETS elas
++        LIBRARY DESTINATION  ${CMAKE_INSTALL_LIBDIR})
++install(FILES "src/elas.h"
++        DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
++      
 --- a/debian/patches/cmake-minimum-version.patch
 +++ b/debian/patches/cmake-minimum-version.patch
 @@ -0,0 +1,17 @@
@@ -18,10 +103,3 @@
 + project (libelas)
 + 
 + # directories
---- a/debian/patches/series
-+++ b/debian/patches/series
-@@ -2,3 +2,4 @@
- namespace-Elas.patch
- Matrix-det-returns-value.patch
- build-library.patch
-+cmake-minimum-version.patch
