@@ -1,11 +1,10 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -22,7 +22,7 @@
- 	# disable duplicit portable implementation (reproducible build)
- 	chmod +t crypto_xof/shake256/tweet
- 	# run configure
--	./configure --prefix=/usr
-+	./configure --prefix=/usr --host=$(DEB_HOST_GNU_TYPE)
+@@ -3,7 +3,6 @@
+ # export DH_VERBOSE=1
  
- override_dh_auto_clean:
- 	rm -rf ./build
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+-export DEB_LDFLAGS_MAINT_APPEND = -Wl,-z,noexecstack
+ 
+ # crossbuild
+ ifneq  ($(DEB_BUILD_GNU_TYPE),$(DEB_HOST_GNU_TYPE))
