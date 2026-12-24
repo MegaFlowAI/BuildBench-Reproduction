@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,6 +5,11 @@
+ #export DH_VERBOSE = 1
+ 
+ export PYBUILD_NAME = torch-scatter
++
++# python3-torch (and libtorch) are only available for the default Python 3
++# version, so build the extension for that interpreter only instead of
++# letting pybuild iterate over every supported Python version.
++export PYBUILD_OPTIONS = --interpreter=python$(shell py3versions -d)
+ 
+ %:
+ 	dh $@ --buildsystem=pybuild

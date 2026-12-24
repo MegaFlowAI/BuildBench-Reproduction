@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -57,4 +57,9 @@
+ 	dh_auto_install -S none --sourcedirectory=opentracker-ipv4
+ 	dh_auto_install -S none --sourcedirectory=opentracker-ipv6
+ 
+-	rmdir debian/opentracker-common/usr/bin
++	# debian/dirs lists usr/bin, so dh_installdirs creates this directory in
++	# the arch:all package. In a binary-arch (-B) build that package is not
++	# acted upon, so the directory may not exist: only remove it if present.
++	if [ -d debian/opentracker-common/usr/bin ]; then \
++		rmdir debian/opentracker-common/usr/bin; \
++	fi
