@@ -1,19 +1,11 @@
---- a/src/src.pro
-+++ b/src/src.pro
-@@ -66,9 +66,10 @@
- INSTALLS += qmldir
+--- a/debian/rules
++++ b/debian/rules
+@@ -22,7 +22,7 @@
+ 		accounts-qml-module.pro
  
- QML_PLUGINS += $${DESTDIR}/lib$${TARGET}.so
--qmltypes_gen.commands = env LD_PRELOAD=$${QML_PLUGINS} $$[QT_INSTALL_BINS]/qmlplugindump -notrelocatable $${API_URI} 0.1 . > $(INSTALL_ROOT)$${PLUGIN_INSTALL_BASE}/plugin.qmltypes
--qmltypes_gen.path = $${PLUGIN_INSTALL_BASE}
--qmltypes_gen.depends = $${QML_PLUGINS}
--QMAKE_EXTRA_TARGETS += qmltypes_gen
--INSTALLS += qmltypes_gen
--
-+!cross_compile {
-+    qmltypes_gen.commands = env LD_PRELOAD=$${QML_PLUGINS} $$[QT_INSTALL_BINS]/qmlplugindump -notrelocatable $${API_URI} 0.1 . > $(INSTALL_ROOT)$${PLUGIN_INSTALL_BASE}/plugin.qmltypes
-+    qmltypes_gen.path = $${PLUGIN_INSTALL_BASE}
-+    qmltypes_gen.depends = $${QML_PLUGINS}
-+    QMAKE_EXTRA_TARGETS += qmltypes_gen
-+    INSTALLS += qmltypes_gen
-+}
+ override_dh_install:
+-	rmdir debian/tmp/usr/share/doc/accounts-qml-module/html/images/
++	rmdir debian/tmp/usr/share/doc/accounts-qml-module/html/images/ 2>/dev/null || true
+ 	dh_install -X .gitignore
+ 
+ override_dh_missing:
