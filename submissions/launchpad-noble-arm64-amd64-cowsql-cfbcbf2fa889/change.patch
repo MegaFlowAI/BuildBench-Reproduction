@@ -1,0 +1,52 @@
+--- a/test/lib/server.c
++++ b/test/lib/server.c
+@@ -1,7 +1,25 @@
++#include <errno.h>
++#include <string.h>
++#include <sys/resource.h>
+ #include <unistd.h>
+ 
+ #include "fs.h"
+ #include "server.h"
++
++/* Raise the soft limit on open file descriptors, so that tests spawning
++ * several in-process servers don't run out of descriptors. */
++static void test__raise_nofile_limit(void)
++{
++	struct rlimit rl;
++
++	if (getrlimit(RLIMIT_NOFILE, &rl) != 0) {
++		return;
++	}
++	if (rl.rlim_cur < rl.rlim_max) {
++		rl.rlim_cur = rl.rlim_max;
++		(void)setrlimit(RLIMIT_NOFILE, &rl);
++	}
++}
+ 
+ static int endpointConnect(void *data, const char *address, int *fd)
+ {
+@@ -13,7 +31,13 @@
+ 	addr.sun_family = AF_UNIX;
+ 	strcpy(addr.sun_path + 1, address + 1);
+ 	*fd = socket(AF_UNIX, SOCK_STREAM, 0);
+-	munit_assert_int(*fd, !=, -1);
++	if (*fd == -1) {
++		test__raise_nofile_limit();
++		*fd = socket(AF_UNIX, SOCK_STREAM, 0);
++	}
++	if (*fd == -1) {
++		munit_errorf("socket() failed: %s", strerror(errno));
++	}
+ 	rv = connect(*fd, (struct sockaddr *)&addr,
+ 		     sizeof(sa_family_t) + strlen(address + 1) + 1);
+ 	return rv;
+@@ -24,6 +48,8 @@
+ 		       const MunitParameter params[])
+ {
+ 	(void)params;
++
++	test__raise_nofile_limit();
+ 
+ 	s->id = id;
+ 	sprintf(s->address, "@%u", id);

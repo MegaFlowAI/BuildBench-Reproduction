@@ -1,0 +1,10 @@
+--- a/tests/run.lua
++++ b/tests/run.lua
+@@ -14,6 +14,7 @@
+   conversions = true,
+   udp = true,
+   loop = true,
++  thread = true,
+ }
+ 
+ while true do
