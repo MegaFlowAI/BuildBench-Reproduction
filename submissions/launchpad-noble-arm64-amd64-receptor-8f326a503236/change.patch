@@ -1,0 +1,19 @@
+--- a/pkg/netceptor/ping_test.go
++++ b/pkg/netceptor/ping_test.go
+@@ -76,7 +76,15 @@
+ 			mockPacketConn.EXPECT().WriteTo(gomock.Any(), gomock.Any()).Return(testCase.returnWriteTo.packetLen, testCase.returnWriteTo.err).Times(testCase.returnWriteTo.times)
+ 		},
+ 		"ReadFromReturn": func() {
+-			mockPacketConn.EXPECT().ReadFrom(gomock.Any()).Return(0, testCase.returnReadFrom.address, testCase.returnReadFrom.err).MaxTimes(testCase.returnReadFrom.times)
++			// Delay the reply slightly so that SendPing is already waiting in its
++			// select statement when the result is delivered. Without this the
++			// reply/error goroutine can lose the race against the timeout and
++			// context cases, making the test flaky.
++			mockPacketConn.EXPECT().ReadFrom(gomock.Any()).DoAndReturn(func([]byte) (int, net.Addr, error) {
++				time.Sleep(100 * time.Millisecond)
++
++				return 0, testCase.returnReadFrom.address, testCase.returnReadFrom.err
++			}).MaxTimes(testCase.returnReadFrom.times)
+ 		},
+ 		"ReadFromDo": func() {
+ 			mockPacketConn.EXPECT().ReadFrom(gomock.Any()).Do(func([]byte) {
