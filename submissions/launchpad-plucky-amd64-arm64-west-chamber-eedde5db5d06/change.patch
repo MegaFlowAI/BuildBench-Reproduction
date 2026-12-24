@@ -1,0 +1,19 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -36,9 +36,13 @@
+ 	dh_auto_clean -- distclean
+ 
+ execute_after_dh_install:
+-	dh_install -p$(psource) mconfig usr/src/modules/$(sname)/
+-	dh_install -p$(psource) extensions/Kbuild extensions/xt_*.c usr/src/modules/$(sname)/extensions/
+-	dh_install -p$(psource) debian/changelog debian/copyright debian/clean debian/modules/* usr/src/modules/$(sname)/debian/
++	# $(psource) is Architecture: all, so `dh_install -p$(psource)` is a no-op
++	# during binary-arch (and binary-indep). Stage its files unconditionally.
++	install -d debian/$(psource)/usr/src/modules/$(sname)/extensions \
++		debian/$(psource)/usr/src/modules/$(sname)/debian
++	cp -a mconfig debian/$(psource)/usr/src/modules/$(sname)/
++	cp -a extensions/Kbuild extensions/xt_*.c debian/$(psource)/usr/src/modules/$(sname)/extensions/
++	cp -a debian/changelog debian/copyright debian/clean debian/modules/* debian/$(psource)/usr/src/modules/$(sname)/debian/
+ 	tar c \
+ 		-C debian/$(psource)/usr/src \
+ 		--numeric-owner --owner=0 --group=0 \
