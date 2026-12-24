@@ -1,0 +1,18 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -10,6 +10,15 @@
+ override_dh_auto_configure:
+ 	dh_auto_configure -- --with-pam-dir=/lib/$(DEB_HOST_MULTIARCH)/security 
+ 
++# The upstream tarball ships prebuilt object files compiled for the
++# architecture it was rolled on.  They are newer than the sources, so make
++# would happily reuse them and the link step then fails with
++# "Relocations in generic ELF (EM: 62)" / "file in wrong format" when the
++# package is built for another architecture.  Drop them before building.
++override_dh_auto_build:
++	rm -f *.o *.lo *.la .libs/*.o .libs/*.lo
++	dh_auto_build
++
+ override_dh_fixperms:
+ 	dh_fixperms
+ 	chmod u+s debian/libpam-tmpdir/usr/libexec/pam-tmpdir/pam-tmpdir-helper
