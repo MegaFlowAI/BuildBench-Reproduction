@@ -22,3 +22,11 @@
  #
  # You should have received a copy of the GNU General Public License
  # along with this program.  If not, see <http://www.gnu.org/licenses/>.
+@@ -127,5 +127,5 @@
+ 	dh_gencontrol -- -v$(deb_version) -Vlocal:Version=$(deb_upstream_version) -Vgdb:Version=$(source_version)
+ 
+ override_dh_strip-indep:
+-	i686-w64-mingw32-strip debian/gdb-mingw-w64-target/usr/share/win32/*.exe
+-	x86_64-w64-mingw32-strip debian/gdb-mingw-w64-target/usr/share/win64/*.exe
++	i686-w64-mingw32-strip debian/gdb-mingw-w64-target/usr/bin/gdbserver
++	x86_64-w64-mingw32-strip debian/gdb-mingw-w64-target/usr/bin/gdbserver64
