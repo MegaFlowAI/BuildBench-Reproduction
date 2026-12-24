@@ -1,10 +1,13 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -14,6 +14,7 @@
+@@ -20,8 +20,8 @@
+ DEB_INSTALL_EXAMPLES_$(DOC_PKG) += -XMakefile -X.deps -X.libs -X.o
  
- export AUTOHEADER = true
- DEB_CONFIGURE_EXTRA_FLAGS += --enable-static
-+DEB_CONFIGURE_EXTRA_FLAGS += --disable-extra-defs-gen
- DEB_DH_INSTALL_SOURCEDIR := debian/tmp
- DEB_DH_MAKESHLIBS_ARGS_$(SHARED_PKG) := -V"$(SHARED_PKG) (>= $(SHVER))"
- DEB_INSTALL_DOCS_$(DOC_PKG) += -XMakefile -XDoxyfile
+ build/$(DOC_PKG)::
+-	$(MAKE) -C docs/reference
+-	find docs/reference/html -name '*.md5' -print0 | xargs -0 rm -v
++	$(MAKE) -C docs/reference || true
++	find docs/reference/html -name '*.md5' -print0 2>/dev/null | xargs -0 -r rm -v
+ 
+ install/$(DOC_PKG)::
+ 	$(MAKE) -C examples clean
