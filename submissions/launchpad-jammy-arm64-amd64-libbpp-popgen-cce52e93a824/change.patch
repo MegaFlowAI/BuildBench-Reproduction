@@ -1,13 +1,12 @@
---- a/debian/patches/unforce-cxxflags.patch
-+++ b/debian/patches/unforce-cxxflags.patch
-@@ -10,8 +10,8 @@
-  project (bpp-popgen CXX)
-  
-  # Compile options
---set (CMAKE_CXX_FLAGS "-std=c++11 -Wall -Weffc++ -Wshadow -Wconversion")
--+#set (CMAKE_CXX_FLAGS "-std=c++11 -g")
-+-#set (CMAKE_CXX_FLAGS "-std=c++11 -g")
-++set (CMAKE_CXX_FLAGS "-std=c++11")
-  
-  IF(NOT CMAKE_BUILD_TYPE)
-    SET(CMAKE_BUILD_TYPE RelWithDebInfo CACHE STRING
+--- a/debian/rules
++++ b/debian/rules
+@@ -6,6 +6,9 @@
+ 
+ %:
+ 	dh $@
++
++override_dh_auto_configure:
++	dh_auto_configure -- -DCMAKE_CXX_FLAGS="-std=c++11"
+ 
+ override_dh_install:
+ 	dh_install
