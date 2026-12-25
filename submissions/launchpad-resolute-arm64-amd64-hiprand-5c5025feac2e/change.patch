@@ -1,3 +1,8 @@
+--- a/debian/libhiprand-doc.docs
++++ b/debian/libhiprand-doc.docs
+@@ -1 +1 @@
+-hiprand-html/
++README.md
 --- a/debian/rules
 +++ b/debian/rules
 @@ -42,15 +42,11 @@
