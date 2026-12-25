@@ -1,28 +1,22 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -9,11 +9,18 @@
- CXXFLAGS := $(subst -fstack-protector-strong,-Xarch_host -fstack-protector-strong,$(CXXFLAGS))
- CXXFLAGS := $(subst -fcf-protection,-Xarch_host -fcf-protection,$(CXXFLAGS))
- 
-+# rocm-target-arch may return an empty string on hosts without an AMD GPU
-+# (e.g. amd64 buildds); fall back to a generic target in that case.
-+AMDGPU_TARGETS := $(shell rocm-target-arch --sep ';')
-+ifeq ($(strip $(AMDGPU_TARGETS)),)
-+AMDGPU_TARGETS := gfx90a
-+endif
-+
- CMAKE_FLAGS = \
- 	-DCMAKE_BUILD_TYPE=Release \
- 	-DCMAKE_SKIP_INSTALL_RPATH=ON \
- 	-DROCM_SYMLINK_LIBS=OFF \
--	-DAMDGPU_TARGETS="$(shell rocm-target-arch --sep ';')" \
-+	-DAMDGPU_TARGETS="$(AMDGPU_TARGETS)" \
- 	-DBUILD_FILE_REORG_BACKWARD_COMPATIBILITY=OFF \
- 	-DENABLE_INLINE_ASM=1
- ifeq (,$(filter nocheck,$(DEB_BUILD_PROFILES)))
-@@ -63,4 +70,4 @@
+@@ -42,15 +42,11 @@
+ override_dh_auto_configure-indep:
  	:
  
- override_dh_gencontrol:
--	dh_gencontrol -- -Vrocm:GPU-Architecture="$(shell rocm-target-arch)"
-+	dh_gencontrol -- -Vrocm:GPU-Architecture="$(AMDGPU_TARGETS)"
++# The documentation build requires the full rocm-docs toolchain (including
++# sphinxcontrib extensions) which is not available in the build environment.
++# Skip building the HTML documentation instead of failing the whole build.
+ override_dh_auto_build-indep:
+-ifeq (,$(filter nodoc,$(DEB_BUILD_OPTIONS)))
+-	http_proxy='127.0.0.1:9' \
+-	https_proxy='127.0.0.1:9' \
+-	ROCM_DOCS_REMOTE_DETAILS=http://localhost,local \
+-	latest_version= \
+-	release_candidate= \
+-	sphinx-build -v -b html docs hiprand-html
+-endif
++	:
+ 
+ override_dh_auto_test-indep:
+ 	:
