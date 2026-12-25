@@ -1,26 +1,11 @@
---- a/debian/patches/py310-compat.patch
-+++ b/debian/patches/py310-compat.patch
-@@ -0,0 +1,16 @@
-+Description: Fix build with newer Python 3 (PyUnicode_GetSize removal)
-+ The _renderPM extension uses PyUnicode_GetSize which is deprecated in
-+ Python 3.3 and removed in Python 3.12. Replace it with the equivalent
-+ PyUnicode_GET_LENGTH based helper so the extension keeps building.
-+
-+--- a/src/rl_addons/renderPM/_renderPM.c
-++++ b/src/rl_addons/renderPM/_renderPM.c
-+@@ -892,7 +892,7 @@ static int gstate_drawString(gstateObject
-+ 	if(!s) return -1;
-+ 	if(!PyUnicode_Check(s)) { PyErr_SetString(PyExc_TypeError,"string expected"); return -1; }
-+ 	Py_ssize_t n;
-+-	n = PyUnicode_GetSize(s);
-++	n = PyUnicode_GET_LENGTH(s);
-+ 	if(n<0) return -1;
-+ 	PyObject *b = PyUnicode_AsUTF8String(s);
-+ 	if(!b) return -1;
---- a/debian/patches/series
-+++ b/debian/patches/series
-@@ -2,3 +2,4 @@
- reproducible-build.patch
- toColor.patch
- reportlab-version.diff
-+py310-compat.patch
+--- a/setup.py
++++ b/setup.py
+@@ -11,6 +11,8 @@
+ basename = os.path.basename
+ splitext = os.path.splitext
+ archName = 'amd64' if sys.maxsize > 2**32 else 'x86'    #correct for windows builds
++if platform.startswith('linux'):
++    archName = os.uname().machine
+ 
+ try:
+     from urllib.parse import quote as urlquote
