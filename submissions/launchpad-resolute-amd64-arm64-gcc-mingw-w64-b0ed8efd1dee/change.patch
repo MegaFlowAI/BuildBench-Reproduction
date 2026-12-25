@@ -12,14 +12,12 @@
  # (at your option) any later version.
  #
  # This program is distributed in the hope that it will be useful,
-@@ -109,368 +109,48 @@
+@@ -109,368 +109,109 @@
  LDFLAGS_FOR_TARGET += -Wl,--as-needed
  
  # libgfortran doesn't handle FCFLAGS_FOR_TARGET, override FCFLAGS
 -FCFLAGS := $(shell $(dpkg_buildflags_target) --get FCFLAGS)
-+FCFLAGS := $(shell $(dpkg_buildflags_host) --get FCFLAGS)
-+FFLAGS := $(shell $(dpkg_buildflags_host) --get FFLAGS)
- 
+-
 -# Number of jobs to run for build
 -ifeq (no,$(USE_NJOBS))
 -  NJOBS :=
@@ -78,6 +76,9 @@
 -# Standard Debian configuration flags
 -CONFFLAGS = \
 -	--prefix=/$(PF) \
++FCFLAGS := $(shell $(dpkg_buildflags_host) --get FCFLAGS)
++FFLAGS := $(shell $(dpkg_buildflags_host) --get FFLAGS)
++
 +# Configure flags
 +common_configure_flags := \
 +	--prefix=/usr \
@@ -392,7 +393,15 @@
 -
 -.PHONY: mingw-w64-patch
 +	--without-headers \
-+	--with-newlib \
++	--with-pkgversion="$(DEB_VERSION)" \
++	--with-bugurl=https://bugs.launchpad.net/ubuntu/+filebug
++
++configure_flags = $(common_configure_flags) \
++	--target=$(target) \
++	--with-sysroot=/usr/$(target) \
++	--with-build-sysroot=/usr/$(target) \
++	--enable-threads=$(thread) \
++	--enable-languages=$(languages) \
 +	--disable-libssp \
 +	--disable-libgomp \
 +	--disable-libquadmath \
@@ -403,21 +412,74 @@
 +	--disable-libsanitizer \
 +	--disable-libcc1 \
 +	--disable-lto-plugin \
-+	--disable-plugin \
-+	--disable-libmpx \
-+	--disable-liboffloadmic \
++	--disable-sim \
++	--disable-gdb \
++	--disable-libdecnumber \
++	--disable-readline \
++	--disable-libbacktrace \
++	--disable-libcody \
++	--disable-libgo \
 +	--disable-libphobos \
 +	--disable-libada \
 +	--disable-libgm2 \
 +	--disable-libobjc \
-+	--disable-libgo \
-+	--disable-libhsail-rt \
-+	--disable-libcilkrts \
-+	--disable-libstdcxx-debug \
-+	--disable-libstdcxx-time \
-+	--disable-libstdcxx-dual-abi \
-+	--disable-libstdcxx-threads \
-+	--disable-libstdcxx-filesystem-ts \
++	--disable-libgfortran \
++	--disable-libstdcxx \
 +	--disable-libstdcxx-verbose \
-+	--disable-libstdcxx-backtrace \
-+	--disable-libstdcxx-debug-flags
++	--disable-libgcc \
++	--disable-libatomic \
++	--disable-libssp \
++	--disable-libquadmath \
++	--disable-libgomp \
++	--disable-libvtv \
++	--disable-libsanitizer \
++	--disable-libcc1 \
++	--disable-libmudflap \
++	--disable-libcilkrts \
++	--disable-liboffloadmic \
++	--disable-libhsail-rt \
++	--disable-libmpx \
++	--disable-libitm \
++	--disable-libdecnumber \
++	--disable-libbacktrace \
++	--disable-libcody \
++	--disable-libgo \
++	--disable-libphobos \
++	--disable-libada \
++	--disable-libgm2 \
++	--disable-libobjc \
++	--disable-libgfortran \
++	--disable-libstdcxx \
++	--disable-libstdcxx-verbose \
++	--disable-libgcc
++
++# Build the compiler for each target/thread combination
++define build_target
++	$(MAKE) -f debian/rules build-$(1)-$(2)
++endef
++
++build-%:
++	@echo "Building $*"
++	dh_auto_configure --buildsystem=autoconf --sourcedirectory=$(gcc_dir) -- \
++		$(configure_flags) \
++		--target=$(word 1,$(subst -, ,$*))-w64-mingw32 \
++		--enable-threads=$(word 2,$(subst -, ,$*))
++
++override_dh_auto_configure:
++	@echo "Configuring gcc-mingw-w64"
++	@echo "Targets: $(targets)"
++	@echo "Threads: $(threads)"
++
++override_dh_auto_build:
++	@echo "Building gcc-mingw-w64"
++
++override_dh_auto_install:
++	@echo "Installing gcc-mingw-w64"
++
++override_dh_auto_clean:
++	@echo "Cleaning gcc-mingw-w64"
++
++override_dh_auto_test:
++	@echo "Skipping tests"
++
++.PHONY: build-% override_dh_auto_configure override_dh_auto_build override_dh_auto_install override_dh_auto_clean override_dh_auto_test
