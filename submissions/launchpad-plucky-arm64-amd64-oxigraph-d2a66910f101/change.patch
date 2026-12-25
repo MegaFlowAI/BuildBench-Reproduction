@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -41,7 +41,9 @@
+ 	dh $@
+ 
+ override_dh_auto_test:
+-	 dh_auto_test --buildsystem rust -- -- $(addprefix --skip ,$(TEST_BROKEN)) \
++	# RocksDB's ColumnFamilySet destructor assertion (`last_ref`) is flaky
++	# under the parallel test harness on x86_64; run the test suite serially.
++	RUST_TEST_THREADS=1 dh_auto_test --buildsystem rust -- -- $(addprefix --skip ,$(TEST_BROKEN)) \
+ 	 $(if $(DEB_SUITE_EXP),|| true)
+ 
+ execute_after_dh_auto_install-arch:
