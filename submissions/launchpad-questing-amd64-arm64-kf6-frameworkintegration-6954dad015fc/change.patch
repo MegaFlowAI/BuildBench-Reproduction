@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,6 +2,14 @@
+ # -*- makefile -*-
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
++
++# On arm64 the toolchain emits -z gcs, and the linker warns about every
++# dependency that lacks the GCS property note. KDE's build settings pass
++# -Wl,--fatal-warnings, which turns those warnings into a link failure.
++# Silence the GCS report on arm64 so the build can complete.
++ifeq ($(DEB_HOST_ARCH),arm64)
++export DEB_LDFLAGS_MAINT_APPEND = -Wl,-z,gcs-report=none
++endif
+ 
+ %:
+ 	dh $@
