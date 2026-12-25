@@ -1,14 +1,17 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -5,6 +5,11 @@
- #export DH_VERBOSE = 1
+--- a/csrc/cpu/neighbor_sample_cpu.cpp
++++ b/csrc/cpu/neighbor_sample_cpu.cpp
+@@ -1,11 +1,13 @@
+ #include "neighbor_sample_cpu.h"
  
- export PYBUILD_NAME = torch-sparse
+ #include "utils.h"
 +
-+# setup.py imports torch at module level, which fails in a clean build
-+# environment (torch's C extensions are not importable there).  The clean,
-+# config and test steps do not need to run setup.py at all, so skip them.
-+export PYBUILD_DISABLE = clean config test
++#include <algorithm>
++#include <unordered_set>
  
- %:
- 	dh $@ --buildsystem=pybuild
+ #ifdef _WIN32
+ #include <process.h>
+ #endif
+-
+ using namespace std;
+ 
+ namespace {
