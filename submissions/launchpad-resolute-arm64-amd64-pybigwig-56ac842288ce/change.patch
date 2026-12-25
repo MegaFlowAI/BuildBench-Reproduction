@@ -1,0 +1,36 @@
+--- a/setup.py
++++ b/setup.py
+@@ -4,11 +4,23 @@
+ from pathlib import Path
+ import subprocess
+ import glob
++import os
+ import sys
+ 
+ srcs = ["pyBigWig.c"]
+ 
+ libs=["BigWig", "m", "z"]
++
++# The system libbigwig-dev only ships a non-PIC static archive
++# (libBigWig.a), which cannot be linked into a shared object.  Link the
++# shared library (libBigWig.so) explicitly when it is available.
++_extra_link_args = []
++for _d in ("/usr/lib/x86_64-linux-gnu", "/usr/lib/aarch64-linux-gnu",
++           "/usr/lib", "/usr/lib64"):
++    _so = os.path.join(_d, "libBigWig.so")
++    if os.path.exists(_so):
++        _extra_link_args.append(_so)
++        break
+ 
+ # do not link to python on mac, see https://github.com/deeptools/pyBigWig/issues/58
+ if 'dynamic_lookup' not in (sysconfig.get_config_var('LDSHARED') or ''):
+@@ -61,7 +73,8 @@
+                     libraries = libs,
+                     library_dirs = additional_libs, 
+                     define_macros = defines,
+-                    include_dirs = include_dirs)
++                    include_dirs = include_dirs,
++                    extra_link_args = _extra_link_args)
+ 
+ setup(
+     ext_modules=[module1]

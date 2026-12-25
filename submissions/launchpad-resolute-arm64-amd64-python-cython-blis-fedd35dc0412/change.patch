@@ -1,0 +1,44 @@
+--- a/setup.py
++++ b/setup.py
+@@ -186,6 +186,10 @@
+             return "generic"
+ 
+     def _check_compiler_flag(self, flag):
++        if not hasattr(self, "_flag_cache"):
++            self._flag_cache = {}
++        if flag in self._flag_cache:
++            return self._flag_cache[flag]
+         supports_flag = True
+         DEVNULL = os.open(os.devnull, os.O_RDWR)
+         try:
+@@ -200,7 +204,21 @@
+         except Exception:
+             supports_flag = False
+         os.close(DEVNULL)
++        self._flag_cache[flag] = supports_flag
+         return supports_flag
++
++    def filter_supported_flags(self, flags):
++        """Drop flags the compiler does not understand.
++
++        The vendored BLIS build specs contain flags for micro-architectures
++        (e.g. -march=knl, -mavx512pf) that newer compilers no longer accept.
++        """
++        supported = []
++        for flag in flags:
++            if flag.startswith("-m") and not self._check_compiler_flag(flag):
++                continue
++            supported.append(flag)
++        return supported
+ 
+     def check_compiler_arch(self, arch):
+         return self._check_compiler_flag("-march={arch}".format(arch=arch))
+@@ -255,6 +273,8 @@
+                 spec["flags"] = [
+                     f for f in spec["flags"] if "visibility=hidden" not in f
+                 ]
++                # Drop flags that the compiler in use does not support.
++                spec["flags"] = self.filter_supported_flags(spec["flags"])
+                 objects.append(self.build_object(env=env, **spec))
+         return objects
+ 
