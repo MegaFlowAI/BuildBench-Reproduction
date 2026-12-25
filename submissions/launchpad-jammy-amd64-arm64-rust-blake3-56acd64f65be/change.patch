@@ -1,22 +1,10 @@
---- a/debian/patches/eliminate-page-size
-+++ b/debian/patches/eliminate-page-size
-@@ -1,3 +1,8 @@
-+Description: Eliminate the page_size dev-dependency, which is not packaged
-+ in Debian/Ubuntu. Use a fixed page size in the benchmark instead.
-+
-+Last-Update: 2021-12-18
-+
- Index: blake3/Cargo.toml
- ===================================================================
- --- blake3.orig/Cargo.toml
---- a/debian/rules
-+++ b/debian/rules
-@@ -1,3 +1,8 @@
- #!/usr/bin/make -f
-+
- %:
- 	dh $@ --buildsystem cargo
-+
-+override_dh_auto_test:
-+	# Dev-dependencies (page_size, hex, rand) are not packaged in Debian/Ubuntu,
-+	# so the test suite cannot be built here.
+--- a/build.rs
++++ b/build.rs
+@@ -224,6 +224,7 @@
+         build.flag("-mfpu=neon-vfpv4");
+         build.flag("-mfloat-abi=hard");
+     }
++    println!("dh-cargo:deb-built-using=blake3_neon=0={}", env::var("CARGO_MANIFEST_DIR").unwrap());
+     build.compile("blake3_neon");
+ }
+ 
