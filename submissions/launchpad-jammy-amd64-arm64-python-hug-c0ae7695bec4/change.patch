@@ -1,3 +1,13 @@
+--- a/debian/control
++++ b/debian/control
+@@ -3,7 +3,6 @@
+ Section: python
+ Priority: optional
+ Build-Depends: debhelper-compat (= 13),
+- cython3,
+  dh-python,
+  python3-all,
+  python3-all-dev,
 --- a/debian/rules
 +++ b/debian/rules
 @@ -14,6 +14,9 @@
