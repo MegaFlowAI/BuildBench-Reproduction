@@ -1,32 +1,11 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -2,15 +2,15 @@
- # -*- makefile -*-
- # Copyright © 2010-2019 Stephen Kitt <steve@sk2.org>
- #
--# This program is free software: you can redistribute it and/or modify
-+# This program is free software; you can redistribute it and/or modify
- # it under the terms of the GNU Lesser General Public License as
--# published by the Free Software Foundation, either version 2.1 of the
-+# published by the Free Software Foundation; either version 2.1 of the
- # License, or (at your option) any later version.
- #
--# This program is distributed in the hope that it will be useful,
--# but WITHOUT ANY WARRANTY; without even the implied warranty of
--# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
--# GNU General Public License for more details.
-+# This program is distributed in the hope that it will be useful, but
-+# WITHOUT ANY WARRANTY; without even the implied warranty of
-+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
-+# General Public License for more details.
- #
- # You should have received a copy of the GNU General Public License
- # along with this program.  If not, see <http://www.gnu.org/licenses/>.
-@@ -127,5 +127,5 @@
- 	dh_gencontrol -- -v$(deb_version) -Vlocal:Version=$(deb_upstream_version) -Vgdb:Version=$(source_version)
- 
- override_dh_strip-indep:
--	i686-w64-mingw32-strip debian/gdb-mingw-w64-target/usr/share/win32/*.exe
--	x86_64-w64-mingw32-strip debian/gdb-mingw-w64-target/usr/share/win64/*.exe
-+	i686-w64-mingw32-strip debian/gdb-mingw-w64-target/usr/bin/gdbserver
-+	x86_64-w64-mingw32-strip debian/gdb-mingw-w64-target/usr/bin/gdbserver64
+--- a/debian/control
++++ b/debian/control
+@@ -22,7 +22,7 @@
+                python3-dev,
+                texinfo,
+                zlib1g-dev
+-Build-Depends-Indep: g++-mingw-w64
++Build-Depends-Indep: gcc-mingw-w64-i686, gcc-mingw-w64-x86-64, mingw-w64-tools
+ Standards-Version: 4.5.0
+ Vcs-Browser: https://salsa.debian.org/mingw-w64-team/gdb-mingw-w64
+ Vcs-Git: https://salsa.debian.org/mingw-w64-team/gdb-mingw-w64.git
