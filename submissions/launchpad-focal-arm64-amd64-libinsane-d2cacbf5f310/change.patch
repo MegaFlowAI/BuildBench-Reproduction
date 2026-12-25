@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -6,5 +6,13 @@
+ %:
+ 	dh $@ --with gir
+ 
++# The upstream top-level Makefile's "all" target runs "build", "check" and
++# "test" concurrently when make is invoked with -j (as dh_auto_build does).
++# "build" and "test" both drive ninja in the same "build" directory, so the
++# two ninja processes race on the same object files and the linker can end up
++# reading a half-written object ("file truncated"). Build serially instead.
++override_dh_auto_build:
++	dh_auto_build -- -j1
++
+ override_dh_missing:
+ 	dh_missing --fail-missing
