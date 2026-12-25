@@ -1,27 +1,11 @@
---- a/debian/libhiprand-doc.docs
-+++ b/debian/libhiprand-doc.docs
-@@ -1 +1 @@
--hiprand-html/
-+README.md
 --- a/debian/rules
 +++ b/debian/rules
-@@ -42,15 +42,11 @@
- override_dh_auto_configure-indep:
- 	:
- 
-+# The documentation build requires the full rocm-docs toolchain (including
-+# sphinxcontrib extensions) which is not available in the build environment.
-+# Skip building the HTML documentation instead of failing the whole build.
- override_dh_auto_build-indep:
--ifeq (,$(filter nodoc,$(DEB_BUILD_OPTIONS)))
--	http_proxy='127.0.0.1:9' \
--	https_proxy='127.0.0.1:9' \
--	ROCM_DOCS_REMOTE_DETAILS=http://localhost,local \
--	latest_version= \
--	release_candidate= \
--	sphinx-build -v -b html docs hiprand-html
--endif
-+	:
- 
- override_dh_auto_test-indep:
- 	:
+@@ -13,7 +13,7 @@
+ 	-DCMAKE_BUILD_TYPE=Release \
+ 	-DCMAKE_SKIP_INSTALL_RPATH=ON \
+ 	-DROCM_SYMLINK_LIBS=OFF \
+-	-DAMDGPU_TARGETS="$(shell rocm-target-arch --sep ';')" \
++	-DAMDGPU_TARGETS="$(shell rocm-target-arch --sep ';' 2>/dev/null || echo all)" \
+ 	-DBUILD_FILE_REORG_BACKWARD_COMPATIBILITY=OFF \
+ 	-DENABLE_INLINE_ASM=1
+ ifeq (,$(filter nocheck,$(DEB_BUILD_PROFILES)))
