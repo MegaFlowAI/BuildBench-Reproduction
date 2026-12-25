@@ -1,0 +1,98 @@
+--- a/SConstruct
++++ b/SConstruct
+@@ -10,9 +10,13 @@
+ # package build, instead relying on CFLAGS/LDFLAGS to specify them when appropriate?
+ cflags = '-std=gnu99 -pedantic -Wall -Werror=format-security -D_FILE_OFFSET_BITS=64 -fvisibility=hidden'
+ cflags += ' -DREGFI_VERSION=\'"%s"\' ' % REGFI_VERSION
+-cflags += os.environ.get('CFLAGS','-fPIE -pie -fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2')
++cflags += os.environ.get('CFLAGS','-fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2')
+ 
+-linkflags = "-fPIE -pie " + os.environ.get('LDFLAGS','-z relro -z now')
++# PIE is only appropriate for the executables, never for the shared library.
++pieflags = os.environ.get('PIE_CFLAGS', '-fPIE')
++pielinkflags = os.environ.get('PIE_LDFLAGS', '-fPIE -pie')
++
++linkflags = os.environ.get('LDFLAGS','-z relro -z now')
+ 
+ lib_src = ['lib/regfi.c',
+            'lib/winsec.c',
+@@ -31,14 +35,21 @@
+ 
+ 
+ # Libraries
+-libregfi_static = env.Library(lib_src)
+-libregfi = env.SharedLibrary(lib_src, LIBS=['m','pthread', 'talloc'], 
+-                             SHLIBVERSION=ABI_VERSION)
++#  The shared library must be built position independent (-fPIC), while the
++#  executables below are built as PIE.  Mixing -fPIE into the shared object
++#  breaks linking on architectures such as x86_64 (especially with LTO).
++libenv = env.Clone(CFLAGS=cflags + ' -fPIC',
++                   LINKFLAGS=linkflags)
++libregfi_static = libenv.Library(lib_src)
++libregfi = libenv.SharedLibrary(lib_src, LIBS=['m','pthread', 'talloc'], 
++                                SHLIBVERSION=ABI_VERSION)
+ 
+ 
+ # Executables
+-reglookup = env.Program(['src/reglookup.c'])
+-reglookup_recover = env.Program(['src/reglookup-recover.c'])
++binenv = env.Clone(CFLAGS=cflags + ' ' + pieflags,
++                   LINKFLAGS=linkflags + ' ' + pielinkflags)
++reglookup = binenv.Program(['src/reglookup.c'])
++reglookup_recover = binenv.Program(['src/reglookup-recover.c'])
+ 
+ 
+ # Documentation
+--- a/debian/patches/fix-install.patch
++++ b/debian/patches/fix-install.patch
+@@ -5,16 +5,20 @@
+ Last-Update: 2024-09-30
+ --- a/SConstruct
+ +++ b/SConstruct
+-@@ -12,7 +12,7 @@
++@@ -12,7 +12,10 @@
+  cflags += ' -DREGFI_VERSION=\'"%s"\' ' % REGFI_VERSION
+  cflags += os.environ.get('CFLAGS','-fPIE -pie -fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2')
+  
+ -linkflags = "-fPIC " + os.environ.get('LDFLAGS',"-Wl,-z,relro,-z,now")
+-+linkflags = "-fPIE -pie " + os.environ.get('LDFLAGS','-z relro -z now')
+++# PIE is only appropriate for the executables, never for the shared library.
+++pieflags = os.environ.get('PIE_CFLAGS', '-fPIE')
+++pielinkflags = os.environ.get('PIE_LDFLAGS', '-fPIE -pie')
+++
+++linkflags = os.environ.get('LDFLAGS','-z relro -z now')
+  
+  lib_src = ['lib/regfi.c',
+             'lib/winsec.c',
+-@@ -25,8 +25,8 @@
++@@ -25,8 +28,8 @@
+                    CC=cc,
+                    CFLAGS=cflags,
+                    LINKFLAGS=linkflags,
+@@ -25,7 +29,7 @@
+                    LIBS=['m', 'pthread', 'regfi', 'talloc'])
+  
+  
+-@@ -63,7 +63,6 @@
++@@ -63,7 +66,6 @@
+  mandir     = os.environ.get('MANDIR', prefix + 'man')
+  
+  install_bin = [destdir + bindir, destdir + mandir]
+@@ -33,7 +37,7 @@
+  
+  env.Install(destdir+bindir, [reglookup, reglookup_recover, 'bin/reglookup-timeline'])
+  libinstall = env.InstallVersionedLib(destdir+libdir, [libregfi, libregfi_static], SHLIBVERSION=ABI_VERSION)
+-@@ -99,7 +98,7 @@
++@@ -99,7 +101,7 @@
+                            Glob('python/pyregfi/*.py')+['doc/devel/Doxyfile.pyregfi', regfi_doc],
+                            'doxygen doc/devel/Doxyfile.pyregfi')
+  
+@@ -42,7 +46,7 @@
+  
+  # User Friendly Targets
+  env.Alias('libregfi', libregfi)
+-@@ -109,7 +108,6 @@
++@@ -109,7 +111,6 @@
+  env.Alias('doc', [man_reglookup,man_reglookup_recover,man_reglookup_timeline])
+  env.Alias('doc-devel', [regfi_doc, pyregfi_doc])
+  env.Alias('install_bin', install_bin)
