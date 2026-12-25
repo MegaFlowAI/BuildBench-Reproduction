@@ -1,17 +1,26 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -7,6 +7,14 @@
- #export DH_VERBOSE=1
- export PYBUILD_NAME=pybigwig
+--- a/setup.py
++++ b/setup.py
+@@ -10,19 +10,11 @@
  
-+# The extension links against the system libBigWig (see
-+# debian/patches/prepareForExternalLibBigWig.patch).  Upstream setup.py also
-+# adds the python library directory and links against libpython, which is not
-+# needed for a plain extension module and makes the link fail on some
-+# toolchains ("final link failed: bad value").  Drop the python library from
-+# the link line.
-+export PYBUILD_BUILD_ARGS=--config-settings=--build-option=
-+
- %:
- 	dh $@ --buildsystem=pybuild
+ libs=["BigWig", "m", "z"]
  
+-# do not link to python on mac, see https://github.com/deeptools/pyBigWig/issues/58
+-if 'dynamic_lookup' not in (sysconfig.get_config_var('LDSHARED') or ''):
+-    if sysconfig.get_config_vars('BLDLIBRARY') is not None:
+-        #Note the "-l" prefix!
+-        for e in sysconfig.get_config_vars('BLDLIBRARY')[0].split():
+-            if e[0:2] == "-l":
+-                libs.append(e[2:])
+-    elif sys.version_info[0] >= 3 and sys.version_info[1] >= 3:
+-        libs.append("python%i.%im" % (sys.version_info[0], sys.version_info[1]))
+-    else:
+-        libs.append("python%i.%i" % (sys.version_info[0], sys.version_info[1]))
++# Do not link against libpython: a plain CPython extension module does not
++# need it, and adding the python library directory / -lpython3.x to the link
++# line breaks the link on some toolchains ("final link failed: bad value").
+ 
+-additional_libs = [sysconfig.get_config_var("LIBDIR"), sysconfig.get_config_var("LIBPL")]
++additional_libs = []
+ 
+ defines = []
+ try:
