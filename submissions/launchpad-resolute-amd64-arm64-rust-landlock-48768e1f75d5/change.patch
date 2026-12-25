@@ -2,6 +2,6 @@
 +++ b/debian/patches/series
 @@ -1 +1,3 @@
 -fix-i386.patch
-+# fix-i386.patch is not applied: it adds a bindgen-generated
-+# src/uapi/landlock_i686.rs that is not wired into the crate's module tree
-+# and breaks the build on non-i386 architectures.
++# fix-i386.patch is intentionally not applied: it adds a bindgen-generated
++# src/uapi/landlock_i686.rs which is not wired into the crate's module tree,
++# so it breaks the build on non-i386 architectures.
