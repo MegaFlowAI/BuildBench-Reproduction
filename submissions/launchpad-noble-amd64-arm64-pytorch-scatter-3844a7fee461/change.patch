@@ -20,3 +20,29 @@
              extra_compile_args['cxx'] += ['-DAT_PARALLEL_OPENMP']
              if sys.platform == 'win32':
                  extra_compile_args['cxx'] += ['/openmp']
+@@ -120,22 +121,16 @@
+ setup(
+     name='torch_scatter',
+     version=__version__,
+-    description='PyTorch Extension Library of Optimized Scatter Operations',
+     author='Matthias Fey',
+     author_email='matthias.fey@tu-dortmund.de',
+     url=URL,
+-    download_url=f'{URL}/archive/{__version__}.tar.gz',
+-    keywords=['pytorch', 'scatter', 'segment', 'gather'],
+-    python_requires='>=3.7',
++    description='PyTorch Extension Library of Optimized Scatter Operations',
+     install_requires=install_requires,
+     extras_require={
+         'test': test_requires,
+     },
+-    ext_modules=get_extensions() if not BUILD_DOCS else [],
+-    cmdclass={
+-        'build_ext':
+-        BuildExtension.with_options(no_python_abi_suffix=True, use_ninja=False)
+-    },
++    ext_modules=get_extensions(),
++    cmdclass={'build_ext': BuildExtension.with_options(use_ninja=False)},
+     packages=find_packages(),
+     include_package_data=include_package_data,
+ )
