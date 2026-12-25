@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,6 +3,10 @@
+ DEB_SETUP_BIN_NAME = debian/hlibrary.setup
+ DEB_CABAL_PACKAGE = ghc-lib-parser
+ DEB_DEFAULT_COMPILER = ghc
++
++# -Wl,-Bsymbolic-functions breaks GHC's shared-object link with gold
++# (dynamic R_X86_64_PC32 relocations in the .dyn_o objects).
++export DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions
+ 
+ DEB_BUILD_ARCH ?= $(shell dpkg-architecture -qDEB_BUILD_ARCH)
+ ifneq (,$(filter $(DEB_BUILD_ARCH),arm64 armhf armel))
