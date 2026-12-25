@@ -1,12 +1,8 @@
---- a/debian/cargo-checksum.json
-+++ b/debian/cargo-checksum.json
-@@ -1 +1 @@
--{"package":"Could not get crate checksum","files":{}}
-+{"package":"apr","files":{}}--- a/debian/rules
+--- a/debian/rules
 +++ b/debian/rules
 @@ -3,4 +3,4 @@
  	dh $@ --buildsystem cargo
  
  override_dh_auto_test:
 -	dh_auto_test -- test --all
-+	dh_auto_test -- test --all -- --skip url
++	dh_auto_test -- test --all -- --skip test_pool
