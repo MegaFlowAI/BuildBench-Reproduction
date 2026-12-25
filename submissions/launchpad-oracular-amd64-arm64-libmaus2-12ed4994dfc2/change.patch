@@ -1,22 +1,29 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -17,19 +17,6 @@
- 
- override_dh_install:
- 	dh_install
--	# following override suggestion from suggestion of Andreas to Michael
--	# to overcome d-shlibmove bug on Jan 4, 2019
--	d-shlibmove --commit \
--		    --multiarch \
--		    --devunversioned \
--		    --exclude-la \
--		    --override s/libdeflate0-dev/libdeflate-dev/ \
--		    --override s/libmaus2_.*-dev/libmaus2-dev/ \
--		    --override 's/libnettle.*-dev/nettle-dev/' \
--		    --movedev debian/tmp/usr/include/* usr/include \
--		    --movedev "debian/tmp/usr/lib/*/pkgconfig/*.pc" \
--			      usr/lib/$(DEB_HOST_MULTIARCH)/pkgconfig \
--		    debian/tmp/usr/lib/*/*.so
- 	# Remove unneeded options from *.pc files
- 	find debian -name "*.pc" \
- 		    -exec sed -i -e 's/-Wdate-time *//' \
+--- a/src/libmaus2/arch/CacheLineSize.cpp
++++ b/src/libmaus2/arch/CacheLineSize.cpp
+@@ -50,6 +50,17 @@
+ 		fscanf(fp, "%d", &i);
+ 		fclose(fp);
+ 	}
++	if ( i == 0 )
++	{
++		/* fall back to sysconf if the sysfs entry is missing or empty */
++		#if defined(LIBMAUS2_HAVE_SYSCONF) && defined(_SC_LEVEL1_DCACHE_LINESIZE)
++		long const v = sysconf(_SC_LEVEL1_DCACHE_LINESIZE);
++		if ( v > 0 )
++			i = static_cast<uint64_t>(v);
++		#endif
++	}
++	if ( i == 0 )
++		i = 64;
+ 	return i;
+ }
+ #elif defined(_WIN32)
+@@ -117,8 +128,3 @@
+ 		cachelinesize.store(getCacheLineSizeLocal());
+ 		cachelinesizeinitcomplete.store(1);
+ 	}
+-
+-	std::size_t const lcachelinesize = cachelinesize.load();
+-
+-	return lcachelinesize;
+-}
