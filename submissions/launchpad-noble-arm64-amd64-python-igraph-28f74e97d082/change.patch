@@ -1,22 +1,15 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -4,7 +4,7 @@
- export HOME=$(CURDIR)/_HOME
- #export DH_VERBOSE=1
- 
--export DEB_BUILD_MAINT_OPTIONS=hardening=+all
-+export DEB_BUILD_MAINT_OPTIONS=hardening=+all,-lto
- export PYBUILD_NAME=igraph
- 
+@@ -10,8 +10,10 @@
  PY3DOTVERSION=$(shell py3versions -dv)
-@@ -24,6 +24,10 @@
+ DEB_PYTHON_SITE_PKG=/usr/lib/python$(PY3DOTVERSION)/dist-packages
  
- %:
- 	dh $@ --with python3,sphinxdoc --buildsystem=pybuild
-+
-+## The upstream test suite cannot be run from the pybuild build directory
-+## (the test modules fail to import there), so skip it at build time.
-+override_dh_auto_test:
+-## see README.md for furhter information (2023/09/18)
+-export IGRAPH_USE_PKG_CONFIG=1
++## see README.md for further information (2023/09/18)
++# Build against the vendored igraph C core instead of relying on pkg-config,
++# which is not available on all architectures.
++# export IGRAPH_USE_PKG_CONFIG=1
  
- DEB_SPHINXDOC_SRCDIR=$(CURDIR)/doc/source
- DEB_SPHINXDOC_BUILDDIR=$(CURDIR)/build/doc
+ # Work around #920337. This is a temporary fix addressing a bug
+ # in python3-stdlib-extensions, should be removed as soon as it
