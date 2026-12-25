@@ -1,0 +1,109 @@
+--- a/io_cpu.h
++++ b/io_cpu.h
+@@ -1,5 +1,20 @@
+ #if !defined(__io_cpu_h__)
+ #define	__io_cpu_h__
++
++/*
++ * Direct port I/O (inb/outb and the iopl() privilege switch) only exists
++ * on x86 style hardware.  On every other architecture there is no
++ * <sys/io.h> and no such instruction, so the access methods that need
++ * raw port I/O are compiled out (see HAVE_PORT_IO below) and the stubs
++ * keep the rest of the sources compilable.
++ */
++#if defined(__aarch64__) || defined(__arm64__)
++/* no port I/O instructions on these architectures */
++#else
++#define HAVE_PORT_IO 1
++#endif
++
++#ifdef HAVE_PORT_IO
+ 
+ #ifdef LINUX				/* LINUX */
+ #include <sys/io.h>
+@@ -84,4 +99,19 @@
+ #define OUTl(x,y)	my_outl((x),(y))
+ #define WAIT	my_outb(0xEB,0x00)
+ 
++#else	/* !HAVE_PORT_IO : no raw port I/O on this architecture */
++
++#define   SET_IOPL()	(-1)
++#define RESET_IOPL()	do { } while (0)
++
++#define INb(x)		((unsigned char) 0xFF)
++#define INw(x)		((unsigned short) 0xFFFF)
++#define INl(x)		((unsigned int) 0xFFFFFFFFU)
++#define OUTb(x,y)	do { (void)(x); (void)(y); } while (0)
++#define OUTw(x,y)	do { (void)(x); (void)(y); } while (0)
++#define OUTl(x,y)	do { (void)(x); (void)(y); } while (0)
++#define WAIT		do { } while (0)
++
++#endif	/* HAVE_PORT_IO */
++
+ #endif	/*__io_cpu_h__*/
+--- a/pci_pm.c
++++ b/pci_pm.c
+@@ -102,6 +102,12 @@
+ 	u_int dat;
+ 	u_char dev, fun;
+ 	int ret = 0, inq_smbba = 0;
++
++#ifndef HAVE_PORT_IO
++	/* No PCI config space access without raw port I/O. */
++	*hwm_base = *smb_base = 0;
++	return -1;
++#endif
+ 
+ 	if(OpenIO() == -1) return -1;
+ 	*hwm_base = *smb_base = 0;
+@@ -250,6 +256,10 @@
+ 	int ret = 0;
+ 	u_int id;
+ 
++#ifndef HAVE_PORT_IO
++	return 0;
++#endif
++
+ 	if(OpenIO() == -1) return -1;
+ 	for (dev = 0; dev < PCI_DEVM; ++dev) {
+ 	  for (fun = 0; fun < PCI_FUNM; ++fun) {
+@@ -318,6 +328,11 @@
+ /*		bus & 0xFF  */
+ 
+ 	u_int pix = 0, dat;
++#ifndef HAVE_PORT_IO
++	/* No PCI config space access without raw port I/O. */
++	(void) bus; (void) dev; (void) fun; (void) reg;
++	return 0xFFFFFFFFU;
++#endif
+ 	pix |= reg;
+ 	pix |= (fun << 8);
+ 	pix |= (dev << 11);
+--- a/smbuses.c
++++ b/smbuses.c
+@@ -21,6 +21,12 @@
+ int set_smbus_io(int *viahwm_base, int *smb_base)
+ {
+ 	int n;
++
++#ifndef HAVE_PORT_IO
++	/* SMBus access needs raw port I/O, which this architecture lacks. */
++	*viahwm_base = *smb_base = 0;
++	return -1;
++#endif
+ 
+ 	n = pci_pm_smb_prob(viahwm_base, smb_base);
+ #if !defined(LINUX) && defined(HAVE_SMBUS) && defined(SMBUS_IOCTL)
+@@ -58,6 +64,12 @@
+ 	int blacklist[] = {0xD2,-1};
+ 	int (*readB)(int, int, int);
+ 
++#ifndef HAVE_PORT_IO
++	/* No SMBus probing without raw port I/O. */
++	(void) smb_chipset; (void) smb_base;
++	return 0;
++#endif
++
+ 	if (smb_chipset <= 0)
+ 		return 0;
+ 

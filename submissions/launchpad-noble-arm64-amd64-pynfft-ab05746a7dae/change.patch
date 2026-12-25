@@ -1,0 +1,37 @@
+--- a/setup.py
++++ b/setup.py
+@@ -68,25 +68,27 @@
+     from Cython.Build import cythonize
+     ext_modules = []
+     common_extension_args = get_common_extension_args()
++    # Use paths relative to the package directory so that Cython resolves
++    # the sibling .pxd files (e.g. cnfft3.pxd) correctly.
+     ext_modules.append(Extension(
+             name=package_name+'.nfft',
+-            sources=[os.path.join(package_dir, 'nfft.pyx')],
++            sources=[os.path.join(package_name, 'nfft.pyx')],
+             **common_extension_args
+             )
+         )
+     ext_modules.append(Extension(
+             name=package_name+'.solver',
+-            sources=[os.path.join(package_dir, 'solver.pyx')],
++            sources=[os.path.join(package_name, 'solver.pyx')],
+             **common_extension_args
+             )
+         )
+     ext_modules.append(Extension(
+             name=package_name+'.util',
+-            sources=[os.path.join(package_dir, 'util.pyx')],
+-            **common_extension_args
+-            )
+-        )
+-    return cythonize(ext_modules)
++            sources=[os.path.join(package_name, 'util.pyx')],
++            **common_extension_args
++            )
++        )
++    return cythonize(ext_modules, include_path=[package_dir])
+ 
+ 
+ # BEFORE importing distutils, remove MANIFEST. distutils doesn't properly
