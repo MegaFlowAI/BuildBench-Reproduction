@@ -1,8 +1,10 @@
 --- a/debian/patches/series
 +++ b/debian/patches/series
 @@ -1,4 +1,4 @@
++relax-spin.patch
++relax-clap-verbosity-flag.patch
 +drop-uefi.patch
  drop-windows.patch
 -drop-uefi.patch
- relax-clap-verbosity-flag.patch
- relax-spin.patch
+-relax-clap-verbosity-flag.patch
+-relax-spin.patch
