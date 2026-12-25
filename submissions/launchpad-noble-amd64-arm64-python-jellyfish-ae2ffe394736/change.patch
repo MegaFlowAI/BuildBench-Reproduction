@@ -1,10 +1,11 @@
---- a/cjellyfish/jellyfishmodule.c
-+++ b/cjellyfish/jellyfishmodule.c
-@@ -1,5 +1,7 @@
- #define PY_SSIZE_T_CLEAN
+--- a/cjellyfish/jellyfish.h
++++ b/cjellyfish/jellyfish.h
+@@ -6,7 +6,7 @@
+ #if CJELLYFISH_PYTHON
  #include <Python.h>
-+#include <math.h>
-+#include "jellyfish.h"
- #include <math.h>
- #include "jellyfish.h"
- 
+ #define JFISH_UNICODE Py_UCS4
+-#define ISALPHA Py_UNICODE_ISALPHA
++#define ISALPHA(c) Py_UNICODE_ISALPHA(c)
+ #else
+ #include <wctype.h>
+ #include <wchar.h>
