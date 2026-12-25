@@ -1,21 +1,12 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -12,7 +12,7 @@
- 
- override_dh_auto_clean:
+@@ -14,6 +14,9 @@
  	dh_auto_clean
--	rm .cache -rf
-+	rm -rf .cache
+ 	rm .cache -rf
  
++override_dh_auto_build:
++	dh_auto_build -- --without-cython
++
  override_dh_installchangelogs:
  	dh_installchangelogs CHANGELOG.md
---- a/setup.py
-+++ b/setup.py
-@@ -97,7 +97,6 @@
-     packages=["hug"],
-     requires=["falcon", "requests"],
-     install_requires=["falcon==2.0.0", "requests"],
--    setup_requires=["pytest-runner"],
-     tests_require=["pytest", "mock", "marshmallow"],
-     ext_modules=ext_modules,
-     cmdclass=cmdclass,
+ 
