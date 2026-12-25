@@ -1,16 +1,11 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -1,7 +1,13 @@
+@@ -1,7 +1,6 @@
  #!/usr/bin/make -f
  
- # https://launchpad.net/bugs/2144301
-+# The LLVM backend workaround is only needed on arm64; on amd64 the
-+# default NCG backend builds fine and avoids llvm-21 toolchain issues.
-+ifeq ($(DEB_HOST_ARCH),arm64)
- export DEB_SETUP_GHC_CONFIGURE_ARGS := --datasubdir=taffybar --ghc-options='-fllvm -optl -z -optl relro'
-+else
-+export DEB_SETUP_GHC_CONFIGURE_ARGS := --datasubdir=taffybar --ghc-options='-optl -z -optl relro'
-+endif
+-# https://launchpad.net/bugs/2144301
+-export DEB_SETUP_GHC_CONFIGURE_ARGS := --datasubdir=taffybar --ghc-options='-fllvm -optl -z -optl relro'
++export DEB_SETUP_GHC_CONFIGURE_ARGS := --datasubdir=taffybar
  
  %:
  	dh $@
