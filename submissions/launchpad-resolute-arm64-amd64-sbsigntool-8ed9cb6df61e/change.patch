@@ -1,12 +1,11 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -5,6 +5,9 @@
+@@ -4,7 +4,7 @@
+ include /usr/share/dpkg/architecture.mk
  include /usr/share/dpkg/pkg-info.mk
  
- export DEB_CFLAGS_MAINT_APPEND=-Wno-error=deprecated-declarations
-+
-+# Disable LTO: talloc's inline helpers trigger LTO errors with newer GCC.
-+export DEB_BUILD_MAINT_OPTIONS = optimize=-lto
+-export DEB_CFLAGS_MAINT_APPEND=-Wno-error=deprecated-declarations
++export DEB_CFLAGS_MAINT_APPEND=-Wno-error=deprecated-declarations -Wno-deprecated-declarations
  
  # Uncomment this to turn on verbose mode.
  export DH_VERBOSE=1
