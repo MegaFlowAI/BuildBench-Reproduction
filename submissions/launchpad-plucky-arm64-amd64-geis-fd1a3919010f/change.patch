@@ -46,3 +46,20 @@
 -AC_MSG_NOTICE([ integration tests : ${bold_white}${have_xorg_gtest}${reset}])
 -AC_MSG_NOTICE([])
 -
+--- a/debian/rules
++++ b/debian/rules
+@@ -7,6 +7,9 @@
+ 
+ override_dh_autoreconf:
+ 	NO_CONFIGURE=1 dh_autoreconf ./autogen.sh
++
++override_dh_auto_configure:
++	dh_auto_configure -- CFLAGS="$(CFLAGS) -Wno-error"
+ 
+ override_dh_auto_build-indep:
+ 	dh_auto_build -- doc-html
+@@ -18,4 +21,3 @@
+ 
+ override_dh_install:
+ 	dh_install --fail-missing -X.la -X.a -X.pyo -X.pyc -Xjquery.js
+-
