@@ -9,7 +9,7 @@
 +## see README.md for further information (2023/09/18)
 +# Build against the vendored igraph C core instead of relying on pkg-config,
 +# which is not available on all architectures.
-+# export IGRAPH_USE_PKG_CONFIG=1
++export IGRAPH_USE_PKG_CONFIG=0
  
  # Work around #920337. This is a temporary fix addressing a bug
  # in python3-stdlib-extensions, should be removed as soon as it
