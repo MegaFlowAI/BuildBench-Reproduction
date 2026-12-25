@@ -16,3 +16,12 @@
  #  define le_to_cpu_u32(data)	bswap_32(data)
  # else
  #  define le_to_cpu_u32(data)	(data)
+@@ -369,7 +369,7 @@
+ 
+ #if WORDS_BIGENDIAN
+ 	for (i=0; i<bs; i++)
+-		buf[i] = bswap_32(buf[i]);
++		buf[i] = le_to_cpu_u32(buf[i]);
+ #endif //WORDS_BIGENDIAN
+ 
+ 	// check presence synchro code and shift trigger value         	
