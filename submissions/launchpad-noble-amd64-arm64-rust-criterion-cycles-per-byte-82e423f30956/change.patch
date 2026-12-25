@@ -1,0 +1,18 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,5 +2,15 @@
+ %:
+ 	dh $@ --buildsystem cargo
+ 
++# criterion-cycles-per-byte only implements a cycle counter (rdtsc) for
++# x86/x86_64; on every other architecture the crate deliberately fails to
++# compile (compile_error! in src/lib.rs).  The library is still installable
++# there (it is a source-only package), so only run the test suite on the
++# architectures the crate actually supports.
++ifeq (,$(filter $(DEB_HOST_ARCH), amd64 i386))
++override_dh_auto_test:
++	@echo "criterion-cycles-per-byte only supports x86/x86_64; skipping tests on $(DEB_HOST_ARCH)"
++else
+ override_dh_auto_test:
+ 	dh_auto_test -- test --all
++endif
