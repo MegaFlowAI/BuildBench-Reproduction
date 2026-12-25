@@ -1,0 +1,21 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,7 +1,17 @@
+ #!/usr/bin/make -f
+ 
+ # https://launchpad.net/bugs/2144301
+-export DEB_SETUP_GHC_CONFIGURE_ARGS := --datasubdir=taffybar --ghc-options='-fllvm -optl -z -optl relro'
++# The LLVM backend is only needed on architectures where the native code
++# generator miscompiles this package (e.g. arm64).  On x86_64 the LLVM
++# backend emits non-PIC relocations for the dynamic objects used by the
++# haddock/TH shared-object link, which fails with
++# "relocation R_X86_64_PC32 ... can not be used when making a shared object".
++ifeq ($(DEB_HOST_ARCH),amd64)
++DEB_SETUP_GHC_CONFIGURE_ARGS := --datasubdir=taffybar --ghc-options='-optl -z -optl relro'
++else
++DEB_SETUP_GHC_CONFIGURE_ARGS := --datasubdir=taffybar --ghc-options='-fllvm -optl -z -optl relro'
++endif
++export DEB_SETUP_GHC_CONFIGURE_ARGS
+ 
+ %:
+ 	dh $@
