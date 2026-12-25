@@ -1,3 +1,34 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -10,16 +10,16 @@
+ py3sdo = set -e; $(foreach py, $(PYTHON3_VERSIONS), $(py) $(1);)
+ 
+ override_dh_auto_clean:
+-	$(call py3sdo, setup_cptrace.py clean)
++	$(call py3sdo, setup_cptrace.py --setuptools clean)
+ 	dh_auto_clean
+ 
+ override_dh_auto_configure:
+ 	dh_auto_configure
+-	$(call py3sdo, setup_cptrace.py config)
++	$(call py3sdo, setup_cptrace.py --setuptools config)
+ 
+ override_dh_auto_build:
+ 	dh_auto_build
+-	$(call py3sdo, setup_cptrace.py build)
++	$(call py3sdo, setup_cptrace.py --setuptools build)
+ 
+ override_dh_auto_test:
+ ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
+@@ -28,7 +28,7 @@
+ 
+ override_dh_auto_install:
+ 	dh_auto_install
+-	$(call py3sdo, setup_cptrace.py install --root=$(CURDIR)/debian/python3-ptrace --install-layout=deb)
++	$(call py3sdo, setup_cptrace.py --setuptools install --root=$(CURDIR)/debian/python3-ptrace --install-layout=deb)
+ 	# do not install examples as real executables
+ 	rm -rf $(CURDIR)/debian/python3-ptrace/usr/bin
+ 
 --- a/setup_cptrace.py
 +++ b/setup_cptrace.py
 @@ -24,8 +24,9 @@
