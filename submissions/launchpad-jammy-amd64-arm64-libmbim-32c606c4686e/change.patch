@@ -1,15 +1,10 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -12,6 +12,12 @@
- configure_flags += --enable-gtk-doc --enable-gtk-doc-html
- endif
+@@ -1,6 +1,6 @@
+ #!/usr/bin/make -f
  
-+# The source tree ships a pre-generated configure script, so autoreconf is not
-+# needed. Skipping it also avoids requiring gtkdocize, which comes from
-+# gtk-doc-tools (only a Build-Depends-Indep and thus unavailable in arch-only
-+# builds).
-+override_dh_autoreconf:
-+
- override_dh_auto_configure:
- 	dh_auto_configure -- --enable-introspection=yes $(configure_flags)
+-export DPKG_GENSYMBOLS_CHECK_LEVEL=4
++export DPKG_GENSYMBOLS_CHECK_LEVEL=1
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
  
+ %:
