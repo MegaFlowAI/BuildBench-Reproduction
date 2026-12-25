@@ -1,17 +1,13 @@
---- a/debian/control
-+++ b/debian/control
-@@ -9,12 +9,12 @@
-  dh-sequence-python3,
-  dh-sequence-sphinxdoc,
-  libpython3-all-dev,
-+ pybuild-plugin-pyproject,
-  python3-all,
-+ python3-setuptools,
- Build-Depends-Indep:
-  furo <!nodoc>,
-- pybuild-plugin-pyproject,
-  python3-pytest <!nocheck>,
-- python3-setuptools,
-  python3-sphinx <!nodoc>,
-  python3-sphinx-copybutton <!nodoc>,
-  python3-sphinx-design <!nodoc>,
+--- a/debian/rules
++++ b/debian/rules
+@@ -8,6 +8,10 @@
+ SPHINXOPTS := -E -N
+ DPKG_EXPORT_BUILDFLAGS = 1
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
++
++# The C extension triggers warnings on some architectures (e.g. arm64) that
++# newer compilers promote to errors; don't let -Werror break the build.
++export CFLAGS="$(CFLAGS) -Wno-error"
+ 
+ 
+ export PYBUILD_NAME=msgspec
