@@ -1,20 +1,10 @@
---- a/src/CMakeLists.txt
-+++ b/src/CMakeLists.txt
-@@ -83,6 +83,17 @@
- endif()
- target_link_libraries(castxml ${maybe_PRIVATE} ${clang_libs} atomic)
- 
-+# Clang 17 headers (clang/Basic/TokenKinds.def) use the KEYWORD5 macro which
-+# is only defined by newer C++ standards; without it the preprocessor falls
-+# back to the 2-argument KEYWORD macro and fails to paste "kw_" and "[".
-+# Set the standard on the target itself so it applies to every source file
-+# compiled for castxml.
-+set_target_properties(castxml PROPERTIES
-+  CXX_STANDARD 17
-+  CXX_STANDARD_REQUIRED ON
-+  CXX_EXTENSIONS ON
-+  )
-+
- set_property(SOURCE Utils.cxx APPEND PROPERTY COMPILE_DEFINITIONS
-   "CASTXML_INSTALL_DATA_DIR=\"${CastXML_INSTALL_DATA_DIR}\"")
- install(TARGETS castxml DESTINATION ${CastXML_INSTALL_RUNTIME_DIR})
+--- a/debian/control
++++ b/debian/control
+@@ -16,6 +16,7 @@
+                clang-tidy-17,
+                clangd-17,
+                libedit-dev,
++               libatomic1,
+                zlib1g-dev
+ Standards-Version: 4.7.0
+ Vcs-Browser: https://salsa.debian.org/med-team/castxml
