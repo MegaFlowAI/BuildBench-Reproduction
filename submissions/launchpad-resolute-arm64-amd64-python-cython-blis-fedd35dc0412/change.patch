@@ -1,18 +1,14 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -6,5 +6,16 @@
+@@ -6,5 +6,12 @@
  
  export DEB_BUILD_MAINT_OPTIONS=hardening=+all
  
-+# The upstream build system compiles the BLIS "knl" (Knights Landing)
-+# kernels with -mavx512pf, which is not supported by the compiler used
-+# for this build.  Restrict the build to the generic architecture so that
-+# no AVX-512 KNL kernels are compiled.
-+export BLIS_ARCH_TYPE=generic
-+
 +# Upstream setup.py picks the BLIS kernel set from the host CPU when no
 +# explicit architecture is requested, which on this builder selects the
-+# "knl" kernels.  Force the generic kernel set instead.
++# "knl" kernels.  Those are compiled with -mavx512pf, which the compiler
++# used for this build does not support.  Force the generic kernel set.
++export BLIS_ARCH_TYPE=generic
 +export BLIS_ARCH=generic
 +
  %:
