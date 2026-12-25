@@ -1,21 +1,9 @@
---- a/debian/hexyl.manpages
-+++ b/debian/hexyl.manpages
-@@ -1 +0,0 @@
--debian/hexyl.1
 --- a/debian/rules
 +++ b/debian/rules
-@@ -8,14 +8,5 @@
- %:
- 	dh $@ --buildsystem cargo
+@@ -19,3 +19,6 @@
  
--execute_before_dh_installman:
--	help2man \
--		--name $(BIN_DESCRIPTION) \
--		--no-info \
--		--no-discard-stderr \
--		--version-string $(DEB_VERSION_UPSTREAM) \
--		--output debian/$(BIN_NAME).1 \
--		debian/$(BIN_NAME)/usr/bin/$(BIN_NAME)
--
  override_dh_dwz:
  	dh_dwz -Xusr/share/cargo/registry
++
++override_dh_strip:
++	dh_strip -Xusr/share/cargo/registry
