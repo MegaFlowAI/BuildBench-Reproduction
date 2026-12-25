@@ -7,7 +7,7 @@
 +
 +# Vala-generated code still uses the deprecated g_once_init_enter() API,
 +# which newer GLib releases flag as an error.
-+export CFLAGS = $(shell dpkg-buildflags --get CFLAGS) -Wno-error=deprecated-declarations -Wno-deprecated-declarations
++export DEB_CFLAGS_MAINT_APPEND = -Wno-error=deprecated-declarations -Wno-deprecated-declarations
  
  built_binaries := $(shell dh_listpackages)
  
