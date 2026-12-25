@@ -1,0 +1,48 @@
+--- a/tests/test_lp659438.py
++++ b/tests/test_lp659438.py
+@@ -21,6 +21,7 @@
+ 
+ __author__ = "Sebastian Heinlein <devel@glatzor.de>"
+ 
++import logging
+ import os
+ import shutil
+ import tempfile
+@@ -30,6 +31,29 @@
+ import testcommon
+ 
+ import apt
++
++
++def if_sources_list_is_readable(f):
++    """Skip tests needing write access to the real system root.
++
++    tearDown() resets the configuration by creating a Cache with
++    rootdir="/", which creates missing files below /etc/apt and
++    /var/lib/dpkg. That only works when running as root (or when
++    sources.list is at least readable/writable), so skip otherwise.
++    """
++    def wrapper(*args, **kwargs):
++        if os.access("/etc/apt/sources.list", os.R_OK) and os.access(
++            "/etc/apt", os.W_OK
++        ):
++            return f(*args, **kwargs)
++        logging.warning(
++            "skipping '%s' because the system root is not writable" % f
++        )
++        return None
++
++    wrapper.__name__ = f.__name__
++    wrapper.__doc__ = f.__doc__
++    return wrapper
+ 
+ 
+ class RegressionTestCase(testcommon.TestCase):
+@@ -67,6 +91,7 @@
+         apt.cache.Cache(rootdir="/")
+         shutil.rmtree(self.chroot_path)
+ 
++    @if_sources_list_is_readable
+     def test_survive_reqreinst(self):
+         """Test that we survive a package in require reinstallation state"""
+         # this should be 82324L but python3.2 gets unhappy about the "L"
