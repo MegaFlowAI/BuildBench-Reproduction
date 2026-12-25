@@ -1,6 +1,6 @@
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -107,8 +107,12 @@
+@@ -107,8 +107,14 @@
  try_compile(SNDFILE_WORKS
      ${CMAKE_CURRENT_BINARY_DIR}/src/audio/check-libsndfile-capabilities
      ${CMAKE_CURRENT_SOURCE_DIR}/src/audio/check-libsndfile-capabilities.cpp
@@ -11,6 +11,8 @@
 +)
  if (NOT SNDFILE_WORKS)
 +    message(STATUS "libsndfile try_compile output: ${_sndfile_try_compile_output}")
++    message(FATAL_ERROR "Your version of libsndfile (found in " ${SNDFILE_LIBRARIES} ") is too old. At least version 0.21 is needed.")
++endif (NOT SNDFILE_WORKS)
      message(FATAL_ERROR "Your version of libsndfile (found in " ${SNDFILE_LIBRARIES} ") is too old. At least version 0.21 is needed.")
  endif (NOT SNDFILE_WORKS)
  
