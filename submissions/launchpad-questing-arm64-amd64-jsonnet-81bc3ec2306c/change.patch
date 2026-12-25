@@ -1,0 +1,10 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -10,6 +10,7 @@
+ 
+ override_dh_auto_configure:
+ 	dh_auto_configure -- \
++		-DCMAKE_CXX_FLAGS="-fvisibility-inlines-hidden" \
+ 		-DUSE_SYSTEM_GTEST=ON \
+ 		-DBUILD_JSONNET=ON \
+ 		-DBUILD_TESTS=ON

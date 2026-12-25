@@ -1,0 +1,29 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -35,7 +35,10 @@
+ 	dh_auto_clean
+ 	dh_auto_clean -- distclean
+ 
+-execute_after_dh_install:
++# The module source package is Architecture: all, so it is only staged when it
++# is actually part of the requested build (e.g. not for a binary-arch build).
++ifneq (,$(filter $(psource),$(shell dh_listpackages)))
++define install_psource
+ 	dh_install -p$(psource) mconfig usr/src/modules/$(sname)/
+ 	dh_install -p$(psource) extensions/Kbuild extensions/xt_*.c usr/src/modules/$(sname)/extensions/
+ 	dh_install -p$(psource) debian/changelog debian/copyright debian/clean debian/modules/* usr/src/modules/$(sname)/debian/
+@@ -49,6 +52,14 @@
+ 		--remove-files \
+ 		modules | bzip2 -9 > debian/$(psource)/usr/src/$(sname).tar.bz2
+ 	tar tfv debian/$(psource)/usr/src/$(sname).tar.bz2
++endef
++else
++define install_psource
++endef
++endif
++
++execute_after_dh_install:
++	$(install_psource)
+ 
+ 	# DKMS
+ 	dh_install -p$(dkmssource) mconfig usr/src/$(dkmssname)/

@@ -1,0 +1,28 @@
+--- a/configure.ac
++++ b/configure.ac
+@@ -131,7 +131,25 @@
+ AM_PATH_PYTHON([], [], [PYTHON=python])
+ 
+ dnl Documentation
++dnl The gtk-doc macros are only needed when the API documentation is built.
++dnl Keep them optional so that arch-only builds (which do not install
++dnl gtk-doc-tools) can still run autoreconf successfully.
++m4_ifdef([GTK_DOC_CHECK], [
+ GTK_DOC_CHECK(1.0)
++], [
++AC_ARG_ENABLE([gtk-doc],
++              [AS_HELP_STRING([--enable-gtk-doc], [use gtk-doc to build documentation [[default=no]]])],
++              [enable_gtk_doc=$enableval], [enable_gtk_doc=no])
++AC_ARG_ENABLE([gtk-doc-html],
++              [AS_HELP_STRING([--enable-gtk-doc-html], [build documentation in html format [[default=no]]])],
++              [enable_gtk_doc_html=$enableval], [enable_gtk_doc_html=no])
++AM_CONDITIONAL([HAVE_GTK_DOC], [false])
++AM_CONDITIONAL([ENABLE_GTK_DOC], [test "x$enable_gtk_doc" = "xyes"])
++AM_CONDITIONAL([GTK_DOC_BUILD_HTML], [test "x$enable_gtk_doc_html" = "xyes"])
++AM_CONDITIONAL([GTK_DOC_BUILD_PDF], [false])
++AM_CONDITIONAL([GTK_DOC_USE_LIBTOOL], [test -n "$LIBTOOL"])
++AM_CONDITIONAL([GTK_DOC_USE_REBASE], [false])
++])
+ 
+ dnl GObject Introspection
+ GOBJECT_INTROSPECTION_CHECK([0.9.6])

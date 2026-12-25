@@ -1,0 +1,20 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,7 +1,16 @@
+ #!/usr/bin/make -f
+ 
+ # https://launchpad.net/bugs/2144301
+-export DEB_SETUP_GHC_CONFIGURE_ARGS := --datasubdir=taffybar --ghc-options='-fllvm -optl -z -optl relro'
++# The llvm backend is only needed to work around the LTO issue on the
++# architectures where the NCG output is affected; on x86_64 it makes the
++# haddock pass emit non-PIC dynamic objects, which then fail to link into
++# the shared object used for documentation.
++ifeq ($(DEB_HOST_ARCH),amd64)
++DEB_SETUP_GHC_CONFIGURE_ARGS := --datasubdir=taffybar
++else
++DEB_SETUP_GHC_CONFIGURE_ARGS := --datasubdir=taffybar --ghc-options='-fllvm -optl -z -optl relro'
++endif
++export DEB_SETUP_GHC_CONFIGURE_ARGS
+ 
+ %:
+ 	dh $@

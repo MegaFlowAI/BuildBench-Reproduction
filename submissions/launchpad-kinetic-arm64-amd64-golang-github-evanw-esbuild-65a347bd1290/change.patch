@@ -1,0 +1,28 @@
+--- a/scripts/esbuild.js
++++ b/scripts/esbuild.js
+@@ -106,8 +106,14 @@
+   // Generate "npm/esbuild-wasm/wasm_exec.js"
+   const GOROOT = childProcess.execFileSync('go', ['env', 'GOROOT']).toString().trim();
+   let wasm_exec_js = fs.readFileSync(path.join(GOROOT, 'misc', 'wasm', 'wasm_exec.js'), 'utf8');
+-  const replace = (toReplace, replacement) => {
+-    if (wasm_exec_js.indexOf(toReplace) === -1) throw new Error(`Failed to find ${JSON.stringify(toReplace)} in Go JS shim code`);
++  const replace = (toReplace, replacement, optional) => {
++    if (wasm_exec_js.indexOf(toReplace) === -1) {
++      // Newer versions of Go (1.18+) no longer contain some of the polyfill
++      // lines that older versions did, so allow those replacements to be
++      // skipped when the text is absent.
++      if (optional) return;
++      throw new Error(`Failed to find ${JSON.stringify(toReplace)} in Go JS shim code`);
++    }
+     wasm_exec_js = wasm_exec_js.replace(toReplace, replacement);
+   }
+   replace('global.fs = fs;', `
+@@ -135,7 +141,7 @@
+         fs.write(fd, buf, offset, length, position, callback);
+       },
+     });
+-  `);
++  `, true);
+   replace('// End of polyfills for common API.', `
+     // Make sure Go sees the shadowed "fs" global
+     const { fs } = global;

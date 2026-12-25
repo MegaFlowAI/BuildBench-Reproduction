@@ -1,0 +1,13 @@
+--- a/keyboard.c
++++ b/keyboard.c
+@@ -90,7 +90,9 @@
+ is_ascii(const char str[])
+ {
+ 	for (int i = 0; str[i] != '\0'; i++) {
+-		if (str[i] < 0) {
++		/* Compare as unsigned bytes: char may be unsigned (e.g. aarch64),
++		 * where a signed comparison would be always false. */
++		if ((unsigned char) str[i] > 0x7f) {
+ 			return false;
+ 		}
+ 	}

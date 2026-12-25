@@ -1,0 +1,43 @@
+--- a/setup.py
++++ b/setup.py
+@@ -9,6 +9,31 @@
+ srcs = ["pyBigWig.c"]
+ 
+ libs=["BigWig", "m", "z"]
++
++# The static libBigWig.a shipped by libbigwig-dev is not compiled with -fPIC,
++# so it cannot be linked into a Python extension module (the link fails with
++# "relocation R_X86_64_PC32 ... can not be used when making a shared object").
++# Link against the shared libBigWig instead when it is available.
++def _find_shared_bigwig():
++    import os
++    import sysconfig as _sc
++    dirs = []
++    for var in ("LIBDIR", "LIBPL"):
++        d = _sc.get_config_var(var)
++        if d:
++            dirs.append(d)
++    dirs.extend(["/usr/lib", "/usr/lib64", "/usr/local/lib"])
++    for d in dirs:
++        for name in ("libBigWig.so", "libBigWig.dylib"):
++            if os.path.exists(os.path.join(d, name)):
++                return d
++    return None
++
++_bigwig_libdir = _find_shared_bigwig()
++if _bigwig_libdir is not None:
++    # Prefer the shared object over the non-PIC static archive.
++    libs = [l for l in libs if l != "BigWig"]
++    libs.insert(0, "BigWig")
+ 
+ # do not link to python on mac, see https://github.com/deeptools/pyBigWig/issues/58
+ if 'dynamic_lookup' not in (sysconfig.get_config_var('LDSHARED') or ''):
+@@ -23,6 +48,8 @@
+         libs.append("python%i.%i" % (sys.version_info[0], sys.version_info[1]))
+ 
+ additional_libs = [sysconfig.get_config_var("LIBDIR"), sysconfig.get_config_var("LIBPL")]
++if _bigwig_libdir is not None:
++    additional_libs.insert(0, _bigwig_libdir)
+ 
+ defines = []
+ try:

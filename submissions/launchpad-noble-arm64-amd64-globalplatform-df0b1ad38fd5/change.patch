@@ -1,0 +1,20 @@
+--- a/globalplatform/cmake_modules/AddMockedTest.cmake
++++ b/globalplatform/cmake_modules/AddMockedTest.cmake
+@@ -53,12 +53,16 @@
+   CMAKE_POP_CHECK_STATE()
+ 	
+   # define test
++  # Note: the --wrap flags are passed as link libraries (not LINK_OPTIONS)
++  # so that they end up on the linker command line in a position where they
++  # are also honoured when link time optimization (-flto) is enabled.
+   add_cmocka_test(${name}
+                   SOURCES ${name}.c ${ADD_MOCKED_TEST_SOURCES}
+                   COMPILE_OPTIONS ${DEFAULT_C_COMPILE_FLAGS}
+                                   ${ADD_MOCKED_TEST_COMPILE_OPTIONS}
+                   LINK_LIBRARIES ${ADD_MOCKED_TEST_LINK_LIBRARIES}
+-                  LINK_OPTIONS ${link_flags} ${ADD_MOCKED_TEST_LINK_OPTIONS})
++                                 ${link_flags}
++                  LINK_OPTIONS ${ADD_MOCKED_TEST_LINK_OPTIONS})
+ 
+   # allow using includes from src/ directory
+   target_include_directories(${name} PRIVATE ${CMAKE_SOURCE_DIR}/src)

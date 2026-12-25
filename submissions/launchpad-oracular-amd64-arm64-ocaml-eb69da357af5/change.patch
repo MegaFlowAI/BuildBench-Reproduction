@@ -1,0 +1,16 @@
+--- a/bytecomp/bytelink.ml
++++ b/bytecomp/bytelink.ml
+@@ -825,6 +825,13 @@
+          #ifdef __cplusplus\n\
+          extern \"C\" {\n\
+          #endif\n\
++         /* The declarations below are generated from the primitive table and\n\
++            may not match the prototypes of the actual C stubs.  With LTO\n\
++            enabled this makes GCC emit -Wlto-type-mismatch warnings, which\n\
++            pollute the output of the compiler.  Silence them. */\n\
++         #if defined(__GNUC__) && !defined(__clang__)\n\
++         #pragma GCC diagnostic ignored \"-Wlto-type-mismatch\"\n\
++         #endif\n\
+          #ifdef _WIN64\n\
+          #ifdef __MINGW32__\n\
+          typedef long long value;\n\

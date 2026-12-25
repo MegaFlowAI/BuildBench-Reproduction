@@ -1,0 +1,16 @@
+--- a/libqalculate/BuiltinFunctions-util.cc
++++ b/libqalculate/BuiltinFunctions-util.cc
+@@ -408,6 +408,13 @@
+ 		return 0;
+ 	}
+ 	mstruct = str;
++	// A single character must be represented as a symbol (printed as 'c'),
++	// not as a string (printed as "c"). Whether the UTF-8 byte sequence is
++	// treated as a string or a symbol must not depend on the signedness of
++	// char (which differs between architectures).
++	if(str.length() == 1) {
++		mstruct.setSymbol(str);
++	}
+ 	return 1;
+ 
+ }

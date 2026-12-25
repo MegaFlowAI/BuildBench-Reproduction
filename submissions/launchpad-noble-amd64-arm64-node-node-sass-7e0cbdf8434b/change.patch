@@ -1,0 +1,11 @@
+--- a/test/binding.js
++++ b/test/binding.js
+@@ -21,6 +21,8 @@
+           }
+         }
+       );
++
++      delete process.env.SASS_BINARY_NAME;
+     });
+ 
+     it('should list currently installed bindings', function() {

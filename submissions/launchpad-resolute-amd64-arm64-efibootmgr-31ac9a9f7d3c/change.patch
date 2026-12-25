@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,7 +5,9 @@
+ export DH_VERBOSE=1
+ export DH_OPTIONS=-v
+ 
+-ifeq ($(DEB_TARGET_ARCH),arm64)
++# Use the host (target) architecture: DEB_TARGET_ARCH is only set for
++# build-arch/build-indep invocations and is empty during a cross-build.
++ifeq ($(DEB_HOST_ARCH),arm64)
+         DEB_LDFLAGS_MAINT_APPEND=-Wl,-z,gcs-report-dynamic=none
+ endif
+ 

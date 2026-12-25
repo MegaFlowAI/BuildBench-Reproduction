@@ -1,0 +1,76 @@
+--- a/setup.py
++++ b/setup.py
+@@ -175,15 +175,68 @@
+         supports_skx = self.check_compiler_arch("skylake-avx512")
+ 
+         if supports_znver3 and supports_skx:
+-            return "x86_64"
++            arch = "x86_64"
+         elif supports_znver2 and supports_skx:
+-            return "x86_64_no_zen3"
++            arch = "x86_64_no_zen3"
+         elif supports_znver1 and supports_skx:
+-            return "x86_64_no_zen2"
++            arch = "x86_64_no_zen2"
+         elif not supports_znver1 or not supports_skx:
+-            return "x86_64_no_skx"
++            arch = "x86_64_no_skx"
+         else:
+-            return "generic"
++            arch = "generic"
++
++        # The compiler may accept the -march= flags used by the kernels of
++        # this architecture while still being unable to compile some of the
++        # kernel sources themselves (e.g. the KNL kernels, which need
++        # -mavx512pf, are rejected by newer compilers).  Verify that the
++        # kernel sources actually compile, and fall back to the more
++        # conservative architecture if they do not.
++        if arch != "x86_64_no_skx" and not self.check_arch_compiles(
++            platform_name, arch
++        ):
++            arch = "x86_64_no_skx"
++        return arch
++
++    def check_arch_compiles(self, platform_name, arch):
++        """Check that the kernel sources for an architecture compile."""
++        platform_arch = platform_name + "-" + arch
++        make_file = os.path.join(BLIS_DIR, "make", "%s.jsonl" % platform_arch)
++        if not os.path.exists(make_file):
++            return False
++        compiler = self.get_compiler_name()
++        if compiler is None:
++            compiler = "gcc"
++        tmp_dir = tempfile.mkdtemp()
++        try:
++            with open(make_file) as file_:
++                for line in file_:
++                    spec = json.loads(line)
++                    if "environment" in spec:
++                        continue
++                    if "/kernels/" not in spec["source"]:
++                        continue
++                    source = os.path.join(BLIS_DIR, spec["source"])
++                    if not os.path.exists(source):
++                        continue
++                    target = os.path.join(tmp_dir, "check.o")
++                    command = compiler.split()
++                    command.extend(["-c", source, "-o", target])
++                    command.extend(spec["flags"])
++                    command.extend(spec["macros"])
++                    command.extend(spec["include"])
++                    command.append("-I" + os.path.join(INCLUDE, platform_arch))
++                    try:
++                        subprocess.check_call(
++                            command,
++                            cwd=BLIS_DIR,
++                            stdout=subprocess.DEVNULL,
++                            stderr=subprocess.DEVNULL,
++                        )
++                    except Exception:
++                        return False
++            return True
++        finally:
++            shutil.rmtree(tmp_dir, ignore_errors=True)
+ 
+     def _check_compiler_flag(self, flag):
+         supports_flag = True

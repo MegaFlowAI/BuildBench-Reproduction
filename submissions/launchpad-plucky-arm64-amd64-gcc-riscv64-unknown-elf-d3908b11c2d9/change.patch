@@ -1,0 +1,18 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -31,7 +31,14 @@
+ src_dir=$(upstream_dir)
+ build_dir=build
+ 
+-export DEB_BUILD_MAINT_OPTIONS=hardening=+all,-format
++# The hardening flags (in particular -fcf-protection) are applied to the
++# *host* compiler used to build the cross compiler, but they also leak into
++# the flags used to build target objects (e.g. the -fself-test= invocation of
++# the freshly built xgcc).  -fcf-protection is only supported by x86 (and a
++# few other) backends, so drop it from the hardening set: the resulting
++# binaries are a cross toolchain for riscv64-unknown-elf, not host code that
++# needs CET.
++export DEB_BUILD_MAINT_OPTIONS=hardening=+all,-format,-controlflow
+ ifeq ($(DEB_BUILD_ARCH),mips64el)
+ export DEB_CFLAGS_APPEND=-mxgot
+ export DEB_CXXFLAGS_APPEND=-mxgot
