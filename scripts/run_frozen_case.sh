@@ -47,6 +47,9 @@ run_validator() {
         return 1
     fi
     python3 scripts/prepare_frozen_runtime.py "$root" "$runtime_case" "$workspace/runtime-settings.json"
+    if [[ "$label" == patched && "${DEPENDENCY_POLICY:-strict}" == extend ]]; then
+        python3 scripts/extend_dependencies.py "$runtime_case" "$workspace" "$patch_file"
+    fi
     cp "$workspace/runtime-settings.json" "$workspace/runtime-settings-$label.json"
     cp "$runtime_case/manifest.json" "$workspace/effective-manifest-$label.json"
     cp "$runtime_case/config/dependency-lock.json" "$workspace/effective-lock-$label.json"
