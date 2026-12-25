@@ -1,39 +1,12 @@
---- a/CMakeLists.txt
-+++ b/CMakeLists.txt
-@@ -9,7 +9,7 @@
- project (bpp-core CXX)
+--- a/debian/rules
++++ b/debian/rules
+@@ -9,6 +9,9 @@
+ %:
+ 	dh $@
  
- # Compile options
--#set (CMAKE_CXX_FLAGS "-std=c++11 -g")
-+set (CMAKE_CXX_FLAGS "-std=c++11 -Wall -Weffc++ -Wshadow -Wconversion")
- 
- IF(NOT CMAKE_BUILD_TYPE)
-   SET(CMAKE_BUILD_TYPE RelWithDebInfo CACHE STRING
-@@ -101,23 +101,7 @@
- INCLUDE(CPack)
- 
- #This adds the 'dist' target
--ADD_CUSTOM_TARGET(dist COMMAND ${CMAKE_MAKE_PROGRAM} package_source)
--
--IF (UNIX)
--
--#This creates rpm packages:
--ADD_CUSTOM_TARGET(rpm rpmbuild -ta ${CPACK_SOURCE_PACKAGE_FILE_NAME}.tar.gz)
--ADD_DEPENDENCIES(rpm dist)
--
--ENDIF()
--
--SET(CTEST_UPDATE_TYPE git)
--SET(UPDATE_COMMAND "git")
--SET(UPDATE_OPTIONS "")
--
--# Tests
--enable_testing ()
--include (CTest)
--if (BUILD_TESTING)
--  add_subdirectory (test)
--endif (BUILD_TESTING)
-+ADD_CUSTOM_TARGET(dist
-+  COMMAND ${CMAKE_CPACK_COMMAND} --config CPackSourceConfig.cmake
-+  WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
-+  )
++override_dh_makeshlibs:
++	dh_makeshlibs -- -c4
++
+ override_dh_install:
+ 	dh_install
+ 	d-shlibmove --commit \
