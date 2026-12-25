@@ -1,11 +1,11 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -12,7 +12,7 @@
- 	export DEB_CFLAGS_MAINT_APPEND=-Wall -Wextra
- endif
- export DEB_LDFLAGS_MAINT_APPEND=-Wl,-Bsymbolic-functions
--export DEB_BUILD_MAINT_OPTIONS=hardening=-all,+format,+relro
-+export DEB_BUILD_MAINT_OPTIONS=hardening=+format,+relro
+--- a/src/plugins/biosemi.c
++++ b/src/plugins/biosemi.c
+@@ -31,7 +31,7 @@
  
- %:
- 	dh  $@  --with movetousr
+ #include <eegdev-pluginapi.h>
+ 
+-#ifndef le_to_cpu_32
++#ifndef le_to_cpu_u32
+ # if WORDS_BIGENDIAN
+ #  define le_to_cpu_u32(data)	bswap_32(data)
+ # else
