@@ -5,5 +5,5 @@
  
  override_dh_auto_install:
 +
-+override_dh_auto_test:
-+	# Tests require a running Apache instance and network access; skip them.
++override_dh_auto_configure:
++	dh_auto_configure -- CFLAGS="$(CFLAGS) -Wno-error"
