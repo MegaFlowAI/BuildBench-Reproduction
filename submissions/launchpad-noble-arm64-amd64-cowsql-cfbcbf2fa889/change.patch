@@ -1,8 +1,12 @@
---- a/debian/patches/series
-+++ b/debian/patches/series
-@@ -1 +1,4 @@
--time_t.patch
-+# time_t.patch is only needed on 32-bit architectures where time_t became
-+# 64-bit (e.g. armhf).  On 64-bit architectures the cast it adds is a no-op
-+# and the patch does not apply cleanly, so it is disabled here.
-+#time_t.patch
+--- a/configure.ac
++++ b/configure.ac
+@@ -59,9 +59,6 @@
+ CC_CHECK_FLAGS_APPEND([AM_CFLAGS],[CFLAGS],[ \
+   -std=c11 \
+   -g \
+-  --mcet \
+-  -fcf-protection \
+-  --param=ssp-buffer-size=4 \
+   -pipe \
+   -fno-strict-aliasing \
+   -fdiagnostics-color \
