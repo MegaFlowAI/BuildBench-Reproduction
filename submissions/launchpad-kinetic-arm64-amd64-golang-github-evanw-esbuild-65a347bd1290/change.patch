@@ -1,0 +1,18 @@
+--- a/scripts/esbuild.js
++++ b/scripts/esbuild.js
+@@ -106,9 +106,14 @@
+   // Generate "npm/esbuild-wasm/wasm_exec.js"
+   const GOROOT = childProcess.execFileSync('go', ['env', 'GOROOT']).toString().trim();
+   let wasm_exec_js = fs.readFileSync(path.join(GOROOT, 'misc', 'wasm', 'wasm_exec.js'), 'utf8');
++  // Newer versions of Go (1.18+) ship a rewritten "wasm_exec.js" that no longer
++  // contains the "global.fs = fs;" assignment or the "// End of polyfills for
++  // common API." marker.  Those versions also no longer need the workarounds
++  // below, so only apply each patch when its anchor is actually present.
+   const replace = (toReplace, replacement) => {
+-    if (wasm_exec_js.indexOf(toReplace) === -1) throw new Error(`Failed to find ${JSON.stringify(toReplace)} in Go JS shim code`);
++    if (wasm_exec_js.indexOf(toReplace) === -1) return false;
+     wasm_exec_js = wasm_exec_js.replace(toReplace, replacement);
++    return true;
+   }
+   replace('global.fs = fs;', `
+     global.fs = Object.assign({}, fs, {

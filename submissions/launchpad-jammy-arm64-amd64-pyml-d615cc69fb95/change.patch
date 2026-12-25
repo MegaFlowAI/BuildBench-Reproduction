@@ -1,0 +1,11 @@
+--- a/pyml_tests.ml
++++ b/pyml_tests.ml
+@@ -236,7 +236,7 @@
+     (fun () ->
+       let result = Pyutils.with_temp_file "print(\"Hello, world!\")"
+         begin fun file _channel ->
+-         Py.Run.load (Py.Filename file) "test.py"
++         Py.Run.load (Py.Filename file) file
+         end in
+       if result = Py.none then
+         Pyml_tests_common.Passed
