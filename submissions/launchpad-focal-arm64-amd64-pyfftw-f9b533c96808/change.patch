@@ -1,0 +1,18 @@
+--- a/test/test_pyfftw_dask_interface.py
++++ b/test/test_pyfftw_dask_interface.py
+@@ -255,6 +255,15 @@
+                         # Make sure a warning is raised
+                         self.assertIs(
+                                 w[-1].category, numpy.ComplexWarning)
++
++        # The dask interface returns lazy dask arrays; numpy.allclose on
++        # them yields a lazy boolean dask array, which is always truthy
++        # and therefore cannot be used to validate the result. Compute
++        # both sides before comparing.
++        if hasattr(output_array, 'compute'):
++            output_array = output_array.compute()
++        if hasattr(test_out_array, 'compute'):
++            test_out_array = test_out_array.compute()
+ 
+         self.assertTrue(
+                 numpy.allclose(output_array, test_out_array,
