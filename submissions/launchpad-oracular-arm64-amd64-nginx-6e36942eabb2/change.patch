@@ -1,21 +1,12 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -122,6 +122,18 @@
- config.src:
- 	dh_testdir
- 	mkdir -p $(BUILDDIR_src)
-+	cp -Pa $(CURDIR)/auto $(BUILDDIR_src)/
-+	cp -Pa $(CURDIR)/conf $(BUILDDIR_src)/
-+	cp -Pa $(CURDIR)/configure $(BUILDDIR_src)/
-+	cp -Pa $(CURDIR)/contrib $(BUILDDIR_src)/
-+	cp -Pa $(CURDIR)/src $(BUILDDIR_src)/
-+	cp -Pa $(CURDIR)/man $(BUILDDIR_src)/
-+	cd $(BUILDDIR_src) && ./configure $(basic_configure_flags)
+@@ -125,3 +125,9 @@
  
  clean.%:
-+	dh_testdir
  	rm -rf $(BUILDDIR_$*)
 +
-+clean.src:
-+	dh_testdir
-+	rm -rf $(BUILDDIR_src)
++# Ensure no architecture-specific build artifacts from a previous build
++# (e.g. when rebuilding for a different architecture) remain in the tree.
++clean: clean.arch.bin clean.src
++	rm -rf $(CURDIR)/objs $(CURDIR)/Makefile
++	dh_clean
