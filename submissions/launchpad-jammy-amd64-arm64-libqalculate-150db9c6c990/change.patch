@@ -1,0 +1,11 @@
+--- a/src/qalc.cc
++++ b/src/qalc.cc
+@@ -140,7 +140,7 @@
+ 
+ bool contains_unicode_char(const char *str) {
+ 	for(int i = strlen(str) - 1; i >= 0; i--) {
+-		if(str[i] < 0) return true;
++		if((unsigned char) str[i] >= 0x80) return true;
+ 	}
+ 	return false;
+ }
