@@ -5,27 +5,7 @@
                 texinfo,
                 zlib1g-dev
 -Build-Depends-Indep: g++-mingw-w64-i686-posix, g++-mingw-w64-x86-64-posix
-+Build-Depends-Indep: gcc-mingw-w64-i686, gcc-mingw-w64-x86-64
++Build-Depends-Indep: gcc-mingw-w64-i686-posix, gcc-mingw-w64-x86-64-posix
  Standards-Version: 4.6.2
  Vcs-Browser: https://salsa.debian.org/mingw-w64-team/gdb-mingw-w64
  Vcs-Git: https://salsa.debian.org/mingw-w64-team/gdb-mingw-w64.git
---- a/debian/rules
-+++ b/debian/rules
-@@ -95,7 +95,7 @@
- 			sh $(upstream_dir)/$$project/configure \
- 				--build=$(DEB_BUILD_GNU_TYPE) \
- 				--host=$$target --target=$$target \
--				CC=$$target-gcc-posix CXX=$$target-g++-posix \
-+				CC=$$target-gcc CXX=$$target-g++ \
- 				--disable-werror \
- 				$(shell $(dpkg_buildflags_indep_32) --export=cmdline); \
- 		done; \
-@@ -107,7 +107,7 @@
- 			sh $(upstream_dir)/$$project/configure \
- 				--build=$(DEB_BUILD_GNU_TYPE) \
- 				--host=$$target --target=$$target \
--				CC=$$target-gcc-posix CXX=$$target-g++-posix \
-+				CC=$$target-gcc CXX=$$target-g++ \
- 				--disable-werror \
- 				$(shell $(dpkg_buildflags_indep_64) --export=cmdline); \
- 		done; \
