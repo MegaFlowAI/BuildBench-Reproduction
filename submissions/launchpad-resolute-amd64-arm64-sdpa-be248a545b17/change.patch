@@ -1,0 +1,43 @@
+--- a/configure.ac
++++ b/configure.ac
+@@ -166,6 +166,19 @@
+ AC_CHECK_FUNC($dmumps, [HAVE_MUMPS=yes])
+ LIBS="$save_LIBS"
+ 
++dnl The link test above can fail for reasons unrelated to MUMPS itself
++dnl (e.g. an extra library in the user supplied list that is not present
++dnl on this architecture).  Retry with the plain sequential MUMPS set
++dnl before giving up.
++if test x"$HAVE_MUMPS" != xyes; then
++  save_LIBS="$LIBS"
++  LIBS="$LIBS -ldmumps_seq -lmumps_common_seq -lpord_seq -lmpiseq_seq $LAPACK_LIBS $BLAS_LIBS $FCLIBS $PTHREAD_LIBS"
++  checkLIBS="$LIBS"
++  AC_CHECK_FUNC($dmumps, [HAVE_MUMPS=yes
++    MUMPS_LIBS="-ldmumps_seq -lmumps_common_seq -lpord_seq -lmpiseq_seq"])
++  LIBS="$save_LIBS"
++fi
++
+ if test x"$HAVE_MUMPS" != xyes; then
+   echo "MUMPS link failed"
+   echo "MUMPS function (dmumps) was compiled by"
+@@ -175,6 +188,9 @@
+   MUMPS_DIR=`pwd`/mumps/build
+   MUMPS_INCLUDE="-I${MUMPS_DIR}/include"
+   MUMPS_LIBS="-L${MUMPS_DIR}/lib -ldmumps -lmumps_common -lpord -L${MUMPS_DIR}/libseq -lmpiseq"
++  dnl Downloading MUMPS at build time is not acceptable for a Debian
++  dnl package build (no network, no wget in the build environment).
++  AC_MSG_ERROR([MUMPS library not found; install libmumps-seq-dev or pass a working --with-mumps-libs])
+ fi
+ AC_SUBST(MUMPS_INCLUDE)
+ AC_SUBST(MUMPS_LIBS)
+--- a/debian/rules
++++ b/debian/rules
+@@ -33,7 +33,7 @@
+ 	DEB_CONFIGURE_EXTRA_FLAGS = --with-lapack="/usr/lib/$(DEB_HOST_MULTIARCH)/openblas-pthread/liblapack.a" --with-blas="/usr/lib/$(DEB_HOST_MULTIARCH)/openblas-pthread/libblas.a"
+ endif
+ 
+-MUMPS_LIBS="-ldmumps_seq -lsmumps_seq -lcmumps_seq -lzmumps_seq -lmumps_common_seq -lpord -lscotch -lesmumps -lgfortran -lquadmath"
++MUMPS_LIBS="-ldmumps_seq -lmumps_common_seq -lpord_seq -lmpiseq_seq -lscotch -lscotcherr -lesmumps -lgfortran"
+ # "/usr/lib/$(DEB_HOST_MULTIARCH)/libdmumps_seq.a /usr/lib/$(DEB_HOST_MULTIARCH)/libmumps_common_seq.a /usr/lib/$(DEB_HOST_MULTIARCH)/libmpiseq_seq.a /usr/lib/$(DEB_HOST_MULTIARCH)/libpord_seq.a -lscotch -lesmumps"
+ DEB_CONFIGURE_EXTRA_FLAGS += --with-mumps-libs=$(MUMPS_LIBS)
+ 
