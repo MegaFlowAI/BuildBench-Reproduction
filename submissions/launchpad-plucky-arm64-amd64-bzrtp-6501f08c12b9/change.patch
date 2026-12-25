@@ -1,10 +1,43 @@
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -47,6 +47,7 @@
- check_library_exists("m" "sqrt" "" HAVE_SQRT)
- 
- find_package(BCToolbox 5.3.0 REQUIRED OPTIONAL_COMPONENTS tester)
-+# Ensure compatibility with older bctoolbox CMake configs
- if(ENABLE_PQCRYPTO)
- 	find_package(PostQuantumCryptoEngine 5.3.0 REQUIRED)
+@@ -120,40 +120,3 @@
+ 			DESTINATION "${CMAKE_INSTALL_DATADIR}/doc/bzrtp-${PROJECT_VERSION}")
+ 	endif()
  endif()
+-
+-if(ENABLE_PACKAGE_SOURCE)
+-	add_subdirectory(build)
+-endif()
+-
+-set(prefix ${CMAKE_INSTALL_PREFIX})
+-set(exec_prefix ${prefix}/bin)
+-set(libdir ${prefix}/lib)
+-set(includedir ${prefix}/include)
+-set(PACKAGE_VERSION "${BZRTP_VERSION}")
+-
+-configure_file(${CMAKE_CURRENT_SOURCE_DIR}/libbzrtp.pc.in ${CMAKE_CURRENT_BINARY_DIR}/libbzrtp.pc)
+-install(FILES ${CMAKE_CURRENT_BINARY_DIR}/libbzrtp.pc DESTINATION "${CMAKE_INSTALL_LIBDIR}/pkgconfig")
+-
+-include(CMakePackageConfigHelpers)
+-set(CMAKE_MODULES_INSTALL_DIR "${CMAKE_INSTALL_LIBDIR}/cmake/${PROJECT_NAME}")
+-configure_package_config_file("cmake/${PROJECT_NAME}Config.cmake.in" "${PROJECT_BINARY_DIR}/${PROJECT_NAME}Config.cmake"
+-	INSTALL_DESTINATION "${CMAKE_MODULES_INSTALL_DIR}"
+-	NO_SET_AND_CHECK_MACRO
+-)
+-write_basic_package_version_file("${PROJECT_BINARY_DIR}/${PROJECT_NAME}ConfigVersion.cmake"
+-	VERSION ${PROJECT_VERSION}
+-	COMPATIBILITY AnyNewerVersion
+-)
+-install(FILES
+-	"${PROJECT_BINARY_DIR}/${PROJECT_NAME}Config.cmake"
+-	"${PROJECT_BINARY_DIR}/${PROJECT_NAME}ConfigVersion.cmake"
+-	DESTINATION ${CMAKE_MODULES_INSTALL_DIR}
+-)
+-if(ENABLE_PQCRYPTO)
+-	install(FILES "cmake/FindPostQuantumCryptoEngine.cmake" DESTINATION ${CMAKE_MODULES_INSTALL_DIR})
+-endif()
+-
+-install(EXPORT ${PROJECT_NAME}Targets
+-	FILE "${PROJECT_NAME}Targets.cmake"
+-	DESTINATION ${CMAKE_MODULES_INSTALL_DIR}
+-)
