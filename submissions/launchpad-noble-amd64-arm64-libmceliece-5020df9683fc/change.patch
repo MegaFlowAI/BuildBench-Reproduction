@@ -1,9 +1,11 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -27,5 +27,5 @@
- override_dh_auto_clean:
- 	rm -rf ./build
+@@ -29,3 +29,8 @@
  
--# disable auto installation
+ # disable auto installation
  override_dh_auto_install:
-+	$(MAKE) install DESTDIR=$(CURDIR)/build/0/package
++
++# only amd64 has the extra avx symbols; other architectures use the
++# generic symbols file (or none)
++override_dh_makeshlibs:
++	dh_makeshlibs
