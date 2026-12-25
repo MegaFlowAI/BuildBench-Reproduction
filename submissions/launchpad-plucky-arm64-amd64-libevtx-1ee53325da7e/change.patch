@@ -9,3 +9,47 @@
  
  from setuptools import Extension
  from setuptools import setup
+@@ -267,27 +267,26 @@
+       raise RuntimeError("Missing generated source file: {0:s}".format(
+           generated_source_file))
+ 
+-  source_files = glob.glob(os.path.join(library_name, "*.c"))
+-  SOURCES.extend(source_files)
+-
+-source_files = glob.glob(os.path.join(project_information.module_name, "*.c"))
+-SOURCES.extend(source_files)
+-
+-# TODO: find a way to detect missing python.h
+-# e.g. on Ubuntu python-dev is not installed by python-pip
+-
+-setup_args = dict(
++    SOURCES.append(generated_source_file)
++
++  for source_file in glob.glob(os.path.join(library_name, "*.c")):
++    SOURCES.append(source_file)
++
++SOURCES.append("pyevtx/pyevtx.c")
++
++setup(
++    name=project_information.module_name,
++    version=project_information.library_version,
++    description="Python bindings for libevtx",
++    license="LGPLv3+",
++    url="https://github.com/libyal/libevtx",
+     cmdclass=CMDCLASS,
+     ext_modules=[
+         Extension(
+             project_information.module_name,
++            sources=SOURCES,
++            include_dirs=project_information.include_directories,
+             define_macros=DEFINE_MACROS,
+-            include_dirs=project_information.include_directories,
+-            libraries=[],
+-            library_dirs=[],
+-            sources=SOURCES
+         )
+-    ]
++    ],
+ )
+-setup(**setup_args)
+-
