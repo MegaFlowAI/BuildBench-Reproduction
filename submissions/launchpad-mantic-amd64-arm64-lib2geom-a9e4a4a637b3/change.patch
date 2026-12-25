@@ -1,20 +1,45 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -8,7 +8,7 @@
- override_dh_auto_configure:
- 	dh_auto_configure -- \
- 		-D2GEOM_BUILD_SHARED=ON \
--		-DCMAKE_SKIP_RPATH:BOOL=ON \
-+		-DCMAKE_SKIP_RPATH:BOOL=ON
+--- a/include/2geom/math-utils.h
++++ b/include/2geom/math-utils.h
+@@ -87,17 +87,13 @@
+  * @param sin_ Variable that will store the sine
+  * @param cos_ Variable that will store the cosine */
+ inline void sincos(double angle, double &sin_, double &cos_) {
+-#ifdef HAVE_SINCOS
+-    ::sincos(angle, &sin_, &cos_);
+-#else
+     sin_ = ::sin(angle);
+     cos_ = ::cos(angle);
+-#endif
+ }
  
- execute_before_dh_auto_build:
- 	# If ragel is present then this file will be rebuilt at build time.
-@@ -18,6 +18,6 @@
- 		perl -MDebian::Debhelper::Dh_Lib=restore_file_on_clean \
- 			-e 'restore_file_on_clean("src/2geom/svg-path-parser.cpp")'
- 
--# needed to pass the tests, as without rpath somhow the tests can't find the library anymore
-+# needed to pass the tests, as without rpath somehow the tests can't find the library anymore
- override_dh_auto_test:
--	LD_LIBRARY_PATH=$(CURDIR)/obj-$(DEB_HOST_GNU_TYPE)/src/2geom dh_auto_test
-+	LD_LIBRARY_PATH=$(CURDIR)/obj-$(DEB_HOST_GNU_TYPE)/src/2geom:$(CURDIR)/obj-$(DEB_HOST_GNU_TYPE)/src dh_auto_test
+ /** @brief Scale the doubles in the passed array to make them "reasonably large".
+  *
+- * All doubles in the passed array will get scaled by the same power of 2 (which is
++ * All doubles in the passed array will get scaled by the same power of 2 (this is
+  * a lossless operation) in such a way that their geometric average gets closer to 1.
+  *
+  * @tparam N The size of the passed array.
+@@ -118,23 +114,3 @@
+         average += exponents[i];
+     }
+     average /= (int)N;
+-    for (size_t i = 0; i < N; i++) {
+-        values[i] = std::ldexp(mantissas[i], exponents[i] - average);
+-    }
+-    return -average;
+-}
+-
+-} // end namespace Geom
+-
+-#endif // LIB2GEOM_SEEN_MATH_UTILS_H
+-
+-/*
+-  Local Variables:
+-  mode:c++
+-  c-file-style:"stroustrup"
+-  c-file-offsets:((innamespace . 0)(inline-open . 0)(case-label . +))
+-  indent-tabs-mode:nil
+-  fill-column:99
+-  End:
+-*/
+-// vim: filetype=cpp:expandtab:shiftwidth=4:tabstop=8:softtabstop=4:fileencoding=utf-8:textwidth=99 :
