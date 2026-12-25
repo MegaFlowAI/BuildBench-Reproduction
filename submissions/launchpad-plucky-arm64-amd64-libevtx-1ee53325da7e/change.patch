@@ -1,11 +1,11 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -10,7 +10,7 @@
- 	dh $@ --with python3 --buildsystem=autoconf
+--- a/setup.py
++++ b/setup.py
+@@ -18,7 +18,7 @@
+ import tarfile
+ import zipfile
  
- override_dh_auto_configure:
--	dh_auto_configure -- --enable-python
-+	dh_auto_configure -- --enable-python --without-libcerror
+-from distutils.ccompiler import new_compiler
++from setuptools._distutils.ccompiler import new_compiler
  
- override_dh_install:
- 	dh_install -X.la -X/pyevtx.a
+ from setuptools import Extension
+ from setuptools import setup
