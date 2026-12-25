@@ -1,11 +1,45 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -10,7 +10,7 @@
- 	dh $@
+--- a/scripts/build.js
++++ b/scripts/build.js
+@@ -117,42 +117,3 @@
  
- override_dh_auto_build:
--	node scripts/build.js --force --libsass_ext=auto --libsass_cflags="$(CFLAGS)" --libsass_ldflags="$(LDFLAGS)"
-+	node scripts/build.js --force --libsass_ext=yes --libsass_cflags="$(CFLAGS)" --libsass_ldflags="$(LDFLAGS)" --libsass_library="-lsass"
- 	
- override_dh_install:
- 	dh_install
+   return options;
+ }
+-
+-/**
+- * Test for pre-built library
+- *
+- * @param {Object} options
+- * @api private
+- */
+-
+-function testBinary(options) {
+-  if (options.force || process.env.SASS_FORCE_BUILD) {
+-    return build(options);
+-  }
+-
+-  if (!sass.hasBinary(sass.getBinaryPath())) {
+-    return build(options);
+-  }
+-
+-  console.log('Binary found at', sass.getBinaryPath());
+-  console.log('Testing binary');
+-
+-  try {
+-    require('../').renderSync({
+-      data: 's { a: ss }'
+-    });
+-
+-    console.log('Binary is fine');
+-  } catch (e) {
+-    console.log('Binary has a problem:', e);
+-    console.log('Building the binary locally');
+-
+-    return build(options);
+-  }
+-}
+-
+-/**
+- * Apply arguments and run
+- */
+-
+-testBinary(parseArgs(process.argv.slice(2)));
