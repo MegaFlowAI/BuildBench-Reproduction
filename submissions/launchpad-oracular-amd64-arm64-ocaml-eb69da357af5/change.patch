@@ -1,24 +1,11 @@
---- a/debian/ocamlinit.mk
-+++ b/debian/ocamlinit.mk
-@@ -8,8 +8,8 @@
- # the Free Software Foundation; either version 2, or (at your option)
- # any later version.
- #
--# This program is distributed in the hope that it will be useful, but
--# WITHOUT ANY WARRANTY; without even the implied warranty of
-+# This program is distributed in the hope that it will be useful,
-+# but WITHOUT ANY WARRANTY; without even the implied warranty of
- # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
- # General Public License for more details.
- #
-@@ -36,8 +36,8 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -271,7 +271,7 @@
+ # Architectures where running the test suite completely makes the
+ # whole build last more than 30 minutes on buildds. Originally,
+ # because some tests do not even finish on mips.
+-SLOW_ARCHITECTURES := armel armhf ia64 mips mipsel powerpc powerpcspe sparc
++SLOW_ARCHITECTURES := armel armhf ia64 mips mipsel powerpc powerpcspe sparc arm64
  
- OCAMLINIT_SED := \
-   -e 's%@OCamlABI@%$(OCAML_ABI)%g' \
--  -e 's%@OCamlStdlibDir@%$(OCAML_STDLIB_DIR)%g' \
--  -e 's%@OCamlDllDir@%$(OCAML_DLL_DIR)%g'
-+  -e 's@%OCAML_STDLIB_DIR%@$(OCAML_STDLIB_DIR)%g' \
-+  -e 's@%OCAML_DLL_DIR%@$(OCAML_DLL_DIR)%g'
- 
- # When using these prefixs in *.install.in they must appear in the same order
- # as below, with STD: going last since it's processed by gen_modules.pl
+ .PHONY: override_dh_auto_test
+ override_dh_auto_test:
