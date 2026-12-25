@@ -1,13 +1,20 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -7,8 +7,8 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -48,8 +48,15 @@
+     message(FATAL_ERROR "Could NOT find qtpaths executable")
+ endif()
  
+-#execute_process(COMMAND ${QT_QTPATHS_EXECUTABLE} -query QT_INSTALL_PLUGINS OUTPUT_VARIABLE PLUGINDIR OUTPUT_STRIP_TRAILING_WHITESPACE)
+-execute_process(COMMAND ${QT_QTPATHS_EXECUTABLE} --plugin-dir OUTPUT_VARIABLE PLUGINDIR OUTPUT_STRIP_TRAILING_WHITESPACE)
++# Derive the plugin directory from the target Qt6 installation rather than
++# executing qtpaths, which is not runnable in cross builds.
++get_target_property(QT_QTCORE_LOCATION Qt6::Core IMPORTED_LOCATION)
++if(QT_QTCORE_LOCATION)
++    get_filename_component(QT_LIBDIR ${QT_QTCORE_LOCATION} DIRECTORY)
++    set(PLUGINDIR ${QT_LIBDIR}/qt6/plugins)
++else()
++    set(PLUGINDIR ${CMAKE_INSTALL_LIBDIR}/qt6/plugins)
++endif()
+ message(STATUS "Plugin path: " ${PLUGINDIR})
  
- # Extra hardening flags with cmake
--export DEB_CXXFLAGS_MAINT_APPEND = -fpie
--export DEB_LDFLAGS_MAINT_APPEND  = -z relro -pie -fPIE
-+export DEB_CXXFLAGS_MAINT_APPEND = -fPIC
-+export DEB_LDFLAGS_MAINT_APPEND  = -z relro
- 
- 
- # Move plugins for cross builds
+ message(STATUS "Generating translations ...")
