@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -7,7 +7,13 @@
+ %:
+ 	dh $@ --with autoreconf
+ 
++# The upstream tarball ships prebuilt object files (built on another
++# architecture).  They are newer than the sources, so make would happily
++# reuse them and fail to link them into target-architecture binaries.
++# Drop them before configuring/building.
+ override_dh_auto_configure:
++	find . -name '*.o' -o -name '*.lo' -o -name '*.la' | xargs -r rm -f
++	rm -rf .libs
+ 	dh_auto_configure -- --with-pam-dir=/lib/$(DEB_HOST_MULTIARCH)/security 
+ 
+ override_dh_fixperms:
