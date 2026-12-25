@@ -1,0 +1,18 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -148,6 +148,15 @@
+   endif
+ endif
+ 
++# Do not attempt to build the Ada runtime for cross targets where the
++# host-arch specific objects/flags would be mixed with the target objects
++# (e.g. amd64 -> arm64), which breaks the gnatmake link step.
++ifneq ($(DEB_HOST_ARCH),$(DEB_TARGET_ARCH))
++  ifeq ($(DEB_TARGET_ARCH),arm64)
++    ADA_HOST_ARCHS :=
++  endif
++endif
++
+ CROSS_ARCH       = $(subst .,,$(suffix $@))
+ KERNEL_ARCH      = $(KERNEL_ARCH_$(CROSS_ARCH))
+ CROSS_BIARCH     = $(CROSS_BIARCH_$(CROSS_ARCH))
