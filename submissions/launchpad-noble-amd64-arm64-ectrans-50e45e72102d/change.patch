@@ -1,12 +1,8 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -28,7 +28,8 @@
- 	-DENABLE_MPI=On \
- 	-DENABLE_FFTW=On \
- 	-DENABLE_OMP=$(ENABLE_OMP) \
--	-DENABLE_FORTRAN=On 
-+	-DENABLE_FORTRAN=On \
-+	-Dfiat_DIR=$(LIBDIR)/cmake/fiat
- 
- # Test suite requires 4 processors. Fake it
- export OMPI_MCA_rmaps_base_oversubscribe=1
+@@ -50,4 +50,4 @@
+ 	chrpath -d $(INSTDIR)/$(LIBDIR)/*.so*
+ 	# Fix broken paths
+ 	sed -i -e 's%$${_IMPORT_PREFIX}/include/ectrans%/usr/include/${DEB_HOST_MULTIARCH}/ectrans%' \
+-		$(CMAKE_DIR)/ectrans/ectrans-targets.cmake	
++		$(CMAKE_DIR)/ectrans/ectrans-targets.cmake
