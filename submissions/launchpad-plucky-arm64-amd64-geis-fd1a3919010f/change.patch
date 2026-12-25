@@ -20,7 +20,7 @@
  
  AC_SUBST(AM_CFLAGS,
 -         "-Wall -Wextra -Werror -Wno-error=pointer-compare -pedantic -std=iso9899:1999 -D_GNU_SOURCE=1")
-+         "-Wall -Wextra -Wno-error=pointer-compare -pedantic -std=iso9899:1999 -D_GNU_SOURCE=1")
++         "-Wall -Wextra -Wno-error=pointer-compare -pedantic -std=iso9899:1999 -D_GNU_SOURCE=1 -Wno-error=implicit-function-declaration -Wno-error=implicit-int -Wno-error=incompatible-pointer-types -Wno-error=int-conversion -Wno-error=deprecated-declarations")
  
  # Check for TDD tools
  PKG_CHECK_MODULES([CHECK], [check >= 0.9.8],
