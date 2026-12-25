@@ -40,3 +40,22 @@
  message(STATUS "Plugin path: " ${PLUGINDIR})
  
  message(STATUS "Generating translations ...")
+--- a/debian/rules
++++ b/debian/rules
+@@ -14,9 +14,13 @@
+ # Move plugins for cross builds
+ execute_after_dh_auto_install:
+ ifneq ($(DEB_BUILD_GNU_TYPE),$(DEB_HOST_GNU_TYPE))
+-	mkdir -pv debian/qt6ct/usr/lib/$(DEB_HOST_GNU_TYPE)/qt6/plugins
+-	mv -v debian/qt6ct/usr/lib/$(DEB_BUILD_GNU_TYPE)/qt6/plugins/* \
+-	       debian/qt6ct/usr/lib/$(DEB_HOST_GNU_TYPE)/qt6/plugins
++	for d in debian/qt6ct/usr/lib/$(DEB_BUILD_GNU_TYPE)/qt6/plugins \
++	         debian/qt6ct/usr/lib/$(DEB_BUILD_GNU_TYPE)/qt6/plugins/*; do \
++	    if [ -d "$$d" ]; then \
++	        mkdir -pv debian/qt6ct/usr/lib/$(DEB_HOST_GNU_TYPE)/qt6/plugins; \
++	        mv -v "$$d"/* debian/qt6ct/usr/lib/$(DEB_HOST_GNU_TYPE)/qt6/plugins/; \
++	    fi; \
++	done
+ 	rm -rf debian/qt6ct/usr/lib/$(DEB_BUILD_GNU_TYPE)
+ endif
+ 
