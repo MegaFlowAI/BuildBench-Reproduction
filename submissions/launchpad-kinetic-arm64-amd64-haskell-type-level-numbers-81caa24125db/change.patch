@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,5 +4,10 @@
+ DEB_DEFAULT_COMPILER = ghc
+ DEB_ENABLE_TESTS = yes
+ 
++# GHC's dynamic objects are not built with -fPIC in a way that is compatible
++# with -Wl,-Bsymbolic-functions; the linker then fails with
++# "requires dynamic R_X86_64_PC32 reloc ... which may overflow at runtime".
++export DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
