@@ -1,6 +1,6 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -5,19 +5,12 @@
+@@ -5,19 +5,8 @@
  
  LIBDIR=$(CURDIR)/debian/libregfi1t64
  
@@ -14,10 +14,7 @@
 -override_dh_auto_build:
 -	CFLAGS="$(CPPFLAGS) $(CFLAGS)" scons bin doc doc-devel
 -	dh_auto_build
-+# Use the multiarch libdir so the installed library matches the .links files
-+# (usr/lib/libregfi.so.1.0.1) and the copy below.
-+export DEB_HOST_MULTIARCH ?= $(shell dpkg-architecture -qDEB_HOST_MULTIARCH)
- 
+-
  override_dh_auto_install:
 -	CFLAGS="$(CPPFLAGS) $(CFLAGS)" PREFIX=/usr DESTDIR=debian/reglookup MANDIR=/usr/share/man LIBDIR=/usr/lib/$(DEB_HOST_MULTIARCH) scons install
 +	CFLAGS="$(CPPFLAGS) $(CFLAGS)" PREFIX=/usr DESTDIR=debian/reglookup MANDIR=/usr/share/man LIBDIR=/usr/lib scons install
