@@ -30,12 +30,15 @@ run_validator() {
         cp -al "$dependency_dir" "$runtime_case/dependencies/"
     done
     local recorded_go_test_runtime
-    recorded_go_test_runtime=$(jq -r --arg id "$(basename "$root")" '.[$id].env.go_test_runtime // empty' cases.json)
+    # Both phases use the frozen case identity, including when root is named patched-case.
+    local case_id
+    case_id=$(basename "$case_dir")
+    recorded_go_test_runtime=$(jq -r --arg id "$case_id" '.[$id].env.go_test_runtime // empty' cases.json)
     local biopython_case=launchpad-focal-arm64-amd64-python-biopython-46662840e6ac
-    if [[ "$recorded_go_test_runtime" == qemu10-no-fma-bmi2 || "$(basename "$root")" == "$biopython_case" ]]; then
+    if [[ "$recorded_go_test_runtime" == qemu10-no-fma-bmi2 || "$case_id" == "$biopython_case" ]]; then
         if [[ ! -x "$workspace/go-test-runtime/qemu-x86_64" ]]; then
             local cpu_model=max,-fma,-bmi2
-            if [[ "$(basename "$root")" == "$biopython_case" ]]; then
+            if [[ "$case_id" == "$biopython_case" ]]; then
                 cpu_model=qemu64
             fi
             bash scripts/prepare_go_test_runtime.sh "$workspace/go-test-runtime" \
