@@ -1,16 +1,13 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -3,6 +3,13 @@
- %:
- 	dh $@
+--- a/Makefile.in
++++ b/Makefile.in
+@@ -125,9 +125,7 @@
+ DEBUG_HEADLESS_OBJS=$(HEADLESSOBJS:src%=debug/%)
  
-+# The upstream Makefile only adds -fPIC for x86_64, which breaks the
-+# shared library link on other architectures (e.g. aarch64) with
-+# "relocation R_AARCH64_ADR_PREL_PG_HI21 ... can not be used when making
-+# a shared object".
-+override_dh_auto_build:
-+	dh_auto_build -- CXXFLAGS="$(shell dpkg-buildflags --get CXXFLAGS) -fPIC" CFLAGS="$(shell dpkg-buildflags --get CFLAGS) -fPIC"
-+
- override_dh_auto_install:
- 	dh_auto_install
- 	find debian/tmp -type f -name \*~ -delete
+ 
+-ifeq (@build_cpu@,x86_64)
+-    CPPFLAGS+=-fPIC
+-endif
++CPPFLAGS+=-fPIC
+ 
+ 
+ ifeq (@osx_hacks@,yes)
