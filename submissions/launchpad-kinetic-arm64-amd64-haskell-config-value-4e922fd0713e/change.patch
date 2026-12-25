@@ -1,20 +1,11 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -2,5 +2,17 @@
+--- a/config-value.cabal
++++ b/config-value.cabal
+@@ -40,7 +40,7 @@
+     Config.Value
  
- # DEB_ENABLE_TESTS = yes
- 
-+# The shared library is linked with ld.gold on amd64, which rejects the
-+# R_X86_64_PC32 relocations emitted for the dynamic objects unless they are
-+# compiled as position independent code.  Pass -fPIC to GHC via the
-+# haskell-devscripts/cdbs hlibrary.mk hook (DEB_GHC_EXTRA_OPTS is not a
-+# variable understood by hlibrary.mk, so it had no effect).
-+DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-option=-fPIC
-+
-+# hlibrary.mk also links the shared library with the global LDFLAGS, which
-+# on amd64 carry -Bsymbolic-functions; that combination breaks the GHC
-+# dynamic link.  Drop the leaked linker flags for the Haskell build.
-+DEB_SETUP_GHC_CONFIGURE_ARGS += --ld-option=-Wl,-z,relro
-+
- include /usr/share/cdbs/1/rules/debhelper.mk
- include /usr/share/cdbs/1/class/hlibrary.mk
+   build-depends:
+-    base       >= 4.8     && < 4.17,
++    base       >= 4.8     && < 4.18,
+     array      >= 0.4     && < 0.6,
+     containers >= 0.5     && < 0.7,
+     pretty     >= 1.1.1.0 && < 1.2,
