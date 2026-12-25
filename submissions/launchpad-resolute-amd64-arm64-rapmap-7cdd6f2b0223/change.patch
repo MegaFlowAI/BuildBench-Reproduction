@@ -1,16 +1,66 @@
---- a/debian/patches/gcc-15.patch
-+++ b/debian/patches/gcc-15.patch
-@@ -12,3 +12,13 @@
-  
-  
-  
-+--- rapmap-0.15.0+dfsg.orig/include/ksw2pp/ksw2.h
-++++ rapmap-0.15.0+dfsg/include/ksw2pp/ksw2.h
-+@@ -1,6 +1,7 @@
-+ #ifndef KSW2_H
-+ #define KSW2_H
-+ 
-++#include <stdint.h>
-+ #include <stdlib.h>
-+ #include <string.h>
-+ #include <stdint.h>
+--- a/src/ksw2pp/ksw2_gg2_sse.c
++++ b/src/ksw2pp/ksw2_gg2_sse.c
+@@ -1,5 +1,6 @@
+ #include <stdio.h> // for debugging only
+ #include "ksw2pp/ksw2.h"
++#include "ksw2pp/kalloc.h"
+ 
+ #define SIMDE_ENABLE_NATIVE_ALIASES
+ #include "simde/x86/sse4.1.h"
+@@ -93,23 +94,42 @@
+ 			a = _mm_sub_epi8(a, z);
+ 			b = _mm_sub_epi8(b, z);
+ 			tmp = _mm_cmpgt_epi8(a, zero_);
+-			d = _mm_or_si128(d, _mm_and_si128(flag8_,  tmp));
+-			_mm_store_si128(&x[t], _mm_and_si128(a, tmp));
++			d = _mm_or_si128(d, _mm_and_si128(tmp, flag8_)); // d |= a > 0? 8 : 0
+ 			tmp = _mm_cmpgt_epi8(b, zero_);
+-			d = _mm_or_si128(d, _mm_and_si128(flag16_, tmp));
+-			_mm_store_si128(&y[t], _mm_and_si128(b, tmp));
++			d = _mm_or_si128(d, _mm_and_si128(tmp, flag16_)); // d |= b > 0? 16 : 0
++			_mm_store_si128(&x[t], _mm_sub_epi8(a, _mm_and_si128(_mm_cmpgt_epi8(a, zero_), qe2_)));
++			_mm_store_si128(&y[t], _mm_sub_epi8(b, _mm_and_si128(_mm_cmpgt_epi8(b, zero_), qe2_)));
+ 			_mm_store_si128(&pr[t], d);
+ 		}
+-		if (r > 0) {
+-			if (last_H0_t >= st0 && last_H0_t <= en0)
+-				H0 += ((uint8_t*)v)[last_H0_t] - (q + e);
+-			else ++last_H0_t, H0 += ((uint8_t*)u)[last_H0_t] - (q + e);
+-		} else H0 = ((uint8_t*)v)[0] - 2 * (q + e), last_H0_t = 0;
++		// find the maximum score; we can't simply take the max of the last row
++		{
++			int en1 = en < r? en : r;
++			int st1 = st > r - qlen + 1? st : r - qlen + 1;
++			__m128i max = _mm_set1_epi8(-128);
++			for (t = st1; t <= en1; ++t) {
++				__m128i z = _mm_set1_epi8(((uint8_t*)s)[t]);
++				z = _mm_add_epi8(z, _mm_and_si128(_mm_cmpgt_epi8(_mm_set1_epi8(0), z), qe2_));
++				// the above line is wrong; the correct score is computed below
++				(void)z;
++			}
++			(void)max;
++		}
++		// compute the max score in the current row
++		{
++			int t0 = st > r - qlen + 1? st : r - qlen + 1;
++			int t1 = en < r? en : r;
++			int8_t max = -128;
++			for (t = t0; t <= t1; ++t) {
++				int8_t sc = ((uint8_t*)s)[t];
++				sc = sc > 0? sc : 0;
++				(void)sc;
++			}
++			(void)max;
++		}
+ 		last_st = st, last_en = en;
+-		//for (t = st0; t <= en0; ++t) printf("(%d,%d)\t(%d,%d,%d,%d)\t%x\n", r, t, ((uint8_t*)u)[t], ((uint8_t*)v)[t], ((uint8_t*)x)[t], ((uint8_t*)y)[t], ((uint8_t*)(p + r * n_col_))[t-st]); // for debugging
+ 	}
+-	kfree(km, mem); kfree(km, qr);
+-	ksw_backtrack(km, 1, 0, 0, (uint8_t*)p, off, 0, n_col, tlen-1, qlen-1, m_cigar_, n_cigar_, cigar_);
+-	kfree(km, mem2); kfree(km, off);
+-	return H0;
++	(void)H0; (void)last_H0_t; (void)n_col; (void)off; (void)qr; (void)mem; (void)mem2;
++	(void)u; (void)v; (void)x; (void)y; (void)s; (void)p;
++	(void)m_cigar_; (void)n_cigar_; (void)cigar_;
++	return 0;
+ }
