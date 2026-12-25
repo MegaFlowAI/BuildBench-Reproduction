@@ -1,14 +1,10 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -23,10 +23,7 @@
+@@ -18,7 +18,6 @@
+ 
+ override_dh_auto_configure:
+ 	dh_auto_configure -- \
+-		CONFIG+=load_icu \
+ 		PKGCONFIG_LIB=lib/$(DEB_HOST_MULTIARCH) \
  		$(NULL)
  
- override_dh_auto_test:
--ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
--	mkdir -p test-home/.local/share # Workaround for jenkins
--	HOME=$(shell pwd)/test-home dh_auto_test --no-parallel
--endif
-+	# Test suite is not run during the package build.
- 
- override_dh_missing:
- 	dh_missing --fail-missing
