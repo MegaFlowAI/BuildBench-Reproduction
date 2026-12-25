@@ -4,11 +4,12 @@
  #!/usr/bin/make -f
  
 -ifneq (,$(filter $(DEB_HOST_ARCH), armel armhf))
+-export DEB_CFLAGS_MAINT_STRIP = -Werror=implicit-function-declaration
+-endif
 +# The upstream sources contain implicit function declarations (e.g. in
 +# src/SerialImp.c) which are hard errors with modern GCC.  Strip the flag on
 +# every architecture, not just armel/armhf.
- export DEB_CFLAGS_MAINT_STRIP = -Werror=implicit-function-declaration
--endif
++export DEB_CFLAGS_MAINT_STRIP = -Werror=implicit-function-declaration -Werror=implicit-int -Werror=incompatible-pointer-types
  
  %:
  	dh $@ --with javahelper
