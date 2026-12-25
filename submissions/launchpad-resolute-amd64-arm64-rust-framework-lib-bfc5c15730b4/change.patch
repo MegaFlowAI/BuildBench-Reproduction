@@ -1,10 +1,11 @@
---- a/debian/patches/series
-+++ b/debian/patches/series
-@@ -1,4 +1,4 @@
-+relax-spin.patch
-+relax-clap-verbosity-flag.patch
-+drop-uefi.patch
- drop-windows.patch
--drop-uefi.patch
--relax-clap-verbosity-flag.patch
--relax-spin.patch
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,4 +3,8 @@
+ 	dh $@ --buildsystem cargo
+ 
+ override_dh_auto_test:
++ifeq (,$(filter $(DEB_HOST_ARCH), amd64 i386))
++	# Port I/O based tests only work on x86 architectures
++else
+ 	dh_auto_test -- test --all
++endif
