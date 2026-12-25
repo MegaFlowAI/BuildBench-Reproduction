@@ -26,6 +26,15 @@
  mark_as_advanced(MUSICBRAINZ5_INCLUDE_DIR MUSICBRAINZ5_LIBRARIES)
 --- a/debian/control
 +++ b/debian/control
+@@ -6,7 +6,7 @@
+ Uploaders: Aurélien COUDERC <coucouf@debian.org>,
+            Norbert Preining <norbert@preining.info>,
+            Pino Toscano <pino@debian.org>,
+-           Sune Vuorela <sune@debian.org>,
++           Sune Vuorela <sune@debian.org>
+ Build-Depends: cmake (>= 3.16~),
+                debhelper-compat (= 13),
+                dh-sequence-kf6,
 @@ -61,7 +61,7 @@
  Breaks: libkf5cddb5,
  Replaces: libkf5cddb5,
