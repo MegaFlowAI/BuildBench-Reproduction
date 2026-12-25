@@ -8,14 +8,3 @@
                 zlib1g-dev
  Standards-Version: 4.7.0
  Vcs-Browser: https://salsa.debian.org/med-team/castxml
---- a/debian/patches/0003_libatomic.patch
-+++ b/debian/patches/0003_libatomic.patch
-@@ -8,7 +8,7 @@
-    set(maybe_PRIVATE "")
-  endif()
- -target_link_libraries(castxml ${maybe_PRIVATE} ${clang_libs})
--+target_link_libraries(castxml ${maybe_PRIVATE} ${clang_libs} atomic)
-++target_link_libraries(castxml ${maybe_PRIVATE} ${clang_libs} ${CMAKE_DL_LIBS} atomic)
-  
-  set_property(SOURCE Utils.cxx APPEND PROPERTY COMPILE_DEFINITIONS
-    "CASTXML_INSTALL_DATA_DIR=\"${CastXML_INSTALL_DATA_DIR}\"")
