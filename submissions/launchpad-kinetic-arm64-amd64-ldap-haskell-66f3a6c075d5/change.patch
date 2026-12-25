@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,4 +1,14 @@
+ #!/usr/bin/make -f
++
++# Ubuntu enables LTO by default in dpkg-buildflags.  Those -flto LDFLAGS
++# are forwarded to GHC via -optl, but GHC has no LTO support and the link
++# of the shared library with ld.gold fails on x86_64 with:
++#   requires dynamic R_X86_64_PC32 reloc ... recompile with -fPIC
++export DEB_BUILD_MAINT_OPTIONS = optimize=-lto
++
++# Bind symbols locally within the shared library so PC-relative relocations
++# against the package's own symbols are resolved at link time on x86_64.
++export DEB_LDFLAGS_MAINT_APPEND = -Wl,-Bsymbolic
+ 
+ # Standard way of building Haskell libraries .
+ include /usr/share/cdbs/1/rules/debhelper.mk

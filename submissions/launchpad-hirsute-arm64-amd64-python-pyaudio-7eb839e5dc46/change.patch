@@ -1,0 +1,36 @@
+Deleted file: debian/python-pyaudio-doc.linktrees
+--- a/debian/rules
++++ b/debian/rules
+@@ -9,7 +9,7 @@
+ export DEB_BUILD_MAINT_OPTIONS=hardening=+all
+ 
+ %:
+-	dh $@ --with python3,linktree --buildsystem=pybuild
++	dh $@ --with python3 --buildsystem=pybuild
+ 
+ override_dh_auto_build:
+ 	dh_auto_build
+@@ -18,3 +18,23 @@
+ override_dh_auto_clean:
+ 	dh_auto_clean
+ 	rm -rf docs
++
++# Replace the copies of jQuery/Underscore shipped in the Sphinx output with
++# symlinks to the system copies (equivalent to the old linktrees setup, but
++# tolerant of the exact Sphinx static file layout).
++override_dh_installdocs:
++	dh_installdocs
++	set -e; \
++	staticdir=debian/python-pyaudio-doc/usr/share/doc/python-pyaudio-doc/docs/_static; \
++	if [ -d "$$staticdir" ]; then \
++	  for f in "$$staticdir"/*; do \
++	    [ -f "$$f" ] || continue; \
++	    base=$$(basename "$$f"); \
++	    for dir in /usr/share/javascript/jquery /usr/share/javascript/underscore; do \
++	      if [ -f "$$dir/$$base" ]; then \
++	        ln -sfn "$$dir/$$base" "$$f"; \
++	        break; \
++	      fi; \
++	    done; \
++	  done; \
++	fi

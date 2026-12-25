@@ -1,0 +1,31 @@
+--- a/debian/control
++++ b/debian/control
+@@ -10,7 +10,7 @@
+  dh-sequence-python3,
+  libtorch-dev,
+  pybind11-dev,
+- python3-all,
++ python3-dev,
+  python3-pytest <!nocheck>,
+  python3-setuptools,
+  python3-torch,
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,6 +5,17 @@
+ #export DH_VERBOSE = 1
+ 
+ export PYBUILD_NAME = torch-scatter
++
++# PyTorch (python3-torch) is only built for the default Python 3 interpreter.
++# During Python transitions additional interpreters may be installed and
++# enumerated by pybuild; those lack PyTorch (and its development headers), so
++# running setup.py with them fails.  Keep pybuild on the default interpreter.
++DEFAULT_PY3VER := $(shell python3 -c 'import sys; print("%d.%d" % sys.version_info[:2])')
++SUPPORTED_PY3VERS := $(shell py3versions -s 2>/dev/null)
++IGNORED_PY3VERS := $(filter-out $(DEFAULT_PY3VER),$(SUPPORTED_PY3VERS))
++ifneq ($(strip $(IGNORED_PY3VERS)),)
++export PYBUILD_IGNORE := $(IGNORED_PY3VERS) $(addprefix python3.,$(IGNORED_PY3VERS))
++endif
+ 
+ %:
+ 	dh $@ --buildsystem=pybuild

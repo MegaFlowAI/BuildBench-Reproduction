@@ -1,0 +1,110 @@
+Binary file changed: __pycache__/setup.cpython-310.pyc
+--- a/pyBigWig.c
++++ b/pyBigWig.c
+@@ -1,6 +1,36 @@
++#if defined(__linux__) && !defined(_GNU_SOURCE)
++#define _GNU_SOURCE 1
++#endif
+ #include <Python.h>
+ #include <inttypes.h>
+ #include "pyBigWig.h"
++
++#if defined(__linux__) && defined(__GNUC__)
++#include <stdio.h>
++#include <dlfcn.h>
++/*
++ * Some libbigwig-dev packages only provide a libBigWig.a that has been
++ * compiled without -fPIC (e.g. with the distribution's default PIE flags).
++ * Linking such an archive into a Python extension (a shared object) fails
++ * with PC32 relocations against libc's stdio variables (stderr, ...).
++ * Redirect those references to hidden local copies inside this extension and
++ * populate them with the real libc objects at load time.
++ */
++__attribute__((visibility("hidden"))) FILE *stderr = NULL;
++__attribute__((visibility("hidden"))) FILE *stdout = NULL;
++__attribute__((visibility("hidden"))) FILE *stdin = NULL;
++
++__attribute__((constructor))
++static void pyBigWig_init_stdio_shims(void) {
++    void *p;
++    p = dlsym(RTLD_DEFAULT, "stderr");
++    if(p) stderr = *(FILE **)p;
++    p = dlsym(RTLD_DEFAULT, "stdout");
++    if(p) stdout = *(FILE **)p;
++    p = dlsym(RTLD_DEFAULT, "stdin");
++    if(p) stdin = *(FILE **)p;
++}
++#endif
+ 
+ #ifdef WITHNUMPY
+ #include <float.h>
+--- a/setup.py
++++ b/setup.py
+@@ -4,6 +4,7 @@
+ from pathlib import Path
+ import subprocess
+ import glob
++import os
+ import sys
+ 
+ srcs = ["pyBigWig.c"]
+@@ -56,12 +57,57 @@
+ except ImportError:
+     pass
+ 
++
++def find_shared_libBigWig():
++    """Return the path of a usable libBigWig shared object, if any.
++
++    Some libbigwig-dev packages ship only the static libBigWig.a, or omit the
++    unversioned libBigWig.so symlink while still providing a versioned shared
++    library.  Locate a real shared object so that we do not accidentally link
++    a non-PIC static archive into the Python extension.
++    """
++    dirs = []
++    candidates = list(additional_libs) + [
++        sysconfig.get_config_var("LIBDIR"),
++        "/usr/lib",
++        "/lib",
++    ]
++    candidates += glob.glob("/usr/lib/*-linux-gnu")
++    candidates += glob.glob("/lib/*-linux-gnu")
++    for d in candidates:
++        if d and d not in dirs:
++            dirs.append(d)
++    for d in dirs:
++        for pattern in ("libBigWig.so", "libBigWig.so.*"):
++            for path in sorted(glob.glob(os.path.join(d, pattern))):
++                if os.path.isfile(path):
++                    return path
++    return None
++
++
++extra_objects = []
++extra_link_args = []
++shared_bigwig = find_shared_libBigWig()
++if shared_bigwig is not None:
++    # Link directly against the shared object (it may only be reachable
++    # through its versioned SONAME rather than -lBigWig).
++    libs = [l for l in libs if l != "BigWig"]
++    extra_objects.append(shared_bigwig)
++else:
++    # Only libBigWig.a is available.  It may have been built without -fPIC
++    # (e.g. with the distribution's default PIE flags), so bind all symbols
++    # defined in this extension locally; the stdio shims in pyBigWig.c keep
++    # the remaining libc data references resolvable.
++    extra_link_args = ["-Wl,-Bsymbolic", "-Wl,-z,notext"]
++
+ module1 = Extension('pyBigWig',
+                     sources = srcs,
+                     libraries = libs,
+-                    library_dirs = additional_libs, 
++                    library_dirs = additional_libs,
+                     define_macros = defines,
+-                    include_dirs = include_dirs)
++                    include_dirs = include_dirs,
++                    extra_objects = extra_objects,
++                    extra_link_args = extra_link_args)
+ 
+ setup(
+     ext_modules=[module1]

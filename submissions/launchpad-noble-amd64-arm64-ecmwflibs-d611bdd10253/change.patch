@@ -1,0 +1,37 @@
+--- a/ecmwflibs/_ecmwflibs.cc
++++ b/ecmwflibs/_ecmwflibs.cc
+@@ -4,11 +4,13 @@
+ #include <eccodes.h>
+ #include <magics_config.h>
+ 
+-extern "C" const char* knowndrivers_();
+-
+ static PyObject* versions(PyObject *self, PyObject *args) {
+     long s = grib_get_api_version(); // Force linking
+-    auto p = knowndrivers_();
++    (void)s;
++    // knowndrivers_() used to be called here only to force linking libMagPlus.
++    // Magics is located at runtime via findlibs/scanning the multiarch library
++    // directory, so avoid pulling in libMagPlus (and its transitive dependency
++    // chain) at import time.
+ 
+ 
+     return Py_BuildValue("{s:s,s:s}",
+--- a/setup.py
++++ b/setup.py
+@@ -30,7 +30,14 @@
+ 
+ libdir = os.path.realpath("/usr/lib")
+ incdir = os.path.realpath("/usr/include")
+-libs = ["eccodes", "MagPlus"]
++libs = ["eccodes"]
++# NOTE: Magics (MagPlus) is deliberately not linked into the extension.
++# The Magics version is already known at compile time from magics_config.h,
++# and Magics itself is located at runtime via findlibs/scanning the multiarch
++# library directory.  Linking libMagPlus pulls in its whole transitive
++# dependency chain (odc, eckit, ...) at import time, which makes importing
++# ecmwflibs fail whenever any of those system libraries has an ABI issue
++# (e.g. libodccore.so.0d undefined symbol eckit::DataHandle::requiredMoverAttributes).
+ 
+ 
+ # https://docs.python.org/3/distutils/apiref.html

@@ -1,0 +1,40 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,6 +2,14 @@
+ include /usr/share/dpkg/pkg-info.mk
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
++
++DEB_HOST_ARCH ?= $(shell dpkg-architecture -qDEB_HOST_ARCH)
++
++# Translate Debian architecture names into the names used by harec.
++HAREC_ARCH_amd64 = x86_64
++HAREC_ARCH_arm64 = aarch64
++HAREC_ARCH_riscv64 = riscv64
++HAREC_ARCH = $(HAREC_ARCH_$(DEB_HOST_ARCH))
+ 
+ %:
+ 	dh $@
+@@ -12,6 +20,11 @@
+ 
+ override_dh_auto_configure:
+ 	cp ./configs/linux.mk ./config.mk
++	@if [ -z "$(HAREC_ARCH)" ]; then \
++		echo "Unsupported architecture: $(DEB_HOST_ARCH)" >&2; \
++		exit 1; \
++	fi
++	sed -i 's/^ARCH = .*/ARCH = $(HAREC_ARCH)/' ./config.mk
+ 
+ override_dh_auto_build:
+ 	dh_auto_build -- VERSION=$(DEB_VERSION)
+--- a/scripts/version
++++ b/scripts/version
+@@ -1,7 +1,7 @@
+ #!/bin/sh
+ # Distro packagers may set the LOCALVER variable to add their distribution to
+ # the version, e.g. 1.0-alpine.
+-VERSION=${VERSION:0.24.2}
++VERSION=${VERSION:-0.24.2}
+ 
+ ver=$(git describe 2>/dev/null)
+ if [ $? -ne 0 ]

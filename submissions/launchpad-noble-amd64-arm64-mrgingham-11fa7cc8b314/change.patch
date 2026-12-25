@@ -1,0 +1,29 @@
+--- a/Makefile
++++ b/Makefile
+@@ -109,7 +109,25 @@
+ # compiler to chill
+ mrgingham_pywrap.o: CFLAGS += -Wno-cast-function-type
+ 
+-mrgingham_pywrap.o: CCXXFLAGS += $(PY_MRBUILD_CFLAGS)
++# The numpy headers are not necessarily installed into the python include
++# directory (e.g. Debian/Ubuntu keep them in the numpy package tree), so ask
++# numpy itself for its include path. Fall back to probing the usual locations
++# in case python cannot be run (e.g. during some cross builds).
++NUMPY_INCLUDE := $(shell python$(PYTHON_VERSION_FOR_EXTENSIONS) -c 'import numpy; print(numpy.get_include())' 2>/dev/null)
++ifeq ($(strip $(NUMPY_INCLUDE)),)
++NUMPY_INCLUDE := $(shell python3 -c 'import numpy; print(numpy.get_include())' 2>/dev/null)
++endif
++ifeq ($(strip $(NUMPY_INCLUDE)),)
++NUMPY_INCLUDE := $(firstword $(wildcard \
++  /usr/lib/python3/dist-packages/numpy/core/include \
++  /usr/lib/python3/dist-packages/numpy/_core/include \
++  /usr/lib/python3*/dist-packages/numpy/core/include \
++  /usr/lib/python3*/dist-packages/numpy/_core/include \
++  /usr/include/python*/numpy \
++  /usr/include/numpy))
++endif
++
++mrgingham_pywrap.o: CCXXFLAGS += $(PY_MRBUILD_CFLAGS) $(if $(strip $(NUMPY_INCLUDE)),-I$(strip $(NUMPY_INCLUDE)))
+ mrgingham_pywrap_cplusplus_bridge.o: CCXXFLAGS += -fPIC
+ mrgingham_pywrap.o: $(addsuffix .h,$(wildcard *.docstring))
+ 

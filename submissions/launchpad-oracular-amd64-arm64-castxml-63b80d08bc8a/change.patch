@@ -1,0 +1,26 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -120,6 +120,23 @@
+   if(NOT LLVM_ENABLE_RTTI)
+     set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fno-rtti")
+   endif()
++  # GCC on AArch64 predefines the SME ACLE attribute macros (for
++  # example __arm_streaming expands to [[__arm_streaming__]] in C++).
++  # Clang's own headers use the same identifiers as keywords in
++  # TokenKinds.def, where token pasting (kw_ ## X) breaks if the
++  # compiler turns them into macros.  Undefine them so the Clang
++  # headers see the plain tokens they expect.
++  foreach(m
++      __arm_streaming
++      __arm_streaming_compatible
++      __arm_in
++      __arm_out
++      __arm_inout
++      __arm_preserves
++      __arm_new
++      __arm_locally_streaming)
++    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -U${m}")
++  endforeach()
+ elseif(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+   string(APPEND CMAKE_CXX_FLAGS " -Zc:preprocessor")
+ endif()

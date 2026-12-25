@@ -1,0 +1,14 @@
+--- a/tests/unit/test_auth.c
++++ b/tests/unit/test_auth.c
+@@ -65,6 +65,11 @@
+ {
+ 	struct context ctx;
+ 	OtrlAuthInfo *auth = &ctx.auth;
++
++	/* Initialize the auth info before clearing it; otrl_auth_clear()
++	 * expects a previously initialized instance and releases the
++	 * pointers it contains. */
++	otrl_auth_new(&ctx);
+ 
+ 	/* API call. */
+ 	otrl_auth_clear(auth);

@@ -1,0 +1,52 @@
+--- a/debian/control
++++ b/debian/control
+@@ -12,6 +12,7 @@
+  libtorch-dev,
+  pybind11-dev,
+  python3-all,
++ python3-dev,
+  python3-pytest <!nocheck>,
+  python3-scipy <!nocheck>,
+  python3-setuptools,
+--- a/debian/rules
++++ b/debian/rules
+@@ -9,15 +9,28 @@
+ %:
+ 	dh $@ --buildsystem=pybuild
+ 
++# python3-torch (and therefore the compiled extensions built against it) is
++# only provided for the default Python 3 interpreter in the build
++# environment.  pybuild would otherwise also drive every other installed
++# python3.X interpreter (e.g. python3.12), for which importing torch fails.
++# Invoke setuptools directly with the default interpreter instead of relying
++# on pybuild's interpreter auto-detection.
++override_dh_auto_clean:
++	rm -rf build dist .pytest_cache *.egg-info
++	rm -rf debian/python3-torch-sparse
+ 
+-# If you need to rebuild the Sphinx documentation:
+-# Add sphinxdoc to the dh --with line.
+-#
+-# And uncomment the following lines.
+-#execute_after_dh_auto_build-indep: export http_proxy=127.0.0.1:9
+-#execute_after_dh_auto_build-indep: export https_proxy=127.0.0.1:9
+-#execute_after_dh_auto_build-indep:
+-#	PYTHONPATH=. python3 -m sphinx -N -bhtml \
+-#	docs/ build/html # HTML generator
+-#	PYTHONPATH=. python3 -m sphinx -N -bman \
+-#	docs/ build/man # Manpage generator
++override_dh_auto_configure:
++	:
++
++override_dh_auto_build:
++	python3 setup.py build
++
++override_dh_auto_test:
++ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
++	cd test && PYTHONPATH="$(CURDIR)/$$(cd .. && ls -d build/lib.* | head -n 1)" python3 -m pytest .
++endif
++
++override_dh_auto_install:
++	python3 setup.py install --skip-build \
++		--root="$(CURDIR)/debian/python3-torch-sparse" \
++		--install-layout=deb --prefix=/usr --no-compile

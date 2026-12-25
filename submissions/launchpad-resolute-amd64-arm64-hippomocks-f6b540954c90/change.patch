@@ -1,0 +1,76 @@
+--- a/HippoMocks/hippomocks.h
++++ b/HippoMocks/hippomocks.h
+@@ -87,7 +87,9 @@
+ 
+ #if defined(_M_IX86) || defined(__i386__) || defined(i386) || defined(_X86_) || defined(__THW_INTEL) ||  defined(__x86_64__) || defined(_M_X64)
+ #define SOME_X86
+-#elif defined(arm) || defined(__arm__) || defined(ARM) || defined(_ARM_) || defined(__aarch64__)
++#elif defined(__aarch64__) || defined(_M_ARM64)
++#define SOME_ARM64
++#elif defined(arm) || defined(__arm__) || defined(ARM) || defined(_ARM_)
+ #define SOME_ARM
+ #endif
+ 
+@@ -104,6 +106,11 @@
+ #define _HIPPOMOCKS__ENABLE_CFUNC_MOCKING_SUPPORT
+ #endif
+ #elif defined(SOME_ARM) && defined(__GNUC__)
++#define _HIPPOMOCKS__ENABLE_CFUNC_MOCKING_SUPPORT
++
++// This clear-cache is *required*. The tests will fail if you remove it.
++extern "C" void __clear_cache(char *beg, char *end);
++#elif defined(SOME_ARM64) && defined(__GNUC__)
+ #define _HIPPOMOCKS__ENABLE_CFUNC_MOCKING_SUPPORT
+ 
+ // This clear-cache is *required*. The tests will fail if you remove it.
+@@ -230,14 +237,21 @@
+ #else
+ #include <sys/mman.h>
+ #include <stdint.h>
++#include <unistd.h>
+ 
+ class Unprotect
+ {
+ public:
+   Unprotect(void *location, size_t count)
+-  : origFunc((intptr_t)location & (~0xFFF))
+-  , byteCount(count + ((intptr_t)location - origFunc))
++  : origFunc(0)
++  , byteCount(0)
+   {
++	long pagesize = sysconf(_SC_PAGESIZE);
++	if (pagesize <= 0)
++		pagesize = 4096;
++	intptr_t addr = (intptr_t)location;
++	origFunc = addr & ~((intptr_t)pagesize - 1);
++	byteCount = (int)(count + (size_t)(addr - origFunc));
+ 	mprotect((void *)origFunc, this->byteCount, PROT_READ|PROT_WRITE|PROT_EXEC);
+   };
+   ~Unprotect()
+@@ -290,6 +304,16 @@
+ 	  *(long long*)(horrible_cast<intptr_t>(origFunc) + 6) = (long long)(horrible_cast<intptr_t>(replacement));
+ 	}
+ #endif
++#elif defined(SOME_ARM64)
++	// AArch64 trampoline:
++	//   ldr x16, #8   ; 0x58000050 -> load 64-bit target from literal at +8
++	//   br  x16       ; 0xD61F0200 -> jump to it (x16 is BTI "call"-compatible)
++	//   .quad replacement
++	unsigned int *rawptr = (unsigned int *)((intptr_t)(origFunc) & (~3));
++	rawptr[0] = 0x58000050;
++	rawptr[1] = 0xD61F0200;
++	*(void **)(rawptr + 2) = (void *)replacement;
++	__clear_cache((char *)rawptr, (char *)rawptr+16);
+ #elif defined(SOME_ARM)
+ 	unsigned int *rawptr = (unsigned int *)((intptr_t)(origFunc) & (~3));
+ 	if ((intptr_t)origFunc & 1) {
+@@ -311,6 +335,9 @@
+ #ifdef SOME_ARM
+ 	unsigned int *rawptr = (unsigned int *)((intptr_t)(origFunc) & (~3));
+ 	__clear_cache((char *)rawptr, (char *)rawptr+16);
++#endif
++#ifdef SOME_ARM64
++	__clear_cache((char *)origFunc, (char *)origFunc + sizeof(backupData));
+ #endif
+   }
+ };

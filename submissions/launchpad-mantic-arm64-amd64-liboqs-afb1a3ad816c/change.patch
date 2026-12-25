@@ -1,0 +1,49 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -130,6 +130,46 @@
+             set(OPENSSL_ROOT_DIR "/usr")
+         endif()
+     endif()
++
++    # On Debian/Ubuntu multiarch systems OpenSSL is installed in
++    # /usr/lib/<multiarch-triplet> (e.g. /usr/lib/x86_64-linux-gnu) rather
++    # than /usr/lib. FindOpenSSL only searches that directory reliably when
++    # pkg-config is available or CMAKE_LIBRARY_ARCHITECTURE has been
++    # detected, so provide explicit hints for the target architecture.
++    if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
++        set(_OQS_OPENSSL_MULTIARCH "${CMAKE_LIBRARY_ARCHITECTURE}")
++        if(NOT _OQS_OPENSSL_MULTIARCH)
++            if(ARCH STREQUAL "x86_64")
++                set(_OQS_OPENSSL_MULTIARCH "x86_64-linux-gnu")
++            elseif(ARCH STREQUAL "arm64v8")
++                set(_OQS_OPENSSL_MULTIARCH "aarch64-linux-gnu")
++            elseif(ARCH STREQUAL "arm32v7")
++                set(_OQS_OPENSSL_MULTIARCH "arm-linux-gnueabihf")
++            elseif(ARCH STREQUAL "i586")
++                set(_OQS_OPENSSL_MULTIARCH "i386-linux-gnu")
++            elseif(ARCH STREQUAL "s390x")
++                set(_OQS_OPENSSL_MULTIARCH "s390x-linux-gnu")
++            elseif(ARCH STREQUAL "ppc64le")
++                set(_OQS_OPENSSL_MULTIARCH "powerpc64le-linux-gnu")
++            endif()
++        endif()
++        if(_OQS_OPENSSL_MULTIARCH)
++            set(_OQS_OPENSSL_LIBDIRS
++                "/usr/lib/${_OQS_OPENSSL_MULTIARCH}"
++                "/lib/${_OQS_OPENSSL_MULTIARCH}")
++        else()
++            set(_OQS_OPENSSL_LIBDIRS "/usr/lib" "/lib")
++        endif()
++        if(NOT OPENSSL_CRYPTO_LIBRARY)
++            find_library(OPENSSL_CRYPTO_LIBRARY NAMES crypto
++                         PATHS ${_OQS_OPENSSL_LIBDIRS} NO_DEFAULT_PATH)
++        endif()
++        if(NOT OPENSSL_SSL_LIBRARY)
++            find_library(OPENSSL_SSL_LIBRARY NAMES ssl
++                         PATHS ${_OQS_OPENSSL_LIBDIRS} NO_DEFAULT_PATH)
++        endif()
++    endif()
++
+     find_package(OpenSSL 1.1.1 REQUIRED)
+ endif()
+ 

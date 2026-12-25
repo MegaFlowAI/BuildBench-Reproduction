@@ -1,0 +1,17 @@
+--- a/Makefile
++++ b/Makefile
+@@ -61,6 +61,14 @@
+ 
+ 
+ MACHINE		:= $(shell $(CC) -dumpmachine)
++
++# On x86-64 the 32-bit syscall inline asm uses %rbp, which GCC refuses to
++# allow in asm while the frame pointer is kept (e.g. distro hardening flags
++# such as -fno-omit-frame-pointer). Ensure %rbp is available.
++ifneq (,$(filter x86_64%,$(MACHINE)))
++CFLAGS += -fomit-frame-pointer -momit-leaf-frame-pointer
++endif
++
+ SYSCALLS_ARCH	:= $(shell case "$(MACHINE)" in \
+ 		   (sh*) echo syscalls/sh/*.c ;; \
+ 		   (ia64*) echo syscalls/ia64/*.c ;; \

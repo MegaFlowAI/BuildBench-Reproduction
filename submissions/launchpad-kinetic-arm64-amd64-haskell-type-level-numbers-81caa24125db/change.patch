@@ -1,0 +1,22 @@
+--- a/TypeLevel/Number/Nat/TH.hs
++++ b/TypeLevel/Number/Nat/TH.hs
+@@ -22,4 +22,4 @@
+ 
+ -- | Create value for type level natural. Value itself is undefined.
+ nat :: Integer -> ExpQ
+-nat n = sigE [|undefined|] (natT n)
++nat n = sigE (varE 'undefined) (natT n)
+--- a/type-level-numbers.cabal
++++ b/type-level-numbers.cabal
+@@ -44,6 +44,11 @@
+ 
+ Library
+   ghc-options:     -Wall
++  -- On x86_64 GHC can emit PC-relative relocations against module-local
++  -- static data in dynamic objects; resolve them locally and allow text
++  -- relocations so ld.gold does not reject the shared library.
++  if arch(x86_64)
++    ghc-options:   -fPIC -optl-Wl,-Bsymbolic -optl-Wl,-z,notext
+   Build-Depends:   base >=3 && <5,
+                    template-haskell > 2.0
+   Exposed-modules: TypeLevel.Number.Classes

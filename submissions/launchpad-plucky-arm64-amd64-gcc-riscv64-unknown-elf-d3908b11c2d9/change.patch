@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -108,6 +108,13 @@
+ 			echo Applying patch "$$patch"; \
+ 			patch -p1 < "$$patch"; \
+ 		done
++	# The distro-defaults header generated from gcc-14-source enables
++	# -fcf-protection by default on hosts such as amd64, but the riscv64
++	# target compiler does not support that flag.  Drop the define so the
++	# built cross compiler does not pass an unsupported option to cc1.
++	if [ -f $(upstream_dir)/gcc/distro-defaults.h ]; then \
++		sed -i '/DIST_DEFAULT_CF_PROTECTION/d' $(upstream_dir)/gcc/distro-defaults.h; \
++	fi
+ 	touch $@
+ 
+ $(tar_stamp):
