@@ -35,6 +35,15 @@ def extend(runtime, workspace, patch):
     name = addition.split()[0]
     packages = lock["dependencies"]
     if name == "libssl-dev" and "-questing-" in lock["case_id"]:
+        config, = (runtime / "config").glob("*buildconfig")
+        original = config.read_text()
+        adjusted_command, count = re.subn(
+            r" '-mLaunchpad Build Daemon <buildd@[\w.-]+\.buildd>'", "", original
+        )
+        if count != 1:
+            raise ValueError("expected one Launchpad maintainer override")
+        config.write_text(adjusted_command)
+        (workspace / "effective-buildconfig-before-maintainer.txt").write_text(original)
         version, = {p["version"] for p in packages if p["package"].startswith("libssl3")}
         snapshot = SNAPSHOT + "/20250713T120000Z"
         directory = runtime / "dependencies" / f"ubuntu-questing-{arch}"
