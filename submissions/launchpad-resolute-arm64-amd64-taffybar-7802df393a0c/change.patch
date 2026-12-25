@@ -1,16 +1,11 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -1,7 +1,13 @@
+@@ -1,7 +1,7 @@
  #!/usr/bin/make -f
  
  # https://launchpad.net/bugs/2144301
-+# Use the LLVM backend only on arm64, where it works around an LTO issue;
-+# on amd64 the LLVM backend is not usable with this GHC.
-+ifeq ($(DEB_HOST_ARCH),arm64)
- export DEB_SETUP_GHC_CONFIGURE_ARGS := --datasubdir=taffybar --ghc-options='-fllvm -optl -z -optl relro'
-+else
+-export DEB_SETUP_GHC_CONFIGURE_ARGS := --datasubdir=taffybar --ghc-options='-fllvm -optl -z -optl relro'
 +export DEB_SETUP_GHC_CONFIGURE_ARGS := --datasubdir=taffybar --ghc-options='-optl -z -optl relro'
-+endif
  
  %:
  	dh $@
