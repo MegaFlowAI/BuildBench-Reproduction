@@ -1,39 +1,31 @@
---- a/debian/patches/arch_defines.patch
-+++ b/debian/patches/arch_defines.patch
-@@ -0,0 +1,30 @@
-+Author: Debian QA Group <packages@qa.debian.org>
-+Description: Do not hardcode i386 defines in the generated Makefile
-+ The imake-generated Makefile hardcodes -D__i386__ and -traditional in
-+ STD_CPP_DEFINES / STD_DEFINES / CXXSTD_DEFINES.  On non-i386
-+ architectures this makes the compiler use the wrong glibc headers
-+ (e.g. stddef.h fails with "unknown type name '__float128'" on arm64),
-+ and -traditional breaks modern headers.  Drop those defines so the
-+ compiler's own predefined macros are used.
-+
-+--- a/Makefile
-++++ b/Makefile
-+@@ -128,7 +128,7 @@
-+ .SUFFIXES: .cxx
-+ 
-+               CXX = c++
-+-    CXXDEBUGFLAGS = -O2 -fno-strength-reduce -m486
-++    CXXDEBUGFLAGS = -O2 -fno-strength-reduce
-+  CXXEXTRA_DEFINES =
-+ CXXEXTRA_INCLUDES =
-+-   CXXSTD_DEFINES = -Dlinux -D__i386__ -D_POSIX_SOURCE -D_BSD_SOURCE -D_SVID_SOURCE -DX_LOCALE
-++   CXXSTD_DEFINES = -Dlinux -D_POSIX_SOURCE -D_BSD_SOURCE -D_SVID_SOURCE -DX_LOCALE
-+@@ -174,8 +174,8 @@
-+      STD_INCLUDES =
-+-  STD_CPP_DEFINES = -traditional -Dlinux -D__i386__ -D_POSIX_SOURCE -D_BSD_SOURCE -D_SVID_SOURCE -DX_LOCALE
-+-      STD_DEFINES = -Dlinux -D__i386__ -D_POSIX_SOURCE -D_BSD_SOURCE -D_SVID_SOURCE -DX_LOCALE
-++  STD_CPP_DEFINES = -Dlinux -D_POSIX_SOURCE -D_BSD_SOURCE -D_SVID_SOURCE -DX_LOCALE
-++      STD_DEFINES = -Dlinux -D_POSIX_SOURCE -D_BSD_SOURCE -D_SVID_SOURCE -DX_LOCALE
-+  EXTRA_LOAD_FLAGS = 
-+   EXTRA_LDOPTIONS =
-+   EXTRA_LIBRARIES =
---- a/debian/patches/series
-+++ b/debian/patches/series
-@@ -1,2 +1,3 @@
- debian.patch
- default_build_flags.patch
-+arch_defines.patch
+--- a/debian/patches/debian.patch
++++ b/debian/patches/debian.patch
+@@ -23,13 +23,13 @@
+ @@ -26,7 +26,12 @@
+  #include <unistd.h>
+  
+- #include <sys/mount.h>
+-+#if defined(__linux__)
++-#include <sys/mount.h>
++ #if defined(__linux__)
+  #include <linux/soundcard.h>
+-+#endif
+-+#if defined(__FreeBSD__) || defined(__FreeBSD_kernel__)
+-+#include <sys/soundcard.h>
+-+#endif
++ #endif
++ #if defined(__FreeBSD__) || defined(__FreeBSD_kernel__)
++ #include <sys/soundcard.h>
++ #endif
+  
+    
+  /* XPM struct and icons ******************************************************/
+@@ -42,7 +42,7 @@
+ +
+  fd=open(device,0);
+  
+- vol[control]   =100- ((setto * 100) / 37);
++  vol[control]   =100- ((setto * 100) / 37);
+ @@ -324,7 +332,7 @@ void ParseCmdLine(int argc, char *argv[]
+  	int i,j,CmdVol;
+  	char WhichLine[MAX_LINE_NAME];
