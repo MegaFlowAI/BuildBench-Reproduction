@@ -1,0 +1,20 @@
+--- a/setup.py
++++ b/setup.py
+@@ -97,7 +97,6 @@
+     packages=["hug"],
+     requires=["falcon", "requests"],
+     install_requires=["falcon==2.0.0", "requests"],
+-    setup_requires=["pytest-runner"],
+     tests_require=["pytest", "mock", "marshmallow"],
+     ext_modules=ext_modules,
+     cmdclass=cmdclass,
+--- a/debian/control
++++ b/debian/control
+@@ -15,7 +15,6 @@
+  python3-mock,
+  python3-pytest,
+  python3-pytest-cov,
+- python3-pytest-runner,
+  python3-requests
+ Standards-Version: 4.5.0
+ Homepage: https://github.com/timothycrosley/hug
