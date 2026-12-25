@@ -1,11 +1,13 @@
 --- a/sasl_external.c
 +++ b/sasl_external.c
-@@ -31,7 +31,7 @@
+@@ -31,7 +31,9 @@
  
  int external_sasl_bind (LDAP *ld, const char *authz, int len)
  {
 -  struct external_defaults defaults = { authzPtr: authz, authzLen: len };
-+  struct external_defaults defaults = { .authzPtr = authz, .authzLen = len };
++  struct external_defaults defaults;
++  defaults.authzPtr = authz;
++  defaults.authzLen = len;
  
    return ldap_sasl_interactive_bind_s (ld, NULL, "EXTERNAL", NULL, NULL,
                                         LDAP_SASL_QUIET,
