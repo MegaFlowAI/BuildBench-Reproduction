@@ -1,6 +1,6 @@
 --- a/debian/patches/0001-Build-with-system-googletest.patch
 +++ b/debian/patches/0001-Build-with-system-googletest.patch
-@@ -11,10 +11,10 @@
+@@ -11,7 +11,6 @@
  index 9716378..c24e64a 100644
  --- a/test/CMakeLists.txt
  +++ b/test/CMakeLists.txt
@@ -8,7 +8,3 @@
  -add_subdirectory(gtest)
  +set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
  +add_subdirectory(/usr/src/googletest/ ${CMAKE_BINARY_DIR}/googletest-build EXCLUDE_FROM_ALL)
-++add_subdirectory(/usr/src/googletest/googlemock/ ${CMAKE_BINARY_DIR}/googlemock-build EXCLUDE_FROM_ALL)
-  
-  set(TEST_MAIN_SRC test-main.cc gtest-extra.cc gtest-extra.h util.cc)
-  add_library(test-main STATIC ${TEST_MAIN_SRC})
