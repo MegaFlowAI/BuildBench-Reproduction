@@ -5,7 +5,7 @@
  int external_sasl_bind (LDAP *ld, const char *authz, int len)
  {
 -  struct external_defaults defaults = { authzPtr: authz, authzLen: len };
-+  struct external_defaults defaults = { authz, len };
++  struct external_defaults defaults = { .authzPtr = authz, .authzLen = len };
  
    return ldap_sasl_interactive_bind_s (ld, NULL, "EXTERNAL", NULL, NULL,
                                         LDAP_SASL_QUIET,
