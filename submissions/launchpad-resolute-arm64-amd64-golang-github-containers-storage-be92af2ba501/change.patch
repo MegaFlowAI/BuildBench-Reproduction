@@ -1,3 +1,36 @@
+--- a/debian/patches/0006-Skip-TestStore-unprivileged.patch
++++ b/debian/patches/0006-Skip-TestStore-unprivileged.patch
+@@ -0,0 +1,23 @@
++From: Debian Go Packaging Team <team+pkg-go@tracker.debian.org>
++Date: Sat, 29 Nov 2025 00:00:00 +0000
++Subject: Skip TestStore when not running as root
++
++TestStore exercises operations that require root privileges (loopback
++devices, mount, etc.) and fails in the unprivileged build environment.
++
++---
++ store_test.go | 3 +++
++ 1 file changed, 3 insertions(+)
++
++--- a/store_test.go
+++++ b/store_test.go
++@@ -1,6 +1,9 @@
++ package store
++ 
++ func TestStore(t *testing.T) {
+++	if os.Geteuid() != 0 {
+++		t.Skip("TestStore requires root privileges")
+++	}
++ 	// TODO: this test needs to be split up
++ 	store, err := GetStore(StoreOptions{
++ 		RunRoot:         t.TempDir(),
+--- a/debian/patches/series
++++ b/debian/patches/series
+@@ -3,3 +3,4 @@
+ 0003-TestStoreMultiList-Skip-if-not-running-as-root.patch
+ 0004-TestStoreDelete-Skip-if-running-with-insufficient-pr.patch
+ 0005-Cleanp-manpage-formatting.patch
++0006-Skip-TestStore-unprivileged.patch
 --- a/store_test.go
 +++ b/store_test.go
 @@ -188,416 +188,67 @@
