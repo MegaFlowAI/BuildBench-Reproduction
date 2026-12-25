@@ -9,3 +9,24 @@
  #define SOME_ARM
  #endif
  
+@@ -291,6 +291,12 @@
+ 	}
+ #endif
+ #elif defined(SOME_ARM)
++#if defined(__aarch64__)
++	unsigned int *rawptr = (unsigned int *)((intptr_t)(origFunc) & (~3));
++	rawptr[0] = 0x58000050; // ldr x16, #8
++	rawptr[1] = 0xD61F0200; // br x16
++	*(unsigned long long *)(rawptr + 2) = (unsigned long long)(intptr_t)replacement;
++#else
+ 	unsigned int *rawptr = (unsigned int *)((intptr_t)(origFunc) & (~3));
+ 	if ((intptr_t)origFunc & 1) {
+ 	  rawptr[0] = 0x6800A001;
+@@ -301,6 +307,7 @@
+ 	  rawptr[1] = (intptr_t)replacement;
+ 	  rawptr[2] = (intptr_t)replacement;
+ 	}
++#endif
+ 	__clear_cache((char *)rawptr, (char *)rawptr+16);
+ #endif
+   }
