@@ -1,0 +1,11 @@
+--- a/test/binding.js
++++ b/test/binding.js
+@@ -10,7 +10,7 @@
+ describe('binding', function() {
+   describe('missing error', function() {
+     it('should be useful', function() {
+-      process.env.SASS_BINARY_NAME = 'unknown-x64-48';
++      process.env.SASS_BINARY_NAME = 'unknown-foo-48';
+ 
+       assert.throws(
+         function() { binding(etx); },
