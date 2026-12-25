@@ -1,0 +1,64 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -42,21 +42,24 @@
+ extra_make_args := ARCH=$(patsubst i%86,i386,$(DEB_HOST_GNU_CPU))
+ extra_make_args += USE_PCRE2=y
+ 
+-override_dh_auto_build: $(PY3VERSIONS:%=build-python-%) $(RUBY_VERSIONS:%=build-ruby-%) build-all
++# The python bindings are built in-tree with setuptools, which uses a single
++# shared "build/" directory (build/lib.*, build/bdist.*).  Building or
++# installing several interpreters in parallel makes them clobber each other's
++# build directory (e.g. "removing build/bdist.*/wheel" while another
++# interpreter is still adding files to it), so the per-interpreter steps are
++# run serially, one after the other.
++override_dh_auto_build: build-all
++	$(foreach v,$(PY3VERSIONS),$(MAKE) pywrap $(extra_make_args) PYTHON=python$(v) &&) true
++	$(foreach v,$(RUBY_VERSIONS),$(ruby_env) $(MAKE) rubywrap $(extra_make_args) RUBY=$(v) &&) true
+ 
+ build-all:
+ 	$(MAKE) all $(extra_make_args)
+ 
+-build-python-%: build-all
+-	$(MAKE) pywrap $(extra_make_args) PYTHON=python$*
+-
+-build-ruby-%: build-all
+-	$(ruby_env) $(MAKE) rubywrap $(extra_make_args) RUBY=$*
+-
+ destdir := '$(CURDIR)/debian/tmp'
+ 
+-override_dh_auto_install: $(PY3VERSIONS:%=install-python-%) \
+-                          $(RUBY_VERSIONS:%=install-ruby-%)
++override_dh_auto_install:
++	$(foreach v,$(PY3VERSIONS),$(MAKE) install-pywrap $(extra_make_args) PYTHON=python$(v) DESTDIR=$(destdir) DEB_PYTHON_INSTALL_LAYOUT=deb &&) true
++	$(foreach v,$(RUBY_VERSIONS),$(ruby_env) $(MAKE) install-rubywrap $(extra_make_args) RUBY=$(v) DESTDIR=$(destdir) &&) true
+ 	$(MAKE) install $(extra_make_args) DESTDIR=$(destdir) \
+ 	  LIBDIR=$(libdir) \
+ 	  SHLIBDIR=$(libdir)
+@@ -64,24 +67,11 @@
+ 	find $(destdir) -name direct_url.json -delete
+ 	find $(destdir) -name RECORD -exec sed -i '/\/direct_url.json,/d' {} +
+ 
+-install-python-%:
+-	$(MAKE) install-pywrap $(extra_make_args) PYTHON=python$* DESTDIR=$(destdir) DEB_PYTHON_INSTALL_LAYOUT=deb
+-
+-install-ruby-%:
+-	$(ruby_env) \
+-	$(MAKE) install-rubywrap $(extra_make_args) RUBY=$* DESTDIR=$(destdir)
+-
+ execute_before_dh_installdeb-arch:
+ 	sed -e"s/#DEB_HOST_MULTIARCH#/$(DEB_HOST_MULTIARCH)/g" debian/libselinux1.triggers.in > debian/libselinux1.triggers
+ 
+-override_dh_auto_clean: $(PY3VERSIONS:%=clean-python-%) \
+-                        $(RUBY_VERSIONS:%=clean-ruby-%)
++override_dh_auto_clean:
++	$(foreach v,$(PY3VERSIONS),$(MAKE) clean-pywrap $(extra_make_args) PYTHON=python$(v) ;) true
++	$(foreach v,$(RUBY_VERSIONS),$(ruby_env) $(MAKE) clean-rubywrap $(extra_make_args) RUBY=$(v) ;) true
+ 	rm -f utils/getpolicyload
+ 	$(MAKE) distclean $(extra_make_args) PYTHON=true
+-
+-clean-python-%:
+-	$(MAKE) clean-pywrap $(extra_make_args) PYTHON=python$*
+-
+-clean-ruby-%:
+-	$(ruby_env) \
+-	$(MAKE) clean-rubywrap $(extra_make_args) RUBY=$*
