@@ -1,24 +1,7 @@
 --- a/debian/control
 +++ b/debian/control
-@@ -38,8 +38,8 @@
-  librust-peg-0.8+default-dev,
-  librust-pkg-config-0.3+default-dev,
-  librust-portable-atomic-1+default-dev,
-- librust-quick-xml-0.36+async-tokio-dev,
-- librust-quick-xml-0.36+default-dev,
-+ librust-quick-xml-0.37+async-tokio-dev,
-+ librust-quick-xml-0.37+default-dev,
-  librust-rand-0.8+default-dev,
-  librust-rayon-1+default-dev,
-  librust-rayon-core-1+default-dev,
-@@ -114,215 +114,7 @@
-  librust-oxilangtag-0.1+default-dev,
-  librust-oxiri-0.2+default-dev (>= 0.2.3),
-  librust-oxsdatatypes-dev (= 0.4.0~really${rust:Version:librust-oxsdatatypes-dev}),
-- librust-quick-xml-0.36+async-tokio-dev,
-- librust-quick-xml-0.36+default-dev,
-+ librust-quick-xml-0.37+async-tokio-dev,
-+ librust-quick-xml-0.37+default-dev,
+@@ -118,211 +118,3 @@
+  librust-quick-xml-0.36+default-dev,
   librust-rand-0.8+default-dev,
   librust-thiserror-1+default-dev,
 - librust-tokio-1+default-dev,
