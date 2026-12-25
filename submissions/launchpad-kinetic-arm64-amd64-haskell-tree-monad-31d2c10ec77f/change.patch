@@ -1,15 +1,11 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -4,6 +4,12 @@
- DEB_CABAL_PACKAGE = tree-monad
- DEB_DEFAULT_COMPILER = ghc
- 
-+# Linking the shared (dynamic) library fails on this toolchain with
-+#   ld.gold: error: ...SearchTree.dyn_o: requires dynamic R_X86_64_PC32 reloc
-+#   against '..._Choice_con_info' which may overflow at runtime
-+# so build only the static/profiling ways.
-+DEB_ENABLE_SHARED = NO
-+
- include /usr/share/cdbs/1/rules/debhelper.mk
- include /usr/share/cdbs/1/class/hlibrary.mk
+--- a/tree-monad.cabal
++++ b/tree-monad.cabal
+@@ -20,7 +20,7 @@
+ library
+   exposed-modules:     Control.Monad.SearchTree
+   other-extensions:    Rank2Types
+-  build-depends:       base >=4.13 && <4.16
++  build-depends:       base >=4.13 && <4.17
+   default-language:    Haskell2010
+   ghc-options:         -Wall
  
