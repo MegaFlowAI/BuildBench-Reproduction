@@ -1,0 +1,11 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -126,8 +126,6 @@
+             elseif(EXISTS "/opt/homebrew/opt/openssl@1.1")
+                 set(OPENSSL_ROOT_DIR "/opt/homebrew/opt/openssl@1.1")
+             endif()
+-        elseif(${CMAKE_HOST_SYSTEM_NAME} STREQUAL "Linux")
+-            set(OPENSSL_ROOT_DIR "/usr")
+         endif()
+     endif()
+     find_package(OpenSSL 1.1.1 REQUIRED)
