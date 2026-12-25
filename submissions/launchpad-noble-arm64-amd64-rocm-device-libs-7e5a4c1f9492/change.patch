@@ -1,14 +1,14 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -1,5 +1,11 @@
- #!/usr/bin/make -f
- export DEB_BUILD_MAINT_OPTIONS = hardening=-all
-+
-+# The build environment may inject -fno-cf-protection, which is not
-+# understood by the GCC used here; drop it from the compiler flags.
-+export DEB_CFLAGS_MAINT_STRIP = -fno-cf-protection
-+export DEB_CXXFLAGS_MAINT_STRIP = -fno-cf-protection
-+export DEB_FFLAGS_MAINT_STRIP = -fno-cf-protection
- 
+@@ -4,6 +4,11 @@
  ifneq ($(filter $(DEB_HOST_ARCH),armel mipsel powerpc),)
  CMAKEFLAGS += -DCMAKE_CXX_STANDARD_LIBRARIES=-latomic
+ endif
++
++# The device libraries are bitcode and are architecture-independent, but the
++# build host toolchain (prepare-builtins) is built for the host architecture.
++# Ensure the build does not try to use a cross compiler for the host tools.
++DEB_HOST_ARCH := $(shell dpkg-architecture -qDEB_HOST_ARCH)
+ 
+ %:
+ 	dh $@ -Scmake
