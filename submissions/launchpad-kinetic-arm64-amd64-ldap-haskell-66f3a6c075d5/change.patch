@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,4 +1,9 @@
+ #!/usr/bin/make -f
++
++# -Wl,-Bsymbolic-functions breaks the dynamic relocations of the GHC-built
++# shared library on x86_64 (R_X86_64_PC32 against local symbols), so strip it
++# from the LDFLAGS that hlibrary.mk forwards to GHC as -optl options.
++export DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions
+ 
+ # Standard way of building Haskell libraries .
+ include /usr/share/cdbs/1/rules/debhelper.mk
