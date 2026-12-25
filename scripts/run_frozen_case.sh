@@ -181,6 +181,20 @@ if [[ "$matched" != true && "$attempts" -gt 1 ]]; then
         fi
     done
 fi
+if [[ "$matched" != true && -n "$patch_file" && "$(basename "$case_dir")" == launchpad-noble-arm64-amd64-receptor-* ]]; then
+    # Apply the same exact Go signature used by the final report before gating the patch.
+    cp "$last_verdict" "$workspace/baseline-verdict.json"
+    GITHUB_STEP_SUMMARY="" python3 scripts/collect_evidence.py collect \
+        "$(basename "$case_dir")" "$workspace" "$(dirname "$case_dir")"
+    adjudication="$workspace/evidence/receptor-rejudgement.json"
+    if jq -e '.matched_attempts | length > 0' "$adjudication" >/dev/null; then
+        attempt=$(jq -r '.matched_attempts[0]' "$adjudication")
+        jq '.status="matched" | .category="historical_failure_reproduced" |
+            .adjudication_method="exact_receptor_failure_signature" | .reasons=[]' \
+            "$workspace/baseline-verdict-$attempt.json" > "$workspace/baseline-verdict.json"
+        matched=true
+    fi
+fi
 if [[ "$matched" != true ]]; then
     cp "$last_verdict" "$workspace/baseline-verdict.json"
     exit 1
