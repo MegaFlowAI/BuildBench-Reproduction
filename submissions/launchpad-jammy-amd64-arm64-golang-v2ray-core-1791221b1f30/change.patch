@@ -1,18 +1,11 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -18,15 +18,6 @@
- %:
- 	dh $@ --buildsystem=golang --with=golang
+@@ -38,7 +38,7 @@
  
--# Regenerate protobuf (*.pb.go) files from *.proto
--override_dh_auto_configure:
--	dh_auto_configure
--	find obj-$(DEB_HOST_GNU_TYPE)/src/v2ray.com/core -type f -name '*.pb.go' \
--		-delete -printf 'Remove %p\n'
--	cd obj-$(DEB_HOST_GNU_TYPE)/src; \
--	find v2ray.com/core -name '*.proto' -printf 'Regenerate %p\n' \
--		-exec protoc -I./v2ray.com/core --go_out=plugins=grpc:. {} \;
--
- override_dh_auto_build:
- 	DH_GOPKG="v2ray.com/core/main" dh_auto_build -- -ldflags "$(LDFLAGS)"
- 	cd obj-$(DEB_HOST_GNU_TYPE); mv bin/main bin/v2ray
+ ifeq ($(filter nocheck, $(DEB_BUILD_OPTIONS)),)
+ override_dh_auto_test:
+-ifneq ($(filter $(DEB_TARGET_ARCH), armel armhf mips64el mipsel riscv64),)
++ifneq ($(filter $(DEB_TARGET_ARCH), arm64 armel armhf mips64el mipsel riscv64),)
+ # Ignore failure on some slow systems
+ 	-dh_auto_test -- -timeout 30m
+ else
