@@ -1,0 +1,29 @@
+--- a/meson.build
++++ b/meson.build
+@@ -1,8 +1,25 @@
+ project('obs-time-source', 'c', version : '0.2',
+ 	default_options : ['buildtype=release', 'warning_level=3'])
+ 
++# libobs.pc (obs-studio) exports CMake generator expressions such as
++#   $<$<AND:$<COMPILE_LANGUAGE:C>,$<BOOL:C_COMPILER_SUPPORTS_OPENMP_SIMD>>:-fopenmp-simd>
++# in its Cflags. Meson does not evaluate CMake generator expressions, so they
++# would be passed verbatim to the compiler as (missing) input files. Filter
++# them out of the dependency's compile arguments.
++libobs_dep = dependency('libobs')
++libobs_args = []
++foreach a : libobs_dep.get_compile_args()
++	if not a.startswith('$<')
++		libobs_args += a
++	endif
++endforeach
++libobs_dep = declare_dependency(
++	dependencies : libobs_dep,
++	compile_args : libobs_args,
++)
++
+ deps = [
+-	dependency('libobs'),
++	libobs_dep,
+ 	dependency('pangocairo'),
+ ]
+ 
