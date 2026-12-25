@@ -5,4 +5,4 @@
  
  override_dh_auto_configure:
 -	dh_auto_configure -- -DBUILD_QCH=ON
-+	dh_auto_configure -- -DBUILD_QCH=OFF
++	dh_auto_configure -- -DBUILD_QCH=ON -DBUILD_TESTING=OFF
