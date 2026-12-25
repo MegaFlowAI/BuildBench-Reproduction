@@ -1,24 +1,15 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -17,6 +17,21 @@
- 	rm -f .config
+--- a/Makefile.configure
++++ b/Makefile.configure
+@@ -3,9 +3,9 @@
+ MAKEFILE := $(lastword $(MAKEFILE_LIST))
+ OUT :=
  
- override_dh_auto_configure:
-+	# Pre-seed the feature-detection results instead of running the
-+	# Makefile.configure probes: on this toolchain the funopen/fopencookie
-+	# probes fail to link and abort the build.
-+	printf '%s\n' \
-+	    'open_memstream-tested := 1' \
-+	    'open_memstream-pass := 1' \
-+	    'funopen-tested := 1' \
-+	    'fopencookie-tested := 1' \
-+	    'gc_sections-tested := 1' \
-+	    'gc_sections-pass := 1' \
-+	    'system-cjson-tested := 1' \
-+	    'system-cjson-pass := 1' \
-+	    'cjson-tested := 1' \
-+	    'freestanding-tested := 1' \
-+	    > .config
- 
- override_dh_auto_build:
- 	$(MAKE) CFLAGS="$(CFLAGS)" CPPFLAGS="$(CPPFLAGS)" LDFLAGS="$(LDFLAGS)"
+-PROGRAM-open_memstream = extern int open_memstream(); int main() { return open_memstream(); }
+-PROGRAM-funopen = extern int funopen(); int main() { return funopen(); }
+-PROGRAM-fopencookie = extern int fopencookie(); int main() { return fopencookie(); }
++PROGRAM-open_memstream = \#define _GNU_SOURCE\n\#include <stdio.h>\nint main() { char *b = 0; size_t s = 0; FILE *f = open_memstream(&b, &s); return f == 0; }
++PROGRAM-funopen = \#include <stdio.h>\nint main() { return funopen(0, 0, 0, 0, 0) == 0; }
++PROGRAM-fopencookie = \#define _GNU_SOURCE\n\#include <stdio.h>\nint main() { return fopencookie(0, "r", (cookie_io_functions_t){0}) == 0; }
+ PROGRAM-gc_sections = int main() {}
+ CCFLAGS-gc_sections = -Wl,--gc-sections
+ PROGRAM-freestanding  = \#if !defined(__STDC_HOSTED__) || __STDC_HOSTED__-0 == 1\n
