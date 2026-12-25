@@ -1,10 +1,13 @@
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -17,7 +17,6 @@
+@@ -17,7 +17,9 @@
  execute_process(COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_SOURCE_DIR}/lib)
  set(LIBRARY_OUTPUT_PATH ${CMAKE_SOURCE_DIR}/lib)
  
 -set(CMAKE_OSX_ARCHITECTURES x86_64)
++if(APPLE)
++    set(CMAKE_OSX_ARCHITECTURES x86_64)
++endif()
  set(CMAKE_C_VISIBILITY_PRESET hidden)
  set(CMAKE_VISIBILITY_INLINES_HIDDEN 1)
  
