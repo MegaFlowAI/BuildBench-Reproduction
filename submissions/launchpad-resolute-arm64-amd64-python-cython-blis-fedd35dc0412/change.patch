@@ -1,15 +1,11 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -6,5 +6,12 @@
- 
- export DEB_BUILD_MAINT_OPTIONS=hardening=+all
- 
-+# Upstream setup.py picks the BLIS kernel set from the host CPU when no
-+# explicit architecture is requested, which on this builder selects the
-+# "knl" kernels.  Those are compiled with -mavx512pf, which the compiler
-+# used for this build does not support.  Force the generic kernel set.
-+export BLIS_ARCH_TYPE=generic
-+export BLIS_ARCH=generic
-+
- %:
- 	dh $@ --buildsystem=pybuild
+--- a/setup.py
++++ b/setup.py
+@@ -191,7 +191,7 @@
+         try:
+             subprocess.check_call(
+                 " ".join(self.compiler.compiler)
+-                + " {flag} -E -xc - -o -".format(flag=flag),
++                + " {flag} -E -xc - -o - >/dev/null 2>&1".format(flag=flag),
+                 stdin=DEVNULL,
+                 stdout=DEVNULL,
+                 stderr=DEVNULL,
