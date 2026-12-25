@@ -1,3 +1,14 @@
+--- a/cmake/Cuda.cmake
++++ b/cmake/Cuda.cmake
+@@ -161,6 +161,8 @@
+   set(gloo_known_gpu_archs "35 50 52 60 61 70 75")
+ elseif(GLOO_CUDA_VERSION VERSION_LESS 12.0)
+   set(gloo_known_gpu_archs "35 50 52 60 61 70 75 80 86")
++else()
++  set(gloo_known_gpu_archs "50 52 60 61 70 75 80 86 89 90")
+ endif()
+ 
+ list(APPEND gloo_cuda_DEPENDENCY_LIBS ${GLOO_CUDA_LIBRARIES})
 --- a/debian/rules
 +++ b/debian/rules
 @@ -12,8 +12,8 @@
