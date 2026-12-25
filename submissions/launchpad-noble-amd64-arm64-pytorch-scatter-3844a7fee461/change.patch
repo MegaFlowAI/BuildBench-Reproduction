@@ -1,96 +1,22 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -8,6 +8,12 @@
+@@ -5,6 +5,7 @@
+ #export DH_VERBOSE = 1
+ 
+ export PYBUILD_NAME = torch-scatter
++export FORCE_NO_OPENMP = 1
  
  %:
  	dh $@ --buildsystem=pybuild
-+
-+# `python3 setup.py clean` (invoked by pybuild during dh_auto_clean) imports
-+# torch, which fails in a clean build environment where the PyTorch C
-+# extensions cannot be loaded.  The clean step is not needed here, so skip it.
-+override_dh_auto_clean:
-+	@echo "skipping dh_auto_clean (setup.py clean requires a working torch)"
- 
- 
- # If you need to rebuild the Sphinx documentation:
 --- a/setup.py
 +++ b/setup.py
-@@ -5,17 +5,29 @@
- import sys
- from itertools import product
+@@ -51,7 +51,8 @@
  
--import torch
- from setuptools import find_packages, setup
--from torch.__config__ import parallel_info
--from torch.utils.cpp_extension import (CUDA_HOME, BuildExtension, CppExtension,
--                                       CUDAExtension)
-+
-+# `python3 setup.py clean` (run by pybuild/dh_auto_clean) must not require a
-+# working PyTorch installation, so defer the torch imports until they are
-+# actually needed for building the extensions.
-+try:
-+    import torch
-+    from torch.__config__ import parallel_info
-+    from torch.utils.cpp_extension import (CUDA_HOME, BuildExtension,
-+                                           CppExtension, CUDAExtension)
-+except ImportError:
-+    torch = None
-+    parallel_info = None
-+    CUDA_HOME = None
-+    BuildExtension = None
-+    CppExtension = None
-+    CUDAExtension = None
- 
- __version__ = '2.1.1'
- URL = 'https://github.com/rusty1s/pytorch_scatter'
- 
- WITH_CUDA = False
--if torch.cuda.is_available():
-+if torch is not None and torch.cuda.is_available():
-     WITH_CUDA = CUDA_HOME is not None or torch.version.hip
- suffices = ['cpu', 'cuda'] if WITH_CUDA else ['cpu']
- if os.getenv('FORCE_CUDA', '0') == '1':
-@@ -114,28 +126,30 @@
- 
- # work-around hipify abs paths
- include_package_data = True
--if torch.cuda.is_available() and torch.version.hip:
-+if torch is not None and torch.cuda.is_available() and torch.version.hip:
-     include_package_data = False
- 
- setup(
-     name='torch_scatter',
-     version=__version__,
--    description='PyTorch Extension Library of Optimized Scatter Operations',
-     author='Matthias Fey',
-     author_email='matthias.fey@tu-dortmund.de',
-     url=URL,
--    download_url=f'{URL}/archive/{__version__}.tar.gz',
-+    description='PyTorch Extension Library of Optimized Scatter Operations',
-+    license='MIT',
-+    classifiers=[
-+        'Development Status :: 5 - Production/Stable',
-+        'Intended Audience :: Developers',
-+        'Intended Audience :: Science/Research',
-+        'License :: OSI Approved :: MIT License',
-+        'Programming Language :: Python :: 3',
-+        'Topic :: Scientific/Engineering :: Mathematics',
-+    ],
-     keywords=['pytorch', 'scatter', 'segment', 'gather'],
--    python_requires='>=3.7',
-+    packages=find_packages(),
-     install_requires=install_requires,
--    extras_require={
--        'test': test_requires,
--    },
--    ext_modules=get_extensions() if not BUILD_DOCS else [],
--    cmdclass={
--        'build_ext':
--        BuildExtension.with_options(no_python_abi_suffix=True, use_ninja=False)
--    },
--    packages=find_packages(),
-+    extras_require={'test': test_requires},
-+    ext_modules=get_extensions() if torch is not None else [],
-+    cmdclass={'build_ext': BuildExtension} if BuildExtension is not None else {},
-     include_package_data=include_package_data,
- )
+         info = parallel_info()
+         if ('backend: OpenMP' in info and 'OpenMP not found' not in info
+-                and sys.platform != 'darwin'):
++                and sys.platform != 'darwin'
++                and os.getenv('FORCE_NO_OPENMP', '0') != '1'):
+             extra_compile_args['cxx'] += ['-DAT_PARALLEL_OPENMP']
+             if sys.platform == 'win32':
+                 extra_compile_args['cxx'] += ['/openmp']
