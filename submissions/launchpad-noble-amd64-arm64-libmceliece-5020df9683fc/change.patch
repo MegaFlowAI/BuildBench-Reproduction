@@ -5,7 +5,7 @@
  # disable auto installation
  override_dh_auto_install:
 +
-+# only amd64 has the extra avx symbols; other architectures use the
-+# generic symbols file (or none)
++# The amd64 symbols file lists extra avx symbols that do not exist on
++# other architectures; on non-amd64 architectures do not use it.
 +override_dh_makeshlibs:
 +	dh_makeshlibs
