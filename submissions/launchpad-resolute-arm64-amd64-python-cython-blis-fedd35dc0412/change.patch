@@ -1,3 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -6,5 +6,9 @@
+ 
+ export DEB_BUILD_MAINT_OPTIONS=hardening=+all
+ 
++# Use the portable BLIS configuration so the build does not depend on
++# compiler flag probing (which varies between gcc versions).
++export BLIS_ARCH=generic
++
+ %:
+ 	dh $@ --buildsystem=pybuild
 --- a/setup.py
 +++ b/setup.py
 @@ -191,7 +191,7 @@
