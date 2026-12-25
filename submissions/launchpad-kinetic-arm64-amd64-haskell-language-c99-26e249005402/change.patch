@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,5 +5,9 @@
+ DEB_CABAL_PACKAGE = language-c99
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# GHC's linker cannot cope with -Bsymbolic-functions: on x86_64 with ld.gold
++# the resulting dynamic R_X86_64_PC32 relocations overflow at link time.
++export DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
