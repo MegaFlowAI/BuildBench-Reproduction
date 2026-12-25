@@ -1,15 +1,10 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -6,6 +6,12 @@
- include /usr/share/dpkg/pkg-info.mk
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -47,6 +47,7 @@
+ check_library_exists("m" "sqrt" "" HAVE_SQRT)
  
- export DEB_BUILD_MAINT_OPTIONS = hardening=+all
-+
-+# Upstream builds with -Werror, which makes newer GCC abort on
-+# -Wstringop-overflow false positives in src/packetParser.c
-+# (writes into the fixed size arrays of the Hello message structure).
-+export DEB_CFLAGS_MAINT_APPEND = -Wno-error=stringop-overflow
-+export DEB_CXXFLAGS_MAINT_APPEND = -Wno-error=stringop-overflow
- 
- %:
- 	dh $@ --buildsystem=cmake
+ find_package(BCToolbox 5.3.0 REQUIRED OPTIONAL_COMPONENTS tester)
++# Ensure compatibility with older bctoolbox CMake configs
+ if(ENABLE_PQCRYPTO)
+ 	find_package(PostQuantumCryptoEngine 5.3.0 REQUIRED)
+ endif()
