@@ -1,11 +1,14 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -23,7 +23,7 @@
- # The debian/compiler directory contains gcc and clang wrappers.
- # It adds Debian specifific options distributed in
+@@ -25,9 +25,9 @@
  # $CC, $CFLAGS, $CPPFLAGS and $LDFLAGS
--export PATH := $(shell pwd)/debian/compiler:$(PATH)
-+export PATH := $(shell pwd)/debian/compiler:$(shell pwd)/scripts-build:$(PATH)
+ export PATH := $(shell pwd)/debian/compiler:$(PATH)
  
- # Detects the correct ABINAME from the DEB_BUILD_ARCH
+-# Detects the correct ABINAME from the DEB_BUILD_ARCH
++# Detects the correct ABINAME from the DEB_HOST_ARCH
  # instead of run-time detection. Fixes FTBR.
+-ABINAME=$(DEB_BUILD_ARCH)
++ABINAME=$(DEB_HOST_ARCH)
+ ifeq ($(ABINAME), x32)
+ ABINAME=amd64
+ endif
