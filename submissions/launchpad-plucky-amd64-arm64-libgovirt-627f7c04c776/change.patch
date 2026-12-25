@@ -1,0 +1,83 @@
+--- a/tests/mock-httpd.c
++++ b/tests/mock-httpd.c
+@@ -24,6 +24,12 @@
+ 
+     guint port;
+     gboolean disable_tls;
++
++    /* used to wait until the server thread is listening (or failed) */
++    GMutex lock;
++    GCond cond;
++    gboolean ready;
++    GError *listen_error;
+ 
+     GHashTable *requests;
+ };
+@@ -129,7 +135,6 @@
+ 					  NULL);
+ 		soup_server_listen_local (server, mock_httpd->port, 0, &error);
+ 	}
+-	g_assert_no_error (error);
+ 
+ 	soup_server_add_handler (server, NULL,
+ 				 server_callback, mock_httpd, NULL);
+@@ -146,6 +151,20 @@
+ 
+ 	g_debug ("\nWaiting for requests...\n");
+ 
++	/* signal the caller that the server is listening (or that binding
++	 * failed), so that it does not connect before the socket exists */
++	g_mutex_lock (&mock_httpd->lock);
++	mock_httpd->listen_error = error;
++	mock_httpd->ready = TRUE;
++	g_cond_broadcast (&mock_httpd->cond);
++	g_mutex_unlock (&mock_httpd->lock);
++
++	if (error != NULL) {
++		g_object_unref (server);
++		g_main_context_pop_thread_default (context);
++		return NULL;
++	}
++
+ 	g_main_loop_run (mock_httpd->loop);
+ 	g_main_context_pop_thread_default (context);
+ 	g_object_unref (server);
+@@ -163,6 +182,8 @@
+ 	mock_httpd = g_new0 (GovirtMockHttpd, 1);
+ 
+ 	mock_httpd->port = port;
++	g_mutex_init (&mock_httpd->lock);
++	g_cond_init (&mock_httpd->cond);
+ 	context = g_main_context_new ();
+ 	mock_httpd->loop = g_main_loop_new (context, TRUE);
+ 	g_main_context_unref (context);
+@@ -216,6 +237,20 @@
+ 
+ 	mock_httpd->thread = g_thread_new ("simple-soup-httpd",
+ 					   govirt_httpd_run, mock_httpd);
++
++	/* wait until the server thread is actually listening, otherwise the
++	 * first request may be sent before the socket is bound and fail with
++	 * "Connection refused" */
++	g_mutex_lock (&mock_httpd->lock);
++	while (!mock_httpd->ready) {
++		g_cond_wait (&mock_httpd->cond, &mock_httpd->lock);
++	}
++	g_mutex_unlock (&mock_httpd->lock);
++
++	if (mock_httpd->listen_error != NULL) {
++		g_error ("Failed to start mock httpd server: %s",
++			 mock_httpd->listen_error->message);
++	}
+ }
+ 
+ 
+@@ -250,5 +285,8 @@
+ 	g_thread_join (mock_httpd->thread);
+ 	g_hash_table_unref (mock_httpd->requests);
+ 	g_main_loop_unref (mock_httpd->loop);
++	g_clear_error (&mock_httpd->listen_error);
++	g_cond_clear (&mock_httpd->cond);
++	g_mutex_clear (&mock_httpd->lock);
+ 	g_free (mock_httpd);
+ }
