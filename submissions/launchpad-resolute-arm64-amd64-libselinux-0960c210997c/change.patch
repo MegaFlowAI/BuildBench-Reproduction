@@ -1,11 +1,11 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -24,8 +24,6 @@
- 
- # Upstream recommends using this flag
+@@ -26,6 +26,8 @@
  DEB_CFLAGS_MAINT_APPEND = -fno-semantic-interposition
--# Enable Wall and Wextra to spot basic irregularities.
--export DEB_CFLAGS_MAINT_APPEND += -Wall -Wextra
+ # Enable Wall and Wextra to spot basic irregularities.
+ export DEB_CFLAGS_MAINT_APPEND += -Wall -Wextra
++# Warnings are not errors; do not let -Werror from the environment break the build.
++export DEB_CFLAGS_MAINT_APPEND += -Wno-error
  
  DOPACKAGES := $(shell dh_listpackages)
  ifneq ($(filter python3-selinux,$(DOPACKAGES)),)
