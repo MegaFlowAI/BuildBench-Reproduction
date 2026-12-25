@@ -24,3 +24,15 @@
 +endif()
  
  mark_as_advanced(MUSICBRAINZ5_INCLUDE_DIR MUSICBRAINZ5_LIBRARIES)
+--- a/debian/control
++++ b/debian/control
+@@ -61,7 +61,7 @@
+ Breaks: libkf5cddb5,
+ Replaces: libkf5cddb5,
+ Description: CDDB library for KDE Platform (runtime)
+- The KDE Compact Disc DataBase library provides an API for applications using
+- the KDE Platform to fetch and submit audio CD information over the Internet.
++ The KDE Compact Disc DataBase library provides an API for KDE applications
++ using the KDE Platform to fetch and submit audio CD information over the Internet.
+  .
+  This package is part of the KDE multimedia module.
