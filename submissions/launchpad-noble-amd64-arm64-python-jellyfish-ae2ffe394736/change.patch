@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -23,9 +23,13 @@
+ 	perl -i -ne '/<img .*src="http/ || print' site/index.html
+ 
+ override_dh_installdocs:
++ifeq (,$(filter python-jellyfish-doc,$(shell dh_listpackages)))
++	dh_installdocs --remaining-packages
++else
+ 	dh_installdocs -ppython-jellyfish-doc --doc-main-package=python3-jellyfish
+ 	dh_installdocs --remaining-packages
+ 	mv debian/python-jellyfish-doc/usr/share/doc/python3-jellyfish/site debian/python-jellyfish-doc/usr/share/doc/python3-jellyfish/html
++endif
+ endif
+ 
+ override_dh_installchangelogs:
