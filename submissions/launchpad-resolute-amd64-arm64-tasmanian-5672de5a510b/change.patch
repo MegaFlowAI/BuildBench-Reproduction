@@ -6,7 +6,7 @@
  		-DTasmanian_ENABLE_FORTRAN=ON \
 -		-DTasmanian_ENABLE_PYTHON=ON
 +		-DTasmanian_ENABLE_PYTHON=ON \
-+		-DCMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF
++		-DCMAKE_CXX_FLAGS="$(shell dpkg-buildflags --get CXXFLAGS | sed 's/-Werror[^ ]*//g')"
  
  execute_before_dh_install-arch:
  	# Do not leave a .mod in /usr/include (it is arch- and compiler-dependent)
