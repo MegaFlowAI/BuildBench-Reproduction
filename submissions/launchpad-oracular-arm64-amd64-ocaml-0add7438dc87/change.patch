@@ -1,0 +1,17 @@
+--- a/bytecomp/symtable.ml
++++ b/bytecomp/symtable.ml
+@@ -172,8 +172,13 @@
+ 
+ let output_primitive_table outchan =
+   let prim = all_primitives() in
++  (* The generated table only stores the addresses of the primitives, so the
++     declarations must not claim a prototype: C primitives have various
++     signatures (e.g. [value f(value)] or [value f(value *, int)]), and a
++     mismatching prototype makes the C compiler emit -Wlto-type-mismatch
++     warnings when LTO is enabled, which pollutes the compiler output. *)
+   for i = 0 to Array.length prim - 1 do
+-    fprintf outchan "extern value %s(void);\n" prim.(i)
++    fprintf outchan "extern value %s();\n" prim.(i)
+   done;
+   fprintf outchan "typedef value (*c_primitive)(void);\n";
+   fprintf outchan "#if defined __cplusplus\n";
