@@ -1,11 +1,10 @@
---- a/debian/patches/fix-install.patch
-+++ b/debian/patches/fix-install.patch
-@@ -10,7 +10,7 @@
-  cflags += os.environ.get('CFLAGS','-fPIE -pie -fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2')
-  
- -linkflags = "-fPIC " + os.environ.get('LDFLAGS',"-Wl,-z,relro,-z,now")
--+linkflags = "-fPIE -pie " + os.environ.get('LDFLAGS','-z relro -z now')
-++linkflags = "-fPIC " + os.environ.get('LDFLAGS','-z relro -z now')
-  
-  lib_src = ['lib/regfi.c',
-             'lib/winsec.c',
+--- a/setup.py
++++ b/setup.py
+@@ -1,6 +1,6 @@
+ # Called from scons with appropriate python version
+ import sys
+-from distutils.core import setup
++from setuptools import setup
+ sys.dont_write_bytecode = True
+ from regfi_version import REGFI_VERSION
+ sys.dont_write_bytecode = False
