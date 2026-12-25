@@ -4,7 +4,7 @@
  #if !defined(__io_cpu_h__)
  #define	__io_cpu_h__
 +
-+#if defined(__i386__) || defined(__x86_64__) || defined(__i386) || defined(__x86_64)
++#if defined(__x86_64__) || defined(__i386__)
  
  #ifdef LINUX				/* LINUX */
  #include <sys/io.h>
@@ -14,54 +14,54 @@
  
 +#else	/* non-x86 architectures: no port I/O available */
 +
-+extern int iopl_counter;
++#define   SET_IOPL()	(-1)
++#define RESET_IOPL()	(-1)
 +
-+#define   SET_IOPL()	(0)
-+#define RESET_IOPL()	(0)
++extern int iopl_counter;
 +
 +static __inline__ unsigned char
 +my_inb(unsigned short port)
 +{
-+	(void) port;
-+	return 0;
++	(void)port;
++	return 0xff;
 +}
 +
 +static __inline__ unsigned short
 +my_inw(unsigned short port)
 +{
-+	(void) port;
-+	return 0;
++	(void)port;
++	return 0xffff;
 +}
 +
 +static __inline__ unsigned int
 +my_inl(unsigned short port)
 +{
-+	(void) port;
-+	return 0;
++	(void)port;
++	return 0xffffffffU;
 +}
 +
 +static __inline__ void
 +my_outb(unsigned short port, unsigned char val)
 +{
-+	(void) port;
-+	(void) val;
++	(void)port;
++	(void)val;
 +}
 +
 +static __inline__ void
 +my_outw(unsigned short port, unsigned short val)
 +{
-+	(void) port;
-+	(void) val;
++	(void)port;
++	(void)val;
 +}
 +
 +static __inline__ void
 +my_outl(unsigned short port, unsigned int val)
 +{
-+	(void) port;
-+	(void) val;
++	(void)port;
++	(void)val;
 +}
 +
-+#endif	/* x86 */
++#endif
 +
  #define INb(x)	my_inb((x))
  #define INw(x)	my_inw((x))
