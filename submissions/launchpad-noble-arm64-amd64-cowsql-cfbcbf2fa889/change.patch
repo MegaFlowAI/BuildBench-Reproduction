@@ -1,0 +1,47 @@
+--- a/test/lib/server.c
++++ b/test/lib/server.c
+@@ -1,18 +1,43 @@
++#include <errno.h>
++#include <stdio.h>
++#include <string.h>
+ #include <unistd.h>
+ 
+ #include "fs.h"
+ #include "server.h"
+ 
++/* Maximum number of attempts to get a file descriptor when the process is
++ * temporarily out of them (EMFILE/ENFILE). */
++#define ENDPOINT_CONNECT_RETRIES 100
++
+ static int endpointConnect(void *data, const char *address, int *fd)
+ {
+ 	struct sockaddr_un addr;
+ 	int rv;
++	int i;
+ 	(void)address;
+ 	(void)data;
+ 	memset(&addr, 0, sizeof addr);
+ 	addr.sun_family = AF_UNIX;
+ 	strcpy(addr.sun_path + 1, address + 1);
+-	*fd = socket(AF_UNIX, SOCK_STREAM, 0);
++	for (i = 0; i < ENDPOINT_CONNECT_RETRIES; i++) {
++		*fd = socket(AF_UNIX, SOCK_STREAM, 0);
++		if (*fd != -1) {
++			break;
++		}
++		if (errno != EMFILE && errno != ENFILE) {
++			break;
++		}
++		/* The process hit its open file descriptor limit, most
++		 * likely because a previous test case leaked descriptors.
++		 * Give the kernel a chance to release them and retry. */
++		usleep(10000);
++	}
++	if (*fd == -1) {
++		fprintf(stderr,
++			"endpointConnect: socket() failed: %s (errno=%d)\n",
++			strerror(errno), errno);
++	}
+ 	munit_assert_int(*fd, !=, -1);
+ 	rv = connect(*fd, (struct sockaddr *)&addr,
+ 		     sizeof(sa_family_t) + strlen(address + 1) + 1);
