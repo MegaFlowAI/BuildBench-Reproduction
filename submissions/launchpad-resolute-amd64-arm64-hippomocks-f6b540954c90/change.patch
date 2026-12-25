@@ -1,8 +1,11 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -6,3 +6,5 @@
- 	dh $@
+--- a/HippoMocks/hippomocks.h
++++ b/HippoMocks/hippomocks.h
+@@ -87,7 +87,7 @@
  
- override_dh_auto_build:
-+
-+override_dh_auto_test:
+ #if defined(_M_IX86) || defined(__i386__) || defined(i386) || defined(_X86_) || defined(__THW_INTEL) ||  defined(__x86_64__) || defined(_M_X64)
+ #define SOME_X86
+-#elif defined(arm) || defined(__arm__) || defined(ARM) || defined(_ARM_) || defined(__aarch64__)
++#elif defined(arm) || defined(__arm__) || defined(ARM) || defined(_ARM_)
+ #define SOME_ARM
+ #endif
+ 
