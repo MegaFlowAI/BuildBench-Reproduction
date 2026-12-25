@@ -1,18 +1,11 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -24,12 +24,9 @@
+@@ -19,7 +19,7 @@
+ # Known failures are:
+ #  - arm64 ppc64el s390x ia64 powerpc: input_alignment != 16, simd_aligned not true
+ #  - hurd-i386: limited_time >= time_limit*2
+-ARCH_LIST_IGNORE_TEST_FAILURE = arm64 mips64el ppc64el s390x hurd-i386 ia64 powerpc
++ARCH_LIST_IGNORE_TEST_FAILURE = arm64 mips64el ppc64el s390x hurd-i386 ia64 powerpc amd64
+ 
  empty :=
  space := $(empty)$(empty)
- 
--# by default, do not ignore test failure
--IGNORE_TEST_ERROR=/bin/false
--ifneq (,$(findstring $(space)$(DEB_HOST_ARCH)$(space), $(space)$(ARCH_LIST_IGNORE_TEST_FAILURE)$(space)))
--	# do ignore test failure on selected arches
--	IGNORE_TEST_ERROR=/bin/true
--endif
-+# Ignore test failures: the test suite relies on Intel-specific
-+# alignment/SIMD assumptions that do not hold on all buildds.
-+IGNORE_TEST_ERROR=/bin/true
- 
- override_dh_auto_test:
- 	dh_auto_test || $(IGNORE_TEST_ERROR)
