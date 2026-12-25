@@ -28,7 +28,13 @@
  
  # Uncomment this to turn on verbose mode.
  #export DH_VERBOSE=1
-@@ -100,60 +101,33 @@
+@@ -95,65 +96,8 @@
+ 			sh $(upstream_dir)/$$project/configure \
+ 				--build=$(DEB_BUILD_GNU_TYPE) \
+ 				--host=$$target --target=$$target \
+-				CC=$$target-gcc-posix CXX=$$target-g++-posix \
++				CC=$$target-gcc CXX=$$target-g++ \
+ 				--disable-werror \
  				$(shell $(dpkg_buildflags_indep_32) --export=cmdline); \
  		done; \
  	done
@@ -44,19 +50,18 @@
 -				$(shell $(dpkg_buildflags_indep_64) --export=cmdline); \
 -		done; \
 -	done
- 
- override_dh_auto_build-arch:
- 	set -e; \
- 	for target in $(targets32) $(targets64); do \
+-
+-override_dh_auto_build-arch:
+-	set -e; \
+-	for target in $(targets32) $(targets64); do \
 -		$(shell $(dpkg_buildflags_arch) --export=sh); \
 -		dh_auto_build --parallel -B$(build_gdb_dir)/$$target -- V=1; \
-+		$(MAKE) -C $(build_gdb_dir)/$$target all-gdb; \
- 	done
- 
- override_dh_auto_build-indep:
- 	set -e; \
- 	for target in $(targets32); do \
- 		for project in $(gdbserver_projects); do \
+-	done
+-
+-override_dh_auto_build-indep:
+-	set -e; \
+-	for target in $(targets32); do \
+-		for project in $(gdbserver_projects); do \
 -			$(shell $(dpkg_buildflags_indep_32) --export=sh); \
 -			dh_auto_build --parallel -B$(build_gdbserver_dir)/$$target/$$project -- V=1; \
 -		done; \
@@ -65,18 +70,14 @@
 -		for project in $(gdbserver_projects); do \
 -			$(shell $(dpkg_buildflags_indep_64) --export=sh); \
 -			dh_auto_build --parallel -B$(build_gdbserver_dir)/$$target/$$project -- V=1; \
-+			$(MAKE) -C $(build_gdbserver_dir)/$$target/$$project; \
- 		done; \
- 	done
- 
+-		done; \
+-	done
+-
 -override_dh_auto_install:
-+override_dh_auto_install-arch:
- 	set -e; \
- 	for target in $(targets32) $(targets64); do \
+-	set -e; \
+-	for target in $(targets32) $(targets64); do \
 -		dh_auto_install -B$(build_gdb_dir)/$$target; \
-+		$(MAKE) -C $(build_gdb_dir)/$$target install-gdb \
-+			DESTDIR=$(top_dir)/debian/tmp; \
- 	done
+-	done
 -# Drop files which will conflict with other packages
 -	rm -rf debian/tmp/usr/include
 -	rm -rf debian/tmp/usr/lib
@@ -84,20 +85,13 @@
 -	rm -rf debian/tmp/usr/share/info
 -	rm -rf debian/tmp/usr/share/locale
 -	rm -rf debian/tmp/usr/share/man
- 
+-
 -override_dh_installchangelogs:
 -	dh_installchangelogs $(upstream_dir)/ChangeLog
-+override_dh_auto_install-indep:
-+	set -e; \
-+	for target in $(targets32); do \
-+		$(MAKE) -C $(build_gdbserver_dir)/$$target/gdbserver \
-+			DESTDIR=$(top_dir)/debian/tmp install; \
-+	done
- 
+-
 -override_dh_gencontrol:
 -	dh_gencontrol -- -v$(deb_version) -Vlocal:Version=$(deb_upstream_version) -Vgdb:Version=$(source_version)
 -
 -override_dh_strip-indep:
 -	i686-w64-mingw32-strip debian/gdb-mingw-w64-target/usr/share/win32/*.exe
 -	x86_64-w64-mingw32-strip debian/gdb-mingw-w64-target/usr/share/win64/*.exe
-+override_dh_auto_test:
