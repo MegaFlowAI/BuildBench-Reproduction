@@ -1,3 +1,24 @@
+--- a/Makefile.am
++++ b/Makefile.am
+@@ -25,5 +25,5 @@
+ 
+ install-exec-hook:
+ 	rm -f $(DESTDIR)$(PAMDIR)/*.la
+-	chown root $(DESTDIR)@HELPER_PATH@/pam-tmpdir-helper
+-	chmod u+s $(DESTDIR)@HELPER_PATH@/pam-tmpdir-helper
++	chown root $(DESTDIR)$(pkglibexecdir)/pam-tmpdir-helper
++	chmod u+s $(DESTDIR)$(pkglibexecdir)/pam-tmpdir-helper
+--- a/configure.ac
++++ b/configure.ac
+@@ -23,7 +23,7 @@
+             esac])
+ AC_MSG_NOTICE([PAM installation path $PAMDIR])
+ 
+-AC_DEFINE([HELPER_PATH], [$libexecdir/$PACKAGE_NAME], [Path to helper binary])
++AC_DEFINE([HELPER_PATH], ["$libexecdir/$PACKAGE_NAME"], [Path to helper binary])
+ AC_SUBST([HELPER_PATH], "\$(pkglibexecdir)")
+ 
+ AC_CONFIG_FILES(Makefile)
 --- a/debian/rules
 +++ b/debian/rules
 @@ -8,7 +8,7 @@
