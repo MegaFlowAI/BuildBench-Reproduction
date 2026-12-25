@@ -1,3 +1,20 @@
+--- a/debian/patches/intersphinx_use_local_inventory.patch
++++ b/debian/patches/intersphinx_use_local_inventory.patch
+@@ -7,12 +7,12 @@
+ ===================================================================
+ --- mpi4py.orig/docs/source/usrman/conf.py
+ +++ mpi4py/docs/source/usrman/conf.py
+-@@ -90,7 +90,7 @@ autosummary_context = {
++@@ -90,7 +90,6 @@ autosummary_context = {
+  }
+  
+  intersphinx_mapping = {
+ -    'python': ('https://docs.python.org/3/', None),
++-    'numpy': ('https://numpy.org/doc/stable/', None),
+ +    'python': ('https://docs.python.org/3/', ('/usr/share/doc/python3/html/objects.inv', None)),
+-     'numpy': ('https://numpy.org/doc/stable/', None),
+  }
+  
 --- a/docs/source/usrman/conf.py
 +++ b/docs/source/usrman/conf.py
 @@ -91,7 +91,6 @@
