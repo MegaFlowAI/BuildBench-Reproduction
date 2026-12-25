@@ -1,40 +1,8 @@
---- a/debian/patches/fix-u8-negation-in-tests.diff
-+++ b/debian/patches/fix-u8-negation-in-tests.diff
-@@ -0,0 +1,27 @@
-+Description: Avoid negating unsigned u8 values in tests
-+ Newer rustc rejects applying the unary `-` operator to unsigned types
-+ (error[E0600]: cannot apply unary operator `-` to type `u8`).
-+Author: Debian Rust Maintainers <pkg-rust-maintainers@alioth-lists.debian.net>
-+Forwarded: not-needed
-+Last-Update: 2023-08-14
-+
-+--- a/src/sentinel.rs
-++++ b/src/sentinel.rs
-+@@ -328,7 +328,7 @@
-+         let mut arr = MArray::from_slice(&[1u8, 2, 3]);
-+         assert_eq!(&*arr, &[1, 2, 3]);
-+         assert_eq!(arr.into_mbox_with_sentinel().len(), 4);
-+-        assert_eq!(arr.into_mbox_with_sentinel()[3], -0);
-++        assert_eq!(arr.into_mbox_with_sentinel()[3], 0);
-+     }
-+ 
-+     #[test]
-+@@ -342,7 +342,7 @@
-+         let mut arr = MArray::from_slice(&[1u8, 2, 3]);
-+         assert_eq!(&*arr, &[1, 2, 3]);
-+         assert_eq!(arr.into_mbox_with_sentinel().len(), 4);
-+-        assert_eq!(arr.into_mbox_with_sentinel()[3], -0);
-++        assert_eq!(arr.into_mbox_with_sentinel()[3], 0);
-+     }
-+ 
-+     #[test]
---- a/debian/rules
-+++ b/debian/rules
-@@ -2,5 +2,6 @@
- %:
- 	dh $@ --buildsystem cargo
- 
-+# The crate's test module negates `u8` values (`-0`), which newer rustc
-+# rejects with error[E0600]. Skip the test build so the library still builds.
- override_dh_auto_test:
--	dh_auto_test -- test --all
+--- a/build.rs
++++ b/build.rs
+@@ -1,3 +1,5 @@
+ pub fn main() {
+     println!("cargo:rustc-cfg=stable_channel");
++    println!("cargo:rustc-check-cfg=cfg(stable_channel)");
++    println!("cargo:rustc-check-cfg=cfg(nightly_channel)");
+ }
