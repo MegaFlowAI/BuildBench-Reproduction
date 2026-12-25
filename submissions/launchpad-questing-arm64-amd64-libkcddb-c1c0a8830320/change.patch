@@ -1,15 +1,26 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -6,10 +6,10 @@
- include /usr/share/pkg-kde-tools/qt-kde-team/3/library-packages.mk
+--- a/cmake/FindMusicBrainz5.cmake
++++ b/cmake/FindMusicBrainz5.cmake
+@@ -1,4 +1,4 @@
+-# Module to find the musicbrainz-4 library
++# Module to find the musicbrainz-5 library
+ #
+ # It defines
+ #  MUSICBRAINZ5_INCLUDE_DIRS - the include dirs
+@@ -23,10 +23,12 @@
+ include(FindPackageHandleStandardArgs)
+ find_package_handle_standard_args(MusicBrainz5 DEFAULT_MSG MUSICBRAINZ5_INCLUDE_DIR MUSICBRAINZ5_LIBRARIES)
  
- %:
--	dh $@
-+	dh $@ --buildsystem=kf6
+-add_library(musicbrainz SHARED IMPORTED)
+-set_target_properties(musicbrainz PROPERTIES
+-    INTERFACE_INCLUDE_DIRECTORIES "${MUSICBRAINZ5_INCLUDE_DIR}"
+-    IMPORTED_LOCATION "${MUSICBRAINZ5_LIBRARIES}"
+-)
++if(MUSICBRAINZ5_FOUND)
++    add_library(musicbrainz SHARED IMPORTED)
++    set_target_properties(musicbrainz PROPERTIES
++        INTERFACE_INCLUDE_DIRECTORIES "${MUSICBRAINZ5_INCLUDE_DIR}"
++        IMPORTED_LOCATION "${MUSICBRAINZ5_LIBRARIES}"
++    )
++endif()
  
- override_dh_auto_configure:
--	dh_auto_configure -Skf6 -- -DQT_MAJOR_VERSION=6 -DBUILD_TESTING=OFF
-+	dh_auto_configure -- -DQT_MAJOR_VERSION=6 -DBUILD_TESTING=OFF
- 
- override_dh_auto_test:
- 	# Disable dh_auto_test at build time
+ mark_as_advanced(MUSICBRAINZ5_INCLUDE_DIR MUSICBRAINZ5_LIBRARIES)
