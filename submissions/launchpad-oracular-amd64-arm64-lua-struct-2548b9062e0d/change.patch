@@ -1,0 +1,38 @@
+--- a/debian/patches/fix-c0-length-check.patch
++++ b/debian/patches/fix-c0-length-check.patch
+@@ -0,0 +1,31 @@
++Description: validate the 'c0' length before converting it to size_t
++ In b_unpack, the length taken from the previous result for format 'c0'
++ was converted to size_t before being range-checked, so a negative value
++ (e.g. -1 read from '\255') wrapped around to SIZE_MAX and the
++ "data string too short" check passed, making unpack('bc0', '\255')
++ succeed instead of raising an error.  Check the value while it is still
++ a lua_Number.
++Author: Debian Lua Team <pkg-lua-devel@lists.alioth.debian.org>
++Bug: https://www.inf.puc-rio.br/~roberto/struct/
++
++--- a/struct.c
+++++ b/struct.c
++@@ -283,10 +283,15 @@
++       case 'c': {
++         if (size == 0) {
+++          lua_Number len;
++           if (n == 0 || !lua_isnumber(L, -1))
++             luaL_error(L, "format 'c0' needs a previous size");
++-          size = lua_tonumber(L, -1);
+++          len = lua_tonumber(L, -1);
++           lua_pop(L, 1); n--;
++-          luaL_argcheck(L, size <= ld - pos, 2, "data string too short");
+++          /* check the length while it is still a lua_Number, so that
+++             negative (or too large) values cannot wrap around when
+++             converted to size_t */
+++          luaL_argcheck(L, len >= 0 && len <= (lua_Number)(ld - pos), 2,
+++                           "data string too short");
+++          size = (size_t)len;
++         }
++         lua_pushlstring(L, data+pos, size); n++;
++         break;
+--- a/debian/patches/series
++++ b/debian/patches/series
+@@ -0,0 +1 @@
++fix-c0-length-check.patch
