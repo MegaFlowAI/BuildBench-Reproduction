@@ -1,0 +1,21 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,5 +2,18 @@
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+ 
++# ext/xxHash/xxh_x86dispatch.c is x86-only: it #errors out and includes
++# <emmintrin.h> on every other architecture.  Module::Build compiles every .c
++# file it finds in the source tree, so on non-x86 architectures replace it
++# with an empty translation unit before building; the portable scalar
++# implementation in xxhash.c is used there.
++ifneq ($(DEB_HOST_ARCH_CPU),amd64)
++ifneq ($(DEB_HOST_ARCH_CPU),i386)
++override_dh_auto_configure:
++	printf '/* x86-only dispatcher disabled on %s */\n' '$(DEB_HOST_ARCH_CPU)' > ext/xxHash/xxh_x86dispatch.c
++	dh_auto_configure
++endif
++endif
++
+ %:
+ 	dh $@

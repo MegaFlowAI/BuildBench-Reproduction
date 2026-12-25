@@ -1,0 +1,72 @@
+--- a/src/libmaus2/arch/CacheLineSize.cpp
++++ b/src/libmaus2/arch/CacheLineSize.cpp
+@@ -18,6 +18,7 @@
+ #include <libmaus2/arch/CacheLineSize.hpp>
+ #include <stdexcept>
+ #include <stdio.h>
++#include <inttypes.h>
+ 
+ #include <libmaus2/LibMausConfig.hpp>
+ 
+@@ -47,7 +48,8 @@
+ 	fp = fopen("/sys/devices/system/cpu/cpu0/cache/index0/coherency_line_size", "r");
+ 	uint64_t i = 0;
+ 	if(fp){
+-		fscanf(fp, "%d", &i);
++		if ( fscanf(fp, "%" SCNu64, &i) != 1 )
++			i = 0;
+ 		fclose(fp);
+ 	}
+ 	return i;
+@@ -108,13 +110,50 @@
+ }
+ #endif
+ 
++/**
++ * check whether a value is usable as an alignment for
++ * operator new(std::align_val_t) / operator delete(std::align_val_t),
++ * i.e. it is a non-zero power of two and a multiple of the pointer size
++ **/
++static bool isValidCacheLineSize(uint64_t const v)
++{
++	if ( v == 0 )
++		return false;
++	if ( (v & (v-1)) != 0 )
++		return false;
++	if ( v < sizeof(void *) )
++		return false;
++	if ( v > (1ull << 20) )
++		return false;
++
++	return true;
++}
++
+ std::size_t libmaus2::arch::CacheLineSize::getCacheLineSize()
+ {
+ 	std::lock_guard<std::mutex> slock(cachelinesizelock);
+ 
+ 	if ( ! cachelinesizeinitcomplete.load() )
+ 	{
+-		cachelinesize.store(getCacheLineSizeLocal());
++		uint64_t v = 0;
++
++		try
++		{
++			v = getCacheLineSizeLocal();
++		}
++		catch(...)
++		{
++			v = 0;
++		}
++
++		/* if the detection failed (e.g. sysfs not readable in a build
++		 * chroot) or returned an unusable value, then fall back to a
++		 * conservative default alignment
++		 */
++		if ( ! isValidCacheLineSize(v) )
++			v = 64;
++
++		cachelinesize.store(v);
+ 		cachelinesizeinitcomplete.store(1);
+ 	}
+ 
