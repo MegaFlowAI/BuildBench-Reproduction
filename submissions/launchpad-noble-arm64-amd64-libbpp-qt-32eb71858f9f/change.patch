@@ -1,9 +1,56 @@
 --- a/debian/libbpp-qt2t64.symbols.amd64
 +++ b/debian/libbpp-qt2t64.symbols.amd64
-@@ -48,547 +48,3 @@
-  _ZN3bpp12TreeTemplateINS_12NodeTemplateINS_19TreeDrawingNodeInfoEEEE17getBranchPropertyEiRKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE@Base 2.4.1
-  _ZN3bpp12TreeTemplateINS_12NodeTemplateINS_19TreeDrawingNodeInfoEEEE17setBranchPropertyEiRKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEERKNS_8ClonableE@Base 2.4.1
-  _ZN3bpp12TreeTemplateINS_12NodeTemplateINS_19TreeDrawingNodeInfoEEEE18removeNodePropertyEiRKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE@Base 2.4.1
+@@ -1,594 +1,2 @@
+ libbpp-qt.so.2 libbpp-qt2t64 #MINVER#
+ * Build-Depends-Package: libbpp-qt-dev
+- _ZN3bpp10TreeCanvas10searchTextERK7QString@Base 2.4.1
+- _ZN3bpp10TreeCanvas11qt_metacallEN11QMetaObject4CallEiPPv@Base 2.4.1
+- _ZN3bpp10TreeCanvas11qt_metacastEPKc@Base 2.4.1
+- _ZN3bpp10TreeCanvas14drawingChangedEv@Base 2.4.1
+- _ZN3bpp10TreeCanvas14getTreeDrawingEv@Base 2.4.1
+- _ZN3bpp10TreeCanvas14mouseMoveEventEP11QMouseEvent@Base 2.4.1
+- _ZN3bpp10TreeCanvas14setDrawingSizeEjj@Base 2.4.1
+- _ZN3bpp10TreeCanvas14setTreeDrawingERKNS_11TreeDrawingEb@Base 2.4.1
+- _ZN3bpp10TreeCanvas15mousePressEventEP11QMouseEvent@Base 2.4.1
+- _ZN3bpp10TreeCanvas16staticMetaObjectE@Base 2.4.1
+- _ZN3bpp10TreeCanvas17mouseReleaseEventEP11QMouseEvent@Base 2.4.1
+- _ZN3bpp10TreeCanvas21mouseDoubleClickEventEP11QMouseEvent@Base 2.4.1
+- _ZN3bpp10TreeCanvas6redrawEv@Base 2.4.1
+- _ZN3bpp10TreeCanvas7setTreeEPKNS_4TreeE@Base 2.4.1
+- _ZN3bpp10TreeCanvas9getDeviceEv@Base 2.4.1
+- _ZN3bpp10TreeCanvasC1EP7QWidget@Base 2.4.1
+- _ZN3bpp10TreeCanvasC2EP7QWidget@Base 2.4.1
+- _ZN3bpp10TreeCanvasD0Ev@Base 2.4.1
+- _ZN3bpp10TreeCanvasD1Ev@Base 2.4.1
+- _ZN3bpp10TreeCanvasD2Ev@Base 2.4.1
+- _ZN3bpp12MouseAdapter14mouseMoveEventEP11QMouseEvent@Base 2.4.1
+- _ZN3bpp12MouseAdapter15mousePressEventEP11QMouseEvent@Base 2.4.1
+- _ZN3bpp12MouseAdapter17mouseReleaseEventEP11QMouseEvent@Base 2.4.1
+- _ZN3bpp12MouseAdapter21mouseDoubleClickEventEP11QMouseEvent@Base 2.4.1
+- _ZN3bpp12NodeTemplateINS_19TreeDrawingNodeInfoEE12removeFatherEv@Base 2.4.1
+- _ZN3bpp12NodeTemplateINS_19TreeDrawingNodeInfoEE6getSonEm@Base 2.4.1
+- _ZN3bpp12NodeTemplateINS_19TreeDrawingNodeInfoEE8getInfosEv@Base 2.4.1
+- _ZN3bpp12NodeTemplateINS_19TreeDrawingNodeInfoEE8setInfosERKS1_@Base 2.4.1
+- _ZN3bpp12NodeTemplateINS_19TreeDrawingNodeInfoEE9getFatherEv@Base 2.4.1
+- _ZN3bpp12NodeTemplateINS_19TreeDrawingNodeInfoEED0Ev@Base 2.4.1
+- _ZN3bpp12NodeTemplateINS_19TreeDrawingNodeInfoEED1Ev@Base 2.4.1
+- _ZN3bpp12NodeTemplateINS_19TreeDrawingNodeInfoEED2Ev@Base 2.4.1
+- _ZN3bpp12TreeTemplateINS_12NodeTemplateINS_19TreeDrawingNodeInfoEEEE11getRootNodeEv@Base 2.4.1
+- _ZN3bpp12TreeTemplateINS_12NodeTemplateINS_19TreeDrawingNodeInfoEEEE11newOutGroupEPS3_@Base 2.4.1
+- _ZN3bpp12TreeTemplateINS_12NodeTemplateINS_19TreeDrawingNodeInfoEEEE11newOutGroupEi@Base 2.4.1
+- _ZN3bpp12TreeTemplateINS_12NodeTemplateINS_19TreeDrawingNodeInfoEEEE11setNodeNameEiRKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE@Base 2.4.1
+- _ZN3bpp12TreeTemplateINS_12NodeTemplateINS_19TreeDrawingNodeInfoEEEE11setRootNodeEPS3_@Base 2.4.1
+- _ZN3bpp12TreeTemplateINS_12NodeTemplateINS_19TreeDrawingNodeInfoEEEE12resetNodesIdEv@Base 2.4.1
+- _ZN3bpp12TreeTemplateINS_12NodeTemplateINS_19TreeDrawingNodeInfoEEEE13getInnerNodesEv@Base 2.4.1
+- _ZN3bpp12TreeTemplateINS_12NodeTemplateINS_19TreeDrawingNodeInfoEEEE14deleteNodeNameEi@Base 2.4.1
+- _ZN3bpp12TreeTemplateINS_12NodeTemplateINS_19TreeDrawingNodeInfoEEEE14getTotalLengthEv@Base 2.4.1
+- _ZN3bpp12TreeTemplateINS_12NodeTemplateINS_19TreeDrawingNodeInfoEEEE15getNodePropertyEiRKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE@Base 2.4.1
+- _ZN3bpp12TreeTemplateINS_12NodeTemplateINS_19TreeDrawingNodeInfoEEEE15setNodePropertyEiRKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEERKNS_8ClonableE@Base 2.4.1
+- _ZN3bpp12TreeTemplateINS_12NodeTemplateINS_19TreeDrawingNodeInfoEEEE16getBranchLengthsEv@Base 2.4.1
+- _ZN3bpp12TreeTemplateINS_12NodeTemplateINS_19TreeDrawingNodeInfoEEEE16setBranchLengthsEd@Base 2.4.1
+- _ZN3bpp12TreeTemplateINS_12NodeTemplateINS_19TreeDrawingNodeInfoEEEE17getBranchPropertyEiRKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE@Base 2.4.1
+- _ZN3bpp12TreeTemplateINS_12NodeTemplateINS_19TreeDrawingNodeInfoEEEE17setBranchPropertyEiRKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEERKNS_8ClonableE@Base 2.4.1
+- _ZN3bpp12TreeTemplateINS_12NodeTemplateINS_19TreeDrawingNodeInfoEEEE18removeNodePropertyEiRKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE@Base 2.4.1
 - _ZN3bpp12TreeTemplateINS_12NodeTemplateINS_19TreeDrawingNodeInfoEEEE19setDistanceToFatherEid@Base 2.4.1
 - _ZN3bpp12TreeTemplateINS_12NodeTemplateINS_19TreeDrawingNodeInfoEEEE20removeBranchPropertyEiRKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE@Base 2.4.1
 - _ZN3bpp12TreeTemplateINS_12NodeTemplateINS_19TreeDrawingNodeInfoEEEE20setVoidBranchLengthsEd@Base 2.4.1
