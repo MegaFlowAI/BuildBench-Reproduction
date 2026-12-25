@@ -5,7 +5,7 @@
  	rm .cache -rf
  
 +override_dh_auto_build:
-+	dh_auto_build -- --without-cython
++	dh_auto_build --buildsystem=pybuild -- --without-cython
 +
  override_dh_installchangelogs:
  	dh_installchangelogs CHANGELOG.md
