@@ -1,0 +1,14 @@
+--- a/.CMake/compiler_opts.cmake
++++ b/.CMake/compiler_opts.cmake
+@@ -117,6 +117,11 @@
+     add_compile_options(-Wformat=2)
+     add_compile_options(-Wfloat-equal)
+     add_compile_options(-Wwrite-strings)
++    # GCC 11 introduced -Warray-parameter, which fires on the upstream
++    # (aarch64-only) PQClean sources that declare array bounds in the
++    # definition but plain pointers in the header.  Combined with -Werror
++    # this breaks the build, so silence it.
++    add_compile_options(-Wno-array-parameter)
+ 
+     if(NOT ${OQS_BUILD_ONLY_LIB})
+         set(THREADS_PREFER_PTHREAD_FLAG ON)
