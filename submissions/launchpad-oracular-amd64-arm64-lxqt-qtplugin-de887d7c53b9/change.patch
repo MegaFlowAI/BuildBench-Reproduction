@@ -1,0 +1,73 @@
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -45,16 +45,62 @@
+ # This directly returns the platformthemes dir. However, this does not work
+ # in some distros, such as ubuntu.
+ # Finally, I came up with a more reliable way by using qmake.
+-get_target_property(QT_QMAKE_EXECUTABLE Qt6::qmake IMPORTED_LOCATION)
+-if(NOT QT_QMAKE_EXECUTABLE)
+-    message(FATAL_ERROR "qmake is not found.")
++set(QT_PLUGINS_DIR "")
++
++# 1) Preferred: ask qmake (or qtpaths) for the plugin directory.
++set(QT_QUERY_TOOLS "")
++if(TARGET Qt6::qmake)
++    get_target_property(QT_QMAKE_EXECUTABLE Qt6::qmake IMPORTED_LOCATION)
++    if(QT_QMAKE_EXECUTABLE)
++        list(APPEND QT_QUERY_TOOLS "${QT_QMAKE_EXECUTABLE}")
++    endif()
++endif()
++if(TARGET Qt6::qtpaths)
++    get_target_property(QT_QTPATHS_EXECUTABLE Qt6::qtpaths IMPORTED_LOCATION)
++    if(QT_QTPATHS_EXECUTABLE)
++        list(APPEND QT_QUERY_TOOLS "${QT_QTPATHS_EXECUTABLE}")
++    endif()
++endif()
++find_program(QT_QMAKE6_EXECUTABLE NAMES qmake6 qmake-qt6 qmake)
++if(QT_QMAKE6_EXECUTABLE)
++    list(APPEND QT_QUERY_TOOLS "${QT_QMAKE6_EXECUTABLE}")
+ endif()
+ 
+-# execute the command "qmake -query QT_INSTALL_PLUGINS" to get the path of plugins dir.
+-execute_process(COMMAND ${QT_QMAKE_EXECUTABLE} -query QT_INSTALL_PLUGINS
+-    OUTPUT_VARIABLE QT_PLUGINS_DIR
+-    OUTPUT_STRIP_TRAILING_WHITESPACE
+-)
++foreach(_qt_tool IN LISTS QT_QUERY_TOOLS)
++    if(_qt_tool MATCHES "qtpaths")
++        set(_qt_query_arg "-query=QT_INSTALL_PLUGINS")
++    else()
++        set(_qt_query_arg "-query" "QT_INSTALL_PLUGINS")
++    endif()
++    execute_process(COMMAND "${_qt_tool}" ${_qt_query_arg}
++        OUTPUT_VARIABLE _qt_plugins_dir
++        ERROR_QUIET
++        OUTPUT_STRIP_TRAILING_WHITESPACE
++    )
++    if(_qt_plugins_dir AND IS_DIRECTORY "${_qt_plugins_dir}")
++        set(QT_PLUGINS_DIR "${_qt_plugins_dir}")
++        break()
++    endif()
++endforeach()
++
++# 2) Fallback: derive the plugin directory from the Qt6 installation prefix
++#    (works also when no qmake/qtpaths binary is available, e.g. cross builds).
++if(NOT QT_PLUGINS_DIR)
++    get_target_property(_qt_core_location Qt6::Core LOCATION)
++    if(NOT _qt_core_location)
++        get_target_property(_qt_core_location Qt6::Core IMPORTED_LOCATION)
++    endif()
++    if(_qt_core_location)
++        get_filename_component(_qt_libdir "${_qt_core_location}" DIRECTORY)
++        get_filename_component(_qt_prefix "${_qt_libdir}" DIRECTORY)
++        if(IS_DIRECTORY "${_qt_prefix}/lib/${CMAKE_LIBRARY_ARCHITECTURE}/qt6/plugins")
++            set(QT_PLUGINS_DIR "${_qt_prefix}/lib/${CMAKE_LIBRARY_ARCHITECTURE}/qt6/plugins")
++        elseif(IS_DIRECTORY "${_qt_prefix}/lib/qt6/plugins")
++            set(QT_PLUGINS_DIR "${_qt_prefix}/lib/qt6/plugins")
++        endif()
++    endif()
++endif()
++
+ if(QT_PLUGINS_DIR)
+     message(STATUS "Qt6 plugin directory:" "${QT_PLUGINS_DIR}")
+ else()
