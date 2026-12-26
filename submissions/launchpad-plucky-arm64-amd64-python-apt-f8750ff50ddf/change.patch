@@ -1,0 +1,19 @@
+--- a/tests/test_lp659438.py
++++ b/tests/test_lp659438.py
+@@ -63,8 +63,14 @@
+ 
+     def tearDown(self):
+         # this resets the rootdir apt_pkg.config to ensure it does not
+-        # "pollute" the later tests
+-        apt.cache.Cache(rootdir="/")
++        # "pollute" the later tests.  Do not construct a Cache with
++        # rootdir="/" here: that would try to create the required
++        # directories/files below "/" (e.g. /etc/apt/sources.list) and
++        # fails with a PermissionError when the tests are run as a
++        # non-root user, as happens on the buildds.
++        apt_pkg.config.set("Dir", "/")
++        apt_pkg.config.set("Dir::State::status", "/var/lib/dpkg/status")
++        apt_pkg.init_system()
+         shutil.rmtree(self.chroot_path)
+ 
+     def test_survive_reqreinst(self):
