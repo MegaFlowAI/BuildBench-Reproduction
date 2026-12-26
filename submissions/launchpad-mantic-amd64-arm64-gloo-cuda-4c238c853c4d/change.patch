@@ -1,0 +1,26 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,8 +4,13 @@
+ export DEB_LDFLAGS_MAINT_APPEND  = -Wl,--as-needed
+ #export DPKG_GENSYMBOLS_CHECK_LEVEL = 0
+ ifneq (,$(shell command -v nvcc))
+-export CC = cuda-gcc
+-export CXX = cuda-g++
++# Do not force the CUDA toolkit's gcc wrappers (cuda-gcc/cuda-g++) as the host
++# compilers: CMake derives the CUDA host compiler from CMAKE_CXX_COMPILER, and
++# on some architectures (e.g. arm64) those wrappers cannot parse the system
++# headers (glibc bits/math-vector.h).  Use the regular toolchain and tell nvcc
++# which host compiler to use instead.
++CUDAHOSTCXX = $(shell command -v g++ || echo g++)
++export CUDAHOSTCXX
+ endif
+ 
+ %:
+@@ -24,6 +29,7 @@
+ 		-DUSE_LIBUV=OFF \
+ 		-DUSE_CUDA=ON \
+         -DGLOO_USE_CUDA_TOOLKIT=ON \
++		-DCMAKE_CUDA_HOST_COMPILER=$(CUDAHOSTCXX) \
+ 		-DUSE_NCCL=ON \
+ 		-DUSE_ROCM=OFF \
+ 		-DUSE_RCCL=OFF \
