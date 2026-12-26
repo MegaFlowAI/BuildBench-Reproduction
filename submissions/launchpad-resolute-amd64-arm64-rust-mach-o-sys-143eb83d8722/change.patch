@@ -1,0 +1,11 @@
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -1,3 +1,8 @@
++// The bindgen-generated modules below declare the C `char`-typed limits
++// (INT8_MIN, UINT64_MAX, SIZE_MAX, BIND_SPECIAL_DYLIB_*, ...) as
++// `::std::os::raw::c_char`.  On targets where `char` is unsigned (e.g.
++// aarch64) those negative literals cannot be negated, so the crate fails to
++// compile.  Provide a signed-char alias and use it for those constants.
+ pub mod arch;
+ pub mod arm64;
+ pub mod compact_unwind_encoding;
