@@ -1,0 +1,51 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -6,6 +6,12 @@
+ include /usr/share/dpkg/pkg-info.mk
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
++
++# Upstream builds with -Werror; newer GCC (x86_64) emits spurious
++# -Wstringop-overflow diagnostics on the bounded algorithm loops in
++# src/packetParser.c. Do not let warnings break the build.
++export DEB_CFLAGS_MAINT_APPEND = -Wno-error=stringop-overflow
++export DEB_CXXFLAGS_MAINT_APPEND = -Wno-error=stringop-overflow
+ 
+ %:
+ 	dh $@ --buildsystem=cmake
+--- a/src/packetParser.c
++++ b/src/packetParser.c
+@@ -355,24 +355,27 @@
+ 			return BZRTP_PARSER_ERROR_INVALIDMESSAGE;
+ 		}
+ 
+-		/* parse the variable length part: algorithms types */
+-		for (i=0; i<messageData->hc; i++) {
++		/* parse the variable length part: algorithms types
++		 * Note: the counts are clamped to the size of the destination arrays (7) when read from
++		 * the packet, but the compiler cannot prove it here, so bound the loops explicitly to
++		 * avoid out-of-bounds writes (and -Werror=stringop-overflow false positives). */
++		for (i=0; i<messageData->hc && i<7; i++) {
+ 			messageData->supportedHash[i] = bzrtp_cryptoAlgoTypeStringToInt(messageContent, ZRTP_HASH_TYPE);
+ 			messageContent +=4;
+ 		}
+-		for (i=0; i<messageData->cc; i++) {
++		for (i=0; i<messageData->cc && i<7; i++) {
+ 			messageData->supportedCipher[i] = bzrtp_cryptoAlgoTypeStringToInt(messageContent, ZRTP_CIPHERBLOCK_TYPE);
+ 			messageContent +=4;
+ 		}
+-		for (i=0; i<messageData->ac; i++) {
++		for (i=0; i<messageData->ac && i<7; i++) {
+ 			messageData->supportedAuthTag[i] = bzrtp_cryptoAlgoTypeStringToInt(messageContent, ZRTP_AUTHTAG_TYPE);
+ 			messageContent +=4;
+ 		}
+-		for (i=0; i<messageData->kc; i++) {
++		for (i=0; i<messageData->kc && i<7; i++) {
+ 			messageData->supportedKeyAgreement[i] = bzrtp_cryptoAlgoTypeStringToInt(messageContent, ZRTP_KEYAGREEMENT_TYPE);
+ 			messageContent +=4;
+ 		}
+-		for (i=0; i<messageData->sc; i++) {
++		for (i=0; i<messageData->sc && i<7; i++) {
+ 			messageData->supportedSas[i] = bzrtp_cryptoAlgoTypeStringToInt(messageContent, ZRTP_SAS_TYPE);
+ 			messageContent +=4;
+ 		}
