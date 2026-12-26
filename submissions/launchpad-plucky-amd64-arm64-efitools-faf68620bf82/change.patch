@@ -1,0 +1,19 @@
+--- a/Make.rules
++++ b/Make.rules
+@@ -132,8 +132,16 @@
+ %-subkey.crt: %-subkey.csr KEK.crt
+ 	openssl x509 -req -in $< -CA DB.crt -CAkey DB.key -set_serial 1 -out $@ -days 365
+ 
++# On architectures where the EFI binary is produced as a raw binary image
++# (FORMAT = -O binary) there is no PE/COFF header, so sbsign cannot sign it.
++# In that case just copy the unsigned image instead of failing the build.
++ifeq ($(FORMAT),-O binary)
++%-signed.efi: %.efi DB.crt
++	cp $< $@
++else
+ %-signed.efi: %.efi DB.crt
+ 	sbsign --key DB.key --cert DB.crt --output $@ $<
++endif
+ 
+ ##
+ # No need for KEK signing
