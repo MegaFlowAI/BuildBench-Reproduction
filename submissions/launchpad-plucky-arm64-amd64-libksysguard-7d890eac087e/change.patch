@@ -1,0 +1,22 @@
+--- a/debian/libksysguardsensors2.symbols
++++ b/debian/libksysguardsensors2.symbols
+@@ -156,7 +156,7 @@
+  _ZNK9KSysGuard6Sensor8sensorIdEv@Base 4:6.1.0
+  _ZNK9KSysGuard6Sensor9shortNameEv@Base 4:6.1.0
+  (optional=templinst)_ZNKSt8_Rb_treeI7QStringSt4pairIKS0_8QVariantESt10_Select1stIS4_ESt4lessIS0_ESaIS4_EE4findERS2_@Base 4:6.1.0
+- _ZSt19piecewise_construct@Base 4:6.2.5
++ (optional)_ZSt19piecewise_construct@Base 4:6.2.5
+  _ZTIN9KSysGuard11SensorQueryE@Base 4:6.1.0
+  _ZTIN9KSysGuard15SensorDataModelE@Base 4:6.1.0
+  _ZTIN9KSysGuard15SensorTreeModelE@Base 4:6.1.0
+--- a/debian/libprocesscore10.symbols
++++ b/debian/libprocesscore10.symbols
+@@ -358,7 +358,7 @@
+  _ZNK9KSysGuard9Processes18historiesAvailableEv@Base 4:6.1.0
+  _ZNK9KSysGuard9Processes18isHistoryAvailableEv@Base 4:6.1.0
+  _ZNK9KSysGuard9Processes9lastErrorEv@Base 4:6.1.0
+- (arch=!ppc64el)_ZNKSt10filesystem7__cxx114path8filenameEv@Base 4:6.2.5
++ (optional|arch=!ppc64el)_ZNKSt10filesystem7__cxx114path8filenameEv@Base 4:6.2.5
+  (optional=templinst|arch=ppc64el)_ZNSt8_Rb_treeI7QStringSt4pairIKS0_8QVariantESt10_Select1stIS4_ESt4lessIS0_ESaIS4_EE22_M_emplace_hint_uniqueIJRKSt21piecewise_construct_tSt5tupleIJRS2_EESF_IJRKS3_EEEEESt17_Rb_tree_iteratorIS4_ESt23_Rb_tree_const_iteratorIS4_EDpOT_@Base 4:6.1.0
+  (optional=templinst)_ZNSt8_Rb_treeI7QStringSt4pairIKS0_8QVariantESt10_Select1stIS4_ESt4lessIS0_ESaIS4_EE24_M_get_insert_unique_posERS2_@Base 4:6.1.0
+  (optional=templinst)_ZNSt8_Rb_treeI7QStringSt4pairIKS0_8QVariantESt10_Select1stIS4_ESt4lessIS0_ESaIS4_EE29_M_get_insert_hint_unique_posESt23_Rb_tree_const_iteratorIS4_ERS2_@Base 4:6.1.0
