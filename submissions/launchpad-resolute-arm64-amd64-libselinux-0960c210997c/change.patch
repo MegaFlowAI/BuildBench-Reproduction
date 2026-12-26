@@ -1,0 +1,23 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -47,6 +47,11 @@
+ build-all:
+ 	$(MAKE) all $(extra_make_args)
+ 
++# The python bindings are built in-tree (src/build, src/selinux.egg-info) and
++# setuptools' build directories are not per-interpreter, so the per-version
++# python targets must not run concurrently.
++.NOTPARALLEL: $(PY3VERSIONS:%=build-python-%) $(PY3VERSIONS:%=install-python-%) $(PY3VERSIONS:%=clean-python-%)
++
+ build-python-%: build-all
+ 	$(MAKE) pywrap $(extra_make_args) PYTHON=python$*
+ 
+@@ -66,6 +71,8 @@
+ 
+ install-python-%:
+ 	$(MAKE) install-pywrap $(extra_make_args) PYTHON=python$* DESTDIR=$(destdir) DEB_PYTHON_INSTALL_LAYOUT=deb
++	# Drop build artifacts of this interpreter so the next one starts clean.
++	rm -rf src/build src/selinux.egg-info
+ 
+ install-ruby-%:
+ 	$(ruby_env) \
