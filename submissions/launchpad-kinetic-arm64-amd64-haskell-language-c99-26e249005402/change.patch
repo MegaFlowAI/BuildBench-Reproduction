@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,5 +5,13 @@
+ DEB_CABAL_PACKAGE = language-c99
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# GHC generates its own object code and links the shared library itself, so
++# the distribution LDFLAGS are not appropriate for that link step.  In
++# particular -Wl,-Bsymbolic-functions together with the LTO flags makes the
++# gold linker reject the dynamic R_X86_64_PC32 relocations in the GHC-produced
++# .dyn_o objects on x86_64 ("requires dynamic R_X86_64_PC32 reloc ... recompile
++# with -fPIC").  Drop them for the Haskell build.
++DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions -flto=auto -ffat-lto-objects
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
