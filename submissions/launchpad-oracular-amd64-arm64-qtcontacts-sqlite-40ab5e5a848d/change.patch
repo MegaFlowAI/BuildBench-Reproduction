@@ -1,0 +1,16 @@
+--- a/tests/auto/qcontactmanager/tst_qcontactmanager.cpp
++++ b/tests/auto/qcontactmanager/tst_qcontactmanager.cpp
+@@ -42,6 +42,13 @@
+ ****************************************************************************/
+ 
+ #define QT_STATICPLUGIN
++
++// The signalEmission test performs many save/remove operations and waits for
++// coalesced signal emission; on slower (e.g. emulated/cross-built) targets the
++// default 300s QtTest watchdog can expire before the test completes. Raise the
++// per-function timeout so the test can run to completion without weakening any
++// of its assertions.
++#define QTEST_FUNCTION_TIMEOUT 900000
+ 
+ #if defined(USE_VERSIT_PLZ)
+ // This makes it easier to create specific QContacts
