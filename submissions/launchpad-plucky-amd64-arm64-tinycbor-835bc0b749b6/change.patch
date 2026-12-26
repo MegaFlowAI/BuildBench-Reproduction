@@ -1,0 +1,29 @@
+--- a/src/cbortojson.c
++++ b/src/cbortojson.c
+@@ -636,11 +636,21 @@
+             status->flags |= r == FP_NAN ? NumberWasNaN :
+                                            NumberWasInfinite | (val < 0 ? NumberWasNegative : 0);
+         } else {
+-            uint64_t ival = (uint64_t)fabs(val);
+-            if ((double)ival == fabs(val)) {
+-                /* print as integer so we get the full precision */
+-                r = fprintf(out, "%s%" PRIu64, val < 0 ? "-" : "", ival);
+-                status->flags |= TypeWasNotNative;   /* mark this integer number as a double */
++            double aval = fabs(val);
++            /* Only values strictly below 2^64 can be represented as a uint64_t.
++             * Converting 2^64 (or larger) to uint64_t is undefined behaviour and
++             * yields different results across architectures (e.g. UINT64_MAX on
++             * aarch64), so guard the range before casting. */
++            if (aval < 18446744073709551616.0) {
++                uint64_t ival = (uint64_t)aval;
++                if ((double)ival == aval) {
++                    /* print as integer so we get the full precision */
++                    r = fprintf(out, "%s%" PRIu64, val < 0 ? "-" : "", ival);
++                    status->flags |= TypeWasNotNative;   /* mark this integer number as a double */
++                } else {
++                    /* this number is definitely not a 64-bit integer */
++                    r = fprintf(out, "%." DBL_DECIMAL_DIG_STR "g", val);
++                }
+             } else {
+                 /* this number is definitely not a 64-bit integer */
+                 r = fprintf(out, "%." DBL_DECIMAL_DIG_STR "g", val);
