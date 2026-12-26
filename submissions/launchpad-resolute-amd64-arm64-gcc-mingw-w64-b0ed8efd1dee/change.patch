@@ -1,0 +1,55 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -26,7 +26,16 @@
+ export NO_PKG_MANGLE=1
+ 
+ target_version := 15
++# The 32-bit MinGW-w64 target needs a host compiler which can emit
++# 32-bit x86 code; that is only the case on x86 hosts (and on a few
++# other architectures with a suitable multilib setup).  On hosts such
++# as arm64 the bootstrap compiler cannot produce i686 objects, so the
++# 32-bit target is skipped there.
++i686_host_arches := amd64 i386 x32
++target32 :=
++ifneq (,$(filter $(DEB_HOST_ARCH),$(i686_host_arches)))
+ target32 := i686-w64-mingw32
++endif
+ target64 := x86_64-w64-mingw32
+ targetucrt := x86_64-w64-mingw32ucrt
+ targets := $(target32) $(target64)
+@@ -284,10 +293,13 @@
+ 	cp $(upstream_dir)/gcc/BASE-VER.orig $(upstream_dir)/gcc/BASE-VER || \
+ 	cp $(upstream_dir)/gcc/BASE-VER $(upstream_dir)/gcc/BASE-VER.orig; \
+ 	touch -r $(top_dir)/debian/changelog $(upstream_dir)/gcc/BASE-VER; \
+-	mkdir -p $(build_dir)/$(target32)-bootstrap $(build_dir)/$(target64)-bootstrap $(build_dir)/$(targetucrt)-bootstrap; \
+-	target=$(target32); \
+-	cd $(build_dir)/$(target32)-bootstrap && $(upstream_dir)/configure \
+-		$(CONFFLAGS) $(BOOTFLAGS) $(FLAGS32); \
++	mkdir -p $(build_dir)/$(target64)-bootstrap $(build_dir)/$(targetucrt)-bootstrap; \
++	if [ -n "$(target32)" ]; then \
++		mkdir -p $(build_dir)/$(target32)-bootstrap; \
++		target=$(target32); \
++		cd $(build_dir)/$(target32)-bootstrap && $(upstream_dir)/configure \
++			$(CONFFLAGS) $(BOOTFLAGS) $(FLAGS32); \
++	fi; \
+ 	for target in $(target64) $(targetucrt); do \
+ 	cd $(build_dir)/$${target}-bootstrap && $(upstream_dir)/configure \
+ 		$(CONFFLAGS) $(BOOTFLAGS) $(FLAGS64); \
+@@ -297,10 +309,13 @@
+ 	for threads in $(threads); do \
+ 		echo $(base_version)-$$threads > $(upstream_dir)/gcc/BASE-VER; \
+ 		touch -r $(top_dir)/debian/changelog $(upstream_dir)/gcc/BASE-VER; \
+-		mkdir -p $(build_dir)/$(target32)-$$threads $(build_dir)/$(target64)-$$threads; \
+-		target=$(target32); \
+-		cd $(build_dir)/$(target32)-$$threads && $(upstream_dir)/configure \
+-			$(CONFFLAGS) $(FULLFLAGS) $(THREADFLAGS) $(FLAGS32); \
++		mkdir -p $(build_dir)/$(target64)-$$threads; \
++		if [ -n "$(target32)" ]; then \
++			mkdir -p $(build_dir)/$(target32)-$$threads; \
++			target=$(target32); \
++			cd $(build_dir)/$(target32)-$$threads && $(upstream_dir)/configure \
++				$(CONFFLAGS) $(FULLFLAGS) $(THREADFLAGS) $(FLAGS32); \
++		fi; \
+ 		target=$(target64); \
+ 		cd $(build_dir)/$(target64)-$$threads && $(upstream_dir)/configure \
+ 			$(CONFFLAGS) $(FULLFLAGS) $(THREADFLAGS) $(FLAGS64); \
