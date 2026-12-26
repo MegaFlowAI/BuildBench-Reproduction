@@ -1,0 +1,12 @@
+--- a/SConstruct
++++ b/SConstruct
+@@ -33,7 +33,8 @@
+ # Libraries
+ libregfi_static = env.Library(lib_src)
+ libregfi = env.SharedLibrary(lib_src, LIBS=['m','pthread', 'talloc'], 
+-                             SHLIBVERSION=ABI_VERSION)
++                             SHLIBVERSION=ABI_VERSION,
++                             LINKFLAGS='-fPIC -shared ' + os.environ.get('LDFLAGS','-z relro -z now'))
+ 
+ 
+ # Executables

@@ -1,0 +1,19 @@
+--- a/cmake/Cuda.cmake
++++ b/cmake/Cuda.cmake
+@@ -181,6 +181,16 @@
+   gloo_list_append_if_unique(GLOO_NVCC_FLAGS "-Xcompiler" "-fPIC")
+ endif()
+ 
++# On AArch64, glibc's <bits/math-vector.h> declares SVE/Advanced SIMD
++# vector types (__Float32x4_t, __SVFloat64_t, ...) that are only defined
++# when the compiler advertises the corresponding feature macros.  nvcc
++# preprocesses the host headers with the host compiler, so these macros
++# must be passed through explicitly, otherwise the CUDA compiler
++# identification (and every .cu file) fails to compile.
++if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64|ARM64)")
++  gloo_list_append_if_unique(GLOO_NVCC_FLAGS "-Xcompiler" "-D__ARM_FEATURE_SVE_BITS=0")
++endif()
++
+ if(GLOO_USE_CUDA_TOOLKIT)
+   # Convert list to space-separated string
+   string(REPLACE ";" " " CMAKE_CUDA_FLAGS "${GLOO_NVCC_FLAGS}")

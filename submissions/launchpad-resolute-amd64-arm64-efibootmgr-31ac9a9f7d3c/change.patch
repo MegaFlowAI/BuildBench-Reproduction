@@ -1,0 +1,22 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -6,7 +6,13 @@
+ export DH_OPTIONS=-v
+ 
+ ifeq ($(DEB_TARGET_ARCH),arm64)
+-        DEB_LDFLAGS_MAINT_APPEND=-Wl,-z,gcs-report-dynamic=none
++        # Upstream links with -Wl,--fatal-warnings, and -mbranch-protection=standard
++        # makes the linker require GCS property notes on all shared library
++        # dependencies.  libpopt (and others) lack those notes, so the GCS
++        # warning becomes a fatal error.  Drop the GCS marking on arm64.
++        DEB_CFLAGS_MAINT_STRIP := -mbranch-protection=standard
++        DEB_LDFLAGS_MAINT_STRIP := -mbranch-protection=standard
++        DEB_LDFLAGS_MAINT_APPEND := -Wl,-z,gcs-report-dynamic=none
+ endif
+ 
+ EFIDIR ?= $(shell dpkg-vendor --query vendor | awk '{ print tolower($$0) }')
+@@ -23,4 +29,3 @@
+ 
+ override_dh_auto_clean:
+ 	dh_auto_clean -- EFIDIR=$(EFIDIR)
+-

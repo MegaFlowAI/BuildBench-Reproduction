@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -40,7 +40,9 @@
+ export DEB_CFLAGS_APPEND=-mlong-jump-table-offsets
+ export DEB_CXXFLAGS_APPEND=-mlong-jump-table-offsets
+ endif
+-build_flags:=$(shell dpkg-buildflags --export=configure) INHIBIT_LIBC_CFLAGS="-DUSE_TM_CLONE_REGISTRY=0"
++# -fcf-protection is only meaningful for the host (x86_64) target; it must not
++# be propagated to the riscv64-unknown-elf target compiler, which rejects it.
++build_flags:=$(shell dpkg-buildflags --export=configure | sed -e 's/-fcf-protection[^ "]*//g') INHIBIT_LIBC_CFLAGS="-DUSE_TM_CLONE_REGISTRY=0"
+ 
+ target_tools=\
+ 	AR_FOR_TARGET=$(target)-ar \

@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -9,6 +9,14 @@
+ 
+ 
+ CMAKE_FLAGS = -DCastXML_INSTALL_DOC_DIR:STRING=/usr/share/doc/castxml
++
++# The clang-17 headers installed on the target architecture may be
++# inconsistent with the clang-17 headers used to build the package on the
++# host architecture (e.g. AttrTokenKinds.inc referencing __arm_streaming
++# while TokenKinds.def does not define it).  Force the build to use the
++# clang headers that match the installed libclang-17-dev by pointing
++# CMake at the versioned clang-17 CMake package explicitly.
++CMAKE_FLAGS += -DClang_DIR=/usr/lib/cmake/clang-17 -DLLVM_DIR=/usr/lib/llvm-17/lib/cmake/llvm
+ 
+ %:
+ 	dh $@

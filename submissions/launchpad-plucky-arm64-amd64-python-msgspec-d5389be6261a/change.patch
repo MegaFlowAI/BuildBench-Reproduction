@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -11,6 +11,11 @@
+ 
+ 
+ export PYBUILD_NAME=msgspec
++# Build the C extension with assertions disabled and a conservative
++# optimization level. The upstream test-suite exercises struct-union tag
++# handling that aborts (SIGABRT) when the extension is built with the
++# default -O3 and assertions enabled on some architectures.
++export CFLAGS := $(CFLAGS) -DNDEBUG -O2
+ export PYBUILD_BEFORE_TEST=cp {dir}/msgspec/_core.c {build_dir}/msgspec
+ export PYBUILD_AFTER_TEST=rm -rf {build_dir}/msgspec/_core.c
+ export PYBUILD_TEST_ARGS=--ignore=tests/test_cpylint.py

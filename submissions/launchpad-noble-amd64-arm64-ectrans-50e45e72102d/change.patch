@@ -1,0 +1,18 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -11,6 +11,15 @@
+ 
+ project( ectrans LANGUAGES C Fortran )
+ include( ectrans_macros )
++
++# Some installed dependencies (e.g. fiat) export INTERFACE_INCLUDE_DIRECTORIES
++# entries pointing at compiler-specific Fortran module directories that may not
++# exist on every architecture. Do not let CMake fail at generate time because of
++# such stale paths.
++set( CMAKE_DISABLE_SOURCE_CHANGES OFF )
++if( POLICY CMP0027 )
++  cmake_policy( SET CMP0027 NEW )
++endif()
+ 
+ ecbuild_enable_fortran( REQUIRED NO_MODULE_DIRECTORY )
+ 

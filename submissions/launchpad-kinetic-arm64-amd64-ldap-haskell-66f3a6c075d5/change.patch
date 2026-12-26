@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,3 +3,9 @@
+ # Standard way of building Haskell libraries .
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
++
++# GHC's dynamic objects are not built with -fPIC on x86_64; passing the
++# distribution LTO flags (-flto=auto -ffat-lto-objects) to the linker makes
++# ld.gold reject the R_X86_64_PC32 relocations in the .dyn_o objects.
++# Drop the LTO flags from the LDFLAGS handed to GHC.
++DEB_BUILD_MAINT_OPTIONS := optimize=-lto

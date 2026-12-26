@@ -1,0 +1,14 @@
+--- a/test/test_pyfftw_dask_interface.py
++++ b/test/test_pyfftw_dask_interface.py
+@@ -255,6 +255,11 @@
+                         # Make sure a warning is raised
+                         self.assertIs(
+                                 w[-1].category, numpy.ComplexWarning)
++
++        # The dask interface returns a lazy dask array, so the comparison
++        # must be computed before it can be asserted upon.
++        if hasattr(output_array, 'compute'):
++            output_array = output_array.compute()
+ 
+         self.assertTrue(
+                 numpy.allclose(output_array, test_out_array,
