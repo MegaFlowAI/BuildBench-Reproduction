@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,4 +1,10 @@
+ #!/usr/bin/make -f
++
++# GHC's linker (ld.gold) cannot handle -Wl,-Bsymbolic-functions when linking
++# the shared library: it produces "requires dynamic R_X86_64_PC32 reloc ...
++# which may overflow at runtime; recompile with -fPIC".  Strip it from the
++# LDFLAGS that hlibrary.mk forwards to GHC via --ghc-option=-optl...
++export DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions
+ 
+ DEB_ENABLE_TESTS = yes
+ DEB_SETUP_BIN_NAME = debian/hlibrary.setup
