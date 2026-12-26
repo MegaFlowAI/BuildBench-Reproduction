@@ -1,0 +1,73 @@
+--- a/src/chromium_ec/portio.rs
++++ b/src/chromium_ec/portio.rs
+@@ -5,7 +5,10 @@
+ use alloc::vec;
+ use alloc::vec::Vec;
+ use core::convert::TryInto;
+-#[cfg(target_os = "linux")]
++#[cfg(all(
++    target_os = "linux",
++    any(target_arch = "x86", target_arch = "x86_64")
++))]
+ use libc::ioperm;
+ use log::Level;
+ #[cfg(target_os = "linux")]
+@@ -109,7 +112,10 @@
+         return true;
+     }
+ 
+-    #[cfg(target_os = "linux")]
++    #[cfg(all(
++        target_os = "linux",
++        any(target_arch = "x86", target_arch = "x86_64")
++    ))]
+     unsafe {
+         // 8 for request/response header, 0xFF for response
+         let res = ioperm(EC_LPC_ADDR_HOST_ARGS as u64, 8 + 0xFF, 1);
+--- a/src/chromium_ec/portio_mec.rs
++++ b/src/chromium_ec/portio_mec.rs
+@@ -5,7 +5,10 @@
+ use log::Level;
+ 
+ use super::portio_hwio::{Io, Pio};
+-#[cfg(target_os = "linux")]
++#[cfg(all(
++    target_os = "linux",
++    any(target_arch = "x86", target_arch = "x86_64")
++))]
+ use libc::ioperm;
+ 
+ // I/O addresses for host command
+@@ -23,7 +26,10 @@
+ const _MEC_LPC_DATA_REGISTER3: u16 = 0x0807;
+ 
+ pub fn init() -> bool {
+-    #[cfg(target_os = "linux")]
++    #[cfg(all(
++        target_os = "linux",
++        any(target_arch = "x86", target_arch = "x86_64")
++    ))]
+     unsafe {
+         let res = ioperm(EC_LPC_ADDR_HOST_DATA as u64, 8, 1);
+         if res != 0 {
+@@ -32,6 +38,20 @@
+         }
+         let res = ioperm(MEC_LPC_ADDRESS_REGISTER0 as u64, 10, 1);
+         assert_eq!(res, 0);
++    }
++
++    // On non-x86 Linux there is no ioperm(); port access goes through
++    // /dev/port (see portio_hwio), which requires root. Report failure when
++    // we cannot get access so callers fall back to another driver.
++    #[cfg(all(
++        target_os = "linux",
++        not(any(target_arch = "x86", target_arch = "x86_64"))
++    ))]
++    {
++        if !nix::unistd::Uid::effective().is_root() {
++            error!("Must be root to use port based I/O for EC communication.");
++            return false;
++        }
+     }
+ 
+     true
