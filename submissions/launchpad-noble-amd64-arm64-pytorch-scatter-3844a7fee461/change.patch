@@ -1,0 +1,71 @@
+--- a/setup.py
++++ b/setup.py
+@@ -5,17 +5,26 @@
+ import sys
+ from itertools import product
+ 
+-import torch
+ from setuptools import find_packages, setup
+-from torch.__config__ import parallel_info
+-from torch.utils.cpp_extension import (CUDA_HOME, BuildExtension, CppExtension,
+-                                       CUDAExtension)
++
++# `setup.py clean` (and other metadata-only commands) must not require a
++# working PyTorch installation, so import torch lazily.
++try:
++    import torch
++    from torch.__config__ import parallel_info
++    from torch.utils.cpp_extension import (CUDA_HOME, BuildExtension,
++                                           CppExtension, CUDAExtension)
++except ImportError:  # pragma: no cover
++    torch = None
++    CUDA_HOME = None
++    parallel_info = None
++    BuildExtension = CppExtension = CUDAExtension = None
+ 
+ __version__ = '2.1.1'
+ URL = 'https://github.com/rusty1s/pytorch_scatter'
+ 
+ WITH_CUDA = False
+-if torch.cuda.is_available():
++if torch is not None and torch.cuda.is_available():
+     WITH_CUDA = CUDA_HOME is not None or torch.version.hip
+ suffices = ['cpu', 'cuda'] if WITH_CUDA else ['cpu']
+ if os.getenv('FORCE_CUDA', '0') == '1':
+@@ -114,7 +123,7 @@
+ 
+ # work-around hipify abs paths
+ include_package_data = True
+-if torch.cuda.is_available() and torch.version.hip:
++if torch is not None and torch.cuda.is_available() and torch.version.hip:
+     include_package_data = False
+ 
+ setup(
+@@ -131,11 +140,11 @@
+     extras_require={
+         'test': test_requires,
+     },
+-    ext_modules=get_extensions() if not BUILD_DOCS else [],
++    ext_modules=get_extensions() if (not BUILD_DOCS and torch is not None) else [],
+     cmdclass={
+         'build_ext':
+         BuildExtension.with_options(no_python_abi_suffix=True, use_ninja=False)
+-    },
++    } if BuildExtension is not None else {},
+     packages=find_packages(),
+     include_package_data=include_package_data,
+ )
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,6 +5,11 @@
+ #export DH_VERBOSE = 1
+ 
+ export PYBUILD_NAME = torch-scatter
++
++# python3-torch is only built for the default Python 3 interpreter, so the
++# extension modules can only be built for that one.  Restrict pybuild to the
++# default interpreter instead of iterating over every supported version.
++export PYBUILD_INTERPRETERS = python3
+ 
+ %:
+ 	dh $@ --buildsystem=pybuild

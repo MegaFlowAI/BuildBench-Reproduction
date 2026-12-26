@@ -1,0 +1,81 @@
+--- a/test/lib/server.c
++++ b/test/lib/server.c
+@@ -1,7 +1,33 @@
++#include <errno.h>
++#include <sys/resource.h>
+ #include <unistd.h>
+ 
+ #include "fs.h"
+ #include "server.h"
++
++/* Make sure the process has enough file descriptors available for the
++ * whole test suite, which keeps many sockets and database files open at
++ * the same time.  The default soft limit (often 1024) can be exhausted
++ * when several servers are started in the same process, making socket()
++ * fail with EMFILE. */
++static void raiseFileDescriptorLimit(void)
++{
++	struct rlimit rl;
++	static bool done = false;
++
++	if (done) {
++		return;
++	}
++	done = true;
++
++	if (getrlimit(RLIMIT_NOFILE, &rl) != 0) {
++		return;
++	}
++	if (rl.rlim_cur < rl.rlim_max) {
++		rl.rlim_cur = rl.rlim_max;
++		(void)setrlimit(RLIMIT_NOFILE, &rl);
++	}
++}
+ 
+ static int endpointConnect(void *data, const char *address, int *fd)
+ {
+@@ -12,18 +38,32 @@
+ 	memset(&addr, 0, sizeof addr);
+ 	addr.sun_family = AF_UNIX;
+ 	strcpy(addr.sun_path + 1, address + 1);
++	raiseFileDescriptorLimit();
+ 	*fd = socket(AF_UNIX, SOCK_STREAM, 0);
++	if (*fd == -1) {
++		munit_errorf("socket(): %s (errno=%d)", strerror(errno),
++			     errno);
++	}
+ 	munit_assert_int(*fd, !=, -1);
+ 	rv = connect(*fd, (struct sockaddr *)&addr,
+ 		     sizeof(sa_family_t) + strlen(address + 1) + 1);
+ 	return rv;
+ }
+ 
++/* Raise the file descriptor soft limit once, so that tests which start
++ * several servers in the same process don't run out of descriptors. */
++void test_server_raise_fd_limit(void)
++{
++	raiseFileDescriptorLimit();
++}
++
+ void test_server_setup(struct test_server *s,
+ 		       const unsigned id,
+ 		       const MunitParameter params[])
+ {
+ 	(void)params;
++
++	raiseFileDescriptorLimit();
+ 
+ 	s->id = id;
+ 	sprintf(s->address, "@%u", id);
+--- a/test/lib/server.h
++++ b/test/lib/server.h
+@@ -25,6 +25,9 @@
+ 	struct client_proto client;    /* Connected client. */
+ 	struct test_server *others[5]; /* Other servers, by ID-1. */
+ };
++
++/* Raise the process file descriptor soft limit, if possible. */
++void test_server_raise_fd_limit(void);
+ 
+ /* Initialize the test server. */
+ void test_server_setup(struct test_server *s,

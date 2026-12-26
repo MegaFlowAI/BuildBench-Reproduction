@@ -1,0 +1,28 @@
+--- a/cmake/KDAB/modules/KDCompilerFlags.cmake
++++ b/cmake/KDAB/modules/KDCompilerFlags.cmake
+@@ -67,8 +67,14 @@
+    OR (CMAKE_CXX_COMPILER_ID STREQUAL "Intel" AND NOT WIN32)
+ )
+     # Linker warnings should be treated as errors
+-    set(CMAKE_SHARED_LINKER_FLAGS "-Wl,--fatal-warnings ${CMAKE_SHARED_LINKER_FLAGS}")
+-    set(CMAKE_MODULE_LINKER_FLAGS "-Wl,--fatal-warnings ${CMAKE_MODULE_LINKER_FLAGS}")
++    # Distributions can disable this (e.g. when the toolchain emits warnings
++    # about system libraries that the project cannot fix, such as the aarch64
++    # GCS property note warnings).
++    option(KDSoap_FATAL_LINKER_WARNINGS "Treat linker warnings as errors" ON)
++    if(KDSoap_FATAL_LINKER_WARNINGS)
++        set(CMAKE_SHARED_LINKER_FLAGS "-Wl,--fatal-warnings ${CMAKE_SHARED_LINKER_FLAGS}")
++        set(CMAKE_MODULE_LINKER_FLAGS "-Wl,--fatal-warnings ${CMAKE_MODULE_LINKER_FLAGS}")
++    endif()
+ 
+     string(TOUPPER "CMAKE_CXX_FLAGS_${CMAKE_BUILD_TYPE}" compileflags)
+     if("${CMAKE_CXX_FLAGS} ${${compileflags}}" MATCHES "-fsanitize")
+--- a/debian/rules
++++ b/debian/rules
+@@ -6,5 +6,6 @@
+ override_dh_auto_configure:
+ 	dh_auto_configure -- \
+ 		-DKDSoap_QT6=ON \
++		-DKDSoap_FATAL_LINKER_WARNINGS=OFF \
+ 		-DKDSoap_EXAMPLES=OFF \
+ 		-DKDSoap_DOCS=$(if $(filter libkdsoap-doc, $(shell dh_listpackages)),ON,OFF)

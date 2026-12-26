@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,5 +1,11 @@
+ #!/usr/bin/make -f
+ export DEB_BUILD_MAINT_OPTIONS = hardening=-all
++# dpkg-dev on this series emits -fno-cf-protection when the cf-protection
++# hardening feature is disabled, but the compiler in use does not understand
++# that option, which breaks the CMake compiler sanity check. Strip it from the
++# flags handed to the compiler instead of disabling hardening globally.
++export DEB_CFLAGS_MAINT_STRIP = -fno-cf-protection
++export DEB_CXXFLAGS_MAINT_STRIP = -fno-cf-protection
+ 
+ ifneq ($(filter $(DEB_HOST_ARCH),armel mipsel powerpc),)
+ CMAKEFLAGS += -DCMAKE_CXX_STANDARD_LIBRARIES=-latomic

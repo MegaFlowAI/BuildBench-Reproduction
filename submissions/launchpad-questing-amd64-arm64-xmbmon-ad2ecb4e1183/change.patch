@@ -1,0 +1,69 @@
+--- a/io_cpu.h
++++ b/io_cpu.h
+@@ -1,10 +1,26 @@
+ #if !defined(__io_cpu_h__)
+ #define	__io_cpu_h__
+ 
++/*
++ * Direct port I/O (inb/outb and iopl()) only exists on x86.
++ * On other architectures the hardware monitor chips cannot be reached
++ * through I/O ports at all, so provide stubs that report failure instead
++ * of pulling in <sys/io.h> and x86 inline assembler.
++ */
++#if defined(__i386__) || defined(__x86_64__) || defined(__amd64__) || \
++    defined(__ia64__) || defined(__i386) || defined(__x86_64)
++#define XMBMON_HAVE_PORT_IO 1
++#endif
++
+ #ifdef LINUX				/* LINUX */
++#ifdef XMBMON_HAVE_PORT_IO
+ #include <sys/io.h>
+ #define   SET_IOPL()	iopl(3)
+ #define RESET_IOPL()	iopl(0)
++#else				/* no port I/O on this architecture */
++#define   SET_IOPL()	(-1)
++#define RESET_IOPL()	do { } while (0)
++#endif
+ 
+ #elif defined(__svr4__)		/* Solaris for x86 */
+ #include <sys/sysi86.h>
+@@ -33,6 +49,8 @@
+ /*
+  * These assume GCC is being used with GAS.
+  */
++
++#ifdef XMBMON_HAVE_PORT_IO
+ 
+ static __inline__ unsigned char
+ my_inb(unsigned short port)
+@@ -84,4 +102,20 @@
+ #define OUTl(x,y)	my_outl((x),(y))
+ #define WAIT	my_outb(0xEB,0x00)
+ 
++#else	/* !XMBMON_HAVE_PORT_IO */
++
++/*
++ * No port I/O on this architecture: the accessors are never reached
++ * because OpenIO() fails first, but they still have to compile.
++ */
++#define INb(x)		((unsigned char) 0xFF)
++#define INw(x)		((unsigned short) 0xFFFF)
++#define INl(x)		((unsigned int) 0xFFFFFFFFU)
++#define OUTb(x,y)	do { (void)(x); (void)(y); } while (0)
++#define OUTw(x,y)	do { (void)(x); (void)(y); } while (0)
++#define OUTl(x,y)	do { (void)(x); (void)(y); } while (0)
++#define WAIT		do { } while (0)
++
++#endif	/* XMBMON_HAVE_PORT_IO */
++
+ #endif	/*__io_cpu_h__*/
+--- a/pci_pm.c
++++ b/pci_pm.c
+@@ -103,6 +103,7 @@
+ 	u_char dev, fun;
+ 	int ret = 0, inq_smbba = 0;
+ 
++	*hwm_base = *smb_base = 0;
+ 	if(OpenIO() == -1) return -1;
+ 	*hwm_base = *smb_base = 0;
+ 	for (dev = 0; dev < PCI_DEVM; ++dev) {

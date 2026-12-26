@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -13,6 +13,10 @@
+ endif
+ export DEB_LDFLAGS_MAINT_APPEND=-Wl,-Bsymbolic-functions
+ export DEB_BUILD_MAINT_OPTIONS=hardening=-all,+format,+relro
++# dpkg-buildflags emits -fno-cf-protection for hardening=-all on amd64, but
++# gcc does not accept that option (only -fcf-protection exists). Strip it so
++# the compiler probe in configure succeeds.
++export DEB_CFLAGS_MAINT_STRIP=-fno-cf-protection
+ 
+ %:
+ 	dh  $@  --with movetousr

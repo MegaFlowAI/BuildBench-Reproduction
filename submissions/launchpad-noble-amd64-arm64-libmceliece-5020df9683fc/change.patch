@@ -1,0 +1,17 @@
+--- a/compilers/default
++++ b/compilers/default
+@@ -1,2 +1 @@
+-gcc -Wall -fPIC -fwrapv -O2
+-clang -Wall -fPIC -fwrapv -Qunused-arguments -O2
++${CC:-gcc} -Wall -fPIC -fwrapv -O2
+--- a/debian/rules
++++ b/debian/rules
+@@ -22,7 +22,7 @@
+ 	# disable duplicit portable implementation (reproducible build)
+ 	chmod +t crypto_xof/shake256/tweet
+ 	# run configure
+-	./configure --prefix=/usr
++	./configure --prefix=/usr --host=$(DEB_HOST_GNU_TYPE)
+ 
+ override_dh_auto_clean:
+ 	rm -rf ./build

@@ -1,0 +1,20 @@
+--- a/exporters/otlp/src/otlp_http_client.cc
++++ b/exporters/otlp/src/otlp_http_client.cc
+@@ -339,6 +339,17 @@
+     }
+   }
+ 
++  /**
++   * Detach the owner/session binding without releasing the session. Used when the
++   * session is being torn down by the client itself, so that a late callback can
++   * never touch an already destroyed session.
++   */
++  void Detach() noexcept
++  {
++    owner_   = nullptr;
++    session_ = nullptr;
++  }
++
+   void Bind(OtlpHttpClient *owner,
+             const opentelemetry::ext::http::client::Session &session) noexcept
+   {

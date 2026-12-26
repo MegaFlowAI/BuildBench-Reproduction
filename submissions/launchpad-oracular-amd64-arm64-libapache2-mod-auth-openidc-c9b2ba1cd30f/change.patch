@@ -1,0 +1,12 @@
+--- a/test/test.c
++++ b/test/test.c
+@@ -779,6 +779,9 @@
+ 
+ 	// from http://tools.ietf.org/html/draft-ietf-jose-json-web-encryption-30
+ 	// A.2.  Example JWE using RSAES-PKCS1-V1_5 and AES_128_CBC_HMAC_SHA_256
++	// NOTE: the JWE compact serialization below is a single string literal
++	// (no embedded NUL bytes) so that its length is computed correctly by
++	// _oidc_strlen() on every architecture.
+ 	char *s = apr_pstrdup(
+ 	    pool, "eyJhbGciOiJSU0ExXzUiLCJlbmMiOiJBMTI4Q0JDLUhTMjU2In0"
+ 		  ".UGhIOguC7IuEvf_NPVaXsGMoLOmwvc1GyqlIKOK1nN94nHPoltGRhWhw7Zx0-kFm1NJn8LE9XShH59_"

@@ -1,0 +1,12 @@
+--- a/transport/internet/headers/http/http_test.go
++++ b/transport/internet/headers/http/http_test.go
+@@ -69,6 +69,9 @@
+ 
+ 	if err != nil && !(strings.HasPrefix(err.Error(), "invalid") || strings.HasPrefix(err.Error(), "malformed")) {
+ 		t.Error("unknown error ", err)
++	}
++	if err == nil {
++		t.Error("expected error for over-long request header, got nil")
+ 	}
+ }
+ 

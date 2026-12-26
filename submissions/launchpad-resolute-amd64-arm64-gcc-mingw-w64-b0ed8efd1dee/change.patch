@@ -1,0 +1,45 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -89,8 +89,24 @@
+ # Hardening on the host, none on the target
+ # Format fails the build currently; using PIE produces a compiler
+ # which can't build with pre-compiled headers
++# The host hardening flags are only valid for the build machine's
++# architecture (e.g. -mbranch-protection=standard on arm64); they must
++# never be passed to the cross compilers used for the target libraries.
+ dpkg_buildflags_host = DEB_BUILD_MAINT_OPTIONS="hardening=+all,-format,-pie" dpkg-buildflags
+ dpkg_buildflags_target = DEB_BUILD_MAINT_OPTIONS="hardening=-all qa=-bug-implicit-func,-elfpackagemetadata" dpkg-buildflags
++
++# The target libraries are built with the cross compilers, which only
++# understand the target's own architecture flags; the host hardening
++# flags (e.g. -mbranch-protection=standard on arm64) must not be passed
++# to them.
++ifneq (,$(filter $(DEB_HOST_ARCH),arm64 armhf armel))
++  target_arch_flags = -mbranch-protection=% -mno-omit-leaf-frame-pointer
++else ifneq (,$(filter $(DEB_HOST_ARCH),amd64 i386 x32))
++  target_arch_flags = -fcf-protection% -mshstk
++else
++  target_arch_flags =
++endif
++filter_target_arch_flags = $(filter-out $(target_arch_flags),$(1))
+ 
+ ifeq (,$(filter stage1,$(DEB_BUILD_PROFILES)))
+ CC = gcc-$(target_version)
+@@ -101,7 +117,7 @@
+ BUILDFLAGS = CFLAGS CPPFLAGS CXXFLAGS FCFLAGS FFLAGS LDFLAGS
+ export $(BUILDFLAGS) $(patsubst %,%_FOR_TARGET,$(BUILDFLAGS))
+ $(foreach flag,$(BUILDFLAGS),$(eval $(flag) := $(shell $(dpkg_buildflags_host) --get $(flag))))
+-$(foreach flag,$(BUILDFLAGS),$(eval $(flag)_FOR_TARGET := $(shell $(dpkg_buildflags_target) --get $(flag))))
++$(foreach flag,$(BUILDFLAGS),$(eval $(flag)_FOR_TARGET := $(call filter_target_arch_flags,$(shell $(dpkg_buildflags_target) --get $(flag)))))
+ CFLAGS += -Wall
+ CFLAGS_FOR_TARGET += -Wall
+ CXXFLAGS += -Wall
+@@ -109,7 +125,7 @@
+ LDFLAGS_FOR_TARGET += -Wl,--as-needed
+ 
+ # libgfortran doesn't handle FCFLAGS_FOR_TARGET, override FCFLAGS
+-FCFLAGS := $(shell $(dpkg_buildflags_target) --get FCFLAGS)
++FCFLAGS := $(call filter_target_arch_flags,$(shell $(dpkg_buildflags_target) --get FCFLAGS))
+ 
+ # Number of jobs to run for build
+ ifeq (no,$(USE_NJOBS))

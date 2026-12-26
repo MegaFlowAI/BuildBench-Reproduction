@@ -1,0 +1,30 @@
+--- a/py.ml
++++ b/py.ml
+@@ -2562,9 +2562,24 @@
+          (Pytypes.file_map Unix.descr_of_in_channel file) filename 1 None)
+ 
+   let file file filename start globals locals =
+-    let fd = Pytypes.file_map Unix.descr_of_in_channel file in
+-    check_not_null
+-      (Pywrappers.pyrun_fileexflags fd filename start globals locals 1 None)
++    match file with
++    | Pytypes.Filename filename' ->
++        (* Pytypes.file_map leaves a [Filename] unchanged, which cannot be
++           turned into a C [FILE *].  Open the file ourselves so that the
++           stub always receives a real channel. *)
++        let channel = open_in_bin filename' in
++        Fun.protect
++          ~finally:(fun () -> close_in_noerr channel)
++          (fun () ->
++            let fd = Pytypes.file_map Unix.descr_of_in_channel
++                (Pytypes.Channel channel) in
++            check_not_null
++              (Pywrappers.pyrun_fileexflags fd filename start globals locals
++                 1 None))
++    | Pytypes.Channel _ ->
++        let fd = Pytypes.file_map Unix.descr_of_in_channel file in
++        check_not_null
++          (Pywrappers.pyrun_fileexflags fd filename start globals locals 1 None)
+ 
+   let interactive_one channel name =
+     let fd = Channel (Unix.descr_of_in_channel channel) in
