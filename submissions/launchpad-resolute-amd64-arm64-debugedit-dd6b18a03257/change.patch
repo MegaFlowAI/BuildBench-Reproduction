@@ -1,0 +1,34 @@
+--- a/scripts/find-debuginfo.in
++++ b/scripts/find-debuginfo.in
+@@ -547,10 +547,27 @@
+ 
+   if [ "$check_elf" = "true" ]; then
+     $verbose && echo "$msg $file"
+-    eu-elflint $elflint_opts $debug_opt "$file"
+-    if [ $? -ne 0 ]; then
+-      echo "$check_elf_msg: eu-elflint found issues in $file"
+-      $check_elf_strict && return 1
++    # eu-elflint (elfutils) does not know about the .ARM.attributes
++    # section type (SHT_ARM_ATTRIBUTES, 0x70000003) and reports it as
++    # "unsupported type" on AArch64/ARM binaries.  That is a limitation
++    # of eu-elflint, not a problem with the file, so filter out that
++    # specific diagnostic instead of failing the check.
++    local elflint_out
++    elflint_out=$(eu-elflint $elflint_opts $debug_opt "$file" 2>&1)
++    local elflint_res=$?
++    if [ -n "$elflint_out" ]; then
++      printf '%s\n' "$elflint_out" |
++        grep -v "section \[[0-9]*\] '\.ARM\.attributes' has unsupported type" >&2
++    fi
++    if [ $elflint_res -ne 0 ]; then
++      local remaining
++      remaining=$(printf '%s\n' "$elflint_out" |
++        grep -v "section \[[0-9]*\] '\.ARM\.attributes' has unsupported type" |
++        grep -c .)
++      if [ "$remaining" -ne 0 ]; then
++        echo "$check_elf_msg: eu-elflint found issues in $file"
++        $check_elf_strict && return 1
++      fi
+     fi
+   fi
+   return 0
