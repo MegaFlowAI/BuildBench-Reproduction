@@ -1,0 +1,15 @@
+--- a/evtxtools/message_handle.c
++++ b/evtxtools/message_handle.c
+@@ -160,6 +160,12 @@
+ 		{
+ 			libfcache_cache_free(
+ 			 &( ( *message_handle )->resource_file_cache ),
++			 NULL );
++		}
++		if( ( *message_handle )->mui_resource_file_cache != NULL )
++		{
++			libfcache_cache_free(
++			 &( ( *message_handle )->mui_resource_file_cache ),
+ 			 NULL );
+ 		}
+ 		if( ( *message_handle )->path_handle != NULL )
