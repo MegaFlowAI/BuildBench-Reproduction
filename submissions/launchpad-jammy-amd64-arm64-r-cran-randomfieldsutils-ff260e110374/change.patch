@@ -1,0 +1,48 @@
+--- a/inst/include/Basic_utils.h
++++ b/inst/include/Basic_utils.h
+@@ -339,7 +339,9 @@
+ 
+ #ifndef GPU_NEEDS  // not a proper installation
+ #define GPU_NEEDS Inone
+-#define LINUXCPUID
++#if defined __x86_64__ || defined __i386__
++  #define LINUXCPUID
++#endif
+ #endif					   
+ 
+ 
+--- a/inst/include/zzz_RandomFieldsUtils.h
++++ b/inst/include/zzz_RandomFieldsUtils.h
+@@ -240,7 +240,7 @@
+   #else
+     #error Puzzled about the underlying system. Please contact maintainer.
+   #endif
+-#elif defined LINUXCPUID
++#elif defined LINUXCPUID && (defined __x86_64__ || defined __i386__)
+   #define AVAILABLE_SIMD static inline bool				\
+     Available(unsigned Blatt, int Register, int Bit) {			\
+       uint32_t s[4];							\
+--- a/src/Basic_utils.h
++++ b/src/Basic_utils.h
+@@ -339,7 +339,9 @@
+ 
+ #ifndef GPU_NEEDS  // not a proper installation
+ #define GPU_NEEDS Inone
+-#define LINUXCPUID
++#if defined __x86_64__ || defined __i386__
++  #define LINUXCPUID
++#endif
+ #endif					   
+ 
+ 
+--- a/src/zzz_RandomFieldsUtils.h
++++ b/src/zzz_RandomFieldsUtils.h
+@@ -240,7 +240,7 @@
+   #else
+     #error Puzzled about the underlying system. Please contact maintainer.
+   #endif
+-#elif defined LINUXCPUID
++#elif defined LINUXCPUID && (defined __x86_64__ || defined __i386__)
+   #define AVAILABLE_SIMD static inline bool				\
+     Available(unsigned Blatt, int Register, int Bit) {			\
+       uint32_t s[4];							\

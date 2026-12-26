@@ -1,0 +1,13 @@
+--- a/transport/internet/headers/http/http_test.go
++++ b/transport/internet/headers/http/http_test.go
+@@ -70,6 +70,10 @@
+ 	if err != nil && !(strings.HasPrefix(err.Error(), "invalid") || strings.HasPrefix(err.Error(), "malformed")) {
+ 		t.Error("unknown error ", err)
+ 	}
++	// A nil error is a valid outcome here: HeaderReader.Read returns (nil, nil)
++	// when the header is accepted and no body bytes remain in the buffer.
++	// Only the error text is checked above, so guard against dereferencing a
++	// nil error.
+ }
+ 
+ func TestConnection(t *testing.T) {
