@@ -1,0 +1,22 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,12 +3,18 @@
+ # export DH_VERBOSE=1
+ 
+ DEB_HOST_MULTIARCH ?= $(shell dpkg-architecture -qDEB_HOST_MULTIARCH)
++DEB_HOST_GNU_TYPE ?= $(shell dpkg-architecture -qDEB_HOST_GNU_TYPE)
+ 
+ %:
+ 	dh $@ --with autoreconf
+ 
+ override_dh_auto_configure:
+-	dh_auto_configure -- --with-pam-dir=/lib/$(DEB_HOST_MULTIARCH)/security 
++	dh_auto_configure -- --with-pam-dir=/lib/$(DEB_HOST_MULTIARCH)/security \
++		CC=$(DEB_HOST_GNU_TYPE)-gcc \
++		LD=$(DEB_HOST_GNU_TYPE)-ld \
++		AR=$(DEB_HOST_GNU_TYPE)-ar \
++		RANLIB=$(DEB_HOST_GNU_TYPE)-ranlib \
++		STRIP=$(DEB_HOST_GNU_TYPE)-strip 
+ 
+ override_dh_fixperms:
+ 	dh_fixperms
