@@ -1,0 +1,171 @@
+--- a/build.rs
++++ b/build.rs
+@@ -26,10 +26,20 @@
+         // "powerpc" => "ppc32",
+         // "powerpc64" => "ppc64",
+         "x86_64" => "x86_64",
++        "aarch64" => "aarch64",
+         _ => {
+             panic!("Unsupported architecture: {}", target);
+         }
+     };
++
++    // aarch64 uses a pure Rust register context (no assembly library needed)
++    if arch == "aarch64" {
++        println!(
++            "dh-cargo:deb-built-using=asm=0={}",
++            env::var("CARGO_MANIFEST_DIR").unwrap()
++        );
++        return;
++    }
+ 
+     let abi = match arch {
+         "arm" | "arm64" => "aapcs",
+--- a/src/detail/aarch64_unix.rs
++++ b/src/detail/aarch64_unix.rs
+@@ -0,0 +1,119 @@
++//! aarch64 (AAPCS64) register context.
++//!
++//! This is a pure Rust implementation of the context switch used by the
++//! generator runtime.  It saves/restores the callee saved general purpose
++//! registers (x19-x28), the frame pointer (x29), the link register (x30) and
++//! the stack pointer (sp), which is exactly the set of registers a C function
++//! is required to preserve across a call.
++
++use crate::detail::{align_down, mut_offset};
++use crate::reg_context::InitFn;
++use crate::stack::Stack;
++
++/// Saved register set of a suspended context.
++///
++/// The layout is `#[repr(C)]` so that the offsets used by the context switch
++/// below are stable.
++#[repr(C)]
++#[derive(Debug)]
++pub struct Registers {
++    /// x19 - x28
++    gpr: [usize; 10],
++    /// x29 (frame pointer)
++    fp: usize,
++    /// x30 (link register)
++    lr: usize,
++    /// sp
++    sp: usize,
++}
++
++impl Registers {
++    pub fn new() -> Registers {
++        Registers {
++            gpr: [0; 10],
++            fp: 0,
++            lr: 0,
++            sp: 0,
++        }
++    }
++
++    #[inline]
++    pub fn prefetch(&self) {
++        // no prefetch hint is emitted for aarch64
++    }
++}
++
++/// Switch from `out_regs` to `in_regs`.
++///
++/// Saves the callee saved registers of the current context into `out_regs`
++/// and loads the registers of `in_regs`.  When `in_regs` was prepared by
++/// `initialize_call_frame` the control flow continues at
++/// `bootstrap_green_task` with `x19` = arg, `x20` = arg2 and `x21` = fptr.
++#[inline(never)]
++pub unsafe extern "C" fn swap_registers(out_regs: *mut Registers, in_regs: *const Registers) {
++    core::arch::asm!(
++        // save the current context
++        "stp x19, x20, [x0, #0]",
++        "stp x21, x22, [x0, #16]",
++        "stp x23, x24, [x0, #32]",
++        "stp x25, x26, [x0, #48]",
++        "stp x27, x28, [x0, #64]",
++        "stp x29, x30, [x0, #80]",
++        "mov x9, sp",
++        "str x9, [x0, #96]",
++        // load the new context
++        "ldp x19, x20, [x1, #0]",
++        "ldp x21, x22, [x1, #16]",
++        "ldp x23, x24, [x1, #32]",
++        "ldp x25, x26, [x1, #48]",
++        "ldp x27, x28, [x1, #64]",
++        "ldp x29, x30, [x1, #80]",
++        "ldr x9, [x1, #96]",
++        "mov sp, x9",
++        // return into the new context
++        "ret",
++        in("x0") out_regs,
++        in("x1") in_regs,
++        options(noreturn),
++    );
++}
++
++/// Trampoline used as the initial return address of a fresh generator stack.
++///
++/// It is entered with `x19` = arg, `x20` = arg2 and `x21` = fptr, and calls
++/// `fptr(arg, arg2)`.
++#[inline(never)]
++pub unsafe extern "C" fn bootstrap_green_task() {
++    core::arch::asm!(
++        "mov x0, x19",
++        "mov x1, x20",
++        "blr x21",
++        // the init function never returns, but be safe
++        "brk #0",
++        options(noreturn),
++    );
++}
++
++pub fn initialize_call_frame(
++    regs: &mut Registers,
++    fptr: InitFn,
++    arg: usize,
++    arg2: *mut usize,
++    stack: &Stack,
++) {
++    let sp = align_down(stack.end());
++
++    // These registers are restored by `swap_registers` and consumed by
++    // `bootstrap_green_task`.
++    regs.gpr[0] = arg; // x19
++    regs.gpr[1] = arg2 as usize; // x20
++    regs.gpr[2] = fptr as usize; // x21
++
++    // Last frame pointer on the stack should be 0
++    regs.fp = 0;
++    // return address of the new context
++    regs.lr = bootstrap_green_task as usize;
++
++    // setup the init stack, 16 byte aligned as required by AAPCS64
++    regs.sp = mut_offset(sp, -2) as usize;
++}
+--- a/src/detail/mod.rs
++++ b/src/detail/mod.rs
+@@ -25,6 +25,10 @@
+ #[path = "x86_64_unix.rs"]
+ pub mod asm;
+ 
++#[cfg(all(unix, target_arch = "aarch64"))]
++#[path = "aarch64_unix.rs"]
++pub mod asm;
++
+ #[cfg(all(windows, target_arch = "x86_64"))]
+ #[path = "x86_64_windows.rs"]
+ pub mod asm;
+--- a/src/stack/mod.rs
++++ b/src/stack/mod.rs
+@@ -9,6 +9,10 @@
+ use std::ptr;
+ 
+ #[cfg(all(unix, target_arch = "x86_64"))]
++#[path = "unix.rs"]
++pub mod sys;
++
++#[cfg(all(unix, target_arch = "aarch64"))]
+ #[path = "unix.rs"]
+ pub mod sys;
+ 
