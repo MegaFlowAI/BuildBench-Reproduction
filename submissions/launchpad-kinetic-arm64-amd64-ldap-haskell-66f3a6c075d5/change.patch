@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,4 +1,10 @@
+ #!/usr/bin/make -f
++
++# -Wl,-Bsymbolic-functions is passed through to GHC as an -optl flag, which
++# makes ld.gold fail on x86_64 with "requires dynamic R_X86_64_PC32 reloc ...
++# which may overflow at runtime; recompile with -fPIC" when linking the
++# shared library.  Strip it from the maintainer LDFLAGS.
++export DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions
+ 
+ # Standard way of building Haskell libraries .
+ include /usr/share/cdbs/1/rules/debhelper.mk

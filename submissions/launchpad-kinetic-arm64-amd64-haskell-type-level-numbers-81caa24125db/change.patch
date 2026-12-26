@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,5 +4,9 @@
+ DEB_DEFAULT_COMPILER = ghc
+ DEB_ENABLE_TESTS = yes
+ 
++# GHC's linker cannot handle -Wl,-Bsymbolic-functions with gold on x86_64
++# (dynamic R_X86_64_PC32 relocations overflow at runtime).
++export DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
