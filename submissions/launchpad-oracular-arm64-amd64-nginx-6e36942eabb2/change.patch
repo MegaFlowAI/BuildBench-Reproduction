@@ -1,0 +1,20 @@
+--- a/debian/control
++++ b/debian/control
+@@ -81,7 +81,7 @@
+ 
+ Package: nginx-core
+ Architecture: all
+-Depends: libnginx-mod-http-geoip2 (>= ${libnginx-mod-geoip2:Version}),
++Depends: libnginx-mod-http-geoip2 (>= ${source:Version}),
+          libnginx-mod-http-image-filter (>= ${source:Version}),
+          libnginx-mod-http-image-filter (<< ${source:Version}.1~),
+          libnginx-mod-http-xslt-filter (>= ${source:Version}),
+@@ -90,7 +90,7 @@
+          libnginx-mod-mail (<< ${source:Version}.1~),
+          libnginx-mod-stream (>= ${source:Version}),
+          libnginx-mod-stream (<< ${source:Version}.1~),
+-         libnginx-mod-stream-geoip2 (>= ${libnginx-mod-geoip2:Version}),
++         libnginx-mod-stream-geoip2 (>= ${source:Version}),
+          nginx (>= ${source:Version}),
+          nginx (<< ${source:Version}.1~),
+          ${misc:Depends},
