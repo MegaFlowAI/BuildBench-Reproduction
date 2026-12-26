@@ -1,0 +1,20 @@
+--- a/cmake/KDAB/modules/KDCompilerFlags.cmake
++++ b/cmake/KDAB/modules/KDCompilerFlags.cmake
+@@ -66,9 +66,14 @@
+    OR (CMAKE_CXX_COMPILER_ID MATCHES "Clang" AND NOT APPLE)
+    OR (CMAKE_CXX_COMPILER_ID STREQUAL "Intel" AND NOT WIN32)
+ )
+-    # Linker warnings should be treated as errors
+-    set(CMAKE_SHARED_LINKER_FLAGS "-Wl,--fatal-warnings ${CMAKE_SHARED_LINKER_FLAGS}")
+-    set(CMAKE_MODULE_LINKER_FLAGS "-Wl,--fatal-warnings ${CMAKE_MODULE_LINKER_FLAGS}")
++    # Linker warnings should be treated as errors.
++    # On aarch64 the linker emits GCS property-note warnings for system
++    # libraries (Qt6, libstdc++, libc) that lack the marking; with
++    # --fatal-warnings those become hard link errors, so skip the flag there.
++    if(NOT CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64)$")
++        set(CMAKE_SHARED_LINKER_FLAGS "-Wl,--fatal-warnings ${CMAKE_SHARED_LINKER_FLAGS}")
++        set(CMAKE_MODULE_LINKER_FLAGS "-Wl,--fatal-warnings ${CMAKE_MODULE_LINKER_FLAGS}")
++    endif()
+ 
+     string(TOUPPER "CMAKE_CXX_FLAGS_${CMAKE_BUILD_TYPE}" compileflags)
+     if("${CMAKE_CXX_FLAGS} ${${compileflags}}" MATCHES "-fsanitize")
