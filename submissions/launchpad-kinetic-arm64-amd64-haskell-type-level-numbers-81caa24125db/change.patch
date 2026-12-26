@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,5 +4,10 @@
+ DEB_DEFAULT_COMPILER = ghc
+ DEB_ENABLE_TESTS = yes
+ 
++# GHC's linker cannot cope with -Wl,-Bsymbolic-functions (and the LTO
++# flags) on x86_64: it produces dynamic R_X86_64_PC32 relocations that
++# overflow at runtime.  Strip them from the flags passed to GHC.
++DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions -flto=auto -ffat-lto-objects
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
