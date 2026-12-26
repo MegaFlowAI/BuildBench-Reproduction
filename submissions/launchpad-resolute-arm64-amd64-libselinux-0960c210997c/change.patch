@@ -1,0 +1,26 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -47,8 +47,13 @@
+ build-all:
+ 	$(MAKE) all $(extra_make_args)
+ 
++# The python bindings are built by setuptools in a single shared "build"
++# directory, so the per-interpreter targets must not run concurrently.
+ build-python-%: build-all
+ 	$(MAKE) pywrap $(extra_make_args) PYTHON=python$*
++ifneq ($(filter-out $*,$(PY3VERSIONS)),)
++build-python-$*: build-python-$(firstword $(filter-out $*,$(PY3VERSIONS)))
++endif
+ 
+ build-ruby-%: build-all
+ 	$(ruby_env) $(MAKE) rubywrap $(extra_make_args) RUBY=$*
+@@ -66,6 +71,9 @@
+ 
+ install-python-%:
+ 	$(MAKE) install-pywrap $(extra_make_args) PYTHON=python$* DESTDIR=$(destdir) DEB_PYTHON_INSTALL_LAYOUT=deb
++ifneq ($(filter-out $*,$(PY3VERSIONS)),)
++install-python-$*: install-python-$(firstword $(filter-out $*,$(PY3VERSIONS)))
++endif
+ 
+ install-ruby-%:
+ 	$(ruby_env) \
