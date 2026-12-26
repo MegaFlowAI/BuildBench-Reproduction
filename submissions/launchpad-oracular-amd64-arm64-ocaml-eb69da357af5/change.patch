@@ -1,0 +1,18 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -52,6 +52,15 @@
+ 
+ export DEB_BUILD_MAINT_OPTIONS=hardening=+bindnow
+ export CCLINKFLAGS=$(shell dpkg-buildflags --get LDFLAGS)
++
++# Ubuntu enables -flto=auto by default.  OCaml's bytecode linker generates a
++# camlprim.c file that re-declares every primitive with an unprototyped
++# "value f()" signature; when linked against the LTO-compiled runtime this
++# produces -Wlto-type-mismatch warnings on stderr, which the testsuite treats
++# as a failure (the compiler output is expected to be empty).  Drop LTO from
++# the build flags so the generated stubs link cleanly.
++DEB_BUILD_MAINT_OPTIONS := $(DEB_BUILD_MAINT_OPTIONS) optimize=-lto
++export DEB_BUILD_MAINT_OPTIONS
+ 
+ CONFIGURE_OPTS := \
+   --enable-ocamltest \
