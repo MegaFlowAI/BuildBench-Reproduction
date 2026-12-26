@@ -1,0 +1,38 @@
+--- a/src/parse.rs
++++ b/src/parse.rs
+@@ -1,4 +1,26 @@
+ use crate::lex::lex;
++
++/// Increment the Debian revision of a version, appending `+1` when the
++/// version has no Debian revision yet.
++///
++/// This mirrors `debversion::Version::increment_debian`, which is not
++/// available in the `debversion` 0.2.1 release shipped by the distribution.
++fn increment_debian(version: &mut Version) {
++    match version.debian_revision.as_deref() {
++        None => version.debian_revision = Some("1".to_string()),
++        Some(rev) => {
++            let (prefix, number) = match rev.rfind(|c: char| !c.is_ascii_digit()) {
++                Some(idx) => (&rev[..=idx], &rev[idx + 1..]),
++                None => ("", rev),
++            };
++            let next = match number.parse::<u64>() {
++                Ok(n) => n + 1,
++                Err(_) => 1,
++            };
++            version.debian_revision = Some(format!("{}{}", prefix, next));
++        }
++    }
++}
+ use crate::SyntaxKind;
+ use crate::SyntaxKind::*;
+ use chrono::{DateTime, FixedOffset};
+@@ -743,7 +765,7 @@
+             .as_ref()
+             .and_then(|first_entry| first_entry.version());
+         if let Some(version) = version.as_mut() {
+-            version.increment_debian();
++            increment_debian(&mut version);
+         }
+         EntryBuilder {
+             root: self.0.clone(),
