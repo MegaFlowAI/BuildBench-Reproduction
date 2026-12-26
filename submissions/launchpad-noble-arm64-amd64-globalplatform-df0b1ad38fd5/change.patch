@@ -1,0 +1,19 @@
+--- a/globalplatform/cmake_modules/AddMockedTest.cmake
++++ b/globalplatform/cmake_modules/AddMockedTest.cmake
+@@ -62,4 +62,16 @@
+ 
+   # allow using includes from src/ directory
+   target_include_directories(${name} PRIVATE ${CMAKE_SOURCE_DIR}/src)
++
++  # The linker --wrap option must be visible to the actual link step.
++  # With LTO enabled (e.g. -flto=auto from the distribution build flags) the
++  # symbol resolution happens inside the LTO plugin and the wrap is not
++  # applied, resulting in undefined references to __wrap_<symbol>.
++  # Pass the wrap flags as real link options and disable LTO for the
++  # mocked test executables.
++  if(link_flags)
++    target_link_options(${name} PRIVATE ${link_flags})
++  endif()
++  target_compile_options(${name} PRIVATE -fno-lto)
++  target_link_options(${name} PRIVATE -fno-lto)
+ endfunction(add_mocked_test)
