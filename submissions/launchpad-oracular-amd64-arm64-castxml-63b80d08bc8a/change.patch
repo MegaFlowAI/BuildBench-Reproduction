@@ -1,0 +1,22 @@
+--- a/src/Detect.cxx
++++ b/src/Detect.cxx
+@@ -85,6 +85,19 @@
+   fixPredefines(opts.Predefines, "#define __has_");
+   fixPredefines(opts.Predefines, "#define __pixel ");
+   fixPredefines(opts.Predefines, "#define __vector ");
++  // Remove any detected definition of a macro that Clang itself uses as a
++  // regular keyword attribute name (e.g. __arm_streaming on aarch64).  Such
++  // a definition would be expanded inside Clang's own headers, where the
++  // attribute name is pasted into a token (kw_##X), producing invalid
++  // preprocessing tokens.
++  fixPredefines(opts.Predefines, "#define __arm_streaming");
++  fixPredefines(opts.Predefines, "#define __arm_streaming_compatible");
++  fixPredefines(opts.Predefines, "#define __arm_locally_streaming");
++  fixPredefines(opts.Predefines, "#define __arm_new");
++  fixPredefines(opts.Predefines, "#define __arm_preserves");
++  fixPredefines(opts.Predefines, "#define __arm_in");
++  fixPredefines(opts.Predefines, "#define __arm_out");
++  fixPredefines(opts.Predefines, "#define __arm_inout");
+ }
+ 
+ static void setTriple(Options& opts)
