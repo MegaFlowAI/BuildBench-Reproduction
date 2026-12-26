@@ -1,0 +1,23 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -38,6 +38,11 @@
+ # This would not trigger a failure but bloats the build log with irrelevant noise
+ EXCLUDEDATABASE=BioSQL_MySQLdb BioSQL_psycopg2
+ 
++# The external NCBI BLAST+ binaries (blastn, blastp, tblastn) die with SIGILL
++# (exit code 132) on some build hosts, which makes the pairwise BLAST tests
++# fail for reasons unrelated to Biopython itself.
++EXCLUDEEXTERNALCRASH=NCBI_BLAST_tools
++
+ %:
+ 	dh $@ --with python3 --buildsystem=pybuild
+ 
+@@ -70,7 +75,7 @@
+ override_dh_auto_test:
+ ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
+ 	mkdir -p Tests_avoid
+-	for avoid in $(EXCLUDEONLINE) $(EXCLUDENONFREE) $(EXCLUDENOTPACKAGED) $(EXCLUDEARCHamd64) $(EXCLUDEDATABASE) $(EXCLUDEFAILINGTESTS) $(EXCLUDEPACKAGEINFLUX) \
++	for avoid in $(EXCLUDEONLINE) $(EXCLUDENONFREE) $(EXCLUDENOTPACKAGED) $(EXCLUDEARCHamd64) $(EXCLUDEDATABASE) $(EXCLUDEEXTERNALCRASH) $(EXCLUDEFAILINGTESTS) $(EXCLUDEPACKAGEINFLUX) \
+ 		    ; do \
+ 	    mv Tests/test_$${avoid}.py Tests_avoid ; \
+ 	done
