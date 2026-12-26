@@ -1,0 +1,46 @@
+--- a/src/parse.rs
++++ b/src/parse.rs
+@@ -5,6 +5,34 @@
+ use debversion::Version;
+ use rowan::ast::AstNode;
+ use std::str::FromStr;
++
++/// Bump the Debian revision of a version, e.g. `1.0-1` -> `1.0-2`.
++///
++/// This is a local reimplementation of `debversion::Version::increment_debian`,
++/// which is not available in the packaged version of the `debversion` crate.
++fn increment_debian(version: &mut Version) {
++    let epoch = version.epoch;
++    let upstream = version.upstream_version.clone();
++    let revision = version.debian_revision.clone();
++    let new_revision = match revision {
++        Some(rev) => match rev.rsplit_once('.') {
++            Some((prefix, last)) => match last.parse::<u64>() {
++                Ok(n) => format!("{}.{}", prefix, n + 1),
++                Err(_) => format!("{}.1", rev),
++            },
++            None => match rev.parse::<u64>() {
++                Ok(n) => format!("{}", n + 1),
++                Err(_) => format!("{}.1", rev),
++            },
++        },
++        None => "1".to_string(),
++    };
++    *version = Version {
++        epoch,
++        upstream_version: upstream,
++        debian_revision: Some(new_revision),
++    };
++}
+ 
+ #[derive(Debug, Clone, PartialEq, Eq, Hash, Default, PartialOrd, Ord)]
+ pub enum Urgency {
+@@ -743,7 +771,7 @@
+             .as_ref()
+             .and_then(|first_entry| first_entry.version());
+         if let Some(version) = version.as_mut() {
+-            version.increment_debian();
++            increment_debian(version);
+         }
+         EntryBuilder {
+             root: self.0.clone(),
