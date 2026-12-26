@@ -1,0 +1,19 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,6 +2,16 @@
+ # -*- makefile -*-
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
++
++# On arm64 the toolchain enables -z gcs by default, and the linker emits
++# "GCS is required by -z gcs, but this shared library lacks the necessary
++# property note" warnings for every dependency that is not yet GCS-marked
++# (glibc, libstdc++, Qt6, KF6, ...).  Upstream builds with
++# -Wl,--fatal-warnings, which turns those warnings into hard link errors.
++# Downgrade only the GCS report on arm64 so the remaining warnings stay fatal.
++ifeq ($(DEB_HOST_ARCH),arm64)
++export DEB_LDFLAGS_MAINT_APPEND = -Wl,-z,gcs-report=none
++endif
+ 
+ %:
+ 	dh $@
