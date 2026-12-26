@@ -1,0 +1,27 @@
+--- a/Build.PL
++++ b/Build.PL
+@@ -5,6 +5,15 @@
+ use strict;
+ use Module::Build ();
+ use Config ();
++
++# Module::Build expands the '.' entry of c_source by globbing every *.c file
++# in the top-level directory, which drags in ext/xxHash/xxh_x86dispatch.c.
++# That file is an x86-only runtime dispatcher and refuses to compile on any
++# other architecture, so drop it from the build there.
++my @c_source = ('.', 'src');
++if ( $Config::Config{archname} !~ /^(?:x86_64|i[3-6]86)/ ) {
++    @c_source = grep { $_ ne 'ext/xxHash/xxh_x86dispatch.c' } glob('*.c');
++}
+ 
+ my $build = Module::Build->new(
+     module_name         => 'Crypt::xxHash',
+@@ -23,7 +32,7 @@
+ 	},
+     needs_compiler => 1,
+     include_dirs   => ['.', 'src', 'ext/xxHash'], # ext/xxHash/tests/collisions/allcodecs
+-    c_source       => ['.', 'src'],
++    c_source       => \@c_source,
+     xs_files       => {
+         './xs/xxHash.xs' => './lib/Crypt/xxHash.xs' 
+     },
