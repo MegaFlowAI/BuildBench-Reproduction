@@ -1,0 +1,17 @@
+--- a/setup.py
++++ b/setup.py
+@@ -173,6 +173,14 @@
+         supports_znver2 = self.check_compiler_arch("znver2")
+         supports_znver3 = self.check_compiler_arch("znver3")
+         supports_skx = self.check_compiler_arch("skylake-avx512")
++        # The x86_64 kernel sets also include KNL kernels, which are built
++        # with -march=knl and -mavx512pf. Newer compilers (e.g. GCC 15) no
++        # longer accept -mavx512pf, so only use those sets if the compiler
++        # supports the flags they require.
++        supports_knl = self.check_compiler_arch("knl") and self._check_compiler_flag(
++            "-mavx512pf"
++        )
++        supports_skx = supports_skx and supports_knl
+ 
+         if supports_znver3 and supports_skx:
+             return "x86_64"

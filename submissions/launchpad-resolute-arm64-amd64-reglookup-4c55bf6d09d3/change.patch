@@ -1,0 +1,45 @@
+--- a/SConstruct
++++ b/SConstruct
+@@ -10,9 +10,16 @@
+ # package build, instead relying on CFLAGS/LDFLAGS to specify them when appropriate?
+ cflags = '-std=gnu99 -pedantic -Wall -Werror=format-security -D_FILE_OFFSET_BITS=64 -fvisibility=hidden'
+ cflags += ' -DREGFI_VERSION=\'"%s"\' ' % REGFI_VERSION
+-cflags += '-fPIE ' + os.environ.get('CFLAGS','-fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2')
++cflags += os.environ.get('CFLAGS','-fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2')
+ 
+-linkflags = '-fPIE -pie ' + os.environ.get('LDFLAGS','-z relro -z now')
++# Position independent code is required for the shared library, while the
++# executables are built as PIE.  Keep the two sets of flags separate so that
++# -fPIE never leaks into the objects that end up in libregfi.so.
++picflags = '-fPIC'
++pieflags = '-fPIE'
++
++linkflags = os.environ.get('LDFLAGS','-z relro -z now')
++pie_linkflags = '-pie ' + linkflags
+ 
+ lib_src = ['lib/regfi.c',
+            'lib/winsec.c',
+@@ -31,14 +38,19 @@
+ 
+ 
+ # Libraries
+-libregfi_static = env.Library(lib_src)
++libregfi_static = env.Library(lib_src, CFLAGS=cflags + ' ' + picflags)
+ libregfi = env.SharedLibrary(lib_src, LIBS=['m','pthread', 'talloc'], 
+-                             SHLIBVERSION=ABI_VERSION)
++                             SHLIBVERSION=ABI_VERSION,
++                             CFLAGS=cflags + ' ' + picflags)
+ 
+ 
+ # Executables
+-reglookup = env.Program(['src/reglookup.c'])
+-reglookup_recover = env.Program(['src/reglookup-recover.c'])
++reglookup = env.Program(['src/reglookup.c'],
++                        CFLAGS=cflags + ' ' + pieflags,
++                        LINKFLAGS=pie_linkflags)
++reglookup_recover = env.Program(['src/reglookup-recover.c'],
++                                CFLAGS=cflags + ' ' + pieflags,
++                                LINKFLAGS=pie_linkflags)
+ 
+ 
+ # Documentation

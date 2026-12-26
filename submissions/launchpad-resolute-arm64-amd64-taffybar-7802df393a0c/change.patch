@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,7 +1,12 @@
+ #!/usr/bin/make -f
+ 
+ # https://launchpad.net/bugs/2144301
+-export DEB_SETUP_GHC_CONFIGURE_ARGS := --datasubdir=taffybar --ghc-options='-fllvm -optl -z -optl relro'
++# Do not force the LLVM backend here: on x86_64 the LLVM codegen emits
++# non-PIC relocations (R_X86_64_PC32) for some modules, which breaks the
++# link of the shared library ("recompile with -fPIC").  The native code
++# generator produces PIC code and links fine.  The relro linker flag is
++# already supplied by dpkg-buildflags, so it is not repeated here.
++export DEB_SETUP_GHC_CONFIGURE_ARGS := --datasubdir=taffybar
+ 
+ %:
+ 	dh $@
