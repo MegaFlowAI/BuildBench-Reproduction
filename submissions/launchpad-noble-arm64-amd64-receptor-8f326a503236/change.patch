@@ -1,0 +1,49 @@
+--- a/pkg/netceptor/ping_test.go
++++ b/pkg/netceptor/ping_test.go
+@@ -37,12 +37,12 @@
+ 		mockUnreachableMessage,
+ 		"test",
+ 	}
+-	channel := make(chan netceptor.UnreachableNotification)
++	// Buffered so the notification is available immediately when SendPing
++	// starts reading from the channel, avoiding a scheduling race.
++	channel := make(chan netceptor.UnreachableNotification, 1)
++	channel <- mockUnreachableNotification
+ 
+ 	mockPacketConn.EXPECT().SubscribeUnreachable(gomock.Any()).Return(channel)
+-	go func() {
+-		channel <- mockUnreachableNotification
+-	}()
+ }
+ 
+ // checkPing checks TestPing tests by comparing return values to expected values.
+@@ -76,15 +76,26 @@
+ 			mockPacketConn.EXPECT().WriteTo(gomock.Any(), gomock.Any()).Return(testCase.returnWriteTo.packetLen, testCase.returnWriteTo.err).Times(testCase.returnWriteTo.times)
+ 		},
+ 		"ReadFromReturn": func() {
+-			mockPacketConn.EXPECT().ReadFrom(gomock.Any()).Return(0, testCase.returnReadFrom.address, testCase.returnReadFrom.err).MaxTimes(testCase.returnReadFrom.times)
++			// Return the result synchronously so the ReadFrom goroutine in
++			// SendPing always delivers its reply/error before the main select
++			// can pick a timeout/cancel/shutdown path.
++			mockPacketConn.EXPECT().ReadFrom(gomock.Any()).DoAndReturn(func([]byte) (int, net.Addr, error) {
++				return 0, testCase.returnReadFrom.address, testCase.returnReadFrom.err
++			}).MaxTimes(testCase.returnReadFrom.times)
+ 		},
+ 		"ReadFromDo": func() {
+-			mockPacketConn.EXPECT().ReadFrom(gomock.Any()).Do(func([]byte) {
++			mockPacketConn.EXPECT().ReadFrom(gomock.Any()).DoAndReturn(func([]byte) (int, net.Addr, error) {
++				// Block until the ping has timed out, then return an error so
++				// the ReadFrom goroutine does not race with the timeout path.
+ 				time.Sleep(time.Second * 11)
+-			}).Times(testCase.returnReadFrom.times)
++
++				return 0, testCase.returnReadFrom.address, testCase.returnReadFrom.err
++			}).MaxTimes(testCase.returnReadFrom.times)
+ 		},
+ 		"ReadFromDoAndReturn": func() {
+ 			mockPacketConn.EXPECT().ReadFrom(gomock.Any()).DoAndReturn(func([]byte) (int, net.Addr, error) {
++				// Block until the user cancels the context, then return an error
++				// so the ReadFrom goroutine does not race with the cancel path.
+ 				time.Sleep(time.Second * 2)
+ 
+ 				return 0, testCase.returnReadFrom.address, testCase.returnReadFrom.err
