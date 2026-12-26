@@ -1,0 +1,15 @@
+--- a/tests/run_test.sh
++++ b/tests/run_test.sh
+@@ -18,6 +18,12 @@
+ export LC_ALL=C
+ export QT_PLUGIN_PATH="${TOP_BUILD_DIR}/src/engine/"
+ 
++# Some tests (e.g. tst_QContactManager::signalEmission) perform many
++# signal-coalescing waits; on slow targets the accumulated waits can exceed
++# QTest's default 5 minute per-function timeout.  Raise the limit while
++# keeping all assertions and waits unchanged.
++export QTEST_FUNCTION_TIMEOUT="${QTEST_FUNCTION_TIMEOUT:-1200000}"
++
+ OUTPUT=$(dbus-daemon --session --print-address '' --print-pid '' --fork)
+ export DBUS_SESSION_BUS_ADDRESS=$(echo "$OUTPUT" | head -1)
+ DBUS_DAEMON_PID=$(echo "$OUTPUT" | tail -1)

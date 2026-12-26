@@ -1,0 +1,66 @@
+--- a/src/libmaus2/arch/CacheLineSize.cpp
++++ b/src/libmaus2/arch/CacheLineSize.cpp
+@@ -18,6 +18,8 @@
+ #include <libmaus2/arch/CacheLineSize.hpp>
+ #include <stdexcept>
+ #include <stdio.h>
++#include <cstdint>
++#include <cstddef>
+ 
+ #include <libmaus2/LibMausConfig.hpp>
+ 
+@@ -41,15 +43,52 @@
+  * @return size of a (level 1) cache line in bytes
+  **/
+ #if defined(__linux__)
++/**
++ * check that a cache line size value is usable as an alignment
++ * for operator new(std::align_val_t) / operator delete(std::align_val_t),
++ * i.e. it is a non-zero power of two and at least as large as a pointer
++ **/
++static bool isValidCacheLineSize(uint64_t const v)
++{
++	return
++		(v >= sizeof(void *))
++		&&
++		( (v & (v-1)) == 0 )
++		&&
++		( (v % sizeof(void *)) == 0 );
++}
++
+ static uint64_t getCacheLineSizeLocal()
+ {
++	uint64_t i = 0;
++
+ 	FILE *fp = NULL;
+ 	fp = fopen("/sys/devices/system/cpu/cpu0/cache/index0/coherency_line_size", "r");
+-	uint64_t i = 0;
+ 	if(fp){
+-		fscanf(fp, "%d", &i);
++		unsigned long long v = 0;
++		if ( fscanf(fp, "%llu", &v) == 1 )
++			i = static_cast<uint64_t>(v);
+ 		fclose(fp);
+ 	}
++
++	if ( ! isValidCacheLineSize(i) )
++	{
++		i = 0;
++
++		#if defined(LIBMAUS2_HAVE_SYSCONF) && defined(_SC_LEVEL1_DCACHE_LINESIZE)
++		long const v = sysconf(_SC_LEVEL1_DCACHE_LINESIZE);
++		if ( v > 0 )
++			i = static_cast<uint64_t>(v);
++		#endif
++	}
++
++	if ( ! isValidCacheLineSize(i) )
++	{
++		// conservative fallback: 64 bytes is a valid alignment on all
++		// supported architectures and matches the most common cache line size
++		i = 64;
++	}
++
+ 	return i;
+ }
+ #elif defined(_WIN32)
