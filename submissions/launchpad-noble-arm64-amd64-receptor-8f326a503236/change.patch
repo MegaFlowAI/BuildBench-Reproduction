@@ -1,0 +1,20 @@
+--- a/pkg/netceptor/ping.go
++++ b/pkg/netceptor/ping.go
+@@ -39,7 +39,7 @@
+ 		err      error
+ 		fromNode string
+ 	}
+-	errorChan := make(chan errorResult)
++	errorChan := make(chan errorResult, 1)
+ 	go func() {
+ 		for msg := range unrCh {
+ 			errorChan <- errorResult{
+@@ -49,7 +49,7 @@
+ 		}
+ 	}()
+ 	startTime := time.Now()
+-	replyChan := make(chan string)
++	replyChan := make(chan string, 1)
+ 	go func() {
+ 		buf := make([]byte, 8)
+ 		_, addr, err := pc.ReadFrom(buf)

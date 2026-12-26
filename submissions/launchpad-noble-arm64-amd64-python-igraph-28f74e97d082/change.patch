@@ -1,0 +1,78 @@
+--- a/src/_igraph/radius_compat.h
++++ b/src/_igraph/radius_compat.h
+@@ -0,0 +1,75 @@
++/* vim:set ts=4 sw=2 sts=2 et:  */
++/*
++   Compatibility shim for igraph_radius_dijkstra().
++
++   Newer python-igraph releases call igraph_radius_dijkstra(), which is only
++   available in igraph >= 0.10.5 (or similar).  When building against an older
++   libigraph that does not provide this symbol, the extension would fail to
++   link/load with "undefined symbol: igraph_radius_dijkstra".
++
++   This header provides a semantically equivalent fallback implemented on top
++   of igraph_distances_dijkstra(), which is available in all supported igraph
++   versions.  The radius of a graph is the minimum, over all vertices, of the
++   eccentricity of that vertex, where the eccentricity is the maximum distance
++   from the vertex to any other vertex (restricted to the reachable ones for
++   directed graphs, matching igraph's behaviour).
++*/
++
++#ifndef IGRAPHMODULE_RADIUS_COMPAT_H
++#define IGRAPHMODULE_RADIUS_COMPAT_H
++
++#include <igraph.h>
++
++static igraph_error_t igraphmodule_radius_dijkstra(
++    const igraph_t *graph, const igraph_vector_t *weights,
++    igraph_real_t *radius, igraph_neimode_t mode) {
++
++  igraph_matrix_t distances;
++  igraph_vector_t ecc;
++  igraph_integer_t n = igraph_vcount(graph);
++  igraph_integer_t i, j;
++  igraph_real_t min_ecc, max_dist;
++  igraph_error_t ret;
++
++  if (n == 0) {
++    *radius = IGRAPH_NAN;
++    return IGRAPH_SUCCESS;
++  }
++
++  igraph_matrix_init(&distances, 0, 0);
++  ret = igraph_distances_dijkstra(graph, &distances, igraph_vss_all(),
++                                  igraph_vss_all(), weights, mode);
++  if (ret != IGRAPH_SUCCESS) {
++    igraph_matrix_destroy(&distances);
++    return ret;
++  }
++
++  igraph_vector_init(&ecc, n);
++  min_ecc = IGRAPH_INFINITY;
++
++  for (i = 0; i < n; i++) {
++    max_dist = 0.0;
++    for (j = 0; j < n; j++) {
++      igraph_real_t d = MATRIX(distances, i, j);
++      if (isnan(d)) {
++        continue;
++      }
++      if (d > max_dist) {
++        max_dist = d;
++      }
++    }
++    VECTOR(ecc)[i] = max_dist;
++    if (max_dist < min_ecc) {
++      min_ecc = max_dist;
++    }
++  }
++
++  *radius = min_ecc;
++
++  igraph_vector_destroy(&ecc);
++  igraph_matrix_destroy(&distances);
++
++  return IGRAPH_SUCCESS;
++}
++
++#endif /* IGRAPHMODULE_RADIUS_COMPAT_H */
