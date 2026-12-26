@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,5 +5,12 @@
+ DEB_CABAL_PACKAGE = language-c99
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# GHC does not support LTO: passing the distro LTO flags (-flto=auto,
++# -ffat-lto-objects) to the linker makes ld.gold run the LTO plugin over
++# GHC's dynamic objects, which then fails with
++#   requires dynamic R_X86_64_PC32 reloc ... recompile with -fPIC
++# Strip the LTO flags from the flags handed to GHC.
++DEB_BUILD_MAINT_OPTIONS = optimize=-lto
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
