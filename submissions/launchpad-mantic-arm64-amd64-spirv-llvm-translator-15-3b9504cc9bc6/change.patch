@@ -1,0 +1,14 @@
+--- a/test/lit.cfg.py
++++ b/test/lit.cfg.py
+@@ -13,7 +13,10 @@
+ config.name = 'LLVM_SPIRV'
+ 
+ # testFormat: The test format to use to interpret tests.
+-config.test_format = lit.formats.ShTest(not llvm_config.use_lit_shell)
++# Several tests rely on shell redirection and pipes (e.g. `spirv-as < %s`,
++# `llvm-spirv ... | spirv-as`), which are only handled by lit's internal
++# shell. Force it on so the suite behaves the same on every architecture.
++config.test_format = lit.formats.ShTest(True)
+ 
+ # suffixes: A list of file extensions to treat as test files.
+ config.suffixes = ['.cl', '.ll', '.spt', '.spvasm']
