@@ -1,0 +1,21 @@
+--- a/test/test-common.cc
++++ b/test/test-common.cc
+@@ -70,8 +70,16 @@
+ 
+ 	p_end = p + (n_bytes & ~3);
+ 
+-	for (; p < p_end; p += 4)
+-		* ((uint32_t *) p) = mrand48 ();
++	/* Write byte-wise: casting p to uint32_t * may be unaligned
++	   (e.g. on x86_64 where unaligned 32-bit stores can fault). */
++	for (; p < p_end; p += 4) {
++		x = mrand48 ();
++
++		p[0] = x;
++		p[1] = x >> 8;
++		p[2] = x >> 16;
++		p[3] = x >> 24;
++	}
+ 
+ 	todo = n_bytes & 3;
+ 	if (0 != todo) {

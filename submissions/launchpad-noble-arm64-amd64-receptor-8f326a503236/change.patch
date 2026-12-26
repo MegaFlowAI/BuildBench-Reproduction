@@ -1,0 +1,18 @@
+--- a/pkg/netceptor/ping_test.go
++++ b/pkg/netceptor/ping_test.go
+@@ -76,7 +76,14 @@
+ 			mockPacketConn.EXPECT().WriteTo(gomock.Any(), gomock.Any()).Return(testCase.returnWriteTo.packetLen, testCase.returnWriteTo.err).Times(testCase.returnWriteTo.times)
+ 		},
+ 		"ReadFromReturn": func() {
+-			mockPacketConn.EXPECT().ReadFrom(gomock.Any()).Return(0, testCase.returnReadFrom.address, testCase.returnReadFrom.err).MaxTimes(testCase.returnReadFrom.times)
++			mockPacketConn.EXPECT().ReadFrom(gomock.Any()).DoAndReturn(func([]byte) (int, net.Addr, error) {
++				// Give the error/unreachable goroutines a chance to deliver
++				// their result first, so that the outcome of SendPing does
++				// not depend on goroutine scheduling.
++				time.Sleep(100 * time.Millisecond)
++
++				return 0, testCase.returnReadFrom.address, testCase.returnReadFrom.err
++			}).MaxTimes(testCase.returnReadFrom.times)
+ 		},
+ 		"ReadFromDo": func() {
+ 			mockPacketConn.EXPECT().ReadFrom(gomock.Any()).Do(func([]byte) {

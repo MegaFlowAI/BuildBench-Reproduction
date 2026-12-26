@@ -1,0 +1,11 @@
+--- a/debian/patches/fix-install.patch
++++ b/debian/patches/fix-install.patch
+@@ -10,7 +10,7 @@
+  cflags += os.environ.get('CFLAGS','-fPIE -pie -fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2')
+  
+ -linkflags = "-fPIC " + os.environ.get('LDFLAGS',"-Wl,-z,relro,-z,now")
+-+linkflags = "-fPIE -pie " + os.environ.get('LDFLAGS','-z relro -z now')
+++linkflags = "-fPIC " + os.environ.get('LDFLAGS','-z relro -z now')
+  
+  lib_src = ['lib/regfi.c',
+             'lib/winsec.c',

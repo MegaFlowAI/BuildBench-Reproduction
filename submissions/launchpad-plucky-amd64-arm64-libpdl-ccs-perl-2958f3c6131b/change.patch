@@ -1,0 +1,20 @@
+--- a/CCS/Ufunc/ccsufunc.pd
++++ b/CCS/Ufunc/ccsufunc.pd
+@@ -321,7 +321,7 @@
+ ccs_accum_def('or', 'logical "or"',
+               tmp_type       => 'char',
+               init_missingOut=>'missingOut = missingVal;',
+-              tmp_addmissing =>'if (nMissing > 0) { tmp = tmp || missingVal; }   tmp = !!tmp; /* canonicalize */',
++              tmp_addmissing =>'if (nMissing > 0) { tmp = (tmp || missingVal) ? 1 : 0; }   tmp = !!tmp; /* canonicalize */',
+               tmp_addval     =>'tmp = tmp || $nzvalsIn(NnzIn=>nnzii);',
+               doc_addmissing => <<'EOMD',
+ 
+@@ -338,7 +338,7 @@
+ ccs_accum_def('and', 'logical "and"',
+               tmp_type       => 'char',
+               init_missingOut=>'missingOut = missingVal;',
+-              tmp_addmissing =>'if (nMissing > 0) { tmp = tmp && missingVal; }   tmp = !!tmp; /* canonicalize */',
++              tmp_addmissing =>'if (nMissing > 0) { tmp = (tmp && missingVal) ? 1 : 0; }   tmp = !!tmp; /* canonicalize */',
+               tmp_addval     =>'tmp = tmp && $nzvalsIn(NnzIn=>nnzii);',
+               doc_addmissing => <<'EOMD',
+ 

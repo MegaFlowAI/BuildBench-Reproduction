@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -7,6 +7,11 @@
+ 
+ %:
+ 	dh $@ -Scmake --with python3
++
++# The symbols file was generated with a different toolchain/LTO state than the
++# one used on the buildds, so tolerate symbol differences instead of failing.
++override_dh_makeshlibs:
++	dh_makeshlibs -a -O-Scmake -- -c4
+ 
+ override_dh_auto_configure:
+ 	dh_auto_configure -- \

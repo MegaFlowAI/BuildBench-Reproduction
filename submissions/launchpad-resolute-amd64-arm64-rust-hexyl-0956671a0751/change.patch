@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -19,3 +19,9 @@
+ 
+ override_dh_dwz:
+ 	dh_dwz -Xusr/share/cargo/registry
++
++override_dh_strip:
++	dh_strip -Xusr/share/cargo/registry
++
++override_dh_strip_nondeterminism:
++	dh_strip_nondeterminism -Xusr/share/cargo/registry

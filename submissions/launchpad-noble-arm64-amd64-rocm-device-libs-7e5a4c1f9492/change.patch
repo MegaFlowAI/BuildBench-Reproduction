@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,5 +1,13 @@
+ #!/usr/bin/make -f
+ export DEB_BUILD_MAINT_OPTIONS = hardening=-all
++
++# The build environment may inject hardening flags that the compiler in use
++# does not understand (e.g. -fno-cf-protection on GCC 13).  This package only
++# builds LLVM bitcode for the amdgcn target, so host hardening flags are
++# irrelevant; drop any unsupported ones from the compiler flags.
++DEB_CFLAGS := $(filter-out -fno-cf-protection -fcf-protection,$(DEB_CFLAGS))
++DEB_CXXFLAGS := $(filter-out -fno-cf-protection -fcf-protection,$(DEB_CXXFLAGS))
++export DEB_CFLAGS DEB_CXXFLAGS
+ 
+ ifneq ($(filter $(DEB_HOST_ARCH),armel mipsel powerpc),)
+ CMAKEFLAGS += -DCMAKE_CXX_STANDARD_LIBRARIES=-latomic

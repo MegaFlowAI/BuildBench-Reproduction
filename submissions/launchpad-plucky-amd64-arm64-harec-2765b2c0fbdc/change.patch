@@ -1,0 +1,31 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,7 +1,20 @@
+ #!/usr/bin/make -f
+ include /usr/share/dpkg/pkg-info.mk
++include /usr/share/dpkg/architecture.mk
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
++
++# Map the Debian architecture to the architecture name used by harec.
++DEB_HOST_ARCH_harec := $(DEB_HOST_ARCH)
++ifeq ($(DEB_HOST_ARCH),amd64)
++DEB_HOST_ARCH_harec := x86_64
++endif
++ifeq ($(DEB_HOST_ARCH),arm64)
++DEB_HOST_ARCH_harec := aarch64
++endif
++ifeq ($(DEB_HOST_ARCH),riscv64)
++DEB_HOST_ARCH_harec := riscv64
++endif
+ 
+ %:
+ 	dh $@
+@@ -12,6 +25,7 @@
+ 
+ override_dh_auto_configure:
+ 	cp ./configs/linux.mk ./config.mk
++	sed -i 's/^ARCH = .*/ARCH = $(DEB_HOST_ARCH_harec)/' ./config.mk
+ 
+ override_dh_auto_build:
+ 	dh_auto_build -- VERSION=$(DEB_VERSION)

@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,6 +4,14 @@
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+ export DEB_LDFLAGS_MAINT_APPEND = -Wl,-z,noexecstack
++
++# On arm64, linking the shared library with LTO (Ubuntu's default
++# -flto=auto -ffat-lto-objects) together with the ifunc dispatch code
++# triggers a binutils BFD assertion failure in elfnn-aarch64.c.
++# Disable LTO for this package on arm64.
++ifeq ($(DEB_HOST_ARCH), arm64)
++export DEB_BUILD_MAINT_OPTIONS := $(DEB_BUILD_MAINT_OPTIONS) optimize=-lto
++endif
+ 
+ # Disable hardening-stackclash on armhf.
+ # On armhf, valgrind test dies with a SIGSEGV when

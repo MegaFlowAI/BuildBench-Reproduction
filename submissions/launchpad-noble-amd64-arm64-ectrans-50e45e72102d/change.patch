@@ -1,0 +1,25 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -22,13 +22,21 @@
+ ARCH_NO_OMP:= riscv64 sparc64
+ ENABLE_OMP:=  $(if $(filter $(DEB_TARGET_ARCH), $(ARCH_NO_OMP)),Off,On)
+ 
++# fiat's CMake config derives its Fortran module directory from the
++# Fortran compiler name. Under cross-compilation that name carries the
++# target triplet (e.g. aarch64-linux-gnu-gfortran-13), which does not
++# match the directory shipped by libfiat-dev. Point CMake at the real
++# module directory instead.
++FIAT_MODDIR:=$(shell ls -d /usr/lib/$(DEB_HOST_MULTIARCH)/fortran/*/fiat 2>/dev/null | head -n 1)
++
+ BUILD_FLAGS = \
+ 	-DENABLE_DOCS=On \
+ 	-DENABLE_MKL=Off \
+ 	-DENABLE_MPI=On \
+ 	-DENABLE_FFTW=On \
+ 	-DENABLE_OMP=$(ENABLE_OMP) \
+-	-DENABLE_FORTRAN=On 
++	-DENABLE_FORTRAN=On \
++	$(if $(FIAT_MODDIR),-Dfiat_MODULE_DIR=$(FIAT_MODDIR))
+ 
+ # Test suite requires 4 processors. Fake it
+ export OMPI_MCA_rmaps_base_oversubscribe=1

@@ -1,0 +1,26 @@
+--- a/src/uapi/mod.rs
++++ b/src/uapi/mod.rs
+@@ -16,7 +16,23 @@
+ #[path = "landlock_i686.rs"]
+ mod landlock;
+ 
++// The Landlock UAPI structures only depend on the kernel's LP64/ILP32 data
++// model, so the x86_64 bindings are also valid for other 64-bit little-endian
++// architectures such as aarch64.
++#[allow(dead_code)]
++#[allow(non_camel_case_types)]
++#[allow(non_snake_case)]
++#[allow(non_upper_case_globals)]
++#[cfg(all(target_arch = "aarch64", target_pointer_width = "64"))]
++#[path = "landlock_x86_64.rs"]
++mod landlock;
++
+ #[rustfmt::skip]
++#[cfg(any(
++    target_arch = "x86_64",
++    target_arch = "x86",
++    all(target_arch = "aarch64", target_pointer_width = "64")
++))]
+ pub use self::landlock::{
+     landlock_net_port_attr,
+     landlock_path_beneath_attr,

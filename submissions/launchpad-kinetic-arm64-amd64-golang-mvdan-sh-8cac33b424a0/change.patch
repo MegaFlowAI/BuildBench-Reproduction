@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -12,5 +12,12 @@
+ 	dh_auto_build -- -ldflags "-X main.version=$(DEB_VERSION_UPSTREAM)"
+ 	scdoc < cmd/shfmt/shfmt.1.scd > debian/shfmt.1
+ 
++# The system golang-github-rogpeppe-go-internal-dev (1.8.0-4) is not
++# compatible with Go 1.18's testing.MainStart signature, so the
++# testscript-based tests in cmd/shfmt fail to build. Skip that package's
++# tests; all other packages are still tested.
++override_dh_auto_test:
++	dh_auto_test -- -skip '^TestScripts$'
++
+ execute_after_dh_auto_clean:
+ 	rm -rf debian/shfmt.1

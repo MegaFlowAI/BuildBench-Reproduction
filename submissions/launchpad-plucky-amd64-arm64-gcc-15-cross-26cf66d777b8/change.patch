@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,4 +1,13 @@
+ #!/usr/bin/make -f
++
++# The host (x86_64) build environment injects -fcf-protection / -mshstk via
++# CFLAGS/CXXFLAGS.  These are x86-only options and are rejected by the
++# aarch64 cross compiler, so strip them when the target is not x86.
++ifneq ($(DEB_HOST_ARCH),amd64)
++  ifneq ($(DEB_HOST_ARCH),i386)
++    DEB_CFLAGS_MAINT_APPEND += -fcf-protection=none
++  endif
++endif
+ 
+ , := ,
+ space := $(EMPTY) $(EMPTY)

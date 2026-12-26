@@ -1,0 +1,92 @@
+--- a/src/dynarmic/CMakeLists.txt
++++ b/src/dynarmic/CMakeLists.txt
+@@ -255,6 +255,25 @@
+ endif()
+ 
+ if (ARCHITECTURE STREQUAL "x86_64")
++    # The x64 disassembler helper requires a Zydis version providing
++    # ZydisDecoderDecodeFull()/ZYDIS_STACK_WIDTH_64 (Zydis >= 4).  Older
++    # distributions (e.g. Ubuntu 23.04) ship Zydis 3.x, so only build it
++    # when the installed Zydis is new enough.
++    include(CheckCXXSourceCompiles)
++    set(CMAKE_REQUIRED_LIBRARIES Zydis)
++    check_cxx_source_compiles("
++        #include <Zydis/Zydis.h>
++        int main() {
++            ZydisDecoder decoder;
++            ZydisDecoderInit(&decoder, ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64);
++            ZydisDecodedInstruction instruction;
++            ZydisDecodedOperand operands[ZYDIS_MAX_OPERAND_COUNT];
++            ZydisDecoderDecodeFull(&decoder, nullptr, 0, &instruction, operands);
++            return instruction.operand_count_visible;
++        }
++    " DYNARMIC_HAVE_ZYDIS_DECODE_FULL)
++    unset(CMAKE_REQUIRED_LIBRARIES)
++
+     target_link_libraries(dynarmic
+         PRIVATE
+             $<BUILD_INTERFACE:xbyak>
+@@ -304,9 +323,14 @@
+         backend/x64/stack_layout.h
+         common/spin_lock_x64.cpp
+         common/spin_lock_x64.h
+-        common/x64_disassemble.cpp
+-        common/x64_disassemble.h
+     )
++
++    if (DYNARMIC_HAVE_ZYDIS_DECODE_FULL)
++        target_sources(dynarmic PRIVATE
++            common/x64_disassemble.cpp
++            common/x64_disassemble.h
++        )
++    endif()
+ 
+     if ("A32" IN_LIST DYNARMIC_FRONTENDS)
+         target_sources(dynarmic PRIVATE
+--- a/src/dynarmic/common/x64_disassemble.cpp
++++ b/src/dynarmic/common/x64_disassemble.cpp
+@@ -8,6 +8,26 @@
+ #include <Zydis/Zydis.h>
+ #include <fmt/printf.h>
+ #include <mcl/stdint.hpp>
++
++// Zydis 4 renamed ZYDIS_ADDRESS_WIDTH_* to ZYDIS_STACK_WIDTH_* and introduced
++// ZydisDecoderDecodeFull()/operand_count_visible.  Fall back to the Zydis 3
++// API when building against an older Zydis.
++#if defined(ZYDIS_VERSION_MAJOR) && ZYDIS_VERSION_MAJOR < 4
++#define DYNARMIC_ZYDIS_LEGACY_API 1
++#endif
++
++#ifdef DYNARMIC_ZYDIS_LEGACY_API
++#define ZYDIS_STACK_WIDTH_64 ZYDIS_ADDRESS_WIDTH_64
++#define DYNARMIC_ZYDIS_OPERAND_COUNT(instruction) (instruction).operand_count
++static inline ZyanStatus ZydisDecoderDecodeFull(const ZydisDecoder* decoder, const void* buffer,
++                                                ZyanUSize length,
++                                                ZydisDecodedInstruction* instruction,
++                                                ZydisDecodedOperand* operands) {
++    return ZydisDecoderDecodeBuffer(decoder, buffer, length, instruction);
++}
++#else
++#define DYNARMIC_ZYDIS_OPERAND_COUNT(instruction) (instruction).operand_count_visible
++#endif
+ 
+ namespace Dynarmic::Common {
+ 
+@@ -25,7 +45,7 @@
+         fmt::print("{:016x}  ", (u64)ptr + offset);
+ 
+         char buffer[256];
+-        ZydisFormatterFormatInstruction(&formatter, &instruction, operands, instruction.operand_count_visible, buffer, sizeof(buffer), reinterpret_cast<u64>(ptr) + offset, ZYAN_NULL);
++        ZydisFormatterFormatInstruction(&formatter, &instruction, operands, DYNARMIC_ZYDIS_OPERAND_COUNT(instruction), buffer, sizeof(buffer), reinterpret_cast<u64>(ptr) + offset, ZYAN_NULL);
+         puts(buffer);
+ 
+         offset += instruction.length;
+@@ -45,7 +65,7 @@
+     ZydisDecodedOperand operands[ZYDIS_MAX_OPERAND_COUNT];
+     while (ZYAN_SUCCESS(ZydisDecoderDecodeFull(&decoder, static_cast<const char*>(ptr) + offset, size - offset, &instruction, operands))) {
+         char buffer[256];
+-        ZydisFormatterFormatInstruction(&formatter, &instruction, operands, instruction.operand_count_visible, buffer, sizeof(buffer), reinterpret_cast<u64>(ptr) + offset, ZYAN_NULL);
++        ZydisFormatterFormatInstruction(&formatter, &instruction, operands, DYNARMIC_ZYDIS_OPERAND_COUNT(instruction), buffer, sizeof(buffer), reinterpret_cast<u64>(ptr) + offset, ZYAN_NULL);
+ 
+         result.push_back(fmt::format("{:016x}  {}", (u64)ptr + offset, buffer));
+ 

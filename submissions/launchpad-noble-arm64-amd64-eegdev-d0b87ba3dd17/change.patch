@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -13,6 +13,12 @@
+ endif
+ export DEB_LDFLAGS_MAINT_APPEND=-Wl,-Bsymbolic-functions
+ export DEB_BUILD_MAINT_OPTIONS=hardening=-all,+format,+relro
++
++# dpkg-buildflags on amd64 injects -fno-cf-protection (cf-protection
++# hardening), which is not understood by every gcc in the build chroot.
++# Drop it so the compiler sanity check in configure succeeds.
++DEB_CFLAGS_MAINT_APPEND += $(shell echo 'int main(void){return 0;}' | \
++	$(CC) -x c - -fno-cf-protection -o /dev/null 2>/dev/null || echo '-fcf-protection=none')
+ 
+ %:
+ 	dh  $@  --with movetousr

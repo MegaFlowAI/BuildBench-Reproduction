@@ -1,0 +1,14 @@
+--- a/LDAP.cabal
++++ b/LDAP.cabal
+@@ -46,9 +46,9 @@
+ 
+   GHC-Options: -O2
+   if os(openbsd)
+-    CC-Options: -DLDAP_X_PROXY_AUTHZ_FAILURE=LDAP_PROXY_AUTHZ_FAILURE
++    CC-Options: -DLDAP_X_PROXY_AUTHZ_FAILURE=LDAP_PROXY_AUTHZ_FAILURE -fPIC
+   else
+-    CC-Options: -DLDAP_DEPRECATED=1
++    CC-Options: -DLDAP_DEPRECATED=1 -fPIC
+   Extensions: ForeignFunctionInterface, TypeSynonymInstances,
+               EmptyDataDecls, ScopedTypeVariables, CPP
+ 

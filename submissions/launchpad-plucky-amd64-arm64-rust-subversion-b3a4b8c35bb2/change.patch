@@ -1,0 +1,10 @@
+--- a/build.rs
++++ b/build.rs
+@@ -20,6 +20,7 @@
+         .header(svn_path.join("svn_props.h").to_str().unwrap())
+         .allowlist_file(".*/svn_.*.h")
+         .blocklist_type("apr_.*")
++        .raw_line("pub type c_char = i8;")
+         .derive_default(true)
+         .clang_args(
+             include_paths

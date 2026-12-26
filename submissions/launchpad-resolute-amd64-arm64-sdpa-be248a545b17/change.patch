@@ -1,0 +1,52 @@
+--- a/configure.ac
++++ b/configure.ac
+@@ -163,7 +163,17 @@
+ AC_FC_FUNC(dmumps)
+ LIBS="$LIBS $MUMPS_LIBS $LAPACK_LIBS $BLAS_LIBS $FCLIBS $PTHREAD_LIBS"
+ checkLIBS=$LIBS
+-AC_CHECK_FUNC($dmumps, [HAVE_MUMPS=yes])
++dnl The MUMPS symbols are Fortran routines, so the C prototype is not
++dnl available: declare it explicitly to avoid relying on an implicit
++dnl declaration (which fails with -Werror=implicit-function-declaration).
++AC_LANG_PUSH([C])
++save_CFLAGS="$CFLAGS"
++CFLAGS="$CFLAGS -Wno-implicit-function-declaration"
++AC_LINK_IFELSE([AC_LANG_PROGRAM([[extern void $dmumps(void);]],
++                                [[$dmumps();]])],
++               [HAVE_MUMPS=yes], [HAVE_MUMPS=""])
++CFLAGS="$save_CFLAGS"
++AC_LANG_POP([C])
+ LIBS="$save_LIBS"
+ 
+ if test x"$HAVE_MUMPS" != xyes; then
+--- a/mumps/Makefile
++++ b/mumps/Makefile
+@@ -21,6 +21,15 @@
+ ###################################################################
+ 
+ all: build/lib/libdmumps.a
++
++# The MUMPS sources are only needed when no system MUMPS library was found.
++# Downloading them requires network access, which is not available in a
++# Debian/Ubuntu build chroot: do not fail the build in that case.
++${MUMPS_TAR_FILE}:
++	@echo "By wget command, downloading a file from"
++	@echo "http://ftp.de.debian.org/debian/pool/main/m/mumps/${MUMPS_TAR_FILE}"
++	@echo "If fail, you manually put the file into " `pwd` "directory."
++	-wget http://ftp.de.debian.org/debian/pool/main/m/mumps/${MUMPS_TAR_FILE}
+ 
+ build/lib/libdmumps.a:${MUMPS_TAR_FILE}
+ 	rm -rf build;
+@@ -46,12 +55,6 @@
+ 	@echo "If you want to rebuild mumps dir, use 'make distclean'"
+ 	@echo "##########################################################"
+ 
+-${MUMPS_TAR_FILE}:
+-	@echo "By wget command, downloading a file from"
+-	@echo "http://ftp.de.debian.org/debian/pool/main/m/mumps/${MUMPS_TAR_FILE}"
+-	@echo "If fail, you manually put the file into " `pwd` "directory."
+-	wget http://ftp.de.debian.org/debian/pool/main/m/mumps/${MUMPS_TAR_FILE}
+-
+ distclean: 
+ 	rm -rf build ${MUMPS_TAR_FILE}
+ 

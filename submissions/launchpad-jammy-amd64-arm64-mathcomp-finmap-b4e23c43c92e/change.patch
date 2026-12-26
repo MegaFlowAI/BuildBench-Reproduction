@@ -1,0 +1,11 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -7,7 +7,7 @@
+ 	dh $@ --with ocaml
+ 
+ override_dh_auto_build:
+-	dune build @all
++	dune build -p coq-mathcomp-finmap
+ 
+ override_dh_auto_install:
+ 	dune install --destdir=$(CURDIR)/debian/tmp

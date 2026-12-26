@@ -1,0 +1,24 @@
+--- a/HippoMocks/hippomocks.h
++++ b/HippoMocks/hippomocks.h
+@@ -87,8 +87,10 @@
+ 
+ #if defined(_M_IX86) || defined(__i386__) || defined(i386) || defined(_X86_) || defined(__THW_INTEL) ||  defined(__x86_64__) || defined(_M_X64)
+ #define SOME_X86
+-#elif defined(arm) || defined(__arm__) || defined(ARM) || defined(_ARM_) || defined(__aarch64__)
++#elif defined(arm) || defined(__arm__) || defined(ARM) || defined(_ARM_)
+ #define SOME_ARM
++#elif defined(__aarch64__) || defined(__arm64__) || defined(_M_ARM64)
++#define SOME_ARM64
+ #endif
+ 
+ #if defined(__x86_64__) || defined(_M_X64)
+@@ -108,6 +110,9 @@
+ 
+ // This clear-cache is *required*. The tests will fail if you remove it.
+ extern "C" void __clear_cache(char *beg, char *end);
++#elif defined(SOME_ARM64)
++// AArch64 is not supported by the function-patching code below (it only emits
++// 32-bit ARM or x86 instructions), so C function mocking is disabled there.
+ #endif
+ 
+ #if defined(__GNUC__) && !defined(__EXCEPTIONS)

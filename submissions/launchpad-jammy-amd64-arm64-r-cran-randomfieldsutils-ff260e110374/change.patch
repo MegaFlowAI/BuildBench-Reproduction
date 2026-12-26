@@ -1,0 +1,32 @@
+--- a/inst/include/zzz_RandomFieldsUtils.h
++++ b/inst/include/zzz_RandomFieldsUtils.h
+@@ -250,10 +250,12 @@
+       return s[Register] & (1 << (Bit));				\
+       }
+ #else
++  /* No cpuid instruction available (e.g. non-x86 architectures such as
++     aarch64): report that no x86 SIMD instruction set is available
++     instead of aborting at load time. */
+   #define AVAILABLE_SIMD static inline bool				\
+       Available(unsigned VARIABLE_IS_NOT_USED B, int VARIABLE_IS_NOT_USED R, \
+ 		int VARIABLE_IS_NOT_USED Bit) {			\
+-         ERR("SIMD checks are not available on your system (on MS systems only under Visual Studio). Use 'SERVER' on Linux systems and alike.");  \
+       return false;							\
+       }						
+ #endif
+--- a/src/zzz_RandomFieldsUtils.h
++++ b/src/zzz_RandomFieldsUtils.h
+@@ -250,10 +250,12 @@
+       return s[Register] & (1 << (Bit));				\
+       }
+ #else
++  /* No cpuid instruction available (e.g. non-x86 architectures such as
++     aarch64): report that no x86 SIMD instruction set is available
++     instead of aborting at load time. */
+   #define AVAILABLE_SIMD static inline bool				\
+       Available(unsigned VARIABLE_IS_NOT_USED B, int VARIABLE_IS_NOT_USED R, \
+ 		int VARIABLE_IS_NOT_USED Bit) {			\
+-         ERR("SIMD checks are not available on your system (on MS systems only under Visual Studio). Use 'SERVER' on Linux systems and alike.");  \
+       return false;							\
+       }						
+ #endif

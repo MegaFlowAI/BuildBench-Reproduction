@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -51,6 +51,11 @@
+ export OCAML_STDLIB_DIR
+ 
+ export DEB_BUILD_MAINT_OPTIONS=hardening=+bindnow
++# Do not use LTO for the build: the OCaml runtime is linked into objects
++# produced by `ocamlopt -output-complete-obj` and the testsuite links those
++# with the C compiler, where Ubuntu's default -flto=auto breaks the link
++# (undefined references to runtime symbols).
++export DEB_BUILD_MAINT_OPTIONS := $(DEB_BUILD_MAINT_OPTIONS) optimize=-lto
+ export CCLINKFLAGS=$(shell dpkg-buildflags --get LDFLAGS)
+ 
+ CONFIGURE_OPTS := \

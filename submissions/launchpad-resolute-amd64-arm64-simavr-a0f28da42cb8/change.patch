@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -10,6 +10,11 @@
+ 
+ export DEB_BUILD_MAINT_OPTIONS=hardening=+all
+ export DEB_CFLAGS_MAINT_APPEND=$(shell getconf LFS_CFLAGS)
++
++# The upstream build system links the test binaries with the host compiler
++# against the freshly built shared library; with -flto=auto the linker
++# segfaults while doing the LTO link of these test programs, so disable LTO.
++export DEB_BUILD_MAINT_OPTIONS:=$(DEB_BUILD_MAINT_OPTIONS) optimize=-lto
+ 
+ MA = /$(shell dpkg-architecture -qDEB_HOST_MULTIARCH)
+ 
