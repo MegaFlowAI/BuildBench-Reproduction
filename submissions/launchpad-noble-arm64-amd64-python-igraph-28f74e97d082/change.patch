@@ -1,0 +1,52 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -12,6 +12,12 @@
+ 
+ ## see README.md for furhter information (2023/09/18)
+ export IGRAPH_USE_PKG_CONFIG=1
++
++## The bundled C extension calls igraph_radius_dijkstra(), which is not
++## exported by the libigraph shipped in this distribution (it only provides
++## the classic igraph_radius()).  Provide a thin compatibility shim so that
++## the extension links against the available library API.
++export CFLAGS := $(CFLAGS) -include $(CURDIR)/debian/adhoc/igraph_radius_compat.h
+ 
+ # Work around #920337. This is a temporary fix addressing a bug
+ # in python3-stdlib-extensions, should be removed as soon as it
+--- a/debian/adhoc/igraph_radius_compat.h
++++ b/debian/adhoc/igraph_radius_compat.h
+@@ -0,0 +1,34 @@
++/* Compatibility shim for python-igraph 0.11.2 against the libigraph
++ * available in this distribution.
++ *
++ * The Python extension (src/_igraph/graphobject.c) calls
++ * igraph_radius_dijkstra(), an API that is not exported by the installed
++ * libigraph (only the classic igraph_radius() is available).  Without this
++ * shim the extension compiles with an implicit declaration and then fails
++ * to import with "undefined symbol: igraph_radius_dijkstra".
++ *
++ * igraph_radius() computes the same quantity (the graph radius, optionally
++ * using edge weights) with the argument order
++ *   igraph_error_t igraph_radius(const igraph_t *graph, igraph_real_t *radius,
++ *                                igraph_neimode_t mode,
++ *                                const igraph_vector_t *weights);
++ * so we map the newer name onto it.
++ */
++
++#ifndef PYTHON_IGRAPH_RADIUS_COMPAT_H
++#define PYTHON_IGRAPH_RADIUS_COMPAT_H
++
++#include <igraph.h>
++
++#if defined(IGRAPH_VERSION_MAJOR) && defined(IGRAPH_VERSION_MINOR)
++/* Only needed for libigraph releases that lack the symbol. */
++#endif
++
++static inline igraph_error_t
++igraph_radius_dijkstra(const igraph_t *graph, const igraph_vector_t *weights,
++                       igraph_real_t *radius, igraph_neimode_t mode)
++{
++    return igraph_radius(graph, radius, mode, weights);
++}
++
++#endif /* PYTHON_IGRAPH_RADIUS_COMPAT_H */
