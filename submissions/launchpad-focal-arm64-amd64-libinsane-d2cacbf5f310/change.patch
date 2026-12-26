@@ -1,0 +1,60 @@
+--- a/Makefile
++++ b/Makefile
+@@ -1,6 +1,14 @@
+ PYTHON ?= python3
+ VERBOSE ?=
+ PREFIX ?= /usr/local
++
++# All the targets below drive the same Meson/Ninja build directory. When make
++# is run with -j (as dh_auto_build does), several of them (build_c, check,
++# test, ...) would run ninja concurrently in "build/", and one ninja would
++# rewrite/truncate object files while another one is linking them
++# ("file not recognized: file truncated"). Serialize the ninja invocations.
++NINJA_LOCK = $(CURDIR)/build/.ninja-lock
++NINJA = mkdir -p build && flock $(NINJA_LOCK) ninja
+ 
+ SRCS = $(wildcard src/libinsane/*.c)
+ HEADERS = $(wildcard include/libinsane/*.h)
+@@ -20,15 +28,15 @@
+ 	(cd build && meson --werror --warnlevel 2 --prefix=${PREFIX} ..)
+ 
+ build_c: build/build.ninja
+-	(cd build && ninja)
++	(cd build && $(NINJA))
+ 
+ version:
+ 
+ doc: build/build.ninja
+ 	# Libinsane doc
+-	(cd build && ninja subprojects/libinsane/doc/doc_out)
++	(cd build && $(NINJA) subprojects/libinsane/doc/doc_out)
+ 	# Libinsane-gobject doc (Meson 0.37.1 || Meson 0.47.1)
+-	(cd build ; ninja libinsane-gobject-doc || ninja libinsane-gobject@@libinsane-gobject-doc)
++	(cd build ; $(NINJA) libinsane-gobject-doc || $(NINJA) libinsane-gobject@@libinsane-gobject-doc)
+ 	rm -rf doc/build
+ 	mkdir -p doc/build
+ 	mv build/doc/html doc/build/libinsane
+@@ -45,7 +53,7 @@
+ 	(cd build ; [ ! -f /usr/share/clang/run-clang-tidy.py ] || ! (/usr/share/clang/run-clang-tidy.py | grep warning 2>&1))
+ 
+ test: build/build.ninja
+-	(cd build && ninja test)
++	(cd build && $(NINJA) test)
+ 
+ test_hw:
+ 	rm -rf test_hw_out
+@@ -84,12 +92,12 @@
+ install_py:
+ 
+ install_c: build/build.ninja
+-	(cd build && ninja install)
++	(cd build && $(NINJA) install)
+ 
+ uninstall_py:
+ 
+ uninstall_c:
+-	(cd build && ninja uninstall)
++	(cd build && $(NINJA) uninstall)
+ 
+ help:
+ 	@echo "make build || make build_c || make build_py"

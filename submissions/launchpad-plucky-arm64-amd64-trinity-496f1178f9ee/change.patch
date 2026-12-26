@@ -1,0 +1,35 @@
+--- a/include/arch-x86-64.h
++++ b/include/arch-x86-64.h
+@@ -17,6 +17,14 @@
+ #define SYSCALLS32 syscalls_i386
+ #define SYSCALLS64 syscalls_x86_64
+ 
++/*
++ * Note: we must not clobber %rbp here, because the compiler may be using it
++ * as the frame pointer (-fno-omit-frame-pointer is a common hardening flag),
++ * and gcc rejects an asm that clobbers the frame pointer register.
++ * Instead we pass the 6th argument via a memory operand and load it into
++ * %rbp inside the asm block, saving/restoring the old %rbp around the
++ * int $0x80 (the 32-bit kernel ABI expects the 6th arg in %ebp).
++ */
+ #define DO_32_SYSCALL \
+ 	__asm__ volatile ( \
+ 		"pushq %%rbp\n\t" \
+@@ -24,7 +32,7 @@
+ 		"pushq %%r9\n\t" \
+ 		"pushq %%r10\n\t" \
+ 		"pushq %%r11\n\t" \
+-		"movq %7, %%rbp\n\t" \
++		"movq %6, %%rbp\n\t" \
+ 		"int $0x80\n\t" \
+ 		"popq %%r11\n\t" \
+ 		"popq %%r10\n\t" \
+@@ -32,6 +40,6 @@
+ 		"popq %%r8\n\t" \
+ 		"popq %%rbp\n\t" \
+ 		: "=a" (__res) \
+-		: "0" (call),"b" ((long)(a1)),"c" ((long)(a2)),"d" ((long)(a3)), "S" ((long)(a4)),"D" ((long)(a5)), "g" ((long)(a6)) \
+-		: "%rbp" /* mark EBP reg as dirty */ \
++		: "0" (call),"b" ((long)(a1)),"c" ((long)(a2)),"d" ((long)(a3)), "S" ((long)(a4)),"D" ((long)(a5)), "m" ((long)(a6)) \
++		: "memory" \
+ 	);

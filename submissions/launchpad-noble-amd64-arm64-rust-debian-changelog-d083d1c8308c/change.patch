@@ -1,0 +1,51 @@
+--- a/src/parse.rs
++++ b/src/parse.rs
+@@ -699,6 +699,39 @@
+     }
+ }
+ 
++/// Increment the Debian revision of a version, as `debversion::Version::increment_debian`
++/// does in debversion >= 0.2.2. Older versions of the crate (as shipped by distributions)
++/// do not provide this method, so it is implemented here.
++fn increment_debian(version: &mut Version) {
++    let text = version.to_string();
++    let (epoch, rest) = match text.split_once(':') {
++        Some((epoch, rest)) => (Some(epoch.to_string()), rest.to_string()),
++        None => (None, text),
++    };
++    let (upstream, revision) = match rest.rsplit_once('-') {
++        Some((upstream, revision)) => (upstream.to_string(), Some(revision.to_string())),
++        None => (rest, None),
++    };
++    let new_revision = match revision {
++        Some(revision) => match revision.parse::<u64>() {
++            Ok(n) => (n + 1).to_string(),
++            Err(_) => format!("{}+1", revision),
++        },
++        None => "1".to_string(),
++    };
++    let mut new_text = String::new();
++    if let Some(epoch) = epoch {
++        new_text.push_str(&epoch);
++        new_text.push(':');
++    }
++    new_text.push_str(&upstream);
++    new_text.push('-');
++    new_text.push_str(&new_revision);
++    if let Ok(new_version) = new_text.parse::<Version>() {
++        *version = new_version;
++    }
++}
++
+ impl ChangeLog {
+     pub fn new() -> ChangeLog {
+         let mut builder = GreenNodeBuilder::new();
+@@ -743,7 +776,7 @@
+             .as_ref()
+             .and_then(|first_entry| first_entry.version());
+         if let Some(version) = version.as_mut() {
+-            version.increment_debian();
++            increment_debian(version);
+         }
+         EntryBuilder {
+             root: self.0.clone(),

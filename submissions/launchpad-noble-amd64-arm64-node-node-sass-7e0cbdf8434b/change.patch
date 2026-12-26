@@ -1,0 +1,35 @@
+--- a/lib/extensions.js
++++ b/lib/extensions.js
+@@ -43,7 +43,14 @@
+     case 'ia32': return '32-bit';
+     case 'x86': return '32-bit';
+     case 'x64': return '64-bit';
+-    default: return arch || process.arch;
++    case 'arm64': return '64-bit';
++    case 'arm': return '32-bit';
++    case 'ppc64': return '64-bit';
++    case 'ppc64le': return '64-bit';
++    case 's390x': return '64-bit';
++    case 'riscv64': return '64-bit';
++    case 'loong64': return '64-bit';
++    default: return false;
+   }
+ }
+ 
+--- a/test/errors.js
++++ b/test/errors.js
+@@ -16,9 +16,12 @@
+   }
+ 
+   function getCurrentArchitecture() {
+-    if (process.arch === 'x86' || process.arch === 'ia32') {
++    if (process.arch === 'x86' || process.arch === 'ia32' || process.arch === 'arm') {
+       return '32-bit';
+-    } else if (process.arch === 'x64') {
++    } else if (process.arch === 'x64' || process.arch === 'arm64' ||
++               process.arch === 'ppc64' || process.arch === 'ppc64le' ||
++               process.arch === 's390x' || process.arch === 'riscv64' ||
++               process.arch === 'loong64') {
+       return '64-bit';
+     }
+     return process.arch;

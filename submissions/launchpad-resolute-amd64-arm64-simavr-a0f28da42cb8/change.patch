@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -20,6 +20,10 @@
+ 	rm -f examples.tar
+ 	rm -f debian/examples/board_simduino/ATmegaBOOT_168_atmega328.ihex
+ 	dh_auto_clean
++
++# The linker segfaults when linking the LTO objects of the test binaries
++# on some architectures; disable LTO for this package.
++export DEB_BUILD_OPTIONS := $(filter-out lto,$(DEB_BUILD_OPTIONS)) no-lto
+ 
+ override_dh_auto_build:
+ 	dh_auto_build -- RELEASE=1 SIMAVR_VERSION=$(VER) all doc

@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -52,6 +52,13 @@
+ 
+ export DEB_BUILD_MAINT_OPTIONS=hardening=+bindnow
+ export CCLINKFLAGS=$(shell dpkg-buildflags --get LDFLAGS)
++
++# LTO is enabled by the default build flags on some architectures.  GCC then
++# emits -Wlto-type-mismatch warnings for the OCaml runtime's CAMLprim
++# declarations, which leak into the compiler output compared by the testsuite
++# (ocamltest expects that output to be empty).  Silence that diagnostic so the
++# testsuite output comparisons stay meaningful.
++export CFLAGS += -Wno-lto-type-mismatch
+ 
+ CONFIGURE_OPTS := \
+   --enable-ocamltest \

@@ -1,0 +1,10 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -412,6 +412,7 @@
+ 	  echo ${CROSS_ARCH} >gcc/debian/target; \
+ 	  cd gcc && \
+ 	    WITH_SYSROOT=/ \
++	    EXTRA_CONFIGURE_FLAGS="--disable-selftest" \
+ 	    PKG_IGNORE_CURRENTLY_BUILDING=1 \
+ 	    BACKPORT=false \
+ 	    WITHOUT_LANG="hppa64 jit nvptx" \

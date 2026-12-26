@@ -1,0 +1,25 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -38,13 +38,21 @@
+ DISABLE_VALGRIND += --no-valgrind
+ endif
+ 
++# GNU ld.bfd 2.46 asserts (bfd/elfnn-aarch64.c) when linking the IFUNC
++# relocations that lib1305 emits for its run-time dispatch on arm64.
++# Fall back to the constructor-based dispatch, which upstream supports
++# via --no-tryifunc.
++ifeq ($(DEB_HOST_ARCH), arm64)
++DISABLE_IFUNC += --no-tryifunc
++endif
++
+ override_dh_auto_configure:
+ ifeq (,$(filter nodoc,$(DEB_BUILD_OPTIONS)))
+ 	head -v $(shell find . -name lib1305.3)
+ 	(! command -v pandoc) || autogen/man
+ 	head -v $(shell find . -name lib1305.3)
+ endif
+-	./configure --host=$(ABINAME) --prefix=/usr $(DISABLE_VALGRIND)
++	./configure --host=$(ABINAME) --prefix=/usr $(DISABLE_VALGRIND) $(DISABLE_IFUNC)
+ 
+ override_dh_auto_clean:
+ 	rm -rf ./build

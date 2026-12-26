@@ -1,0 +1,14 @@
+--- a/setup.py
++++ b/setup.py
+@@ -30,7 +30,10 @@
+ 
+ libdir = os.path.realpath("/usr/lib")
+ incdir = os.path.realpath("/usr/include")
+-libs = ["eccodes", "MagPlus"]
++# Only link against eccodes: MagPlus (and its transitive dependency
++# libodccore) is not needed by the extension, and pulling it in makes the
++# module fail to load when libodccore has unresolved symbols.
++libs = ["eccodes"]
+ 
+ 
+ # https://docs.python.org/3/distutils/apiref.html

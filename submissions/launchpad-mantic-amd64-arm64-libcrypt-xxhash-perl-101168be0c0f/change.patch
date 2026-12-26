@@ -1,0 +1,25 @@
+--- a/ext/xxHash/xxh_x86dispatch.c
++++ b/ext/xxHash/xxh_x86dispatch.c
+@@ -53,8 +53,14 @@
+ #endif
+ 
+ #if !(defined(__x86_64__) || defined(__i386__) || defined(_M_IX86) || defined(_M_X64))
+-#  error "Dispatching is currently only supported on x86 and x86_64."
+-#endif
++/* Dispatching is only supported on x86 and x86_64.  On any other
++ * architecture this optional add-on compiles to an empty translation
++ * unit, so that build systems which glob the whole directory (e.g.
++ * Module::Build's c_source) still work on non-x86 targets. */
++#  define XXH_X86DISPATCH_DISABLED 1
++#endif
++
++#ifndef XXH_X86DISPATCH_DISABLED
+ 
+ /*!
+  * @def XXH_X86DISPATCH_ALLOW_AVX
+@@ -768,3 +774,5 @@
+ }
+ #endif
+ /*! @} */
++
++#endif /* !XXH_X86DISPATCH_DISABLED */

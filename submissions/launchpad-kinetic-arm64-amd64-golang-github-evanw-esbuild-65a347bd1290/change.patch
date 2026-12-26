@@ -1,0 +1,26 @@
+--- a/scripts/esbuild.js
++++ b/scripts/esbuild.js
+@@ -110,7 +110,13 @@
+     if (wasm_exec_js.indexOf(toReplace) === -1) throw new Error(`Failed to find ${JSON.stringify(toReplace)} in Go JS shim code`);
+     wasm_exec_js = wasm_exec_js.replace(toReplace, replacement);
+   }
+-  replace('global.fs = fs;', `
++  // Newer versions of Go (1.18+) no longer define a "global.fs" polyfill in
++  // wasm_exec.js, so only patch it in when the shim actually provides it.
++  const replaceIfPresent = (toReplace, replacement) => {
++    if (wasm_exec_js.indexOf(toReplace) === -1) return;
++    wasm_exec_js = wasm_exec_js.replace(toReplace, replacement);
++  }
++  replaceIfPresent('global.fs = fs;', `
+     global.fs = Object.assign({}, fs, {
+       // Hack around a Unicode bug in node: https://github.com/nodejs/node/issues/24550
+       write(fd, buf, offset, length, position, callback) {
+@@ -136,7 +142,7 @@
+       },
+     });
+   `);
+-  replace('// End of polyfills for common API.', `
++  replaceIfPresent('// End of polyfills for common API.', `
+     // Make sure Go sees the shadowed "fs" global
+     const { fs } = global;
+   `);

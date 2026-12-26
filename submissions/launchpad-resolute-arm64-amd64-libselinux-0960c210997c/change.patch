@@ -1,0 +1,33 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -47,6 +47,9 @@
+ build-all:
+ 	$(MAKE) all $(extra_make_args)
+ 
++# The python module is built in-tree (src/build, src/selinux.egg-info), so the
++# per-interpreter targets must not run concurrently: they would clobber each
++# other's build/ directory.  Chain them so they are always executed serially.
+ build-python-%: build-all
+ 	$(MAKE) pywrap $(extra_make_args) PYTHON=python$*
+ 
+@@ -64,8 +67,20 @@
+ 	find $(destdir) -name direct_url.json -delete
+ 	find $(destdir) -name RECORD -exec sed -i '/\/direct_url.json,/d' {} +
+ 
++# Serialize the per-interpreter installs: each one runs `pip install` in src/,
++# which uses the shared src/build directory.  Running them in parallel makes
++# one interpreter delete build/bdist.*/wheel while another is still using it.
+ install-python-%:
+ 	$(MAKE) install-pywrap $(extra_make_args) PYTHON=python$* DESTDIR=$(destdir) DEB_PYTHON_INSTALL_LAYOUT=deb
++
++# Chain the python install targets so they run one after another even under
++# `make -j`: install-python-<v> depends on the previous interpreter's target.
++define chain_python_install
++$(if $(2),install-python-$(1): install-python-$(2))
++endef
++$(eval $(call chain_python_install,$(word 1,$(PY3VERSIONS)),))
++$(foreach i,$(wordlist 2,$(words $(PY3VERSIONS)),$(PY3VERSIONS)),\
++  $(eval $(call chain_python_install,$(i),$(word $(words $(wordlist 1,$(words $(PY3VERSIONS)),$(PY3VERSIONS))),$(wordlist 1,$(shell echo $(PY3VERSIONS) | tr ' ' '\n' | grep -n -x $(i) | cut -d: -f1),$(PY3VERSIONS))))))
+ 
+ install-ruby-%:
+ 	$(ruby_env) \

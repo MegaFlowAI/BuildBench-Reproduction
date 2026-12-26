@@ -1,0 +1,29 @@
+--- a/src/io.rs
++++ b/src/io.rs
+@@ -243,7 +243,7 @@
+         let err = unsafe {
+             crate::generated::svn_stream_read_full(
+                 self.0.as_mut_ptr(),
+-                buf.as_mut_ptr() as *mut i8,
++                buf.as_mut_ptr() as *mut std::ffi::c_char,
+                 &mut len,
+             )
+         };
+@@ -419,7 +419,7 @@
+         Self(
+             apr::pool::PooledPtr::initialize(|pool| {
+                 let buf = crate::generated::svn_string_t {
+-                    data: bytes.as_ptr() as *mut i8,
++                    data: bytes.as_ptr() as *mut std::ffi::c_char,
+                     len: bytes.len(),
+                 };
+                 let stream =
+@@ -455,7 +455,7 @@
+ 
+     extern "C" fn write_fn(
+         baton: *mut std::ffi::c_void,
+-        buffer: *const i8,
++        buffer: *const std::ffi::c_char,
+         len: *mut usize,
+     ) -> *mut crate::generated::svn_error_t {
+         let write = unsafe { Box::from_raw(baton as *mut &mut dyn std::io::Write) };

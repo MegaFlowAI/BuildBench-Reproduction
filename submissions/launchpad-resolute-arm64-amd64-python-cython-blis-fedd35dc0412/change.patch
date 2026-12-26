@@ -1,0 +1,56 @@
+--- a/setup.py
++++ b/setup.py
+@@ -175,15 +175,48 @@
+         supports_skx = self.check_compiler_arch("skylake-avx512")
+ 
+         if supports_znver3 and supports_skx:
+-            return "x86_64"
++            candidates = ["x86_64", "x86_64_no_zen3", "x86_64_no_zen2", "x86_64_no_skx"]
+         elif supports_znver2 and supports_skx:
+-            return "x86_64_no_zen3"
++            candidates = ["x86_64_no_zen3", "x86_64_no_zen2", "x86_64_no_skx"]
+         elif supports_znver1 and supports_skx:
+-            return "x86_64_no_zen2"
++            candidates = ["x86_64_no_zen2", "x86_64_no_skx"]
+         elif not supports_znver1 or not supports_skx:
+-            return "x86_64_no_skx"
++            candidates = ["x86_64_no_skx"]
+         else:
+-            return "generic"
++            candidates = []
++        # The -march= probes above are not enough: some of the kernels that
++        # are part of a given arch (e.g. the KNL kernels using -mavx512pf)
++        # may use flags that the compiler does not accept.  Check the flags
++        # that are actually used by the build spec and fall back to a
++        # compatible arch if needed.
++        for candidate in candidates:
++            if self.check_arch_flags(platform_name, candidate):
++                return candidate
++        return "generic"
++
++    def check_arch_flags(self, platform_name, arch):
++        """Check that the compiler accepts every flag used by an arch spec."""
++        spec_path = os.path.join(
++            BLIS_DIR, "make", "%s-%s.jsonl" % (platform_name, arch)
++        )
++        if not os.path.exists(spec_path):
++            return False
++        checked = {}
++        with open(spec_path) as file_:
++            for line in file_:
++                spec = json.loads(line)
++                if "environment" in spec:
++                    continue
++                for flag in spec.get("flags", []):
++                    if flag in checked:
++                        continue
++                    if flag.startswith("-march=") or flag.startswith("-m"):
++                        checked[flag] = self._check_compiler_flag(flag)
++                    else:
++                        checked[flag] = True
++                    if not checked[flag]:
++                        return False
++        return True
+ 
+     def _check_compiler_flag(self, flag):
+         supports_flag = True

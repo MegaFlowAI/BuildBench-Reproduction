@@ -1,0 +1,61 @@
+--- a/tests/find-debuginfo.at
++++ b/tests/find-debuginfo.at
+@@ -82,6 +82,18 @@
+ # no traces of old source tree
+ AT_CHECK([$READELF --debug-dump=line subdir_build/dupes.a | grep `pwd`], [1], [stdout], [stderr])
+ AT_CLEANUP
++
++# Helper to check whether eu-elflint --gnu accepts the binaries produced
++# by the compiler.  Some architectures (e.g. aarch64) emit sections such
++# as .ARM.attributes which eu-elflint reports as "unsupported type", even
++# though the binaries are perfectly valid.  In that case the --check-elf
++# tests cannot pass, so skip them.
++m4_define([FIND_DEBUGINFO_ELFLINT_OK],[[
++mkdir -p elflint_probe
++cp "${abs_srcdir}"/data/SOURCES/foo.c elflint_probe
++$CC $CFLAGS -g3 -I. -o elflint_probe/foo elflint_probe/foo.c
++eu-elflint --gnu elflint_probe/foo | grep -q 'No errors'
++]])
+ 
+ # Helper to create some test binaries
+ m4_define([FIND_DEBUGINFO_PKG_BUILD_SETUP],[[
+@@ -462,6 +474,7 @@
+ # Run find-debuginfo on a small build and check elf file
+ AT_SETUP([find-debuginfo check-elf])
+ AT_KEYWORDS([find-debuginfo] [check-elf])
++AT_SKIP_IF([! FIND_DEBUGINFO_ELFLINT_OK])
+ FIND_DEBUGINFO_PKG_BUILD_SETUP
+ # We need to set some environment variables for running find-debuginfo
+ # normally set by rpmbuild.
+@@ -479,6 +492,7 @@
+ # Run find-debuginfo on a small build and check elf file
+ AT_SETUP([find-debuginfo check-elf debugdata])
+ AT_KEYWORDS([find-debuginfo] [check-elf] [debugdata])
++AT_SKIP_IF([! FIND_DEBUGINFO_ELFLINT_OK])
+ FIND_DEBUGINFO_PKG_BUILD_SETUP
+ # We need to set some environment variables for running find-debuginfo
+ # normally set by rpmbuild.
+@@ -500,6 +514,7 @@
+ AT_KEYWORDS([find-debuginfo] [check-elf] [debugdata] [gdb-index])
+ # Too new gdb with too old gdb
+ AT_SKIP_IF([test "$GDB_ADD_INDEX_CHECKS_OK" = "no"])
++AT_SKIP_IF([! FIND_DEBUGINFO_ELFLINT_OK])
+ FIND_DEBUGINFO_PKG_BUILD_SETUP
+ # We need to set some environment variables for running find-debuginfo
+ # normally set by rpmbuild.
+@@ -524,6 +539,7 @@
+ AT_SKIP_IF([test "$DWARF_5_DEBUGADDR" = "yes"])
+ # Too new gdb with too old gdb
+ AT_SKIP_IF([test "$GDB_ADD_INDEX_CHECKS_OK" = "no"])
++AT_SKIP_IF([! FIND_DEBUGINFO_ELFLINT_OK])
+ FIND_DEBUGINFO_PKG_BUILD_SETUP
+ # We need to set some environment variables for running find-debuginfo
+ # normally set by rpmbuild.
+@@ -546,6 +562,7 @@
+ AT_KEYWORDS([find-debuginfo] [check-elf] [ar])
+ # skip if ar too old to support O
+ AT_SKIP_IF([ test -z "`ar 2>&1 | grep -F '[O]'`" ])
++AT_SKIP_IF([! FIND_DEBUGINFO_ELFLINT_OK])
+ FIND_DEBUGINFO_PKG_BUILD_SETUP
+ # Create an archive from the object files
+ mkdir -p subdir_ar

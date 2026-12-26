@@ -1,0 +1,18 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -9,6 +9,15 @@
+ 
+ 
+ CMAKE_FLAGS = -DCastXML_INSTALL_DOC_DIR:STRING=/usr/share/doc/castxml
++
++# On arm64 the LLVM 17 headers expand KEYWORD_ATTRIBUTE(__arm_streaming)
++# (and friends) from clang/Basic/AttrTokenKinds.inc into
++# TOK(kw_ ## X), which is not a valid preprocessing token and breaks the
++# build of every translation unit including clang/Basic/TokenKinds.h.
++# Keep those arm keyword attributes out of the token list.
++ifneq (,$(filter arm64 armel armhf,$(DEB_HOST_ARCH)))
++export DEB_CXXFLAGS_MAINT_APPEND = -D__arm_streaming= -D__arm_streaming_compatible= -D__arm_inout= -D__arm_in= -D__arm_out= -D__arm_preserves=
++endif
+ 
+ %:
+ 	dh $@

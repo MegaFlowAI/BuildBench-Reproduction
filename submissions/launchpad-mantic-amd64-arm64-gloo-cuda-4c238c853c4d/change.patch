@@ -1,0 +1,26 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -6,6 +6,15 @@
+ ifneq (,$(shell command -v nvcc))
+ export CC = cuda-gcc
+ export CXX = cuda-g++
++endif
++
++# On arm64 the nvcc host preprocessor is plain gcc, which does not enable the
++# SVE/AdvSIMD vector extensions by default.  glibc's <bits/math-vector.h> then
++# fails with "__Float32x4_t is undefined" while nvcc probes the compiler.
++# Pass the baseline armv8-a+sve arch flags to the nvcc host compiler.
++ifeq ($(DEB_HOST_ARCH),arm64)
++export CUDAFLAGS = -Xcompiler -march=armv8-a+sve
++export NVCC_PREPEND_FLAGS = -Xcompiler -march=armv8-a+sve
+ endif
+ 
+ %:
+@@ -24,6 +33,7 @@
+ 		-DUSE_LIBUV=OFF \
+ 		-DUSE_CUDA=ON \
+         -DGLOO_USE_CUDA_TOOLKIT=ON \
++		$(if $(CUDAFLAGS),-DCMAKE_CUDA_FLAGS="$(CUDAFLAGS)") \
+ 		-DUSE_NCCL=ON \
+ 		-DUSE_ROCM=OFF \
+ 		-DUSE_RCCL=OFF \

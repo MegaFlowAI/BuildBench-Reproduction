@@ -1,0 +1,37 @@
+--- a/debian/cxref-cpp-supplemental.amd64
++++ b/debian/cxref-cpp-supplemental.amd64
+@@ -1 +1,2 @@
+ #define _DFloat128 long double
++#define _Float128 long double
+--- a/debian/cxref-cpp-supplemental.hurd-amd64
++++ b/debian/cxref-cpp-supplemental.hurd-amd64
+@@ -1 +1,2 @@
+ #define _DFloat128 long double
++#define _Float128 long double
+--- a/debian/cxref-cpp-supplemental.hurd-i386
++++ b/debian/cxref-cpp-supplemental.hurd-i386
+@@ -1 +1,2 @@
+ #define _DFloat128 long double
++#define _Float128 long double
+--- a/debian/cxref-cpp-supplemental.i386
++++ b/debian/cxref-cpp-supplemental.i386
+@@ -1 +1,2 @@
+ #define _DFloat128 long double
++#define _Float128 long double
+--- a/debian/cxref-cpp-supplemental.ppc64el
++++ b/debian/cxref-cpp-supplemental.ppc64el
+@@ -1 +1,2 @@
+ #define _DFloat128 long double
++#define _Float128 long double
+--- a/debian/rules
++++ b/debian/rules
+@@ -37,6 +37,9 @@
+ 	./configure --prefix=/usr --mandir=/usr/share/man --enable-us-paper \
+ 		--datadir=/etc
+ 	! [ -e debian/cxref-cpp-supplement.defines.$(DEB_HOST_ARCH) ] || cp debian/cxref-cpp-supplement.defines.$(DEB_HOST_ARCH) debian/cxref-cpp-supplement.defines
++#	Fallback for architectures without a dedicated supplement file: cxref's
++#	parser cannot handle the _Float128 type used by recent glibc headers.
++	[ -e debian/cxref-cpp-supplement.defines ] || printf '#define _DFloat128 long double\n#define _Float128 long double\n' > debian/cxref-cpp-supplement.defines
+ 	$(MAKE) 
+ 
+ 	touch build-stamp
