@@ -1,0 +1,25 @@
+--- a/src/cbortojson.c
++++ b/src/cbortojson.c
+@@ -636,8 +636,20 @@
+             status->flags |= r == FP_NAN ? NumberWasNaN :
+                                            NumberWasInfinite | (val < 0 ? NumberWasNegative : 0);
+         } else {
+-            uint64_t ival = (uint64_t)fabs(val);
+-            if ((double)ival == fabs(val)) {
++            /* The conversion of a floating point value to an integer type is
++             * undefined if the truncated value cannot be represented in the
++             * destination type. 2^64 (and anything above it) is out of range
++             * for uint64_t, so check the range before converting. Note that
++             * (double)UINT64_MAX rounds up to 2^64, so the upper bound must be
++             * compared strictly. */
++            double absval = fabs(val);
++            uint64_t ival = 0;
++            bool isInteger = absval < 18446744073709551616.0;   /* 2^64 */
++            if (isInteger) {
++                ival = (uint64_t)absval;
++                isInteger = (double)ival == absval;
++            }
++            if (isInteger) {
+                 /* print as integer so we get the full precision */
+                 r = fprintf(out, "%s%" PRIu64, val < 0 ? "-" : "", ival);
+                 status->flags |= TypeWasNotNative;   /* mark this integer number as a double */
