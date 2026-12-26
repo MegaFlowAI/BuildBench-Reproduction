@@ -1,0 +1,16 @@
+--- a/Makefile
++++ b/Makefile
+@@ -13,6 +13,13 @@
+ 
+ install: all install-binaries install-sources
+ 
++# The Free Pascal compiler writes its unit output (.ppu/.o) into a single
++# shared directory (-FU) and is not safe to run concurrently: parallel
++# invocations race on the same output files and can abort with
++# "Compilation raised exception internally / Fatal: I/O error: File not found".
++# Serialize the compiler runs while keeping the dependency graph intact.
++.NOTPARALLEL:
++
+ ${UNITS_DIR}/%.ppu:%.pas ${SOURCES}
+ 	mkdir -p ${@D}
+ 	fpc $(OPTIONS) $<
