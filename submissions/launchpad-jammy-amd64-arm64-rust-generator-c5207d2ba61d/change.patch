@@ -1,0 +1,282 @@
+--- a/build.rs
++++ b/build.rs
+@@ -26,6 +26,7 @@
+         // "powerpc" => "ppc32",
+         // "powerpc64" => "ppc64",
+         "x86_64" => "x86_64",
++        "aarch64" => "aarch64",
+         _ => {
+             panic!("Unsupported architecture: {}", target);
+         }
+--- a/src/detail/aarch64_unix.rs
++++ b/src/detail/aarch64_unix.rs
+@@ -0,0 +1,153 @@
++use crate::detail::{align_down, mut_offset};
++use crate::reg_context::InitFn;
++use crate::stack::Stack;
++
++#[cfg(not(nightly))]
++#[link(name = "asm", kind = "static")]
++extern "C" {
++    pub fn bootstrap_green_task();
++    pub fn prefetch(data: *const usize);
++    pub fn swap_registers(out_regs: *mut Registers, in_regs: *const Registers);
++}
++
++#[cfg(nightly)]
++mod asm_impl {
++    use super::Registers;
++    /// prefetch data
++    #[inline]
++    pub unsafe extern "C" fn prefetch(data: *const usize) {
++        asm!(
++            "prfm pldl1keep, [{0}]"
++            :
++            : "r"(data)
++            :
++            : "volatile"
++        );
++    }
++
++    #[naked]
++    #[inline(never)]
++    pub unsafe extern "C" fn bootstrap_green_task() {
++        asm!(
++            "
++                mov x0, x19
++                mov x1, x20
++                mov x9, x21
++                mov x29, xzr
++                mov x30, xzr
++                br  x9
++            "
++            : // no output
++            : // no input
++            : "memory"
++            : "volatile"
++        );
++    }
++
++    #[naked]
++    #[inline(never)]
++    pub unsafe extern "C" fn swap_registers(out_regs: *mut Registers, in_regs: *const Registers) {
++        asm!(
++            "
++                stp x19, x20, [x0, #(0*8)]
++                stp x21, x22, [x0, #(2*8)]
++                stp x23, x24, [x0, #(4*8)]
++                stp x25, x26, [x0, #(6*8)]
++                stp x27, x28, [x0, #(8*8)]
++                stp x29, x30, [x0, #(10*8)]
++                mov x9, sp
++                str x9,       [x0, #(12*8)]
++                stp d8,  d9,  [x0, #(13*8)]
++                stp d10, d11, [x0, #(15*8)]
++                stp d12, d13, [x0, #(17*8)]
++                stp d14, d15, [x0, #(19*8)]
++
++                ldp x19, x20, [x1, #(0*8)]
++                ldp x21, x22, [x1, #(2*8)]
++                ldp x23, x24, [x1, #(4*8)]
++                ldp x25, x26, [x1, #(6*8)]
++                ldp x27, x28, [x1, #(8*8)]
++                ldp x29, x30, [x1, #(10*8)]
++                ldr x9,       [x1, #(12*8)]
++                mov sp, x9
++                ldp d8,  d9,  [x1, #(13*8)]
++                ldp d10, d11, [x1, #(15*8)]
++                ldp d12, d13, [x1, #(17*8)]
++                ldp d14, d15, [x1, #(19*8)]
++                ret
++            "
++            :
++            : "{x0}"(out_regs), "{x1}"(in_regs)
++            : "memory"
++            : "volatile"
++        );
++    }
++}
++#[cfg(nightly)]
++pub use self::asm_impl::*;
++
++/// The saved register set of a suspended context.
++///
++/// The layout must match the offsets used by `swap_registers` in
++/// `src/detail/asm/asm_aarch64_aapcs_elf_gas.S`.
++#[repr(C)]
++#[derive(Debug)]
++pub struct Registers {
++    /// x19 ..= x28, x29 (fp), x30 (lr), sp
++    gpr: [usize; 13],
++    /// d8 ..= d15
++    fpr: [u64; 8],
++}
++
++impl Registers {
++    pub fn new() -> Registers {
++        Registers {
++            gpr: [0; 13],
++            fpr: [0; 8],
++        }
++    }
++
++    #[inline]
++    pub fn prefetch(&self) {
++        unsafe {
++            prefetch(self as *const _ as *const usize);
++            prefetch(self.gpr[1] as *const usize);
++        }
++    }
++}
++
++pub fn initialize_call_frame(
++    regs: &mut Registers,
++    fptr: InitFn,
++    arg: usize,
++    arg2: *mut usize,
++    stack: &Stack,
++) {
++    // Redefinitions from rt/arch/aarch64/regs.h
++    const RUSTRT_X19: usize = 0;
++    const RUSTRT_X20: usize = 1;
++    const RUSTRT_X21: usize = 2;
++    const RUSTRT_LR: usize = 11;
++    const RUSTRT_SP: usize = 12;
++
++    let sp = align_down(stack.end());
++
++    // These registers are frobbed by bootstrap_green_task into the right
++    // location so we can invoke the "real init function", `fptr`.
++    regs.gpr[RUSTRT_X19] = arg;
++    regs.gpr[RUSTRT_X20] = arg2 as usize;
++    regs.gpr[RUSTRT_X21] = fptr as usize;
++
++    // setup the init stack
++    // this is prepared for the swap context
++    regs.gpr[RUSTRT_SP] = mut_offset(sp, -2) as usize;
++
++    unsafe {
++        // leave enough space for the return address
++        *mut_offset(sp, -2) = bootstrap_green_task as usize;
++        *mut_offset(sp, -1) = 0;
++    }
++
++    // the restored context returns into bootstrap_green_task
++    regs.gpr[RUSTRT_LR] = bootstrap_green_task as usize;
++}
+--- a/src/detail/mod.rs
++++ b/src/detail/mod.rs
+@@ -25,6 +25,10 @@
+ #[path = "x86_64_unix.rs"]
+ pub mod asm;
+ 
++#[cfg(all(unix, target_arch = "aarch64"))]
++#[path = "aarch64_unix.rs"]
++pub mod asm;
++
+ #[cfg(all(windows, target_arch = "x86_64"))]
+ #[path = "x86_64_windows.rs"]
+ pub mod asm;
+--- a/src/detail/asm/asm_aarch64_aapcs_elf_gas.S
++++ b/src/detail/asm/asm_aarch64_aapcs_elf_gas.S
+@@ -0,0 +1,87 @@
++/*
++ * AArch64 (AAPCS64) context switch support for the generator crate.
++ *
++ * The register layout of `Registers` (see src/detail/aarch64_unix.rs) is:
++ *
++ *   0: x19   1: x20   2: x21   3: x22
++ *   4: x23   5: x24   6: x25   7: x26
++ *   8: x27   9: x28  10: x29 (fp)  11: x30 (lr)
++ *  12: sp   13: d8   14: d9   15: d10
++ *  16: d11  17: d12  18: d13  19: d14
++ *  20: d15
++ */
++
++.text
++.globl prefetch
++.type prefetch,@function
++.align 4
++prefetch:
++    prfm pldl1keep, [x0]
++    ret
++.size prefetch,.-prefetch
++
++/*
++ * bootstrap_green_task
++ *
++ * Entered through a `ret` from swap_registers, so x30 holds the address of
++ * this function.  x19 holds the first argument of the init function, x20 the
++ * second one and x21 the init function itself.  The stack pointer already
++ * points at the freshly prepared frame (see initialize_call_frame).
++ */
++.text
++.globl bootstrap_green_task
++.type bootstrap_green_task,@function
++.align 4
++bootstrap_green_task:
++    mov x0, x19          /* setup the function arg */
++    mov x1, x20          /* setup the function arg */
++    mov x9, x21          /* the init function */
++    mov x29, xzr         /* terminate the frame pointer chain */
++    mov x30, xzr         /* no return address: the init fn never returns */
++    br  x9
++.size bootstrap_green_task,.-bootstrap_green_task
++
++/*
++ * swap_registers(out_regs: *mut Registers, in_regs: *const Registers)
++ *
++ * Save the callee saved registers of the current context into *out_regs and
++ * load the register set of *in_regs.  Returns into the restored context.
++ */
++.text
++.globl swap_registers
++.type swap_registers,@function
++.align 4
++swap_registers:
++    /* save the current context */
++    stp x19, x20, [x0, #(0*8)]
++    stp x21, x22, [x0, #(2*8)]
++    stp x23, x24, [x0, #(4*8)]
++    stp x25, x26, [x0, #(6*8)]
++    stp x27, x28, [x0, #(8*8)]
++    stp x29, x30, [x0, #(10*8)]
++    mov x9, sp
++    str x9,       [x0, #(12*8)]
++    stp d8,  d9,  [x0, #(13*8)]
++    stp d10, d11, [x0, #(15*8)]
++    stp d12, d13, [x0, #(17*8)]
++    stp d14, d15, [x0, #(19*8)]
++
++    /* load the new context */
++    ldp x19, x20, [x1, #(0*8)]
++    ldp x21, x22, [x1, #(2*8)]
++    ldp x23, x24, [x1, #(4*8)]
++    ldp x25, x26, [x1, #(6*8)]
++    ldp x27, x28, [x1, #(8*8)]
++    ldp x29, x30, [x1, #(10*8)]
++    ldr x9,       [x1, #(12*8)]
++    mov sp, x9
++    ldp d8,  d9,  [x1, #(13*8)]
++    ldp d10, d11, [x1, #(15*8)]
++    ldp d12, d13, [x1, #(17*8)]
++    ldp d14, d15, [x1, #(19*8)]
++
++    ret
++.size swap_registers,.-swap_registers
++
++/* Mark that we don't need executable stack. */
++.section .note.GNU-stack,"",%progbits
+--- a/src/stack/mod.rs
++++ b/src/stack/mod.rs
+@@ -9,6 +9,10 @@
+ use std::ptr;
+ 
+ #[cfg(all(unix, target_arch = "x86_64"))]
++#[path = "unix.rs"]
++pub mod sys;
++
++#[cfg(all(unix, target_arch = "aarch64"))]
+ #[path = "unix.rs"]
+ pub mod sys;
+ 

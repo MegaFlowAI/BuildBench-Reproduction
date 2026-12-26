@@ -1,0 +1,17 @@
+--- a/Makefile
++++ b/Makefile
+@@ -1,6 +1,14 @@
+ PYTHON ?= python3
+ VERBOSE ?=
+ PREFIX ?= /usr/local
++
++# Several targets (build_c, check, test, install_c, ...) all drive ninja in the
++# same "build" directory. When make is invoked with -j (as dh_auto_build does),
++# those targets would run concurrently and several ninja processes would write
++# the same object files at the same time, leading to corrupted/truncated
++# objects ("file not recognized: file truncated") and random link failures.
++# Serialize the top-level targets to keep a single ninja running at a time.
++.NOTPARALLEL:
+ 
+ SRCS = $(wildcard src/libinsane/*.c)
+ HEADERS = $(wildcard include/libinsane/*.h)
