@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -25,6 +25,10 @@
+ override_dh_auto_test:
+ ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
+ 	mkdir -p test-home/.local/share # Workaround for jenkins
++	# Make the SQLite ICU extension loadable by the test run so that the
++	# locale collation is registered (otherwise the engine falls back to a
++	# slow path and the signal-coalescing waits time out).
++	LD_LIBRARY_PATH=$(shell pwd)/src/engine:$$LD_LIBRARY_PATH \
+ 	HOME=$(shell pwd)/test-home dh_auto_test --no-parallel
+ endif
+ 
