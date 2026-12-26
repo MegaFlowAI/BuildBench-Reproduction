@@ -1,0 +1,32 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -7,8 +7,10 @@
+ 
+ 
+ # Extra hardening flags with cmake
+-export DEB_CXXFLAGS_MAINT_APPEND = -fpie
+-export DEB_LDFLAGS_MAINT_APPEND  = -z relro -pie -fPIE
++# NOTE: do not force -fPIE/-pie globally: the Qt plugins built here are shared
++# objects and must be compiled/linked as PIC.  PIE is only applied to the
++# executable target (see src/qt6ct/CMakeLists.txt).
++export DEB_LDFLAGS_MAINT_APPEND  = -z relro
+ 
+ 
+ # Move plugins for cross builds
+--- a/src/qt6ct/CMakeLists.txt
++++ b/src/qt6ct/CMakeLists.txt
+@@ -30,5 +30,14 @@
+ 
+ add_executable(qt6ct ${app_SRCS})
+ target_link_libraries(qt6ct PRIVATE Qt6::Widgets Qt6::Concurrent Qt6::WidgetsPrivate)
++
++# Build the executable as PIE (hardening) without forcing PIE on the shared
++# Qt plugins, which must stay position independent (PIC).
++include(CheckCXXCompilerFlag)
++check_cxx_compiler_flag("-fPIE" COMPILER_SUPPORTS_PIE)
++if(COMPILER_SUPPORTS_PIE)
++  target_compile_options(qt6ct PRIVATE -fPIE)
++  set_property(TARGET qt6ct APPEND_STRING PROPERTY LINK_FLAGS " -pie -fPIE")
++endif()
+ install(TARGETS qt6ct DESTINATION ${CMAKE_INSTALL_BINDIR})
+ install(FILES qt6ct.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
