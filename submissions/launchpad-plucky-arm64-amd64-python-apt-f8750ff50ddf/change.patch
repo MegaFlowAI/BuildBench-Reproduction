@@ -1,0 +1,14 @@
+--- a/apt/cache.py
++++ b/apt/cache.py
+@@ -182,6 +182,11 @@
+             "/var/cache/apt/archives/partial",
+             "/var/lib/apt/lists/partial",
+         ]
++        # Never touch the real system root: when rootdir is "/" the files and
++        # directories are expected to be managed by the system (and creating
++        # them would fail for unprivileged users, e.g. during package builds).
++        if os.path.abspath(rootdir) == "/":
++            return
+         for d in dirs:
+             if not os.path.exists(rootdir + d):
+                 # print "creating: ", rootdir + d

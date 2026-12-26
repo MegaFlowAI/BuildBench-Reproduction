@@ -1,0 +1,15 @@
+--- a/src/dumpfd2fd.c
++++ b/src/dumpfd2fd.c
+@@ -62,8 +62,10 @@
+ #ifdef HAVE_COPY_FILE_RANGE
+ 		if (cfr) {
+ 			r = copy_file_range(from, NULL, to, NULL, SSIZE_MAX, 0);
+-			if (r < 0 && (errno == EINVAL || errno == EXDEV)) {
+-				/* probably a non seekable FD */
++			if (r < 0 && (errno == EINVAL || errno == EXDEV ||
++			    errno == ENOSYS || errno == EOPNOTSUPP ||
++			    errno == EBADF || errno == EPERM)) {
++				/* probably a non seekable FD or unsupported */
+ 				cfr = false;
+ 			}
+ 		}
