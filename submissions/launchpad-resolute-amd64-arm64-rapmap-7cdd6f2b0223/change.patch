@@ -1,0 +1,38 @@
+--- a/src/ksw2pp/KSW2Aligner.cpp
++++ b/src/ksw2pp/KSW2Aligner.cpp
+@@ -7,6 +7,35 @@
+ */
+ 
+ namespace ksw2pp {
++
++// On architectures without SSE2/SSE4.1 (e.g. aarch64), the ksw2 SIMD sources
++// are compiled through SIMDe and export the generic `ksw_extz2_sse` entry
++// point instead of the `ksw_extz2_sse2` / `ksw_extz2_sse41` variants.  Provide
++// thin wrappers so that the dispatch code below links everywhere.
++#if !defined(__SSE2__) && !defined(__SSE4_1__)
++extern "C" {
++void ksw_extz2_sse(void *km, int qlen, const uint8_t *query, int tlen,
++                   const uint8_t *target, int8_t m, const int8_t *mat,
++                   int8_t q, int8_t e, int w, int zdrop, int end_bonus,
++                   int flag, ksw_extz_t *ez);
++}
++
++static void ksw_extz2_sse2(void *km, int qlen, const uint8_t *query, int tlen,
++                           const uint8_t *target, int8_t m, const int8_t *mat,
++                           int8_t q, int8_t e, int w, int zdrop,
++                           int end_bonus, int flag, ksw_extz_t *ez) {
++  ksw_extz2_sse(km, qlen, query, tlen, target, m, mat, q, e, w, zdrop,
++                end_bonus, flag, ez);
++}
++
++static void ksw_extz2_sse41(void *km, int qlen, const uint8_t *query, int tlen,
++                            const uint8_t *target, int8_t m, const int8_t *mat,
++                            int8_t q, int8_t e, int w, int zdrop,
++                            int end_bonus, int flag, ksw_extz_t *ez) {
++  ksw_extz2_sse(km, qlen, query, tlen, target, m, mat, q, e, w, zdrop,
++                end_bonus, flag, ez);
++}
++#endif
+ 
+ // The following is from ksw2_dispatch.c : https://github.com/lh3/minimap2/blob/master/ksw2_dispatch.c
+ #define SIMD_SSE     0x1
