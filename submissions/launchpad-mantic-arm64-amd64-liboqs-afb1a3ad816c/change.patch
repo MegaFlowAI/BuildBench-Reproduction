@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,4 +1,9 @@
+ #!/usr/bin/make -f
++
++# Disable LTO: the default -flto=auto -ffat-lto-objects flags break CMake's
++# try_compile-based library detection (e.g. find_package(OpenSSL) fails to
++# locate OPENSSL_CRYPTO_LIBRARY / OPENSSL_SSL_LIBRARY).
++export DEB_BUILD_MAINT_OPTIONS = optimize=-lto
+ 
+ %:
+ 	dh $@

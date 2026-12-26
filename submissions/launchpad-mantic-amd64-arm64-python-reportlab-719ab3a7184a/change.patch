@@ -1,0 +1,34 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -21,6 +21,15 @@
+ 	rm -rf docs/build docs/*.pdf
+ 	rm -rf src/reportlab.egg-info
+ 	dh_clean
++
++# The documentation package is Architecture: all, so it is only built when
++# binary-indep is requested.  dh_installexamples/dh_installdocs would silently
++# skip it during a binary-arch build, leaving the examples directory missing.
++# Only run the documentation installation steps when the indep packages are
++# actually being built.
++ifneq (,$(filter binary-indep,$(MAKECMDGOALS)))
++DOC_PACKAGES = 1
++endif
+ 
+ override_dh_auto_install:
+ 	python3 setup.py install \
+@@ -56,6 +65,7 @@
+ 	  fi; \
+ 	done
+ 	dh_installdocs -i README.txt
++ifeq ($(DOC_PACKAGES),1)
+ 	dh_installdocs -ppython-reportlab-doc -X.buildinfo docs/*.pdf docs/build/html
+ 	dh_sphinxdoc -i
+ 	dh_installexamples -ppython-reportlab-doc demos/*
+@@ -75,6 +85,7 @@
+ 	    echo "fixed interpreter: $$i"; \
+ 	  fi; \
+ 	done
++endif
+ 
+ override_dh_auto_test:
+ 	@echo "not yet running the tests"
