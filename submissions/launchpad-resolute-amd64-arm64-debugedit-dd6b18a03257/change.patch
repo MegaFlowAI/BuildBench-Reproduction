@@ -1,0 +1,52 @@
+--- a/scripts/find-debuginfo.in
++++ b/scripts/find-debuginfo.in
+@@ -209,6 +209,21 @@
+ # Others set below based on verbose/quiet
+ elflint_opts="--gnu"
+ 
++# eu-elflint (elfutils) does not know about the SHT_ARM_ATTRIBUTES
++# section type (0x70000003) emitted by the aarch64/arm toolchain, so it
++# reports "section [N] '.ARM.attributes' has unsupported type ..." for
++# every object built on those architectures.  That is an elflint
++# limitation, not a problem with the file being checked, so ignore that
++# specific diagnostic on arm/aarch64 hosts.
++case "$(uname -m)" in
++  aarch64|arm*|armv*)
++    elflint_ignore_arm_attributes=true
++    ;;
++  *)
++    elflint_ignore_arm_attributes=false
++    ;;
++esac
++
+ BUILDDIR=.
+ OUTDIR=
+ out=debugfiles.list
+@@ -547,8 +562,25 @@
+ 
+   if [ "$check_elf" = "true" ]; then
+     $verbose && echo "$msg $file"
+-    eu-elflint $elflint_opts $debug_opt "$file"
+-    if [ $? -ne 0 ]; then
++    local elflint_out elflint_status
++    elflint_out=$(eu-elflint $elflint_opts $debug_opt "$file" 2>&1)
++    elflint_status=$?
++    if [ -n "$elflint_out" ]; then
++      printf '%s\n' "$elflint_out"
++    fi
++    if [ $elflint_status -ne 0 ] && $elflint_ignore_arm_attributes; then
++      # Drop the bogus .ARM.attributes "unsupported type" diagnostics
++      # (elfutils doesn't know SHT_ARM_ATTRIBUTES) and only keep the
++      # remaining, real, elflint complaints.
++      local remaining
++      remaining=$(printf '%s\n' "$elflint_out" \
++        | grep -v "has unsupported type 1879048195" \
++        | grep -v '^$')
++      if [ -z "$remaining" ]; then
++        elflint_status=0
++      fi
++    fi
++    if [ $elflint_status -ne 0 ]; then
+       echo "$check_elf_msg: eu-elflint found issues in $file"
+       $check_elf_strict && return 1
+     fi
