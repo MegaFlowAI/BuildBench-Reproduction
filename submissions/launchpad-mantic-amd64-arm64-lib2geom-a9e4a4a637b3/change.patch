@@ -1,0 +1,72 @@
+--- a/include/2geom/elliptical-arc.h
++++ b/include/2geom/elliptical-arc.h
+@@ -307,8 +307,8 @@
+ 
+ private:
+     void _updateCenterAndAngles();
+-    std::vector<ShapeIntersection> _filterIntersections(std::vector<ShapeIntersection> &&xs, bool is_first) const;
+-    bool _validateIntersection(ShapeIntersection &xing, bool is_first) const;
++    std::vector<ShapeIntersection> _filterIntersections(std::vector<ShapeIntersection> &&xs, bool is_first, Coord eps = EPSILON) const;
++    bool _validateIntersection(ShapeIntersection &xing, bool is_first, Coord eps = EPSILON) const;
+     std::vector<ShapeIntersection> _intersectSameEllipse(EllipticalArc const *other) const;
+ 
+     Point _initial_point, _final_point;
+--- a/src/2geom/elliptical-arc.cpp
++++ b/src/2geom/elliptical-arc.cpp
+@@ -601,12 +601,12 @@
+  *         and filter out any invalid intersections.
+  */
+ std::vector<ShapeIntersection> EllipticalArc::_filterIntersections(std::vector<ShapeIntersection> &&xs,
+-                                                                   bool is_first) const
++                                                                   bool is_first, Coord eps) const
+ {
+     std::vector<ShapeIntersection> result;
+     result.reserve(xs.size());
+     for (auto &xing : xs) {
+-        if (_validateIntersection(xing, is_first)) {
++        if (_validateIntersection(xing, is_first, eps)) {
+             result.emplace_back(std::move(xing));
+         }
+     }
+@@ -622,10 +622,16 @@
+  *
+  * Note that the intersection is guaranteed to be converted only if the return value is true.
+  */
+-bool EllipticalArc::_validateIntersection(ShapeIntersection &xing, bool is_first) const
++bool EllipticalArc::_validateIntersection(ShapeIntersection &xing, bool is_first, Coord eps) const
+ {
+     static auto const UNIT_INTERVAL = Interval(0, 1);
+-    constexpr auto EPS = 1e-4;
++    // The tolerance used to accept an intersection must not be tighter than the
++    // accuracy of the underlying ellipse/ellipse intersection solver, which is
++    // limited by the precision of the implicit-form root finding.  A fixed
++    // 1e-4 relative tolerance was too strict on some architectures (e.g. aarch64
++    // with fused multiply-add), causing valid intersections to be discarded.
++    // Scale the tolerance with the requested precision, but keep a sane floor.
++    Coord const EPS = std::max<Coord>(eps, 1e-4);
+ 
+     Coord &t = is_first ? xing.first : xing.second;
+     if (!are_near_rel(_ellipse.pointAt(t), xing.point(), EPS)) {
+@@ -651,11 +657,11 @@
+ 
+     if (other.isLineSegment()) {
+         LineSegment ls(other.initialPoint(), other.finalPoint());
+-        return _filterIntersections(_ellipse.intersect(ls), true);
++        return _filterIntersections(_ellipse.intersect(ls), true, eps);
+     }
+ 
+     if (auto bez = dynamic_cast<BezierCurve const *>(&other)) {
+-        return _filterIntersections(_ellipse.intersect(bez->fragment()), true);
++        return _filterIntersections(_ellipse.intersect(bez->fragment()), true, eps);
+     }
+ 
+     if (auto arc = dynamic_cast<EllipticalArc const *>(&other)) {
+@@ -666,7 +672,7 @@
+             // This could happen if the two arcs come from the same ellipse.
+             return _intersectSameEllipse(arc);
+         }
+-        return arc->_filterIntersections(_filterIntersections(std::move(crossings), true), false);
++        return arc->_filterIntersections(_filterIntersections(std::move(crossings), true, eps), false, eps);
+     }
+ 
+     // in case someone wants to make a custom curve type
