@@ -1,0 +1,67 @@
+--- a/backend.c
++++ b/backend.c
+@@ -6,7 +6,7 @@
+ #include "backend.h"
+ #include <stdlib.h>
+ 
+-deferred_addr * defer_address(deferred_addr * old_head, uint32_t address, uint8_t *dest)
++deferred_addr * defer_address(deferred_addr * old_head, uint32_t address, code_ptr dest)
+ {
+ 	deferred_addr * new_head = malloc(sizeof(deferred_addr));
+ 	new_head->next = old_head;
+--- a/backend.h
++++ b/backend.h
+@@ -78,9 +78,9 @@
+ 	uint8_t            align_error_mask;
+ } cpu_options;
+ 
+-typedef uint8_t * (*native_addr_func)(void * context, uint32_t address);
++typedef code_ptr (*native_addr_func)(void * context, uint32_t address);
+ 
+-deferred_addr * defer_address(deferred_addr * old_head, uint32_t address, uint8_t *dest);
++deferred_addr * defer_address(deferred_addr * old_head, uint32_t address, code_ptr dest);
+ void remove_deferred_until(deferred_addr **head_ptr, deferred_addr * remove_to);
+ void process_deferred(deferred_addr ** head_ptr, void * context, native_addr_func get_native);
+ 
+--- a/m68k_core.h
++++ b/m68k_core.h
+@@ -24,7 +24,7 @@
+ 
+ #define M68K_STATUS_TRACE 0x80
+ 
+-typedef void (*start_fun)(uint8_t * addr, void * context);
++typedef void (*start_fun)(code_ptr addr, void * context);
+ 
+ typedef struct {
+ 	code_ptr impl;
+--- a/z80_to_x86.c
++++ b/z80_to_x86.c
+@@ -2883,7 +2883,7 @@
+ }
+ 
+ 
+-uint8_t * z80_get_native_address(z80_context * context, uint32_t address)
++code_ptr z80_get_native_address(z80_context * context, uint32_t address)
+ {
+ 	z80_options *opts = context->options;
+ 	native_map_slot * native_code_map = opts->gen.native_code_map;
+--- a/z80_to_x86.h
++++ b/z80_to_x86.h
+@@ -79,7 +79,7 @@
+ 	uint32_t          int_pulse_end;
+ 	uint32_t          nmi_start;
+ 	uint8_t           breakpoint_flags[(16 * 1024)/sizeof(uint8_t)];
+-	uint8_t *         bp_handler;
++	code_ptr          bp_handler;
+ 	uint8_t *         bp_stub;
+ 	uint8_t *         interp_code[256];
+ 	z80_ctx_fun       next_int_pulse;
+@@ -100,7 +100,7 @@
+ z80_context * z80_handle_code_write(uint32_t address, z80_context * context);
+ void z80_invalidate_code_range(z80_context *context, uint32_t start, uint32_t end);
+ void z80_reset(z80_context * context);
+-void zinsert_breakpoint(z80_context * context, uint16_t address, uint8_t * bp_handler);
++void zinsert_breakpoint(z80_context * context, uint16_t address, code_ptr bp_handler);
+ void zremove_breakpoint(z80_context * context, uint16_t address);
+ void z80_run(z80_context * context, uint32_t target_cycle);
+ void z80_assert_reset(z80_context * context, uint32_t cycle);
