@@ -1,0 +1,33 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -143,6 +143,11 @@
+ endif()
+ 
+ add_definitions(${LLVM_DEFINITIONS})
++# Guard against macro collisions with Clang's TokenKinds.def (e.g. KEYWORD).
++if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
++  set(CMAKE_CXX_FLAGS
++    "${CMAKE_CXX_FLAGS} -include ${CastXML_SOURCE_DIR}/src/castxml-prefix.h")
++endif()
+ include_directories(${CLANG_INCLUDE_DIRS})
+ include_directories(${LLVM_INCLUDE_DIRS})
+ link_directories(${LLVM_LIBRARY_DIRS})
+--- a/src/castxml-prefix.h
++++ b/src/castxml-prefix.h
+@@ -0,0 +1,16 @@
++/* Work around macro collisions with Clang's TokenKinds.def.
++   Clang's TokenKinds.def defines and undefines the KEYWORD macro itself;
++   if a translation unit (or a command line -D) has already defined KEYWORD
++   before the Clang headers are parsed, the token-pasting in
++   TokenKinds.def breaks.  Undefine the colliding macros up front.  */
++#ifndef CASTXML_PREFIX_H
++#define CASTXML_PREFIX_H
++
++#ifdef KEYWORD
++#  undef KEYWORD
++#endif
++#ifdef KEYWORD_ATTRIBUTE
++#  undef KEYWORD_ATTRIBUTE
++#endif
++
++#endif
