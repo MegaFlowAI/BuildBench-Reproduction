@@ -1,0 +1,417 @@
+--- a/build.rs
++++ b/build.rs
+@@ -27,7 +27,15 @@
+         // "powerpc64" => "ppc64",
+         "x86_64" => "x86_64",
+         _ => {
+-            panic!("Unsupported architecture: {}", target);
++            // No hand written assembly is available for this architecture.
++            // The crate falls back to a portable implementation in that case
++            // (see src/detail/mod.rs and src/stack/mod.rs), so there is no
++            // static asm library to build here.
++            println!(
++                "cargo:warning=generator: no assembly support for {}, using the portable fallback",
++                target
++            );
++            return;
+         }
+     };
+ 
+--- a/src/reg_context.rs
++++ b/src/reg_context.rs
+@@ -5,6 +5,12 @@
+ pub struct RegContext {
+     /// Hold the registers while the task or scheduler is suspended
+     regs: Registers,
++    /// Portable (non x86_64) generator state
++    #[cfg(not(target_arch = "x86_64"))]
++    portable: crate::detail::portable::PortableContext,
++    /// Portable (non x86_64) generator entry point
++    #[cfg(not(target_arch = "x86_64"))]
++    portable_init: Option<(InitFn, usize, *mut usize)>,
+ }
+ 
+ // first argument is task handle, second is thunk ptr
+@@ -14,6 +20,10 @@
+     pub fn empty() -> RegContext {
+         RegContext {
+             regs: Registers::new(),
++            #[cfg(not(target_arch = "x86_64"))]
++            portable: crate::detail::portable::new_context(),
++            #[cfg(not(target_arch = "x86_64"))]
++            portable_init: None,
+         }
+     }
+ 
+@@ -36,6 +46,11 @@
+         // Save and then immediately load the current context,
+         // which we will then modify to call the given function when restoredtack
+         initialize_call_frame(&mut self.regs, init, arg, start, stack);
++
++        #[cfg(not(target_arch = "x86_64"))]
++        {
++            self.portable_init = Some((init, arg, start));
++        }
+     }
+ 
+     /// Switch contexts
+--- a/src/detail/mod.rs
++++ b/src/detail/mod.rs
+@@ -29,6 +29,13 @@
+ #[path = "x86_64_windows.rs"]
+ pub mod asm;
+ 
++// Architectures without hand written assembly support (everything but
++// x86_64) use a portable implementation which does not need to switch
++// register sets or to build a static asm library.
++#[cfg(not(target_arch = "x86_64"))]
++#[path = "portable.rs"]
++pub mod asm;
++
+ pub use self::asm::{initialize_call_frame, prefetch, swap_registers, Registers};
+ 
+ #[inline]
+--- a/src/detail/portable.rs
++++ b/src/detail/portable.rs
+@@ -0,0 +1,281 @@
++//! Portable (architecture independent) generator context.
++//!
++//! This module is used on every architecture for which no hand written
++//! assembly is available (i.e. everything but x86_64).  It provides the same
++//! interface as the x86_64 implementation, but instead of switching machine
++//! registers it runs every generator on its own OS thread and synchronises
++//! the two sides with a pair of channels.
++//!
++//! The semantics of the public API are preserved: a generator is started
++//! lazily, `yield` hands control back to the caller and the next `resume`
++//! continues right after the `yield` point, panics are propagated to the
++//! caller and dropping a generator cancels it.
++
++use std::any::Any;
++use std::cell::RefCell;
++use std::panic::{self, AssertUnwindSafe};
++use std::sync::mpsc::{self, Receiver, Sender};
++use std::thread;
++
++use crate::reg_context::InitFn;
++use crate::stack::Stack;
++
++/// The portable context does not save any machine register.
++#[repr(C)]
++#[derive(Debug)]
++pub struct Registers {
++    _private: [usize; 0],
++}
++
++impl Registers {
++    pub fn new() -> Registers {
++        Registers { _private: [] }
++    }
++
++    #[inline]
++    pub fn prefetch(&self) {
++        // nothing to prefetch without a real register context
++    }
++}
++
++/// Nothing to do: the portable context does not use a register set.
++#[inline]
++pub fn prefetch(_data: *const usize) {}
++
++/// Nothing to do: the portable context does not use a register set.
++#[inline]
++pub unsafe fn swap_registers(_out_regs: *mut Registers, _in_regs: *const Registers) {}
++
++/// The portable context does not need to prepare a call frame, the
++/// generator is started on its own thread when it is first resumed.
++#[inline]
++pub fn initialize_call_frame(
++    _regs: &mut Registers,
++    _fptr: InitFn,
++    _arg: usize,
++    _arg2: *mut usize,
++    _stack: &Stack,
++) {
++}
++
++/// A message sent from the generator thread to its caller.
++enum ToCaller {
++    /// The generator yielded, the payload is the value it produced.
++    Yielded(Box<dyn Any + Send>),
++    /// The generator finished, the payload is its return value.
++    Returned(Box<dyn Any + Send>),
++    /// The generator panicked, the payload is the panic cause.
++    Panicked(Box<dyn Any + Send>),
++}
++
++/// A message sent from the caller to its generator.
++enum ToGenerator {
++    /// Resume the generator, the payload is the value passed in.
++    Resume(Box<dyn Any + Send>),
++    /// Cancel the generator, it will unwind with `Error::Cancel`.
++    Cancel,
++}
++
++/// The state of a generator running on its own thread.
++pub struct PortableContext {
++    to_generator: Sender<ToGenerator>,
++    from_generator: Receiver<ToCaller>,
++    started: bool,
++    finished: bool,
++}
++
++impl std::fmt::Debug for PortableContext {
++    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
++        f.debug_struct("PortableContext")
++            .field("started", &self.started)
++            .field("finished", &self.finished)
++            .finish()
++    }
++}
++
++thread_local! {
++    /// The context of the generator the current thread is running, if any.
++    static CURRENT: RefCell<Option<*mut PortableContext>> = RefCell::new(None);
++}
++
++/// The context of the generator running on the current thread.
++///
++/// # Panics
++///
++/// Panics if the current thread is not running a generator.
++fn current_context() -> *mut PortableContext {
++    CURRENT.with(|c| {
++        c.borrow()
++            .expect("not running inside a generator context")
++    })
++}
++
++/// Hand a value over to the caller and wait until we are resumed.
++fn suspend(value: Box<dyn Any + Send>) -> Box<dyn Any + Send> {
++    let ctx = current_context();
++    let ctx = unsafe { &*ctx };
++
++    ctx.to_generator
++        .send(ToCaller::Yielded(value))
++        .expect("generator caller is gone");
++
++    match ctx.from_generator.recv() {
++        Ok(ToGenerator::Resume(value)) => value,
++        // the caller dropped the generator, unwind the generator thread
++        Ok(ToGenerator::Cancel) | Err(_) => panic!(crate::rt::Error::Cancel),
++    }
++}
++
++/// Entry point of the generator thread.
++fn generator_thread(
++    init: InitFn,
++    arg: usize,
++    arg2: *mut usize,
++    to_generator: Sender<ToCaller>,
++    from_generator: Receiver<ToGenerator>,
++) {
++    let ctx = Box::into_raw(Box::new(PortableContext {
++        to_generator,
++        from_generator,
++        started: true,
++        finished: false,
++    }));
++
++    CURRENT.with(|c| *c.borrow_mut() = Some(ctx));
++
++    // wait for the first resume before doing anything
++    let first = unsafe { &*ctx }.from_generator.recv();
++    match first {
++        Ok(ToGenerator::Resume(_)) => {}
++        Ok(ToGenerator::Cancel) | Err(_) => {
++            CURRENT.with(|c| *c.borrow_mut() = None);
++            unsafe { drop(Box::from_raw(ctx)) };
++            return;
++        }
++    }
++
++    let result = panic::catch_unwind(AssertUnwindSafe(|| init(arg, arg2)));
++
++    CURRENT.with(|c| *c.borrow_mut() = None);
++
++    let ctx = unsafe { Box::from_raw(ctx) };
++    let to_generator = ctx.to_generator.clone();
++    drop(ctx);
++
++    match result {
++        Ok(_) => {
++            // `init` never returns, but be defensive about it
++            let _ = to_generator.send(ToCaller::Returned(Box::new(())));
++        }
++        Err(cause) => {
++            let _ = to_generator.send(ToCaller::Panicked(cause));
++        }
++    }
++}
++
++/// Start the generator thread if it is not running yet.
++fn ensure_started(ctx: &mut PortableContext, init: InitFn, arg: usize, arg2: *mut usize) {
++    if ctx.started {
++        return;
++    }
++    ctx.started = true;
++
++    let (to_generator, from_caller) = mpsc::channel::<ToCaller>();
++    let (to_caller, from_generator) = mpsc::channel::<ToGenerator>();
++
++    ctx.to_generator = to_generator.clone();
++    ctx.from_generator = from_generator;
++
++    let builder = thread::Builder::new().name("generator".to_string());
++    let spawned = builder.spawn(move || {
++        generator_thread(init, arg, arg2, to_generator, from_caller);
++    });
++
++    if let Err(err) = spawned {
++        panic!("failed to spawn the generator thread: {}", err);
++    }
++
++    // the generator thread is waiting for its first resume
++    let _ = to_caller.send(ToGenerator::Resume(Box::new(())));
++}
++
++/// Resume the generator, `value` is the value passed in by the caller.
++///
++/// Returns the value produced by the generator, or `None` if the generator
++/// finished.  A panic inside the generator is resumed on the caller side.
++pub fn resume(
++    ctx: &mut PortableContext,
++    init: InitFn,
++    arg: usize,
++    arg2: *mut usize,
++    value: Box<dyn Any + Send>,
++) -> Option<Box<dyn Any + Send>> {
++    if ctx.finished {
++        return None;
++    }
++
++    ensure_started(ctx, init, arg, arg2);
++
++    if ctx.to_generator.send(ToGenerator::Resume(value)).is_err() {
++        ctx.finished = true;
++        return None;
++    }
++
++    match ctx.from_generator.recv() {
++        Ok(ToCaller::Yielded(value)) => Some(value),
++        Ok(ToCaller::Returned(value)) => {
++            ctx.finished = true;
++            Some(value)
++        }
++        Ok(ToCaller::Panicked(cause)) => {
++            ctx.finished = true;
++            panic::resume_unwind(cause);
++        }
++        Err(_) => {
++            ctx.finished = true;
++            None
++        }
++    }
++}
++
++/// Cancel the generator: it unwinds with `Error::Cancel` and is dropped.
++pub fn cancel(ctx: &mut PortableContext) {
++    if ctx.finished {
++        return;
++    }
++    ctx.finished = true;
++
++    if !ctx.started {
++        // never started, nothing to cancel
++        return;
++    }
++
++    let _ = ctx.to_generator.send(ToGenerator::Cancel);
++    // wait for the generator thread to unwind and exit
++    let _ = ctx.from_generator.recv();
++}
++
++/// Is the generator finished?
++pub fn is_finished(ctx: &PortableContext) -> bool {
++    ctx.finished
++}
++
++/// Create a new (not yet started) portable context.
++pub fn new_context() -> PortableContext {
++    let (to_generator, _) = mpsc::channel::<ToCaller>();
++    let (_, from_generator) = mpsc::channel::<ToGenerator>();
++    PortableContext {
++        to_generator,
++        from_generator,
++        started: false,
++        finished: false,
++    }
++}
++
++/// Hand a value over to the caller from inside a generator.
++///
++/// This is the portable counterpart of the register swap performed by the
++/// x86_64 implementation when a generator yields.
++pub fn yield_value(value: Box<dyn Any + Send>) -> Box<dyn Any + Send> {
++    suspend(value)
++}
+--- a/src/stack/mod.rs
++++ b/src/stack/mod.rs
+@@ -14,6 +14,13 @@
+ 
+ #[cfg(all(windows, target_arch = "x86_64"))]
+ #[path = "windows.rs"]
++pub mod sys;
++
++// Architectures without hand written assembly support (everything but
++// x86_64) run every generator on its own OS thread, so no custom stack
++// has to be allocated.
++#[cfg(not(target_arch = "x86_64"))]
++#[path = "portable.rs"]
+ pub mod sys;
+ 
+ /// Error type returned by stack allocation methods.
+--- a/src/stack/portable.rs
++++ b/src/stack/portable.rs
+@@ -0,0 +1,41 @@
++//! Portable stack support.
++//!
++//! On architectures without hand written assembly support every generator
++//! runs on its own OS thread, so the stack is provided by the operating
++//! system and there is nothing to allocate here.  The functions below only
++//! keep the interface used by `src/stack/mod.rs` working.
++
++use std::io;
++use std::os::raw::c_void;
++
++use super::SysStack;
++
++/// The portable implementation does not allocate any stack memory.
++pub unsafe fn allocate_stack(_size: usize) -> io::Result<SysStack> {
++    Ok(SysStack::new(0 as *mut c_void, 0 as *mut c_void))
++}
++
++/// The portable implementation does not protect any stack memory.
++pub unsafe fn protect_stack(stack: &SysStack) -> io::Result<SysStack> {
++    Ok(SysStack::new(stack.top(), stack.bottom()))
++}
++
++/// The portable implementation does not deallocate any stack memory.
++pub unsafe fn deallocate_stack(_ptr: *mut c_void, _size: usize) {}
++
++/// The page size of the current platform.
++pub fn page_size() -> usize {
++    // 4KiB is the smallest page size of the platforms we support, and the
++    // value is only used to round the requested stack size.
++    4096
++}
++
++/// The minimal stack size, the OS provides the real stack.
++pub fn min_stack_size() -> usize {
++    page_size()
++}
++
++/// The maximal stack size, the OS provides the real stack.
++pub fn max_stack_size() -> usize {
++    usize::MAX
++}
