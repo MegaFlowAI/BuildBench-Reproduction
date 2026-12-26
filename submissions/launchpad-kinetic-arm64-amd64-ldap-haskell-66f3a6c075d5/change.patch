@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,4 +1,9 @@
+ #!/usr/bin/make -f
++
++# GHC's shared objects cannot be linked with -Wl,-Bsymbolic-functions
++# (ld.gold fails with "requires dynamic R_X86_64_PC32 reloc ... which may
++# overflow at runtime").  Strip it from the LDFLAGS passed to GHC.
++export DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions
+ 
+ # Standard way of building Haskell libraries .
+ include /usr/share/cdbs/1/rules/debhelper.mk
