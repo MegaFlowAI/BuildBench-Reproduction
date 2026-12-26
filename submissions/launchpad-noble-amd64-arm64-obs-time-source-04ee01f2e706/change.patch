@@ -1,0 +1,31 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -12,6 +12,12 @@
+ %:
+ 	dh $@
+ 
++# On some architectures (e.g. arm64) the libobs pkg-config file leaks
++# unexpanded CMake generator expressions (simde / OpenMP-SIMD related) into
++# Cflags.  Meson passes them verbatim to the compiler, which then fails with
++# "linker input file not found".  Drop such bogus flags from the pkg-config
++# files used by the build and run the configure step with the sanitized
++# pkg-config path.
+ execute_before_dh_auto_configure:
+ 	if [ "$(shell hostname)" = "canopus" ]; then \
+             LINESUS=$(shell cat data/locale/en-US.ini | wc -l); \
+@@ -21,6 +27,15 @@
+                 exit 1; \
+             fi; \
+          fi
++	pcdir=$$(mktemp -d); \
++	for pc in libobs pangocairo; do \
++	    src=$$(pkg-config --variable=pcfiledir $$pc 2>/dev/null)/$$pc.pc; \
++	    if [ -f "$$src" ]; then \
++	        sed -E 's/[^ ]*[$]<[^ ]*//g' "$$src" > "$$pcdir/$$pc.pc"; \
++	    fi; \
++	done; \
++	PKG_CONFIG_PATH="$$pcdir$${PKG_CONFIG_PATH:+:$$PKG_CONFIG_PATH}" \
++	    dh_auto_configure
+ 
+ execute_after_dh_install:
+ 	# Install locales
