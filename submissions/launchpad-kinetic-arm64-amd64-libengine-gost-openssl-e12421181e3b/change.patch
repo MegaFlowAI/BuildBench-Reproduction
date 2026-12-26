@@ -1,0 +1,23 @@
+--- a/gost_prov_digest.c
++++ b/gost_prov_digest.c
+@@ -109,7 +109,7 @@
+ {
+     GOST_CTX *gctx = vgctx;
+ 
+-    return EVP_DigestInit_ex(gctx->dctx, gctx->digest, gctx->provctx->e) > 0;
++    return EVP_DigestInit_ex(gctx->dctx, gctx->digest, NULL) > 0;
+ }
+ 
+ static int digest_update(void *vgctx, const unsigned char *in, size_t inl)
+--- a/gost_prov_mac.c
++++ b/gost_prov_mac.c
+@@ -88,8 +88,7 @@
+ 
+         if (gctx->digest == NULL
+             || gctx->dctx == NULL
+-            || EVP_DigestInit_ex(gctx->dctx, gctx->digest,
+-                                 gctx->provctx->e) <= 0) {
++            || EVP_DigestInit_ex(gctx->dctx, gctx->digest, NULL) <= 0) {
+             mac_freectx(gctx);
+             gctx = NULL;
+         }

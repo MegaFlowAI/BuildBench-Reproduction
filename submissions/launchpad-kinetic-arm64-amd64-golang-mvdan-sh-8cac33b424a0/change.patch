@@ -1,0 +1,20 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -8,6 +8,17 @@
+ %:
+ 	dh $@ --builddirectory=_build --buildsystem=golang --with=golang
+ 
++# golang-github-rogpeppe-go-internal-dev 1.8.0 ships a testscript/exe.go that
++# calls testing.MainStart with the pre-Go-1.18 four-argument signature, which
++# no longer compiles with Go 1.18+.  The dependency is taken from the system
++# GOPATH, so patch the copy that the build tree actually uses.
++override_dh_auto_configure:
++	dh_auto_configure
++	set -e; \
++	for f in $$(find _build -path '*rogpeppe/go-internal/testscript/exe.go' 2>/dev/null); do \
++		sed -i 's/testing\.MainStart(nopTestDeps, nil, nil, nil)/testing.MainStart(nopTestDeps, nil, nil, nil, nil)/' "$$f"; \
++	done
++
+ override_dh_auto_build:
+ 	dh_auto_build -- -ldflags "-X main.version=$(DEB_VERSION_UPSTREAM)"
+ 	scdoc < cmd/shfmt/shfmt.1.scd > debian/shfmt.1
