@@ -1,0 +1,25 @@
+--- a/src/2geom/elliptical-arc.cpp
++++ b/src/2geom/elliptical-arc.cpp
+@@ -626,6 +626,13 @@
+ {
+     static auto const UNIT_INTERVAL = Interval(0, 1);
+     constexpr auto EPS = 1e-4;
++    // Tolerance used when checking that the intersection point lies on the arc.
++    // The angular parameter is converted to a curve time and back, which loses
++    // precision near the arc's endpoints; the check must therefore be slightly
++    // more forgiving than the raw point comparison, otherwise valid
++    // intersections are discarded on platforms with different rounding
++    // behaviour (e.g. aarch64, where fused multiply-add is used by default).
++    constexpr auto ANGLE_EPS = 1e-3;
+ 
+     Coord &t = is_first ? xing.first : xing.second;
+     if (!are_near_rel(_ellipse.pointAt(t), xing.point(), EPS)) {
+@@ -636,7 +643,7 @@
+     if (!UNIT_INTERVAL.contains(t)) {
+         return false;
+     }
+-    if (!are_near_rel(pointAt(t), xing.point(), EPS)) {
++    if (!are_near_rel(pointAt(t), xing.point(), ANGLE_EPS)) {
+         return false;
+     }
+     return true;
