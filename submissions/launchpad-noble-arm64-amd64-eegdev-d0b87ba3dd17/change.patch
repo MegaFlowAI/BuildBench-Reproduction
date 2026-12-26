@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -13,6 +13,10 @@
+ endif
+ export DEB_LDFLAGS_MAINT_APPEND=-Wl,-Bsymbolic-functions
+ export DEB_BUILD_MAINT_OPTIONS=hardening=-all,+format,+relro
++# Some toolchains emit -fno-cf-protection for hardening=-all, which is not
++# understood by every gcc version (e.g. gcc 13 on x86_64). Strip it so the
++# compiler feature probe in configure succeeds.
++export DEB_CFLAGS_MAINT_STRIP=-fno-cf-protection
+ 
+ %:
+ 	dh  $@  --with movetousr

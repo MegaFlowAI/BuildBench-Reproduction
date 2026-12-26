@@ -1,0 +1,23 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -6,6 +6,10 @@
+ ifneq (,$(shell command -v nvcc))
+ export CC = cuda-gcc
+ export CXX = cuda-g++
++# The legacy FindCUDA module (GLOO_USE_CUDA_TOOLKIT=OFF) needs the CUDA
++# toolkit root to be discoverable.
++export CUDA_HOME ?= /usr
++export CUDA_PATH ?= /usr
+ endif
+ 
+ %:
+@@ -23,7 +27,8 @@
+ 		-DUSE_MPI=ON \
+ 		-DUSE_LIBUV=OFF \
+ 		-DUSE_CUDA=ON \
+-        -DGLOO_USE_CUDA_TOOLKIT=ON \
++        -DGLOO_USE_CUDA_TOOLKIT=OFF \
++		-DCUDA_TOOLKIT_ROOT_DIR=/usr \
+ 		-DUSE_NCCL=ON \
+ 		-DUSE_ROCM=OFF \
+ 		-DUSE_RCCL=OFF \

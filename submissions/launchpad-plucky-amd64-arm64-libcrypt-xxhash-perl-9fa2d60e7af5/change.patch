@@ -1,0 +1,16 @@
+--- a/debian/patches/compiler-flags.patch
++++ b/debian/patches/compiler-flags.patch
+@@ -60,3 +60,13 @@
+      include_dirs   => ['.', 'src', 'ext/xxHash'], # ext/xxHash/tests/collisions/allcodecs
+      c_source       => ['.', 'src'],
+      xs_files       => {
++@@ -60,6 +30,10 @@
++         './xs/xxHash.xs' => './lib/Crypt/xxHash.xs' 
++     },
+++    # ext/xxHash/xxh_x86dispatch.c is an x86-only optional add-on.  It is
+++    # picked up by the c_source glob above and cannot be compiled on other
+++    # architectures, so keep it out of the build there.
+++    exclude_files  => [ 'ext/xxHash/xxh_x86dispatch.c' ],
++     meta_merge     => {
++         'resources' => {
++             'bugtracker' => 'https://github.com/KalessinD/perl_crypt_xxhash/issues',

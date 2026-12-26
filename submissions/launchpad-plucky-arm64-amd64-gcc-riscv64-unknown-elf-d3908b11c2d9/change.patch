@@ -1,0 +1,26 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -32,13 +32,19 @@
+ build_dir=build
+ 
+ export DEB_BUILD_MAINT_OPTIONS=hardening=+all,-format
++# -fcf-protection is only supported by the x86 (and a few other) host
++# targets; when building this cross compiler on such a host the flag leaks
++# into the target compiler's own selftest and is rejected by cc1 for
++# riscv64-unknown-elf.  Drop it from the host hardening flags.
++export DEB_CFLAGS_APPEND=-fcf-protection=none
++export DEB_CXXFLAGS_APPEND=-fcf-protection=none
+ ifeq ($(DEB_BUILD_ARCH),mips64el)
+-export DEB_CFLAGS_APPEND=-mxgot
+-export DEB_CXXFLAGS_APPEND=-mxgot
++export DEB_CFLAGS_APPEND=-mxgot -fcf-protection=none
++export DEB_CXXFLAGS_APPEND=-mxgot -fcf-protection=none
+ endif
+ ifeq ($(DEB_BUILD_ARCH),m68k)
+-export DEB_CFLAGS_APPEND=-mlong-jump-table-offsets
+-export DEB_CXXFLAGS_APPEND=-mlong-jump-table-offsets
++export DEB_CFLAGS_APPEND=-mlong-jump-table-offsets -fcf-protection=none
++export DEB_CXXFLAGS_APPEND=-mlong-jump-table-offsets -fcf-protection=none
+ endif
+ build_flags:=$(shell dpkg-buildflags --export=configure) INHIBIT_LIBC_CFLAGS="-DUSE_TM_CLONE_REGISTRY=0"
+ 

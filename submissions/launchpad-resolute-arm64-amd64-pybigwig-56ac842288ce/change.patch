@@ -1,0 +1,24 @@
+--- a/setup.py
++++ b/setup.py
+@@ -56,12 +56,20 @@
+ except ImportError:
+     pass
+ 
++# The system libBigWig is only shipped as a static archive that is not
++# compiled with -fPIC, so it cannot be linked into a shared object.
++# Link against the shared library instead.
++extra_link_args = []
++if sys.platform.startswith('linux'):
++    extra_link_args.append('-Wl,-Bdynamic')
++
+ module1 = Extension('pyBigWig',
+                     sources = srcs,
+                     libraries = libs,
+                     library_dirs = additional_libs, 
+                     define_macros = defines,
+-                    include_dirs = include_dirs)
++                    include_dirs = include_dirs,
++                    extra_link_args = extra_link_args)
+ 
+ setup(
+     ext_modules=[module1]

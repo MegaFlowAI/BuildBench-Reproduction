@@ -1,0 +1,25 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -47,6 +47,9 @@
+ build-all:
+ 	$(MAKE) all $(extra_make_args)
+ 
++# The python build/install steps all run setup.py inside the same src/
++# directory and therefore share build/ (e.g. build/bdist.*/wheel).  Running
++# them concurrently makes them clobber each other, so serialize them.
+ build-python-%: build-all
+ 	$(MAKE) pywrap $(extra_make_args) PYTHON=python$*
+ 
+@@ -67,6 +70,12 @@
+ install-python-%:
+ 	$(MAKE) install-pywrap $(extra_make_args) PYTHON=python$* DESTDIR=$(destdir) DEB_PYTHON_INSTALL_LAYOUT=deb
+ 
++# The per-interpreter python installs all run setup.py inside the same src/
++# directory and share build/ (e.g. build/bdist.*/wheel), so they must not run
++# concurrently: one interpreter's bdist_wheel deletes the wheel directory the
++# other is still populating.
++install-python-3.13: | install-python-3.14
++
+ install-ruby-%:
+ 	$(ruby_env) \
+ 	$(MAKE) install-rubywrap $(extra_make_args) RUBY=$* DESTDIR=$(destdir)

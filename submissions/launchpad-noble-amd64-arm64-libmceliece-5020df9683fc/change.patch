@@ -1,0 +1,13 @@
+--- a/scripts-build/sharedlib
++++ b/scripts-build/sharedlib
+@@ -3,8 +3,9 @@
+ lib="$1"
+ shift
+ 
+-scripts/cdcompile . -shared \
++scripts/cdcompile . -shared -fPIC \
+   -Wl,-soname,"$lib".so.1 \
++  -Wl,-z,noexecstack \
+   -o package/lib/"$lib".so.1 \
+   ofiles/*.o "$@"
+ chmod 644 package/lib/"$lib".so.1

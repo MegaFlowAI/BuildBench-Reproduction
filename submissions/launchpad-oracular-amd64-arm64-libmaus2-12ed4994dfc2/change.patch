@@ -1,0 +1,31 @@
+--- a/src/libmaus2/autoarray/AutoArrayAllocSize.hpp
++++ b/src/libmaus2/autoarray/AutoArrayAllocSize.hpp
+@@ -0,0 +1,28 @@
++#ifndef LIBMAUS2_AUTOARRAY_AUTOARRAYALLOCSIZE_HPP
++#define LIBMAUS2_AUTOARRAY_AUTOARRAYALLOCSIZE_HPP
++
++#include <cstddef>
++
++namespace libmaus2
++{
++	namespace autoarray
++	{
++		/**
++		 * Round an allocation size up to a multiple of the given alignment.
++		 *
++		 * C++17 aligned operator new requires the requested size to be a
++		 * multiple of the alignment. On architectures with larger cache
++		 * lines (e.g. aarch64 with 128 byte lines) an unrounded size can
++		 * make the allocation fail with std::bad_alloc.
++		 */
++		inline std::size_t roundUpToAlignment(std::size_t const size, std::size_t const alignment)
++		{
++			if ( alignment <= 1 )
++				return size;
++			std::size_t const rem = size % alignment;
++			return rem ? (size + (alignment - rem)) : size;
++		}
++	}
++}
++
++#endif

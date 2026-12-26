@@ -1,0 +1,16 @@
+--- a/Makefile
++++ b/Makefile
+@@ -8,6 +8,13 @@
+  -Fu${UNITS_DIR}\
+  -FU${UNITS_DIR}\
+  -FE.\
++
++# The two top-level units share the same unit output directory (-FU) and the
++# same executable output directory (-FE), and both pull in the same set of
++# dependency units.  Building them concurrently makes the parallel fpc
++# processes race on the very same .ppu/.o files, which makes the compiler fail
++# with "Fatal: I/O error: File not found".  Serialize the top-level targets.
++.NOTPARALLEL:
+ 
+ all:${UNITS_DIR}/gtk3.ppu ${UNITS_DIR}/pangocairo1.ppu
+ 

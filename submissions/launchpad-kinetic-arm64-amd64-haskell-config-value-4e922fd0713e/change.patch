@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,5 +2,12 @@
+ 
+ # DEB_ENABLE_TESTS = yes
+ 
++# GHC's shared objects are not built with -fPIC on all architectures; passing
++# -Wl,-Bsymbolic-functions to the linker makes ld.gold reject the resulting
++# dynamic R_X86_64_PC32 relocations ("requires dynamic R_X86_64_PC32 reloc
++# ... which may overflow at runtime; recompile with -fPIC").  Strip it from
++# the LDFLAGS that hlibrary.mk forwards to GHC.
++DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk

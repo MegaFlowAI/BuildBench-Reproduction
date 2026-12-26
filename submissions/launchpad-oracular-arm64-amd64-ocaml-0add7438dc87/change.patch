@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -127,7 +127,13 @@
+ override_dh_auto_configure: config-stamp ocamlinit-stamp
+ 
+ config-stamp: pre-config-stamp
+-	./configure $(CONFIGURE_OPTS)
++# Ubuntu enables -flto=auto by default.  The testsuite compiles C stubs with
++# the configure-time CFLAGS (baked into ocamltest_config.ml), and GCC's LTO
++# then emits -Wlto-type-mismatch warnings for the runtime symbols declared in
++# the generated camlprim.c, which makes the "compiler output must be empty"
++# checks fail.  Drop the LTO flags so the test suite sees clean output.
++	./configure $(CONFIGURE_OPTS) \
++	  CFLAGS="$(filter-out -flto=auto -ffat-lto-objects,$(CFLAGS))"
+ 	sed -r -i '/^CFLAGS/s/-f(file|debug)-prefix-map=[^ ]* //g' Makefile.config
+ 	touch $@
+ 

@@ -1,0 +1,20 @@
+--- a/exporters/otlp/test/otlp_http_log_record_exporter_test.cc
++++ b/exporters/otlp/test/otlp_http_log_record_exporter_test.cc
+@@ -603,7 +603,6 @@
+ TEST_F(OtlpHttpLogRecordExporterTestPeer, ExportJsonIntegrationTestAsync)
+ {
+   ExportJsonIntegrationTestAsync();
+-  google::protobuf::ShutdownProtobufLibrary();
+ }
+ #  endif
+ 
+--- a/exporters/otlp/test/otlp_http_metric_exporter_test.cc
++++ b/exporters/otlp/test/otlp_http_metric_exporter_test.cc
+@@ -795,7 +795,6 @@
+   opts.json_bytes_mapping = JsonBytesMappingKind::kHex;
+   std::unique_ptr<OtlpHttpMetricExporter> exporter(new OtlpHttpMetricExporter(opts));
+   EXPECT_EQ(GetOptions(exporter).json_bytes_mapping, JsonBytesMappingKind::kHex);
+-  google::protobuf::ShutdownProtobufLibrary();
+ }
+ 
+ #ifndef NO_GETENV

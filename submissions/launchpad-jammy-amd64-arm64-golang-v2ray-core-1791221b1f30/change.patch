@@ -1,0 +1,28 @@
+--- a/transport/internet/headers/http/http.go
++++ b/transport/internet/headers/http/http.go
+@@ -102,6 +102,12 @@
+ 	}
+ 
+ 	if h.expectedHeader == nil {
++		// Even without an expected header, the header block must be a
++		// well-formed HTTP request. Otherwise the payload is rejected.
++		if _, err := readRequest(bufio.NewReader(bytes.NewReader(headerBuf.Bytes())), false); err != nil {
++			buffer.Release()
++			return nil, err
++		}
+ 		if buffer.IsEmpty() {
+ 			buffer.Release()
+ 			return nil, nil
+--- a/transport/internet/headers/http/http_test.go
++++ b/transport/internet/headers/http/http_test.go
+@@ -67,7 +67,9 @@
+ 	reader := HeaderReader{}
+ 	_, err := reader.Read(bytes.NewReader(payload))
+ 
+-	if err != nil && !(strings.HasPrefix(err.Error(), "invalid") || strings.HasPrefix(err.Error(), "malformed")) {
++	if err == nil {
++		t.Error("expected error for long request header, got nil")
++	} else if !(strings.HasPrefix(err.Error(), "invalid") || strings.HasPrefix(err.Error(), "malformed")) {
+ 		t.Error("unknown error ", err)
+ 	}
+ }

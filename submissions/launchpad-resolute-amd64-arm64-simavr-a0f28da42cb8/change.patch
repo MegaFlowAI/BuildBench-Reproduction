@@ -1,0 +1,14 @@
+--- a/tests/Makefile
++++ b/tests/Makefile
+@@ -27,6 +27,11 @@
+ IPATH 		+= ${simavr}/simavr/sim
+ 
+ tests_src	:= ${wildcard test_*.c}
++
++# The test executables are only built (never installed). Linking them with
++# LTO makes the aarch64 linker segfault, so drop the LTO flags here.
++CFLAGS		:= $(filter-out -flto%,$(CFLAGS))
++LDFLAGS		:= $(filter-out -flto%,$(LDFLAGS))
+ 
+ all: obj axf tests
+ 

@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,6 +2,12 @@
+ 
+ export DEB_CFLAGS_MAINT_APPEND = -D_DEFAULT_SOURCE
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all optimize=+lto
++# The solver is configured with '-g' (assertions, logging, metrics) and its
++# generated 'build.h' embeds the full compiler command line.  Building that
++# configuration with LTO makes the freshly linked binary crash at start-up
++# on x86_64 (SIGSEGV while printing '--help'), which breaks the help2man
++# invocation in execute_after_dh_auto_build.  Disable LTO for this package.
++export DEB_BUILD_MAINT_OPTIONS := $(DEB_BUILD_MAINT_OPTIONS) optimize=-lto
+ DPKG_EXPORT_BUILDFLAGS = 1
+ 
+ include /usr/share/dpkg/architecture.mk

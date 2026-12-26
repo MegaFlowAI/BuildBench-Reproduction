@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,6 +4,12 @@
+ DEB_CABAL_PACKAGE = tree-monad
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# GHC's dynamic objects are not built with -fPIC on all architectures, so
++# -Wl,-Bsymbolic-functions (added by dpkg-buildflags on x86_64) makes the
++# linker reject the resulting R_X86_64_PC32 relocations.  Strip it from the
++# LDFLAGS that hlibrary.mk forwards to GHC as -optl options.
++DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
+ 
