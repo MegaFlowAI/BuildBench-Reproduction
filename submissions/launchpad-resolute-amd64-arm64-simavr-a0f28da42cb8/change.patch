@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -10,6 +10,11 @@
+ 
+ export DEB_BUILD_MAINT_OPTIONS=hardening=+all
+ export DEB_CFLAGS_MAINT_APPEND=$(shell getconf LFS_CFLAGS)
++
++# The upstream build system links the test binaries directly with the
++# compiler driver; with LTO enabled the linker segfaults on some
++# architectures (e.g. aarch64), so build without LTO.
++export DEB_BUILD_MAINT_OPTIONS:=$(DEB_BUILD_MAINT_OPTIONS) optimize=-lto
+ 
+ MA = /$(shell dpkg-architecture -qDEB_HOST_MULTIARCH)
+ 

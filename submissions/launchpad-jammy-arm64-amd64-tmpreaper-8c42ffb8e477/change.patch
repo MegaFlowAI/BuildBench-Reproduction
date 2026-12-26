@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -39,6 +39,10 @@
+ build: build-stamp
+ build-stamp:
+ 	dh_testdir
++	[ -s configure ] || autoconf
++	[ -s Makefile.in ] || automake
++	[ -s config.status ] || ./configure $(CONFIGURE_FLAGS)
++	$(MAKE) CFLAGS="$(CFLAGS) -DDEBIAN"
+ 	./tmpreaper -h 2>&1 | grep 'tmpreaper -- Version: '$(debian_version)-DEB || (echo "You forgot to fix the VERSION in configure.ac!"; exit 1)
+ 	touch build-stamp
+ 

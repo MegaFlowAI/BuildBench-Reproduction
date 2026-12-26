@@ -1,0 +1,11 @@
+--- a/src/options.c
++++ b/src/options.c
+@@ -282,7 +282,7 @@
+ #define OPTION(N, V, L, H, D) \
+   do { \
+     const bool b = ((L) == 0 && (H) == 1); \
+-    char buffer[96]; \
++    char buffer[256]; \
+     if (b) \
+       sprintf (buffer, "--%s=<bool>", #N); \
+     else { \

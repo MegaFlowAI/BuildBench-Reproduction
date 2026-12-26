@@ -1,0 +1,26 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -129,6 +129,23 @@
+ config-stamp: pre-config-stamp
+ 	./configure $(CONFIGURE_OPTS)
+ 	sed -r -i '/^CFLAGS/s/-f(file|debug)-prefix-map=[^ ]* //g' Makefile.config
++# LTO (enabled by default in Ubuntu's dpkg-buildflags) makes gcc emit
++# -Wlto-type-mismatch warnings when linking the C stubs of the test suite.
++# Those warnings end up in the compiler output compared by the testsuite,
++# so drop the LTO flags from the flags used to build OCaml itself.
++	sed -r -i -e '/^OC_CFLAGS=/s/-flto(=auto)?//g' \
++	          -e '/^OC_CFLAGS=/s/-ffat-lto-objects//g' \
++	          -e '/^OCAMLC_CFLAGS=/s/-flto(=auto)?//g' \
++	          -e '/^OCAMLC_CFLAGS=/s/-ffat-lto-objects//g' \
++	          -e '/^OCAMLOPT_CFLAGS=/s/-flto(=auto)?//g' \
++	          -e '/^OCAMLOPT_CFLAGS=/s/-ffat-lto-objects//g' \
++	          -e '/^MKEXE=/s/-flto(=auto)?//g' \
++	          -e '/^MKEXE=/s/-ffat-lto-objects//g' \
++	          -e '/^MKEXEDEBUG=/s/-flto(=auto)?//g' \
++	          -e '/^MKEXEDEBUG=/s/-ffat-lto-objects//g' \
++	          -e '/^MKSHAREDLIBRPATH=/s/-flto(=auto)?//g' \
++	          -e '/^MKSHAREDLIBRPATH=/s/-ffat-lto-objects//g' \
++	          Makefile.config
+ 	touch $@
+ 
+ ocamlinit-stamp: $(TARBALL_TARGET) config-stamp

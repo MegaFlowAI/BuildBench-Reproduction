@@ -1,0 +1,11 @@
+--- a/urwid/escape.py
++++ b/urwid/escape.py
+@@ -336,7 +336,7 @@
+     em = str_util.get_byte_encoding()
+ 
+     if (em == 'wide' and code < 256 and
+-        within_double_byte(chr(code),0,0)):
++        within_double_byte(bytes((code,)),0,0)):
+         if not codes[1:]:
+             if more_available:
+                 raise MoreInputRequired()

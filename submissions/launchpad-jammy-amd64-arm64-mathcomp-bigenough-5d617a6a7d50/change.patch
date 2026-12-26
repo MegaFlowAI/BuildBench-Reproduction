@@ -1,0 +1,50 @@
+--- a/coq-mathcomp-bigenough.opam
++++ b/coq-mathcomp-bigenough.opam
+@@ -21,7 +21,7 @@
+ build: [make "-j%{jobs}%"]
+ install: [make "install"]
+ depends: [
+-  "coq" {(>= "8.10" & < "8.15~") | (= "dev")}
++  "coq" {(>= "8.10") | (= "dev")}
+   "coq-mathcomp-ssreflect" {>= "1.6"}
+ ]
+ 
+--- a/debian/changelog
++++ b/debian/changelog
+@@ -1,3 +1,12 @@
++mathcomp-bigenough (1.0.1-1ubuntu1) jammy; urgency=medium
++
++  * Rebuild against Coq 8.15 / mathcomp-ssreflect 1.14: relax the upstream
++    opam Coq upper bound (< 8.15~) which made the build fail with
++    "makes inconsistent assumptions over library Coq.Init.Ltac", and make the
++    Coq/mathcomp build-dependencies explicit.
++
++ -- Debian OCaml Maintainers <debian-ocaml-maint@lists.debian.org>  Thu, 17 Mar 2022 11:49:24 +0000
++
+ mathcomp-bigenough (1.0.1-1) unstable; urgency=medium
+ 
+   * Initial release. (Closes: #1005215)
+--- a/debian/control
++++ b/debian/control
+@@ -5,10 +5,10 @@
+ Priority: optional
+ Standards-Version: 4.6.0
+ Rules-Requires-Root: no
+-Build-Depends: coq,
++Build-Depends: coq (>= 8.15),
+                debhelper-compat (= 13),
+                dh-ocaml,
+-               libcoq-mathcomp-ssreflect,
++               libcoq-mathcomp-ssreflect (>= 1.14),
+                ocaml-dune
+ Vcs-Browser: https://salsa.debian.org/ocaml-team/mathcomp-bigenough
+ Vcs-Git: https://salsa.debian.org/ocaml-team/mathcomp-bigenough.git
+@@ -16,7 +16,7 @@
+ 
+ Package: libcoq-mathcomp-bigenough
+ Architecture: any
+-Depends: coq, libcoq-mathcomp-ssreflect, ${misc:Depends}
++Depends: coq (>= 8.15), libcoq-mathcomp-ssreflect (>= 1.14), ${misc:Depends}
+ Provides: ${ocaml:Provides}
+ Suggests: ocaml-findlib
+ Description: epsilon - N reasoning for Mathematical Components

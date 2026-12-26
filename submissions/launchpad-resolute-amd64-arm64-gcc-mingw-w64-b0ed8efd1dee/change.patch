@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -102,6 +102,10 @@
+ export $(BUILDFLAGS) $(patsubst %,%_FOR_TARGET,$(BUILDFLAGS))
+ $(foreach flag,$(BUILDFLAGS),$(eval $(flag) := $(shell $(dpkg_buildflags_host) --get $(flag))))
+ $(foreach flag,$(BUILDFLAGS),$(eval $(flag)_FOR_TARGET := $(shell $(dpkg_buildflags_target) --get $(flag))))
++# Strip host-architecture-specific hardening flags which the mingw-w64
++# target compilers reject (e.g. -mbranch-protection on arm64 hosts).
++target_flag_filter = $(filter-out -mbranch-protection=% -fstack-clash-protection -fstack-protector-strong -fstack-protector -fcf-protection%,$(1))
++$(foreach flag,$(BUILDFLAGS),$(eval $(flag)_FOR_TARGET := $(call target_flag_filter,$($(flag)_FOR_TARGET))))
+ CFLAGS += -Wall
+ CFLAGS_FOR_TARGET += -Wall
+ CXXFLAGS += -Wall

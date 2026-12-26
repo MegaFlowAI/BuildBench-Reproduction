@@ -1,0 +1,54 @@
+--- a/HippoMocks/hippomocks.h
++++ b/HippoMocks/hippomocks.h
+@@ -87,8 +87,10 @@
+ 
+ #if defined(_M_IX86) || defined(__i386__) || defined(i386) || defined(_X86_) || defined(__THW_INTEL) ||  defined(__x86_64__) || defined(_M_X64)
+ #define SOME_X86
+-#elif defined(arm) || defined(__arm__) || defined(ARM) || defined(_ARM_) || defined(__aarch64__)
++#elif defined(arm) || defined(__arm__) || defined(ARM) || defined(_ARM_)
+ #define SOME_ARM
++#elif defined(__aarch64__) || defined(__arm64__) || defined(_M_ARM64)
++#define SOME_ARM64
+ #endif
+ 
+ #if defined(__x86_64__) || defined(_M_X64)
+@@ -104,6 +106,11 @@
+ #define _HIPPOMOCKS__ENABLE_CFUNC_MOCKING_SUPPORT
+ #endif
+ #elif defined(SOME_ARM) && defined(__GNUC__)
++#define _HIPPOMOCKS__ENABLE_CFUNC_MOCKING_SUPPORT
++
++// This clear-cache is *required*. The tests will fail if you remove it.
++extern "C" void __clear_cache(char *beg, char *end);
++#elif defined(SOME_ARM64) && defined(__GNUC__)
+ #define _HIPPOMOCKS__ENABLE_CFUNC_MOCKING_SUPPORT
+ 
+ // This clear-cache is *required*. The tests will fail if you remove it.
+@@ -302,6 +309,17 @@
+ 	  rawptr[2] = (intptr_t)replacement;
+ 	}
+ 	__clear_cache((char *)rawptr, (char *)rawptr+16);
++#elif defined(SOME_ARM64)
++	// AArch64: absolute jump through a literal pool placed right after the
++	// instruction sequence:
++	//   ldr  x16, #8        ; 0x58000050
++	//   br   x16            ; 0xD61F0200
++	//   .quad replacement
++	unsigned int *rawptr = (unsigned int *)((intptr_t)(origFunc) & (~3));
++	rawptr[0] = 0x58000050;
++	rawptr[1] = 0xD61F0200;
++	*(unsigned long long *)(rawptr + 2) = (unsigned long long)(intptr_t)replacement;
++	__clear_cache((char *)rawptr, (char *)rawptr+16);
+ #endif
+   }
+   ~Replace()
+@@ -309,6 +327,9 @@
+ 	Unprotect _allow_write(origFunc, sizeof(backupData));
+ 	memcpy(origFunc, backupData, sizeof(backupData));
+ #ifdef SOME_ARM
++	unsigned int *rawptr = (unsigned int *)((intptr_t)(origFunc) & (~3));
++	__clear_cache((char *)rawptr, (char *)rawptr+16);
++#elif defined(SOME_ARM64)
+ 	unsigned int *rawptr = (unsigned int *)((intptr_t)(origFunc) & (~3));
+ 	__clear_cache((char *)rawptr, (char *)rawptr+16);
+ #endif

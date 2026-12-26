@@ -1,0 +1,13 @@
+--- a/dispatch/ifunc.do
++++ b/dispatch/ifunc.do
+@@ -17,4 +17,10 @@
+ dispatch/readelf -s dispatch/ifunc-test.o > dispatch/ifunc-test.o.symbols || exit 0
+ grep 'IFUNC.*xyzzy_wrapper' dispatch/ifunc-test.o.symbols >/dev/null || exit 0
+ 
++# The compiler emitting an IFUNC symbol is not enough: the linker must also
++# be able to handle IFUNC relocations.  Some linkers (e.g. binutils 2.46
++# aarch64) abort with an internal assertion when linking IFUNC relocations
++# into a shared library, so verify that a shared library actually links.
++scripts/cdcompile dispatch -shared -o ifunc-test.so ifunc-test.c >/dev/null 2>&1 || exit 0
++
+ echo 1 > dispatch/ifunc

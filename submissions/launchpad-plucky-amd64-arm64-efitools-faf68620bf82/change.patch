@@ -1,0 +1,19 @@
+--- a/Make.rules
++++ b/Make.rules
+@@ -132,8 +132,16 @@
+ %-subkey.crt: %-subkey.csr KEK.crt
+ 	openssl x509 -req -in $< -CA DB.crt -CAkey DB.key -set_serial 1 -out $@ -days 365
+ 
++# On architectures where the EFI binary is produced as a raw binary
++# (FORMAT = -O binary) there is no PE/COFF header, so sbsign cannot
++# process it.  Only sign images that are real PE/COFF executables.
++ifneq ($(FORMAT),-O binary)
+ %-signed.efi: %.efi DB.crt
+ 	sbsign --key DB.key --cert DB.crt --output $@ $<
++else
++%-signed.efi: %.efi
++	cp $< $@
++endif
+ 
+ ##
+ # No need for KEK signing

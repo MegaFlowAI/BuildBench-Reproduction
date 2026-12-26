@@ -1,0 +1,75 @@
+--- a/lib/oxigraph/src/storage/rocksdb_wrapper.rs
++++ b/lib/oxigraph/src/storage/rocksdb_wrapper.rs
+@@ -22,6 +22,7 @@
+ use std::ops::Deref;
+ use std::path::{Path, PathBuf};
+ use std::rc::{Rc, Weak};
++use std::sync::atomic::{AtomicUsize, Ordering};
+ use std::sync::{Arc, OnceLock};
+ use std::thread::{available_parallelism, yield_now};
+ use std::{fmt, io, ptr, slice};
+@@ -77,6 +78,23 @@
+     cf_handles: Vec<*mut rocksdb_column_family_handle_t>,
+     cf_options: Vec<*mut rocksdb_options_t>,
+     path: PathBuf,
++    /// Number of readers (snapshots, iterators, transactions) currently
++    /// keeping a strong reference to this handler.
++    readers: AtomicUsize,
++}
++
++impl RwDbHandler {
++    /// Waits until all the readers created from this database have been
++    /// released.
++    ///
++    /// RocksDB does not allow to ingest external SST files while snapshots or
++    /// iterators are alive: it would abort with
++    /// `ColumnFamilySet::~ColumnFamilySet(): Assertion 'last_ref' failed`.
++    fn wait_for_readers(&self) {
++        while self.readers.load(Ordering::Acquire) > 0 {
++            yield_now();
++        }
++    }
+ }
+ 
+ unsafe impl Send for RwDbHandler {}
+@@ -267,6 +285,7 @@
+                     cf_handles,
+                     cf_options,
+                     path: path.into(),
++                    readers: AtomicUsize::new(0),
+                 })),
+             })
+         }
+@@ -676,6 +695,14 @@
+         if ssts_for_cf.is_empty() {
+             return Ok(()); // Rocksdb does not support empty lists
+         }
++        // RocksDB requires that no snapshot or iterator is still alive while
++        // external SST files are ingested: the ingestion drops the column
++        // family handles it holds, which aborts with
++        // `ColumnFamilySet::~ColumnFamilySet(): Assertion 'last_ref' failed`
++        // if a snapshot or an iterator still references them.
++        // Readers created from this database keep a strong reference to the
++        // handler, so we wait for them to be released before ingesting.
++        db.wait_for_readers();
+         let mut paths_by_cf = HashMap::<_, Vec<_>>::new();
+         for (cf, path) in ssts_for_cf {
+             paths_by_cf
+@@ -748,9 +775,17 @@
+     snapshot: *const rocksdb_snapshot_t,
+ }
+ 
++impl TransactionalSnapshot {
++    fn new(db: Arc<RwDbHandler>, snapshot: *const rocksdb_snapshot_t) -> Self {
++        db.readers.fetch_add(1, Ordering::AcqRel);
++        Self { db, snapshot }
++    }
++}
++
+ impl Drop for TransactionalSnapshot {
+     fn drop(&mut self) {
+         unsafe { rocksdb_transactiondb_release_snapshot(self.db.db, self.snapshot) }
++        self.db.readers.fetch_sub(1, Ordering::AcqRel);
+     }
+ }
+ 

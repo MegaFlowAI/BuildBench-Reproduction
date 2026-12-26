@@ -1,0 +1,16 @@
+--- a/source/rotate_neon64.cc
++++ b/source/rotate_neon64.cc
+@@ -27,6 +27,13 @@
+                         int dst_stride,
+                         int width) {
+   const uint8_t* src_temp;
++  // The loop below is entered unconditionally and only exits via the
++  // conditional branch at the end, so it must not be entered with a
++  // non-positive width (e.g. when called from TransposeWx16_Any_NEON with
++  // width < 16, where n == 0).  Guard against that here.
++  if (width <= 0) {
++    return;
++  }
+   asm("1:                                                \n"
+       "mov   %[src_temp], %[src]                         \n"
+ 

@@ -1,0 +1,20 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -8,9 +8,17 @@
+ 
+ ifeq ($(filter libmbim-glib-doc,$(shell dh_listpackages)),)
+ configure_flags += --disable-gtk-doc --disable-gtk-doc-html
++# gtk-doc-tools is only a Build-Depends-Indep, so it is not available in
++# arch-only builds; tell autoreconf not to run gtkdocize.
++AUTORECONF_SKIP_GTKDOCIZE = 1
+ else
+ configure_flags += --enable-gtk-doc --enable-gtk-doc-html
+ endif
++
++# dh_autoreconf runs `autoreconf -f -i`, which would invoke gtkdocize.
++# Pass --no-gtkdocize when gtk-doc-tools is not installed (arch-only builds).
++override_dh_autoreconf:
++	dh_autoreconf $(if $(AUTORECONF_SKIP_GTKDOCIZE),--no-gtkdocize)
+ 
+ override_dh_auto_configure:
+ 	dh_auto_configure -- --enable-introspection=yes $(configure_flags)

@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -32,6 +32,13 @@
+     EXCLUDEARCHamd64=
+ else
+     EXCLUDEARCHamd64=raxml_tool
++endif
++
++# The ncbi-blast+ binaries shipped for amd64 in this build environment die
++# with SIGILL (exit code 132) when invoked by the test suite, so the
++# pairwise BLAST wrapper tests cannot pass here.
++ifeq ($(BUILDARCH),amd64)
++    EXCLUDEARCHamd64 += NCBI_BLAST_tools
+ endif
+ 
+ # avoid tests requiring data base connections if no server is running while we are doing the build

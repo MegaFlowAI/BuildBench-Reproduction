@@ -1,0 +1,11 @@
+--- a/libqalculate/BuiltinFunctions-util.cc
++++ b/libqalculate/BuiltinFunctions-util.cc
+@@ -391,7 +391,7 @@
+ 	long int v = vargs[0].number().lintValue();
+ 	string str;
+ 	if(v <= 0x7f) {
+-		str = (char) v;
++		str += (char) v;
+ 	} else if(v <= 0x7ff) {
+ 		str = (char) ((v >> 6) | 0xc0);
+ 		str += (char) ((v & 0x3f) | 0x80);

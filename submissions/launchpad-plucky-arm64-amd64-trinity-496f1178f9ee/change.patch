@@ -1,0 +1,43 @@
+--- a/include/arch-x86-64.h
++++ b/include/arch-x86-64.h
+@@ -17,21 +17,36 @@
+ #define SYSCALLS32 syscalls_i386
+ #define SYSCALLS64 syscalls_x86_64
+ 
++/*
++ * Note: we must not touch %rbp here.  The kernel's 32-bit entry point
++ * expects the 6th argument in %ebp, but on x86-64 %rbp is the frame
++ * pointer, and the compiler may be using it as such (e.g. when built
++ * with -fno-omit-frame-pointer, which is the default on Ubuntu).
++ * Clobbering it makes the compiler reject the asm ("bp cannot be used
++ * in 'asm' here"), and even if it were allowed it would corrupt the
++ * frame pointer chain.
++ *
++ * Instead we use %r11 as a scratch register: it is caller-saved, is
++ * not used for any syscall argument, and is clobbered by the syscall
++ * instruction itself anyway.  We move the 6th argument into %rbp only
++ * for the duration of the "int $0x80" and restore it immediately
++ * afterwards, so the compiler's frame pointer is preserved.
++ */
+ #define DO_32_SYSCALL \
+ 	__asm__ volatile ( \
+-		"pushq %%rbp\n\t" \
+ 		"pushq %%r8\n\t" \
+ 		"pushq %%r9\n\t" \
+ 		"pushq %%r10\n\t" \
+ 		"pushq %%r11\n\t" \
+-		"movq %7, %%rbp\n\t" \
++		"movq %7, %%r11\n\t" \
++		"xchgq %%r11, %%rbp\n\t" \
+ 		"int $0x80\n\t" \
++		"xchgq %%r11, %%rbp\n\t" \
+ 		"popq %%r11\n\t" \
+ 		"popq %%r10\n\t" \
+ 		"popq %%r9\n\t" \
+ 		"popq %%r8\n\t" \
+-		"popq %%rbp\n\t" \
+ 		: "=a" (__res) \
+ 		: "0" (call),"b" ((long)(a1)),"c" ((long)(a2)),"d" ((long)(a3)), "S" ((long)(a4)),"D" ((long)(a5)), "g" ((long)(a6)) \
+-		: "%rbp" /* mark EBP reg as dirty */ \
++		: "r11", "memory" \
+ 	);
