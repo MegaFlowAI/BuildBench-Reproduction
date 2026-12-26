@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,6 +2,14 @@
+ # -*- makefile -*-
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
++
++# On arm64 the toolchain enables GCS (-z gcs) by default, which makes the
++# linker warn about every dependency lacking the GCS property note. KDE's
++# KDECMakeSettings adds -Wl,--fatal-warnings, turning those warnings into
++# hard link errors. Drop --fatal-warnings for the link step on arm64.
++ifeq ($(DEB_HOST_ARCH),arm64)
++export DEB_LDFLAGS_MAINT_APPEND = -Wl,--no-fatal-warnings
++endif
+ 
+ %:
+ 	dh $@
