@@ -1,0 +1,39 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -6,9 +6,14 @@
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+ 
+ 
+-# Extra hardening flags with cmake
+-export DEB_CXXFLAGS_MAINT_APPEND = -fpie
+-export DEB_LDFLAGS_MAINT_APPEND  = -z relro -pie -fPIE
++# Extra hardening flags with cmake.
++# NOTE: do not force -fpie/-pie globally here: the Qt plugins are shared
++# (MODULE) objects and must be built position independent (-fPIC).  Forcing
++# PIE on every translation unit breaks the LTO link of those shared objects
++# with "relocation R_X86_64_PC32 ... can not be used when making a shared
++# object; recompile with -fPIC".  The executables already get PIE from the
++# dpkg-buildflags hardening defaults.
++export DEB_LDFLAGS_MAINT_APPEND  = -z relro
+ 
+ 
+ # Move plugins for cross builds
+--- a/src/qt6ct-qtplugin/CMakeLists.txt
++++ b/src/qt6ct-qtplugin/CMakeLists.txt
+@@ -9,6 +9,7 @@
+ include_directories(${CMAKE_CURRENT_SOURCE_DIR}/../)
+ 
+ add_library(qt6ct-qtplugin MODULE ${app_SRCS})
++set_target_properties(qt6ct-qtplugin PROPERTIES POSITION_INDEPENDENT_CODE ON)
+ set_target_properties(qt6ct-qtplugin PROPERTIES OUTPUT_NAME qt6ct)
+ target_link_libraries(qt6ct-qtplugin PRIVATE Qt6::Widgets Qt6::GuiPrivate)
+ install(TARGETS qt6ct-qtplugin DESTINATION ${PLUGINDIR}/platformthemes)
+--- a/src/qt6ct-style/CMakeLists.txt
++++ b/src/qt6ct-style/CMakeLists.txt
+@@ -11,5 +11,6 @@
+ include_directories(${CMAKE_CURRENT_SOURCE_DIR}/../)
+ 
+ add_library(qt6ct-style MODULE ${app_SRCS})
++set_target_properties(qt6ct-style PROPERTIES POSITION_INDEPENDENT_CODE ON)
+ target_link_libraries(qt6ct-style PRIVATE Qt6::Widgets)
+ install(TARGETS qt6ct-style DESTINATION ${PLUGINDIR}/styles)
