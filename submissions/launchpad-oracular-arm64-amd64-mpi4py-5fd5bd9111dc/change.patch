@@ -1,0 +1,11 @@
+--- a/docs/source/usrman/apidoc.py
++++ b/docs/source/usrman/apidoc.py
+@@ -70,7 +70,7 @@
+ 
+ def docstring(obj):
+     doc = obj.__doc__
+-    doc = doc.split('\n', 1)[1]
++    doc = doc.split('\n', 1)[-1]
+     doc = dedent(doc).strip()
+     doc = f'"""{doc}"""'
+     doc = indent(doc, Lines.INDENT)
