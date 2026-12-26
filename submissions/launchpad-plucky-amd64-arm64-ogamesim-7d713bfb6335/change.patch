@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -50,7 +50,11 @@
+ 	install -m 0644 csim/csim.6 $(SIMULATOR).6
+ 	perl -pi -e 's/csim/$(SIMULATOR)/g' $(SIMULATOR).6
+ 
+-override_dh_install:
++# The web GUI is Architecture: all, so it is not built when only the
++# architecture dependent packages are requested (e.g. `dpkg-buildpackage -B`
++# on the buildds).  Keep its installation steps in the indep target so that
++# binary-arch does not try to populate a package that is not being built.
++override_dh_install-indep:
+ 	dh_install
+ 	dh_install -pogamesim-www www/template/lang/*.po usr/share/ogamesim-www/template/lang
+ 	mv debian/ogamesim-www/usr/share/ogamesim-www/template/lang/sp.po debian/ogamesim-www/usr/share/ogamesim-www/template/lang/es.po
