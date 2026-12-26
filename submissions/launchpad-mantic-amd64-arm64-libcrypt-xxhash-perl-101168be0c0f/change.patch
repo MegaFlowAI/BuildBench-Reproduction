@@ -1,0 +1,31 @@
+--- a/ext/xxHash/xxh_x86dispatch.c
++++ b/ext/xxHash/xxh_x86dispatch.c
+@@ -48,12 +48,18 @@
+  * @{
+  */
+ 
++/* This file is an optional add-on which only makes sense on x86/x86_64.
++ * On any other architecture it is compiled to an empty translation unit,
++ * so that build systems which glob the whole directory (e.g. Module::Build
++ * with c_source => ['.', 'src']) still work on non-x86 targets. */
++#if !(defined(__x86_64__) || defined(__i386__) || defined(_M_IX86) || defined(_M_X64))
++#  if defined(__GNUC__) || defined(__clang__)
++#    warning "xxh_x86dispatch.c: dispatching is only supported on x86 and x86_64, compiling empty unit"
++#  endif
++#else
++
+ #if defined (__cplusplus)
+ extern "C" {
+-#endif
+-
+-#if !(defined(__x86_64__) || defined(__i386__) || defined(_M_IX86) || defined(_M_X64))
+-#  error "Dispatching is currently only supported on x86 and x86_64."
+ #endif
+ 
+ /*!
+@@ -768,3 +774,5 @@
+ }
+ #endif
+ /*! @} */
++
++#endif /* x86 / x86_64 only */
