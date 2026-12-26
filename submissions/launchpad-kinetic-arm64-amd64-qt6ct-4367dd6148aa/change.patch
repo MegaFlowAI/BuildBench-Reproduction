@@ -1,0 +1,56 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -6,9 +6,15 @@
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+ 
+ 
+-# Extra hardening flags with cmake
+-export DEB_CXXFLAGS_MAINT_APPEND = -fpie
+-export DEB_LDFLAGS_MAINT_APPEND  = -z relro -pie -fPIE
++# Extra hardening flags with cmake.
++# NOTE: do not force -fpie/-pie globally here: the package also builds shared
++# objects (Qt plugins libqt6ct.so, libqt6ct-style.so).  With LTO enabled a
++# global -fpie/-pie makes the linker emit R_X86_64_PC32 relocations against
++# Qt symbols in the shared objects, which fails with
++# "relocation R_X86_64_PC32 ... can not be used when making a shared object".
++# PIE is applied to the executable only, via CMAKE_POSITION_INDEPENDENT_CODE
++# and the per-target link options in the CMake files.
++export DEB_LDFLAGS_MAINT_APPEND  = -z relro
+ 
+ 
+ # Move plugins for cross builds
+--- a/src/qt6ct/CMakeLists.txt
++++ b/src/qt6ct/CMakeLists.txt
+@@ -30,5 +30,13 @@
+ 
+ add_executable(qt6ct ${app_SRCS})
+ target_link_libraries(qt6ct PRIVATE Qt6::Widgets Qt6::Concurrent Qt6::WidgetsPrivate)
++# PIE is requested for the executable only (never for the shared plugins).
++set_target_properties(qt6ct PROPERTIES POSITION_INDEPENDENT_CODE ON)
++include(CheckCXXCompilerFlag)
++check_cxx_compiler_flag("-fPIE" COMPILER_HAS_FPIE)
++if(COMPILER_HAS_FPIE)
++  target_compile_options(qt6ct PRIVATE -fPIE)
++  target_link_options(qt6ct PRIVATE -pie)
++endif()
+ install(TARGETS qt6ct DESTINATION ${CMAKE_INSTALL_BINDIR})
+ install(FILES qt6ct.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+--- a/src/qt6ct-qtplugin/CMakeLists.txt
++++ b/src/qt6ct-qtplugin/CMakeLists.txt
+@@ -10,5 +10,7 @@
+ 
+ add_library(qt6ct-qtplugin MODULE ${app_SRCS})
+ set_target_properties(qt6ct-qtplugin PROPERTIES OUTPUT_NAME qt6ct)
++# Shared object: must stay position independent (-fPIC), never -fPIE/-pie.
++set_target_properties(qt6ct-qtplugin PROPERTIES POSITION_INDEPENDENT_CODE ON)
+ target_link_libraries(qt6ct-qtplugin PRIVATE Qt6::Widgets Qt6::GuiPrivate)
+ install(TARGETS qt6ct-qtplugin DESTINATION ${PLUGINDIR}/platformthemes)
+--- a/src/qt6ct-style/CMakeLists.txt
++++ b/src/qt6ct-style/CMakeLists.txt
+@@ -12,4 +12,6 @@
+ 
+ add_library(qt6ct-style MODULE ${app_SRCS})
+ target_link_libraries(qt6ct-style PRIVATE Qt6::Widgets)
++# Shared object: must stay position independent (-fPIC), never -fPIE/-pie.
++set_target_properties(qt6ct-style PROPERTIES POSITION_INDEPENDENT_CODE ON)
+ install(TARGETS qt6ct-style DESTINATION ${PLUGINDIR}/styles)
