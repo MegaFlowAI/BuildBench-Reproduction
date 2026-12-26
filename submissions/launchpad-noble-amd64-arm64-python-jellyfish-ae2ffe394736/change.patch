@@ -1,0 +1,21 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -25,7 +25,17 @@
+ override_dh_installdocs:
+ 	dh_installdocs -ppython-jellyfish-doc --doc-main-package=python3-jellyfish
+ 	dh_installdocs --remaining-packages
+-	mv debian/python-jellyfish-doc/usr/share/doc/python3-jellyfish/site debian/python-jellyfish-doc/usr/share/doc/python3-jellyfish/html
++	# The documentation package is Architecture: all, so it is not part of
++	# an architecture-only (binary-arch) build and dh_installdocs skips it
++	# there.  Install the generated HTML ourselves in that case, and only
++	# rename the directory when dh_installdocs actually put it in place.
++	if [ -d debian/python-jellyfish-doc/usr/share/doc/python3-jellyfish/site ]; then \
++		mv debian/python-jellyfish-doc/usr/share/doc/python3-jellyfish/site \
++		   debian/python-jellyfish-doc/usr/share/doc/python3-jellyfish/html; \
++	elif [ -d site ]; then \
++		mkdir -p debian/python-jellyfish-doc/usr/share/doc/python3-jellyfish; \
++		cp -a site debian/python-jellyfish-doc/usr/share/doc/python3-jellyfish/html; \
++	fi
+ endif
+ 
+ override_dh_installchangelogs:
