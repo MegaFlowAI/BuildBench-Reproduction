@@ -1,0 +1,16 @@
+--- a/bytecomp/symtable.ml
++++ b/bytecomp/symtable.ml
+@@ -173,7 +173,12 @@
+ let output_primitive_table outchan =
+   let prim = all_primitives() in
+   for i = 0 to Array.length prim - 1 do
+-    fprintf outchan "extern value %s(void);\n" prim.(i)
++    (* The primitives are declared with their real prototype in the runtime
++       headers, which may differ from "value f(void)" (e.g. when a primitive
++       takes arguments).  Declaring them here with a mismatching prototype
++       makes GCC emit -Wlto-type-mismatch warnings when LTO is enabled, which
++       pollutes the output of the compiler and breaks the test suite. *)
++    fprintf outchan "extern value %s();\n" prim.(i)
+   done;
+   fprintf outchan "typedef value (*c_primitive)(void);\n";
+   fprintf outchan "#if defined __cplusplus\n";
