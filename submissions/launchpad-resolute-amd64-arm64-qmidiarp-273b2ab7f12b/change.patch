@@ -1,0 +1,21 @@
+--- a/configure.ac
++++ b/configure.ac
+@@ -293,9 +293,17 @@
+         LV2_UI_RTK_LIBS="-lX11 $CAIRO_LIBS $PANGOCAIRO_LIBS $PANGO_LIBS $GLU_LIBS $GL_LIBS"
+         LV2_UI_RTK_LDFLAGS="-shared -Wl,-Bstatic -Wl,-Bdynamic -Wl,--as-needed -pthread"
+         
++        dnl SSE/SSE2 math flags are only valid on x86 CPUs
++        LV2_UI_RTK_ARCH_CFLAGS=""
++        case "$host_cpu" in
++            i?86|x86_64|amd64)
++                LV2_UI_RTK_ARCH_CFLAGS="-msse -msse2 -mfpmath=sse"
++                ;;
++        esac
++
+         LV2_UI_RTK_CFLAGS="-g -Wall -Wno-unused-function -DHAVE_LV2_1_8 -I. $GLU_CFLAGS \
+         -pthread -DHAVE_IDLE_IFACE -I. -g -Wall -Wno-unused-function -DHAVE_LV2_1_8 $LV2_CFLAGS \
+-        -msse -msse2 -mfpmath=sse -ffast-math -fomit-frame-pointer -O3 -fno-finite-math-only \
++        $LV2_UI_RTK_ARCH_CFLAGS -ffast-math -fomit-frame-pointer -O3 -fno-finite-math-only \
+         -DNDEBUG -DVERSION=\\\"0.0.0\\\" -fPIC -fvisibility=hidden $CAIRO_CFLAGS $PANGO_CFLAGS \
+         -DUSE_GUI_THREAD -pthread -DUINQHACK=\\\"168162529512469\\\" "
+         

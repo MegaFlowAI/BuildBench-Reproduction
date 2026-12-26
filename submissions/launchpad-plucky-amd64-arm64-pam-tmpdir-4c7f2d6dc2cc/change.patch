@@ -1,0 +1,21 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -7,7 +7,18 @@
+ %:
+ 	dh $@ --with autoreconf
+ 
++# The upstream tarball ships prebuilt object files (built on the maintainer's
++# architecture).  They are not removed by dh_clean, so make would consider
++# them up to date and link foreign-architecture objects into the target
++# binaries.  Drop all stale build products before configuring/building.
++override_dh_auto_clean:
++	dh_auto_clean
++	find . -name '*.o' -o -name '*.lo' -o -name '*.la' | xargs -r rm -f
++	rm -rf .libs
++
+ override_dh_auto_configure:
++	find . -name '*.o' -o -name '*.lo' -o -name '*.la' | xargs -r rm -f
++	rm -rf .libs
+ 	dh_auto_configure -- --with-pam-dir=/lib/$(DEB_HOST_MULTIARCH)/security 
+ 
+ override_dh_fixperms:

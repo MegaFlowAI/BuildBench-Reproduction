@@ -1,0 +1,52 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -49,8 +49,15 @@
+ # We link libstdc++ and libgcc statically to avoid needing the DLLs
+ # Specifying the host architecture ensure dpkg-buildflags doesn't attempt
+ # to use architecture-specific flags irrelevant for i686 or x86_64
++# dpkg-buildflags expresses the disabled pie hardening through
++# -specs=/usr/share/dpkg/no-pie-compile.specs and no-pie-link.specs; those
++# specs are ELF-oriented and the MinGW-w64 PE linker cannot use them, so
++# filter them out of the flags we hand to the Windows-targeted builds.
+ dpkg_buildflags_indep_32 = DEB_HOST_ARCH=i386 DEB_BUILD_MAINT_OPTIONS="hardening=-relro,-bindnow,-pie,-format" DEB_LDFLAGS_MAINT_APPEND="-Xlinker --no-insert-timestamp -static" dpkg-buildflags
+ dpkg_buildflags_indep_64 = DEB_HOST_ARCH=amd64 DEB_BUILD_MAINT_OPTIONS="hardening=-relro,-bindnow,-pie,-format" DEB_LDFLAGS_MAINT_APPEND="-Xlinker --no-insert-timestamp -static" dpkg-buildflags
++
++# Strip the ELF-only dpkg specs options from a dpkg-buildflags command line
++strip_elf_specs = $(shell echo '$(1)' | sed -e 's|-specs=/usr/share/dpkg/[a-z-]*\.specs||g')
+ 
+ spelling = grep -rl "$(1)" $(upstream_dir) | xargs -r sed -i "s/$(1)/$(2)/g"
+ 
+@@ -97,7 +104,7 @@
+ 				--host=$$target --target=$$target \
+ 				CC=$$target-gcc-posix CXX=$$target-g++-posix \
+ 				--disable-werror \
+-				$(shell $(dpkg_buildflags_indep_32) --export=cmdline); \
++				$(call strip_elf_specs,$(shell $(dpkg_buildflags_indep_32) --export=cmdline)); \
+ 		done; \
+ 	done
+ 	for target in $(targets64); do \
+@@ -109,7 +116,7 @@
+ 				--host=$$target --target=$$target \
+ 				CC=$$target-gcc-posix CXX=$$target-g++-posix \
+ 				--disable-werror \
+-				$(shell $(dpkg_buildflags_indep_64) --export=cmdline); \
++				$(call strip_elf_specs,$(shell $(dpkg_buildflags_indep_64) --export=cmdline)); \
+ 		done; \
+ 	done
+ 
+@@ -124,13 +131,13 @@
+ 	set -e; \
+ 	for target in $(targets32); do \
+ 		for project in $(gdbserver_projects); do \
+-			$(shell $(dpkg_buildflags_indep_32) --export=sh); \
++			$(call strip_elf_specs,$(shell $(dpkg_buildflags_indep_32) --export=sh)); \
+ 			dh_auto_build --parallel -B$(build_gdbserver_dir)/$$target/$$project -- V=1; \
+ 		done; \
+ 	done; \
+ 	for target in $(targets64); do \
+ 		for project in $(gdbserver_projects); do \
+-			$(shell $(dpkg_buildflags_indep_64) --export=sh); \
++			$(call strip_elf_specs,$(shell $(dpkg_buildflags_indep_64) --export=sh)); \
+ 			dh_auto_build --parallel -B$(build_gdbserver_dir)/$$target/$$project -- V=1; \
+ 		done; \
+ 	done

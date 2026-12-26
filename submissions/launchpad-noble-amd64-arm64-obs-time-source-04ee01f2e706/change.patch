@@ -1,0 +1,28 @@
+--- a/meson.build
++++ b/meson.build
+@@ -1,8 +1,24 @@
+ project('obs-time-source', 'c', version : '0.2',
+ 	default_options : ['buildtype=release', 'warning_level=3'])
+ 
++# libobs.pc (libobs-dev 29.1.3) leaks CMake generator expressions such as
++#   $<$<AND:$<COMPILE_LANGUAGE:C>,$<BOOL:C_COMPILER_SUPPORTS_OPENMP_SIMD>>:-fopenmp-simd>
++# into its Cflags.  Meson passes pkg-config Cflags verbatim to the compiler,
++# which then treats them as (missing) input files.  Drop any such entries.
++libobs_dep = dependency('libobs')
++libobs_cflags = []
++foreach flag : libobs_dep.get_compile_args()
++	if not flag.contains('$<')
++		libobs_cflags += flag
++	endif
++endforeach
++libobs_dep = declare_dependency(
++	dependencies : libobs_dep,
++	compile_args : libobs_cflags,
++)
++
+ deps = [
+-	dependency('libobs'),
++	libobs_dep,
+ 	dependency('pangocairo'),
+ ]
+ 

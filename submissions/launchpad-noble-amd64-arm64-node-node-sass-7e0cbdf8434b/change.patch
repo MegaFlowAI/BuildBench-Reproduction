@@ -1,0 +1,33 @@
+--- a/test/binding.js
++++ b/test/binding.js
+@@ -5,7 +5,11 @@
+   etx = require('../lib/extensions'),
+   binding = process.env.NODESASS_COV
+     ? require('../lib-cov/binding')
+-    : require('../lib/binding');
++    : require('../lib/binding'),
++  // Remember the real architecture so that tests can restore it, whatever
++  // the architecture of the machine running the test suite is.
++  originalArch = process.arch,
++  originalPlatform = process.platform;
+ 
+ describe('binding', function() {
+   describe('missing error', function() {
+@@ -51,7 +55,7 @@
+ 
+       afterEach(function() {
+         Object.defineProperty(process, 'arch', {
+-          value: 'x64',
++          value: originalArch,
+         });
+       });
+ 
+@@ -79,7 +83,7 @@
+ 
+       afterEach(function() {
+         Object.defineProperty(process, 'platform', {
+-          value: 'darwin',
++          value: originalPlatform,
+         });
+       });
+ 

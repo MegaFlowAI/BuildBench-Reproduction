@@ -1,0 +1,57 @@
+--- a/src/parse.rs
++++ b/src/parse.rs
+@@ -743,7 +743,7 @@
+             .as_ref()
+             .and_then(|first_entry| first_entry.version());
+         if let Some(version) = version.as_mut() {
+-            version.increment_debian();
++            increment_debian(version);
+         }
+         EntryBuilder {
+             root: self.0.clone(),
+@@ -1318,6 +1318,45 @@
+             _ => None,
+         }
+     }
++}
++
++/// Increment the Debian revision of a version, e.g. "1.0-1" -> "1.0-2".
++///
++/// If the version has no Debian revision, a new revision of "1" is added.
++/// If the version has no upstream version at all, "0" is used as upstream
++/// version.
++fn increment_debian(version: &mut Version) {
++    let epoch = version.epoch;
++    let upstream = version.upstream_version.clone();
++    let new_revision = match version.debian_revision.as_deref() {
++        Some(rev) => {
++            // Split off a trailing non-numeric part (e.g. "1ubuntu1" -> "1", "ubuntu1")
++            let split = rev
++                .char_indices()
++                .rev()
++                .find(|(_, c)| !c.is_ascii_digit())
++                .map(|(i, c)| i + c.len_utf8())
++                .unwrap_or(0);
++            let (digits, suffix) = rev.split_at(split);
++            let number = if digits.is_empty() {
++                0
++            } else {
++                digits.parse::<u64>().unwrap_or(0)
++            };
++            format!("{}{}", number + 1, suffix)
++        }
++        None => "1".to_string(),
++    };
++    let upstream = if upstream.is_empty() {
++        "0".to_string()
++    } else {
++        upstream
++    };
++    *version = Version {
++        epoch,
++        upstream_version: upstream,
++        debian_revision: Some(new_revision),
++    };
+ }
+ 
+ const CHANGELOG_TIME_FORMAT: &str = "%a, %d %b %Y %H:%M:%S %z";

@@ -1,0 +1,88 @@
+--- a/io_cpu.h
++++ b/io_cpu.h
+@@ -1,5 +1,21 @@
+ #if !defined(__io_cpu_h__)
+ #define	__io_cpu_h__
++
++/*
++ * Direct port I/O (inb/outb and iopl()) is only available on x86.
++ * On every other architecture (e.g. aarch64/arm64) there is no way to
++ * poke at the legacy ISA/SMBus I/O ports, so the accessors below fail
++ * cleanly instead of pretending that a chip was found.
++ *
++ * NOTE: this is a positive test for the architecture that *provides*
++ * the feature, not a guard against the build target; the #else branch
++ * is the portable fallback used by all non-x86 targets.
++ */
++#if defined(__i386__) || defined(__x86_64__) || defined(__i386) || defined(__x86_64)
++#define XMBMON_HAVE_PORT_IO 1
++#endif
++
++#ifdef XMBMON_HAVE_PORT_IO
+ 
+ #ifdef LINUX				/* LINUX */
+ #include <sys/io.h>
+@@ -84,4 +100,63 @@
+ #define OUTl(x,y)	my_outl((x),(y))
+ #define WAIT	my_outb(0xEB,0x00)
+ 
++#else	/* ! XMBMON_HAVE_PORT_IO: no legacy port I/O on this architecture */
++
++/* SET_IOPL() must return < 0 so that OpenIO() fails and the callers
++   report "no hardware monitor found" rather than bogus readings. */
++#define   SET_IOPL()	(-1)
++#define RESET_IOPL()	((void)0)
++
++static __inline__ unsigned char
++my_inb(unsigned short port)
++{
++	(void)port;
++	return 0xFF;
++}
++
++static __inline__ unsigned short
++my_inw(unsigned short port)
++{
++	(void)port;
++	return 0xFFFF;
++}
++
++static __inline__ unsigned int
++my_inl(unsigned short port)
++{
++	(void)port;
++	return 0xFFFFFFFFU;
++}
++
++static __inline__ void
++my_outb(unsigned short port, unsigned char val)
++{
++	(void)port;
++	(void)val;
++}
++
++static __inline__ void
++my_outw(unsigned short port, unsigned short val)
++{
++	(void)port;
++	(void)val;
++}
++
++static __inline__ void
++my_outl(unsigned short port, unsigned int val)
++{
++	(void)port;
++	(void)val;
++}
++
++#define INb(x)	my_inb((x))
++#define INw(x)	my_inw((x))
++#define INl(x)	my_inl((x))
++#define OUTb(x,y)	my_outb((x),(y))
++#define OUTw(x,y)	my_outw((x),(y))
++#define OUTl(x,y)	my_outl((x),(y))
++#define WAIT	my_outb(0xEB,0x00)
++
++#endif	/* XMBMON_HAVE_PORT_IO */
++
+ #endif	/*__io_cpu_h__*/

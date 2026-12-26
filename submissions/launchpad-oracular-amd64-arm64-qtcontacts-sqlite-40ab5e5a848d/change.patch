@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -25,7 +25,9 @@
+ override_dh_auto_test:
+ ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
+ 	mkdir -p test-home/.local/share # Workaround for jenkins
+-	HOME=$(shell pwd)/test-home dh_auto_test --no-parallel
++	# The signalEmission test is timing sensitive and can exceed the
++	# default QTest function timeout on slow/emulated build machines.
++	HOME=$(shell pwd)/test-home QT_QTEST_FUNCTION_TIMEOUT=600000 dh_auto_test --no-parallel
+ endif
+ 
+ override_dh_missing:

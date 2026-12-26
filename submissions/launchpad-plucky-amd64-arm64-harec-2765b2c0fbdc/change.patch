@@ -1,0 +1,33 @@
+--- a/configs/linux.mk
++++ b/configs/linux.mk
+@@ -4,7 +4,7 @@
+ 
+ # variables used during build
+ PLATFORM = linux
+-ARCH = x86_64
++ARCH ?= x86_64
+ HARECFLAGS =
+ QBEFLAGS =
+ ASFLAGS =
+--- a/debian/rules
++++ b/debian/rules
+@@ -10,8 +10,19 @@
+ 	-dh_auto_clean
+ 	-rm -f ./config.mk ./tests/*.o
+ 
++# Map the Debian architecture name to the harec ARCH name used by the
++# upstream build system (rt/+linux/*+$(ARCH).s, syscallno+$(ARCH).ha, ...).
++DEB_HOST_ARCH ?= $(shell dpkg-architecture -qDEB_HOST_ARCH)
++HAREC_ARCH := $(shell case '$(DEB_HOST_ARCH)' in \
++	amd64) echo x86_64 ;; \
++	arm64) echo aarch64 ;; \
++	riscv64) echo riscv64 ;; \
++	*) echo '$(DEB_HOST_ARCH)' ;; \
++	esac)
++
+ override_dh_auto_configure:
+ 	cp ./configs/linux.mk ./config.mk
++	sed -i 's/^ARCH = .*/ARCH = $(HAREC_ARCH)/' ./config.mk
+ 
+ override_dh_auto_build:
+ 	dh_auto_build -- VERSION=$(DEB_VERSION)

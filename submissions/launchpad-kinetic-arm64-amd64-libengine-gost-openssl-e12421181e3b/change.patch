@@ -1,0 +1,58 @@
+--- a/gost_prov_digest.c
++++ b/gost_prov_digest.c
+@@ -50,6 +50,9 @@
+ static void digest_freectx(void *vgctx)
+ {
+     GOST_CTX *gctx = vgctx;
++
++    if (gctx == NULL)
++        return;
+ 
+     /*
+      * We don't free gctx->digest here.
+@@ -195,6 +198,14 @@
+     size_t i;
+ #define elems(l) (sizeof(l) / sizeof(l[0]))
+ 
++    /*
++     * The EVP_MD objects cached in these descriptors are shared with any
++     * EVP_MD_CTX that is still alive (and with the internal GOST engine).
++     * Freeing them here, while such contexts may still be in use or be
++     * freed afterwards, leads to use-after-free / double-free crashes at
++     * provider teardown.  Leave them alone; they are process-lifetime
++     * singletons just like the engine's own digest templates.
++     */
+     for (i = 0; i < elems(list); i++)
+-        GOST_deinit_digest(list[i]);
+-}
++        (void)list[i];
++}
+--- a/gost_prov_mac.c
++++ b/gost_prov_mac.c
+@@ -346,16 +346,13 @@
+ };
+ 
+ void GOST_prov_deinit_mac_digests(void) {
+-    static GOST_digest *list[] = {
+-        &Gost28147_89_MAC_digest,
+-        &Gost28147_89_mac_12_digest,
+-        &magma_mac_digest,
+-        &grasshopper_mac_digest,
+-        &kuznyechik_ctracpkm_omac_digest
+-    };
+-    size_t i;
+-#define elems(l) (sizeof(l) / sizeof(l[0]))
+-
+-    for (i = 0; i < elems(list); i++)
+-        GOST_deinit_digest(list[i]);
+-}
++    /*
++     * The EVP_MD objects cached in the MAC descriptors are shared with any
++     * EVP_MD_CTX that is still alive (and with the internal GOST engine).
++     * Freeing them here, while such contexts may still be in use or be
++     * freed afterwards, leads to use-after-free / double-free crashes at
++     * provider teardown.  Leave them alone; they are process-lifetime
++     * singletons just like the engine's own digest templates.
++     */
++    return;
++}

@@ -1,0 +1,19 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,6 +2,16 @@
+ # -*- makefile -*-
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
++
++# On arm64 the dpkg hardening flags add -Wl,-z,gcs, which makes the linker
++# emit a property-note warning for every dependency that is not yet built
++# with GCS marking (glibc, libstdc++, Qt6, KF6, ...).  KDE's
++# KDEFrameworkCompilerSettings pass -Wl,--fatal-warnings, so those warnings
++# from third-party libraries abort the build.  Keep the GCS marking, but do
++# not let the missing notes in our dependencies be fatal.
++ifeq ($(DEB_HOST_ARCH),arm64)
++export DEB_LDFLAGS_MAINT_APPEND = -Wl,-z,gcs-report=none
++endif
+ 
+ %:
+ 	dh $@

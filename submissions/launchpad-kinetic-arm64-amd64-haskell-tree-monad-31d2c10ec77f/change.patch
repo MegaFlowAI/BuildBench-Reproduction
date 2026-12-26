@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,6 +4,12 @@
+ DEB_CABAL_PACKAGE = tree-monad
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# GHC passes the hardening LDFLAGS to the linker for the shared library
++# (via -optl-...).  -Wl,-Bsymbolic-functions makes ld.gold reject the
++# dynamic relocations of the Haskell objects ("requires dynamic
++# R_X86_64_PC32 reloc ... which may overflow at runtime"), so drop it.
++export DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
+ 

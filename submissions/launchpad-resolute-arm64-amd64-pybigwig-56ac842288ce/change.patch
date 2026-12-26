@@ -1,0 +1,15 @@
+--- a/setup.py
++++ b/setup.py
+@@ -8,7 +8,11 @@
+ 
+ srcs = ["pyBigWig.c"]
+ 
+-libs=["BigWig", "m", "z"]
++# Link against the shared libBigWig: the static libBigWig.a shipped by
++# libbigwig-dev is not built with -fPIC, so it cannot be linked into the
++# pyBigWig extension module (a shared object).  The ":libBigWig.so" syntax
++# makes the linker look for the shared library only.
++libs=[":libBigWig.so", "m", "z"]
+ 
+ # do not link to python on mac, see https://github.com/deeptools/pyBigWig/issues/58
+ if 'dynamic_lookup' not in (sysconfig.get_config_var('LDSHARED') or ''):

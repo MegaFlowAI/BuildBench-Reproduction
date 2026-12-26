@@ -1,0 +1,91 @@
+--- a/test/lib/runner.h
++++ b/test/lib/runner.h
+@@ -4,6 +4,7 @@
+ #define TEST_RUNNER_H
+ 
+ #include <signal.h>
++#include <sys/resource.h>
+ 
+ #include "munit.h"
+ 
+@@ -20,6 +21,21 @@
+ /* Maximum number of test cases for each suite */
+ #define SUITE__CAP 128
+ #define TEST__CAP SUITE__CAP
++
++/* Raise the soft open file descriptor limit to the hard limit, so that test
++ * suites spawning many servers in parallel don't run out of descriptors. */
++static inline void test__raise_fd_limit(void)
++{
++	struct rlimit rl;
++
++	if (getrlimit(RLIMIT_NOFILE, &rl) != 0) {
++		return;
++	}
++	if (rl.rlim_cur < rl.rlim_max) {
++		rl.rlim_cur = rl.rlim_max;
++		(void)setrlimit(RLIMIT_NOFILE, &rl);
++	}
++}
+ 
+ /* Define the top-level suites array and the main() function of the test. */
+ #define RUNNER(NAME)                                                       \
+@@ -29,6 +45,7 @@
+ 	int main(int argc, char *argv[MUNIT_ARRAY_PARAM(argc)])            \
+ 	{                                                                  \
+ 		signal(SIGPIPE, SIG_IGN);                                  \
++		test__raise_fd_limit();                                    \
+ 		cowsqlTracingMaybeEnable(true);                            \
+ 		MunitSuite suite = {(char *)"", NULL, _main_suites, 1, 0}; \
+ 		return munit_suite_main(&suite, (void *)NAME, argc, argv); \
+--- a/test/lib/server.c
++++ b/test/lib/server.c
+@@ -1,18 +1,47 @@
++#include <errno.h>
++#include <time.h>
+ #include <unistd.h>
+ 
+ #include "fs.h"
+ #include "server.h"
+ 
++/* Number of times to retry acquiring a socket descriptor before giving up. */
++#define ENDPOINT_CONNECT_TRIES 100
++
++static void endpointSleep(unsigned ms)
++{
++	struct timespec ts;
++
++	ts.tv_sec = ms / 1000;
++	ts.tv_nsec = (long)(ms % 1000) * 1000000L;
++	nanosleep(&ts, NULL);
++}
++
+ static int endpointConnect(void *data, const char *address, int *fd)
+ {
+ 	struct sockaddr_un addr;
+ 	int rv;
++	int tries;
+ 	(void)address;
+ 	(void)data;
+ 	memset(&addr, 0, sizeof addr);
+ 	addr.sun_family = AF_UNIX;
+ 	strcpy(addr.sun_path + 1, address + 1);
+-	*fd = socket(AF_UNIX, SOCK_STREAM, 0);
++
++	/* The test suite runs many servers in parallel, so the process may
++	 * transiently hit the open file descriptor limit. Retry for a while
++	 * instead of aborting the whole test run. */
++	for (tries = 0; tries < ENDPOINT_CONNECT_TRIES; tries++) {
++		*fd = socket(AF_UNIX, SOCK_STREAM, 0);
++		if (*fd != -1) {
++			break;
++		}
++		if (errno != EMFILE && errno != ENFILE && errno != ENOBUFS &&
++		    errno != ENOMEM) {
++			break;
++		}
++		endpointSleep(10);
++	}
+ 	munit_assert_int(*fd, !=, -1);
+ 	rv = connect(*fd, (struct sockaddr *)&addr,
+ 		     sizeof(sa_family_t) + strlen(address + 1) + 1);
