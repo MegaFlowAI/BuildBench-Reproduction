@@ -1,0 +1,11 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -177,7 +177,7 @@
+ 	--without-included-gettext \
+ 	--libdir=/$(PF)/$(libdir) \
+ 	--enable-libstdcxx-time=yes \
+-	--with-tune=generic
++	--with-tune=generic CFLAGS_FOR_TARGET='-g -O2' CXXFLAGS_FOR_TARGET='-g -O2'
+ # Tell GCC we have headers (this enables gcov)
+ CONFFLAGS += \
+ 	--with-headers

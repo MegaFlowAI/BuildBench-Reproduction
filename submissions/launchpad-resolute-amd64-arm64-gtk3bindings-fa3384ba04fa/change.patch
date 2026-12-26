@@ -1,0 +1,14 @@
+--- a/Makefile
++++ b/Makefile
+@@ -10,6 +10,11 @@
+  -FE.\
+ 
+ all:${UNITS_DIR}/gtk3.ppu ${UNITS_DIR}/pangocairo1.ppu
++
++# The fpc invocations below share a single unit output directory and write
++# intermediate assembler/object files there, so they must not run in parallel
++# (make -jN otherwise races and the assembler fails with "File not found").
++.NOTPARALLEL:
+ 
+ install: all install-binaries install-sources
+ 
