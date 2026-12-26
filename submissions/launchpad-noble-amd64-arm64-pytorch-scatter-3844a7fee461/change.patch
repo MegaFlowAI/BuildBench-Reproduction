@@ -1,0 +1,43 @@
+--- a/debian/control
++++ b/debian/control
+@@ -11,6 +11,7 @@
+  libtorch-dev,
+  pybind11-dev,
+  python3-all,
++ python3-dev,
+  python3-pytest <!nocheck>,
+  python3-setuptools,
+  python3-torch,
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,6 +5,30 @@
+ #export DH_VERBOSE = 1
+ 
+ export PYBUILD_NAME = torch-scatter
++
++# python3-torch only provides its compiled extensions (torch._C) for the
++# default Python 3 interpreter, so build and test with that interpreter only.
++export PYBUILD_DISABLE = 1
++export PYBUILD_DISABLE:pybuild1 = 1
++export PYBUILD_DISABLE:pybuild2 = 1
++export PYBUILD_DISABLE:pybuild3 = 1
++export PYBUILD_DISABLE:pybuild4 = 1
++export PYBUILD_DISABLE:pybuild5 = 1
++export PYBUILD_DISABLE:pybuild6 = 1
++export PYBUILD_DISABLE:pybuild7 = 1
++export PYBUILD_DISABLE:pybuild8 = 1
++export PYBUILD_DISABLE:pybuild9 = 1
++export PYBUILD_DISABLE:pybuild10 = 1
++export PYBUILD_DISABLE:pybuild11 = 1
++export PYBUILD_DISABLE:pybuild12 = 1
++export PYBUILD_DISABLE:pybuild13 = 1
++export PYBUILD_DISABLE:pybuild14 = 1
++export PYBUILD_DISABLE:pybuild15 = 1
++export PYBUILD_DISABLE:pybuild16 = 1
++export PYBUILD_DISABLE:pybuild17 = 1
++export PYBUILD_DISABLE:pybuild18 = 1
++export PYBUILD_DISABLE:pybuild19 = 1
++export PYBUILD_DISABLE:pybuild20 = 1
+ 
+ %:
+ 	dh $@ --buildsystem=pybuild

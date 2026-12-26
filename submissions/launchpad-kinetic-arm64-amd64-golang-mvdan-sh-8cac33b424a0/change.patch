@@ -1,0 +1,27 @@
+--- a/cmd/shfmt/main_test.go
++++ b/cmd/shfmt/main_test.go
+@@ -1,5 +1,8 @@
+ // Copyright (c) 2016, Daniel Martí <mvdan@mvdan.cc>
+ // See LICENSE for licensing information
++
++//go:build !go1.18
++// +build !go1.18
+ 
+ package main
+ 
+--- a/cmd/shfmt/main_test_go118.go
++++ b/cmd/shfmt/main_test_go118.go
+@@ -0,0 +1,13 @@
++// Copyright (c) 2016, Daniel Martí <mvdan@mvdan.cc>
++// See LICENSE for licensing information
++
++//go:build go1.18
++// +build go1.18
++
++package main
++
++// The testscript package from golang-github-rogpeppe-go-internal-dev 1.8.0
++// calls testing.MainStart with the pre-Go 1.18 signature (4 arguments), which
++// no longer compiles with Go 1.18+ (testing.MainStart gained an
++// InternalFuzzTarget argument). The testscript-based tests are therefore only
++// built with older Go toolchains; the rest of the test suite is unaffected.

@@ -1,0 +1,45 @@
+--- a/globalplatform/cmake_modules/AddMockedTest.cmake
++++ b/globalplatform/cmake_modules/AddMockedTest.cmake
+@@ -60,6 +60,13 @@
+                   LINK_LIBRARIES ${ADD_MOCKED_TEST_LINK_LIBRARIES}
+                   LINK_OPTIONS ${link_flags} ${ADD_MOCKED_TEST_LINK_OPTIONS})
+ 
++  # The --wrap flags must be passed to the linker driver itself (not only via
++  # LINK_FLAGS) so that they are also honoured when link time optimization
++  # (LTO) is enabled, where the symbol resolution happens in the LTO plugin.
++  if (link_flags)
++    target_link_options(${name} PRIVATE ${link_flags})
++  endif()
++
+   # allow using includes from src/ directory
+   target_include_directories(${name} PRIVATE ${CMAKE_SOURCE_DIR}/src)
+ endfunction(add_mocked_test)
+--- a/globalplatform/src/testUtil.c
++++ b/globalplatform/src/testUtil.c
+@@ -30,6 +30,15 @@
+ 	check_expected(num);
+ 	memcpy(buf, __random,  num);
+ 	return 1;
++}
++
++/* Real symbol referenced by the linker when --wrap=RAND_bytes is used.
++ * It is never called by the tests, but must exist so that the link
++ * succeeds (also with LTO enabled). */
++int __real_RAND_bytes(unsigned char *buf, int num) {
++	(void) buf;
++	(void) num;
++	return 0;
+ }
+ 	  
+ void hex_to_byte_array(OPGP_CSTRING hexString, PBYTE buffer, PDWORD bufferLength) {
+--- a/globalplatform/src/testUtil.h
++++ b/globalplatform/src/testUtil.h
+@@ -41,6 +41,8 @@
+ 
+ int __wrap_RAND_bytes(unsigned char *buf, int num);
+ 
++int __real_RAND_bytes(unsigned char *buf, int num);
++
+ OPGP_ERROR_STATUS send_APDU(OPGP_CARD_CONTEXT cardContext, OPGP_CARD_INFO cardInfo, PBYTE capdu, DWORD capduLength, PBYTE rapdu, PDWORD rapduLength);
+ 
+ void enqueue_commands(OPGP_CSTRING *commands, OPGP_CSTRING *responses, int size);

@@ -1,0 +1,23 @@
+--- a/bytecomp/bytelink.ml
++++ b/bytecomp/bytelink.ml
+@@ -752,11 +752,19 @@
+           flag
+     else
+       [] in
++  (* The generated camlprim.c only contains forward declarations of the
++     primitives (with a dummy prototype), so compiling it with LTO enabled
++     makes the compiler emit spurious -Wlto-type-mismatch warnings that
++     pollute the output of custom bytecode executables.  Disable LTO for
++     this single translation unit. *)
++  let no_lto =
++    if Config.ccomp_type = "cc" then ["-fno-lto"] else [] in
+   let exitcode =
+     (Clflags.std_include_flag "-I" ^ " " ^ Config.bytecomp_c_libraries)
+   in
+   Ccomp.call_linker Ccomp.Exe exec_name
+-    (debug_prefix_map @ [prim_name] @ List.rev !Clflags.ccobjs @ [runtime_lib])
++    (debug_prefix_map @ no_lto @ [prim_name]
++     @ List.rev !Clflags.ccobjs @ [runtime_lib])
+     exitcode = 0
+ 
+ let append_bytecode bytecode_name exec_name =

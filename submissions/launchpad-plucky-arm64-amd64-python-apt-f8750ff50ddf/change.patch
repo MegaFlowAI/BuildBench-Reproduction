@@ -1,0 +1,15 @@
+--- a/tests/test_lp659438.py
++++ b/tests/test_lp659438.py
+@@ -63,8 +63,10 @@
+ 
+     def tearDown(self):
+         # this resets the rootdir apt_pkg.config to ensure it does not
+-        # "pollute" the later tests
+-        apt.cache.Cache(rootdir="/")
++        # "pollute" the later tests. We must not use apt.cache.Cache(rootdir="/")
++        # here, as that would try to create files in the real /etc/apt and
++        # /var/lib/dpkg, which fails when the tests are run as a normal user.
++        testcommon.TestCase.setUp(self)
+         shutil.rmtree(self.chroot_path)
+ 
+     def test_survive_reqreinst(self):

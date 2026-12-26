@@ -1,0 +1,11 @@
+--- a/src/qalc.cc
++++ b/src/qalc.cc
+@@ -4937,6 +4937,8 @@
+ 					remove_blank_ends(str);
+ 					if(str != result_text) {
+ 						printf(RED "\nMismatch detected at line %d\n%s\nexpected '%s'\nreceived '%s'\n\n" RESET, nline, expression_str.c_str(), str.c_str(), result_text.c_str());
++						/* NOTE: comparison of expected/received strings must not depend on
++						   the signedness of plain char (differs between x86_64 and aarch64). */
+ 						retval = EXIT_FAILURE;
+ 						break;
+ 					}

@@ -1,0 +1,13 @@
+--- a/bytecomp/symtable.ml
++++ b/bytecomp/symtable.ml
+@@ -176,6 +176,10 @@
+     fprintf outchan "extern value %s(void);\n" prim.(i)
+   done;
+   fprintf outchan "typedef value (*c_primitive)(void);\n";
++  fprintf outchan
++    "#if defined __GNUC__ && !defined __clang__\n\
++     #pragma GCC diagnostic ignored \"-Wlto-type-mismatch\"\n\
++     #endif\n";
+   fprintf outchan "#if defined __cplusplus\n";
+   fprintf outchan "extern\n";
+   fprintf outchan "#endif\n";

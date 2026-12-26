@@ -1,0 +1,22 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,8 +3,19 @@
+ include /usr/share/dpkg/pkg-info.mk
+ include /usr/share/ocaml/ocamlvars.mk
+ 
++# Make sure the Coq toolchain used by dune is the one installed in the
++# build environment, so that the .vo files of the dependencies
++# (e.g. mathcomp.ssreflect) are read with a matching Coq.Init.Ltac.
++COQBIN := $(dir $(shell which coqc))
++export COQBIN
++export COQLIB := $(shell coqc -where)
++
+ %:
+ 	dh $@ --with ocaml
++
++override_dh_auto_clean:
++	dh_auto_clean
++	rm -rf _build
+ 
+ override_dh_auto_build:
+ 	dune build @all

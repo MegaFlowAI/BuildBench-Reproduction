@@ -1,0 +1,37 @@
+--- a/configure.ac
++++ b/configure.ac
+@@ -166,6 +166,17 @@
+ AC_CHECK_FUNC($dmumps, [HAVE_MUMPS=yes])
+ LIBS="$save_LIBS"
+ 
++dnl Retry the MUMPS link check with the complete sequential MUMPS library set
++dnl (some distributions need -lmpiseq_seq and -lscotcherr to resolve symbols).
++if test x"$HAVE_MUMPS" != xyes; then
++  save_LIBS="$LIBS"
++  MUMPS_LIBS_TRY="$MUMPS_LIBS -lmpiseq_seq -lscotcherr"
++  LIBS="$LIBS $MUMPS_LIBS_TRY $LAPACK_LIBS $BLAS_LIBS $FCLIBS $PTHREAD_LIBS"
++  checkLIBS=$LIBS
++  AC_CHECK_FUNC($dmumps, [HAVE_MUMPS=yes; MUMPS_LIBS="$MUMPS_LIBS_TRY"])
++  LIBS="$save_LIBS"
++fi
++
+ if test x"$HAVE_MUMPS" != xyes; then
+   echo "MUMPS link failed"
+   echo "MUMPS function (dmumps) was compiled by"
+--- a/mumps/Makefile
++++ b/mumps/Makefile
+@@ -50,7 +50,13 @@
+ 	@echo "By wget command, downloading a file from"
+ 	@echo "http://ftp.de.debian.org/debian/pool/main/m/mumps/${MUMPS_TAR_FILE}"
+ 	@echo "If fail, you manually put the file into " `pwd` "directory."
+-	wget http://ftp.de.debian.org/debian/pool/main/m/mumps/${MUMPS_TAR_FILE}
++	@if command -v wget >/dev/null 2>&1; then \
++		wget http://ftp.de.debian.org/debian/pool/main/m/mumps/${MUMPS_TAR_FILE}; \
++	else \
++		echo "wget is not available; cannot download ${MUMPS_TAR_FILE}."; \
++		echo "Please install the system MUMPS development package instead."; \
++		exit 1; \
++	fi
+ 
+ distclean: 
+ 	rm -rf build ${MUMPS_TAR_FILE}

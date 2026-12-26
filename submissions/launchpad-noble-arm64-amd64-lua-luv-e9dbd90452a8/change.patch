@@ -1,0 +1,39 @@
+--- a/tests/test-thread.lua
++++ b/tests/test-thread.lua
+@@ -162,12 +162,26 @@
+     assert(type(uv.constants.THREAD_PRIORITY_BELOW_NORMAL)=='number')
+     assert(type(uv.constants.THREAD_PRIORITY_LOWEST)=='number')
+ 
+-    local thread = uv.new_thread(function()
++    -- Keep the worker thread alive until the main thread is done querying and
++    -- changing its priority. Otherwise the thread may exit (and its handle be
++    -- released) before getpriority/setpriority is called on it, which crashes.
++    local ready
++    ready = uv.new_async(expect(function()
++      ready:close()
++    end))
++    local thread = uv.new_thread(function(ready)
+       local _uv = require('luv')
+       local self = _uv.thread_self()
+       local priority = assert(self:getpriority())
+       print('priority in thread', priority)
+-    end)
++      -- tell the main thread that we are alive and ready
++      assert(ready:send() == 0)
++      -- stay alive until the main thread has finished with this thread
++      _uv.sleep(1000)
++    end, ready)
++
++    -- wait for the worker thread to signal that it is running
++    uv.run()
+ 
+     local priority = assert(thread:getpriority())
+     print('default priority', priority)
+@@ -175,6 +189,7 @@
+     assert(thread:setpriority(uv.constants.THREAD_PRIORITY_LOWEST))
+     priority = assert(thread:getpriority())
+     print('priority after change', priority)
++
+     thread:join()
+   end, "1.48.0")
+ end)

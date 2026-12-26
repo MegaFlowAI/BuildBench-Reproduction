@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,7 +1,11 @@
+ #!/usr/bin/make -f
+ 
+ # https://launchpad.net/bugs/2144301
+-export DEB_SETUP_GHC_CONFIGURE_ARGS := --datasubdir=taffybar --ghc-options='-fllvm -optl -z -optl relro'
++# The LLVM backend was used to work around an LTO issue, but it emits
++# non-PIC relocations (R_X86_64_PC32) for the dynamic objects that haddock
++# builds, which makes the shared-object link fail.  Keep the datasubdir
++# setting and drop the -fllvm workaround.
++export DEB_SETUP_GHC_CONFIGURE_ARGS := --datasubdir=taffybar
+ 
+ %:
+ 	dh $@

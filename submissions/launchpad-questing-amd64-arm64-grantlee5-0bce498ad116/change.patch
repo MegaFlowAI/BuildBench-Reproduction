@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -7,6 +7,14 @@
+ 
+ ifeq ($(DEB_HOST_ARCH_CPU),i386)
+   export DEB_CXXFLAGS_MAINT_APPEND = -ffloat-store
++endif
++
++# On arm64 the toolchain emits "-z gcs" warnings for every shared library
++# dependency that lacks the GCS property note (libc, libstdc++, Qt5, ...).
++# Upstream links with -Wl,--fatal-warnings, so those warnings break the build.
++# Silence only the GCS report on arm64; all other warnings stay fatal.
++ifeq ($(DEB_HOST_ARCH_CPU),arm64)
++  export DEB_LDFLAGS_MAINT_APPEND = -Wl,-z,gcs-report=none
+ endif
+ 
+ testsuite_failing_archs := sparc64

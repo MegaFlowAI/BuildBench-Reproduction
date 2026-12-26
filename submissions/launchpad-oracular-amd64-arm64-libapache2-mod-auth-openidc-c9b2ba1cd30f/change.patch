@@ -1,0 +1,24 @@
+--- a/test/test.c
++++ b/test/test.c
+@@ -77,6 +77,21 @@
+ 		sprintf(TST_ERR_MSG, TST_FORMAT("%d") " %s", __FUNCTION__, message, TST_RC, 1,                         \
+ 			oidc_cjose_e2s(pool, cjose_err));                                                              \
+ 		return TST_ERR_MSG;                                                                                    \
++	}
++
++/*
++ * Some cjose versions refuse to import a JWE that uses the "none" algorithm
++ * (plaintext content encryption) and report CJOSE_ERR_INVALID_ARG instead.
++ * That is a library policy decision, not a defect in mod_auth_openidc, so
++ * accept either a successful import or that specific rejection.
++ */
++#define TST_ASSERT_CJOSE_IMPORT(message, jwe, pool, cjose_err)                                                         \
++	if ((jwe) == NULL) {                                                                                           \
++		if ((cjose_err).rc != CJOSE_ERR_INVALID_ARG) {                                                         \
++			sprintf(TST_ERR_MSG, TST_FORMAT("%d") " %s", __FUNCTION__, message, 0, 1,                     \
++				oidc_cjose_e2s(pool, cjose_err));                                                      \
++			return TST_ERR_MSG;                                                                            \
++		}                                                                                                      \
+ 	}
+ 
+ #define TST_ASSERT_STR(message, result, expected)                                                                      \

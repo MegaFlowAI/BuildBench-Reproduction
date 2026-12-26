@@ -1,0 +1,52 @@
+--- a/src/parse.rs
++++ b/src/parse.rs
+@@ -488,6 +488,40 @@
+             .children()
+             .find_map(MetadataValue::cast)
+             .map(|k| k.to_string())
++    }
++}
++
++/// Increment the Debian revision of a version, e.g. "1.0-1" -> "1.0-2".
++///
++/// This is a local fallback for `debversion::Version::increment_debian`,
++/// which is not available in all packaged versions of the debversion crate.
++fn increment_debian_version(version: &mut Version) {
++    let s = version.to_string();
++    let (epoch, rest) = match s.split_once(':') {
++        Some((epoch, rest)) => (Some(epoch.to_string()), rest.to_string()),
++        None => (None, s),
++    };
++    let (upstream, revision) = match rest.rsplit_once('-') {
++        Some((upstream, revision)) => (upstream.to_string(), Some(revision.to_string())),
++        None => (rest, None),
++    };
++    let new_revision = match revision {
++        Some(revision) => match revision.parse::<u64>() {
++            Ok(n) => (n + 1).to_string(),
++            Err(_) => format!("{}+1", revision),
++        },
++        None => "1".to_string(),
++    };
++    let mut new_version = String::new();
++    if let Some(epoch) = epoch {
++        new_version.push_str(&epoch);
++        new_version.push(':');
++    }
++    new_version.push_str(&upstream);
++    new_version.push('-');
++    new_version.push_str(&new_revision);
++    if let Ok(parsed) = new_version.parse::<Version>() {
++        *version = parsed;
+     }
+ }
+ 
+@@ -743,7 +777,7 @@
+             .as_ref()
+             .and_then(|first_entry| first_entry.version());
+         if let Some(version) = version.as_mut() {
+-            version.increment_debian();
++            increment_debian_version(version);
+         }
+         EntryBuilder {
+             root: self.0.clone(),

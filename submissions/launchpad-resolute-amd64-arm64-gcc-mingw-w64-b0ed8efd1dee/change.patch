@@ -1,0 +1,31 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -107,6 +107,28 @@
+ CXXFLAGS += -Wall
+ CXXFLAGS_FOR_TARGET += -Wall
+ LDFLAGS_FOR_TARGET += -Wl,--as-needed
++
++# The flags above come from dpkg-buildflags for the *host* architecture.
++# They are also used to build the target libraries (libgcc, libstdc++,
++# ...) with the freshly built MinGW-w64 cross compiler, which does not
++# understand host-specific options.  On arm64 for instance
++# -mbranch-protection=standard, -fstack-clash-protection and
++# -mno-omit-leaf-frame-pointer are rejected by the i686-w64-mingw32
++# compiler, which makes configure fail with "cannot compute suffix of
++# object files: cannot compile".  Drop such options from the target
++# flag sets.
++host_only_flags := -mbranch-protection=% -fstack-clash-protection \
++	-fstack-protector% -fno-omit-frame-pointer -mno-omit-leaf-frame-pointer \
++	-fcf-protection% -mshstk -mibt -mskip-rax-setup -mindirect-branch% \
++	-mfunction-return% -fzero-call-used-regs% -moutline-atomics \
++	-mfix-cortex-a53-835769 -mfix-cortex-a53-843419 -mcmodel=%
++strip_host_flags = $(filter-out $(host_only_flags),$(1))
++CFLAGS_FOR_TARGET := $(call strip_host_flags,$(CFLAGS_FOR_TARGET))
++CXXFLAGS_FOR_TARGET := $(call strip_host_flags,$(CXXFLAGS_FOR_TARGET))
++FCFLAGS_FOR_TARGET := $(call strip_host_flags,$(FCFLAGS_FOR_TARGET))
++FFLAGS_FOR_TARGET := $(call strip_host_flags,$(FFLAGS_FOR_TARGET))
++CPPFLAGS_FOR_TARGET := $(call strip_host_flags,$(CPPFLAGS_FOR_TARGET))
++LDFLAGS_FOR_TARGET := $(call strip_host_flags,$(LDFLAGS_FOR_TARGET))
+ 
+ # libgfortran doesn't handle FCFLAGS_FOR_TARGET, override FCFLAGS
+ FCFLAGS := $(shell $(dpkg_buildflags_target) --get FCFLAGS)

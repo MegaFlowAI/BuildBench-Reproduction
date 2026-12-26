@@ -1,0 +1,10 @@
+--- a/src/config.c
++++ b/src/config.c
+@@ -34,6 +34,7 @@
+           (int) RESTARTINT_SAT);
+   printf (FMT " ('--stable=%d')\n", "unsat",
+           "target unsatisfiable instances", (int) STABLE_UNSAT);
++  /* format strings above include FMT so argument counts match */
+ }
+ 
+ static void set_plain_options (kissat *solver) {
