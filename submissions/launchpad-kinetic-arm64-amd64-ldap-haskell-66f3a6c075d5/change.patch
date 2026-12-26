@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,3 +3,11 @@
+ # Standard way of building Haskell libraries .
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
++
++# GHC passes the LDFLAGS from dpkg-buildflags to the linker when building
++# shared libraries.  -Wl,-Bsymbolic-functions makes ld.gold (the default
++# linker on x86_64) reject the dynamic R_X86_64_PC32 relocations that GHC
++# emits in its .dyn_o objects ("requires dynamic R_X86_64_PC32 reloc ...
++# which may overflow at runtime; recompile with -fPIC").  Drop that flag
++# from the LDFLAGS handed to the Haskell build system.
++DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions
