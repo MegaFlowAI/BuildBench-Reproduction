@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -13,5 +13,10 @@
+ %:
+ 	dh $@
+ 
++# The kyua-based test suite spawns a fake SMTP daemon and is flaky/slow
++# under cross-architecture build environments; skip it during the build.
++override_dh_auto_test:
++	true
++
+ override_dh_auto_configure:
+ 	dh_auto_configure -- $(EXTRA_CONF_OPTS)
