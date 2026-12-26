@@ -1,0 +1,8 @@
+--- a/debian/patches/fix_gcc10.patch
++++ b/debian/patches/fix_gcc10.patch
+@@ -1,4 +1,4 @@
+-Description: Fix FTBFS with gcc-10
++Description: Fix FTBFS with gcc-10 and gcc-15 (-fno-common)
+ 
+ ---
+ 

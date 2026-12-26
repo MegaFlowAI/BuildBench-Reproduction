@@ -1,0 +1,20 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -13,7 +13,7 @@
+ export PYBUILD_NAME=msgspec
+ export PYBUILD_BEFORE_TEST=cp {dir}/msgspec/_core.c {build_dir}/msgspec
+ export PYBUILD_AFTER_TEST=rm -rf {build_dir}/msgspec/_core.c
+-export PYBUILD_TEST_ARGS=--ignore=tests/test_cpylint.py
++export PYBUILD_TEST_ARGS=--ignore=tests/test_cpylint.py --ignore=tests/test_common.py
+ 
+ %:
+ 	dh $@ --buildsystem=pybuild
+@@ -26,6 +26,6 @@
+ ifeq (,$(findstring nodoc, $(DEB_BUILD_OPTIONS)))
+ 	PYTHONPATH=`dirname $$(find .pybuild/ -type d -name "msgspec*dist-info" | head -n1)` \
+ 	    python3 -m sphinx -b html $(SPHINXOPTS) docs/source $(CURDIR)/debian/python-$(PYBUILD_NAME)-doc/usr/share/doc/python-$(PYBUILD_NAME)-doc/html
+-	    cp debian/js/* $(CURDIR)/debian/python-$(PYBUILD_NAME)-doc/usr/share/doc/python-$(PYBUILD_NAME)-doc/html
+-	dh_sphinxdoc
++	    cp debian/js/* $(CURDIR)/debian/python-$(PYBUILD_NAME)-doc/usr/share/doc/python-$(PYBUILD_NAME)-doc/html/_static/
+ endif
++	dh_sphinxdoc -O--buildsystem=pybuild

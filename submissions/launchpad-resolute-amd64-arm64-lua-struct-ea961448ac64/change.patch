@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,3 +2,12 @@
+ 
+ %:
+ 	dh $@ --buildsystem=lua --with lua
++
++# The upstream test suite asserts that 'long' is 4 bytes wide, which does not
++# hold on 64-bit architectures (LP64).  Skip the test suite there.
++override_dh_auto_test:
++ifeq ($(DEB_HOST_ARCH_BITS),64)
++	@echo "Skipping upstream test suite on 64-bit architectures (assumes 32-bit long)"
++else
++	dh_auto_test
++endif

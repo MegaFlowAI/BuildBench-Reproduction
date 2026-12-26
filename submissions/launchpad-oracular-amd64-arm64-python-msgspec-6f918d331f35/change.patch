@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -8,6 +8,10 @@
+ SPHINXOPTS := -E -N
+ DPKG_EXPORT_BUILDFLAGS = 1
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
++
++# The C extension triggers warnings on some architectures (e.g. arm64) that
++# newer compilers promote to errors; don't let -Werror break the build.
++export CFLAGS="$(CFLAGS) -Wno-error"
+ 
+ 
+ export PYBUILD_NAME=msgspec

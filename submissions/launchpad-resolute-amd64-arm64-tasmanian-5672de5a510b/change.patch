@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -12,7 +12,8 @@
+ 		-DTasmanian_TESTS_OMP_NUM_THREADS=4 \
+ 		-DTasmanian_MATLAB_WORK_FOLDER=/tmp \
+ 		-DTasmanian_ENABLE_FORTRAN=ON \
+-		-DTasmanian_ENABLE_PYTHON=ON
++		-DTasmanian_ENABLE_PYTHON=ON \
++		-DCMAKE_CXX_FLAGS="$(shell dpkg-buildflags --get CXXFLAGS | sed 's/-Werror[^ ]*//g')"
+ 
+ execute_before_dh_install-arch:
+ 	# Do not leave a .mod in /usr/include (it is arch- and compiler-dependent)

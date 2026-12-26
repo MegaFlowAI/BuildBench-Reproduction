@@ -1,0 +1,12 @@
+--- a/debian/patches/fix-gcc-13-lto.patch
++++ b/debian/patches/fix-gcc-13-lto.patch
+@@ -8,7 +8,7 @@
+  #define TC_PTR_FROM_CHUNK(tc) ((void *)(TC_HDR_SIZE + (char*)tc))
+  
+  /* panic if we get a bad magic value */
+-+__attribute__((always_inline))
+- static inline struct talloc_chunk *talloc_chunk_from_ptr(const void *ptr)
+++static inline __attribute__((always_inline)) struct talloc_chunk *talloc_chunk_from_ptr(const void *ptr)
++- static inline struct talloc_chunk *talloc_chunk_from_ptr(const void *ptr)
+  {
+  	const char *pp = (const char *)ptr;

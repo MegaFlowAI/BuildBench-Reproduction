@@ -1,0 +1,10 @@
+--- a/setup.py
++++ b/setup.py
+@@ -106,6 +106,7 @@
+         "-DAPT_8_CLEANER_HEADERS",
+         "-DAPT_9_CLEANER_HEADERS",
+         "-DAPT_10_CLEANER_HEADERS",
++        "-DAPT_11_CLEANER_HEADERS",
+         "-DPY_SSIZE_T_CLEAN",
+     ],
+ )

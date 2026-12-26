@@ -1,0 +1,10 @@
+--- a/build.rs
++++ b/build.rs
+@@ -224,6 +224,7 @@
+         build.flag("-mfpu=neon-vfpv4");
+         build.flag("-mfloat-abi=hard");
+     }
++    println!("dh-cargo:deb-built-using=blake3_neon=0={}", env::var("CARGO_MANIFEST_DIR").unwrap());
+     build.compile("blake3_neon");
+ }
+ 

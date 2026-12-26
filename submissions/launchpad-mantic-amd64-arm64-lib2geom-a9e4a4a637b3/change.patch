@@ -1,0 +1,100 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -53,10 +53,8 @@
+ endif()
+ 
+ 
+-check_cxx_source_compiles("#include <math.h>\nint main() { double a=0.5,b=0.5,c=0.5; sincos(a, &b, &c); return 0; }" HAVE_SINCOS)
+-if(HAVE_SINCOS)
+-    add_definitions(-DHAVE_SINCOS)
+-endif()
++# Note: sincos() is a GNU extension and is not guaranteed to be declared in
++# strict C++ mode (e.g. -std=c++17 without _GNU_SOURCE), so do not rely on it.
+ if(GSL_FOUND)
+     add_definitions(-DHAVE_GSL)
+ endif()
+@@ -118,39 +116,3 @@
+ endif()
+ 
+ # make unistall target
+-configure_file(
+-  "${CMAKE_CURRENT_SOURCE_DIR}/cmake_uninstall.cmake.in"
+-  "${CMAKE_CURRENT_BINARY_DIR}/cmake_uninstall.cmake"
+-  IMMEDIATE @ONLY)
+-
+-add_custom_target(uninstall_${PROJECT_NAME}
+-  "${CMAKE_COMMAND}" -P "${CMAKE_CURRENT_BINARY_DIR}/cmake_uninstall.cmake")
+-
+-add_subdirectory(src)
+-
+-install(EXPORT 2geom_targets
+-    FILE 2GeomTargets.cmake
+-    NAMESPACE 2Geom::
+-    DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/2Geom"
+-    COMPONENT "lib2geom_dev"
+-    )
+-
+-include(CMakePackageConfigHelpers)
+-write_basic_package_version_file("2GeomConfigVersion.cmake"
+-    VERSION ${PROJECT_VERSION}
+-    COMPATIBILITY SameMajorVersion)
+-
+-install(FILES "2GeomConfig.cmake" "${CMAKE_CURRENT_BINARY_DIR}/2GeomConfigVersion.cmake"
+-    DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/2Geom"
+-    COMPONENT "lib2geom_dev"
+-    )
+-
+-install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/include/2geom"
+-	DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/2geom-${2GEOM_VERSION}"
+-	COMPONENT "lib2geom_dev")
+-
+-configure_file( ${CMAKE_CURRENT_SOURCE_DIR}/2geom.pc.in
+-                ${CMAKE_CURRENT_BINARY_DIR}/2geom.pc @ONLY IMMEDIATE )
+-install(FILES "${CMAKE_CURRENT_BINARY_DIR}/2geom.pc"
+-	DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig
+-	COMPONENT "lib2geom_dev")
+--- a/include/2geom/math-utils.h
++++ b/include/2geom/math-utils.h
+@@ -87,17 +87,13 @@
+  * @param sin_ Variable that will store the sine
+  * @param cos_ Variable that will store the cosine */
+ inline void sincos(double angle, double &sin_, double &cos_) {
+-#ifdef HAVE_SINCOS
+-    ::sincos(angle, &sin_, &cos_);
+-#else
+     sin_ = ::sin(angle);
+     cos_ = ::cos(angle);
+-#endif
+ }
+ 
+ /** @brief Scale the doubles in the passed array to make them "reasonably large".
+  *
+- * All doubles in the passed array will get scaled by the same power of 2 (which is
++ * All doubles in the passed array will get scaled by the same power of 2 (this is
+  * a lossless operation) in such a way that their geometric average gets closer to 1.
+  *
+  * @tparam N The size of the passed array.
+@@ -118,23 +114,3 @@
+         average += exponents[i];
+     }
+     average /= (int)N;
+-    for (size_t i = 0; i < N; i++) {
+-        values[i] = std::ldexp(mantissas[i], exponents[i] - average);
+-    }
+-    return -average;
+-}
+-
+-} // end namespace Geom
+-
+-#endif // LIB2GEOM_SEEN_MATH_UTILS_H
+-
+-/*
+-  Local Variables:
+-  mode:c++
+-  c-file-style:"stroustrup"
+-  c-file-offsets:((innamespace . 0)(inline-open . 0)(case-label . +))
+-  indent-tabs-mode:nil
+-  fill-column:99
+-  End:
+-*/
+-// vim: filetype=cpp:expandtab:shiftwidth=4:tabstop=8:softtabstop=4:fileencoding=utf-8:textwidth=99 :

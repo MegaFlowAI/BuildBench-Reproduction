@@ -1,0 +1,18 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,6 +3,7 @@
+ include /usr/share/dpkg/default.mk
+ 
+ export DH_GOLANG_INSTALL_EXTRA := syntax/canonical.sh
++
+ export DH_GOLANG_EXCLUDES := cmd/gosh _js
+ 
+ %:
+@@ -12,5 +13,6 @@
+ 	dh_auto_build -- -ldflags "-X main.version=$(DEB_VERSION_UPSTREAM)"
+ 	scdoc < cmd/shfmt/shfmt.1.scd > debian/shfmt.1
+ 
+-execute_after_dh_auto_clean:
++override_dh_auto_clean:
+ 	rm -rf debian/shfmt.1
++	dh_auto_clean

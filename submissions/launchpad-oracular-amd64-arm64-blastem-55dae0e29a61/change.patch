@@ -1,0 +1,23 @@
+--- a/Makefile
++++ b/Makefile
+@@ -187,14 +187,19 @@
+ M68KOBJS+= m68k.o
+ CFLAGS+= -DNEW_CORE
+ else
++ifeq ($(CPU),x86_64)
+ Z80OBJS=z80inst.o z80_to_x86.o
+-ifeq ($(CPU),x86_64)
+ M68KOBJS+= m68k_core.o m68k_core_x86.o
+ TRANSOBJS+= gen_x86.o backend_x86.o
+ else
+ ifeq ($(CPU),i686)
++Z80OBJS=z80inst.o z80_to_x86.o
+ M68KOBJS+= m68k_core.o m68k_core_x86.o
+ TRANSOBJS+= gen_x86.o backend_x86.o
++else
++Z80OBJS=z80.o z80inst.o
++M68KOBJS+= m68k.o
++CFLAGS+= -DNEW_CORE
+ endif
+ endif
+ endif

@@ -1,0 +1,22 @@
+--- a/debian/patches/newer-deps
++++ b/debian/patches/newer-deps
+@@ -5,7 +5,7 @@
+    exposed-modules:     Control.Monad.SearchTree
+    other-extensions:    Rank2Types
+ -  build-depends:       base >=4.13 && <4.15
+-+  build-depends:       base >=4.13 && <4.16
+++  build-depends:       base >=4.13 && <4.17
+    default-language:    Haskell2010
+    ghc-options:         -Wall
+  
+--- a/tree-monad.cabal
++++ b/tree-monad.cabal
+@@ -20,7 +20,7 @@
+ library
+   exposed-modules:     Control.Monad.SearchTree
+   other-extensions:    Rank2Types
+-  build-depends:       base >=4.13 && <4.16
++  build-depends:       base >=4.13 && <4.17
+   default-language:    Haskell2010
+   ghc-options:         -Wall
+ 

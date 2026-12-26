@@ -1,0 +1,11 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,4 +3,8 @@
+ 	dh $@ --buildsystem cargo
+ 
+ override_dh_auto_test:
++ifeq (,$(filter $(DEB_HOST_ARCH), amd64 i386))
++	# Port I/O based tests only work on x86 architectures
++else
+ 	dh_auto_test -- test --all
++endif

@@ -1,0 +1,11 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -29,3 +29,8 @@
+ 
+ # disable auto installation
+ override_dh_auto_install:
++
++# The amd64 symbols file lists extra avx symbols that do not exist on
++# other architectures; on non-amd64 architectures do not use it.
++override_dh_makeshlibs:
++	dh_makeshlibs

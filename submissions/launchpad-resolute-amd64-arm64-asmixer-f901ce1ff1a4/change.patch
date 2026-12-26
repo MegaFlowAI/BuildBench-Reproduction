@@ -1,0 +1,31 @@
+--- a/debian/patches/debian.patch
++++ b/debian/patches/debian.patch
+@@ -23,13 +23,13 @@
+ @@ -26,7 +26,12 @@
+  #include <unistd.h>
+  
+- #include <sys/mount.h>
+-+#if defined(__linux__)
++-#include <sys/mount.h>
++ #if defined(__linux__)
+  #include <linux/soundcard.h>
+-+#endif
+-+#if defined(__FreeBSD__) || defined(__FreeBSD_kernel__)
+-+#include <sys/soundcard.h>
+-+#endif
++ #endif
++ #if defined(__FreeBSD__) || defined(__FreeBSD_kernel__)
++ #include <sys/soundcard.h>
++ #endif
+  
+    
+  /* XPM struct and icons ******************************************************/
+@@ -42,7 +42,7 @@
+ +
+  fd=open(device,0);
+  
+- vol[control]   =100- ((setto * 100) / 37);
++  vol[control]   =100- ((setto * 100) / 37);
+ @@ -324,7 +332,7 @@ void ParseCmdLine(int argc, char *argv[]
+  	int i,j,CmdVol;
+  	char WhichLine[MAX_LINE_NAME];

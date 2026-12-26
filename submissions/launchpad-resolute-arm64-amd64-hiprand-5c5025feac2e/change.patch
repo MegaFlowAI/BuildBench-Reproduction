@@ -1,0 +1,32 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -9,11 +9,22 @@
+ CXXFLAGS := $(subst -fstack-protector-strong,-Xarch_host -fstack-protector-strong,$(CXXFLAGS))
+ CXXFLAGS := $(subst -fcf-protection,-Xarch_host -fcf-protection,$(CXXFLAGS))
+ 
++# rocm-target-arch may be unavailable or return nothing on some architectures;
++# fall back to building for all supported GPU targets in that case.
++ROCM_TARGET_ARCH := $(shell rocm-target-arch 2>/dev/null)
++ROCM_TARGET_ARCH_SEP := $(shell rocm-target-arch --sep ';' 2>/dev/null)
++ifeq ($(strip $(ROCM_TARGET_ARCH_SEP)),)
++ROCM_TARGET_ARCH_SEP := all
++endif
++ifeq ($(strip $(ROCM_TARGET_ARCH)),)
++ROCM_TARGET_ARCH := all
++endif
++
+ CMAKE_FLAGS = \
+ 	-DCMAKE_BUILD_TYPE=Release \
+ 	-DCMAKE_SKIP_INSTALL_RPATH=ON \
+ 	-DROCM_SYMLINK_LIBS=OFF \
+-	-DAMDGPU_TARGETS="$(shell rocm-target-arch --sep ';')" \
++	-DAMDGPU_TARGETS="$(ROCM_TARGET_ARCH_SEP)" \
+ 	-DBUILD_FILE_REORG_BACKWARD_COMPATIBILITY=OFF \
+ 	-DENABLE_INLINE_ASM=1
+ ifeq (,$(filter nocheck,$(DEB_BUILD_PROFILES)))
+@@ -63,4 +74,4 @@
+ 	:
+ 
+ override_dh_gencontrol:
+-	dh_gencontrol -- -Vrocm:GPU-Architecture="$(shell rocm-target-arch)"
++	dh_gencontrol -- -Vrocm:GPU-Architecture="$(ROCM_TARGET_ARCH)"

@@ -1,0 +1,8 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -50,4 +50,4 @@
+ 	chrpath -d $(INSTDIR)/$(LIBDIR)/*.so*
+ 	# Fix broken paths
+ 	sed -i -e 's%$${_IMPORT_PREFIX}/include/ectrans%/usr/include/${DEB_HOST_MULTIARCH}/ectrans%' \
+-		$(CMAKE_DIR)/ectrans/ectrans-targets.cmake	
++		$(CMAKE_DIR)/ectrans/ectrans-targets.cmake

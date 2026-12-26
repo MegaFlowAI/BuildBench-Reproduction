@@ -1,0 +1,11 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -79,7 +79,7 @@
+ HOST_ARCHS_alpha = amd64 i386 x32
+ # FIXME: adding amd64 in HOST_ARCHS_amd64 hard codes the indep build
+ # to amd64 buildds ...
+-HOST_ARCHS_amd64 = amd64 arm64 i386 ppc64el x32
++HOST_ARCHS_amd64 = amd64 i386 ppc64el x32
+ HOST_ARCHS_armhf = amd64 i386 x32 arm64 ppc64el
+ HOST_ARCHS_armel = amd64 i386 x32 arm64 ppc64el
+ HOST_ARCHS_arm64 = amd64 i386 x32 ppc64el

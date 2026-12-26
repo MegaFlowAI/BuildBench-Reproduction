@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -10,8 +10,10 @@
+ PY3DOTVERSION=$(shell py3versions -dv)
+ DEB_PYTHON_SITE_PKG=/usr/lib/python$(PY3DOTVERSION)/dist-packages
+ 
+-## see README.md for furhter information (2023/09/18)
+-export IGRAPH_USE_PKG_CONFIG=1
++## see README.md for further information (2023/09/18)
++# Build against the vendored igraph C core instead of relying on pkg-config,
++# which is not available on all architectures.
++export IGRAPH_USE_PKG_CONFIG=0
+ 
+ # Work around #920337. This is a temporary fix addressing a bug
+ # in python3-stdlib-extensions, should be removed as soon as it

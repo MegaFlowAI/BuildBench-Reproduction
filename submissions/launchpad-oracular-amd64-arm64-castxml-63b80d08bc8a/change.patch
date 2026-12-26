@@ -1,0 +1,10 @@
+--- a/debian/control
++++ b/debian/control
+@@ -16,6 +16,7 @@
+                clang-tidy-17,
+                clangd-17,
+                libedit-dev,
++               libatomic1,
+                zlib1g-dev
+ Standards-Version: 4.7.0
+ Vcs-Browser: https://salsa.debian.org/med-team/castxml

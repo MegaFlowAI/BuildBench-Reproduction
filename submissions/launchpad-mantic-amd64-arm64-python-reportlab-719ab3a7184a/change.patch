@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -59,6 +59,10 @@
+ 	dh_installdocs -ppython-reportlab-doc -X.buildinfo docs/*.pdf docs/build/html
+ 	dh_sphinxdoc -i
+ 	dh_installexamples -ppython-reportlab-doc demos/*
++	: # dh_installexamples may not create the examples directory (e.g. when
++	: # the demos are installed elsewhere), so make sure it exists before
++	: # copying extra files into it.
++	mkdir -p debian/python-reportlab-doc/usr/share/doc/python-reportlab-doc/examples
+ 	rm -rf debian/python-reportlab-doc/usr/share/doc/python-reportlab-doc/examples/tests
+ 	cp -p debian/testdemos.py debian/python-reportlab-doc/usr/share/doc/python-reportlab-doc/examples/.
+ 	cp -rp tools/pythonpoint/demos debian/python-reportlab-doc/usr/share/doc/python-reportlab-doc/pythonpoint-demos

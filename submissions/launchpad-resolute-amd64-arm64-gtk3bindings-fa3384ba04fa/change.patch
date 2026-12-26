@@ -1,0 +1,13 @@
+--- a/Makefile
++++ b/Makefile
+@@ -13,6 +13,10 @@
+ 
+ install: all install-binaries install-sources
+ 
++# The units share a single output directory (-FU), so the compiler must not be
++# run concurrently for different targets.
++.NOTPARALLEL:
++
+ ${UNITS_DIR}/%.ppu:%.pas ${SOURCES}
+ 	mkdir -p ${@D}
+ 	fpc $(OPTIONS) $<

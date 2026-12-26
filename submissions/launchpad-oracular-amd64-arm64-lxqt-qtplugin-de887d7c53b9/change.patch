@@ -1,0 +1,28 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -32,9 +32,25 @@
+     # We don't use configuration mapping. Any config serves the purpose
+     list(GET LIB_FM_QT_CONFIGURATIONS 0 LIB_FM_QT_FIRST_CONFIGURATION)
+     get_target_property(LIB_FM_QT_SONAME fm-qt6 IMPORTED_SONAME_${LIB_FM_QT_FIRST_CONFIGURATION})
++    if (NOT LIB_FM_QT_SONAME)
++        # Fall back to the generic IMPORTED_SONAME property if the
++        # configuration-specific one is not set.
++        get_target_property(LIB_FM_QT_SONAME fm-qt6 IMPORTED_SONAME)
++    endif()
+ else()
+     message(ERROR "libfm-qt, but no configuration found. Check your libfm-qt installation.")
+ endif()
++if (NOT LIB_FM_QT_SONAME)
++    # Last resort: derive the soname from the imported location.
++    get_target_property(LIB_FM_QT_LOCATION fm-qt6 IMPORTED_LOCATION)
++    if (LIB_FM_QT_LOCATION)
++        get_filename_component(LIB_FM_QT_SONAME "${LIB_FM_QT_LOCATION}" NAME)
++    endif()
++endif()
++if (NOT LIB_FM_QT_SONAME)
++    set(LIB_FM_QT_SONAME "libfm-qt.so.6")
++endif()
++message(STATUS "libfm-qt soname: ${LIB_FM_QT_SONAME}")
+ mark_as_advanced(LIB_FM_QT_SONAME)
+ 
+ # Patch Version 0

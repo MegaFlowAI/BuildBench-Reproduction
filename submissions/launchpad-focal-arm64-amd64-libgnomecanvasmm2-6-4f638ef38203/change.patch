@@ -1,0 +1,602 @@
+--- a/libgnomecanvas/libgnomecanvasmm/path-def.h
++++ b/libgnomecanvas/libgnomecanvasmm/path-def.h
+@@ -31,9 +31,6 @@
+ #include <libgnomecanvasmm/point.h>
+ #include <glibmm/containers.h>
+ #include <libgnomecanvas/gnome-canvas-path-def.h>
+-#include <libart_lgpl/art_bpath.h>
+-#include <libart_lgpl/art_point.h>
+-#include <libart_lgpl/art_bpath.h>
+ 
+ 
+ namespace Gnome
+@@ -78,212 +75,3 @@
+ 
+ public:
+   //gtkmmproc error: gnome_canvas_path_def_new : method defs lookup failed (1)
+-  
+-  /** This funtion creates a new #gnome_canvas_path_def with @a length
+-   * number of points allocated. It is useful, if you know the exact
+-   * number of points in path, so you can avoid automatic point
+-   * array reallocation.
+-   * @param length Number of points to allocate for the path.
+-   * @return The new canvas path definition.
+-   */
+-  static Glib::RefPtr<PathDef> create(int length);
+-  
+-  /** This function constructs a new #gnome_canvas_path_def and uses the
+-   * passed @a bpath as the contents.  The passed bpath should not be
+-   * static as the path definition is editable when constructed with
+-   * this function. Also, passed bpath will be freed with art_free, if
+-   * path is destroyed, so use it with caution.
+-   * For constructing a #gnome_canvas_path_def
+-   * from (non-modifiable) bpath use
+-   * #gnome_canvas_path_def_new_from_static_bpath.
+-   * @param bpath Libart bezier path.
+-   * @return The new canvas path definition that is populated with the
+-   * passed bezier path, if the @a bpath is bad <tt>0</tt> is returned.
+-   */
+-  static Glib::RefPtr<PathDef> create(ArtBpath& bpath);
+-
+-  //GnomeCanvasPathDef * gnome_canvas_path_def_new_from_static_bpath (ArtBpath * bpath);
+-  //GnomeCanvasPathDef * gnome_canvas_path_def_new_from_foreign_bpath (ArtBpath * bpath);
+-
+-  //GnomeCanvasPathDef * gnome_canvas_path_def_concat (const GSList * list);
+-  //GSList * gnome_canvas_path_def_split (const GnomeCanvasPathDef * path);
+-  
+-  /** This function creates a new GnomeCanvasPathDef that contains all of
+-   * the open segments on the passed @a path.
+-   * @return A new GnomeCanvasPathDef that contains all of the open segemtns in @a path.
+-   */
+-  Glib::RefPtr<PathDef> open_parts();
+-  
+-  /** This function returns a new GnomeCanvasPathDef that contains the
+-   * all of close parts of passed @a path.
+-   * @return A new GnomeCanvasPathDef that contains all of the closed
+-   * parts of passed @a path.
+-   */
+-  Glib::RefPtr<PathDef> closed_parts();
+-  
+-  /** This function closes all of the open segments in the passed path
+-   * and returns a new GnomeCanvasPathDef.
+-   * @return A GnomeCanvasPathDef that contains the contents of @a path
+-   * but has modified the path is fully closed.
+-   */
+-  Glib::RefPtr<PathDef> close_all();
+-
+-  
+-  /** Trims dynamic point array to exact length of path.
+-   */
+-  void finish();
+-  
+-  /** This function ensures that enough space for @a space points is
+-   * allocated at the end of the path.
+-   * @param space Number of points to guarantee are allocated at the end of
+-   * the path.
+-   */
+-  void ensure_space(int space);
+-
+-  
+-  /** This function clears the contents of the passed @a path.
+-   */
+-  void reset();
+-
+-  
+-  /** This function adds starts new subpath on @a path, and sets its
+-   * starting point to @a x and @a y. If current subpath is empty, it
+-   * simply changes its starting coordinates to new values.
+-   * @param x X coordinate.
+-   * @param y Y coordinate.
+-   */
+-  void moveto(double x, double y);
+-  
+-  /** This function add a line segment to the passed @a path with the
+-   * specified @a x and @a y coordinates.
+-   * @param x X coordinate.
+-   * @param y Y coordinate.
+-   */
+-  void lineto(double x, double y);
+-
+-  
+-  /** This functions adds a new line segment with loose endpoint to the path, or
+-   * if endpoint is already loose, changes its coordinates to @a x, @a y. You
+-   * can change the coordinates of loose endpoint as many times as you want,
+-   * the last ones set will be fixed, if you continue line. This is useful
+-   * for handling drawing with mouse.
+-   * @param x X coordinate.
+-   * @param y Y coordinate.
+-   */
+-  void lineto_moving(double x, double y);
+-  
+-  /** This function adds a bezier curve segment to the path definition.
+-   * @param x0 First control point x coordinate.
+-   * @param y0 First control point y coordinate.
+-   * @param x1 Second control point x coordinate.
+-   * @param y1 Second control point y coordinate.
+-   * @param x2 End of curve x coordinate.
+-   * @param y2 End of curve y coordinate.
+-   */
+-  void curveto(double x1, double y1, double x2, double y2, double x3, double y3);
+-  
+-  /** This function closes the last subpath of @a path, adding a ART_LINETO to
+-   * subpath starting point, if needed and changing starting pathcode to
+-   * ART_MOVETO
+-   */
+-  void closepath();
+-
+-  
+-  /** This function closes the last subpath by setting the coordinates of
+-   * the endpoint of the last segment (line or curve) to starting point.
+-   */
+-  void closepath_current();
+-
+-  Gnome::Art::Point currentpoint() const;
+-
+-  
+-  /** This function returns a ArtBpath that consists of the path
+-   * definition.
+-   * @return ArtBpath.
+-   */
+-  ArtBpath* get_bpath() const;
+-  
+-  /** This function returns the first ArtBpath point in the definition.
+-   * @return ArtBpath being the first point in the path definition or
+-   * null if no points are defined.
+-   */
+-  ArtBpath* first_bpath() const;
+-  
+-  /** This function returns pointer to the last ArtBpath segment in the path
+-   * definition.
+-   * @return ArtBpath, being the last segment in the path definition or
+-   * null if no line segments have been defined.
+-   */
+-  ArtBpath* last_bpath() const;
+-
+-  
+-  /** This function is a boolean test to see if the path is empty,
+-   * meaning containing no line segments.
+-   * @return Boolean, indicating if the path is empty.
+-   */
+-  bool is_empty() const;
+-  
+-  /** This function returns the length of the path definition.  Not
+-   * Euclidian length of the path but rather the number of points on the
+-   * path.
+-   * @return Integer, number of points on the path.
+-   */
+-  int length() const;
+-  
+-  /** This function is a boolean test checking to see if the path has a
+-   * current point defined. Current point will be set by line operators,
+-   * and cleared by closing subpath.
+-   * @return Boolean, indicating if the path has a current point defined.
+-   */
+-  bool has_currentpoint() const;
+-  
+-  /** This function returns a boolean value indicating if the path has
+-   * any open segments.
+-   * @return Boolean, indicating if the path has any open segments.
+-   */
+-  bool any_open() const;
+-  
+-  /** This function returns a boolean value indicating if the path only
+-   * contains open segments.
+-   * @return Boolean, indicating if the path has all open segments.
+-   */
+-  bool all_open() const;
+-  
+-  /** This function returns a boolean valid indicating if the path has
+-   * any closed segements.
+-   * @return Boolean, indicating if the path has any closed segments.
+-   */
+-  bool any_closed() const;
+-  
+-  /** This function returns a boolean value indicating if the path only
+-   * contains closed segments.
+-   * @return Boolean, indicating if the path has all closed segments.
+-   */
+-  bool all_closed() const;
+-
+-
+-};
+-
+-} /* namespace Canvas */
+-
+-} /* namespace Gnome */
+-
+-
+-namespace Glib
+-{
+-
+-  /** A Glib::wrap() method for this object.
+-   * 
+-   * @param object The C instance.
+-   * @param take_copy False if the result should take ownership of the C instance. True if it should take a new copy or ref.
+-   * @result A C++ instance that wraps this C instance.
+-   *
+-   * @relates Gnome::Canvas::PathDef
+-   */
+-  Glib::RefPtr<Gnome::Canvas::PathDef> wrap(GnomeCanvasPathDef* object, bool take_copy = false);
+-
+-} // namespace Glib
+-
+-
+-#endif /* _LIBGNOMECANVASMM_PATH_DEF_H */
+-
+--- a/libgnomecanvas/libgnomecanvasmm/shape.h
++++ b/libgnomecanvas/libgnomecanvasmm/shape.h
+@@ -31,7 +31,6 @@
+ 
+ #include <libgnomecanvasmm/item.h>
+ #include <libgnomecanvas/gnome-canvas-shape.h>
+-#include <libart_lgpl/art_vpath_dash.h> //For ArtVpathDash
+ 
+ 
+ #ifndef DOXYGEN_SHOULD_SKIP_THIS
+@@ -58,366 +57,3 @@
+ {
+   public:
+ #ifndef DOXYGEN_SHOULD_SKIP_THIS
+-  typedef Shape CppObjectType;
+-  typedef Shape_Class CppClassType;
+-  typedef GnomeCanvasShape BaseObjectType;
+-  typedef GnomeCanvasShapeClass BaseClassType;
+-#endif /* DOXYGEN_SHOULD_SKIP_THIS */
+-
+-  virtual ~Shape();
+-
+-#ifndef DOXYGEN_SHOULD_SKIP_THIS
+-
+-private:
+-  friend class Shape_Class;
+-  static CppClassType shape_class_;
+-
+-  // noncopyable
+-  Shape(const Shape&);
+-  Shape& operator=(const Shape&);
+-
+-protected:
+-  explicit Shape(const Glib::ConstructParams& construct_params);
+-  explicit Shape(GnomeCanvasShape* castitem);
+-
+-#endif /* DOXYGEN_SHOULD_SKIP_THIS */
+-
+-public:
+-#ifndef DOXYGEN_SHOULD_SKIP_THIS
+-  static GType get_type()      G_GNUC_CONST;
+-  static GType get_base_type() G_GNUC_CONST;
+-#endif
+-
+-  ///Provides access to the underlying C GtkObject.
+-  GnomeCanvasShape*       gobj()       { return reinterpret_cast<GnomeCanvasShape*>(gobject_); }
+-
+-  ///Provides access to the underlying C GtkObject.
+-  const GnomeCanvasShape* gobj() const { return reinterpret_cast<GnomeCanvasShape*>(gobject_); }
+-
+-
+-public:
+-  //C++ methods used to invoke GTK+ virtual functions:
+-#ifdef GLIBMM_VFUNCS_ENABLED
+-#endif //GLIBMM_VFUNCS_ENABLED
+-
+-protected:
+-  //GTK+ Virtual Functions (override these to change behaviour):
+-#ifdef GLIBMM_VFUNCS_ENABLED
+-#endif //GLIBMM_VFUNCS_ENABLED
+-
+-  //Default Signal Handlers::
+-#ifdef GLIBMM_DEFAULT_SIGNAL_HANDLERS_ENABLED
+-#endif //GLIBMM_DEFAULT_SIGNAL_HANDLERS_ENABLED
+-
+-
+-private:
+-
+-  
+-public:
+-
+-  #ifdef GLIBMM_PROPERTIES_ENABLED
+-/** 
+-   *
+-   * You rarely need to use properties because there are get_ and set_ methods for almost all of them.
+-   * @return A PropertyProxy that allows you to get or set the property of the value, or receive notification when
+-   * the value of the property changes.
+-   */
+-  Glib::PropertyProxy_WriteOnly<Glib::ustring> property_fill_color() ;
+-#endif //#GLIBMM_PROPERTIES_ENABLED
+-
+-
+-  #ifdef GLIBMM_PROPERTIES_ENABLED
+-/** 
+-   *
+-   * You rarely need to use properties because there are get_ and set_ methods for almost all of them.
+-   * @return A PropertyProxy that allows you to get or set the property of the value, or receive notification when
+-   * the value of the property changes.
+-   */
+-  Glib::PropertyProxy<Gdk::Color> property_fill_color_gdk() ;
+-#endif //#GLIBMM_PROPERTIES_ENABLED
+-
+-#ifdef GLIBMM_PROPERTIES_ENABLED
+-/** 
+-   *
+-   * You rarely need to use properties because there are get_ and set_ methods for almost all of them.
+-   * @return A PropertyProxy that allows you to get or set the property of the value, or receive notification when
+-   * the value of the property changes.
+-   */
+-  Glib::PropertyProxy_ReadOnly<Gdk::Color> property_fill_color_gdk() const;
+-#endif //#GLIBMM_PROPERTIES_ENABLED
+-
+-  #ifdef GLIBMM_PROPERTIES_ENABLED
+-/** 
+-   *
+-   * You rarely need to use properties because there are get_ and set_ methods for almost all of them.
+-   * @return A PropertyProxy that allows you to get or set the property of the value, or receive notification when
+-   * the value of the property changes.
+-   */
+-  Glib::PropertyProxy<guint> property_fill_color_rgba() ;
+-#endif //#GLIBMM_PROPERTIES_ENABLED
+-
+-#ifdef GLIBMM_PROPERTIES_ENABLED
+-/** 
+-   *
+-   * You rarely need to use properties because there are get_ and set_ methods for almost all of them.
+-   * @return A PropertyProxy that allows you to get or set the property of the value, or receive notification when
+-   * the value of the property changes.
+-   */
+-  Glib::PropertyProxy_ReadOnly<guint> property_fill_color_rgba() const;
+-#endif //#GLIBMM_PROPERTIES_ENABLED
+-
+-  #ifdef GLIBMM_PROPERTIES_ENABLED
+-/** 
+-   *
+-   * You rarely need to use properties because there are get_ and set_ methods for almost all of them.
+-   * @return A PropertyProxy that allows you to get or set the property of the value, or receive notification when
+-   * the value of the property changes.
+-   */
+-  Glib::PropertyProxy_WriteOnly<Glib::ustring> property_outline_color() ;
+-#endif //#GLIBMM_PROPERTIES_ENABLED
+-
+-
+-  #ifdef GLIBMM_PROPERTIES_ENABLED
+-/** 
+-   *
+-   * You rarely need to use properties because there are get_ and set_ methods for almost all of them.
+-   * @return A PropertyProxy that allows you to get or set the property of the value, or receive notification when
+-   * the value of the property changes.
+-   */
+-  Glib::PropertyProxy<Gdk::Color> property_outline_color_gdk() ;
+-#endif //#GLIBMM_PROPERTIES_ENABLED
+-
+-#ifdef GLIBMM_PROPERTIES_ENABLED
+-/** 
+-   *
+-   * You rarely need to use properties because there are get_ and set_ methods for almost all of them.
+-   * @return A PropertyProxy that allows you to get or set the property of the value, or receive notification when
+-   * the value of the property changes.
+-   */
+-  Glib::PropertyProxy_ReadOnly<Gdk::Color> property_outline_color_gdk() const;
+-#endif //#GLIBMM_PROPERTIES_ENABLED
+-
+-  #ifdef GLIBMM_PROPERTIES_ENABLED
+-/** 
+-   *
+-   * You rarely need to use properties because there are get_ and set_ methods for almost all of them.
+-   * @return A PropertyProxy that allows you to get or set the property of the value, or receive notification when
+-   * the value of the property changes.
+-   */
+-  Glib::PropertyProxy<guint> property_outline_color_rgba() ;
+-#endif //#GLIBMM_PROPERTIES_ENABLED
+-
+-#ifdef GLIBMM_PROPERTIES_ENABLED
+-/** 
+-   *
+-   * You rarely need to use properties because there are get_ and set_ methods for almost all of them.
+-   * @return A PropertyProxy that allows you to get or set the property of the value, or receive notification when
+-   * the value of the property changes.
+-   */
+-  Glib::PropertyProxy_ReadOnly<guint> property_outline_color_rgba() const;
+-#endif //#GLIBMM_PROPERTIES_ENABLED
+-
+-  #ifdef GLIBMM_PROPERTIES_ENABLED
+-/** 
+-   *
+-   * You rarely need to use properties because there are get_ and set_ methods for almost all of them.
+-   * @return A PropertyProxy that allows you to get or set the property of the value, or receive notification when
+-   * the value of the property changes.
+-   */
+-  Glib::PropertyProxy< Glib::RefPtr<Gdk::Bitmap> > property_fill_stipple() ;
+-#endif //#GLIBMM_PROPERTIES_ENABLED
+-
+-#ifdef GLIBMM_PROPERTIES_ENABLED
+-/** 
+-   *
+-   * You rarely need to use properties because there are get_ and set_ methods for almost all of them.
+-   * @return A PropertyProxy that allows you to get or set the property of the value, or receive notification when
+-   * the value of the property changes.
+-   */
+-  Glib::PropertyProxy_ReadOnly< Glib::RefPtr<Gdk::Bitmap> > property_fill_stipple() const;
+-#endif //#GLIBMM_PROPERTIES_ENABLED
+-
+-  #ifdef GLIBMM_PROPERTIES_ENABLED
+-/** 
+-   *
+-   * You rarely need to use properties because there are get_ and set_ methods for almost all of them.
+-   * @return A PropertyProxy that allows you to get or set the property of the value, or receive notification when
+-   * the value of the property changes.
+-   */
+-  Glib::PropertyProxy< Glib::RefPtr<Gdk::Bitmap> > property_outline_stipple() ;
+-#endif //#GLIBMM_PROPERTIES_ENABLED
+-
+-#ifdef GLIBMM_PROPERTIES_ENABLED
+-/** 
+-   *
+-   * You rarely need to use properties because there are get_ and set_ methods for almost all of them.
+-   * @return A PropertyProxy that allows you to get or set the property of the value, or receive notification when
+-   * the value of the property changes.
+-   */
+-  Glib::PropertyProxy_ReadOnly< Glib::RefPtr<Gdk::Bitmap> > property_outline_stipple() const;
+-#endif //#GLIBMM_PROPERTIES_ENABLED
+-
+-  #ifdef GLIBMM_PROPERTIES_ENABLED
+-/** 
+-   *
+-   * You rarely need to use properties because there are get_ and set_ methods for almost all of them.
+-   * @return A PropertyProxy that allows you to get or set the property of the value, or receive notification when
+-   * the value of the property changes.
+-   */
+-  Glib::PropertyProxy<guint> property_width_pixels() ;
+-#endif //#GLIBMM_PROPERTIES_ENABLED
+-
+-#ifdef GLIBMM_PROPERTIES_ENABLED
+-/** 
+-   *
+-   * You rarely need to use properties because there are get_ and set_ methods for almost all of them.
+-   * @return A PropertyProxy that allows you to get or set the property of the value, or receive notification when
+-   * the value of the property changes.
+-   */
+-  Glib::PropertyProxy_ReadOnly<guint> property_width_pixels() const;
+-#endif //#GLIBMM_PROPERTIES_ENABLED
+-
+-  #ifdef GLIBMM_PROPERTIES_ENABLED
+-/** 
+-   *
+-   * You rarely need to use properties because there are get_ and set_ methods for almost all of them.
+-   * @return A PropertyProxy that allows you to get or set the property of the value, or receive notification when
+-   * the value of the property changes.
+-   */
+-  Glib::PropertyProxy<double> property_width_units() ;
+-#endif //#GLIBMM_PROPERTIES_ENABLED
+-
+-#ifdef GLIBMM_PROPERTIES_ENABLED
+-/** 
+-   *
+-   * You rarely need to use properties because there are get_ and set_ methods for almost all of them.
+-   * @return A PropertyProxy that allows you to get or set the property of the value, or receive notification when
+-   * the value of the property changes.
+-   */
+-  Glib::PropertyProxy_ReadOnly<double> property_width_units() const;
+-#endif //#GLIBMM_PROPERTIES_ENABLED
+-
+-  #ifdef GLIBMM_PROPERTIES_ENABLED
+-/** 
+-   *
+-   * You rarely need to use properties because there are get_ and set_ methods for almost all of them.
+-   * @return A PropertyProxy that allows you to get or set the property of the value, or receive notification when
+-   * the value of the property changes.
+-   */
+-  Glib::PropertyProxy<Gdk::CapStyle> property_cap_style() ;
+-#endif //#GLIBMM_PROPERTIES_ENABLED
+-
+-#ifdef GLIBMM_PROPERTIES_ENABLED
+-/** 
+-   *
+-   * You rarely need to use properties because there are get_ and set_ methods for almost all of them.
+-   * @return A PropertyProxy that allows you to get or set the property of the value, or receive notification when
+-   * the value of the property changes.
+-   */
+-  Glib::PropertyProxy_ReadOnly<Gdk::CapStyle> property_cap_style() const;
+-#endif //#GLIBMM_PROPERTIES_ENABLED
+-
+-  #ifdef GLIBMM_PROPERTIES_ENABLED
+-/** 
+-   *
+-   * You rarely need to use properties because there are get_ and set_ methods for almost all of them.
+-   * @return A PropertyProxy that allows you to get or set the property of the value, or receive notification when
+-   * the value of the property changes.
+-   */
+-  Glib::PropertyProxy<Gdk::JoinStyle> property_join_style() ;
+-#endif //#GLIBMM_PROPERTIES_ENABLED
+-
+-#ifdef GLIBMM_PROPERTIES_ENABLED
+-/** 
+-   *
+-   * You rarely need to use properties because there are get_ and set_ methods for almost all of them.
+-   * @return A PropertyProxy that allows you to get or set the property of the value, or receive notification when
+-   * the value of the property changes.
+-   */
+-  Glib::PropertyProxy_ReadOnly<Gdk::JoinStyle> property_join_style() const;
+-#endif //#GLIBMM_PROPERTIES_ENABLED
+-
+-  #ifdef GLIBMM_PROPERTIES_ENABLED
+-/** 
+-   *
+-   * You rarely need to use properties because there are get_ and set_ methods for almost all of them.
+-   * @return A PropertyProxy that allows you to get or set the property of the value, or receive notification when
+-   * the value of the property changes.
+-   */
+-  Glib::PropertyProxy<guint> property_wind() ;
+-#endif //#GLIBMM_PROPERTIES_ENABLED
+-
+-#ifdef GLIBMM_PROPERTIES_ENABLED
+-/** 
+-   *
+-   * You rarely need to use properties because there are get_ and set_ methods for almost all of them.
+-   * @return A PropertyProxy that allows you to get or set the property of the value, or receive notification when
+-   * the value of the property changes.
+-   */
+-  Glib::PropertyProxy_ReadOnly<guint> property_wind() const;
+-#endif //#GLIBMM_PROPERTIES_ENABLED
+-
+-  #ifdef GLIBMM_PROPERTIES_ENABLED
+-/** 
+-   *
+-   * You rarely need to use properties because there are get_ and set_ methods for almost all of them.
+-   * @return A PropertyProxy that allows you to get or set the property of the value, or receive notification when
+-   * the value of the property changes.
+-   */
+-  Glib::PropertyProxy<double> property_miterlimit() ;
+-#endif //#GLIBMM_PROPERTIES_ENABLED
+-
+-#ifdef GLIBMM_PROPERTIES_ENABLED
+-/** 
+-   *
+-   * You rarely need to use properties because there are get_ and set_ methods for almost all of them.
+-   * @return A PropertyProxy that allows you to get or set the property of the value, or receive notification when
+-   * the value of the property changes.
+-   */
+-  Glib::PropertyProxy_ReadOnly<double> property_miterlimit() const;
+-#endif //#GLIBMM_PROPERTIES_ENABLED
+-
+-  #ifdef GLIBMM_PROPERTIES_ENABLED
+-/** 
+-   *
+-   * You rarely need to use properties because there are get_ and set_ methods for almost all of them.
+-   * @return A PropertyProxy that allows you to get or set the property of the value, or receive notification when
+-   * the value of the property changes.
+-   */
+-  Glib::PropertyProxy<ArtVpathDash*> property_dash() ;
+-#endif //#GLIBMM_PROPERTIES_ENABLED
+-
+-#ifdef GLIBMM_PROPERTIES_ENABLED
+-/** 
+-   *
+-   * You rarely need to use properties because there are get_ and set_ methods for almost all of them.
+-   * @return A PropertyProxy that allows you to get or set the property of the value, or receive notification when
+-   * the value of the property changes.
+-   */
+-  Glib::PropertyProxy_ReadOnly<ArtVpathDash*> property_dash() const;
+-#endif //#GLIBMM_PROPERTIES_ENABLED
+- //TODO: Look at ArtVpathDash to see if it should be wrapped.
+-
+-
+-};
+-
+-} /* namespace Canvas */
+-} /* namespace Gnome */
+-
+-
+-namespace Glib
+-{
+-  /** A Glib::wrap() method for this object.
+-   * 
+-   * @param object The C instance.
+-   * @param take_copy False if the result should take ownership of the C instance. True if it should take a new copy or ref.
+-   * @result A C++ instance that wraps this C instance.
+-   *
+-   * @relates Gnome::Canvas::Shape
+-   */
+-  Gnome::Canvas::Shape* wrap(GnomeCanvasShape* object, bool take_copy = false);
+-} //namespace Glib
+-
+-
+-#endif /* _LIBGNOMECANVASMM_SHAPE_H */
+-

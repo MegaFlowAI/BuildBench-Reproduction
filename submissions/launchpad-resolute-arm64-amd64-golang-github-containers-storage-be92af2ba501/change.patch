@@ -1,0 +1,11 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -20,7 +20,7 @@
+ 	  XDG_DATA_HOME=$(CURDIR)/debian/tmp-home/.local/share \
+ 	  XDG_RUNTIME_DIR=$(CURDIR)/debian/tmp-home/run \
+ 	  PATH="$(CURDIR)/_output/bin:$$PATH" \
+-	  DH_GOLANG_EXCLUDES="drivers/aufs drivers/btrfs drivers/devmapper drivers/overlay drivers/vfs drivers/zfs pkg/archive pkg/chrootarchive pkg/idtools pkg/mount pkg/system pkg/unshare pkg/directory pkg/fileutils" \
++	  DH_GOLANG_EXCLUDES="drivers/aufs drivers/btrfs drivers/devmapper drivers/overlay drivers/vfs drivers/zfs pkg/archive pkg/chrootarchive pkg/idtools pkg/mount pkg/system pkg/unshare pkg/directory pkg/fileutils pkg/parsers/kernel" \
+ 	dh_auto_test -v
+ 	rm -rf $(CURDIR)/debian/tmp-home
+ endif

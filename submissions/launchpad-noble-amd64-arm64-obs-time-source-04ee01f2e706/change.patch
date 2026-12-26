@@ -1,0 +1,26 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -9,10 +9,23 @@
+ export PLUGIN_NAME=$(shell echo ${DEB_SOURCE} | cut -d"-" -f2-)
+ export PLUGIN_DEST=debian/${DEB_SOURCE}/usr/lib/${DEB_TARGET_MULTIARCH}/obs-plugins
+ 
++# Some CMake-based dependencies (e.g. libobs) export generator expressions
++# such as
++#   $<$<AND:$<COMPILE_LANGUAGE:C>,$<BOOL:C_COMPILER_SUPPORTS_OPENMP_SIMD>>:-fopenmp-simd>
++# in their pkg-config Cflags. Meson passes them verbatim to the compiler,
++# which then fails with "linker input file not found". Strip any such
++# generator expression from the compiler flags before building.
++# Note: this must happen at recipe time, because CFLAGS/CXXFLAGS are only
++# populated by dpkg-buildflags after the makefile has been parsed.
++strip_genex = $(shell printf '%s\n' '$(1)' | sed -e 's/\$$<[^>]*>//g')
++
+ %:
+ 	dh $@
+ 
+ execute_before_dh_auto_configure:
++	CFLAGS="$(call strip_genex,$(CFLAGS))" \
++	CXXFLAGS="$(call strip_genex,$(CXXFLAGS))" \
++	dh_auto_configure
+ 	if [ "$(shell hostname)" = "canopus" ]; then \
+             LINESUS=$(shell cat data/locale/en-US.ini | wc -l); \
+             LINESPT=$(shell cat data/locale/pt-BR.ini | wc -l); \

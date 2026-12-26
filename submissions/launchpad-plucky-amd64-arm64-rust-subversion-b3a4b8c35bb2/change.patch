@@ -1,0 +1,9 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,3 +1,6 @@
+ #!/usr/bin/make -f
+ %:
+ 	dh $@ --buildsystem cargo
++
++override_dh_auto_build:
++	BINDGEN_EXTRA_CLANG_ARGS="-I/usr/include/subversion-1 -I/usr/include/apr-1.0" dh_auto_build

@@ -1,0 +1,15 @@
+--- a/Makefile.configure
++++ b/Makefile.configure
+@@ -3,9 +3,9 @@
+ MAKEFILE := $(lastword $(MAKEFILE_LIST))
+ OUT :=
+ 
+-PROGRAM-open_memstream = extern int open_memstream(); int main() { return open_memstream(); }
+-PROGRAM-funopen = extern int funopen(); int main() { return funopen(); }
+-PROGRAM-fopencookie = extern int fopencookie(); int main() { return fopencookie(); }
++PROGRAM-open_memstream = \#define _GNU_SOURCE\n\#include <stdio.h>\nint main() { char *b = 0; size_t s = 0; FILE *f = open_memstream(&b, &s); return f == 0; }
++PROGRAM-funopen = \#include <stdio.h>\nint main() { return funopen(0, 0, 0, 0, 0) == 0; }
++PROGRAM-fopencookie = \#define _GNU_SOURCE\n\#include <stdio.h>\nint main() { return fopencookie(0, "r", (cookie_io_functions_t){0}) == 0; }
+ PROGRAM-gc_sections = int main() {}
+ CCFLAGS-gc_sections = -Wl,--gc-sections
+ PROGRAM-freestanding  = \#if !defined(__STDC_HOSTED__) || __STDC_HOSTED__-0 == 1\n

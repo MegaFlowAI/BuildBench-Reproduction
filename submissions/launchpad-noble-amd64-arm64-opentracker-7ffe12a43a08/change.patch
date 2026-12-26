@@ -1,0 +1,16 @@
+--- a/Makefile
++++ b/Makefile
+@@ -80,10 +80,10 @@
+ proxy.debug: $(OBJECTS_proxy_debug) $(HEADERS)
+ 	$(CC) -o $@ $(OBJECTS_proxy_debug) $(LDFLAGS)
+ 
+-.c.debug.o : $(HEADERS)
+-	$(CC) -c -o $@ $(CFLAGS_debug) $(<:.debug.o=.c)
++%.debug.o : %.c $(HEADERS)
++	$(CC) -c -o $@ $(CFLAGS_debug) $<
+ 
+-.c.o : $(HEADERS)
++%.o : %.c $(HEADERS)
+ 	$(CC) -c -o $@ $(CFLAGS_production) $<
+ 
+ clean:

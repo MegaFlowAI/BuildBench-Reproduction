@@ -1,0 +1,7 @@
+--- a/debian/patches/0002-fix-remove-deprecated-declarations-in-python-binding.patch
++++ b/debian/patches/0002-fix-remove-deprecated-declarations-in-python-binding.patch
+@@ -33,4 +33,3 @@
+      if (result == NULL) {
+ -- 
+ 2.45.2
+-

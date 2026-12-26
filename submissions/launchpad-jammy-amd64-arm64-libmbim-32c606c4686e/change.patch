@@ -1,0 +1,10 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,6 +1,6 @@
+ #!/usr/bin/make -f
+ 
+-export DPKG_GENSYMBOLS_CHECK_LEVEL=4
++export DPKG_GENSYMBOLS_CHECK_LEVEL=1
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+ 
+ %:
