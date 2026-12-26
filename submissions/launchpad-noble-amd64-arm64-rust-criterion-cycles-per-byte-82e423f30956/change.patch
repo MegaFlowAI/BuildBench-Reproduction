@@ -1,0 +1,79 @@
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -1,4 +1,5 @@
+-//! `CyclesPerByte` measures clock cycles using the x86 or x86_64 `rdtsc` instruction.
++//! `CyclesPerByte` measures clock cycles using the x86 or x86_64 `rdtsc` instruction, or the
++//! AArch64/ARM `cntvct_el0` counter register.
+ //!
+ //! ```rust
+ //! # fn fibonacci_slow(_: usize) {}
+@@ -30,14 +31,23 @@
+     Throughput,
+ };
+ 
+-#[cfg(not(any(target_arch = "x86_64", target_arch = "x86")))]
+-compile_error!("criterion-cycles-per-byte currently relies on x86 or x86_64.");
++#[cfg(not(any(
++    target_arch = "x86_64",
++    target_arch = "x86",
++    target_arch = "aarch64",
++    target_arch = "arm"
++)))]
++compile_error!(
++    "criterion-cycles-per-byte currently relies on x86, x86_64, aarch64 or arm."
++);
+ 
+-/// `CyclesPerByte` measures clock cycles using the x86 or x86_64 `rdtsc` instruction. `cpb` is
+-/// the preferred measurement for cryptographic algorithms.
++/// `CyclesPerByte` measures clock cycles using the x86 or x86_64 `rdtsc` instruction, or the
++/// AArch64/ARM `cntvct_el0` counter register. `cpb` is the preferred measurement for
++/// cryptographic algorithms.
+ pub struct CyclesPerByte;
+ 
+ // WARN: does not check for the cpu feature; but we'd panic anyway so...
++#[cfg(any(target_arch = "x86_64", target_arch = "x86"))]
+ fn rdtsc() -> u64 {
+     #[cfg(target_arch = "x86_64")]
+     unsafe {
+@@ -48,6 +58,41 @@
+     unsafe {
+         core::arch::x86::_rdtsc()
+     }
++}
++
++// On AArch64 the virtual counter (`cntvct_el0`) is the architectural equivalent of `rdtsc`:
++// a monotonically increasing, fixed-frequency counter readable from userspace.
++#[cfg(target_arch = "aarch64")]
++fn rdtsc() -> u64 {
++    let count: u64;
++    unsafe {
++        core::arch::asm!("mrs {}, cntvct_el0", out(reg) count, options(nostack, readonly));
++    }
++    count
++}
++
++// On 32-bit ARM the counter is 64 bits wide but read through two 32-bit halves; the high half
++// must be re-read to detect a carry between the two reads.
++#[cfg(target_arch = "arm")]
++fn rdtsc() -> u64 {
++    let mut lo: u32;
++    let mut hi: u32;
++    let mut hi2: u32;
++    unsafe {
++        core::arch::asm!(
++            "2:",
++            "mrs {lo}, cntvct_el0",
++            "mrs {hi}, cntvct_el0",
++            "mrs {hi2}, cntvct_el0",
++            "cmp {hi}, {hi2}",
++            "bne 2b",
++            lo = out(reg) lo,
++            hi = out(reg) hi,
++            hi2 = out(reg) hi2,
++            options(nostack, readonly),
++        );
++    }
++    ((hi as u64) << 32) | (lo as u64)
+ }
+ 
+ impl Measurement for CyclesPerByte {
