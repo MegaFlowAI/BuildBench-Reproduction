@@ -1,0 +1,126 @@
+--- a/src/RawImp.c
++++ b/src/RawImp.c
+@@ -75,7 +75,7 @@
+ #include <string.h>
+ #include <stdlib.h>
+ #include <errno.h>
+-#if defined (__amd64__) || defined(__i386__)
++#if defined (__amd64__) || defined(__i386__) || defined(__x86_64__)
+ #include <sys/io.h>
+ #endif
+ #include <sys/ioctl.h>
+@@ -102,7 +102,7 @@
+ #	include <linux/serial.h>
+ #	include <linux/version.h>
+ #endif
+-#ifdef HAVE_SYS_IO_H
++#if defined(HAVE_SYS_IO_H) || (defined(__linux__) && (defined(__i386__) || defined(__x86_64__) || defined(__amd64__)))
+ #   include <sys/io.h>
+ #endif
+ 
+@@ -128,12 +128,20 @@
+ 	jint ciAddress 
+ 	)
+ {
++#if defined(__i386__) || defined(__x86_64__) || defined(__amd64__)
+ 	if(ioperm(ciAddress, 3, 1))
+ 		goto fail;
+ 	return (0);
+ fail:
+ 	throw_java_exception( env, IO_EXCEPTION, "open", strerror( errno ) );
+ 	return -1;
++#else
++	/* Port I/O (ioperm/inb/outb) is only available on x86. */
++	(void) ciAddress;
++	throw_java_exception( env, IO_EXCEPTION, "open",
++		"raw port I/O is not supported on this architecture" );
++	return -1;
++#endif
+ }
+ 
+ /*----------------------------------------------------------
+@@ -149,12 +157,19 @@
+ {
+ 	int ciAddress = get_java_var( env, jobj,"ciAddress","I" );
+ 
++#if defined(__i386__) || defined(__x86_64__) || defined(__amd64__)
+ 	if(ioperm(ciAddress, 3, 0))
+ 		goto fail;
+ 	return(0);
+ fail:
+ 	throw_java_exception( env, IO_EXCEPTION, "close", "failed" );
+ 	return -1;
++#else
++	(void) ciAddress;
++	throw_java_exception( env, IO_EXCEPTION, "close",
++		"raw port I/O is not supported on this architecture" );
++	return -1;
++#endif
+ }
+ 
+ /*----------------------------------------------------------
+@@ -168,7 +183,12 @@
+ JNIEXPORT jint JNICALL Java_Bus_read8
+   (JNIEnv * env, jobject poObj, jint piPort)
+ {
++#if defined(__i386__) || defined(__x86_64__) || defined(__amd64__)
+ 	return (jint) inb((unsigned) piPort);
++#else
++	(void) piPort;
++	return 0;
++#endif
+ }
+ 
+ /*----------------------------------------------------------
+@@ -182,7 +202,12 @@
+ JNIEXPORT void JNICALL Java_Bus_write8
+   (JNIEnv * env, jobject poObj, jint piData, jint piPort)
+ {
++#if defined(__i386__) || defined(__x86_64__) || defined(__amd64__)
+ 	outb((unsigned char) piData ,(unsigned) piPort);
++#else
++	(void) piData;
++	(void) piPort;
++#endif
+ }
+ 
+ /*----------------------------------------------------------
+@@ -196,7 +221,12 @@
+ JNIEXPORT jint JNICALL Java_Bus_read16
+   (JNIEnv * env, jobject poObj, jint piPort)
+ {
++#if defined(__i386__) || defined(__x86_64__) || defined(__amd64__)
+ 	return (jint) inw((unsigned) piPort);
++#else
++	(void) piPort;
++	return 0;
++#endif
+ }
+ /*----------------------------------------------------------
+ RawPort.Java_Bus_write16
+@@ -209,7 +239,12 @@
+ JNIEXPORT void JNICALL Java_Bus_write16
+   (JNIEnv * env, jobject poObj, jint piPort, jint piData)
+ {
++#if defined(__i386__) || defined(__x86_64__) || defined(__amd64__)
+ 	outb((unsigned short) piData ,(unsigned) piPort);
++#else
++	(void) piData;
++	(void) piPort;
++#endif
+ }
+ 
+ /*----------------------------------------------------------
+@@ -223,7 +258,12 @@
+ JNIEXPORT jint JNICALL Java_Bus_read32
+   (JNIEnv * env, jobject poObj, jint piPort)
+ {
++#if defined(__i386__) || defined(__x86_64__) || defined(__amd64__)
+ 	return (jint) inl((unsigned) piPort);
++#else
++	(void) piPort;
++	return 0;
++#endif
+ }
+ 
+ 
