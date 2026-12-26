@@ -1,0 +1,45 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -6,9 +6,11 @@
+ 	dh $@ --builddirectory=.
+ 
+ # https://github.com/kaoh/globalplatform/issues/84
+-ifeq ($(filter arm64 armel armhf mips64el ppc64el s390x alpha ia64 ppc64, $(DEB_HOST_ARCH)),)
++# The upstream bug (linker --wrap detection failing, so the mocked tests
++# reference the wrapper symbols without the -Wl,--wrap=RAND_bytes flag) is
++# fixed in globalplatform/cmake_modules/AddMockedTest.cmake, so the unit
++# tests can be built on all architectures again.
+ unittest = $(if $(filter nocheck,$(DEB_BUILD_OPTIONS)),,-DTESTING=ON)
+-endif
+ 
+ override_dh_auto_configure:
+ 	dh_auto_configure -- \
+--- a/globalplatform/cmake_modules/AddMockedTest.cmake
++++ b/globalplatform/cmake_modules/AddMockedTest.cmake
+@@ -37,10 +37,16 @@
+   cmake_parse_arguments(ADD_MOCKED_TEST "${options}" "${oneValueArgs}"
+     "${multiValueArgs}" ${ARGN} )
+ 
+-  # check if --wrap flag is supported in linker    
++  # check if --wrap flag is supported in linker
++  # NOTE: the check must be done with a real link of a program, otherwise
++  # (e.g. with LTO enabled) the compiler flag check may succeed even though
++  # the linker does not support --wrap, which would silently drop the
++  # -Wl,--wrap=... flags and produce undefined references to __wrap_*.
++  INCLUDE(CheckCSourceCompiles)
+   CMAKE_PUSH_CHECK_STATE()
+   SET(CMAKE_REQUIRED_FLAGS "-Wl,--wrap=malloc")
+-  CHECK_C_COMPILER_FLAG("" WRAP_SUPPORTED)
++  CHECK_C_SOURCE_COMPILES("int main(void) { return 0; }" WRAP_SUPPORTED)
++  CMAKE_POP_CHECK_STATE()
+   IF(WRAP_SUPPORTED)
+     # create link flags for mocks
+     set(link_flags "")
+@@ -50,7 +56,6 @@
+   ELSE()
+ 	MESSAGE(WARNING "--wrap linker flag not supported, mocked test not supported.")
+   ENDIF()
+-  CMAKE_POP_CHECK_STATE()
+ 	
+   # define test
+   add_cmocka_test(${name}
