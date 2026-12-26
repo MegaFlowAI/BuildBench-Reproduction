@@ -1,0 +1,31 @@
+--- a/globalplatform/src/CMakeLists.txt
++++ b/globalplatform/src/CMakeLists.txt
+@@ -136,6 +136,11 @@
+     INCLUDE(AddCMockaTest)
+     include(AddMockedTest)
+ 
++    # The mocked tests rely on the linker's --wrap option to redirect
++    # RAND_bytes() to __wrap_RAND_bytes().  With LTO enabled (e.g. the
++    # default on Ubuntu) the call is resolved inside the LTO partition and
++    # the wrap is not applied, so the link fails with an undefined reference
++    # to __wrap_RAND_bytes.  Disable LTO for these test executables.
+     IF(UNIX AND NOT APPLE)
+       add_mocked_test(scp03Test
+         SOURCES scp03Test.c testUtil.c ${SOURCES}
+@@ -152,6 +157,16 @@
+         SOURCES scp01Test.c testUtil.c ${SOURCES}
+         MOCKS RAND_bytes
+         LINK_LIBRARIES ${LIBRARIES})
++
++      # --wrap does not work together with LTO: the call to RAND_bytes() is
++      # resolved inside the LTO partition and never redirected to
++      # __wrap_RAND_bytes, resulting in an undefined reference at link time.
++      FOREACH(mocked_test scp01Test scp02Test scp03Test)
++        IF(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
++          TARGET_COMPILE_OPTIONS(${mocked_test} PRIVATE -fno-lto)
++          TARGET_LINK_OPTIONS(${mocked_test} PRIVATE -fno-lto)
++        ENDIF()
++      ENDFOREACH(mocked_test)
+     ENDIF(UNIX AND NOT APPLE)
+ 
+     add_cmocka_test(cryptoTest
