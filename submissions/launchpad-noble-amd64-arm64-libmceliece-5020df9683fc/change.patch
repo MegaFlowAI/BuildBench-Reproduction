@@ -1,0 +1,27 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,6 +4,15 @@
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+ export DEB_LDFLAGS_MAINT_APPEND = -Wl,-z,noexecstack
++
++# The upstream build links the shared library with the compiler driver
++# (gcc -shared ...).  On aarch64 the huge generated tables make BFD emit
++# a very large number of ADRP/ADD relocation pairs, and binutils 2.41
++# asserts on them (bfd/elfnn-aarch64.c:9754).  Disable the aarch64
++# linker relaxation that triggers the assertion.
++ifeq ($(DEB_HOST_ARCH),arm64)
++export DEB_LDFLAGS_MAINT_APPEND += -Wl,--no-relax
++endif
+ 
+ # crossbuild
+ ifneq  ($(DEB_BUILD_GNU_TYPE),$(DEB_HOST_GNU_TYPE))
+@@ -22,7 +31,7 @@
+ 	# disable duplicit portable implementation (reproducible build)
+ 	chmod +t crypto_xof/shake256/tweet
+ 	# run configure
+-	./configure --prefix=/usr
++	./configure --prefix=/usr --host=$(DEB_HOST_GNU_TYPE)
+ 
+ override_dh_auto_clean:
+ 	rm -rf ./build
