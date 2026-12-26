@@ -1,0 +1,26 @@
+--- a/Makefile
++++ b/Makefile
+@@ -5,7 +5,9 @@
+ SRCS = $(wildcard src/libinsane/*.c)
+ HEADERS = $(wildcard include/libinsane/*.h)
+ 
+-all: build check test
++all: build
++	$(MAKE) check
++	$(MAKE) test
+ 
+ build: build_c build_py
+ 
+--- a/debian/rules
++++ b/debian/rules
+@@ -6,5 +6,10 @@
+ %:
+ 	dh $@ --with gir
+ 
++# The upstream Makefile's default target runs several ninja invocations in the
++# same build directory; with parallel make they race and corrupt object files.
++override_dh_auto_build:
++	dh_auto_build -- -j1
++
+ override_dh_missing:
+ 	dh_missing --fail-missing
