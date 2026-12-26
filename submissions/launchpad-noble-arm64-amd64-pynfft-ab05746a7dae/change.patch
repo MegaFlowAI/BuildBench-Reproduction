@@ -1,0 +1,11 @@
+--- a/setup.py
++++ b/setup.py
+@@ -86,7 +86,7 @@
+             **common_extension_args
+             )
+         )
+-    return cythonize(ext_modules)
++    return cythonize(ext_modules, include_path=[package_dir])
+ 
+ 
+ # BEFORE importing distutils, remove MANIFEST. distutils doesn't properly
