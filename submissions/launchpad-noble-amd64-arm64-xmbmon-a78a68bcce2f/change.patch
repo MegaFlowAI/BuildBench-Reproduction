@@ -1,0 +1,50 @@
+--- a/io_cpu.h
++++ b/io_cpu.h
+@@ -1,5 +1,20 @@
+ #if !defined(__io_cpu_h__)
+ #define	__io_cpu_h__
++
++/*
++ * Direct port I/O (inb/outb and the iopl() privilege switch) only exists
++ * on x86 style hardware.  On arm64 (__aarch64__ / __arm64__) and on the
++ * other non-x86 architectures there is no <sys/io.h> and no such
++ * instruction, so the hardware access layer is compiled out and the
++ * probe routines report "not supported" instead of touching ports.
++ */
++#if defined(__aarch64__) || defined(__arm64__)
++/* no port I/O on arm64: use the stubs at the bottom of this file */
++#else
++#define HAVE_PORT_IO	1
++#endif
++
++#ifdef HAVE_PORT_IO
+ 
+ #ifdef LINUX				/* LINUX */
+ #include <sys/io.h>
+@@ -84,4 +99,26 @@
+ #define OUTl(x,y)	my_outl((x),(y))
+ #define WAIT	my_outb(0xEB,0x00)
+ 
++#else	/* ! HAVE_PORT_IO : no port I/O on this architecture */
++
++/*
++ * Keep the interface available so that the rest of the sources still
++ * compile, but make every access fail: the callers check the return
++ * value of OpenIO()/SET_IOPL() and bail out with an error.
++ */
++#define   SET_IOPL()	(-1)
++#define RESET_IOPL()	((void)0)
++
++extern int iopl_counter;
++
++#define INb(x)		((unsigned char)-1)
++#define INw(x)		((unsigned short)-1)
++#define INl(x)		((unsigned int)-1)
++#define OUTb(x,y)	((void)0)
++#define OUTw(x,y)	((void)0)
++#define OUTl(x,y)	((void)0)
++#define WAIT		((void)0)
++
++#endif	/* HAVE_PORT_IO */
++
+ #endif	/*__io_cpu_h__*/
