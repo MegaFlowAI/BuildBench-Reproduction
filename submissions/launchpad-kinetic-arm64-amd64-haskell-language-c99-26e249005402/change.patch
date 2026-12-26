@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,5 +5,10 @@
+ DEB_CABAL_PACKAGE = language-c99
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# GHC passes the dpkg-buildflags LDFLAGS to the linker via -optl.  On x86_64
++# the gold linker rejects the dynamic R_X86_64_PC32 relocations produced for
++# GHC's dynamic objects when -Wl,-Bsymbolic-functions is in effect, so strip it.
++DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
