@@ -1,0 +1,20 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,8 +3,16 @@
+ %:
+ 	dh $@
+ 
++# Resolve the multiarch library directory so that CMake's FindOpenSSL can
++# locate libssl/libcrypto even when pkg-config is unavailable.
++DEB_HOST_MULTIARCH ?= $(shell dpkg-architecture -qDEB_HOST_MULTIARCH 2>/dev/null)
++OPENSSL_LIBDIR := $(shell if [ -e /usr/lib/$(DEB_HOST_MULTIARCH)/libcrypto.so ]; then echo /usr/lib/$(DEB_HOST_MULTIARCH); else echo /usr/lib; fi)
++
+ override_dh_auto_configure:
+-	dh_auto_configure -- -DBUILD_SHARED_LIBS=ON -GNinja
++	dh_auto_configure -- -DBUILD_SHARED_LIBS=ON -GNinja \
++		-DOPENSSL_ROOT_DIR=/usr \
++		-DOPENSSL_CRYPTO_LIBRARY=$(OPENSSL_LIBDIR)/libcrypto.so \
++		-DOPENSSL_SSL_LIBRARY=$(OPENSSL_LIBDIR)/libssl.so
+ 
+ override_dh_auto_clean:
+ 	dh_auto_clean
