@@ -1,0 +1,21 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -6,9 +6,15 @@
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+ 
+ 
+-# Extra hardening flags with cmake
+-export DEB_CXXFLAGS_MAINT_APPEND = -fpie
+-export DEB_LDFLAGS_MAINT_APPEND  = -z relro -pie -fPIE
++# Extra hardening flags with cmake.
++# Do NOT force -fpie/-pie globally here: the Qt plugins built by this package
++# are shared objects (MODULE libraries) and must stay position independent
++# (-fPIC).  Forcing -fpie/-pie on the command line overrides the -fPIC that
++# CMake adds for shared targets, which breaks the LTO link with
++# "relocation R_X86_64_PC32 ... can not be used when making a shared object".
++# PIE for the qt6ct executable is already provided by dpkg-buildflags
++# (hardening=+all) and CMake's POSITION_INDEPENDENT_CODE handling.
++export DEB_LDFLAGS_MAINT_APPEND  = -z relro
+ 
+ 
+ # Move plugins for cross builds
