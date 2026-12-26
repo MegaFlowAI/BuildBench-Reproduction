@@ -1,0 +1,11 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,4 +1,8 @@
+ #!/usr/bin/make -f
++
++# GHC's linker invocation cannot cope with -Bsymbolic-functions when building
++# shared objects with ld.gold (dynamic R_X86_64_PC32 relocations overflow).
++export DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions
+ 
+ DEB_ENABLE_TESTS = yes
+ DEB_SETUP_BIN_NAME = debian/hlibrary.setup
