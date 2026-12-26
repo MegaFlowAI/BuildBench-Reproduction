@@ -1,0 +1,15 @@
+--- a/setup.py
++++ b/setup.py
+@@ -254,6 +254,12 @@
+                 # Ensure that symbols are visible to aid debugging and profiling.
+                 spec["flags"] = [
+                     f for f in spec["flags"] if "visibility=hidden" not in f
++                ]
++                # GCC >= 15 no longer accepts -mavx512pf (KNL-only prefetch
++                # instruction set), which is used by the vendored KNL kernels.
++                # Drop the flag so the KNL objects still compile.
++                spec["flags"] = [
++                    f for f in spec["flags"] if f != "-mavx512pf"
+                 ]
+                 objects.append(self.build_object(env=env, **spec))
+         return objects
