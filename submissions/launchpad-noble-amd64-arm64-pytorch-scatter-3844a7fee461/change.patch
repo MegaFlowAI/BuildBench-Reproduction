@@ -1,0 +1,125 @@
+--- a/setup.py
++++ b/setup.py
+@@ -5,31 +5,42 @@
+ import sys
+ from itertools import product
+ 
+-import torch
+-from setuptools import find_packages, setup
+-from torch.__config__ import parallel_info
+-from torch.utils.cpp_extension import (CUDA_HOME, BuildExtension, CppExtension,
+-                                       CUDAExtension)
++from setuptools import Command, find_packages, setup
+ 
+ __version__ = '2.1.1'
+ URL = 'https://github.com/rusty1s/pytorch_scatter'
+-
+-WITH_CUDA = False
+-if torch.cuda.is_available():
+-    WITH_CUDA = CUDA_HOME is not None or torch.version.hip
+-suffices = ['cpu', 'cuda'] if WITH_CUDA else ['cpu']
+-if os.getenv('FORCE_CUDA', '0') == '1':
+-    suffices = ['cuda', 'cpu']
+-if os.getenv('FORCE_ONLY_CUDA', '0') == '1':
+-    suffices = ['cuda']
+-if os.getenv('FORCE_ONLY_CPU', '0') == '1':
+-    suffices = ['cpu']
+ 
+ BUILD_DOCS = os.getenv('BUILD_DOCS', '0') == '1'
+ WITH_SYMBOLS = os.getenv('WITH_SYMBOLS', '0') == '1'
+ 
+ 
++def get_suffices():
++    import torch
++    from torch.utils.cpp_extension import CUDA_HOME
++
++    with_cuda = False
++    if torch.cuda.is_available():
++        with_cuda = CUDA_HOME is not None or torch.version.hip
++    suffices = ['cpu', 'cuda'] if with_cuda else ['cpu']
++    if os.getenv('FORCE_CUDA', '0') == '1':
++        suffices = ['cuda', 'cpu']
++    if os.getenv('FORCE_ONLY_CUDA', '0') == '1':
++        suffices = ['cuda']
++    if os.getenv('FORCE_ONLY_CPU', '0') == '1':
++        suffices = ['cpu']
++    return suffices
++
++
+ def get_extensions():
++    # NOTE: torch is imported lazily here, so that commands which do not need
++    # to build the extensions (e.g. `setup.py clean`) work even when PyTorch
++    # cannot be imported from the current working directory.
++    import torch
++    from torch.__config__ import parallel_info
++    from torch.utils.cpp_extension import (BuildExtension, CppExtension,
++                                           CUDAExtension)
++
++    suffices = get_suffices()
+     extensions = []
+ 
+     extensions_dir = osp.join('csrc')
+@@ -114,8 +125,46 @@
+ 
+ # work-around hipify abs paths
+ include_package_data = True
+-if torch.cuda.is_available() and torch.version.hip:
+-    include_package_data = False
++if not BUILD_DOCS:
++    try:
++        import torch
++        if torch.cuda.is_available() and torch.version.hip:
++            include_package_data = False
++    except ImportError:  # pragma: no cover
++        pass
++
++
++class CleanCommand(Command):
++    """`setup.py clean` that does not require PyTorch to be importable."""
++
++    description = 'clean build artifacts'
++    user_options = [('all', 'a', 'remove all build artifacts')]
++
++    def initialize_options(self):
++        self.all = False
++
++    def finalize_options(self):
++        pass
++
++    def run(self):
++        import shutil
++        for path in ['build', 'dist']:
++            if osp.isdir(path):
++                shutil.rmtree(path, ignore_errors=True)
++        for path in glob.glob('torch_scatter/*.so'):
++            os.remove(path)
++        for path in glob.glob('*.egg-info'):
++            shutil.rmtree(path, ignore_errors=True)
++
++
++cmdclass = {'clean': CleanCommand}
++if not BUILD_DOCS:
++    try:
++        from torch.utils.cpp_extension import BuildExtension
++        cmdclass['build_ext'] = BuildExtension.with_options(
++            no_python_abi_suffix=True, use_ninja=False)
++    except ImportError:  # pragma: no cover
++        pass
+ 
+ setup(
+     name='torch_scatter',
+@@ -131,11 +180,9 @@
+     extras_require={
+         'test': test_requires,
+     },
+-    ext_modules=get_extensions() if not BUILD_DOCS else [],
+-    cmdclass={
+-        'build_ext':
+-        BuildExtension.with_options(no_python_abi_suffix=True, use_ninja=False)
+-    },
++    ext_modules=(get_extensions()
++                 if (not BUILD_DOCS and 'build_ext' in cmdclass) else []),
++    cmdclass=cmdclass,
+     packages=find_packages(),
+     include_package_data=include_package_data,
+ )
