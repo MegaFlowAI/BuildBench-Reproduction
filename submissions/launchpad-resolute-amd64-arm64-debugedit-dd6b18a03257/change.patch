@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -13,6 +13,10 @@
+ 
+ override_dh_auto_test:
+ 	: # -ffile-prefix-map= isn't expected ...
++	# The test suite builds and runs target binaries; skip it when cross-building.
++ifeq ($(DEB_HOST_ARCH),$(DEB_BUILD_ARCH))
++	dh_auto_test
++endif
+ 	if [ ! -f tests/atlocal.orig ]; then \
+ 	  cp -p tests/atlocal tests/atlocal.orig; \
+ 	  sed -i 's/^\(C\|LD\)FLAGS=.*/\1FLAGS=""/' tests/atlocal; \
