@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,6 +5,11 @@
+ #export DH_VERBOSE=1
+ 
+ CONFFLAGS = --without-gtec --with-act2=check --with-xdf=check --with-tia
++
++# The toolchain available in the build environment (gcc 13) does not know the
++# -fno-cf-protection option that dpkg-buildflags may inject on some
++# architectures. Strip it so that the compiler probe succeeds.
++export DEB_CFLAGS_MAINT_STRIP = -fno-cf-protection
+ 
+ ifeq (,$(findstring noopt,$(DEB_BUILD_OPTIONS)))
+ 	export DEB_CFLAGS_MAINT_APPEND=-O3 -Wall -Wextra
