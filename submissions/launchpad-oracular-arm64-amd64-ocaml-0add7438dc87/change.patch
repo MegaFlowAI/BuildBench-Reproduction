@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -284,6 +284,11 @@
+ 	rm -f testsuite/tests/misc-unsafe/almabench.ml
+ endif
+ ifeq (,$(DEB_TEST_BUILD_PREFIX))
++# LTO flags injected by the build environment (e.g. -flto=auto) break the
++# testsuite's -output-complete-obj links, which combine the OCaml runtime
++# objects with the test's C stubs.  Strip them for the test run.
++	LDFLAGS="$(shell echo '$(LDFLAGS)' | sed -e 's/-flto[^ ]*//g' -e 's/-ffat-lto-objects//g')" \
++	CFLAGS="$(shell echo '$(CFLAGS)' | sed -e 's/-flto[^ ]*//g' -e 's/-ffat-lto-objects//g')" \
+ 	make tests $(IGNORE_TESTS_FAILURE)
+ endif
+ endif

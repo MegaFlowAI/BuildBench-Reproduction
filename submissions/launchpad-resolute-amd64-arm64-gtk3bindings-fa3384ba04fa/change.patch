@@ -1,0 +1,11 @@
+--- a/freetype2_2.pas
++++ b/freetype2_2.pas
+@@ -17,7 +17,7 @@
+   {$ifdef MsWindows}
+   freetype2_2_library = '.dll';
+   {$else}
+-  freetype2_2_library = '';
++  freetype2_2_library = 'freetype';
+   {$endif}
+ 
+ type

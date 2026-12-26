@@ -1,0 +1,33 @@
+--- a/configure.ac
++++ b/configure.ac
+@@ -287,6 +287,11 @@
+         AM_CONDITIONAL([BUILD_LV2_UI_RTK], false)
+         echo "Will not build LV2 GL UIs, missing libraries"    
+     fi
++    case "$host_cpu" in
++        i?86|x86_64|amd64) LV2_UI_RTK_ARCH_CFLAGS="-msse -msse2 -mfpmath=sse" ;;
++        *) LV2_UI_RTK_ARCH_CFLAGS="" ;;
++    esac
++
+     AM_COND_IF([BUILD_LV2_UI_RTK],[
+ 
+         echo "Will build LV2 GL UIs"
+@@ -295,7 +300,7 @@
+         
+         LV2_UI_RTK_CFLAGS="-g -Wall -Wno-unused-function -DHAVE_LV2_1_8 -I. $GLU_CFLAGS \
+         -pthread -DHAVE_IDLE_IFACE -I. -g -Wall -Wno-unused-function -DHAVE_LV2_1_8 $LV2_CFLAGS \
+-        -msse -msse2 -mfpmath=sse -ffast-math -fomit-frame-pointer -O3 -fno-finite-math-only \
++        $LV2_UI_RTK_ARCH_CFLAGS -ffast-math -fomit-frame-pointer -O3 -fno-finite-math-only \
+         -DNDEBUG -DVERSION=\\\"0.0.0\\\" -fPIC -fvisibility=hidden $CAIRO_CFLAGS $PANGO_CFLAGS \
+         -DUSE_GUI_THREAD -pthread -DUINQHACK=\\\"168162529512469\\\" "
+         
+--- a/debian/rules
++++ b/debian/rules
+@@ -13,6 +13,7 @@
+ 
+ override_dh_auto_configure:
+ 	dh_auto_configure -- --with-pic
++	sed -i 's/-msse -msse2 -mfpmath=sse//g' Makefile
+ 
+ override_dh_auto_install:
+ 	dh_auto_install --destdir=$(CURDIR)/debian/tmp

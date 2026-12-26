@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -6,5 +6,13 @@
+ 
+ export DEB_BUILD_MAINT_OPTIONS=hardening=+all
+ 
++# On x86_64 setup.py auto-detects the "x86_64" BLIS arch, whose build spec
++# compiles KNL kernels with -mavx512pf/-march=knl. Those flags are rejected
++# by the toolchain used on the buildds, so pin the portable variant that
++# avoids all AVX-512 code paths.
++ifeq ($(DEB_HOST_ARCH),amd64)
++export BLIS_ARCH=x86_64_no_skx
++endif
++
+ %:
+ 	dh $@ --buildsystem=pybuild

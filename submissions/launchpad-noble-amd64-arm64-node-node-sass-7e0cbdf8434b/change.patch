@@ -1,0 +1,11 @@
+--- a/lib/extensions.js
++++ b/lib/extensions.js
+@@ -25,7 +25,7 @@
+     case 'linux': return 'Linux';
+     case 'linux_musl': return 'Linux/musl';
+     case 'win32': return 'Windows';
+-    default: return false;
++    default: return platform || process.platform;
+   }
+ }
+ 

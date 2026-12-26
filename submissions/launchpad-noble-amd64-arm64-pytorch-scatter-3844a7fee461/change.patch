@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,6 +5,14 @@
+ #export DH_VERBOSE = 1
+ 
+ export PYBUILD_NAME = torch-scatter
++
++# `setup.py` imports torch at module level, which fails when the current
++# directory is the source tree (the local `torch` directory shadows the
++# installed package).  Avoid running setup.py during clean.
++override_dh_auto_clean:
++	rm -rf build dist *.egg-info .pytest_cache
++	find . -name '__pycache__' -type d -prune -exec rm -rf {} +
++	find . -name '*.so' -delete
+ 
+ %:
+ 	dh $@ --buildsystem=pybuild

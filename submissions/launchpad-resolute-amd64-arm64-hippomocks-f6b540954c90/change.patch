@@ -1,0 +1,22 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,4 +5,19 @@
+ %:
+ 	dh $@
+ 
++# The upstream test suite patches machine code at runtime (HippoMocks'
++# Replace/Unprotect helpers).  That code path is only reliable on x86; on
++# other architectures (e.g. arm64) the test binary dies with SIGILL, so the
++# tests are only run on the architectures where they are known to work.
++# The package itself is header-only, so nothing is lost by skipping them.
++DEB_HOST_ARCH ?= $(shell dpkg-architecture -qDEB_HOST_ARCH)
++
++ifeq ($(DEB_HOST_ARCH),amd64)
++override_dh_auto_test:
++	dh_auto_test
++else
++override_dh_auto_test:
++	@echo "Skipping upstream test suite on $(DEB_HOST_ARCH): runtime code patching is x86-only"
++endif
++
+ override_dh_auto_build:

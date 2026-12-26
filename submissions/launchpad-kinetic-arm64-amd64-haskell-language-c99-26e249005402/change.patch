@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,5 +5,10 @@
+ DEB_CABAL_PACKAGE = language-c99
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# The shared library is linked with ld.gold on x86_64, which rejects the
++# non-PIC dynamic relocations emitted by GHC's default code model.  Compile
++# the Haskell code as position independent code so the dynamic library links.
++DEB_GHC_EXTRA_OPTS = -fPIC
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk

@@ -1,0 +1,41 @@
+--- a/SConstruct
++++ b/SConstruct
+@@ -10,7 +10,7 @@
+ # package build, instead relying on CFLAGS/LDFLAGS to specify them when appropriate?
+ cflags = '-std=gnu99 -pedantic -Wall -Werror=format-security -D_FILE_OFFSET_BITS=64 -fvisibility=hidden'
+ cflags += ' -DREGFI_VERSION=\'"%s"\' ' % REGFI_VERSION
+-cflags += '-fPIE ' + os.environ.get('CFLAGS','-fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2')
++cflags += os.environ.get('CFLAGS','-fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2')
+ 
+ linkflags = '-fPIE -pie ' + os.environ.get('LDFLAGS','-z relro -z now')
+ 
+@@ -31,14 +31,24 @@
+ 
+ 
+ # Libraries
+-libregfi_static = env.Library(lib_src)
+-libregfi = env.SharedLibrary(lib_src, LIBS=['m','pthread', 'talloc'], 
+-                             SHLIBVERSION=ABI_VERSION)
++# Objects that end up in the shared library must be position independent
++# code (-fPIC); -fPIE is only appropriate for the executables.
++lib_env = env.Clone()
++lib_env.Append(CFLAGS=['-fPIC'])
++lib_env['LINKFLAGS'] = os.environ.get('LDFLAGS','-z relro -z now')
++
++libregfi_static = lib_env.Library(lib_src)
++libregfi = lib_env.SharedLibrary(lib_src, LIBS=['m','pthread', 'talloc'], 
++                                 SHLIBVERSION=ABI_VERSION)
+ 
+ 
+ # Executables
+-reglookup = env.Program(['src/reglookup.c'])
+-reglookup_recover = env.Program(['src/reglookup-recover.c'])
++exe_env = env.Clone()
++exe_env.Append(CFLAGS=['-fPIE'])
++exe_env['LINKFLAGS'] = '-fPIE -pie ' + os.environ.get('LDFLAGS','-z relro -z now')
++
++reglookup = exe_env.Program(['src/reglookup.c'])
++reglookup_recover = exe_env.Program(['src/reglookup-recover.c'])
+ 
+ 
+ # Documentation

@@ -1,0 +1,24 @@
+--- a/.CMake/compiler_opts.cmake
++++ b/.CMake/compiler_opts.cmake
+@@ -109,6 +109,11 @@
+ 
+ elseif(CMAKE_C_COMPILER_ID STREQUAL "GNU")
+     add_compile_options(-Werror)
++    # GCC 11+ enables -Warray-parameter by default; the vendored PQClean
++    # aarch64 sources declare array parameters with explicit bounds in the
++    # definition but plain pointers in the header, which trips this warning.
++    # Do not let it break the build.
++    add_compile_options(-Wno-error=array-parameter)
+     add_compile_options(-Wall)
+     add_compile_options(-Wextra)
+     add_compile_options(-Wpedantic)
+--- a/debian/rules
++++ b/debian/rules
+@@ -9,6 +9,7 @@
+ 		-DOQS_ENABLE_KEM_hqc_192=OFF \
+ 		-DOQS_ENABLE_KEM_hqc_256=OFF \
+ 		-DOQS_PERMIT_UNSUPPORTED_ARCHITECTURE=ON \
++		-DOQS_OPT_TARGET=generic \
+ 		-GNinja
+ 
+ # Do not execute dh_dwz due to #968670

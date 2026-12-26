@@ -1,0 +1,70 @@
+--- a/Make.unix
++++ b/Make.unix
+@@ -20,4 +20,9 @@
+ 
+ libmachdep.a:
+ 	arch=`uname -m|sed 's/i.86/386/;s/Power Macintosh/power/; s/x86_64/amd64/'`; \
++	if [ ! -d posix-$$arch ]; then \
++		case "$$arch" in \
++		aarch64|arm64) arch=arm ;; \
++		esac; \
++	fi; \
+ 	(cd posix-$$arch &&  make)
+--- a/posix-aarch64/Makefile
++++ b/posix-aarch64/Makefile
+@@ -0,0 +1,17 @@
++ROOT=..
++include ../Make.config
++LIB=../libmachdep.a
++
++OFILES=\
++	getcallerpc.$O\
++	md5block.$O\
++	sha1block.$O\
++	tas.$O
++
++default: $(LIB)
++$(LIB): $(OFILES)
++	$(AR) r $(LIB) $(OFILES)
++	$(RANLIB) $(LIB)
++
++%.$O: %.c
++	$(CC) $(CFLAGS) $*.c
+--- a/posix-aarch64/getcallerpc.c
++++ b/posix-aarch64/getcallerpc.c
+@@ -0,0 +1,8 @@
++#include "u.h"
++#include "libc.h"
++
++uintptr
++getcallerpc(void *a)
++{
++	return ((uintptr*)a)[-1];
++}
+--- a/posix-aarch64/tas.c
++++ b/posix-aarch64/tas.c
+@@ -0,0 +1,24 @@
++#include "u.h"
++#include "libc.h"
++
++int
++tas(long *x)
++{
++	int	v, t, i = 1;
++
++	__asm__ volatile(
++		"1:\tldaxr\t%w0, [%2]\n"
++		"\tstlxr\t%w1, %w3, [%2]\n"
++		"\tcbnz\t%w1, 1b\n"
++		: "=&r" (v), "=&r" (t)
++		: "r" (x), "r" (i)
++		: "memory");
++	switch(v) {
++	case 0:
++	case 1:
++		return v;
++	default:
++		print("canlock: corrupted 0x%lux\n", v);
++		return 1;
++	}
++}

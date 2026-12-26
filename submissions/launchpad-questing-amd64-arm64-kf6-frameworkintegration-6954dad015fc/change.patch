@@ -1,0 +1,11 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,7 +4,7 @@
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+ 
+ %:
+-	dh $@
++	dh $@ --buildsystem=cmake -- -DCMAKE_VERBOSE_MAKEFILE=ON
+ 
+ override_dh_auto_test:
+ 	xvfb-run -a dh_auto_test

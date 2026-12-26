@@ -1,0 +1,37 @@
+--- a/gost_prov_digest.c
++++ b/gost_prov_digest.c
+@@ -109,14 +109,20 @@
+ {
+     GOST_CTX *gctx = vgctx;
+ 
+-    return EVP_DigestInit_ex(gctx->dctx, gctx->digest, gctx->provctx->e) > 0;
++    /*
++     * The digest is a legacy EVP_MD created with EVP_MD_meth_new().  Passing
++     * the provider's ENGINE here makes OpenSSL try to resolve the digest
++     * through that engine, which is not registered for these digests and
++     * leads to a NULL dereference.  Use the legacy method directly instead.
++     */
++    return EVP_DigestInit_ex(gctx->dctx, gctx->digest, NULL) > 0;
+ }
+ 
+ static int digest_update(void *vgctx, const unsigned char *in, size_t inl)
+ {
+     GOST_CTX *gctx = vgctx;
+ 
+-    return EVP_DigestUpdate(gctx->dctx, in, (int)inl) > 0;
++    return EVP_DigestUpdate(gctx->dctx, in, inl) > 0;
+ }
+ 
+ static int digest_final(void *vgctx,
+--- a/gost_prov_mac.c
++++ b/gost_prov_mac.c
+@@ -88,8 +88,7 @@
+ 
+         if (gctx->digest == NULL
+             || gctx->dctx == NULL
+-            || EVP_DigestInit_ex(gctx->dctx, gctx->digest,
+-                                 gctx->provctx->e) <= 0) {
++            || EVP_DigestInit_ex(gctx->dctx, gctx->digest, NULL) <= 0) {
+             mac_freectx(gctx);
+             gctx = NULL;
+         }

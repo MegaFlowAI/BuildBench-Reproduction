@@ -1,0 +1,18 @@
+--- a/debian/patches/gcc-9/stripped-exes.diff
++++ b/debian/patches/gcc-9/stripped-exes.diff
+@@ -9,3 +9,15 @@
+  
+  # common things ---------------
+  # build common packages, where package names don't differ in different
++--- gcc/debian/rules	(revision 8023)
+++++ gcc/debian/rules	(working copy)
++@@ -1,4 +1,9 @@
++ #!/usr/bin/make -f
+++# The self-test step of the cross compiler build runs the freshly built
+++# cc1plus with the target's default options; on some targets (e.g. powerpc
+++# with -msecure-plt) this fails when the host assembler does not support
+++# them.  Self-tests are not enabled in this build anyway.
+++export GCC_SELFTEST_DISABLE = 1
++ 
++ , := ,
++ 

@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -7,6 +7,13 @@
+ %:
+ 	dh $@ --with autoreconf
+ 
++# The upstream tarball ships stale object files built on the host
++# architecture; make would happily reuse them when cross-building, so
++# remove them before configuring/building.
++override_dh_auto_clean:
++	dh_auto_clean
++	rm -f *.o *.lo *.la .libs/*.o .libs/*.lo pam-tmpdir-helper
++
+ override_dh_auto_configure:
+ 	dh_auto_configure -- --with-pam-dir=/lib/$(DEB_HOST_MULTIARCH)/security 
+ 

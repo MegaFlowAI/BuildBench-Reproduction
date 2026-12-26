@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,5 +2,11 @@
+ 
+ # DEB_ENABLE_TESTS = yes
+ 
++# GHC cannot link its shared libraries when the distribution LDFLAGS
++# contain LTO options (-flto=auto -ffat-lto-objects): ld.gold then
++# rejects the dynamic relocations in the .dyn_o objects.  Drop the LTO
++# flags before hlibrary.mk forwards LDFLAGS to GHC via -optl.
++DEB_BUILD_MAINT_OPTIONS := optimize=-lto
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk

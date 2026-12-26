@@ -1,0 +1,27 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -17,6 +17,24 @@
+ ### Find (optional) dependencies 
+ 
+ ecbuild_find_package( NAME fiat REQUIRED )
++
++# The fiat CMake config installed by libfiat-dev may advertise a Fortran
++# module directory that does not exist on this architecture (e.g. a
++# gfortran-13 specific path). CMake treats such a non-existent path in an
++# imported target's INTERFACE_INCLUDE_DIRECTORIES as a fatal error at
++# generate time, so drop any stale entries here.
++if( TARGET fiat )
++  get_target_property( _fiat_inc_dirs fiat INTERFACE_INCLUDE_DIRECTORIES )
++  if( _fiat_inc_dirs )
++    set( _fiat_inc_dirs_clean "" )
++    foreach( _dir ${_fiat_inc_dirs} )
++      if( EXISTS "${_dir}" )
++        list( APPEND _fiat_inc_dirs_clean "${_dir}" )
++      endif()
++    endforeach()
++    set_target_properties( fiat PROPERTIES INTERFACE_INCLUDE_DIRECTORIES "${_fiat_inc_dirs_clean}" )
++  endif()
++endif()
+ 
+ ecbuild_add_option( FEATURE MPI 
+                     DESCRIPTION "Support for MPI distributed memory parallelism"

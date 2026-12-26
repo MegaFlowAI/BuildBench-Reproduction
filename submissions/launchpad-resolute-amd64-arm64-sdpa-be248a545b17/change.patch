@@ -1,0 +1,39 @@
+--- a/configure.ac
++++ b/configure.ac
+@@ -164,6 +164,18 @@
+ LIBS="$LIBS $MUMPS_LIBS $LAPACK_LIBS $BLAS_LIBS $FCLIBS $PTHREAD_LIBS"
+ checkLIBS=$LIBS
+ AC_CHECK_FUNC($dmumps, [HAVE_MUMPS=yes])
++dnl Retry with the Fortran runtime appended (some linkers need it after the
++dnl MUMPS archives) and with the scotch error library added.
++if test x"$HAVE_MUMPS" != xyes; then
++  LIBS="$save_LIBS $MUMPS_LIBS $LAPACK_LIBS $BLAS_LIBS $PTHREAD_LIBS $FCLIBS"
++  checkLIBS=$LIBS
++  AC_CHECK_FUNC($dmumps, [HAVE_MUMPS=yes])
++fi
++if test x"$HAVE_MUMPS" != xyes; then
++  LIBS="$save_LIBS $MUMPS_LIBS -lscotcherr -lscotcherrexit $LAPACK_LIBS $BLAS_LIBS $PTHREAD_LIBS $FCLIBS"
++  checkLIBS=$LIBS
++  AC_CHECK_FUNC($dmumps, [HAVE_MUMPS=yes])
++fi
+ LIBS="$save_LIBS"
+ 
+ if test x"$HAVE_MUMPS" != xyes; then
+--- a/mumps/Makefile
++++ b/mumps/Makefile
+@@ -50,7 +50,14 @@
+ 	@echo "By wget command, downloading a file from"
+ 	@echo "http://ftp.de.debian.org/debian/pool/main/m/mumps/${MUMPS_TAR_FILE}"
+ 	@echo "If fail, you manually put the file into " `pwd` "directory."
+-	wget http://ftp.de.debian.org/debian/pool/main/m/mumps/${MUMPS_TAR_FILE}
++	@if command -v wget >/dev/null 2>&1; then \
++		wget http://ftp.de.debian.org/debian/pool/main/m/mumps/${MUMPS_TAR_FILE}; \
++	else \
++		echo "wget is not available; cannot download ${MUMPS_TAR_FILE}."; \
++		echo "Please install the system MUMPS development package (libmumps-seq-dev)"; \
++		echo "so that configure detects MUMPS and this directory is not built."; \
++		exit 1; \
++	fi
+ 
+ distclean: 
+ 	rm -rf build ${MUMPS_TAR_FILE}

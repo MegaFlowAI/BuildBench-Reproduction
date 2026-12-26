@@ -1,0 +1,12 @@
+--- a/Makefile.in
++++ b/Makefile.in
+@@ -125,7 +125,8 @@
+ DEBUG_HEADLESS_OBJS=$(HEADLESSOBJS:src%=debug/%)
+ 
+ 
+-ifeq (@build_cpu@,x86_64)
++ifeq (@osx_hacks@,yes)
++else
+     CPPFLAGS+=-fPIC
+ endif
+ 

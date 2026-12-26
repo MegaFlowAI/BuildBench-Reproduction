@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,5 +3,10 @@
+ # https://launchpad.net/bugs/2144301
+ export DEB_SETUP_GHC_CONFIGURE_ARGS := --datasubdir=taffybar --ghc-options='-fllvm -optl -z -optl relro'
+ 
++# The haddock step recompiles the modules with -dynamic and links a shared
++# object; it does not inherit the --ghc-options above, so pass -fllvm there
++# as well (the NCG backend emits non-PIC relocations on x86_64).
++export DEB_SETUP_GHC_HADDOCK_ARGS := --haddock-option=--optghc=-fllvm
++
+ %:
+ 	dh $@

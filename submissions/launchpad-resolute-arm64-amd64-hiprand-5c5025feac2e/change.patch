@@ -1,0 +1,27 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -47,7 +47,7 @@
+ 	http_proxy='127.0.0.1:9' \
+ 	https_proxy='127.0.0.1:9' \
+ 	ROCM_DOCS_REMOTE_DETAILS=http://localhost,local \
+-	latest_version= \
++	latest_version=6.4.3 \
+ 	release_candidate= \
+ 	sphinx-build -v -b html docs hiprand-html
+ endif
+--- a/docs/conf.py
++++ b/docs/conf.py
+@@ -44,5 +44,13 @@
+ external_projects_remote_repository = ""
+ external_projects_remote_branch = ""
+ 
++# Debian: rocm_docs' theme version parsing requires a "version,url" pair.
++# The build environment may leave latest_version empty, which makes
++# rocm_docs.theme._parse_version raise IndexError. Provide a sane default.
++import os as _os
++
++if not _os.environ.get("latest_version", "").strip():
++    _os.environ["latest_version"] = f"{version_number},https://rocm.docs.amd.com/projects/hipRAND/en/latest/"
++
+ for sphinx_var in ROCmDocs.SPHINX_VARS:
+     globals()[sphinx_var] = getattr(docs_core, sphinx_var)

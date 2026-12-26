@@ -1,0 +1,10 @@
+--- a/Makefile.common
++++ b/Makefile.common
+@@ -143,6 +143,7 @@
+ %.axf: %.c
+ 	@echo AVR-CC ${<}
+ 	@part=${<} ; part=$${part/_*}; \
++	env -u CFLAGS -u CPPFLAGS -u LDFLAGS -u LFLAGS -u CXXFLAGS \
+ 	${AVR}gcc -Wall -gdwarf-2 -Os -std=gnu99 \
+ 			-mmcu=$$part \
+ 			-DF_CPU=8000000 \

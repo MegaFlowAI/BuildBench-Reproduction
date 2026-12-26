@@ -1,0 +1,23 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -21,8 +21,8 @@
+ override_dh_auto_configure:
+ 	# disable duplicit portable implementation (reproducible build)
+ 	chmod +t crypto_xof/shake256/tweet
+-	# run configure
+-	./configure --prefix=/usr
++	# run configure for the target architecture
++	./configure --prefix=/usr --host=$(DEB_HOST_GNU_TYPE)
+ 
+ override_dh_auto_clean:
+ 	rm -rf ./build
+--- a/debian/compiler/gcc
++++ b/debian/compiler/gcc
+@@ -1,3 +1,6 @@
+ #!/bin/sh
+ 
+-exec ${CC-cc} ${CFLAGS} ${CPPFLAGS} ${LDFLAGS} "$@"
++# Use the cross compiler when cross-building (DEB_HOST_GNU_TYPE differs
++# from DEB_BUILD_GNU_TYPE).  dpkg's buildtools.mk exports CC as the
++# target compiler, so honour $CC first and fall back to the host gcc.
++exec ${CC:-gcc} ${CFLAGS} ${CPPFLAGS} ${LDFLAGS} "$@"

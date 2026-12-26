@@ -1,0 +1,9 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,4 +1,6 @@
+ #!/usr/bin/make -f
++# Ensure the extension links against the system igraph library that provides
++# igraph_radius_dijkstra (present in libigraph 0.10.x on noble).
+ include /usr/share/dpkg/pkg-info.mk
+ ## igraph needs an existing HOME repository.
+ export HOME=$(CURDIR)/_HOME

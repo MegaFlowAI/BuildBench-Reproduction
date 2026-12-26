@@ -1,0 +1,53 @@
+--- a/src/RawImp.c
++++ b/src/RawImp.c
+@@ -78,6 +78,50 @@
+ #if defined (__amd64__) || defined(__i386__)
+ #include <sys/io.h>
+ #endif
++/* Port I/O (ioperm/inb/outb/...) only exists on x86.  On other
++   architectures provide stubs so that the JNI entry points below still
++   compile and link; they simply fail at run time. */
++#if !defined (__amd64__) && !defined(__i386__)
++static int ioperm(unsigned long from, unsigned long num, int turn_on)
++{
++	(void) from; (void) num; (void) turn_on;
++	errno = ENOSYS;
++	return -1;
++}
++static unsigned char inb(unsigned long port)
++{
++	(void) port;
++	errno = ENOSYS;
++	return 0;
++}
++static void outb(unsigned char value, unsigned long port)
++{
++	(void) value; (void) port;
++	errno = ENOSYS;
++}
++static unsigned short inw(unsigned long port)
++{
++	(void) port;
++	errno = ENOSYS;
++	return 0;
++}
++static void outw(unsigned short value, unsigned long port)
++{
++	(void) value; (void) port;
++	errno = ENOSYS;
++}
++static unsigned int inl(unsigned long port)
++{
++	(void) port;
++	errno = ENOSYS;
++	return 0;
++}
++static void outl(unsigned int value, unsigned long port)
++{
++	(void) value; (void) port;
++	errno = ENOSYS;
++}
++#endif
+ #include <sys/ioctl.h>
+ #include <sys/param.h>
+ #include <sys/utsname.h>

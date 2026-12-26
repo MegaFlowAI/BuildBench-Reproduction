@@ -1,0 +1,76 @@
+--- a/pkg/netceptor/ping_test.go
++++ b/pkg/netceptor/ping_test.go
+@@ -11,6 +11,14 @@
+ 	"github.com/ansible/receptor/pkg/netceptor/mock_netceptor"
+ 	"github.com/golang/mock/gomock"
+ )
++
++// readFromRelease is closed by the test once SendPing has returned, so that
++// the goroutine blocked inside the mocked ReadFrom can exit.
++var readFromRelease chan struct{}
++
++// unreachableRelease is closed by the test once SendPing has returned, so that
++// the goroutine delivering the unreachable notification can exit.
++var unreachableRelease chan struct{}
+ 
+ // setupTest sets up TestPing tests.
+ func setupTest(t *testing.T) (*gomock.Controller, *mock_netceptor.MockNetcForPing, *mock_netceptor.MockPacketConner) {
+@@ -42,6 +50,9 @@
+ 	mockPacketConn.EXPECT().SubscribeUnreachable(gomock.Any()).Return(channel)
+ 	go func() {
+ 		channel <- mockUnreachableNotification
++		// Keep the channel open until the test is done so that the
++		// notification is always delivered before SendPing returns.
++		<-unreachableRelease
+ 	}()
+ }
+ 
+@@ -79,13 +90,23 @@
+ 			mockPacketConn.EXPECT().ReadFrom(gomock.Any()).Return(0, testCase.returnReadFrom.address, testCase.returnReadFrom.err).MaxTimes(testCase.returnReadFrom.times)
+ 		},
+ 		"ReadFromDo": func() {
++			// Block until the test releases the read, so that the
++			// timeout path is taken deterministically instead of
++			// racing with a late reply.
++			release := make(chan struct{})
++			readFromRelease = release
+ 			mockPacketConn.EXPECT().ReadFrom(gomock.Any()).Do(func([]byte) {
+-				time.Sleep(time.Second * 11)
++				<-release
+ 			}).Times(testCase.returnReadFrom.times)
+ 		},
+ 		"ReadFromDoAndReturn": func() {
++			// Block until the test releases the read, so that the
++			// user-cancel path is taken deterministically instead of
++			// racing with a late reply.
++			release := make(chan struct{})
++			readFromRelease = release
+ 			mockPacketConn.EXPECT().ReadFrom(gomock.Any()).DoAndReturn(func([]byte) (int, net.Addr, error) {
+-				time.Sleep(time.Second * 2)
++				<-release
+ 
+ 				return 0, testCase.returnReadFrom.address, testCase.returnReadFrom.err
+ 			}).MaxTimes(testCase.returnReadFrom.times)
+@@ -308,6 +329,8 @@
+ 	for _, testCase := range pingTestCases {
+ 		ctx := context.Background()
+ 		t.Run(testCase.name, func(t *testing.T) {
++			readFromRelease = nil
++			unreachableRelease = make(chan struct{})
+ 			testCase.setupTestExpects(mockNetceptor, mockPacketConn, testCase)
+ 			if testCase.name == "NetceptorShutdown Error" {
+ 				time.Sleep(time.Second * 1)
+@@ -323,6 +346,13 @@
+ 				duration, remote, err := netceptor.SendPing(ctx, mockNetceptor, testCase.pingTarget, testCase.pingHopsToLive)
+ 				checkPing(duration, testCase.expectedDuration, remote, testCase.expectedRemote, err, testCase.expectedError, t)
+ 			}
++
++			// Let the goroutines blocked in the mocks exit.
++			if readFromRelease != nil {
++				close(readFromRelease)
++				readFromRelease = nil
++			}
++			close(unreachableRelease)
+ 
+ 			ctrl.Finish()
+ 			ctx.Done()

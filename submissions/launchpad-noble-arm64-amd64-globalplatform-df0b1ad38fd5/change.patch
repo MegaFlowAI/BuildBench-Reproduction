@@ -1,0 +1,33 @@
+--- a/globalplatform/cmake_modules/AddCMockaTest.cmake
++++ b/globalplatform/cmake_modules/AddCMockaTest.cmake
+@@ -114,9 +114,12 @@
+     endif()
+ 
+     if (DEFINED _add_cmocka_test_LINK_OPTIONS)
+-        set_target_properties(${_TARGET_NAME}
+-            PROPERTIES LINK_FLAGS
+-            ${_add_cmocka_test_LINK_OPTIONS}
++        # Use target_link_options() so that each option is passed to the
++        # linker as a single argument.  Setting the LINK_FLAGS property with
++        # a space separated string makes CMake split it into separate
++        # arguments, which breaks options such as -Wl,--wrap=RAND_bytes.
++        target_link_options(${_TARGET_NAME}
++            PRIVATE ${_add_cmocka_test_LINK_OPTIONS}
+         )
+     endif()
+ 
+--- a/globalplatform/cmake_modules/AddMockedTest.cmake
++++ b/globalplatform/cmake_modules/AddMockedTest.cmake
+@@ -42,10 +42,10 @@
+   SET(CMAKE_REQUIRED_FLAGS "-Wl,--wrap=malloc")
+   CHECK_C_COMPILER_FLAG("" WRAP_SUPPORTED)
+   IF(WRAP_SUPPORTED)
+-    # create link flags for mocks
++    # create link flags for mocks (as a proper list, one option per entry)
+     set(link_flags "")
+     foreach (mock ${ADD_MOCKED_TEST_MOCKS})
+-      set(link_flags "${link_flags} -Wl,--wrap=${mock}")
++      list(APPEND link_flags "-Wl,--wrap=${mock}")
+     endforeach(mock)
+   ELSE()
+ 	MESSAGE(WARNING "--wrap linker flag not supported, mocked test not supported.")

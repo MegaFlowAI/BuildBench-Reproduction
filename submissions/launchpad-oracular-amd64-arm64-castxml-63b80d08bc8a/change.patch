@@ -1,0 +1,11 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -14,7 +14,7 @@
+ 	dh $@
+ 
+ override_dh_auto_configure:
+-	dh_auto_configure -- $(CMAKE_FLAGS)
++	dh_auto_configure -- -DCLANG_RESOURCE_DIR=/usr/lib/llvm-17/lib/clang/17 -- $(CMAKE_FLAGS)
+ 
+ override_dh_installman:
+ ifeq (,$(filter nodoc,$(DEB_BUILD_OPTIONS)))

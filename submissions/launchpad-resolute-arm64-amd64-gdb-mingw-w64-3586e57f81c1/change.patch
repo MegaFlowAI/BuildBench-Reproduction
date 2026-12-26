@@ -1,0 +1,18 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -93,7 +93,6 @@
+ 			mkdir -p $(build_gdbserver_dir)/$$target/$$project; \
+ 			cd $(build_gdbserver_dir)/$$target/$$project; \
+ 			sh $(upstream_dir)/$$project/configure \
+-				--build=$(DEB_BUILD_GNU_TYPE) \
+ 				--host=$$target --target=$$target \
+ 				CC=$$target-gcc-posix CXX=$$target-g++-posix \
+ 				--disable-werror \
+@@ -105,7 +104,6 @@
+ 			mkdir -p $(build_gdbserver_dir)/$$target/$$project; \
+ 			cd $(build_gdbserver_dir)/$$target/$$project; \
+ 			sh $(upstream_dir)/$$project/configure \
+-				--build=$(DEB_BUILD_GNU_TYPE) \
+ 				--host=$$target --target=$$target \
+ 				CC=$$target-gcc-posix CXX=$$target-g++-posix \
+ 				--disable-werror \
