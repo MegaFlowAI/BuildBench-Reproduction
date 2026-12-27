@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,5 +5,14 @@
+ DEB_CABAL_PACKAGE = language-c99
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# Ubuntu's default LDFLAGS contain '-flto=auto -ffat-lto-objects'.  These are
++# passed on to GHC as '-optl' options, and linking the GHC-generated dynamic
++# objects with LTO enabled fails on x86_64 with
++#   ld.gold: error: ... requires dynamic R_X86_64_PC32 reloc against ...
++#   which may overflow at runtime; recompile with -fPIC
++# GHC already emits position independent code for dynamic objects, so drop the
++# LTO flags from the linker options handed to GHC.
++DEB_SETUP_GHC_CONFIGURE_ARGS += $(shell dpkg-buildflags --get LDFLAGS | sed -e 's/-flto=[^ ]*//g' -e 's/-ffat-lto-objects//g' -e 's/^ *//' -e 's/ *$$//' -e 's/^/-optl/' -e 's/ / -optl/g')
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
