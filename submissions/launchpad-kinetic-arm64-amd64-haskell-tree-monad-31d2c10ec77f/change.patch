@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,6 +4,12 @@
+ DEB_CABAL_PACKAGE = tree-monad
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# GHC's native code generator cannot produce objects that link with the
++# LTO flags Ubuntu injects via dpkg-buildflags (they get passed through as
++# -optl-flto=auto), which fails with "requires dynamic R_X86_64_PC32 reloc
++# ... recompile with -fPIC".  Disable LTO for this package.
++export DEB_BUILD_MAINT_OPTIONS = optimize=-lto
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
+ 
