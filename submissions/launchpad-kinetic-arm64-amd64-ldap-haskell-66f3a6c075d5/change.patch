@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,3 +3,14 @@
+ # Standard way of building Haskell libraries .
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
++
++# Ubuntu's default LDFLAGS contain -Wl,-Bsymbolic-functions.  haskell-devscripts
++# passes LDFLAGS to GHC via --ghc-option=-optl..., so the flag ends up on the
++# command line that links the shared library.  It overrides the -Bsymbolic that
++# GHC itself uses for shared objects, which makes GHC's data symbols
++# (closures, info tables, string literals) interposable; the native code
++# generator's R_X86_64_PC32 relocations against them are then rejected by the
++# linker on amd64 ("requires dynamic R_X86_64_PC32 reloc ... recompile with
++# -fPIC").  Drop the flag from the LDFLAGS handed to GHC; the other hardening
++# flags are kept.
++DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions

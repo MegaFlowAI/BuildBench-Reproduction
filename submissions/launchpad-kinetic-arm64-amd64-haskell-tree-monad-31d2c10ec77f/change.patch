@@ -1,0 +1,19 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,6 +4,16 @@
+ DEB_CABAL_PACKAGE = tree-monad
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# Ubuntu's default LDFLAGS contain -Wl,-Bsymbolic-functions.  haskell-devscripts
++# passes LDFLAGS to GHC via -optl, and that flag overrides the -Wl,-Bsymbolic
++# GHC uses when linking the temporary shared objects for the library, so only
++# functions are bound locally.  GHC closures are data symbols and become
++# interposable, which makes ld reject the R_X86_64_PC32 relocations emitted by
++# the native code generator on amd64 ("recompile with -fPIC").  Drop it.
++DEB_BUILD_MAINT_OPTIONS := hardening=-bindnow
++export DEB_LDFLAGS_MAINT_APPEND =
++LDFLAGS := $(shell echo "$(LDFLAGS)" | sed -e 's/-Wl,-Bsymbolic-functions//g')
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
+ 
