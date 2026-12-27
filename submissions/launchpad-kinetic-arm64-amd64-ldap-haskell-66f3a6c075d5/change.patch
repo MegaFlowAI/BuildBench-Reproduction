@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,3 +3,10 @@
+ # Standard way of building Haskell libraries .
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
++
++# Ubuntu's default LDFLAGS contain -flto=auto -ffat-lto-objects, which are
++# forwarded to GHC via -optl.  With GHC's native code generator this makes
++# ld.gold reject the non-PIC R_X86_64_PC32 relocations emitted for internal
++# symbols ("requires dynamic R_X86_64_PC32 reloc ... recompile with -fPIC").
++# Build with the LLVM backend instead, which emits position independent code.
++DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-option=-fllvm

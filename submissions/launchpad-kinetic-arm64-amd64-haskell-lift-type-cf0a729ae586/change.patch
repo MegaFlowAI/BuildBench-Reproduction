@@ -1,0 +1,26 @@
+--- a/debian/control
++++ b/debian/control
+@@ -8,6 +8,7 @@
+  cdbs,
+  ghc,
+  ghc-prof,
++ llvm-13,
+ Build-Depends-Indep: ghc-doc,
+ Standards-Version: 4.6.1
+ Homepage: https://github.com/parsonsmatt/lift-type#readme
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,5 +5,13 @@
+ DEB_CABAL_PACKAGE = lift-type
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# Ubuntu's default LDFLAGS contain -flto=auto -ffat-lto-objects, which are
++# forwarded to GHC's linker.  With the native code generator (NCG) GHC emits
++# non-PIC relocations for symbols internal to the library, so linking the
++# shared library fails with:
++#   requires dynamic R_X86_64_PC32 reloc ... recompile with -fPIC
++# Build with the LLVM backend instead, which emits position independent code.
++DEB_GHC_EXTRA_OPTS = -fllvm
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
