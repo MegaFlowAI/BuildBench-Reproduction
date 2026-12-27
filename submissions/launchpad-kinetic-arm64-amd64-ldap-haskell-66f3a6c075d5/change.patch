@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,3 +3,9 @@
+ # Standard way of building Haskell libraries .
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
++
++# GHC links the shared library with the linker flags coming from dpkg-buildflags.
++# -Wl,-Bsymbolic-functions makes the linker reject the non-PIC relocations
++# emitted by GHC for the dynamic objects (R_X86_64_PC32 against Haskell
++# symbols), which breaks the build on amd64.  Drop it for this package.
++export DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions
