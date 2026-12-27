@@ -588,10 +588,6 @@ def prepare(case_dir, runtime, settings):
         # checking HashCounter::add. Preserve its seed behavior and source,
         # and collect independent outcomes instead of injecting a failure.
         conditions["attempts"] = 5
-    if case_id == QTPIM:
-        # The exact signalEmission row passed in eight ordinary-worker builds.
-        # Probe a two-core affinity without changing the package test command.
-        conditions.update({"cpuset": "0-1", "attempts": 5})
     if case_id == V2RAY_CORE:
         # The original CommanderStats and DialV2Ray failures did not recur in
         # the default worker profile. Probe the catalogued Go scheduler width
