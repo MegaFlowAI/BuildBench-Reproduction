@@ -1,0 +1,19 @@
+--- a/gosthash2012.c
++++ b/gosthash2012.c
+@@ -15,6 +15,16 @@
+ # else
+ #  include <x86intrin.h>
+ # endif
++#endif
++
++/*
++ * The SSE2 implementation of the GOST R 34.11-2012 compression function
++ * (gosthash2012_sse2.h) is only valid on x86_64.  On other architectures
++ * (e.g. aarch64) the generic C implementation must be used, otherwise the
++ * digest routines crash (SEGFAULT) at runtime.
++ */
++#if defined(__x86_64__) && !defined(__GOST3411_HAS_SSE2__)
++# define __GOST3411_HAS_SSE2__
+ #endif
+ 
+ #if defined(_WIN32) || defined(_WINDOWS)
