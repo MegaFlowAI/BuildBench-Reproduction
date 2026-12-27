@@ -1,8 +1,8 @@
 name: 原始构建与补丁验证
-run-name: 原始构建与补丁验证 / ${{ inputs.selection || (github.ref_name == 'hyh-graduationpaper' && 'fenics,receptor,qtpim' || github.ref_name == 'codex/isa-100-20261128' && 'amd64-repair-wave34' || 'pilot') }} / round ${{ github.run_attempt }}
+run-name: 原始构建与补丁验证 / ${{ inputs.selection || (github.ref_name == 'codex/isa-100-20261128' && 'amd64-repair-wave34' || 'pilot') }} / round ${{ github.run_attempt }}
 on:
   push:
-    branches: [codex/isa-pilot-20261126, codex/isa-100-20261128, hyh-graduationpaper]
+    branches: [codex/isa-pilot-20261126, codex/isa-100-20261128]
     paths: ['.github/workflows/reproduce.yml', 'scripts/**', 'pilots/**', 'tests/**']
   workflow_dispatch:
     inputs:
@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
       - id: cases
         env:
-          SELECTION: ${{ inputs.selection || (github.ref_name == 'hyh-graduationpaper' && 'launchpad-mantic-arm64-amd64-fenics-dolfinx-d7bc0ff9f8a5,launchpad-noble-arm64-amd64-receptor-8f326a503236,launchpad-oracular-arm64-amd64-qtpim-opensource-src-2b5c2f205d2b' || github.ref_name == 'codex/isa-100-20261128' && 'amd64-repair-wave34' || 'pilot') }}
+          SELECTION: ${{ inputs.selection || (github.ref_name == 'codex/isa-100-20261128' && 'amd64-repair-wave34' || 'pilot') }}
           PATCH_PR: ${{ inputs.patch_pr }}
         run: |
           set -euo pipefail
