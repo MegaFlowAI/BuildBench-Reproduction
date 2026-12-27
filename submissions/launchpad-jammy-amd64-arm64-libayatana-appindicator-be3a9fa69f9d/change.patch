@@ -1,0 +1,36 @@
+--- a/debian/libayatana-appindicator3-dev.install
++++ b/debian/libayatana-appindicator3-dev.install
+@@ -3,3 +3,4 @@
+ usr/include/libayatana-appindicator3-0.1/*
+ usr/share/gir-1.0/AyatanaAppIndicator3-0.1.gir
+ usr/share/vala/vapi/ayatana-appindicator3-0.1.vapi
++usr/share/doc/libayatana-appindicator3-dev/html
+--- a/debian/rules
++++ b/debian/rules
+@@ -47,6 +47,13 @@
+ 	find debian/tmp -name \*.a -exec rm {} \;
+ 	rm -rf debian/tmp/*/usr/lib/mono
+ 	rm -rf debian/tmp/*/usr/share/vala/vapi/ayatana-appindicator*-0.1.deps
++	# Move the GTK-3 API documentation into the doc folder of the -dev
++	# package. This has to happen in the arch pass as well, because
++	# dpkg-buildpackage -B (binary-arch only) never runs the indep pass.
++	if [ -d debian/tmp/gtk3/usr/share/gtk-doc/html/libayatana-appindicator3 ]; then \
++	    mkdir -p debian/tmp/gtk3/usr/share/doc/libayatana-appindicator3-dev/; \
++	    mv debian/tmp/gtk3/usr/share/gtk-doc/html/libayatana-appindicator3 debian/tmp/gtk3/usr/share/doc/libayatana-appindicator3-dev/html; \
++	fi
+ 
+ 
+ 	dh_install -plibayatana-appindicator1 --sourcedir=debian/tmp/gtk2
+@@ -63,8 +70,10 @@
+ 	fi
+ 
+ override_dh_install-indep:
+-	mkdir -p debian/tmp/gtk3/usr/share/doc/libayatana-appindicator3-dev/
+-	mv debian/tmp/gtk3/usr/share/gtk-doc/html/libayatana-appindicator3 debian/tmp/gtk3/usr/share/doc/libayatana-appindicator3-dev/html
++	if [ -d debian/tmp/gtk3/usr/share/gtk-doc/html/libayatana-appindicator3 ]; then \
++	    mkdir -p debian/tmp/gtk3/usr/share/doc/libayatana-appindicator3-dev/; \
++	    mv debian/tmp/gtk3/usr/share/gtk-doc/html/libayatana-appindicator3 debian/tmp/gtk3/usr/share/doc/libayatana-appindicator3-dev/html; \
++	fi
+ 	dh_install -plibayatana-appindicator-doc --sourcedir=debian/tmp/gtk3
+ 
+ override_dh_missing-arch:

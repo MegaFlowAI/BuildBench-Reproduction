@@ -1,0 +1,33 @@
+--- a/testsuite/x11_mocks/x11_mocks.c
++++ b/testsuite/x11_mocks/x11_mocks.c
+@@ -7,6 +7,7 @@
+ #include <sys/eventfd.h>
+ #include <stdio.h>
+ #include <stdlib.h>
++#include <string.h>
+ #include <unistd.h>
+ 
+ int xmock_xi2_opcode = 42;
+@@ -48,7 +49,21 @@
+ void xmock_add_to_event_queue(const XEvent *event)
+ {
+   struct EventQueueItem *new_item = malloc(sizeof(struct EventQueueItem));
+-  new_item->event = *event;
++  /* The caller may pass a pointer to a smaller event structure (e.g. an
++     XSyncAlarmNotifyEvent) cast to XEvent*.  Only copy the bytes that
++     actually belong to the event being queued, so that we never read past
++     the end of the caller's object. */
++  size_t event_size = sizeof(XEvent);
++  if (event->type == GenericEvent)
++  {
++    event_size = sizeof(XGenericEventCookie);
++  }
++  else if (event->type >= xmock_xsync_event_base)
++  {
++    event_size = sizeof(XSyncAlarmNotifyEvent);
++  }
++  memset(&new_item->event, 0, sizeof(new_item->event));
++  memcpy(&new_item->event, event, event_size);
+   new_item->next = NULL;
+ 
+   if (!xmock_event_queue)
