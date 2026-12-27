@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -7,7 +7,14 @@
+ %:
+ 	dh $@ --with autoreconf
+ 
++# The upstream tarball ships prebuilt object files (built on the host
++# architecture).  dh_clean runs before configure, so there is no Makefile
++# to "make clean" with and those stale objects survive; make then considers
++# them up to date and links them into the target-architecture binaries.
++# Remove them explicitly so everything is rebuilt for the target arch.
+ override_dh_auto_configure:
++	find . -type f \( -name '*.o' -o -name '*.lo' -o -name '*.la' \) -delete
++	rm -rf .libs
+ 	dh_auto_configure -- --with-pam-dir=/lib/$(DEB_HOST_MULTIARCH)/security 
+ 
+ override_dh_fixperms:
