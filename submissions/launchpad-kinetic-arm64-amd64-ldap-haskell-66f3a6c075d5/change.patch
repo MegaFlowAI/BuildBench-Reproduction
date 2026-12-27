@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,3 +3,12 @@
+ # Standard way of building Haskell libraries .
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
++
++# Ubuntu's default LDFLAGS contain -Wl,-Bsymbolic-functions and -flto=auto.
++# haskell-devscripts forwards these to GHC's linker invocation, which makes
++# ld.gold fail while linking the shared library with
++#   "requires dynamic R_X86_64_PC32 reloc against ... which may overflow at
++#    runtime; recompile with -fPIC"
++# Strip them for this package.
++LDFLAGS := $(shell dpkg-buildflags --get LDFLAGS | sed -e 's/-Wl,-Bsymbolic-functions//g' -e 's/-flto=auto//g' -e 's/-ffat-lto-objects//g')
++export LDFLAGS
