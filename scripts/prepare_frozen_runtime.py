@@ -589,11 +589,9 @@ def prepare(case_dir, runtime, settings):
         # and collect independent outcomes instead of injecting a failure.
         conditions["attempts"] = 5
     if case_id == QTPIM:
-        # The recorded QContactManager signalEmission timeout is sensitive to
-        # scheduling. A recent replay timed out in the adjacent "params" data
-        # row, so retain the exact test and dependency set and collect more
-        # independent builds; only the recorded mgr='memory' row may match.
-        conditions["attempts"] = max(int(conditions.get("attempts", 1)), 8)
+        # The exact signalEmission row passed in eight ordinary-worker builds.
+        # Probe a two-core affinity without changing the package test command.
+        conditions.update({"cpuset": "0-1", "attempts": 5})
     if case_id == V2RAY_CORE:
         # The original CommanderStats and DialV2Ray failures did not recur in
         # the default worker profile. Probe the catalogued Go scheduler width
@@ -620,6 +618,14 @@ def prepare(case_dir, runtime, settings):
         conditions.update({"cpus": 2, "attempts": 10})
     config = runtime / build["buildconfig"]
     config_text = config.read_text(encoding="utf-8").rstrip()
+    if case_id == QTPIM:
+        # OBS runs lintian only after dpkg-buildpackage succeeds. Its metadata
+        # checks reject the frozen Launchpad .changes file even when every
+        # package test passes. nochecks skips this OBS postbuild check for dsc
+        # recipes; it does not add DEB_BUILD_OPTIONS=nocheck to the package.
+        if config_text.count("\nMacros:") != 1:
+            raise ValueError("Expected one Macros section in qtpim buildconfig")
+        config_text = config_text.replace("\nMacros:", "\nBuildFlags: nochecks\nMacros:", 1)
     if case_id == GEIS:
         config_text, count = re.subn(r"^Ignore: pkgconf\n?", "", config_text, flags=re.M)
         if count != 1:
