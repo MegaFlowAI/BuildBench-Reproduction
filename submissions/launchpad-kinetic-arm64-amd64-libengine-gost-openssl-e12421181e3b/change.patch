@@ -1,0 +1,42 @@
+--- a/gost_prov_digest.c
++++ b/gost_prov_digest.c
+@@ -109,7 +109,18 @@
+ {
+     GOST_CTX *gctx = vgctx;
+ 
+-    return EVP_DigestInit_ex(gctx->dctx, gctx->digest, gctx->provctx->e) > 0;
++    if (gctx == NULL || gctx->dctx == NULL || gctx->digest == NULL)
++        return 0;
++
++    /*
++     * The digest implementation is a legacy EVP_MD created with
++     * EVP_MD_meth_new().  Do not pass the internal ENGINE here: when the
++     * provider is loaded into a libcrypto that does not have that engine
++     * registered, EVP_DigestInit_ex() dereferences a NULL engine method
++     * pointer and crashes.  The legacy EVP_MD already carries its own
++     * init/update/final callbacks, so a NULL engine is sufficient.
++     */
++    return EVP_DigestInit_ex(gctx->dctx, gctx->digest, NULL) > 0;
+ }
+ 
+ static int digest_update(void *vgctx, const unsigned char *in, size_t inl)
+--- a/gost_prov_mac.c
++++ b/gost_prov_mac.c
+@@ -86,10 +86,15 @@
+         gctx->digest = GOST_init_digest(descriptor->digest_desc);
+         gctx->dctx = EVP_MD_CTX_new();
+ 
++        /*
++         * Do not pass the internal ENGINE here: the legacy EVP_MD already
++         * carries its own callbacks, and passing an engine that is not
++         * registered in the host libcrypto makes EVP_DigestInit_ex()
++         * dereference a NULL method pointer (segfault).
++         */
+         if (gctx->digest == NULL
+             || gctx->dctx == NULL
+-            || EVP_DigestInit_ex(gctx->dctx, gctx->digest,
+-                                 gctx->provctx->e) <= 0) {
++            || EVP_DigestInit_ex(gctx->dctx, gctx->digest, NULL) <= 0) {
+             mac_freectx(gctx);
+             gctx = NULL;
+         }
