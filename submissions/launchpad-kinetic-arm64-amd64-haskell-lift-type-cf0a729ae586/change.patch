@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,5 +5,13 @@
+ DEB_CABAL_PACKAGE = lift-type
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# GHC's dynamic objects are already compiled with -fPIC; passing the
++# distribution LTO flags (-flto=auto -ffat-lto-objects) to the linker makes
++# the LTO plugin recompile them without the PIC relocation model, which fails
++# on x86_64 with "requires dynamic R_X86_64_PC32 reloc ... recompile with -fPIC".
++# Drop the LTO flags from the flags handed to GHC.
++DEB_BUILD_MAINT_OPTIONS = optimize=-lto
++export DEB_BUILD_MAINT_OPTIONS
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk

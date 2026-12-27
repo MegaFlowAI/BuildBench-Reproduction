@@ -1,0 +1,55 @@
+--- a/testsuite/x11_mocks/x11_mocks.c
++++ b/testsuite/x11_mocks/x11_mocks.c
+@@ -7,6 +7,7 @@
+ #include <sys/eventfd.h>
+ #include <stdio.h>
+ #include <stdlib.h>
++#include <string.h>
+ #include <unistd.h>
+ 
+ int xmock_xi2_opcode = 42;
+@@ -45,10 +46,35 @@
+     printf("XMOCK: %s mock called.\n", function);
+ }
+ 
++/* Returns the number of bytes that are valid in the event pointed to by
++   'event'.  Callers are allowed to pass pointers to concrete event
++   structures that are smaller than a full XEvent. */
++static size_t xmock_event_size(const XEvent *event)
++{
++  size_t size = sizeof(XEvent);
++
++  if (event->type == xmock_xsync_event_base + XSyncAlarmNotify)
++  {
++    size = sizeof(XSyncAlarmNotifyEvent);
++  }
++
++  if (size > sizeof(XEvent))
++  {
++    size = sizeof(XEvent);
++  }
++
++  return size;
++}
++
+ void xmock_add_to_event_queue(const XEvent *event)
+ {
+   struct EventQueueItem *new_item = malloc(sizeof(struct EventQueueItem));
+-  new_item->event = *event;
++  /* The caller may pass a pointer to a concrete event structure that is
++     smaller than a full XEvent (e.g. XSyncAlarmNotifyEvent).  Copy only the
++     bytes that are actually part of the event to avoid reading past the end
++     of the source object. */
++  memset(&new_item->event, 0, sizeof(new_item->event));
++  memcpy(&new_item->event, event, xmock_event_size(event));
+   new_item->next = NULL;
+ 
+   if (!xmock_event_queue)
+@@ -369,6 +395,7 @@
+   (void)values_mask;
+ 
+   XSyncAlarmNotifyEvent alarm_notify;
++  memset(&alarm_notify, 0, sizeof(alarm_notify));
+   alarm_notify.type = xmock_xsync_event_base + XSyncAlarmNotify;
+   alarm_notify.alarm = _xmock_next_alarm;
+   alarm_notify.counter_value = values->trigger.wait_value;

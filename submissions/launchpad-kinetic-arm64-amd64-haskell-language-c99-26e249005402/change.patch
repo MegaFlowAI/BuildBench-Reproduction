@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,5 +5,13 @@
+ DEB_CABAL_PACKAGE = language-c99
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# GHC passes the linker flags coming from dpkg-buildflags (LDFLAGS) to the
++# linker when building the shared objects of the Haskell library.  The
++# hardening LTO flags (-flto=auto -ffat-lto-objects) are not understood by
++# GHC's own code generation and, combined with ld.gold, make the link of the
++# dynamic objects fail with "requires dynamic R_X86_64_PC32 reloc ... which
++# may overflow at runtime; recompile with -fPIC".  Drop the LTO flags.
++DEB_BUILD_MAINT_OPTIONS = hardening=+all,-lto
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
