@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,5 +5,12 @@
+ DEB_CABAL_PACKAGE = language-c99
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# Ubuntu's default LDFLAGS include -Wl,-Bsymbolic-functions and LTO flags.
++# Passing these to GHC's linker breaks linking of the shared/dynamic Haskell
++# objects (R_X86_64_PC32 relocations that may overflow at runtime), so strip
++# them from the flags handed to GHC.
++DEB_BUILD_MAINT_OPTIONS = hardening=+all
++export DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions -flto=auto -ffat-lto-objects
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
