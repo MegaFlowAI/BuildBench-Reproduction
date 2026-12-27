@@ -1,0 +1,11 @@
+--- a/gosthash2012.h
++++ b/gosthash2012.h
+@@ -10,7 +10,7 @@
+ 
+ #include <string.h>
+ 
+-#ifdef __SSE2__
++#if defined(__SSE2__) && (defined(__x86_64__) || defined(__i386__) || defined(__e2k__))
+ # define __GOST3411_HAS_SSE2__
+ # if !defined(__x86_64__) && !defined(__e2k__)
+ /*
