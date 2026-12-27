@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,5 +5,10 @@
+ DEB_CABAL_PACKAGE = lift-type
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# GHC compiles the dynamic objects without -fPIC on some architectures, which
++# makes -Wl,-Bsymbolic-functions fail with "requires dynamic R_X86_64_PC32
++# reloc ... recompile with -fPIC".  Drop it from the link flags.
++export DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
