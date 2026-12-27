@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,4 +1,9 @@
+ #!/usr/bin/make -f
++
++# LTO (enabled by default via dpkg-buildflags) breaks the GHC dynamic
++# library link with ld.gold: the LTO-compiled .dyn_o loses PIC and the
++# link fails with "requires dynamic R_X86_64_PC32 reloc ... recompile with -fPIC".
++export DEB_BUILD_MAINT_OPTIONS = optimize=-lto
+ 
+ DEB_ENABLE_TESTS = yes
+ DEB_SETUP_BIN_NAME = debian/hlibrary.setup
