@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,5 +5,13 @@
+ DEB_CABAL_PACKAGE = language-c99
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# Ubuntu's default LDFLAGS contain -Wl,-Bsymbolic-functions, which makes
++# ld.gold reject the non-PIC dynamic relocations emitted by GHC for the
++# shared library (R_X86_64_PC32 reloc ... may overflow at runtime).
++export DEB_LDFLAGS_MAINT_STRIP := -Wl,-Bsymbolic-functions
++
++# Make sure the dynamic objects are compiled as position independent code.
++DEB_GHC_EXTRA_OPTS = -fPIC
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
