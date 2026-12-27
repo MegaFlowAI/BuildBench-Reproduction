@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,5 +5,12 @@
+ DEB_CABAL_PACKAGE = lift-type
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# Ubuntu's dpkg-buildflags enables -flto=auto in LDFLAGS.  haskell-devscripts
++# forwards LDFLAGS to GHC via -optl, which makes the shared library link go
++# through the LTO plugin of ld.gold.  GHC's own (non-PIC) dynamic objects are
++# then rejected with "requires dynamic R_X86_64_PC32 reloc ... recompile with
++# -fPIC".  LTO is meaningless for GHC-compiled code, so strip it here.
++DEB_BUILD_MAINT_OPTIONS = optimize=-lto
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
