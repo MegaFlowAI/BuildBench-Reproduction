@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,6 +4,14 @@
+ DEB_CABAL_PACKAGE = tree-monad
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# Ubuntu's default LDFLAGS contain -Wl,-Bsymbolic-functions, which is passed
++# to GHC via -optl and breaks linking the shared library on x86_64
++# (ld.gold: requires dynamic R_X86_64_PC32 reloc ... recompile with -fPIC).
++# Drop it from the flags used by the Haskell build.
++ifneq (,$(findstring -Bsymbolic-functions,$(LDFLAGS)))
++  LDFLAGS := $(filter-out %-Bsymbolic-functions,$(LDFLAGS))
++endif
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
+ 
