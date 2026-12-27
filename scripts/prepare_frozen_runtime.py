@@ -21,6 +21,7 @@ LUA_LUV = "launchpad-noble-arm64-amd64-lua-luv-e9dbd90452a8"
 COWSQL = "launchpad-noble-arm64-amd64-cowsql-cfbcbf2fa889"
 DNSCAP = "launchpad-resolute-arm64-amd64-dnscap-1198fcbd04b6"
 QTORGANIZER_EDS = "launchpad-oracular-arm64-amd64-qtorganizer-eds-3a12a7097a09"
+QTPIM = "launchpad-oracular-arm64-amd64-qtpim-opensource-src-2b5c2f205d2b"
 JELLYFISH = "launchpad-noble-arm64-amd64-jellyfish-8dcccdb01571"
 V2RAY_CORE = "launchpad-hirsute-arm64-amd64-golang-v2ray-core-3202fdcc8203"
 LIBINSANE = "launchpad-focal-arm64-amd64-libinsane-d2cacbf5f310"
@@ -587,6 +588,12 @@ def prepare(case_dir, runtime, settings):
         # checking HashCounter::add. Preserve its seed behavior and source,
         # and collect independent outcomes instead of injecting a failure.
         conditions["attempts"] = 5
+    if case_id == QTPIM:
+        # The recorded QContactManager signalEmission timeout is sensitive to
+        # scheduling. A recent replay timed out in the adjacent "params" data
+        # row, so retain the exact test and dependency set and collect more
+        # independent builds; only the recorded mgr='memory' row may match.
+        conditions["attempts"] = max(int(conditions.get("attempts", 1)), 8)
     if case_id == V2RAY_CORE:
         # The original CommanderStats and DialV2Ray failures did not recur in
         # the default worker profile. Probe the catalogued Go scheduler width
