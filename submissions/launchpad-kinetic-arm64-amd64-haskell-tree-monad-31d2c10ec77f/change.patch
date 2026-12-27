@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,6 +4,11 @@
+ DEB_CABAL_PACKAGE = tree-monad
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# GHC 9.0's LTO code generator emits non-PIC relocations on x86_64, which
++# breaks linking of the shared (dynamic) library.  Drop the LTO flags that
++# dpkg-buildflags injects into LDFLAGS.
++DEB_BUILD_MAINT_OPTIONS = optimize=-lto
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
+ 

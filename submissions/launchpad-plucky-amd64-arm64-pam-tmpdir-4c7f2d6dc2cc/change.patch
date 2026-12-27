@@ -1,0 +1,22 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -8,7 +8,18 @@
+ 	dh $@ --with autoreconf
+ 
+ override_dh_auto_configure:
+-	dh_auto_configure -- --with-pam-dir=/lib/$(DEB_HOST_MULTIARCH)/security 
++	dh_auto_configure -- --with-pam-dir=/lib/$(DEB_HOST_MULTIARCH)/security
++
++# The source tarball ships stale build artifacts (object files, .libs/ and
++# libtool wrappers) from a previous build on another architecture.  They are
++# newer than the sources, so make would happily reuse them and the linker
++# then fails with "Relocations in generic ELF (EM: 62)" / "file in wrong
++# format".  Remove them before building.
++override_dh_auto_build:
++	rm -f *.o *.lo *.la *.a
++	rm -rf .libs
++	rm -f pam-tmpdir-helper pam_tmpdir.so*
++	dh_auto_build
+ 
+ override_dh_fixperms:
+ 	dh_fixperms
