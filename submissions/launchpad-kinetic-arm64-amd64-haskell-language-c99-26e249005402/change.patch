@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,5 +5,11 @@
+ DEB_CABAL_PACKAGE = language-c99
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# Ubuntu enables LTO by default in dpkg-buildflags.  hlibrary.mk forwards the
++# LDFLAGS to GHC via -optl, and linking GHC's dynamic objects with LTO enabled
++# fails on x86_64 (ld.gold: requires dynamic R_X86_64_PC32 reloc ... recompile
++# with -fPIC).  Drop the LTO flags for this package.
++DEB_BUILD_MAINT_OPTIONS = optimize=-lto
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk

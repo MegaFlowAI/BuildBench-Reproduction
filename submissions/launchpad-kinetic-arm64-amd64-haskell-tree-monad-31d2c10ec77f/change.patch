@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,6 +4,13 @@
+ DEB_CABAL_PACKAGE = tree-monad
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# GHC cannot link its dynamic objects when the linker is driven with LTO
++# flags coming from dpkg-buildflags (e.g. -flto=auto -ffat-lto-objects):
++# ld then reports "requires dynamic R_X86_64_PC32 reloc ... recompile with
++# -fPIC".  Drop the LTO flags from the flags handed to GHC.
++DEB_BUILD_MAINT_OPTIONS := optimize=-lto
++export DEB_BUILD_MAINT_OPTIONS
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
+ 
