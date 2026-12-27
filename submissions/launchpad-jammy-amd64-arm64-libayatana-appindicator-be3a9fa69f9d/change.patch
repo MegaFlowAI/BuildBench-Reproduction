@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -66,6 +66,10 @@
+ 	mkdir -p debian/tmp/gtk3/usr/share/doc/libayatana-appindicator3-dev/
+ 	mv debian/tmp/gtk3/usr/share/gtk-doc/html/libayatana-appindicator3 debian/tmp/gtk3/usr/share/doc/libayatana-appindicator3-dev/html
+ 	dh_install -plibayatana-appindicator-doc --sourcedir=debian/tmp/gtk3
++	# The gtk-doc HTML is shipped in the arch:any -dev package (see
++	# debian/libayatana-appindicator3-dev.install), so it must not be
++	# reported as missing when only arch packages are built.
++	rm -rf debian/tmp/gtk3/usr/share/doc/libayatana-appindicator3-dev/html
+ 
+ override_dh_missing-arch:
+ 	dh_missing -plibayatana-appindicator1 --fail-missing --sourcedir=debian/tmp/gtk2

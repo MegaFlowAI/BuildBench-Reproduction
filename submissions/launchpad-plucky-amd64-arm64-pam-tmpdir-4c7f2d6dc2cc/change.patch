@@ -1,0 +1,18 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -7,7 +7,15 @@
+ %:
+ 	dh $@ --with autoreconf
+ 
++# The upstream tarball ships prebuilt object files (built on the maintainer's
++# host architecture).  They are not removed by dh_clean (no Makefile exists at
++# clean time) and, once configure has generated the Makefile, make considers
++# them up to date and links them instead of recompiling, which fails on any
++# other architecture with "Relocations in generic ELF (EM: 62)".
++# Drop all stale build products before configuring/building.
+ override_dh_auto_configure:
++	rm -f *.o *.lo *.la *.a .libs/*.o .libs/*.lo .libs/*.a
++	rm -rf .libs .deps
+ 	dh_auto_configure -- --with-pam-dir=/lib/$(DEB_HOST_MULTIARCH)/security 
+ 
+ override_dh_fixperms:
