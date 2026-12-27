@@ -11,12 +11,10 @@ import argparse
 import gzip
 import hashlib
 import json
-import re
 from collections import Counter
 from pathlib import Path
 
-from check_baseline import normalize
-from compare_failure_log import clean_lines
+from compare_failure_log import receptor_failure_signature as failure_signature
 
 
 CASE_ID = "launchpad-noble-arm64-amd64-receptor-8f326a503236"
@@ -43,22 +41,6 @@ def digest(path: Path, *, decompress=False):
         for block in iter(lambda: stream.read(1024 * 1024), b""):
             value.update(block)
     return value.hexdigest()
-
-
-def failure_signature(path: Path):
-    failed_tests = Counter()
-    failed_packages = Counter()
-    assertions = Counter()
-    for line in clean_lines(path):
-        line = line.strip()
-        if test := re.match(r"--- FAIL: (\S+) \([^)]*\)$", line):
-            failed_tests[test[1]] += 1
-        if package := re.match(r"FAIL\s+(github\.com/ansible/receptor/\S+)(?:\s|$)", line):
-            failed_packages[package[1]] += 1
-        if line.startswith("ping_test.go:") and "Expected " in line:
-            assertions[normalize(line)] += 1
-    return {"failed_tests": failed_tests, "failed_packages": failed_packages,
-            "ping_assertions": assertions}
 
 
 def plain(signature):

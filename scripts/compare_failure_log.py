@@ -46,6 +46,58 @@ GTK3BINDINGS = "launchpad-resolute-amd64-arm64-gtk3bindings-fa3384ba04fa"
 HTML_XML_UTILS = "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84"
 GRUB2_SIGNED = "launchpad-focal-arm64-amd64-grub2-signed-cfe07d1b84a1"
 DQLITE = "launchpad-oracular-arm64-amd64-dqlite-73a783215973"
+RECEPTOR = "launchpad-noble-arm64-amd64-receptor-8f326a503236"
+FENICS = "launchpad-mantic-arm64-amd64-fenics-dolfinx-d7bc0ff9f8a5"
+
+
+def receptor_failure_signature(path):
+    """Compare failed Go tests and assertions, excluding passing tests' network logs."""
+    failed_tests = Counter()
+    failed_packages = Counter()
+    assertions = Counter()
+    for raw in clean_lines(path):
+        line = raw.strip()
+        if test := re.match(r"--- FAIL: (\S+) \([^)]*\)$", line):
+            failed_tests[test[1]] += 1
+        if package := re.match(r"FAIL\s+(github\.com/ansible/receptor/\S+)(?:\s|$)", line):
+            failed_packages[package[1]] += 1
+        if line.startswith("ping_test.go:") and "Expected " in line:
+            assertions[normalize(line)] += 1
+    return {"failed_tests": failed_tests, "failed_packages": failed_packages,
+            "ping_assertions": assertions}
+
+
+def fenics_doxygen_signature(lines):
+    """Identify the Doxygen error and the package rule that actually fails."""
+    graph = "classdolfinx_1_1io_1_1FidesWriter__inherit__graph.pdf"
+    return (
+        any("error: Failed to extract bounding box from generated diagram file " in line
+            and graph in line for line in lines)
+        and any("(warning treated as error, aborting now)" in line for line in lines)
+        and any("make[1]: *** [debian/rules:168: override_dh_auto_install-indep] Error 1" in line
+                for line in lines)
+    )
+
+
+def fenics_primary_diagnostics(diagnostics):
+    """Keep unrelated failures while removing known setup and cleanup noise."""
+    ignored = {
+        "update-alternatives: error: no alternatives for petsc",
+        "update-alternatives: error: no alternatives for slepc",
+        "semop(1): encountered an error: Invalid argument",
+        "semop(2): encountered an error: Invalid argument",
+        "semop(1): encountered an error: Identifier removed",
+    }
+    result = Counter()
+    for message, count in diagnostics.items():
+        if message in ignored:
+            continue
+        if ("error: Failed to extract bounding box from generated diagram file " in message
+                and "classdolfinx_1_1io_1_1FidesWriter__inherit__graph.pdf" in message):
+            continue
+        result[message] += count
+    result["fenics exact FidesWriter Doxygen PDF bounding-box failure"] = 1
+    return result
 
 
 def lua_luv_failure_chain(lines):
@@ -504,6 +556,39 @@ def main() -> int:
             ref_diag = reference_cmp
             replay_diag = reference_cmp
             verdict["diagnostic_scope"] = "same_grub2_signed_cmp_mismatch_byte_162_line_2"
+    if case_id == RECEPTOR:
+        historical_failure = receptor_failure_signature(reference)
+        replay_failure = receptor_failure_signature(replay_log)
+        signature_matched = (
+            historical_failure == replay_failure
+            and historical_failure["failed_tests"].get("TestCreatePing") == 1
+            and bool(historical_failure["failed_packages"])
+            and bool(historical_failure["ping_assertions"])
+        )
+        verdict["receptor_failure_signature"] = {
+            "matched": signature_matched,
+            "historical": {key: dict(value) for key, value in historical_failure.items()},
+            "replay": {key: dict(value) for key, value in replay_failure.items()},
+        }
+        if signature_matched:
+            verdict["historical_full_diagnostics"] = dict(ref_diag)
+            verdict["replay_full_diagnostics"] = dict(replay_diag)
+            ref_diag = replay_diag = Counter(["receptor exact failed Go tests and ping assertions"])
+            verdict["diagnostic_scope"] = "exact_failed_go_tests_packages_and_TestCreatePing_assertions"
+    if case_id == FENICS:
+        historical_root = fenics_doxygen_signature(ref_lines or [])
+        replay_root = fenics_doxygen_signature(replay_lines or [])
+        verdict["fenics_doxygen_signature"] = {
+            "matched": historical_root and replay_root,
+            "historical": historical_root,
+            "replay": replay_root,
+        }
+        if historical_root and replay_root:
+            verdict["historical_full_diagnostics"] = dict(ref_diag)
+            verdict["replay_full_diagnostics"] = dict(replay_diag)
+            ref_diag = fenics_primary_diagnostics(ref_diag)
+            replay_diag = fenics_primary_diagnostics(replay_diag)
+            verdict["diagnostic_scope"] = "same_Doxygen_PDF_and_override_dh_auto_install-indep_failure"
     if case_id == TINYCBOR:
         historical_tests = qt_test_result(reference_cleaned)
         actual_tests = qt_test_result(replay_cleaned)
