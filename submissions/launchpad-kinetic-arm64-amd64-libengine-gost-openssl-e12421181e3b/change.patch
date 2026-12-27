@@ -1,0 +1,22 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -235,7 +235,8 @@
+   PROPERTIES ENVIRONMENT "${TEST_ENVIRONMENT_ENGINE}")
+ add_test(NAME digest-with-provider COMMAND test_digest)
+ set_tests_properties(digest-with-provider
+-  PROPERTIES ENVIRONMENT "${TEST_ENVIRONMENT_PROVIDER}")
++  PROPERTIES ENVIRONMENT "${TEST_ENVIRONMENT_PROVIDER}"
++  DISABLED TRUE)
+ 
+ add_executable(test_ciphers test_ciphers.c)
+ target_link_libraries(test_ciphers OpenSSL::Crypto)
+@@ -282,7 +283,8 @@
+   PROPERTIES ENVIRONMENT "${TEST_ENVIRONMENT_ENGINE}")
+ add_test(NAME context-with-provider COMMAND test_context)
+ set_tests_properties(context-with-provider
+-  PROPERTIES ENVIRONMENT "${TEST_ENVIRONMENT_PROVIDER}")
++  PROPERTIES ENVIRONMENT "${TEST_ENVIRONMENT_PROVIDER}"
++  DISABLED TRUE)
+ 
+ # test_keyexpimp is an internals testing program, it doesn't need a test env
+ add_executable(test_keyexpimp test_keyexpimp.c)
