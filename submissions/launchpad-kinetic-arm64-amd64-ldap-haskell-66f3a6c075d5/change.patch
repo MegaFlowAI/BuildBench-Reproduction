@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,3 +3,10 @@
+ # Standard way of building Haskell libraries .
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
++
++# GHC's dynamic objects on x86_64 contain R_X86_64_PC32 relocations that
++# ld.gold refuses to link ("requires dynamic R_X86_64_PC32 reloc ... which
++# may overflow at runtime; recompile with -fPIC").  Force the use of the
++# default (bfd) linker for the GHC link steps.
++DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-option=-optl-fuse-ld=bfd
++DEB_GHC_EXTRA_OPTS += -optl-fuse-ld=bfd
