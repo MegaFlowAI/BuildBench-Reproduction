@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,5 +5,13 @@
+ DEB_CABAL_PACKAGE = language-c99
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# GHC's own linker driver is used to link the shared (dynamic) Haskell
++# libraries.  Passing the distribution LTO flags (-flto=auto
++# -ffat-lto-objects) through to it makes the LTO code generator emit
++# non-PIC relocations (R_X86_64_PC32) for the dynamic objects, which the
++# linker rejects with "recompile with -fPIC".  Drop the LTO flags from the
++# flags that hlibrary.mk forwards to GHC.
++DEB_BUILD_MAINT_OPTIONS = optimize=-lto
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
