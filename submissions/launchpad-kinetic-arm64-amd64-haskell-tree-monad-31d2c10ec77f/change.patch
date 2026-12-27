@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,4 +1,10 @@
+ #!/usr/bin/make -f
++
++# GHC does not produce LTO-compatible objects; passing the distro LTO
++# linker flags (-flto=auto) to the GHC link step makes ld.gold fail with
++# bogus "requires dynamic R_X86_64_PC32 reloc ... recompile with -fPIC"
++# errors. Disable the LTO build flag for this package.
++export DEB_BUILD_MAINT_OPTIONS = hardening=+all,-lto
+ 
+ DEB_SETUP_BIN_NAME = debian/hlibrary.setup
+ DEB_CABAL_PACKAGE = tree-monad
