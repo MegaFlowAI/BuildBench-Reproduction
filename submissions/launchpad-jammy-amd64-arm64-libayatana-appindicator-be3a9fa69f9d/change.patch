@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -68,6 +68,10 @@
+ 	dh_install -plibayatana-appindicator-doc --sourcedir=debian/tmp/gtk3
+ 
+ override_dh_missing-arch:
++	# The gtk-doc HTML belongs to the arch:all libayatana-appindicator-doc
++	# package, which is only installed during binary-indep. Drop it here so
++	# that binary-arch does not fail on files it is not supposed to install.
++	rm -rf debian/tmp/gtk3/usr/share/gtk-doc
+ 	dh_missing -plibayatana-appindicator1 --fail-missing --sourcedir=debian/tmp/gtk2
+ 	dh_missing -pgir1.2-ayatanaappindicator-0.1 --fail-missing --sourcedir=debian/tmp/gtk2
+ 	dh_missing -plibayatana-appindicator-dev --fail-missing --sourcedir=debian/tmp/gtk2

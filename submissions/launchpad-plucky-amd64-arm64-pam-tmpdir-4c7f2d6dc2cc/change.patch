@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -7,6 +7,12 @@
+ %:
+ 	dh $@ --with autoreconf
+ 
++override_dh_clean:
++	dh_clean
++	# The upstream tarball ships stale object files built on another
++	# architecture; remove them so they are not reused when linking.
++	rm -f *.o .libs/*.o
++
+ override_dh_auto_configure:
+ 	dh_auto_configure -- --with-pam-dir=/lib/$(DEB_HOST_MULTIARCH)/security 
+ 

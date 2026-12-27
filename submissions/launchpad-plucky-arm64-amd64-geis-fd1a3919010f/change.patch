@@ -1,0 +1,184 @@
+--- a/testsuite/geis2/gtest_gbe_configure_new_devices.cpp
++++ b/testsuite/geis2/gtest_gbe_configure_new_devices.cpp
+@@ -1,5 +1,7 @@
+ #include "gtest_grail_backend.h"
+ #include "x11_mocks.h"
++
++#include <string.h>
+ 
+ /*
+   Regression test for bug LP#1045785
+--- a/testsuite/geis2/gtest_gbe_direct_touch_coords.cpp
++++ b/testsuite/geis2/gtest_gbe_direct_touch_coords.cpp
+@@ -35,6 +35,7 @@
+   XITouchOwnershipEvent *ownership_event = 0;
+   int serial = 0;
+ 
++  memset(&event, 0, sizeof(event));
+   event.type = GenericEvent;
+   device_event = (XIDeviceEvent*)calloc(1, sizeof(XIDeviceEvent));
+   device_event->serial = serial++;
+--- a/testsuite/geis2/gtest_grail_backend.cpp
++++ b/testsuite/geis2/gtest_grail_backend.cpp
+@@ -206,6 +206,7 @@
+   XGenericEventCookie *xcookie = 0;
+   XIDeviceEvent *device_event = 0;
+ 
++  memset(&event, 0, sizeof(event));
+   event.type = GenericEvent;
+   device_event = (XIDeviceEvent*)calloc(1, sizeof(XIDeviceEvent));
+   device_event->serial = _xevent_serial_number++;
+@@ -243,6 +244,7 @@
+   XGenericEventCookie *xcookie = 0;
+   XITouchOwnershipEvent *ownership_event = 0;
+ 
++  memset(&event, 0, sizeof(event));
+   event.type = GenericEvent;
+   ownership_event = (XITouchOwnershipEvent*)calloc(1, sizeof(XITouchOwnershipEvent));
+   ownership_event->type = GenericEvent;
+--- a/testsuite/x11_mocks/x11_mocks.c
++++ b/testsuite/x11_mocks/x11_mocks.c
+@@ -7,6 +7,7 @@
+ #include <sys/eventfd.h>
+ #include <stdio.h>
+ #include <stdlib.h>
++#include <string.h>
+ #include <unistd.h>
+ 
+ int xmock_xi2_opcode = 42;
+@@ -45,10 +46,126 @@
+     printf("XMOCK: %s mock called.\n", function);
+ }
+ 
++/* Returns the number of bytes that are valid in the event pointed to by
++   'event'.  Callers are allowed to pass pointers to event structures that
++   are smaller than a full XEvent (for example XSyncAlarmNotifyEvent), so
++   copying sizeof(XEvent) bytes would read past the end of the object. */
++static size_t xmock_event_size(const XEvent *event)
++{
++  size_t size = sizeof(XEvent);
++
++  switch (event->type)
++  {
++    case KeyPress:
++    case KeyRelease:
++      size = sizeof(XKeyEvent);
++      break;
++    case ButtonPress:
++    case ButtonRelease:
++      size = sizeof(XButtonEvent);
++      break;
++    case MotionNotify:
++      size = sizeof(XMotionEvent);
++      break;
++    case EnterNotify:
++    case LeaveNotify:
++      size = sizeof(XCrossingEvent);
++      break;
++    case FocusIn:
++    case FocusOut:
++      size = sizeof(XFocusChangeEvent);
++      break;
++    case KeymapNotify:
++      size = sizeof(XKeymapEvent);
++      break;
++    case Expose:
++      size = sizeof(XExposeEvent);
++      break;
++    case GraphicsExpose:
++    case NoExpose:
++      size = sizeof(XGraphicsExposeEvent);
++      break;
++    case VisibilityNotify:
++      size = sizeof(XVisibilityEvent);
++      break;
++    case CreateNotify:
++      size = sizeof(XCreateWindowEvent);
++      break;
++    case DestroyNotify:
++      size = sizeof(XDestroyWindowEvent);
++      break;
++    case UnmapNotify:
++      size = sizeof(XUnmapEvent);
++      break;
++    case MapNotify:
++      size = sizeof(XMapEvent);
++      break;
++    case MapRequest:
++      size = sizeof(XMapRequestEvent);
++      break;
++    case ReparentNotify:
++      size = sizeof(XReparentEvent);
++      break;
++    case ConfigureNotify:
++      size = sizeof(XConfigureEvent);
++      break;
++    case ConfigureRequest:
++      size = sizeof(XConfigureRequestEvent);
++      break;
++    case GravityNotify:
++      size = sizeof(XGravityEvent);
++      break;
++    case ResizeRequest:
++      size = sizeof(XResizeRequestEvent);
++      break;
++    case CirculateNotify:
++      size = sizeof(XCirculateEvent);
++      break;
++    case CirculateRequest:
++      size = sizeof(XCirculateRequestEvent);
++      break;
++    case PropertyNotify:
++      size = sizeof(XPropertyEvent);
++      break;
++    case SelectionClear:
++      size = sizeof(XSelectionClearEvent);
++      break;
++    case SelectionRequest:
++      size = sizeof(XSelectionRequestEvent);
++      break;
++    case SelectionNotify:
++      size = sizeof(XSelectionEvent);
++      break;
++    case ColormapNotify:
++      size = sizeof(XColormapEvent);
++      break;
++    case ClientMessage:
++      size = sizeof(XClientMessageEvent);
++      break;
++    case MappingNotify:
++      size = sizeof(XMappingEvent);
++      break;
++    case GenericEvent:
++      size = sizeof(XGenericEventCookie);
++      break;
++    default:
++      /* Extension events (XInput2, XSync, ...) are not known here; the
++         caller is expected to pass a full XEvent in that case. */
++      break;
++  }
++
++  return size;
++}
++
+ void xmock_add_to_event_queue(const XEvent *event)
+ {
+   struct EventQueueItem *new_item = malloc(sizeof(struct EventQueueItem));
+-  new_item->event = *event;
++  /* The caller may pass a pointer to a smaller event structure (e.g.
++     XSyncAlarmNotifyEvent) that is not a full XEvent.  Only copy the
++     bytes that actually belong to the event to avoid reading past the
++     end of the caller's object. */
++  memset(&new_item->event, 0, sizeof(new_item->event));
++  memcpy(&new_item->event, event, xmock_event_size(event));
+   new_item->next = NULL;
+ 
+   if (!xmock_event_queue)
+@@ -369,6 +486,7 @@
+   (void)values_mask;
+ 
+   XSyncAlarmNotifyEvent alarm_notify;
++  memset(&alarm_notify, 0, sizeof(alarm_notify));
+   alarm_notify.type = xmock_xsync_event_base + XSyncAlarmNotify;
+   alarm_notify.alarm = _xmock_next_alarm;
+   alarm_notify.counter_value = values->trigger.wait_value;
