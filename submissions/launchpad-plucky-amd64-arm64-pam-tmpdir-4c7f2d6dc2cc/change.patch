@@ -1,0 +1,19 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -7,7 +7,16 @@
+ %:
+ 	dh $@ --with autoreconf
+ 
++# The upstream tarball ships prebuilt object files (and .libs/*.o) from the
++# maintainer's build.  dh_clean does not remove them, so on a foreign
++# architecture the linker picks up stale objects of the wrong ELF machine
++# type ("Relocations in generic ELF (EM: 62)").  Drop them before building.
++override_dh_clean:
++	dh_clean
++	rm -f *.o .libs/*.o
++
+ override_dh_auto_configure:
++	rm -f *.o .libs/*.o
+ 	dh_auto_configure -- --with-pam-dir=/lib/$(DEB_HOST_MULTIARCH)/security 
+ 
+ override_dh_fixperms:
