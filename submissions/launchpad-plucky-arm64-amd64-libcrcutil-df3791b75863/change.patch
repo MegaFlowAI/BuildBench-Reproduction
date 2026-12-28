@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -10,6 +10,13 @@
+ 
+ override_dh_auto_clean:
+ 	if [ -s Makefile ]; then $(MAKE) clean || true; fi
++
++# The upstream test binary runs an exhaustive performance benchmark suite by
++# default, which takes hours and makes the build time out.  Run only the
++# functional tests.
++override_dh_auto_test:
++	$(MAKE) crcutil_ut
++	./crcutil_ut --noperf
+ 
+ #override_dh_makeshlibs:
+ #	dh_makeshlibs -V
