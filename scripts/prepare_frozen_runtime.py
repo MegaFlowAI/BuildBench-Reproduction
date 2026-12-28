@@ -467,6 +467,62 @@ def biopython_blast_command(runtime, command):
     return "/usr/src/packages/SOURCES/buildbench-runtime"
 
 
+def v2ray_startup_command(runtime, command):
+    """Replay a slow first server, leaving the client, sockets and retry timers intact."""
+    helper = runtime / "input/buildbench-runtime"
+    helper.write_text(r"""#!/bin/sh
+set -eu
+tools=$(mktemp -d /tmp/buildbench-go.XXXXXXXX)
+cc -shared -fPIC -O2 -Wall -Werror -o "$tools/startup.so" -x c - <<'EOF'
+#include <limits.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+
+__attribute__((constructor)) static void cold_start(void) {
+    char exe[PATH_MAX];
+    ssize_t n = readlink("/proc/self/exe", exe, sizeof exe - 1);
+    if (n < 0) return;
+    exe[n] = 0;
+    const char *base = strrchr(exe, '/');
+    const char *marker = getenv("BB_COLD_START");
+    if (base && !strcmp(base, "/v2ray.test") && marker && unlink(marker) == 0)
+        usleep(4250000);
+}
+EOF
+cat >"$tools/exec" <<'EOF'
+#!/usr/bin/perl
+use strict;
+use warnings;
+use FindBin;
+if ($ARGV[0] !~ m{/scenarios\.test$}) { exec @ARGV or die $! }
+my $marker = "$FindBin::Bin/first-$$";
+$ENV{BB_COLD_START} = $marker;
+$ENV{LD_PRELOAD} = "$FindBin::Bin/startup.so";
+open(my $test, "-|", @ARGV) or die $!;
+$| = 1;
+while (<$test>) {
+    if (/^=== RUN\s+(\S+)/) {
+        my $name = $1;
+        unlink $marker;
+        if ($name eq "TestCommanderStats" || $name eq "TestDialV2Ray") {
+            open(my $first, ">", $marker) or die $!;
+            close $first;
+        }
+    }
+    print;
+}
+close $test;
+my $status = $?;
+unlink $marker;
+exit(($status & 127) ? 128 + ($status & 127) : $status >> 8);
+EOF
+chmod 755 "$tools/exec"
+exec env GOFLAGS="-exec=$tools/exec" """ + command + "\n", encoding="utf-8")
+    helper.chmod(0o755)
+    return "/usr/src/packages/SOURCES/buildbench-runtime"
+
+
 def pyinstrument_command(runtime, command):
     """Schedule a single preemption during profiler installation in the disposable chroot."""
     # stat_profile.c sets last_invocation before PyEval_SetProfile. A deschedule
@@ -786,10 +842,11 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
         command = jellyfish_command(runtime, command)
         conditions["attempts"] = 1
     if case_id == V2RAY_CORE:
-        # Two Go threads did not reproduce either recorded failure. Restore
-        # the original four-core Go scheduler width with the frozen inputs.
+        # InitializeServerConfigs waits two seconds without a readiness check.
+        # The original DialV2Ray server listened after the fifth connection.
+        command = v2ray_startup_command(runtime, command)
         conditions.update(historical["variants"]["two-go-threads"])
-        conditions.update({"vars": {"GOMAXPROCS": "4"}, "attempts": 10})
+        conditions.update({"vars": {"GOMAXPROCS": "4"}, "attempts": 1})
     if case_id == LIBINSANE:
         # The parallel link saw a partially written object.
         conditions.update({"cpus": 1, "attempts": 20, "timeout": 3600})
@@ -1017,6 +1074,9 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
         ),
         "runtime_test_order_adjustment": test_order_adjustment,
         "runtime_scheduler_probe": (
+            {"child": "v2ray.test", "first_server_delay_ms": 4250,
+             "scenarios": ["TestCommanderStats", "TestDialV2Ray"]}
+            if case_id == V2RAY_CORE else
             {"symbol": "QContactManager::fromUri", "delay_call": QTCONTACTS_DELAY_CALL,
              "delay_seconds": 310 if QTCONTACTS_DELAY_CALL else 0,
              "observed_signal_emission_calls": [46, 47, 48]}

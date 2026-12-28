@@ -495,7 +495,7 @@ class InputTests(unittest.TestCase):
     def test_go_scheduler_races_use_the_recorded_thread_width(self):
         expectations = {
             "launchpad-groovy-arm64-amd64-alertmanager-irc-relay-6dae554a134b": ("2", 10),
-            "launchpad-hirsute-arm64-amd64-golang-v2ray-core-3202fdcc8203": ("4", 10),
+            "launchpad-hirsute-arm64-amd64-golang-v2ray-core-3202fdcc8203": ("4", 1),
         }
         for cid, (threads, attempts) in expectations.items():
             with self.subTest(case=cid), tempfile.TemporaryDirectory() as temp:
