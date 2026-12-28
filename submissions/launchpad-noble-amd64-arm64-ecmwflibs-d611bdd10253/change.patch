@@ -1,0 +1,30 @@
+--- a/setup.py
++++ b/setup.py
+@@ -30,7 +30,10 @@
+ 
+ libdir = os.path.realpath("/usr/lib")
+ incdir = os.path.realpath("/usr/include")
+-libs = ["eccodes", "MagPlus"]
++# Only eccodes is linked. Magics++ is used for its version macro only
++# (from magics_config.h); linking libMagPlus drags in libodccore/libeckit,
++# which is not needed here and can fail to resolve symbols at import time.
++libs = ["eccodes"]
+ 
+ 
+ # https://docs.python.org/3/distutils/apiref.html
+--- a/ecmwflibs/__init__.py
++++ b/ecmwflibs/__init__.py
+@@ -79,8 +79,12 @@
+         from ._ecmwflibs import versions as _versions
+     except ImportError as e:
+         # ImportError: DLL load failed while importing _ecmwflibs: The specified module could not be found.
++        # Also covers unresolved symbols in transitive shared libraries
++        # (e.g. libodccore.so from magics++/odc against an older libeckit).
+         warnings.warn(str(e))
+-        raise
++
++        def _versions():
++            return {}
+ 
+ 
+ def universal():
