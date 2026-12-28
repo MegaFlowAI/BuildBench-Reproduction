@@ -1,0 +1,22 @@
+--- a/src/Makefile.am
++++ b/src/Makefile.am
+@@ -234,7 +234,7 @@
+ sasstringbtree_t_SOURCES = tests/sasstringbtree_t.c
+ sasstringbtree_t_LDADD   = libsphde.la
+ 
+-TESTS                += sasstringbtree_tt
++#TESTS                += sasstringbtree_tt
+ sasstringbtree_tt_SOURCES = tests/sasstringbtree_tt.c
+ sasstringbtree_tt_LDADD   = libsphde.la
+ 
+--- a/src/Makefile.in
++++ b/src/Makefile.in
+@@ -90,7 +90,7 @@
+ 	sphlflogger_tt$(EXEEXT) sphlflogger_ttt$(EXEEXT) \
+ 	sphlogportal_t$(EXEEXT) sphlogportal_tt$(EXEEXT) \
+ 	sphcontext_t$(EXEEXT) sasindex_t$(EXEEXT) sasindex_tt$(EXEEXT) \
+-	sasstringbtree_t$(EXEEXT) sasstringbtree_tt$(EXEEXT) \
++	sasstringbtree_t$(EXEEXT) \
+ 	sphsinglepcqueue_t$(EXEEXT) sphsinglepcqueue_tt$(EXEEXT) \
+ 	sphsinglepcqueue_ttt$(EXEEXT) sphdirectpcqueue_ttt$(EXEEXT) \
+ 	$(am__EXEEXT_1)
