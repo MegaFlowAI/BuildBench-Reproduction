@@ -38,7 +38,6 @@ EZTRACE = "launchpad-noble-arm64-amd64-eztrace-6704f0f70e95"
 FENICS = "launchpad-mantic-arm64-amd64-fenics-dolfinx-d7bc0ff9f8a5"
 PYTHON_APT = "launchpad-plucky-arm64-amd64-python-apt-f8750ff50ddf"
 RECEPTOR = "launchpad-noble-arm64-amd64-receptor-8f326a503236"
-GNOME_SHELL = "launchpad-oracular-arm64-amd64-gnome-shell-c7d8316b3552"
 PYFFTW = "launchpad-focal-arm64-amd64-pyfftw-f9b533c96808"
 GROOVY_PYTHON_CASES = {
     ALERTMANAGER,
@@ -577,12 +576,6 @@ def prepare(case_dir, runtime, settings):
             "sysctls": {"net.ipv4.ip_unprivileged_port_start": 1024},
             "attempts": 3,
         })
-    if case_id == GNOME_SHELL:
-        # Meson recorded this value for the failing closeWithActiveWindows
-        # test. Reuse the observed allocator setting while keeping the test
-        # source, package versions, and parallel test invocation unchanged.
-        conditions.setdefault("vars", {})["MALLOC_PERTURB_"] = "227"
-        conditions["attempts"] = 3
     if case_id in {
         "launchpad-resolute-amd64-arm64-gtk3bindings-fa3384ba04fa",
         "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84",
