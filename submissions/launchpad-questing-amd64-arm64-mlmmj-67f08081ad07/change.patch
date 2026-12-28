@@ -1,0 +1,11 @@
+--- a/src/mlmmj-send.c
++++ b/src/mlmmj-send.c
+@@ -651,5 +651,8 @@
+ 	} else if(deletewhensent)
+ 		unlink(mailfilename);
+ 
++	if (sendres)
++		return EXIT_FAILURE;
++
+ 	return EXIT_SUCCESS;
+ }
