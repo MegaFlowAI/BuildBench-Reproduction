@@ -1,0 +1,11 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,3 +3,8 @@
+ # Standard way of building Haskell libraries .
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
++
++# The dynamic objects of this library must be compiled position independent,
++# otherwise linking the shared library fails on architectures such as
++# x86_64 (R_X86_64_PC32 relocations against local symbols).
++DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-option=-fPIC
