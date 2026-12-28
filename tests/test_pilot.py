@@ -606,14 +606,15 @@ class InputTests(unittest.TestCase):
             prepare_frozen_runtime.prepare(case, runtime, settings)
             helper = (runtime / "input/buildbench-runtime").read_text(encoding="utf-8")
             self.assertIn(
-                "LOG_COMPILER=/usr/src/packages/SOURCES/buildbench-dqlite-log-compiler",
+                "mv /usr/bin/make /usr/bin/make.buildbench-real",
                 helper,
             )
             self.assertIn(
-                'MAKEFLAGS="${MAKEFLAGS:-} LOG_COMPILER=$LOG_COMPILER"',
+                "exec /usr/bin/make.buildbench-real "
+                "LOG_COMPILER=/usr/src/packages/SOURCES/buildbench-dqlite-log-compiler",
                 helper,
             )
-            self.assertIn("export LOG_COMPILER MAKEFLAGS", helper)
+            self.assertIn("chmod 0755 /usr/bin/make", helper)
             compiler = (runtime / "input/buildbench-dqlite-log-compiler").read_text()
             self.assertIn("--seed 3680394044", compiler)
             self.assertIn("--param num_records 993 --param disk_mode 0 cluster/restart", compiler)

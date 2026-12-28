@@ -272,9 +272,19 @@ def dqlite_recorded_seed_command(runtime, command):
     helper = runtime / "input/buildbench-runtime"
     helper.write_text(
         "#!/bin/sh\nset -eu\n"
-        "LOG_COMPILER=/usr/src/packages/SOURCES/buildbench-dqlite-log-compiler\n"
-        "MAKEFLAGS=\"${MAKEFLAGS:-} LOG_COMPILER=$LOG_COMPILER\"\n"
-        "export LOG_COMPILER MAKEFLAGS\n"
+        "# dpkg-buildpackage invokes make by its absolute path. Replace that\n"
+        "# executable inside the disposable build image so Automake receives\n"
+        "# LOG_COMPILER as a make command-line variable.\n"
+        "if [ ! -e /usr/bin/make.buildbench-real ]; then\n"
+        "  mv /usr/bin/make /usr/bin/make.buildbench-real\n"
+        "  cat > /usr/bin/make <<'BUILDBENCH_MAKE'\n"
+        "#!/bin/sh\n"
+        "exec /usr/bin/make.buildbench-real "
+        "LOG_COMPILER=/usr/src/packages/SOURCES/buildbench-dqlite-log-compiler "
+        "\"$@\"\n"
+        "BUILDBENCH_MAKE\n"
+        "  chmod 0755 /usr/bin/make\n"
+        "fi\n"
         "exec " + command + "\n",
         encoding="utf-8",
     )
