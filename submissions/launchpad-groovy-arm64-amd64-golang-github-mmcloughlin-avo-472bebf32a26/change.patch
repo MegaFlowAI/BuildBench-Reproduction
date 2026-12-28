@@ -1,0 +1,54 @@
+--- a/examples/dot/dot_test.go
++++ b/examples/dot/dot_test.go
+@@ -3,17 +3,30 @@
+ import (
+ 	"math/rand"
+ 	"testing"
++
++	"golang.org/x/sys/cpu"
+ )
+ 
+ //go:generate go run asm.go -out dot.s -stubs stub.go
+ 
++// requireAVX skips the test when the host CPU cannot execute the AVX/FMA3
++// instructions used by the generated assembly.
++func requireAVX(t *testing.T) {
++	t.Helper()
++	if !cpu.X86.HasAVX || !cpu.X86.HasFMA {
++		t.Skip("skipping: generated assembly requires AVX and FMA3")
++	}
++}
++
+ func TestEmpty(t *testing.T) {
++	requireAVX(t)
+ 	if Dot(nil, nil) != 0.0 {
+ 		t.Fatal("expect dot product of empty vectors to be zero")
+ 	}
+ }
+ 
+ func TestLengths(t *testing.T) {
++	requireAVX(t)
+ 	const epsilon = 0.00001
+ 	for n := 0; n < 1000; n++ {
+ 		x, y := RandomVector(n), RandomVector(n)
+--- a/examples/geohash/geohash_test.go
++++ b/examples/geohash/geohash_test.go
+@@ -1,10 +1,17 @@
+ package geohash
+ 
+-import "testing"
++import (
++	"testing"
++
++	"golang.org/x/sys/cpu"
++)
+ 
+ //go:generate go run asm.go -out geohash.s -stubs stub.go
+ 
+ func TestEncodeIntMountEverest(t *testing.T) {
++	if !cpu.X86.HasBMI2 {
++		t.Skip("skipping: generated assembly requires BMI2")
++	}
+ 	if EncodeInt(27.988056, 86.925278) != 0xceb7f254240fd612 {
+ 		t.Fail()
+ 	}
