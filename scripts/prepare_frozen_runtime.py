@@ -537,12 +537,11 @@ def meson_seed_command(
         raise ValueError("targeted Meson repetition requires target and allocator perturbation")
     python_code = r"""
 import json, os, random, runpy, subprocess, sys
-seed = __SEED__
 target = __TARGET__
 targeted_repeats = __TARGETED_REPEATS__
 malloc_perturb = __MALLOC_PERTURB__
 sys.argv[0] = "/usr/bin/meson"
-random.seed(seed)
+random.seed(__SEED__)
 exit_code = 0
 try:
     runpy.run_path(sys.argv[0], run_name="__main__")

@@ -682,7 +682,8 @@ class InputTests(unittest.TestCase):
             helper = (runtime / "input/buildbench-runtime").read_text(encoding="utf-8")
             self.assertIn("targeted_repeats = 63", helper)
             self.assertIn('target = "closeWithActiveWindows"', helper)
-            self.assertIn("env[\"MALLOC_PERTURB_\"] = str(227)", helper)
+            self.assertIn("malloc_perturb = 227", helper)
+            self.assertIn("env[\"MALLOC_PERTURB_\"] = str(malloc_perturb)", helper)
             self.assertIn(
                 '["/usr/bin/meson", "test", "--no-rebuild", '
                 '"--timeout-multiplier", "3", target]',
