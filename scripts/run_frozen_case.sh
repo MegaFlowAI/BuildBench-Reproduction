@@ -7,6 +7,13 @@ workspace=$(realpath "$2")
 runtime_image=$3
 patch_file=${4:-}
 
+network_name=none
+if [[ "$(basename "$case_dir")" == launchpad-questing-arm64-amd64-inetutils-4a8b233bde7d ]]; then
+    network_name="buildbench-inetutils-${GITHUB_RUN_ID:-$$}-${GITHUB_RUN_ATTEMPT:-1}"
+    docker network create --internal --driver bridge "$network_name" >/dev/null
+    trap 'docker network rm "$network_name" >/dev/null 2>&1 || true' EXIT
+fi
+
 mkdir -p "$workspace"
 python3 scripts/fix_frozen_case.py "$case_dir"
 reference="$case_dir/logs/target-failure.log"
@@ -85,36 +92,6 @@ run_validator() {
     fi
     local code=0
     local container_name="buildbench-$(basename "$result_root")"
-    local -a validator_command=("$runtime_image" --input "$runtime_case" --output "$output")
-    if [[ "$(basename "$root")" == launchpad-questing-arm64-amd64-inetutils-4a8b233bde7d ]]; then
-        # Docker's isolated network namespace has no usable loopback address.
-        # Launchpad's build chroot did; restore only lo, with no external network.
-        local loopback_script
-        loopback_script=$(cat <<'PY'
-import fcntl
-import runpy
-import socket
-import struct
-import sys
-
-sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-name = b"lo"
-def sockaddr(value):
-    return struct.pack("16sH2x4s8x8x", name, socket.AF_INET,
-                       socket.inet_aton(value))
-fcntl.ioctl(sock.fileno(), 0x8916, sockaddr("127.0.0.1"))
-fcntl.ioctl(sock.fileno(), 0x891c, sockaddr("255.0.0.0"))
-request = struct.pack("16sH22x", name, 0)
-flags = struct.unpack_from("H", fcntl.ioctl(sock.fileno(), 0x8913, request), 16)[0]
-fcntl.ioctl(sock.fileno(), 0x8914, struct.pack("16sH22x", name, flags | 1))
-print("[buildbench-inetutils] IPv4 loopback enabled", file=sys.stderr)
-sys.argv[0] = "/opt/docker-validator/bin/build-case"
-runpy.run_path(sys.argv[0], run_name="__main__")
-PY
-)
-        docker_args+=(--entrypoint python3)
-        validator_command=("$runtime_image" -c "$loopback_script" --input "$runtime_case" --output "$output")
-    fi
     local started=$SECONDS
     local monitor_pid=
     if [[ "$(basename "$root")" == launchpad-oracular-amd64-arm64-qtcontacts-sqlite-40ab5e5a848d ]]; then
@@ -123,13 +100,13 @@ PY
         monitor_pid=$!
     fi
     set +e
-    "${timeout_args[@]}" docker run --name "$container_name" --rm --network none --privileged "${docker_args[@]}" \
+    "${timeout_args[@]}" docker run --name "$container_name" --rm --network "$network_name" --privileged "${docker_args[@]}" \
         -e HOME=/tmp -e TMPDIR=/tmp \
         -e BUILD_BENCH_ATTEMPT="$attempt_number" \
         -e BUILD_CASE_ISOLATED_WORKER=1 -e BUILD_CASE_VM_TYPE=chroot \
         --mount "type=bind,src=$runtime_case,dst=$runtime_case,readonly" \
         --mount "type=bind,src=$result_root,dst=$result_root" \
-        "${validator_command[@]}" \
+        "$runtime_image" --input "$runtime_case" --output "$output" \
         2>&1 | tee "$workspace/validator-$label.log" >&2
     code=${PIPESTATUS[0]}
     set -e
