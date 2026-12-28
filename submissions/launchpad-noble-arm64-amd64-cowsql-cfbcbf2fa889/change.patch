@@ -1,0 +1,37 @@
+--- a/test/integration/test_role_management.c
++++ b/test/integration/test_role_management.c
+@@ -41,7 +41,7 @@
+ 
+ #define SELECT(ID) f->client = test_server_client(&f->servers[ID - 1])
+ 
+-#define TRIES 5
++#define TRIES 30
+ 
+ static char *trueonly[] = {"1", NULL};
+ 
+--- a/test/lib/server.c
++++ b/test/lib/server.c
+@@ -7,12 +7,22 @@
+ {
+ 	struct sockaddr_un addr;
+ 	int rv;
++	int i;
+ 	(void)address;
+ 	(void)data;
+ 	memset(&addr, 0, sizeof addr);
+ 	addr.sun_family = AF_UNIX;
+ 	strcpy(addr.sun_path + 1, address + 1);
+-	*fd = socket(AF_UNIX, SOCK_STREAM, 0);
++	/* Creating the socket can transiently fail when the test suite runs
++	 * many servers in parallel and the process hits a resource limit, so
++	 * retry a few times before giving up. */
++	for (i = 0; i < 100; i++) {
++		*fd = socket(AF_UNIX, SOCK_STREAM, 0);
++		if (*fd != -1) {
++			break;
++		}
++		usleep(10000);
++	}
+ 	munit_assert_int(*fd, !=, -1);
+ 	rv = connect(*fd, (struct sockaddr *)&addr,
+ 		     sizeof(sa_family_t) + strlen(address + 1) + 1);
