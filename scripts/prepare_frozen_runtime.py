@@ -594,10 +594,11 @@ def prepare(case_dir, runtime, settings):
         # and collect independent outcomes instead of injecting a failure.
         conditions["attempts"] = 5
     if case_id == V2RAY_CORE:
-        # The original CommanderStats and DialV2Ray failures did not recur in
-        # the default worker profile. Probe the catalogued Go scheduler width
-        # while preserving the frozen source and package versions.
-        conditions.update(historical["variants"]["two-go-threads"])
+        # Both historical socket failures can occur before the child process
+        # listens; the tests only sleep two seconds after starting it. The
+        # earlier GOMAXPROCS=2 probe passed six times. Run with Go's recorded
+        # default scheduler and unchanged tests to check startup timing.
+        conditions.update({"attempts": 3, "timeout": 2700})
     if case_id in {LIBINSANE, ZIM_TOOLS}:
         # The official libinsane parallel link saw a partially written object;
         # zim-tools' parallel test run crashed in zimcheck. A one-CPU quota
