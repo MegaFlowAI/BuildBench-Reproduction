@@ -1,0 +1,40 @@
+--- a/include/arch-x86-64.h
++++ b/include/arch-x86-64.h
+@@ -17,21 +17,27 @@
+ #define SYSCALLS32 syscalls_i386
+ #define SYSCALLS64 syscalls_x86_64
+ 
++/*
++ * The 32-bit (i386) ABI passes the 6th argument in %ebp, so we have to
++ * load it there before doing the int $0x80.
++ *
++ * We must not list %rbp as a clobber (nor let the compiler pick it as an
++ * operand register): GCC refuses to compile an asm that clobbers the frame
++ * pointer when one is in use, which is the case with -fno-omit-frame-pointer
++ * (enabled by default in the Ubuntu/Debian hardening build flags).
++ *
++ * Instead we save/restore %rbp around the syscall inside the asm itself and
++ * pass the 6th argument through a register that the compiler is free to
++ * allocate.  The syscall clobbers %rcx and %r11, which are declared as
++ * clobbers below.
++ */
+ #define DO_32_SYSCALL \
+ 	__asm__ volatile ( \
+ 		"pushq %%rbp\n\t" \
+-		"pushq %%r8\n\t" \
+-		"pushq %%r9\n\t" \
+-		"pushq %%r10\n\t" \
+-		"pushq %%r11\n\t" \
+ 		"movq %7, %%rbp\n\t" \
+ 		"int $0x80\n\t" \
+-		"popq %%r11\n\t" \
+-		"popq %%r10\n\t" \
+-		"popq %%r9\n\t" \
+-		"popq %%r8\n\t" \
+ 		"popq %%rbp\n\t" \
+ 		: "=a" (__res) \
+-		: "0" (call),"b" ((long)(a1)),"c" ((long)(a2)),"d" ((long)(a3)), "S" ((long)(a4)),"D" ((long)(a5)), "g" ((long)(a6)) \
+-		: "%rbp" /* mark EBP reg as dirty */ \
++		: "0" (call),"b" ((long)(a1)),"c" ((long)(a2)),"d" ((long)(a3)), "S" ((long)(a4)),"D" ((long)(a5)), "r" ((long)(a6)) \
++		: "rcx", "r11", "memory" \
+ 	);
