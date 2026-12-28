@@ -1,0 +1,37 @@
+--- a/src/metadata.cpp
++++ b/src/metadata.cpp
+@@ -73,19 +73,27 @@
+ 
+   virtual bool checkMetadata(const Metadata& m) const = 0;
+ 
+-  static const MetadataComplexCheckBase* getLastCheck() { return last; }
++  static const MetadataComplexCheckBase* getLastCheck() { return last(); }
+ 
+ private: // functions
+-  static const MetadataComplexCheckBase* last;
++  // The head of the list of registered checks is kept in a function-local
++  // static so that it is guaranteed to be initialized before any
++  // MetadataComplexCheckBase object (which may live in another translation
++  // unit) is constructed. Using a namespace-scope static here would make the
++  // registration order dependent on the (unspecified) order of dynamic
++  // initialization of non-local variables across translation units.
++  static const MetadataComplexCheckBase*& last()
++  {
++    static const MetadataComplexCheckBase* lastCheck = nullptr;
++    return lastCheck;
++  }
+ };
+-
+-const MetadataComplexCheckBase* MetadataComplexCheckBase::last = nullptr;
+ 
+ MetadataComplexCheckBase::MetadataComplexCheckBase(const std::string& desc)
+   : description(desc)
+-  , prev(last)
+-{
+-  last = this;
++  , prev(last())
++{
++  last() = this;
+ }
+ 
+ MetadataComplexCheckBase::~MetadataComplexCheckBase()
