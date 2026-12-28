@@ -1,0 +1,35 @@
+--- a/cvd_src/convolution.cc
++++ b/cvd_src/convolution.cc
+@@ -1,6 +1,8 @@
+ #include "cvd/convolution.h"
+ #include <algorithm>
++#include <cassert>
+ #include <cmath>
++#include <vector>
+ using namespace std;
+ 
+ namespace CVD
+@@ -270,7 +272,10 @@
+ 		}
+ 
+ 		{
+-			const double i_plus = p[1];
++			// p now points one element before the start of the row (or at
++			// the start of the row if w == 0). Use the first pixel of the
++			// row as the boundary value instead of reading out of bounds.
++			const double i_plus = in[i][0];
+ 			double y0 = i_plus - (b0 * y1 + b1 * y2 + b2 * y3);
+ 			y3 = y2;
+ 			y2 = y1;
+@@ -339,7 +344,10 @@
+ 		}
+ 
+ 		{
+-			const double i_plus = in[stride];
++			// in now points one row before the start of the column (or at
++			// the start of the column if h == 0). Use the first pixel of the
++			// column as the boundary value instead of reading out of bounds.
++			const double i_plus = out[0][i];
+ 			double y0 = i_plus - (b0 * y1 + b1 * y2 + b2 * y3);
+ 			y3 = y2;
+ 			y2 = y1;
