@@ -1,0 +1,140 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,8 +1,4 @@
+ #!/usr/bin/make -f
+-
+-ifneq (,$(filter $(DEB_HOST_ARCH), armel armhf))
+-export DEB_CFLAGS_MAINT_STRIP = -Werror=implicit-function-declaration
+-endif
+ 
+ %:
+ 	dh $@ --with javahelper
+--- a/src/RawImp.c
++++ b/src/RawImp.c
+@@ -75,8 +75,15 @@
+ #include <string.h>
+ #include <stdlib.h>
+ #include <errno.h>
++/* Port I/O (ioperm/inb/outb/...) only exists on x86.  On other
++   architectures sys/io.h is either missing or does not provide these
++   functions, so the Raw/Bus native methods are stubbed out below. */
+ #if defined (__amd64__) || defined(__i386__)
++#define RXTX_HAVE_PORT_IO 1
+ #include <sys/io.h>
++#endif
++#if defined(__aarch64__) || defined(__arm64__)
++#undef RXTX_HAVE_PORT_IO
+ #endif
+ #include <sys/ioctl.h>
+ #include <sys/param.h>
+@@ -122,6 +129,7 @@
+                 this function and it turns out to be permissions on the 
+                 device file or bios has the device disabled.
+ ----------------------------------------------------------*/ 
++#ifdef RXTX_HAVE_PORT_IO
+ JNIEXPORT jint JNICALL Java_gnu_io_RawPort_open( 
+ 	JNIEnv *env, 
+ 	jobject jobj,
+@@ -135,6 +143,20 @@
+ 	throw_java_exception( env, IO_EXCEPTION, "open", strerror( errno ) );
+ 	return -1;
+ }
++#else /* !RXTX_HAVE_PORT_IO */
++JNIEXPORT jint JNICALL Java_gnu_io_RawPort_open( 
++	JNIEnv *env, 
++	jobject jobj,
++	jint ciAddress 
++	)
++{
++	(void) jobj;
++	(void) ciAddress;
++	throw_java_exception( env, IO_EXCEPTION, "open",
++		"raw port I/O is not supported on this architecture" );
++	return -1;
++}
++#endif /* RXTX_HAVE_PORT_IO */
+ 
+ /*----------------------------------------------------------
+ RawPort.nativeClose
+@@ -144,6 +166,7 @@
+    return:      none
+    exceptions:  none
+ ----------------------------------------------------------*/ 
++#ifdef RXTX_HAVE_PORT_IO
+ JNIEXPORT jint JNICALL Java_gnu_io_RawPort_nativeClose( JNIEnv *env,
+ 	jobject jobj )
+ {
+@@ -156,6 +179,16 @@
+ 	throw_java_exception( env, IO_EXCEPTION, "close", "failed" );
+ 	return -1;
+ }
++#else /* !RXTX_HAVE_PORT_IO */
++JNIEXPORT jint JNICALL Java_gnu_io_RawPort_nativeClose( JNIEnv *env,
++	jobject jobj )
++{
++	(void) jobj;
++	throw_java_exception( env, IO_EXCEPTION, "close",
++		"raw port I/O is not supported on this architecture" );
++	return -1;
++}
++#endif /* RXTX_HAVE_PORT_IO */
+ 
+ /*----------------------------------------------------------
+ RawPort.Java_Bus_read8
+@@ -165,6 +198,7 @@
+    return:      none
+    exceptions:  none
+ ----------------------------------------------------------*/
++#ifdef RXTX_HAVE_PORT_IO
+ JNIEXPORT jint JNICALL Java_Bus_read8
+   (JNIEnv * env, jobject poObj, jint piPort)
+ {
+@@ -241,6 +275,48 @@
+ {
+ 	outl((unsigned) piData ,(unsigned) piPort);
+ }
++#else /* !RXTX_HAVE_PORT_IO */
++/* No port I/O instructions on this architecture: provide stubs so the
++   JNI symbols still exist and the library links. */
++JNIEXPORT jint JNICALL Java_Bus_read8
++  (JNIEnv * env, jobject poObj, jint piPort)
++{
++	(void) env; (void) poObj; (void) piPort;
++	return 0;
++}
++
++JNIEXPORT void JNICALL Java_Bus_write8
++  (JNIEnv * env, jobject poObj, jint piData, jint piPort)
++{
++	(void) env; (void) poObj; (void) piData; (void) piPort;
++}
++
++JNIEXPORT jint JNICALL Java_Bus_read16
++  (JNIEnv * env, jobject poObj, jint piPort)
++{
++	(void) env; (void) poObj; (void) piPort;
++	return 0;
++}
++
++JNIEXPORT void JNICALL Java_Bus_write16
++  (JNIEnv * env, jobject poObj, jint piPort, jint piData)
++{
++	(void) env; (void) poObj; (void) piPort; (void) piData;
++}
++
++JNIEXPORT jint JNICALL Java_Bus_read32
++  (JNIEnv * env, jobject poObj, jint piPort)
++{
++	(void) env; (void) poObj; (void) piPort;
++	return 0;
++}
++
++JNIEXPORT void JNICALL Java_Bus_write32
++  (JNIEnv * env, jobject poObj, jint piPort, jint piData)
++{
++	(void) env; (void) poObj; (void) piPort; (void) piData;
++}
++#endif /* RXTX_HAVE_PORT_IO */
+ 
+ /* these need implementation or stumping.  Happy coding */
+ 
