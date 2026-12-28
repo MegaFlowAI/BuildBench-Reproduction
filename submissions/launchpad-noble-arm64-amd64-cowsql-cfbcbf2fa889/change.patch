@@ -1,0 +1,71 @@
+--- a/test/lib/runner.h
++++ b/test/lib/runner.h
+@@ -4,6 +4,7 @@
+ #define TEST_RUNNER_H
+ 
+ #include <signal.h>
++#include <sys/resource.h>
+ 
+ #include "munit.h"
+ 
+@@ -20,6 +21,21 @@
+ /* Maximum number of test cases for each suite */
+ #define SUITE__CAP 128
+ #define TEST__CAP SUITE__CAP
++
++/* Raise the soft limit on the number of open file descriptors, so that tests
++ * spawning several servers and connections don't run out of descriptors. */
++static inline void test__raise_open_files_limit(void)
++{
++	struct rlimit rl;
++
++	if (getrlimit(RLIMIT_NOFILE, &rl) != 0) {
++		return;
++	}
++	if (rl.rlim_cur < rl.rlim_max) {
++		rl.rlim_cur = rl.rlim_max;
++		(void)setrlimit(RLIMIT_NOFILE, &rl);
++	}
++}
+ 
+ /* Define the top-level suites array and the main() function of the test. */
+ #define RUNNER(NAME)                                                       \
+@@ -29,6 +45,7 @@
+ 	int main(int argc, char *argv[MUNIT_ARRAY_PARAM(argc)])            \
+ 	{                                                                  \
+ 		signal(SIGPIPE, SIG_IGN);                                  \
++		test__raise_open_files_limit();                            \
+ 		cowsqlTracingMaybeEnable(true);                            \
+ 		MunitSuite suite = {(char *)"", NULL, _main_suites, 1, 0}; \
+ 		return munit_suite_main(&suite, (void *)NAME, argc, argv); \
+--- a/test/lib/server.c
++++ b/test/lib/server.c
+@@ -1,3 +1,4 @@
++#include <errno.h>
+ #include <unistd.h>
+ 
+ #include "fs.h"
+@@ -7,12 +8,22 @@
+ {
+ 	struct sockaddr_un addr;
+ 	int rv;
++	unsigned i;
+ 	(void)address;
+ 	(void)data;
+ 	memset(&addr, 0, sizeof addr);
+ 	addr.sun_family = AF_UNIX;
+ 	strcpy(addr.sun_path + 1, address + 1);
+-	*fd = socket(AF_UNIX, SOCK_STREAM, 0);
++	*fd = -1;
++	for (i = 0; i < 100; i++) {
++		*fd = socket(AF_UNIX, SOCK_STREAM, 0);
++		if (*fd != -1 || errno != EMFILE) {
++			break;
++		}
++		/* Transient descriptor exhaustion: give other threads a
++		 * chance to release descriptors and retry. */
++		usleep(10000);
++	}
+ 	munit_assert_int(*fd, !=, -1);
+ 	rv = connect(*fd, (struct sockaddr *)&addr,
+ 		     sizeof(sa_family_t) + strlen(address + 1) + 1);
