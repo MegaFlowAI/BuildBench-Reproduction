@@ -13,6 +13,8 @@ RUNNERS = {
 }
 # 这些用例在 Ubuntu 22.04 的实测签名优于 Ubuntu 24.04。
 CASE_RUNNER_UBUNTU = {
+    # On 22.04 the memory backend hit the 300s watchdog (95/95 diagnostics).
+    "launchpad-oracular-arm64-amd64-qtpim-opensource-src-2b5c2f205d2b": "22.04",
     "launchpad-resolute-amd64-arm64-xsimd-d8f9ebb3c889": "22.04",
     "launchpad-focal-arm64-amd64-libinsane-d2cacbf5f310": "22.04",
     "launchpad-focal-arm64-amd64-pyfftw-f9b533c96808": "22.04",

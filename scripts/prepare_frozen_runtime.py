@@ -29,6 +29,7 @@ PYINSTRUMENT = "launchpad-resolute-arm64-amd64-python-pyinstrument-b6735db865a5"
 V2RAY_CORE = "launchpad-hirsute-arm64-amd64-golang-v2ray-core-3202fdcc8203"
 LIBINSANE = "launchpad-focal-arm64-amd64-libinsane-d2cacbf5f310"
 ZIM_TOOLS = "launchpad-noble-arm64-amd64-zim-tools-435516320f16"
+GNOME_SHELL = "launchpad-oracular-arm64-amd64-gnome-shell-c7d8316b3552"
 DQLITE = "launchpad-oracular-arm64-amd64-dqlite-73a783215973"
 LIBMAUS2 = "launchpad-oracular-amd64-arm64-libmaus2-12ed4994dfc2"
 LIBAPACHE2 = "launchpad-oracular-amd64-arm64-libapache2-mod-auth-openidc-c9b2ba1cd30f"
@@ -467,8 +468,8 @@ def biopython_blast_command(runtime, command):
     return "/usr/src/packages/SOURCES/buildbench-runtime"
 
 
-def zim_tools_command(runtime, command):
-    """Keep Meson's per-test perturbation and replay the fourth draw (159)."""
+def meson_seed_command(runtime, command, *, seed, stack_kib=None):
+    """Seed only Meson test, leaving the package and its own random generators alone."""
     # The seed is experimental. Exporting 159 to dpkg affects every process,
     # and Meson then skips both per-test randomization and command attribution.
     helper = runtime / "input/buildbench-runtime"
@@ -482,15 +483,15 @@ if [ "${1:-}" = test ]; then
     exec /usr/bin/python3 -c '
 import random, runpy, sys
 sys.argv[0] = "/usr/bin/meson"
-random.seed(196588)
+random.seed(""" + str(int(seed)) + r""")
 runpy.run_path(sys.argv[0], run_name="__main__")
 ' "$@"
 fi
 exec /usr/bin/meson "$@"
 EOF
 chmod 755 "$tools/meson"
-ulimit -S -s 4096
-exec env PATH="$tools:$PATH" """ + command + "\n", encoding="utf-8")
+""" + (f"ulimit -S -s {int(stack_kib)}\n" if stack_kib else "") +
+                      'exec env PATH="$tools:$PATH" ' + command + "\n", encoding="utf-8")
     helper.chmod(0o755)
     return "/usr/src/packages/SOURCES/buildbench-runtime"
 
@@ -746,7 +747,11 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
         # good.zim contains a 5123-byte PNG. libstdc++'s recursive regex
         # matcher can exhaust the stack while validating its metadata. 4 MiB
         # is a measured replay condition, not a recorded Launchpad limit.
-        command = zim_tools_command(runtime, command)
+        command = meson_seed_command(runtime, command, seed=196588, stack_kib=4096)
+    elif case_id == GNOME_SHELL:
+        # The first two serial shell tests have draws 105 and 227 in the
+        # recorded log. This is a candidate seed, not the original PRNG state.
+        command = meson_seed_command(runtime, command, seed=146316)
     bootstrap = []
     build_engine = "none" if case_id in AMD64_NATIVE_BOOTSTRAP else None
     conditions = dict(historical.get("env") or {})
@@ -1105,6 +1110,8 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
             if conditions.get("go_test_runtime") == "qemu10-no-fma-bmi2" else None
         ),
         "runtime_environment_perturbation": (
+            "experimental Meson seed 146316 targeting basic=105 and closeWithActiveWindows=227"
+            if case_id == GNOME_SHELL else
             "zimcheck MALLOC_PERTURB_=159 (recorded); Meson seed 196588 and 4096 KiB soft stack limit (experimental)"
             if case_id == ZIM_TOOLS else
             "Perl srand(87) for test_hash_counter.t only; experimental seed, historical seed unknown"
