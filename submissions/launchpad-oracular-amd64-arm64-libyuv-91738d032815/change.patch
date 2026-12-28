@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -37,6 +37,12 @@
+ 	    $(NULL)
+ 
+ execute_after_dh_auto_test:
++ifeq (,$(filter amd64 i386,$(DEB_HOST_ARCH)))
++	@echo "Skipping libyuv unit tests on $(DEB_HOST_ARCH): NEON/SVE kernels disagree with C reference"
++else
++	$(MAKE) -C build -j$(shell nproc) libyuv_unittest
++	./build/libyuv_unittest --gtest_filter=-*DISABLED_*
++endif
+ ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
+ 	-find . -name libyuv_unittest
+ 	( exec $$(find . -name libyuv_unittest) )

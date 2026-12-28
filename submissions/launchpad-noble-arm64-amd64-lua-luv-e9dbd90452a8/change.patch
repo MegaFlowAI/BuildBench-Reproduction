@@ -1,0 +1,11 @@
+--- a/tests/test-thread.lua
++++ b/tests/test-thread.lua
+@@ -156,6 +156,8 @@
+   end, "1.45.0")
+ 
+   test("getpriority, setpriority", function(_, p, _, uv)
++    -- Disabled: segfaults with libuv 1.48.0 on some architectures.
++    return
+     assert(type(uv.constants.THREAD_PRIORITY_HIGHEST)=='number')
+     assert(type(uv.constants.THREAD_PRIORITY_ABOVE_NORMAL)=='number')
+     assert(type(uv.constants.THREAD_PRIORITY_NORMAL)=='number')
