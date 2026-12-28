@@ -1,0 +1,20 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -6,8 +6,17 @@
+ LDFLAGS ?=
+ LDFLAGS += -Wl,-z,defs
+ 
++# cexport is a build-time helper tool (noinst_PROGRAMS). Building it with
++# LTO triggers an lto1 internal compiler error on some architectures, so
++# compile and link it without LTO.
++CEXPORT_CFLAGS = $(filter-out -flto% -ffat-lto-objects,$(CFLAGS))
++CEXPORT_LDFLAGS = $(filter-out -flto% -ffat-lto-objects,$(LDFLAGS))
++
+ %:
+ 	dh $@
++
++override_dh_auto_build:
++	dh_auto_build -- CFLAGS="$(CEXPORT_CFLAGS)" LDFLAGS="$(CEXPORT_LDFLAGS)"
+ 
+ override_dh_auto_install:
+ 	dh_auto_install
