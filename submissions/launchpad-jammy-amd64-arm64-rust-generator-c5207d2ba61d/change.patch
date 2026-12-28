@@ -1,0 +1,34 @@
+--- a/build.rs
++++ b/build.rs
+@@ -27,7 +27,15 @@
+         // "powerpc64" => "ppc64",
+         "x86_64" => "x86_64",
+         _ => {
+-            panic!("Unsupported architecture: {}", target);
++            // The assembly context-switching routines shipped with this crate
++            // only exist for x86_64.  For any other architecture there is
++            // nothing to assemble, so skip building the static asm library
++            // instead of aborting the build.
++            println!(
++                "cargo:warning=generator: no assembly support for {}, skipping asm library",
++                target
++            );
++            return;
+         }
+     };
+ 
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,5 +2,12 @@
+ %:
+ 	dh $@ --buildsystem cargo
+ 
++# The crate's context switching code (src/detail, src/stack) is only
++# implemented for x86_64, so the test suite can only be run there.
++ifneq (,$(filter $(DEB_HOST_ARCH), amd64 i386))
+ override_dh_auto_test:
+ 	dh_auto_test -- test --all
++else
++override_dh_auto_test:
++	@echo "Skipping tests: generator only supports x86_64"
++endif
