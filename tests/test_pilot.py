@@ -104,21 +104,27 @@ class VerdictTests(unittest.TestCase):
 
     def test_zim_tools_requires_the_recorded_allocator_fault_in_metadata_test(self):
         official = [
+            "4/4 zimcheck-test FAIL 0.20s killed by signal 11 SIGSEGV",
+            "test:         zimcheck-test",
+            "result:       killed by signal 11 SIGSEGV",
             "command: MALLOC_PERTURB_=159 /build/test/zimcheck-test",
             "[ RUN      ] zimfilechecks.test_metadata",
             "[INFO] Checking metadata...",
-            "result: killed by signal 11 SIGSEGV",
         ]
         self.assertTrue(compare.zim_tools_failure_signature(official)["matched"])
         wrong_test = official.copy()
-        wrong_test[1] = "[ RUN      ] zimfilechecks.test_checksum"
+        wrong_test[4] = "[ RUN      ] zimfilechecks.test_checksum"
         self.assertFalse(compare.zim_tools_failure_signature(wrong_test)["matched"])
         wrong_perturb = official.copy()
-        wrong_perturb[0] = "command: MALLOC_PERTURB_=158 /build/test/zimcheck-test"
+        wrong_perturb[3] = "command: MALLOC_PERTURB_=158 /build/test/zimcheck-test"
         self.assertFalse(compare.zim_tools_failure_signature(wrong_perturb)["matched"])
         success = official.copy()
-        success[-1] = "result: exit status 0"
+        success[2] = "result: exit status 0"
         self.assertFalse(compare.zim_tools_failure_signature(success)["matched"])
+        for bad in (official + ["[       OK ] zimfilechecks.test_metadata (1 ms)"],
+                    official + ["[ RUN      ] zimfilechecks.test_favicon"],
+                    official[:3] + ["test: tools-test"] + official[3:]):
+            self.assertFalse(compare.zim_tools_failure_signature(bad)["matched"])
 
     def test_v2ray_socket_errors_are_not_interchangeable(self):
         with tempfile.TemporaryDirectory() as tmp:

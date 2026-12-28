@@ -72,23 +72,36 @@ def lua_luv_failure_chain(lines):
 
 
 def zim_tools_failure_signature(lines):
-    """Require the allocator, failing gtest case and SIGSEGV in that order."""
-    command_index = test_index = signal_index = None
-    for index, raw in enumerate(lines):
-        line = normalize(raw.strip())
-        if command_index is None and ZIM_TOOLS_ALLOCATOR.search(line):
-            command_index = index
-        if test_index is None and ZIM_TOOLS_TEST.fullmatch(line):
-            test_index = index
-        if signal_index is None and ZIM_TOOLS_SIGSEGV.search(line):
-            signal_index = index
-    ordered = (command_index is not None and test_index is not None and signal_index is not None
-               and command_index < test_index < signal_index)
+    """Meson writes result, command and captured stdout together, in that order."""
+    records = []
+    current = None
+    for raw in lines:
+        line = raw.strip()
+        if line.startswith("test:"):
+            current = [] if line.split(":", 1)[1].strip() == "zimcheck-test" else None
+            if current is not None:
+                records.append(current)
+        elif line.startswith("===="):
+            current = None
+        elif current is not None:
+            current.append(line)
+    block = records[0] if len(records) == 1 else []
+    signals = [line for line in block if line.startswith("result:")]
+    commands = [line for line in block if line.startswith("command:")]
+    tests = [i for i, line in enumerate(block) if re.match(r"^\[\s*RUN\s+\]", line)]
+    signal = len(signals) == 1 and ZIM_TOOLS_SIGSEGV.search(signals[0])
+    allocator = len(commands) == 1 and ZIM_TOOLS_ALLOCATOR.search(commands[0])
+    metadata = bool(tests and ZIM_TOOLS_TEST.fullmatch(block[tests[-1]]))
+    if metadata:
+        tail = block[tests[-1] + 1:]
+        metadata = "[INFO] Checking metadata..." in tail and not any(
+            re.match(r"^\[\s*(?:OK|FAILED|SKIPPED)\s+\]", line) for line in tail
+        )
     return {
-        "matched": ordered,
-        "allocator_command": lines[command_index].strip() if command_index is not None else None,
-        "failed_test": "zimfilechecks.test_metadata" if test_index is not None else None,
-        "signal": lines[signal_index].strip() if signal_index is not None else None,
+        "matched": bool(signal and allocator and metadata),
+        "allocator_command": commands[0] if allocator else None,
+        "failed_test": "zimfilechecks.test_metadata" if metadata else None,
+        "signal": signals[0] if signal else None,
     }
 
 
