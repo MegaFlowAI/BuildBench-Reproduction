@@ -1,0 +1,37 @@
+--- a/configure.ac
++++ b/configure.ac
+@@ -69,6 +69,19 @@
+ AM_CONDITIONAL(TEST_BINARY_FORMAT, [ test "$EFI_ARCH" = "arm" -o "$EFI_ARCH" = "aarch64" ])
+ 
+ ##
++# Some binutils builds do not include the efi-app-* objcopy target, in which
++# case the tests must use the raw binary format instead.
++##
++AC_MSG_CHECKING([whether objcopy supports the efi-app-$EFI_ARCH target])
++if $OBJCOPY --info 2>/dev/null | grep -q "efi-app-$EFI_ARCH"; then
++  have_efi_objcopy=yes
++else
++  have_efi_objcopy=no
++fi
++AC_MSG_RESULT($have_efi_objcopy)
++AM_CONDITIONAL(TEST_EFI_OBJCOPY, [ test "$have_efi_objcopy" = "yes" ])
++
++##
+ # no consistent view of where gnu-efi should dump the efi stuff, so find it
+ ##
+ for path in /lib /lib64 /usr/lib /usr/lib64 /usr/lib32 /lib/efi /lib64/efi /usr/lib/efi /usr/lib64/efi /usr/lib/gnuefi /usr/lib64/gnuefi ; do
+--- a/tests/Makefile.am
++++ b/tests/Makefile.am
+@@ -18,7 +18,12 @@
+ EFILDFLAGS = --defsym=EFI_SUBSYSTEM=0x0a
+ FORMAT = -O binary
+ else
++if TEST_EFI_OBJCOPY
+ FORMAT = --target=efi-app-$(EFI_ARCH)
++else
++EFILDFLAGS = --defsym=EFI_SUBSYSTEM=0x0a
++FORMAT = -O binary
++endif
+ endif
+ check_DATA = $(test_key) $(test_cert)
+ check_SCRIPTS = test-wrapper.sh

@@ -1,0 +1,27 @@
+--- a/SConstruct
++++ b/SConstruct
+@@ -10,7 +10,7 @@
+ # package build, instead relying on CFLAGS/LDFLAGS to specify them when appropriate?
+ cflags = '-std=gnu99 -pedantic -Wall -Werror=format-security -D_FILE_OFFSET_BITS=64 -fvisibility=hidden'
+ cflags += ' -DREGFI_VERSION=\'"%s"\' ' % REGFI_VERSION
+-cflags += '-fPIE ' + os.environ.get('CFLAGS','-fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2')
++cflags += os.environ.get('CFLAGS','-fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2')
+ 
+ linkflags = '-fPIE -pie ' + os.environ.get('LDFLAGS','-z relro -z now')
+ 
+@@ -32,8 +32,13 @@
+ 
+ # Libraries
+ libregfi_static = env.Library(lib_src)
+-libregfi = env.SharedLibrary(lib_src, LIBS=['m','pthread', 'talloc'], 
+-                             SHLIBVERSION=ABI_VERSION)
++# Shared library objects must be compiled position-independent (-fPIC), not
++# with the -fPIE used for the executables, otherwise linking fails on
++# architectures such as x86_64 with R_X86_64_PC32 relocations against
++# symbols like stderr.
++libregfi = env.SharedLibrary(lib_src, LIBS=['m','pthread', 'talloc'],
++                             SHLIBVERSION=ABI_VERSION,
++                             CFLAGS=cflags + ' -fPIC')
+ 
+ 
+ # Executables
