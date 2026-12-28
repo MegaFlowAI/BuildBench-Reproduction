@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,5 +5,11 @@
+ DEB_CABAL_PACKAGE = lift-type
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# The build farm passes LDFLAGS (including -flto=auto) through to GHC via
++# -optl, but the dynamic objects are compiled without -fPIC, which makes
++# ld.gold reject the R_X86_64_PC32 relocations in the .dyn_o files.
++# Force position independent code for the shared library objects.
++DEB_GHC_EXTRA_OPTS = -fPIC
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
