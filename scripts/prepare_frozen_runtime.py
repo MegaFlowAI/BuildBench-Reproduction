@@ -243,8 +243,12 @@ def dqlite_recorded_seed_command(runtime, command):
     compiler = runtime / "input/buildbench-dqlite-log-compiler"
     compiler.write_text(
         "#!/bin/sh\nset -u\n"
-        "case \"${1##*/}\" in\n"
-        "  integration-test)\n"
+        "echo \"[buildbench-dqlite] compiler invoked: $*\" >&2\n"
+        "target=false\n"
+        "for arg in \"$@\"; do\n"
+        "  [ \"${arg##*/}\" = integration-test ] && target=true\n"
+        "done\n"
+        "if [ \"$target\" = true ]; then\n"
         "    n=0\n"
         f"    while [ \"$n\" -lt {DQLITE_TARGET_REPEATS} ]; do\n"
         "      n=$((n + 1))\n"
@@ -263,9 +267,8 @@ def dqlite_recorded_seed_command(runtime, command):
         f"    timeout --kill-after=5 {DQLITE_FULL_SUITE_TIMEOUT_SECONDS} "
         "\"$@\" --seed 3680394044\n"
         "    exit $?\n"
-        "    ;;\n"
-        "  *) exec \"$@\" ;;\n"
-        "esac\n",
+        "fi\n"
+        "exec \"$@\"\n",
         encoding="utf-8",
     )
     compiler.chmod(0o755)
@@ -279,6 +282,7 @@ def dqlite_recorded_seed_command(runtime, command):
         "  mv /usr/bin/make /usr/bin/make.buildbench-real\n"
         "  cat > /usr/bin/make <<'BUILDBENCH_MAKE'\n"
         "#!/bin/sh\n"
+        "echo \"[buildbench-dqlite] make invoked: $*\" >&2\n"
         "exec /usr/bin/make.buildbench-real "
         "LOG_COMPILER=/usr/src/packages/SOURCES/buildbench-dqlite-log-compiler "
         "\"$@\"\n"

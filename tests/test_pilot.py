@@ -615,7 +615,10 @@ class InputTests(unittest.TestCase):
                 helper,
             )
             self.assertIn("chmod 0755 /usr/bin/make", helper)
+            self.assertIn("[buildbench-dqlite] make invoked: $*", helper)
             compiler = (runtime / "input/buildbench-dqlite-log-compiler").read_text()
+            self.assertIn("[buildbench-dqlite] compiler invoked: $*", compiler)
+            self.assertIn('[ "${arg##*/}" = integration-test ]', compiler)
             self.assertIn("--seed 3680394044", compiler)
             self.assertIn("--param num_records 993 --param disk_mode 0 cluster/restart", compiler)
             self.assertIn("targeted restart repeat", compiler)
