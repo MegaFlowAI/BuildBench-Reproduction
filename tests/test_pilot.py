@@ -573,7 +573,13 @@ class InputTests(unittest.TestCase):
             settings = root / "settings.json"
             prepare_frozen_runtime.prepare(case, runtime, settings)
             helper = (runtime / "input/buildbench-runtime").read_text(encoding="utf-8")
-            self.assertIn("export LOG_COMPILER=/usr/src/packages/SOURCES/buildbench-dqlite-log-compiler", helper)
+            self.assertIn("PATH=/usr/src/packages/SOURCES:$PATH", helper)
+            make = (runtime / "input/make").read_text(encoding="utf-8")
+            self.assertIn(
+                'exec /usr/bin/make LOG_COMPILER=/usr/src/packages/SOURCES/'
+                'buildbench-dqlite-log-compiler "$@"',
+                make,
+            )
             compiler = (runtime / "input/buildbench-dqlite-log-compiler").read_text()
             self.assertIn("--seed 3680394044", compiler)
             self.assertIn("--param num_records 993 --param disk_mode 0 cluster/restart", compiler)
@@ -587,6 +593,7 @@ class InputTests(unittest.TestCase):
                 ["sh", "-n", str(runtime / "input/buildbench-dqlite-log-compiler")],
                 check=True,
             )
+            subprocess.run(["sh", "-n", str(runtime / "input/make")], check=True)
             manifest = pilot.read_json(settings)
             self.assertEqual(
                 manifest["runtime_statistical_repetition"],

@@ -267,10 +267,19 @@ def dqlite_recorded_seed_command(runtime, command):
         encoding="utf-8",
     )
     compiler.chmod(0o755)
+    make = runtime / "input/make"
+    make.write_text(
+        "#!/bin/sh\n"
+        "exec /usr/bin/make "
+        "LOG_COMPILER=/usr/src/packages/SOURCES/buildbench-dqlite-log-compiler \"$@\"\n",
+        encoding="utf-8",
+    )
+    make.chmod(0o755)
     helper = runtime / "input/buildbench-runtime"
     helper.write_text(
         "#!/bin/sh\nset -eu\n"
-        "export LOG_COMPILER=/usr/src/packages/SOURCES/buildbench-dqlite-log-compiler\n"
+        "PATH=/usr/src/packages/SOURCES:$PATH\n"
+        "export PATH\n"
         "exec " + command + "\n",
         encoding="utf-8",
     )
