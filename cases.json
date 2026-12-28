@@ -3080,6 +3080,13 @@
         "attempts": 2,
         "timeout": 3600
       },
+      "join-scheduler-sweep": {
+        "attempts": 1,
+        "timeout": 1800,
+        "vars": {
+          "GOMAXPROCS": "4"
+        }
+      },
       "two-go-threads": {
         "vars": {
           "GOMAXPROCS": "2"

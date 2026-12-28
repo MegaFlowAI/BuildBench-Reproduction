@@ -515,6 +515,31 @@ chmod 755 "$tools/meson"
     return "/usr/src/packages/SOURCES/buildbench-runtime"
 
 
+def join_scheduler_probe(runtime, command):
+    """Run the full Go suite first. Stress only the missed JOIN on explicit request."""
+    helper = runtime / "input/buildbench-runtime"
+    helper.write_text(r"""#!/bin/sh
+set -eu
+tools=$(mktemp -d /tmp/buildbench-irc.XXXXXXXX)
+cat >"$tools/exec" <<'EOF'
+#!/bin/sh
+set -eu
+"$@"
+case "$1" in
+    */alertmanager-irc-relay.test)
+        for n in 1 2 4 8; do
+            echo "[buildbench-irc] GOMAXPROCS=$n count=2048"
+            GOMAXPROCS=$n "$@" -test.run='^TestSendAlertDisconnected$' -test.count=2048
+        done
+        ;;
+esac
+EOF
+chmod 755 "$tools/exec"
+exec env GOFLAGS="-exec=$tools/exec" """ + command + "\n", encoding="utf-8")
+    helper.chmod(0o755)
+    return "/usr/src/packages/SOURCES/buildbench-runtime"
+
+
 def v2ray_startup_command(runtime, command):
     """Schedule the service and sender separately; preserve sockets and retry timers."""
     helper = runtime / "input/buildbench-runtime"
@@ -866,9 +891,9 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
     elif case_id == COWSQL:
         conditions["build_user"] = "abuild"
     elif case_id == ALERTMANAGER:
-        # Stress the unmodified full suite within one build. Keep Go's own
-        # timeout; a missed JOIN must be visible in the failing iteration.
-        conditions.update({"vars": {"GOMAXPROCS": "4", "GOFLAGS": "-count=256"}, "attempts": 1})
+        conditions.update({"vars": {"GOMAXPROCS": "4"}, "attempts": 1})
+        if runtime_profile == "join-scheduler-sweep":
+            command = join_scheduler_probe(runtime, command)
     elif case_id == "launchpad-groovy-arm64-amd64-golang-github-mmcloughlin-avo-472bebf32a26":
         # The dot/geohash failures are scheduler-sensitive Go tests; keep the
         # frozen QEMU CPU profile and probe a single visible worker repeatedly.
