@@ -1,0 +1,37 @@
+--- a/pyml_stubs.c
++++ b/pyml_stubs.c
+@@ -88,6 +88,7 @@
+ }
+ #else
+ #include <dlfcn.h>
++#include <unistd.h>
+ 
+ typedef void *library_t;
+ 
+@@ -129,7 +130,15 @@
+ {
+     CAMLparam1(file_descr);
+     int fd = Int_val(file_descr);
+-    FILE *result = fdopen(dup(fd), mode);
++    int dup_fd = dup(fd);
++    FILE *result;
++    if (dup_fd == -1) {
++        CAMLreturnT(FILE *, NULL);
++    }
++    result = fdopen(dup_fd, mode);
++    if (result == NULL) {
++        close(dup_fd);
++    }
+     CAMLreturnT(FILE *, result);
+ }
+ #endif
+@@ -1360,6 +1369,9 @@
+     else {
+         result = file_of_file_descr(Field(file, 0), mode);
+     }
++    if (result == NULL) {
++        failwith(strerror(errno));
++    }
+     CAMLreturnT(FILE *, result);
+ }
+ 
