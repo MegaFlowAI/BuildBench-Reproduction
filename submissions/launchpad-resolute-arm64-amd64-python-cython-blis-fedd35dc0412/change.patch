@@ -1,0 +1,51 @@
+--- a/setup.py
++++ b/setup.py
+@@ -113,6 +113,18 @@
+             platform_name = "linux"
+         arch = self.get_arch_name(platform_name)
+         print("BUILD ARCH:", arch)
++        # Some build specs (e.g. linux-x86_64) contain kernels that need
++        # compiler flags which newer compilers have dropped (such as
++        # -mavx512pf / -march=knl).  Fall back to the matching
++        # "_no_skx" spec when the compiler cannot handle them.
++        if not self._spec_flags_supported(platform_name + "-" + arch):
++            fallback = arch + "_no_skx"
++            if self._spec_flags_supported(platform_name + "-" + fallback):
++                print(
++                    "Compiler does not support all flags of %s, using %s"
++                    % (arch, fallback)
++                )
++                arch = fallback
+         objects = self.compile_objects(platform_name, arch, OBJ_DIR)
+         # Work around max line length in Windows, by making a local directory
+         # for the objects
+@@ -215,6 +227,29 @@
+             return os.environ["CC"]
+         else:
+             return None
++
++    def _spec_flags_supported(self, platform_arch):
++        """Check that the compiler accepts every flag used in a build spec.
++
++        Some specs (e.g. linux-x86_64) contain kernels that require flags
++        which newer compilers have dropped (such as -mavx512pf / -march=knl).
++        """
++        spec_path = os.path.join(BLIS_DIR, "make", "%s.jsonl" % platform_arch)
++        if not os.path.exists(spec_path):
++            return False
++        checked = set()
++        with open(spec_path) as file_:
++            for line in file_:
++                spec = json.loads(line)
++                if "environment" in spec:
++                    continue
++                for flag in spec.get("flags", []):
++                    if flag in checked:
++                        continue
++                    checked.add(flag)
++                    if not self._check_compiler_flag(flag):
++                        return False
++        return True
+ 
+     def compile_objects(self, platform, py_arch, obj_dir):
+         objects = []
