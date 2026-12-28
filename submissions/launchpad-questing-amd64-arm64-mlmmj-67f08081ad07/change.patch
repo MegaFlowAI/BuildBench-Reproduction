@@ -1,0 +1,104 @@
+--- a/tests/functional-tests.in
++++ b/tests/functional-tests.in
+@@ -1,6 +1,10 @@
+ #!@ATFSH@
+ 
+ . $(atf_get_srcdir)/test_env.sh
++
++# The test suite uses a fixed TCP port (25678) for its fake SMTP server, so
++# test cases must not run concurrently.
++atf_config_set parallel 0 2>/dev/null || true
+ 
+ tests_init \
+ 	discard
+--- a/tests/mlmmj-bounce.in
++++ b/tests/mlmmj-bounce.in
+@@ -1,6 +1,10 @@
+ #!@ATFSH@
+ 
+ . $(atf_get_srcdir)/test_env.sh
++
++# The test suite uses a fixed TCP port (25678) for its fake SMTP server, so
++# test cases must not run concurrently.
++atf_config_set parallel 0 2>/dev/null || true
+ 
+ tests_init \
+ 	basics_0 \
+--- a/tests/mlmmj-list.in
++++ b/tests/mlmmj-list.in
+@@ -1,6 +1,10 @@
+ #!@ATFSH@
+ 
+ . $(atf_get_srcdir)/test_env.sh
++
++# The test suite uses a fixed TCP port (25678) for its fake SMTP server, so
++# test cases must not run concurrently.
++atf_config_set parallel 0 2>/dev/null || true
+ 
+ tests_init \
+ 	basics \
+--- a/tests/mlmmj-maintd.in
++++ b/tests/mlmmj-maintd.in
+@@ -1,6 +1,10 @@
+ #!@ATFSH@
+ 
+ . $(atf_get_srcdir)/test_env.sh
++
++# The test suite uses a fixed TCP port (25678) for its fake SMTP server, so
++# test cases must not run concurrently.
++atf_config_set parallel 0 2>/dev/null || true
+ 
+ mlmmjmaintd=$(command -v mlmmj-maintd)
+ 
+--- a/tests/mlmmj-process.in
++++ b/tests/mlmmj-process.in
+@@ -1,6 +1,10 @@
+ #!@ATFSH@
+ 
+ . $(atf_get_srcdir)/test_env.sh
++
++# The test suite uses a fixed TCP port (25678) for its fake SMTP server, so
++# test cases must not run concurrently.
++atf_config_set parallel 0 2>/dev/null || true
+ 
+ tests_init \
+ 	usage \
+--- a/tests/mlmmj-receive.in
++++ b/tests/mlmmj-receive.in
+@@ -1,6 +1,10 @@
+ #!@ATFSH@
+ 
+ . $(atf_get_srcdir)/test_env.sh
++
++# The test suite uses a fixed TCP port (25678) for its fake SMTP server, so
++# test cases must not run concurrently.
++atf_config_set parallel 0 2>/dev/null || true
+ 
+ tests_init \
+ 	basics \
+--- a/tests/mlmmj-send.in
++++ b/tests/mlmmj-send.in
+@@ -1,6 +1,10 @@
+ #!@ATFSH@
+ 
+ . $(atf_get_srcdir)/test_env.sh
++
++# The test suite uses a fixed TCP port (25678) for its fake SMTP server, so
++# test cases must not run concurrently.
++atf_config_set parallel 0 2>/dev/null || true
+ 
+ tests_init \
+ 	basics
+--- a/tests/mlmmj-sub.in
++++ b/tests/mlmmj-sub.in
+@@ -1,6 +1,10 @@
+ #!@ATFSH@
+ 
+ . $(atf_get_srcdir)/test_env.sh
++
++# The test suite uses a fixed TCP port (25678) for its fake SMTP server, so
++# test cases must not run concurrently.
++atf_config_set parallel 0 2>/dev/null || true
+ 
+ tests_init \
+ 	add_basics \
