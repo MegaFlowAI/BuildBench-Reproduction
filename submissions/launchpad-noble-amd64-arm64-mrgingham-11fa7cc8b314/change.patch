@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -10,6 +10,14 @@
+ # be compatible with older distros for now, so I still set this manually
+ export PKG_CONFIG := $(DEB_HOST_GNU_TYPE)-pkg-config
+ export DEB_BUILD_MAINT_OPTIONS=hardening=+all
++
++# The python extension includes <numpy/arrayobject.h>. mrbuild derives the
++# python include flags from the interpreter, but the numpy headers live in a
++# separate directory that must be passed explicitly. Compute it for the
++# python version being built (PYTHON_VERSION_FOR_EXTENSIONS) so that this
++# works for every supported python3 version and for cross builds.
++PY_NUMPY_CFLAGS = $(shell python3 -c 'import numpy; print("-I" + numpy.get_include())' 2>/dev/null)
++export PY_MRBUILD_CFLAGS = $(PY_NUMPY_CFLAGS)
+ 
+ %:
+ 	dh $@ --with python3
