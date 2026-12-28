@@ -32,6 +32,7 @@ LIBINSANE = "launchpad-focal-arm64-amd64-libinsane-d2cacbf5f310"
 ZIM_TOOLS = "launchpad-noble-arm64-amd64-zim-tools-435516320f16"
 GNOME_SHELL = "launchpad-oracular-arm64-amd64-gnome-shell-c7d8316b3552"
 DQLITE = "launchpad-oracular-arm64-amd64-dqlite-73a783215973"
+DQLITE_TARGET_REPEATS = 32
 LIBMAUS2 = "launchpad-oracular-amd64-arm64-libmaus2-12ed4994dfc2"
 LIBAPACHE2 = "launchpad-oracular-amd64-arm64-libapache2-mod-auth-openidc-c9b2ba1cd30f"
 GEIS = "launchpad-plucky-arm64-amd64-geis-fd1a3919010f"
@@ -232,12 +233,26 @@ def unprivileged_build_command(runtime, command, *, before_su=""):
 
 
 def dqlite_recorded_seed_command(runtime, command):
-    """Run the original tests with the Munit seed recorded in the target log."""
+    """Run the original suite once, then repeat only its historical race case."""
     compiler = runtime / "input/buildbench-dqlite-log-compiler"
     compiler.write_text(
-        "#!/bin/sh\nset -eu\n"
+        "#!/bin/sh\nset -u\n"
         "case \"${1##*/}\" in\n"
-        "  integration-test) exec \"$@\" --seed 3680394044 ;;\n"
+        "  integration-test)\n"
+        "    \"$@\" --seed 3680394044\n"
+        "    status=$?\n"
+        "    [ \"$status\" -eq 0 ] || exit \"$status\"\n"
+        "    n=1\n"
+        f"    while [ \"$n\" -lt {DQLITE_TARGET_REPEATS} ]; do\n"
+        "      n=$((n + 1))\n"
+        f"      echo \"[buildbench-dqlite] targeted restart repeat $n/{DQLITE_TARGET_REPEATS}\"\n"
+        "      \"$@\" --seed 3680394044 --param num_records 993 "
+        "--param disk_mode 0 cluster/restart\n"
+        "      status=$?\n"
+        "      [ \"$status\" -eq 0 ] || exit \"$status\"\n"
+        "    done\n"
+        "    exit 0\n"
+        "    ;;\n"
         "  *) exec \"$@\" ;;\n"
         "esac\n",
         encoding="utf-8",
@@ -1264,6 +1279,16 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
              "delay_seconds": 310 if QTCONTACTS_DELAY_CALL else 0,
              "observed_signal_emission_calls": [46, 47, 48]}
             if case_id == QTCONTACTS else None
+        ),
+        "runtime_statistical_repetition": (
+            {
+                "test": "cluster/restart",
+                "parameters": {"num_records": 993, "disk_mode": 0},
+                "full_suite_runs": 1,
+                "targeted_max_runs": DQLITE_TARGET_REPEATS - 1,
+                "seed": 3680394044,
+            }
+            if case_id == DQLITE else None
         ),
         "runtime_recipe_adjustment": recipe_adjustment,
         "runtime_dependency_resolution_adjustment": (

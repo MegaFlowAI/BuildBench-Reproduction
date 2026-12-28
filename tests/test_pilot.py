@@ -572,7 +572,21 @@ class InputTests(unittest.TestCase):
             prepare_frozen_runtime.prepare(case, runtime, settings)
             helper = (runtime / "input/buildbench-runtime").read_text(encoding="utf-8")
             self.assertIn("export LOG_COMPILER=/usr/src/packages/SOURCES/buildbench-dqlite-log-compiler", helper)
-            self.assertIn("--seed 3680394044", (runtime / "input/buildbench-dqlite-log-compiler").read_text())
+            compiler = (runtime / "input/buildbench-dqlite-log-compiler").read_text()
+            self.assertIn("--seed 3680394044", compiler)
+            self.assertIn("--param num_records 993 --param disk_mode 0 cluster/restart", compiler)
+            self.assertIn("targeted restart repeat", compiler)
+            manifest = pilot.read_json(settings)
+            self.assertEqual(
+                manifest["runtime_statistical_repetition"],
+                {
+                    "test": "cluster/restart",
+                    "parameters": {"num_records": 993, "disk_mode": 0},
+                    "full_suite_runs": 1,
+                    "targeted_max_runs": 31,
+                    "seed": 3680394044,
+                },
+            )
 
     def test_grub2_signed_uses_frozen_runtime_assets(self):
         cid = "launchpad-focal-arm64-amd64-grub2-signed-cfe07d1b84a1"
