@@ -496,7 +496,7 @@ exec env PATH="$tools:$PATH" """ + command + "\n", encoding="utf-8")
 
 
 def v2ray_startup_command(runtime, command):
-    """Replay a slow first server, leaving the client, sockets and retry timers intact."""
+    """Schedule the service and sender separately; preserve sockets and retry timers."""
     helper = runtime / "input/buildbench-runtime"
     helper.write_text(r"""#!/bin/sh
 set -eu
@@ -527,15 +527,26 @@ if ($ARGV[0] !~ m{/scenarios\.test$}) { exec @ARGV or die $! }
 my $marker = "$FindBin::Bin/first-$$";
 $ENV{BB_COLD_START} = $marker;
 $ENV{LD_PRELOAD} = "$FindBin::Bin/startup.so";
-open(my $test, "-|", @ARGV) or die $!;
+my $pid = open(my $test, "-|", @ARGV) or die $!;
+my $sender_pending = 0;
 $| = 1;
 while (<$test>) {
     if (/^=== RUN\s+(\S+)/) {
         my $name = $1;
+        $sender_pending = $name eq "TestCommanderStats";
         unlink $marker;
         if ($name eq "TestCommanderStats" || $name eq "TestDialV2Ray") {
             open(my $first, ">", $marker) or die $!;
             close $first;
+        }
+    }
+    # Deschedule only the load generator after accept. The separate proxy
+    # processes keep running. If they become ready the write can still succeed.
+    if ($sender_pending && m{proxy/dokodemo: processing connection from: 127\.0\.0\.1:}) {
+        $sender_pending = 0;
+        if (kill 'STOP', $pid) {
+            select(undef, undef, undef, 2.75);
+            kill 'CONT', $pid;
         }
     }
     print;
@@ -1101,7 +1112,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
         ),
         "runtime_test_order_adjustment": test_order_adjustment,
         "runtime_scheduler_probe": (
-            {"child": "v2ray.test", "first_server_delay_ms": 4250,
+            {"child": "v2ray.test", "first_server_delay_ms": 4250, "stats_sender_pause_ms": 2750,
              "scenarios": ["TestCommanderStats", "TestDialV2Ray"]}
             if case_id == V2RAY_CORE else
             {"symbol": "QContactManager::fromUri", "delay_call": QTCONTACTS_DELAY_CALL,

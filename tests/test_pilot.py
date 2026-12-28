@@ -120,6 +120,18 @@ class VerdictTests(unittest.TestCase):
         success[-1] = "result: exit status 0"
         self.assertFalse(compare.zim_tools_failure_signature(success)["matched"])
 
+    def test_v2ray_socket_errors_are_not_interchangeable(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            log = Path(tmp) / "build.log"
+            def extract(port, cause):
+                log.write_text("=== RUN   TestCommanderStats\n"
+                               f"    command_test.go:457: write tcp 127.0.0.1:{port}: write: {cause}\n"
+                               "--- FAIL: TestCommanderStats (6.94s)\n")
+                return compare.v2ray_failure_sites(log)
+            official = extract(54790, "broken pipe")
+            self.assertEqual(official, extract(60938, "broken pipe"))
+            self.assertNotEqual(official, extract(60938, "connection reset by peer"))
+
     def test_dqlite_same_assertion_in_wrong_subtest_is_rejected(self):
         self.cid = compare.DQLITE
         (self.case / "case.json").write_text(json.dumps({

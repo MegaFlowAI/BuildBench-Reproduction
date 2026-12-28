@@ -50,6 +50,7 @@ HISTORICAL_IDLE_CASES = {
 GTK3BINDINGS = "launchpad-resolute-amd64-arm64-gtk3bindings-fa3384ba04fa"
 HTML_XML_UTILS = "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84"
 DQLITE = "launchpad-oracular-arm64-amd64-dqlite-73a783215973"
+V2RAY_HIRSUTE = "launchpad-hirsute-arm64-amd64-golang-v2ray-core-3202fdcc8203"
 GRUB2_SIGNED = "launchpad-focal-arm64-amd64-grub2-signed-cfe07d1b84a1"
 
 
@@ -223,6 +224,24 @@ def grub2_signed_failure_signature(lines):
         "difference_line": difference_line,
         "complete_exit_chain": chain_index == len(exit_chain),
     }
+
+
+def v2ray_failure_sites(path):
+    """Require each Go failure's cause, stripping only the variable loopback ports."""
+    active = None
+    sites = []
+    for line in iter_clean_lines(path):
+        line = line.strip()
+        if line.startswith("=== RUN "):
+            active = line.split()[-1]
+        elif active in {"TestCommanderStats", "TestDialV2Ray"}:
+            if line.startswith(("command_test.go:", "feature_test.go:")):
+                sites.append((active, re.sub(r"127\.0\.0\.1:\d+", "127.0.0.1:PORT", line)))
+            elif "connect: connection refused" in line and "all retry attempts failed" in line:
+                sites.append((active, "connection refused after retries"))
+            elif line.startswith("--- "):
+                active = None
+    return sorted(sites)
 
 
 def dqlite_failure_sites(path):
@@ -454,6 +473,12 @@ def main() -> int:
         replay_cleaned.write_text("\n".join(replay_lines) + "\n", encoding="utf-8")
     ref_diag = fingerprints(reference_cleaned, None, case_id=case_id)
     replay_diag = fingerprints(replay_cleaned, None, case_id=case_id)
+    if case_id == V2RAY_HIRSUTE:
+        expected_sites = v2ray_failure_sites(reference_cleaned)
+        actual_sites = v2ray_failure_sites(replay_cleaned)
+        verdict["v2ray_failure_sites"] = {"historical": expected_sites, "replay": actual_sites}
+        if len(expected_sites) < 4 or expected_sites != actual_sites:
+            reasons.append("V2Ray 两个场景的重试、报错位置或套接字错误与官方不一致")
     if case_id == GTK3BINDINGS:
         ref_diag = canonicalize_gtk3bindings(ref_diag)
         replay_diag = canonicalize_gtk3bindings(replay_diag)
