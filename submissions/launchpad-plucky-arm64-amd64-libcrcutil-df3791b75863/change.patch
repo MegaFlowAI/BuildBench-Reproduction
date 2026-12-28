@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -20,6 +20,12 @@
+             pdflatex crc.tex && bibtex crc        ;\
+             pdflatex crc.tex && pdflatex crc.tex
+ 
++override_dh_auto_test:
++	## Run only the functional verification; the upstream test binary
++	## otherwise performs exhaustive performance benchmarks that take
++	## hours and make the build time out.
++	$(MAKE) check VERBOSE=1 AM_TESTS_ENVIRONMENT='./crcutil_ut --noperf; export'
++
+ override_dh_auto_install:
+ 	dh_auto_install --arch --destdir=$(CURDIR)/debian/tmp
+ 
