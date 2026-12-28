@@ -1,0 +1,18 @@
+--- a/globalplatform/src/testUtil.h
++++ b/globalplatform/src/testUtil.h
+@@ -35,6 +35,15 @@
+ 
+ #include "globalplatform/globalplatform.h"
+ 
++/* When the linker does not support --wrap (or the wrap flag is not passed to
++ * the test executable), redirect RAND_bytes to the mock at compile time so
++ * that the mocked tests still link.  The mocked test targets define
++ * OPGP_MOCK_RAND_BYTES. */
++#ifdef OPGP_MOCK_RAND_BYTES
++#include <openssl/rand.h>
++#define RAND_bytes __wrap_RAND_bytes
++#endif
++
+ void mock_setup();
+ 
+ void hex_to_byte_array(OPGP_CSTRING hexString, PBYTE buffer, PDWORD bufferLength);
