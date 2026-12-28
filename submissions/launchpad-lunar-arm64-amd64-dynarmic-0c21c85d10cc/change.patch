@@ -1,0 +1,34 @@
+--- a/src/dynarmic/common/x64_disassemble.cpp
++++ b/src/dynarmic/common/x64_disassemble.cpp
+@@ -11,9 +11,21 @@
+ 
+ namespace Dynarmic::Common {
+ 
++namespace {
++
++#if defined(ZYAN_VERSION_MAJOR) && ZYAN_VERSION_MAJOR >= 4
++constexpr ZydisMachineMode kMachineMode = ZYDIS_MACHINE_MODE_LONG_64;
++constexpr ZydisStackWidth kStackWidth = ZYDIS_STACK_WIDTH_64;
++#else
++constexpr ZydisMachineMode kMachineMode = ZYDIS_MACHINE_MODE_LONG_64;
++constexpr ZydisAddressWidth kStackWidth = ZYDIS_ADDRESS_WIDTH_64;
++#endif
++
++}  // namespace
++
+ void DumpDisassembledX64(const void* ptr, size_t size) {
+     ZydisDecoder decoder;
+-    ZydisDecoderInit(&decoder, ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64);
++    ZydisDecoderInit(&decoder, kMachineMode, kStackWidth);
+ 
+     ZydisFormatter formatter;
+     ZydisFormatterInit(&formatter, ZYDIS_FORMATTER_STYLE_INTEL);
+@@ -35,7 +47,7 @@
+ std::vector<std::string> DisassembleX64(const void* ptr, size_t size) {
+     std::vector<std::string> result;
+     ZydisDecoder decoder;
+-    ZydisDecoderInit(&decoder, ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64);
++    ZydisDecoderInit(&decoder, kMachineMode, kStackWidth);
+ 
+     ZydisFormatter formatter;
+     ZydisFormatterInit(&formatter, ZYDIS_FORMATTER_STYLE_INTEL);

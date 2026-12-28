@@ -1,0 +1,19 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -6,6 +6,16 @@
+ LDFLAGS ?=
+ LDFLAGS += -Wl,-z,defs
+ 
++# gcc-15's LTO (lto1) ICEs while linking the build-time helper `cexport`
++# ("resolution sub id ... not in object file"), which breaks the build.
++# Disable LTO for this package.
++DEB_BUILD_MAINT_OPTIONS := optimize=-lto
++export DEB_BUILD_MAINT_OPTIONS
++CFLAGS := $(filter-out -flto% -ffat-lto-objects,$(CFLAGS))
++CXXFLAGS := $(filter-out -flto% -ffat-lto-objects,$(CXXFLAGS))
++LDFLAGS := $(filter-out -flto% -ffat-lto-objects,$(LDFLAGS))
++export CFLAGS CXXFLAGS LDFLAGS
++
+ %:
+ 	dh $@
+ 
