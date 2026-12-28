@@ -605,8 +605,8 @@ class InputTests(unittest.TestCase):
             effective = pilot.read_json(settings)
             self.assertIn("first cexport linker waiting for peer", helper)
             self.assertIn("BUILD_BENCH_ATTEMPT", helper)
-            self.assertIn("delay=0.010", helper)
-            self.assertIn("delay=0.060", helper)
+            self.assertIn("delay=0.000", helper)
+            self.assertIn("delay=0.018", helper)
             self.assertIn("-B/tmp/buildbench-html-tools/", helper)
             self.assertIn("without changing package sources",
                           effective["runtime_scheduler_perturbation"])
@@ -701,6 +701,27 @@ class InputTests(unittest.TestCase):
         )
         self.assertFalse(race_without_concurrent_links["matched"])
         self.assertIsNone(race_without_concurrent_links["outcome"])
+
+    def test_html_lto_match_requires_the_official_failure_mode(self):
+        official = compare.html_lto_race_signature([
+            "gcc -flto=auto -o cexport cexport.o -lcurl",
+            "gcc -flto=auto -o cexport cexport.o -lcurl",
+            "lto1: internal compiler error: resolution sub id 0x1 not in object file",
+            "lto-wrapper: fatal error: gcc returned 1 exit status",
+        ])
+        same_failure = compare.html_lto_race_signature([
+            "gcc -flto=auto -o cexport cexport.o -lcurl",
+            "gcc -flto=auto -o cexport cexport.o -lcurl",
+            "lto1: internal compiler error: resolution sub id 0x2 not in object file",
+            "lto-wrapper: fatal error: gcc returned 1 exit status",
+        ])
+        different_failure = compare.html_lto_race_signature([
+            "gcc -flto=auto -o cexport cexport.o -lcurl",
+            "gcc -flto=auto -o cexport cexport.o -lcurl",
+            "./cexport: Text file busy",
+        ])
+        self.assertTrue(compare.html_lto_same_failure(official, same_failure))
+        self.assertFalse(compare.html_lto_same_failure(official, different_failure))
 
     def test_grub2_signed_uses_frozen_signed_block_and_historical_apt_package(self):
         cid = "launchpad-focal-arm64-amd64-grub2-signed-cfe07d1b84a1"

@@ -414,10 +414,10 @@ case " $* " in
       : >"$barrier/second"
       attempt=${BUILD_BENCH_ATTEMPT:-1}
       case "$attempt" in
-        1) delay=0.010 ;; 2) delay=0.015 ;; 3) delay=0.020 ;;
-        4) delay=0.025 ;; 5) delay=0.030 ;; 6) delay=0.035 ;;
-        7) delay=0.040 ;; 8) delay=0.045 ;; 9) delay=0.050 ;;
-        10) delay=0.060 ;; *) delay=0.030 ;;
+        1) delay=0.000 ;; 2) delay=0.002 ;; 3) delay=0.004 ;;
+        4) delay=0.006 ;; 5) delay=0.008 ;; 6) delay=0.010 ;;
+        7) delay=0.012 ;; 8) delay=0.014 ;; 9) delay=0.016 ;;
+        10) delay=0.018 ;; *) delay=0.010 ;;
       esac
       echo "[buildbench-html] second cexport linker delay ${delay}s on attempt $attempt" >&2
       sleep "$delay"
@@ -786,7 +786,7 @@ def prepare(case_dir, runtime, settings):
             "this deterministically exposes the listener/client race recorded by Launchpad"
             if case_id == LIBGOVIRT else
             "gcc/ld wrappers synchronize the two existing cexport LTO links and sweep a "
-            "recorded 10-60 ms scheduling window across attempts, without changing package sources"
+            "0-18 ms linker scheduling window across attempts, without changing package sources"
             if case_id == HTML_XML_UTILS else None
         ),
         "runtime_thread_priority_window": (

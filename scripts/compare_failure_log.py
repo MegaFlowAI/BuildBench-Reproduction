@@ -243,6 +243,12 @@ def html_lto_race_signature(lines):
     }
 
 
+def html_lto_same_failure(historical, actual):
+    """A shared race is insufficient when the observed failure differs."""
+    return (historical["matched"] and actual["matched"]
+            and historical["outcome"] == actual["outcome"])
+
+
 def grub2_signed_cmp_signature(lines):
     """Recognize the signed-binary mismatch that the generic extractor misses."""
     command = "cmp current/grubx64.efi /usr/lib/grub/x86_64-efi/monolithic/grubx64.efi"
@@ -534,25 +540,16 @@ def main() -> int:
         historical_race = html_lto_race_signature(ref_lines or [])
         actual_race = html_lto_race_signature(replay_lines or [])
         verdict["concurrent_lto_race"] = {
-            "matched": historical_race["matched"] and actual_race["matched"],
+            "matched": html_lto_same_failure(historical_race, actual_race),
             "historical": historical_race,
             "actual": actual_race,
         }
         if verdict["concurrent_lto_race"]["matched"]:
-            # GCC can expose the same shared-output corruption either while
-            # reading LTO resolution records or while resolving debug info;
-            # a concurrent link can also leave cexport executable while it is
-            # still being written (ETXTBSY).  Keep the concrete outcome in the
-            # verdict; equate only the root-cause token used by the generic
-            # diagnostic checks below.
-            if actual_race["outcome"] == "cexport_text_file_busy":
-                ref_diag = Counter(["concurrent cexport build race"])
-                replay_diag = Counter(["concurrent cexport build race"])
-                verdict["diagnostic_scope"] = "same_concurrent_cexport_build_race_text_file_busy"
-            else:
-                ref_diag = Counter(["concurrent cexport LTO output corruption"])
-                replay_diag = Counter(["concurrent cexport LTO output corruption"])
-                verdict["diagnostic_scope"] = "same_concurrent_lto_output_corruption"
+            # Resolution IDs vary between builds. Normalize only after the
+            # concrete compiler failure mode has been verified on both sides.
+            ref_diag = Counter(["concurrent cexport " + historical_race["outcome"]])
+            replay_diag = Counter(["concurrent cexport " + actual_race["outcome"]])
+            verdict["diagnostic_scope"] = "same_concurrent_cexport_failure_outcome"
     if case_id == GRUB2_SIGNED:
         historical_cmp = grub2_signed_cmp_signature(ref_lines or [])
         actual_cmp = grub2_signed_cmp_signature(replay_lines or [])
@@ -723,6 +720,9 @@ def main() -> int:
         reasons.append("validator 成功或被超时/信号终止，不是完整的预期失败")
     if missing:
         reasons.append(f"官方日志里有 {sum(missing.values())} 条失败诊断在重放中缺失")
+    if (case_id == HTML_XML_UTILS and historical_race["matched"] and actual_race["matched"]
+            and not verdict["concurrent_lto_race"]["matched"]):
+        reasons.append("cexport 并发发生了，但具体编译失败与官方不同")
     if case_id == DQLITE and not verdict["dqlite_failure_sites"]["matched"]:
         reasons.append("dqlite 断言未发生在官方的 Munit 子测试及参数组合")
     if case_id == LUA_LUV and not verdict["thread_priority_failure_chain"]["matched"]:
