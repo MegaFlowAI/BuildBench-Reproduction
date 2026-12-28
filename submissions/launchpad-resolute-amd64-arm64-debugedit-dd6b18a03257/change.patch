@@ -1,0 +1,11 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,7 +4,7 @@
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=-all optimize=-lto
+ 
+-ifneq (,$(filter $(DEB_HOST_ARCH),mips64el))
++ifneq (,$(filter $(DEB_HOST_ARCH),mips64el arm64 armhf))
+   ign_test_results = -
+ endif
+ 

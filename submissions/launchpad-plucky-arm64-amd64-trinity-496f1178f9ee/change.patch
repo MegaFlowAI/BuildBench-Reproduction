@@ -1,0 +1,10 @@
+--- a/Makefile
++++ b/Makefile
+@@ -72,6 +72,7 @@
+ 		   (i?86*) echo syscalls/x86/*.c \
+ 				syscalls/x86/i386/*.c;; \
+ 		   (s390x*) echo syscalls/s390x/*.c ;; \
++		   (aarch64*) echo syscalls/aarch64/*.c ;; \
+ 		   esac)
+ 
+ VERSION_H	:= include/version.h

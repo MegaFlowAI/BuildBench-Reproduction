@@ -1,0 +1,18 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -6,5 +6,15 @@
+ %:
+ 	dh $@ --with gir
+ 
++# The build is memory-hungry; parallel compilation of the C sources
++# occasionally gets killed by the OOM killer, leaving truncated object
++# files ("file not recognized: file truncated" at link time).
++# Build serially to keep the build reliable.
++override_dh_auto_build:
++	dh_auto_build -- -j1
++
++override_dh_auto_test:
++	dh_auto_test -- -j1
++
+ override_dh_missing:
+ 	dh_missing --fail-missing

@@ -1,0 +1,19 @@
+--- a/debian/patches/older-whoami
++++ b/debian/patches/older-whoami
+@@ -24,3 +24,16 @@
+      };
+  
+      // Get maintainer's mail address
++@@ -130,10 +130,10 @@ pub fn get_maintainer_from_env(
++         }
++ 
++         if addr.is_none() {
++-            addr = Some(whoami::hostname());
+++            addr = Some(whoami::hostname());
++         }
++ 
++-        addr.map(|hostname| format!("{}@{}", whoami::username(), hostname))
+++        addr.map(|hostname| format!("{}@{}", whoami::user(), hostname))
++     };
++ 
++     if let (Some(maintainer), Some(email_address)) = (maintainer, email_address) {

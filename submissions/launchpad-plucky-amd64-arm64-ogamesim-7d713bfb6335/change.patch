@@ -1,0 +1,28 @@
+--- a/csim/Makefile
++++ b/csim/Makefile
+@@ -10,12 +10,12 @@
+ TARGET		=	csim
+ 
+ # флаги линуксового компилятора
+-CCFLAGS		=	-MMD -g -O2 -fomit-frame-pointer
++CCFLAGS		=	-MMD -g -O2 -fomit-frame-pointer -fsigned-char
+ 
+ # флаги виндового компилятора
+ WCCFLAGS	=	-g -O2 -D__WIN32__ -fomit-frame-pointer
+ 
+-SIZE		= 	size
++SIZE		=	size
+ WSIZE		=	i586-mingw32msvc-size
+ 
+ # линуксовый компилятор
+--- a/debian/rules
++++ b/debian/rules
+@@ -31,7 +31,7 @@
+ 	dh $@
+ 
+ override_dh_auto_build:
+-	dh_auto_build -D csim -- for_linux
++	dh_auto_build -D csim -- for_linux CCFLAGS="-MMD -g -O2 -fomit-frame-pointer -fsigned-char"
+ 	cp csim/csim $(SIMULATOR)
+ 	dh_auto_build -D www
+ 	install -m 0755 www/index.cgi .

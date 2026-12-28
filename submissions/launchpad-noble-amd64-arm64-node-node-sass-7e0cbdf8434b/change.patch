@@ -1,0 +1,45 @@
+--- a/scripts/build.js
++++ b/scripts/build.js
+@@ -117,42 +117,3 @@
+ 
+   return options;
+ }
+-
+-/**
+- * Test for pre-built library
+- *
+- * @param {Object} options
+- * @api private
+- */
+-
+-function testBinary(options) {
+-  if (options.force || process.env.SASS_FORCE_BUILD) {
+-    return build(options);
+-  }
+-
+-  if (!sass.hasBinary(sass.getBinaryPath())) {
+-    return build(options);
+-  }
+-
+-  console.log('Binary found at', sass.getBinaryPath());
+-  console.log('Testing binary');
+-
+-  try {
+-    require('../').renderSync({
+-      data: 's { a: ss }'
+-    });
+-
+-    console.log('Binary is fine');
+-  } catch (e) {
+-    console.log('Binary has a problem:', e);
+-    console.log('Building the binary locally');
+-
+-    return build(options);
+-  }
+-}
+-
+-/**
+- * Apply arguments and run
+- */
+-
+-testBinary(parseArgs(process.argv.slice(2)));

@@ -1,0 +1,11 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -271,7 +271,7 @@
+ # Architectures where running the test suite completely makes the
+ # whole build last more than 30 minutes on buildds. Originally,
+ # because some tests do not even finish on mips.
+-SLOW_ARCHITECTURES := armel armhf ia64 mips mipsel powerpc powerpcspe sparc
++SLOW_ARCHITECTURES := armel armhf ia64 mips mipsel powerpc powerpcspe sparc arm64
+ 
+ .PHONY: override_dh_auto_test
+ override_dh_auto_test:

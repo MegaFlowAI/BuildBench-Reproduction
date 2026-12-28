@@ -1,0 +1,92 @@
+--- a/src/RawImp.c
++++ b/src/RawImp.c
+@@ -128,8 +128,10 @@
+ 	jint ciAddress 
+ 	)
+ {
++#if defined (__amd64__) || defined(__i386__)
+ 	if(ioperm(ciAddress, 3, 1))
+ 		goto fail;
++#endif
+ 	return (0);
+ fail:
+ 	throw_java_exception( env, IO_EXCEPTION, "open", strerror( errno ) );
+@@ -147,10 +149,12 @@
+ JNIEXPORT jint JNICALL Java_gnu_io_RawPort_nativeClose( JNIEnv *env,
+ 	jobject jobj )
+ {
++#if defined (__amd64__) || defined(__i386__)
+ 	int ciAddress = get_java_var( env, jobj,"ciAddress","I" );
+ 
+ 	if(ioperm(ciAddress, 3, 0))
+ 		goto fail;
++#endif
+ 	return(0);
+ fail:
+ 	throw_java_exception( env, IO_EXCEPTION, "close", "failed" );
+@@ -168,7 +172,11 @@
+ JNIEXPORT jint JNICALL Java_Bus_read8
+   (JNIEnv * env, jobject poObj, jint piPort)
+ {
++#if defined (__amd64__) || defined(__i386__)
+ 	return (jint) inb((unsigned) piPort);
++#else
++	return 0;
++#endif
+ }
+ 
+ /*----------------------------------------------------------
+@@ -182,7 +190,9 @@
+ JNIEXPORT void JNICALL Java_Bus_write8
+   (JNIEnv * env, jobject poObj, jint piData, jint piPort)
+ {
++#if defined (__amd64__) || defined(__i386__)
+ 	outb((unsigned char) piData ,(unsigned) piPort);
++#endif
+ }
+ 
+ /*----------------------------------------------------------
+@@ -196,7 +206,11 @@
+ JNIEXPORT jint JNICALL Java_Bus_read16
+   (JNIEnv * env, jobject poObj, jint piPort)
+ {
++#if defined (__amd64__) || defined(__i386__)
+ 	return (jint) inw((unsigned) piPort);
++#else
++	return 0;
++#endif
+ }
+ /*----------------------------------------------------------
+ RawPort.Java_Bus_write16
+@@ -209,7 +223,9 @@
+ JNIEXPORT void JNICALL Java_Bus_write16
+   (JNIEnv * env, jobject poObj, jint piPort, jint piData)
+ {
++#if defined (__amd64__) || defined(__i386__)
+ 	outb((unsigned short) piData ,(unsigned) piPort);
++#endif
+ }
+ 
+ /*----------------------------------------------------------
+@@ -223,7 +239,11 @@
+ JNIEXPORT jint JNICALL Java_Bus_read32
+   (JNIEnv * env, jobject poObj, jint piPort)
+ {
++#if defined (__amd64__) || defined(__i386__)
+ 	return (jint) inl((unsigned) piPort);
++#else
++	return 0;
++#endif
+ }
+ 
+ 
+@@ -239,7 +259,9 @@
+ JNIEXPORT void JNICALL Java_Bus_write32
+   (JNIEnv * env, jobject poObj, jint piPort, jint piData)
+ {
++#if defined (__amd64__) || defined(__i386__)
+ 	outl((unsigned) piData ,(unsigned) piPort);
++#endif
+ }
+ 
+ /* these need implementation or stumping.  Happy coding */

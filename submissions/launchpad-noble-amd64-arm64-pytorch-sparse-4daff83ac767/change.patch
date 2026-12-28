@@ -1,0 +1,17 @@
+--- a/csrc/cpu/neighbor_sample_cpu.cpp
++++ b/csrc/cpu/neighbor_sample_cpu.cpp
+@@ -1,11 +1,13 @@
+ #include "neighbor_sample_cpu.h"
+ 
+ #include "utils.h"
++
++#include <algorithm>
++#include <unordered_set>
+ 
+ #ifdef _WIN32
+ #include <process.h>
+ #endif
+-
+ using namespace std;
+ 
+ namespace {

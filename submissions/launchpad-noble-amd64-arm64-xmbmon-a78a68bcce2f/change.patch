@@ -1,0 +1,13 @@
+--- a/configure.in
++++ b/configure.in
+@@ -28,6 +28,10 @@
+ 		HOSTDEF="-DNETBSD"
+ 		ADDLIBS="-li386"
+ 		;;
++	*-*-linux-*)
++  		CC=gcc
++		HOSTDEF="-DLINUX"
++		;;
+ 	*)
+   		CC=gcc
+ 		;;

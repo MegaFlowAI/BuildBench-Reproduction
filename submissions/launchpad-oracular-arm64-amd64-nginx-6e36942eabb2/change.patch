@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -125,3 +125,9 @@
+ 
+ clean.%:
+ 	rm -rf $(BUILDDIR_$*)
++
++# Remove any architecture-specific build artifacts left in the source tree
++# (e.g. when rebuilding for a different architecture).
++clean: clean.arch.bin clean.src
++	rm -rf $(CURDIR)/objs $(CURDIR)/Makefile
++	dh_clean

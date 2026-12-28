@@ -1,0 +1,11 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -31,7 +31,7 @@
+ targetucrt := x86_64-w64-mingw32ucrt
+ targets := $(target32) $(target64)
+ threads := posix win32
+-gnat_arches := alpha amd64 arm64 armel armhf hppa i386 mips64el mipsel ppc64 ppc64el riscv64 s390x sh4 sparc64 x32
++gnat_arches := alpha amd64 armel armhf hppa i386 mips64el mipsel ppc64 ppc64el riscv64 s390x sh4 sparc64 x32
+ 
+ include /usr/share/dpkg/pkg-info.mk
+ include /usr/share/dpkg/architecture.mk

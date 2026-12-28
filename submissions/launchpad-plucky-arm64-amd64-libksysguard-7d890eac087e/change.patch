@@ -1,0 +1,7 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -17,3 +17,4 @@
+ execute_before_dh_installdeb:
+ 	sed 's/#DEB_HOST_MULTIARCH#/$(DEB_HOST_MULTIARCH)/' \
+ 	  debian/libksysguard-bin.postinst.in > debian/libksysguard-bin.postinst
++	chmod +x debian/libksysguard-bin.postinst

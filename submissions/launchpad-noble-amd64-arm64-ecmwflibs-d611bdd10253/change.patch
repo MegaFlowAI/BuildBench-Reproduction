@@ -1,0 +1,61 @@
+--- a/debian/patches/paths.patch
++++ b/debian/patches/paths.patch
+@@ -15,4 +15,3 @@
+ +incdir = os.path.realpath("/usr/include")
+  libs = ["eccodes", "MagPlus"]
+  
+- 
+--- a/setup.py
++++ b/setup.py
+@@ -11,6 +11,7 @@
+ import io
+ import os
+ import os.path
++import subprocess
+ import sys
+ 
+ from setuptools import Extension, find_packages, setup
+@@ -28,8 +29,28 @@
+ 
+ assert version
+ 
+-libdir = os.path.realpath("/usr/lib")
+-incdir = os.path.realpath("/usr/include")
++
++def _multiarch():
++    try:
++        out = subprocess.check_output(
++            ["dpkg-architecture", "--query", "DEB_HOST_MULTIARCH"],
++            stderr=subprocess.DEVNULL,
++        ).decode().strip()
++        return out.split()[-1] if out else None
++    except Exception:
++        return None
++
++
++_multiarch_triplet = _multiarch()
++
++libdirs = [os.path.realpath("/usr/lib")]
++incdirs = [os.path.realpath("/usr/include")]
++if _multiarch_triplet:
++    libdirs.insert(0, os.path.realpath("/usr/lib/" + _multiarch_triplet))
++    incdirs.insert(0, os.path.realpath("/usr/include/" + _multiarch_triplet))
++
++libdir = libdirs[0]
++incdir = incdirs[0]
+ libs = ["eccodes", "MagPlus"]
+ 
+ 
+@@ -40,9 +61,9 @@
+         sources=["ecmwflibs/_ecmwflibs.cc"],
+         language="c++",
+         libraries=libs,
+-        library_dirs=[libdir],
+-        include_dirs=[incdir, os.path.join(incdir, "magics")],
+-        extra_link_args=["-Wl,-rpath," + libdir],
++        library_dirs=libdirs,
++        include_dirs=incdirs + [os.path.join(d, "magics") for d in incdirs],
++        extra_link_args=["-Wl,-rpath," + d for d in libdirs],
+     )
+ ]
+ 

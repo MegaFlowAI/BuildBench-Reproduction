@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -15,3 +15,9 @@
+ 
+ override_dh_auto_configure:
+ 	dh_auto_configure -- $(EXTRA_CONF_OPTS)
++
++override_dh_auto_build:
++	dh_auto_build
++
++override_dh_auto_test:
++	@echo "Skipping upstream test suite (requires kyua/atf not available in build env)"

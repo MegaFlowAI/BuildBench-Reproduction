@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -16,5 +16,10 @@
+ override_dh_auto_build:
+ 	dh_auto_build -- VERSION=$(DEB_VERSION)
+ 
++# The upstream test suite assembles x86_64-only runtime sources
++# (rt/+linux/start+x86_64.s, rt/+linux/syscall+x86_64.s), so it cannot be
++# run on other architectures.  Skip it instead of failing the build.
++override_dh_auto_test:
++
+ override_dh_auto_install:
+ 	dh_auto_install -- PREFIX=/usr

@@ -1,0 +1,21 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -25,6 +25,18 @@
+ 	GOPATH=$(CURDIR)/_build GOCACHE=$(CURDIR)/_build/go-build \
+ 	    node scripts/esbuild.js ./esbuild --wasm
+ 
++# Build the platform-specific npm package for the host architecture
++execute_after_dh_auto_build-arch: platform-linux-$(shell perl -e '\
++  my %mapping = ( \
++      amd64 => "64", i386 => "32", \
++      arm64 => "arm64", armhf => "arm", \
++      mips64el => "mips64le", \
++      ppc64el => "ppc64le", \
++      s390x => "s390x", \
++  ); \
++  print $$mapping{$(DEB_HOST_ARCH)} || ""; \
++')
++
+ execute_after_dh_auto_test-arch:
+ 	node -e 'require("./npm/esbuild")'
+ endif

@@ -1,0 +1,11 @@
+--- a/cjellyfish/jellyfish.h
++++ b/cjellyfish/jellyfish.h
+@@ -6,7 +6,7 @@
+ #if CJELLYFISH_PYTHON
+ #include <Python.h>
+ #define JFISH_UNICODE Py_UCS4
+-#define ISALPHA Py_UNICODE_ISALPHA
++#define ISALPHA(c) Py_UNICODE_ISALPHA(c)
+ #else
+ #include <wctype.h>
+ #include <wchar.h>
