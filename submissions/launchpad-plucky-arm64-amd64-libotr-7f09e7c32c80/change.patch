@@ -1,0 +1,15 @@
+--- a/tests/unit/test_auth.c
++++ b/tests/unit/test_auth.c
+@@ -65,6 +65,12 @@
+ {
+ 	struct context ctx;
+ 	OtrlAuthInfo *auth = &ctx.auth;
++
++	/* The auth info must be initialized before it can be cleared:
++	 * otrl_auth_clear() releases the gcrypt handles it contains, so
++	 * clearing an uninitialized (stack garbage) OtrlAuthInfo makes
++	 * libgcrypt dereference bogus pointers and crash. */
++	otrl_auth_new(&ctx);
+ 
+ 	/* API call. */
+ 	otrl_auth_clear(auth);

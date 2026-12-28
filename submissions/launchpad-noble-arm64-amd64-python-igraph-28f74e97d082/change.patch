@@ -1,0 +1,62 @@
+--- a/src/_igraph/common.h
++++ b/src/_igraph/common.h
+@@ -26,6 +26,7 @@
+ #include <stdbool.h>
+ 
+ #include "preamble.h"
++#include "igraph_compat.h"
+ 
+ #ifdef RC_DEBUG
+ #  define RC_ALLOC(T, P) fprintf(stderr, "[ alloc ] " T " @ %p\n", P)
+--- a/src/_igraph/igraph_compat.h
++++ b/src/_igraph/igraph_compat.h
+@@ -0,0 +1,49 @@
++/* Compatibility shim for older system libigraph versions.
++ *
++ * igraph_radius_dijkstra() was only added in igraph 0.10.7.  Ubuntu noble
++ * ships libigraph 0.10.6, whose headers do not declare it, so the extension
++ * module would end up with an undefined symbol at import time.  Provide a
++ * local fallback implementation when the installed igraph headers lack it.
++ */
++#ifndef IGRAPH_COMPAT_H
++#define IGRAPH_COMPAT_H
++
++#include <igraph.h>
++
++#if !defined(IGRAPH_VERSION_MAJOR) || \
++    (IGRAPH_VERSION_MAJOR < 0) || \
++    (IGRAPH_VERSION_MAJOR == 0 && IGRAPH_VERSION_MINOR < 10) || \
++    (IGRAPH_VERSION_MAJOR == 0 && IGRAPH_VERSION_MINOR == 10 && IGRAPH_VERSION_PATCH < 7)
++
++static igraph_error_t igraph_radius_dijkstra(
++    const igraph_t *graph, const igraph_vector_t *weights,
++    igraph_real_t *radius, igraph_neimode_t mode) {
++  igraph_vector_t ecc;
++  igraph_real_t max_ecc = 0;
++  igraph_integer_t vcount = igraph_vcount(graph);
++  igraph_error_t ret;
++
++  if (vcount == 0) {
++    *radius = 0;
++    return IGRAPH_SUCCESS;
++  }
++
++  IGRAPH_VECTOR_INIT_FINALLY(&ecc, vcount);
++  ret = igraph_eccentricity_dijkstra(graph, &ecc, igraph_vss_all(), weights, mode);
++  if (ret != IGRAPH_SUCCESS) {
++    igraph_vector_destroy(&ecc);
++    IGRAPH_FINALLY_CLEAN(1);
++    return ret;
++  }
++
++  max_ecc = igraph_vector_max(&ecc);
++  igraph_vector_destroy(&ecc);
++  IGRAPH_FINALLY_CLEAN(1);
++
++  *radius = max_ecc;
++  return IGRAPH_SUCCESS;
++}
++
++#endif
++
++#endif /* IGRAPH_COMPAT_H */
