@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -7,8 +7,11 @@
+ 
+ 
+ # Extra hardening flags with cmake
+-export DEB_CXXFLAGS_MAINT_APPEND = -fpie
+-export DEB_LDFLAGS_MAINT_APPEND  = -z relro -pie -fPIE
++# Note: do not force -fpie/-pie here. The package builds Qt plugin MODULE
++# libraries (libqt6ct-style.so, libqt6ct.so) which must be compiled and linked
++# as PIC; forcing PIE breaks the LTO link with
++# "relocation R_X86_64_PC32 ... can not be used when making a shared object".
++export DEB_LDFLAGS_MAINT_APPEND  = -z relro
+ 
+ 
+ # Move plugins for cross builds

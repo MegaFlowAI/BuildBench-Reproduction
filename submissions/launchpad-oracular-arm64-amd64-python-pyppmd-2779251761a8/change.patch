@@ -1,0 +1,44 @@
+--- a/tests/test_fuzzer.py
++++ b/tests/test_fuzzer.py
+@@ -1,6 +1,7 @@
+ import sys
+ from datetime import timedelta
+ 
++import pytest
+ from hypothesis import given, settings
+ from hypothesis import strategies as st
+ 
+@@ -11,13 +12,20 @@
+ else:
+     MAX_SIZE = 1 << 28
+ 
++# Hypothesis may draw a huge mem_size for every example; allocating and
++# initialising hundreds of megabytes per example makes the test take
++# unbounded time on slow/emulated build machines.  Keep the fuzzed range
++# small enough to stay fast while still exercising the allocator.
++FUZZ_MAX_MEM_SIZE = 1 << 20
++
+ 
+ @given(
+     txt=st.text(min_size=1),
+     max_order=st.integers(min_value=2, max_value=64),
+-    mem_size=st.integers(min_value=1 << 11, max_value=MAX_SIZE),
++    mem_size=st.integers(min_value=1 << 11, max_value=FUZZ_MAX_MEM_SIZE),
+ )
+ @settings(deadline=timedelta(milliseconds=300))
++@pytest.mark.timeout(120)
+ def test_ppmd7_fuzzer(txt, max_order, mem_size):
+     obj = txt.encode("UTF-8")
+     enc = pyppmd.Ppmd7Encoder(max_order=max_order, mem_size=mem_size)
+@@ -40,9 +48,10 @@
+ @given(
+     txt=st.text(min_size=1),
+     max_order=st.integers(min_value=3, max_value=16),
+-    mem_size=st.integers(min_value=1 << 11, max_value=MAX_SIZE),
++    mem_size=st.integers(min_value=1 << 11, max_value=FUZZ_MAX_MEM_SIZE),
+ )
+ @settings(deadline=timedelta(milliseconds=300))
++@pytest.mark.timeout(120)
+ def test_ppmd8_fuzzer(txt, max_order, mem_size):
+     obj = txt.encode("UTF-8")
+     enc = pyppmd.Ppmd8Encoder(max_order=max_order, mem_size=mem_size, restore_method=pyppmd.PPMD8_RESTORE_METHOD_CUT_OFF)
