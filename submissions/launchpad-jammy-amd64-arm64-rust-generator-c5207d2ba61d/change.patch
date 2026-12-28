@@ -1,0 +1,190 @@
+--- a/build.rs
++++ b/build.rs
+@@ -26,6 +26,15 @@
+         // "powerpc" => "ppc32",
+         // "powerpc64" => "ppc64",
+         "x86_64" => "x86_64",
++        // aarch64 is implemented in pure Rust (see src/detail/aarch64_unix.rs),
++        // so no assembly library has to be built for it.
++        "aarch64" => {
++            println!(
++                "dh-cargo:deb-built-using=asm=0={}",
++                env::var("CARGO_MANIFEST_DIR").unwrap()
++            );
++            return;
++        }
+         _ => {
+             panic!("Unsupported architecture: {}", target);
+         }
+--- a/src/detail/aarch64_unix.rs
++++ b/src/detail/aarch64_unix.rs
+@@ -0,0 +1,132 @@
++//! aarch64 (AAPCS64) register context support.
++//!
++//! The upstream crate only ships x86_64 assembly.  For aarch64 we provide a
++//! pure-Rust implementation of the context switch, using the callee saved
++//! general purpose registers (x19-x28), the frame pointer (x29) and the link
++//! register (x30), plus the stack pointer.
++//!
++//! Note: this crate is built with rustc 1.58 on Ubuntu jammy, where the new
++//! `asm!` macro is not stable yet, so `llvm_asm!` is used instead.
++
++#![allow(unused_unsafe)]
++
++use crate::detail::{align_down, mut_offset};
++use crate::reg_context::InitFn;
++use crate::stack::Stack;
++
++#[repr(C)]
++#[derive(Debug)]
++pub struct Registers {
++    /// x19 .. x28, x29 (fp), x30 (lr), sp
++    gpr: [usize; 13],
++}
++
++const RUSTRT_X19: usize = 0;
++const RUSTRT_X20: usize = 1;
++const RUSTRT_X21: usize = 2;
++const RUSTRT_X22: usize = 3;
++const RUSTRT_X23: usize = 4;
++const RUSTRT_X24: usize = 5;
++const RUSTRT_X25: usize = 6;
++const RUSTRT_X26: usize = 7;
++const RUSTRT_X27: usize = 8;
++const RUSTRT_X28: usize = 9;
++const RUSTRT_FP: usize = 10;
++const RUSTRT_LR: usize = 11;
++const RUSTRT_SP: usize = 12;
++
++impl Registers {
++    pub fn new() -> Registers {
++        Registers { gpr: [0; 13] }
++    }
++
++    #[inline]
++    pub fn prefetch(&self) {
++        // no prefetch instruction is used on aarch64
++    }
++}
++
++/// Save the current callee saved registers into `out` and restore the ones
++/// from `in`, then return into the restored context.
++#[inline(never)]
++pub unsafe extern "C" fn generator_swap_registers(
++    out: *mut Registers,
++    in_: *const Registers,
++) {
++    llvm_asm!(
++        "
++        stp x19, x20, [$0, #0]
++        stp x21, x22, [$0, #16]
++        stp x23, x24, [$0, #32]
++        stp x25, x26, [$0, #48]
++        stp x27, x28, [$0, #64]
++        stp x29, x30, [$0, #80]
++        mov x9, sp
++        str x9, [$0, #96]
++
++        ldp x19, x20, [$1, #0]
++        ldp x21, x22, [$1, #16]
++        ldp x23, x24, [$1, #32]
++        ldp x25, x26, [$1, #48]
++        ldp x27, x28, [$1, #64]
++        ldp x29, x30, [$1, #80]
++        ldr x9, [$1, #96]
++        mov sp, x9
++        "
++        :
++        : "r"(out), "r"(in_)
++        : "x9", "memory"
++        : "volatile"
++    );
++}
++
++/// Entry trampoline for a freshly created generator context.
++///
++/// On entry x19 holds the first argument, x20 the second one and x21 the
++/// function pointer to call.
++#[inline(never)]
++pub unsafe extern "C" fn generator_bootstrap() -> ! {
++    llvm_asm!(
++        "
++        mov x0, x19
++        mov x1, x20
++        blr x21
++        brk #0
++        "
++        :
++        :
++        :
++        :
++        : "volatile"
++    );
++    loop {}
++}
++
++pub fn initialize_call_frame(
++    regs: &mut Registers,
++    fptr: InitFn,
++    arg: usize,
++    arg2: *mut usize,
++    stack: &Stack,
++) {
++    let sp = align_down(stack.end());
++
++    // These registers are consumed by `generator_bootstrap` to invoke the
++    // "real init function", `fptr`.
++    regs.gpr[RUSTRT_X19] = arg;
++    regs.gpr[RUSTRT_X20] = arg2 as usize;
++    regs.gpr[RUSTRT_X21] = fptr as usize;
++
++    // Last frame pointer / link register on the stack should be 0
++    regs.gpr[RUSTRT_FP] = 0;
++    regs.gpr[RUSTRT_LR] = 0;
++
++    // setup the init stack, prepared for the context swap
++    regs.gpr[RUSTRT_SP] = mut_offset(sp, -2) as usize;
++
++    unsafe {
++        // leave enough space for the return address
++        *mut_offset(sp, -2) = generator_bootstrap as usize;
++        *mut_offset(sp, -1) = 0;
++    }
++}
+--- a/src/detail/mod.rs
++++ b/src/detail/mod.rs
+@@ -29,7 +29,20 @@
+ #[path = "x86_64_windows.rs"]
+ pub mod asm;
+ 
+-pub use self::asm::{initialize_call_frame, prefetch, swap_registers, Registers};
++#[cfg(all(unix, target_arch = "aarch64"))]
++#[path = "aarch64_unix.rs"]
++pub mod asm;
++
++pub use self::asm::{initialize_call_frame, Registers};
++
++#[cfg(not(all(unix, target_arch = "aarch64")))]
++pub use self::asm::{prefetch, swap_registers};
++
++#[cfg(all(unix, target_arch = "aarch64"))]
++#[inline]
++pub unsafe fn swap_registers(out_regs: *mut Registers, in_regs: *const Registers) {
++    asm::generator_swap_registers(out_regs, in_regs)
++}
+ 
+ #[inline]
+ fn align_down(sp: *mut usize) -> *mut usize {
+--- a/src/stack/mod.rs
++++ b/src/stack/mod.rs
+@@ -14,6 +14,10 @@
+ 
+ #[cfg(all(windows, target_arch = "x86_64"))]
+ #[path = "windows.rs"]
++pub mod sys;
++
++#[cfg(all(unix, target_arch = "aarch64"))]
++#[path = "unix.rs"]
+ pub mod sys;
+ 
+ /// Error type returned by stack allocation methods.

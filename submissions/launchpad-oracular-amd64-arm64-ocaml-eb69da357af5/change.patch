@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -129,6 +129,10 @@
+ config-stamp: pre-config-stamp
+ 	./configure $(CONFIGURE_OPTS)
+ 	sed -r -i '/^CFLAGS/s/-f(file|debug)-prefix-map=[^ ]* //g' Makefile.config
++# LTO flags in CFLAGS leak into OCAMLC_CFLAGS/OCAMLOPT_CFLAGS and make the
++# testsuite's C stubs emit -Wlto-type-mismatch warnings, which fail the
++# bytecode tests. Drop them from the flags used to compile OCaml C stubs.
++	sed -r -i '/^(OCAMLC_CFLAGS|OCAMLOPT_CFLAGS)=/{s/-flto(=auto)? //g; s/-ffat-lto-objects //g}' Makefile.config
+ 	touch $@
+ 
+ ocamlinit-stamp: $(TARBALL_TARGET) config-stamp
