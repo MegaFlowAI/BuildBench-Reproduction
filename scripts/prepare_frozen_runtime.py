@@ -35,6 +35,7 @@ BIOPYTHON = "launchpad-focal-arm64-amd64-python-biopython-46662840e6ac"
 OPENTELEMETRY_CPP = "launchpad-plucky-arm64-amd64-opentelemetry-cpp-f8f80a84f833"
 CONTAINERS_STORAGE = "launchpad-resolute-arm64-amd64-golang-github-containers-storage-be92af2ba501"
 EZTRACE = "launchpad-noble-arm64-amd64-eztrace-6704f0f70e95"
+INETUTILS = "launchpad-questing-arm64-amd64-inetutils-4a8b233bde7d"
 FENICS = "launchpad-mantic-arm64-amd64-fenics-dolfinx-d7bc0ff9f8a5"
 PYTHON_APT = "launchpad-plucky-arm64-amd64-python-apt-f8750ff50ddf"
 RECEPTOR = "launchpad-noble-arm64-amd64-receptor-8f326a503236"
@@ -231,6 +232,23 @@ def dqlite_recorded_seed_command(runtime, command):
         "#!/bin/sh\nset -eu\n"
         "export MAKEFLAGS=LOG_COMPILER=/usr/src/packages/SOURCES/buildbench-dqlite-log-compiler\n"
         "exec " + command + "\n",
+        encoding="utf-8",
+    )
+    helper.chmod(0o755)
+    return "/usr/src/packages/SOURCES/buildbench-runtime"
+
+
+def inetutils_test_detail_command(runtime, command):
+    """Print the existing Automake logs for tests skipped in the replay."""
+    helper = runtime / "input/buildbench-runtime"
+    helper.write_text(
+        "#!/bin/sh\nset +e\n" + command + "\n"
+        "status=$?\n"
+        "for test in inetd.sh ifconfig.sh; do\n"
+        "  echo \"[buildbench-inetutils] $test test log\"\n"
+        "  cat \"tests/$test.log\" 2>&1\n"
+        "done\n"
+        "exit \"$status\"\n",
         encoding="utf-8",
     )
     helper.chmod(0o755)
@@ -555,6 +573,8 @@ def prepare(case_dir, runtime, settings):
         # Check the catalogued single-CPU worker profile without changing the
         # test or the frozen package dependencies.
         conditions.update(historical["variants"]["single-cpu"])
+    elif case_id == INETUTILS:
+        command = inetutils_test_detail_command(runtime, command)
     elif case_id == LIBMAUS2:
         command = (
             "mount -t tmpfs -o ro,nosuid,nodev,noexec historical-cache-mask "
