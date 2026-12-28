@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -52,7 +52,9 @@
+ 
+ override_dh_install:
+ 	dh_install
+-	dh_install -pogamesim-www www/template/lang/*.po usr/share/ogamesim-www/template/lang
++	install -d debian/ogamesim-www/usr/share/ogamesim-www/template/lang
++	install -m 0644 www/template/lang/*.po \
++		debian/ogamesim-www/usr/share/ogamesim-www/template/lang/
+ 	mv debian/ogamesim-www/usr/share/ogamesim-www/template/lang/sp.po debian/ogamesim-www/usr/share/ogamesim-www/template/lang/es.po
+ 	dh_link -pogamesim-www usr/share/ogamesim-www/template/sim.sp.html usr/share/ogamesim-www/template/sim.es.html
+ 
