@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,4 +1,10 @@
+ #!/usr/bin/make -f
++
++# Disable the compiler self-tests: when cross-building, the freshly built
++# compiler is invoked with the target's default options (e.g. -msecure-plt
++# for powerpc targets) which the host assembler does not support, causing
++# the build to fail in s-selftest-c++.
++export GCC_SELFTEST := no
+ 
+ , := ,
+ space :=
