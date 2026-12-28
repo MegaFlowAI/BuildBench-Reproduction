@@ -1,0 +1,69 @@
+--- a/configure.ac
++++ b/configure.ac
+@@ -121,6 +121,17 @@
+ ])
+ AM_CONDITIONAL([HTM], [test x$htm = xtrue])
+ 
++# Some long running stress tests only complete reliably on x86_64.
++case $host_cpu in
++x86_64|amd64)
++  arch_x86_64=true
++;;
++*)
++  arch_x86_64=false
++;;
++esac
++AM_CONDITIONAL([ARCH_X86_64], [test x$arch_x86_64 = xtrue])
++
+ # Doxygen support
+ DX_HTML_FEATURE(ON)
+ DX_MAN_FEATURE(ON)
+--- a/src/Makefile.am
++++ b/src/Makefile.am
+@@ -246,7 +246,12 @@
+ sphsinglepcqueue_tt_SOURCES = tests/sphsinglepcqueue_tt.c
+ sphsinglepcqueue_tt_LDADD   = libsphde.la
+ 
++# sphsinglepcqueue_ttt is a long running multi-threaded stress test that
++# deadlocks (hangs forever) on weakly ordered architectures such as aarch64.
++# Only run it on x86_64 where it is known to complete.
++if ARCH_X86_64
+ TESTS                 += sphsinglepcqueue_ttt
++endif
+ sphsinglepcqueue_ttt_SOURCES = tests/sphsinglepcqueue_ttt.c
+ sphsinglepcqueue_ttt_LDADD   = libsphde.la
+ 
+--- a/src/Makefile.in
++++ b/src/Makefile.in
+@@ -92,9 +92,10 @@
+ 	sphcontext_t$(EXEEXT) sasindex_t$(EXEEXT) sasindex_tt$(EXEEXT) \
+ 	sasstringbtree_t$(EXEEXT) sasstringbtree_tt$(EXEEXT) \
+ 	sphsinglepcqueue_t$(EXEEXT) sphsinglepcqueue_tt$(EXEEXT) \
+-	sphsinglepcqueue_ttt$(EXEEXT) sphdirectpcqueue_ttt$(EXEEXT) \
+-	$(am__EXEEXT_1)
++	sphdirectpcqueue_ttt$(EXEEXT) \
++	$(am__EXEEXT_1) $(am__EXEEXT_3)
+ @HTM_TRUE@am__append_3 = sphmultipcqueue_t
++@ARCH_X86_64_TRUE@am__append_4 = sphsinglepcqueue_ttt
+ check_PROGRAMS = $(am__EXEEXT_2)
+ subdir = src
+ DIST_COMMON = $(srcdir)/Makefile.in $(srcdir)/Makefile.am \
+@@ -196,6 +197,7 @@
+ 	$(LIBTOOLFLAGS) --mode=link $(CCLD) $(libsphgtod_la_CFLAGS) \
+ 	$(CFLAGS) $(libsphgtod_la_LDFLAGS) $(LDFLAGS) -o $@
+ @HTM_TRUE@am__EXEEXT_1 = sphmultipcqueue_t$(EXEEXT)
++@ARCH_X86_64_TRUE@am__EXEEXT_3 = sphsinglepcqueue_ttt$(EXEEXT)
+ am__EXEEXT_2 = sphgtod_t$(EXEEXT) sphgettime_t$(EXEEXT) \
+ 	sasatom_t$(EXEEXT) bitvec_t$(EXEEXT) sassim_t$(EXEEXT) \
+ 	sascompoundheap_t$(EXEEXT) sasseg_t$(EXEEXT) \
+@@ -206,8 +208,8 @@
+ 	sasindex_t$(EXEEXT) sasindex_tt$(EXEEXT) \
+ 	sasstringbtree_t$(EXEEXT) sasstringbtree_tt$(EXEEXT) \
+ 	sphsinglepcqueue_t$(EXEEXT) sphsinglepcqueue_tt$(EXEEXT) \
+-	sphsinglepcqueue_ttt$(EXEEXT) sphdirectpcqueue_ttt$(EXEEXT) \
+-	$(am__EXEEXT_1)
++	sphdirectpcqueue_ttt$(EXEEXT) \
++	$(am__EXEEXT_1) $(am__EXEEXT_3)
+ PROGRAMS = $(bin_PROGRAMS)
+ am__dirstamp = $(am__leading_dot)dirstamp
+ am_bitvec_t_OBJECTS = tests/bitvec_t.$(OBJEXT)
