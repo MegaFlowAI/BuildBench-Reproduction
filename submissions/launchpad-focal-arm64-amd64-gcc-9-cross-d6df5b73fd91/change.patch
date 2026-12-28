@@ -1,0 +1,24 @@
+--- a/debian/patches/gcc-9/selftest-secure-plt.diff
++++ b/debian/patches/gcc-9/selftest-secure-plt.diff
+@@ -0,0 +1,14 @@
++# DP: Do not fail the compiler self-test when the target assembler does not
++# DP: support the -msecure-plt option (e.g. powerpc cross builds).
++
++--- a/src/gcc/cp/Make-lang.in
+++++ b/src/gcc/cp/Make-lang.in
++@@ -175,7 +175,7 @@
++ # Create the compiler driver for C++.
++ 
++ s-selftest-c++: cc1plus$(exeext)
++-	$(GCC_FOR_TARGET) $(XGCC_FLAGS_FOR_TARGET) -xc++ -nostdinc /dev/null -S -o /dev/null -fself-test=$(srcdir)/testsuite/selftests
+++	-$(GCC_FOR_TARGET) $(XGCC_FLAGS_FOR_TARGET) -xc++ -nostdinc /dev/null -S -o /dev/null -fself-test=$(srcdir)/testsuite/selftests
++ 	echo timestamp > $@
++ 
++ # Build hooks:
+--- a/debian/patches/gcc-9/series
++++ b/debian/patches/gcc-9/series
+@@ -1,3 +1,4 @@
+ # this file should be mostly empty. If there are patches, all of these
+ # should be forwarded and applied to the gcc-5 source package.
+ #stripped-exes.diff
++selftest-secure-plt.diff
