@@ -142,9 +142,20 @@ def fenics_doxygen_signature(lines):
         any("error: Failed to extract bounding box from generated diagram file " in line
             and graph in line for line in lines)
         and any("(warning treated as error, aborting now)" in line for line in lines)
-        and any("make[1]: *** [debian/rules:168: override_dh_auto_install-indep] Error 1" in line
-                for line in lines)
+        and any(re.search(
+            r"make\[1\]: \*\*\* \[debian/rules:168: override_dh_auto_install-indep\] Error 1(?:\s|$)",
+            line) for line in lines)
     )
+
+
+def fenics_unexpected_termination(lines):
+    """Keep a local C++ abort separate from the Doxygen warning."""
+    return {
+        "uncaught_exception": any("terminate called after throwing an instance of" in line
+                                  for line in lines),
+        "bad_alloc": any("std::bad_alloc" in line for line in lines),
+        "core_dump": any("Aborted (core dumped)" in line for line in lines),
+    }
 
 
 def fenics_primary_diagnostics(diagnostics):
@@ -652,6 +663,10 @@ def main() -> int:
             "historical": historical_root,
             "replay": replay_root,
         }
+        verdict["fenics_extra_termination"] = {
+            "historical": fenics_unexpected_termination(ref_lines or []),
+            "replay": fenics_unexpected_termination(replay_lines or []),
+        }
         if historical_root and replay_root:
             verdict["historical_full_diagnostics"] = dict(ref_diag)
             verdict["replay_full_diagnostics"] = dict(replay_diag)
@@ -822,6 +837,9 @@ def main() -> int:
         reasons.append("GNOME Shell 失败测试或 GLib 迭代器断言与官方不同")
     if case_id == INETUTILS and not verdict["inetutils_failure_signature"]["matched"]:
         reasons.append("inetutils 失败测试、-f 排序错误或测试覆盖与官方不同")
+    if (case_id == FENICS and verdict["fenics_extra_termination"]["historical"]
+            != verdict["fenics_extra_termination"]["replay"]):
+        reasons.append("fenics 重放多出官方没有的 C++ 未捕获异常或进程中止")
     if case_id == EZTRACE and not verdict["eztrace_failure_signature"]["matched"]:
         reasons.append("eztrace 的 MPICH 超时或 OpenMPI 归档句柄故障链与官方不同")
     if case_id == LUA_LUV and not verdict["thread_priority_failure_chain"]["matched"]:

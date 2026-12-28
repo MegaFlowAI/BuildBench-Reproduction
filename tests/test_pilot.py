@@ -771,6 +771,27 @@ class InputTests(unittest.TestCase):
         self.assertTrue(replay["archive_directory_collision"])
         self.assertNotEqual(official, replay)
 
+    def test_fenics_doxygen_rule_must_exit_one_not_134(self):
+        failure = [
+            "error: Failed to extract bounding box from generated diagram file "
+            "/build/cpp/doc/latex/d2/d97/"
+            "classdolfinx_1_1io_1_1FidesWriter__inherit__graph.pdf",
+            " (warning treated as error, aborting now)",
+        ]
+        rule = "make[1]: *** [debian/rules:168: override_dh_auto_install-indep] Error "
+        self.assertTrue(compare.fenics_doxygen_signature([*failure, rule + "1"]))
+        self.assertFalse(compare.fenics_doxygen_signature([
+            *failure, "terminate called after throwing an instance of 'std::bad_alloc'",
+            rule + "134",
+        ]))
+        self.assertEqual(compare.fenics_unexpected_termination(failure), {
+            "uncaught_exception": False, "bad_alloc": False, "core_dump": False,
+        })
+        self.assertEqual(compare.fenics_unexpected_termination([
+            "terminate called after throwing an instance of 'std::bad_alloc'",
+            "Aborted (core dumped)",
+        ]), {"uncaught_exception": True, "bad_alloc": True, "core_dump": True})
+
     def test_grub2_signed_uses_frozen_signed_block_and_historical_apt_package(self):
         cid = "launchpad-focal-arm64-amd64-grub2-signed-cfe07d1b84a1"
         original = pilot.case_path(cid)
