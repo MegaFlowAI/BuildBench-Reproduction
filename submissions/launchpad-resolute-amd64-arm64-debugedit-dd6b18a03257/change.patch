@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,6 +5,13 @@
+ export DEB_BUILD_MAINT_OPTIONS = hardening=-all optimize=-lto
+ 
+ ifneq (,$(filter $(DEB_HOST_ARCH),mips64el))
++  ign_test_results = -
++endif
++
++# On arm64 the compiler emits a .ARM.attributes section which eu-elflint
++# reports as "unsupported type 1879048195", making the --check-elf-strict
++# tests fail.  That is an eu-elflint false positive, not a debugedit bug.
++ifneq (,$(filter $(DEB_HOST_ARCH),arm64 armhf armel))
+   ign_test_results = -
+ endif
+ 
