@@ -1,0 +1,53 @@
+--- a/scripts/find-debuginfo.in
++++ b/scripts/find-debuginfo.in
+@@ -208,6 +208,16 @@
+ # which flags to use for eu-elflint, always use --gnu
+ # Others set below based on verbose/quiet
+ elflint_opts="--gnu"
++# eu-elflint (elfutils) doesn't know about the .ARM.attributes section
++# type (SHT_ARM_ATTRIBUTES) and reports it as an unsupported type on
++# AArch64/ARM targets.  That is a false positive, so don't treat it as
++# an error there.
++elflint_ignore_arm_attributes=false
++case "$(uname -m)" in
++  aarch64|arm*|armv*)
++    elflint_ignore_arm_attributes=true
++    ;;
++esac
+ 
+ BUILDDIR=.
+ OUTDIR=
+@@ -547,10 +557,29 @@
+ 
+   if [ "$check_elf" = "true" ]; then
+     $verbose && echo "$msg $file"
+-    eu-elflint $elflint_opts $debug_opt "$file"
+-    if [ $? -ne 0 ]; then
+-      echo "$check_elf_msg: eu-elflint found issues in $file"
+-      $check_elf_strict && return 1
++    if [ "$elflint_ignore_arm_attributes" = "true" ]; then
++      # eu-elflint doesn't know the .ARM.attributes section type and
++      # reports it as unsupported on ARM/AArch64.  Filter out that
++      # known false positive before deciding whether there were issues.
++      local elflint_out
++      elflint_out=$(eu-elflint $elflint_opts $debug_opt "$file" 2>&1)
++      local elflint_res=$?
++      if [ -n "$elflint_out" ]; then
++        printf '%s\n' "$elflint_out" |
++          grep -v "'.ARM.attributes' has unsupported type" >&2
++      fi
++      if [ $elflint_res -ne 0 ] &&
++         printf '%s\n' "$elflint_out" |
++           grep -qv "'.ARM.attributes' has unsupported type"; then
++        echo "$check_elf_msg: eu-elflint found issues in $file"
++        $check_elf_strict && return 1
++      fi
++    else
++      eu-elflint $elflint_opts $debug_opt "$file"
++      if [ $? -ne 0 ]; then
++        echo "$check_elf_msg: eu-elflint found issues in $file"
++        $check_elf_strict && return 1
++      fi
+     fi
+   fi
+   return 0
