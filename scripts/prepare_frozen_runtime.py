@@ -559,6 +559,7 @@ def prepare(case_dir, runtime, settings):
     elif case_id == INETUTILS:
         command = unprivileged_build_command(runtime, command)
         conditions["build_user"] = "abuild"
+        conditions.setdefault("sysctls", {})["net.ipv4.ping_group_range"] = "1 0"
     elif case_id == LIBMAUS2:
         command = (
             "mount -t tmpfs -o ro,nosuid,nodev,noexec historical-cache-mask "
