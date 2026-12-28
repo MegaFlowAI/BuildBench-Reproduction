@@ -1,0 +1,214 @@
+--- a/gost_prov_digest.c
++++ b/gost_prov_digest.c
+@@ -10,8 +10,12 @@
+ 
+ #include <openssl/core.h>
+ #include <openssl/core_dispatch.h>
++#include <openssl/evp.h>
++#include <openssl/params.h>
+ #include "gost_prov.h"
+ #include "gost_lcl.h"
++#include "gosthash.h"
++#include "gosthash2012.h"
+ 
+ /*
+  * Forward declarations of all OSSL_DISPATCH functions, to make sure they
+@@ -24,6 +28,17 @@
+ static OSSL_FUNC_digest_final_fn digest_final;
+ 
+ 
++/*
++ * Provider-native digest context.
++ *
++ * The previous implementation wrapped a legacy EVP_MD (created with the
++ * deprecated EVP_MD_meth_new() API) and fed it to EVP_DigestInit_ex() from
++ * inside a provider context.  In OpenSSL 3 a legacy EVP_MD carries no
++ * provider-side OSSL_FUNC_digest_* dispatch, so the provider digest init
++ * dereferenced a NULL function pointer and crashed.  Instead we implement
++ * the digest directly on top of the GOST hash primitives, which are already
++ * linked into the provider through gost_core.
++ */
+ struct gost_prov_crypt_ctx_st {
+     /* Provider context */
+     PROV_CTX *provctx;
+@@ -32,18 +47,17 @@
+     /* GOST_digest descriptor */
+     GOST_digest *descriptor;
+ 
+-    /*
+-     * Since existing functionality is designed for ENGINEs, the functions
+-     * in this file are accomodated and are simply wrappers that use a local
+-     * EVP_MD and EVP_MD_CTX.
+-     * Future development should take a more direct approach and have the
+-     * appropriate digest functions and digest data directly in this context.
+-     */
+-
+-    /* The EVP_MD created from |descriptor| */
+-    EVP_MD *digest;
+-    /* The context for the EVP_MD functions */
+-    EVP_MD_CTX *dctx;
++    /* Digest state: either a GOST R 34.11-94 or a GOST R 34.11-2012 ctx */
++    union {
++        struct ossl_gost_digest_ctx gost94;
++        gost2012_hash_ctx gost2012;
++    } u;
++    /* Which of the two above is in use */
++    int is_2012;
++    /* Size of the digest output in bytes */
++    size_t digest_size;
++    /* Input block size in bytes */
++    size_t block_size;
+ };
+ typedef struct gost_prov_crypt_ctx_st GOST_CTX;
+ 
+@@ -51,12 +65,6 @@
+ {
+     GOST_CTX *gctx = vgctx;
+ 
+-    /*
+-     * We don't free gctx->digest here.
+-     * That will be done by the provider teardown, via
+-     * GOST_prov_deinit_digests() (defined at the bottom of this file).
+-     */
+-    EVP_MD_CTX_free(gctx->dctx);
+     OPENSSL_free(gctx);
+ }
+ 
+@@ -69,13 +77,10 @@
+         gctx->provctx = provctx;
+         gctx->known_params = known_params;
+         gctx->descriptor = descriptor;
+-        gctx->digest = GOST_init_digest(descriptor);
+-        gctx->dctx = EVP_MD_CTX_new();
+-
+-        if (gctx->digest == NULL || gctx->dctx == NULL) {
+-            digest_freectx(gctx);
+-            gctx = NULL;
+-        }
++        gctx->is_2012 = (descriptor->nid == NID_id_GostR3411_2012_256
++                         || descriptor->nid == NID_id_GostR3411_2012_512);
++        gctx->digest_size = descriptor->result_size;
++        gctx->block_size = descriptor->input_blocksize;
+     }
+     return gctx;
+ }
+@@ -86,49 +91,55 @@
+     GOST_CTX *dst =
+         digest_newctx(src->provctx, src->descriptor, src->known_params);
+ 
+-    if (dst != NULL)
+-        EVP_MD_CTX_copy(dst->dctx, src->dctx);
++    if (dst != NULL) {
++        memcpy(&dst->u, &src->u, sizeof(src->u));
++        if (!dst->is_2012)
++            dst->u.gost94.dctx.cipher_ctx = &dst->u.gost94.cctx;
++    }
+     return dst;
+ }
+ 
+-static int digest_get_params(EVP_MD *d, OSSL_PARAM params[])
+-{
+-    OSSL_PARAM *p;
+-
+-    if (((p = OSSL_PARAM_locate(params, "blocksize")) != NULL
+-         && !OSSL_PARAM_set_size_t(p, EVP_MD_block_size(d)))
+-        || ((p = OSSL_PARAM_locate(params, "size")) != NULL
+-            && !OSSL_PARAM_set_size_t(p, EVP_MD_size(d)))
+-        || ((p = OSSL_PARAM_locate(params, "xof")) != NULL
+-            && !OSSL_PARAM_set_size_t(p, EVP_MD_flags(d) & EVP_MD_FLAG_XOF)))
+-        return 0;
++static int digest_init(void *vgctx, const OSSL_PARAM unused_params[])
++{
++    GOST_CTX *gctx = vgctx;
++
++    if (gctx->is_2012) {
++        int bits = (gctx->descriptor->nid == NID_id_GostR3411_2012_512)
++                   ? 512 : 256;
++        init_gost2012_hash_ctx(&gctx->u.gost2012, bits);
++    } else {
++        memset(&gctx->u.gost94, 0, sizeof(gctx->u.gost94));
++        gost_init(&gctx->u.gost94.cctx, &GostR3411_94_CryptoProParamSet);
++        gctx->u.gost94.dctx.cipher_ctx = &gctx->u.gost94.cctx;
++    }
+     return 1;
+ }
+ 
+-static int digest_init(void *vgctx, const OSSL_PARAM unused_params[])
+-{
+-    GOST_CTX *gctx = vgctx;
+-
+-    return EVP_DigestInit_ex(gctx->dctx, gctx->digest, gctx->provctx->e) > 0;
+-}
+-
+ static int digest_update(void *vgctx, const unsigned char *in, size_t inl)
+ {
+     GOST_CTX *gctx = vgctx;
+ 
+-    return EVP_DigestUpdate(gctx->dctx, in, (int)inl) > 0;
++    if (gctx->is_2012)
++        gost2012_hash_block(&gctx->u.gost2012, in, inl);
++    else
++        hash_block(&gctx->u.gost94.dctx, in, inl);
++    return 1;
+ }
+ 
+ static int digest_final(void *vgctx,
+                         unsigned char *out, size_t *outl, size_t outsize)
+ {
+     GOST_CTX *gctx = vgctx;
+-    unsigned int int_outl = outl != NULL ? *outl : 0;
+-    int res = EVP_DigestFinal(gctx->dctx, out, &int_outl);
+-
+-    if (res > 0 && outl != NULL)
+-        *outl = (size_t)int_outl;
+-    return res > 0;
++
++    if (out == NULL || outsize < gctx->digest_size)
++        return 0;
++    if (gctx->is_2012)
++        gost2012_finish_hash(&gctx->u.gost2012, out);
++    else
++        finish_hash(&gctx->u.gost94.dctx, out);
++    if (outl != NULL)
++        *outl = gctx->digest_size;
++    return 1;
+ }
+ 
+ static const OSSL_PARAM *known_GostR3411_94_digest_params;
+@@ -145,7 +156,15 @@
+     static OSSL_FUNC_digest_get_params_fn name##_get_params;            \
+     static int name##_get_params(OSSL_PARAM *params)                    \
+     {                                                                   \
+-        return digest_get_params(GOST_init_digest(&name), params);      \
++        OSSL_PARAM *p;                                                  \
++        if (((p = OSSL_PARAM_locate(params, "blocksize")) != NULL       \
++             && !OSSL_PARAM_set_size_t(p, name.input_blocksize))        \
++            || ((p = OSSL_PARAM_locate(params, "size")) != NULL         \
++                && !OSSL_PARAM_set_size_t(p, name.result_size))         \
++            || ((p = OSSL_PARAM_locate(params, "xof")) != NULL          \
++                && !OSSL_PARAM_set_size_t(p, 0)))                       \
++            return 0;                                                   \
++        return 1;                                                       \
+     }                                                                   \
+     static OSSL_FUNC_digest_newctx_fn name##_newctx;                    \
+     static void *name##_newctx(void *provctx)                           \
+@@ -187,14 +206,8 @@
+ };
+ 
+ void GOST_prov_deinit_digests(void) {
+-    static GOST_digest *list[] = {
+-        &GostR3411_94_digest,
+-        &GostR3411_2012_256_digest,
+-        &GostR3411_2012_512_digest,
+-    };
+-    size_t i;
+-#define elems(l) (sizeof(l) / sizeof(l[0]))
+-
+-    for (i = 0; i < elems(list); i++)
+-        GOST_deinit_digest(list[i]);
+-}
++    /*
++     * The provider digests are implemented natively and do not create any
++     * legacy EVP_MD objects, so there is nothing to tear down here.
++     */
++}
