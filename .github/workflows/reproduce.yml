@@ -1,9 +1,6 @@
 name: 原始构建与补丁验证
 run-name: 原始构建与补丁验证 / ${{ inputs.selection || 'all-200' }} / runtime=${{ inputs.runtime_profile || 'auto' }} / patch_pr=${{ inputs.patch_pr || '无' }} / Ubuntu ${{ inputs.runner_ubuntu || 'auto' }} / round ${{ github.run_attempt }}
 on:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/reproduce.yml', 'scripts/**', 'pilots/**', 'tests/**']
   workflow_dispatch:
     inputs:
       selection:
