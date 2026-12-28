@@ -1,0 +1,19 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -6,7 +6,16 @@
+ %:
+ 	dh $@ --with ocaml
+ 
++# libcoq-mathcomp-ssreflect is Architecture: all, so its .vo files were
++# compiled on the build host architecture and embed a Coq digest that does
++# not match the coq binary of the target architecture.  Recompile the
++# installed ssreflect sources against the local coq so that the .vo files
++# are consistent with the coq we are about to use.
+ override_dh_auto_build:
++	if [ -d /usr/lib/ocaml/coq/user-contrib/mathcomp/ssreflect ]; then \
++	  cd /usr/lib/ocaml/coq/user-contrib/mathcomp/ssreflect && \
++	  for f in *.v; do coqc -R . mathcomp.ssreflect "$$f" || exit 1; done; \
++	fi
+ 	make
+ 	dune build
+ 

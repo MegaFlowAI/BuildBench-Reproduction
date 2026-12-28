@@ -1,0 +1,15 @@
+--- a/cvd_src/noarch/convolve_gaussian.cc
++++ b/cvd_src/noarch/convolve_gaussian.cc
+@@ -8,7 +8,11 @@
+ void convolveGaussian(const BasicImage<float>& I, BasicImage<float>& out, double sigma, double sigmas)
+ {
+ 	int ksize = (int)ceil(sigma * sigmas);
+-	if(ksize > 6)
++	// The recursive van Vliet implementation requires at least 4 pixels in
++	// each dimension (it processes pixels in groups of four and reads one
++	// pixel past the end of the row/column for the boundary condition).
++	// Fall back to the FIR implementation for smaller images.
++	if(ksize > 6 && I.size().x >= 4 && I.size().y >= 4)
+ 	{
+ 		double b[3];
+ 		compute_van_vliet_b(sigma, b);
