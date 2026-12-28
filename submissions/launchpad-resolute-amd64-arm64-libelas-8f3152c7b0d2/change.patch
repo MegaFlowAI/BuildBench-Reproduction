@@ -1,0 +1,337 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -1,41 +1,44 @@
+-# project
+-cmake_minimum_required (VERSION 2.6)
+-project (libelas)
+-
+-# directories
+-set (LIBELAS_SRC_DIR src)
+-
+-# include directory
+-include_directories("${LIBELAS_SRC_DIR}")
+-
+-# everything except main.cpp
+-set(LIBELAS_SRC_FILES
+-  src/descriptor.cpp
+-  src/elas.cpp
+-  src/filter.cpp
+-  src/matrix.cpp
+-  src/triangle.cpp)
+-
+-# make release version
+-set(CMAKE_BUILD_TYPE Release)
+-
+-# build demo program
+-add_executable(elas-demo "src/main.cpp")
+-
+-set(BUILD_SHARED_LIBS ON)
+-add_library( elas ${LIBELAS_SRC_FILES} )
+-set_target_properties( elas PROPERTIES
+-                       SOVERSION 0
+-                       VERSION   0.20150630 )
+-
+-target_link_libraries(elas-demo elas)
+-
+-SET(CMAKE_CXX_FLAGS "-Wno-format -Wno-narrowing")
+-
+-
+-include(GNUInstallDirs)
+-install(TARGETS elas
+-        LIBRARY DESTINATION  ${CMAKE_INSTALL_LIBDIR})
+-install(FILES "src/elas.h"
+-        DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+-      
++# project
++cmake_minimum_required (VERSION 3.5)
++project (libelas)
++
++if(CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|i[3-6]86|AMD64")
++  add_compile_options(-msse3)
++endif()
++
++# directories
++set (LIBELAS_SRC_DIR src)
++
++# include directory
++include_directories("${LIBELAS_SRC_DIR}")
++
++# everything except main.cpp
++set(LIBELAS_SRC_FILES
++  src/descriptor.cpp
++  src/elas.cpp
++  src/filter.cpp
++  src/matrix.cpp
++  src/triangle.cpp)
++
++# make release version
++set(CMAKE_BUILD_TYPE Release)
++
++# build demo program
++add_executable(elas-demo "src/main.cpp")
++
++set(BUILD_SHARED_LIBS ON)
++add_library( elas ${LIBELAS_SRC_FILES} )
++set_target_properties( elas PROPERTIES
++                       SOVERSION 0
++                       VERSION   0.20150630 )
++
++target_link_libraries(elas-demo elas)
++
++SET(CMAKE_CXX_FLAGS "-Wno-format -Wno-narrowing")
++
++
++include(GNUInstallDirs)
++install(TARGETS elas
++        LIBRARY DESTINATION  ${CMAKE_INSTALL_LIBDIR})
++install(FILES "src/elas.h"
++        DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+--- a/src/descriptor.cpp
++++ b/src/descriptor.cpp
+@@ -21,7 +21,9 @@
+ 
+ #include "descriptor.h"
+ #include "filter.h"
++#if defined(__SSE2__)
+ #include <emmintrin.h>
++#endif
+ 
+ using namespace std;
+ using namespace Elas;
+--- a/src/elas.cpp
++++ b/src/elas.cpp
+@@ -28,6 +28,81 @@
+ #include "matrix.h"
+ 
+ using namespace std;
++
++#if !defined(__SSE2__)
++// Portable scalar fallback for non-x86 architectures (e.g. aarch64)
++static inline __m128i _mm_load_si128(const __m128i* p) { return *p; }
++static inline __m128i _mm_sad_epu8(__m128i a, __m128i b) {
++  __m128i r;
++  memset(&r, 0, sizeof(r));
++  int s0 = 0, s1 = 0;
++  for (int i = 0; i < 8; i++) s0 += abs((int)a.v[i] - (int)b.v[i]);
++  for (int i = 8; i < 16; i++) s1 += abs((int)a.v[i] - (int)b.v[i]);
++  r.v[0] = (unsigned char)(s0 & 0xff);
++  r.v[1] = (unsigned char)((s0 >> 8) & 0xff);
++  r.v[8] = (unsigned char)(s1 & 0xff);
++  r.v[9] = (unsigned char)((s1 >> 8) & 0xff);
++  return r;
++}
++static inline __m128i _mm_add_epi16(__m128i a, __m128i b) {
++  __m128i r;
++  for (int i = 0; i < 8; i++) {
++    unsigned short x = (unsigned short)(a.v[2*i] | (a.v[2*i+1] << 8));
++    unsigned short y = (unsigned short)(b.v[2*i] | (b.v[2*i+1] << 8));
++    unsigned short z = (unsigned short)(x + y);
++    r.v[2*i]   = (unsigned char)(z & 0xff);
++    r.v[2*i+1] = (unsigned char)((z >> 8) & 0xff);
++  }
++  return r;
++}
++static inline int _mm_extract_epi16(__m128i a, int idx) {
++  return (int)(unsigned short)(a.v[2*idx] | (a.v[2*idx+1] << 8));
++}
++static inline __m128 _mm_set1_ps(float x) {
++  __m128 r;
++  for (int i = 0; i < 4; i++) r.v[i] = x;
++  return r;
++}
++static inline __m128 _mm_load_ps(const float* p) {
++  __m128 r;
++  for (int i = 0; i < 4; i++) r.v[i] = p[i];
++  return r;
++}
++static inline void _mm_store_ps(float* p, __m128 a) {
++  for (int i = 0; i < 4; i++) p[i] = a.v[i];
++}
++static inline __m128 _mm_sub_ps(__m128 a, __m128 b) {
++  __m128 r;
++  for (int i = 0; i < 4; i++) r.v[i] = a.v[i] - b.v[i];
++  return r;
++}
++static inline __m128 _mm_add_ps(__m128 a, __m128 b) {
++  __m128 r;
++  for (int i = 0; i < 4; i++) r.v[i] = a.v[i] + b.v[i];
++  return r;
++}
++static inline __m128 _mm_mul_ps(__m128 a, __m128 b) {
++  __m128 r;
++  for (int i = 0; i < 4; i++) r.v[i] = a.v[i] * b.v[i];
++  return r;
++}
++static inline __m128 _mm_max_ps(__m128 a, __m128 b) {
++  __m128 r;
++  for (int i = 0; i < 4; i++) r.v[i] = a.v[i] > b.v[i] ? a.v[i] : b.v[i];
++  return r;
++}
++static inline __m128 _mm_and_ps(__m128 a, __m128 b) {
++  __m128 r;
++  for (int i = 0; i < 4; i++) {
++    unsigned int x, y, z;
++    memcpy(&x, &a.v[i], sizeof(x));
++    memcpy(&y, &b.v[i], sizeof(y));
++    z = x & y;
++    memcpy(&r.v[i], &z, sizeof(z));
++  }
++  return r;
++}
++#endif
+ 
+ void Elas::Elas::process (uint8_t* I1_,uint8_t* I2_,float* D1,float* D2,const int32_t* dims){
+   
+--- a/src/elas.h
++++ b/src/elas.h
+@@ -29,7 +29,22 @@
+ #include <string.h>
+ #include <stdlib.h>
+ #include <vector>
++#if defined(__SSE2__)
+ #include <emmintrin.h>
++#else
++// Portable scalar fallback for non-x86 architectures (e.g. aarch64)
++#include <stdlib.h>
++#include <string.h>
++typedef struct { unsigned char v[16]; } __m128i;
++typedef struct { float v[4]; } __m128;
++static inline void* _mm_malloc(size_t size, size_t align) {
++  void* ptr = NULL;
++  if (posix_memalign(&ptr, align < sizeof(void*) ? sizeof(void*) : align, size) != 0)
++    return NULL;
++  return ptr;
++}
++static inline void _mm_free(void* ptr) { free(ptr); }
++#endif
+ 
+ // define fixed-width datatypes for Visual Studio projects
+ #ifndef _MSC_VER
+--- a/src/filter.cpp
++++ b/src/filter.cpp
+@@ -37,6 +37,96 @@
+   typedef unsigned __int16  uint16_t;
+   typedef unsigned __int32  uint32_t;
+   typedef unsigned __int64  uint64_t;
++#endif
++
++#if !defined(__SSE2__)
++// Portable scalar fallback for non-x86 architectures (e.g. aarch64)
++static inline __m128i _mm_setzero_si128() {
++  __m128i r;
++  memset(&r, 0, sizeof(r));
++  return r;
++}
++static inline __m128i _mm_set1_epi16(short x) {
++  __m128i r;
++  for (int i = 0; i < 8; i++) {
++    r.v[2*i]   = (unsigned char)(x & 0xff);
++    r.v[2*i+1] = (unsigned char)((x >> 8) & 0xff);
++  }
++  return r;
++}
++static inline __m128i _mm_loadu_si128(const __m128i* p) { return *p; }
++static inline void _mm_storeu_si128(__m128i* p, __m128i a) { *p = a; }
++static inline __m128i _mm_unpacklo_epi8(__m128i a, __m128i b) {
++  __m128i r;
++  for (int i = 0; i < 8; i++) {
++    r.v[2*i]   = a.v[i];
++    r.v[2*i+1] = b.v[i];
++  }
++  return r;
++}
++static inline __m128i _mm_unpackhi_epi8(__m128i a, __m128i b) {
++  __m128i r;
++  for (int i = 0; i < 8; i++) {
++    r.v[2*i]   = a.v[8+i];
++    r.v[2*i+1] = b.v[8+i];
++  }
++  return r;
++}
++static inline __m128i _mm_packus_epi16(__m128i a, __m128i b) {
++  __m128i r;
++  for (int i = 0; i < 8; i++) {
++    short x = (short)(a.v[2*i] | (a.v[2*i+1] << 8));
++    r.v[i] = (unsigned char)(x < 0 ? 0 : (x > 255 ? 255 : x));
++  }
++  for (int i = 0; i < 8; i++) {
++    short x = (short)(b.v[2*i] | (b.v[2*i+1] << 8));
++    r.v[8+i] = (unsigned char)(x < 0 ? 0 : (x > 255 ? 255 : x));
++  }
++  return r;
++}
++static inline __m128i _mm_add_epi16(__m128i a, __m128i b) {
++  __m128i r;
++  for (int i = 0; i < 8; i++) {
++    short x = (short)(a.v[2*i] | (a.v[2*i+1] << 8));
++    short y = (short)(b.v[2*i] | (b.v[2*i+1] << 8));
++    short z = (short)(x + y);
++    r.v[2*i]   = (unsigned char)(z & 0xff);
++    r.v[2*i+1] = (unsigned char)((z >> 8) & 0xff);
++  }
++  return r;
++}
++static inline __m128i _mm_sub_epi16(__m128i a, __m128i b) {
++  __m128i r;
++  for (int i = 0; i < 8; i++) {
++    short x = (short)(a.v[2*i] | (a.v[2*i+1] << 8));
++    short y = (short)(b.v[2*i] | (b.v[2*i+1] << 8));
++    short z = (short)(x - y);
++    r.v[2*i]   = (unsigned char)(z & 0xff);
++    r.v[2*i+1] = (unsigned char)((z >> 8) & 0xff);
++  }
++  return r;
++}
++static inline __m128i _mm_mullo_epi16(__m128i a, __m128i b) {
++  __m128i r;
++  for (int i = 0; i < 8; i++) {
++    short x = (short)(a.v[2*i] | (a.v[2*i+1] << 8));
++    short y = (short)(b.v[2*i] | (b.v[2*i+1] << 8));
++    short z = (short)(x * y);
++    r.v[2*i]   = (unsigned char)(z & 0xff);
++    r.v[2*i+1] = (unsigned char)((z >> 8) & 0xff);
++  }
++  return r;
++}
++static inline __m128i _mm_srai_epi16(__m128i a, int n) {
++  __m128i r;
++  for (int i = 0; i < 8; i++) {
++    short x = (short)(a.v[2*i] | (a.v[2*i+1] << 8));
++    short z = (short)(x >> n);
++    r.v[2*i]   = (unsigned char)(z & 0xff);
++    r.v[2*i+1] = (unsigned char)((z >> 8) & 0xff);
++  }
++  return r;
++}
+ #endif
+ 
+ // fast filters: implements 3x3 and 5x5 sobel filters and 
+--- a/src/filter.h
++++ b/src/filter.h
+@@ -22,8 +22,26 @@
+ #ifndef __FILTER_H__
+ #define __FILTER_H__
+ 
++#if defined(__SSE2__)
+ #include <emmintrin.h>
++#endif
++#if defined(__SSE3__)
+ #include <pmmintrin.h>
++#endif
++#if !defined(__SSE2__)
++// Portable scalar fallback for non-x86 architectures (e.g. aarch64)
++#include <stdlib.h>
++#include <string.h>
++typedef struct { unsigned char v[16]; } __m128i;
++typedef struct { float v[4]; } __m128;
++static inline void* _mm_malloc(size_t size, size_t align) {
++  void* ptr = NULL;
++  if (posix_memalign(&ptr, align < sizeof(void*) ? sizeof(void*) : align, size) != 0)
++    return NULL;
++  return ptr;
++}
++static inline void _mm_free(void* ptr) { free(ptr); }
++#endif
+ 
+ // define fixed-width datatypes for Visual Studio projects
+ #ifndef _MSC_VER
