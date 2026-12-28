@@ -1,0 +1,26 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -33,7 +33,10 @@
+ 	DEB_CONFIGURE_EXTRA_FLAGS = --with-lapack="/usr/lib/$(DEB_HOST_MULTIARCH)/openblas-pthread/liblapack.a" --with-blas="/usr/lib/$(DEB_HOST_MULTIARCH)/openblas-pthread/libblas.a"
+ endif
+ 
+-MUMPS_LIBS="-ldmumps_seq -lsmumps_seq -lcmumps_seq -lzmumps_seq -lmumps_common_seq -lpord -lscotch -lesmumps -lgfortran -lquadmath"
++# Link against the sequential MUMPS libraries shipped by libmumps-seq-dev.
++# The Fortran runtime (gfortran/quadmath) is added by configure through FCLIBS,
++# so it must not be listed here (it would break the link test on some arches).
++MUMPS_LIBS="-ldmumps_seq -lsmumps_seq -lcmumps_seq -lzmumps_seq -lmumps_common_seq -lpord -lscotch -lesmumps"
+ # "/usr/lib/$(DEB_HOST_MULTIARCH)/libdmumps_seq.a /usr/lib/$(DEB_HOST_MULTIARCH)/libmumps_common_seq.a /usr/lib/$(DEB_HOST_MULTIARCH)/libmpiseq_seq.a /usr/lib/$(DEB_HOST_MULTIARCH)/libpord_seq.a -lscotch -lesmumps"
+ DEB_CONFIGURE_EXTRA_FLAGS += --with-mumps-libs=$(MUMPS_LIBS)
+ 
+@@ -61,6 +64,11 @@
+ override_dh_auto_configure:
+ 	autoreconf -fi
+ 	dh_auto_configure -- $(DEB_CONFIGURE_EXTRA_FLAGS)
++	# The build must use the packaged MUMPS (libmumps-seq-dev). If configure
++	# failed to detect it, it would fall back to downloading the MUMPS
++	# tarball with wget, which is not possible in a clean build environment.
++	grep -q '^HAVE_PACKAGE_MUMPS_TRUE' Makefile || \
++	  { echo "ERROR: packaged MUMPS (libmumps-seq-dev) was not detected by configure" >&2; exit 1; }
+ 
+ override_dh_auto_install:
+ 	# Default install
