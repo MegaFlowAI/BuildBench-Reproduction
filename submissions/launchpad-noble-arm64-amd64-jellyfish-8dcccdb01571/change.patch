@@ -1,0 +1,11 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -85,7 +85,7 @@
+ ifeq ($(DEB_HOST_ARCH_BITS),32)
+ 	echo "Test data are to big for 32bit architectures thus no testing is done"
+ else
+-	if ! dh_auto_test \
++	if ! dh_auto_test TESTSUITEFLAGS="--verbose" \
+ 	; then echo "E: tests failed, ./test-suite.log follows:" \
+ 	;      cat ./test-suite.log \
+ 	;      echo "E: end of ./test-suite.log after test failure." \

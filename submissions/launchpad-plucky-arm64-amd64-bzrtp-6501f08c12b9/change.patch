@@ -1,0 +1,21 @@
+--- a/src/packetParser.c
++++ b/src/packetParser.c
+@@ -340,13 +340,13 @@
+ 		messageData->M = ((*messageContent)>>5)&0x01;
+ 		messageData->P = ((*messageContent)>>4)&0x01;
+ 		messageContent +=1;
+-		messageData->hc = MIN((*messageContent)&0x0F, 7);
++		messageData->hc = MIN((*messageContent)&0x0F, 6);
+ 		messageContent +=1;
+-		messageData->cc = MIN(((*messageContent)>>4)&0x0F, 7);
+-		messageData->ac = MIN((*messageContent)&0x0F, 7);
++		messageData->cc = MIN(((*messageContent)>>4)&0x0F, 6);
++		messageData->ac = MIN((*messageContent)&0x0F, 6);
+ 		messageContent +=1;
+-		messageData->kc = MIN(((*messageContent)>>4)&0x0F, 7);
+-		messageData->sc = MIN((*messageContent)&0x0F, 7);
++		messageData->kc = MIN(((*messageContent)>>4)&0x0F, 6);
++		messageData->sc = MIN((*messageContent)&0x0F, 6);
+ 		messageContent +=1;
+ 
+ 		/* Check message length according to value in hc, cc, ac, kc and sc */

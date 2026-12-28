@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -26,6 +26,12 @@
+ 		--root=$(shell pwd)/debian/tmp; done
+ 	rm -f $(CURDIR)/debian/tmp/usr/share/doc/jsonnet/html/_layout/base.html
+ 
++# The symbols file is only valid for the architecture it was generated on
++# (amd64); on other architectures the C++ symbol set differs, so do not
++# fail the build on symbol mismatches there.
++override_dh_makeshlibs:
++	dh_makeshlibs -a -O-Scmake -Xlibjsonnet0.symbols.amd64 -- -c4
++
+ override_dh_auto_clean:
+ 	dh_auto_clean -O-Scmake
+ 	dh_auto_clean -O-Smakefile
