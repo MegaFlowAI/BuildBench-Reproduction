@@ -620,13 +620,15 @@ def meson_seed_command(
         raise ValueError("targeted Meson repetition requires target and allocator perturbation")
     if full_suite_repeats and (target or slowdown_factor is None):
         raise ValueError("full Meson repetition requires no target and an animation slowdown")
-    python_code = r"""
+    driver = runtime / "input/buildbench-meson.py"
+    driver_source = r"""
 import json, os, random, runpy, subprocess, sys
 target = __TARGET__
 targeted_repeats = __TARGETED_REPEATS__
 full_suite_repeats = __FULL_SUITE_REPEATS__
 malloc_perturb = __MALLOC_PERTURB__
 slowdown_factor = __SLOWDOWN_FACTOR__
+run_once = os.environ.pop("_BUILDBENCH_MESON_RUN_ONCE", "") == "1"
 sys.argv[0] = "/usr/bin/meson"
 random.seed(__SEED__)
 exit_code = 0
@@ -648,29 +650,26 @@ finally:
         print("[buildbench-meson] test environment unavailable")
 if exit_code not in (None, 0):
     raise SystemExit(exit_code)
+if run_once:
+    raise SystemExit(0)
 repeat_count = targeted_repeats + full_suite_repeats
 for attempt in range(1, repeat_count + 1):
     env = os.environ.copy()
+    env["_BUILDBENCH_MESON_RUN_ONCE"] = "1"
+    meson_command = [sys.executable, __file__]
     if targeted_repeats:
         env["MALLOC_PERTURB_"] = str(malloc_perturb)
         print("[buildbench-meson] targeted repeat", attempt, "of", targeted_repeats, target)
-        meson_command = [
-            "/usr/bin/meson", "test", "--no-rebuild", "--timeout-multiplier", "3", target,
-        ]
+        meson_command.extend([
+            "test", "--no-rebuild", "--timeout-multiplier", "3", target,
+        ])
     else:
         env["GNOME_SHELL_SLOWDOWN_FACTOR"] = str(slowdown_factor)
         print("[buildbench-meson] full suite repeat", attempt, "of", full_suite_repeats,
               "slowdown", slowdown_factor)
-        # A fresh Meson process normally reseeds its MallocPerturb generator from
-        # the OS. Re-enter the real Meson script after restoring this historical
-        # seed so every full-suite attempt keeps the recorded 227 draw.
-        meson_command = [
-            "/usr/bin/python3", "-c",
-            "import random, runpy, sys; "
-            "random.seed(__SEED__); sys.argv[0] = '/usr/bin/meson'; "
-            "runpy.run_path(sys.argv[0], run_name='__main__')",
-            "test", "--no-rebuild", "--timeout-multiplier", "3",
-        ]
+        # Starting this driver in a fresh process restores the historical seed
+        # before the real Meson script draws its MallocPerturb value.
+        meson_command.extend(["test", "--no-rebuild", "--timeout-multiplier", "3"])
     completed = subprocess.run(
         meson_command,
         env=env,
@@ -683,21 +682,23 @@ for attempt in range(1, repeat_count + 1):
         sys.stdout.buffer.flush()
         raise SystemExit(completed.returncode)
 """
-    python_code = (
-        python_code
+    driver.write_text(
+        driver_source
         .replace("__SEED__", str(int(seed)))
         .replace("__TARGET__", json.dumps(target) if target is not None else "None")
         .replace("__TARGETED_REPEATS__", str(int(targeted_repeats)))
         .replace("__FULL_SUITE_REPEATS__", str(int(full_suite_repeats)))
         .replace("__MALLOC_PERTURB__", json.dumps(malloc_perturb) if malloc_perturb is not None else "None")
-        .replace("__SLOWDOWN_FACTOR__", json.dumps(slowdown_factor) if slowdown_factor is not None else "None")
+        .replace("__SLOWDOWN_FACTOR__", json.dumps(slowdown_factor) if slowdown_factor is not None else "None"),
+        encoding="utf-8",
     )
+    driver.chmod(0o755)
     setup = """tools=$(mktemp -d /tmp/buildbench-meson.XXXXXXXX)
 cat >"$tools/meson" <<'EOF'
 #!/bin/sh
 if [ "${1:-}" = test ]; then
     unset MALLOC_PERTURB_
-    exec /usr/bin/python3 -c '""" + python_code + """' "$@"
+    exec /usr/bin/python3 /usr/src/packages/SOURCES/buildbench-meson.py "$@"
 fi
 exec /usr/bin/meson "$@"
 EOF

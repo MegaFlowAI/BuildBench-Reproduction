@@ -458,7 +458,7 @@ class InputTests(unittest.TestCase):
             config = next((runtime / "config").glob("*buildconfig")).read_text(encoding="utf-8")
             self.assertNotIn("MALLOC_PERTURB_", config)
             self.assertNotIn("MALLOC_PERTURB_", pilot.read_json(settings)["reproduction_conditions"].get("vars", {}))
-            helper = (runtime / "input/buildbench-runtime").read_text()
+            helper = (runtime / "input/buildbench-meson.py").read_text()
             import random
             seed = int(helper.split("random.seed(")[1].split(")")[0])
             rng = random.Random(seed)
@@ -712,7 +712,10 @@ class InputTests(unittest.TestCase):
 
             prepare_frozen_runtime.prepare(case, runtime, settings)
 
-            helper = (runtime / "input/buildbench-runtime").read_text(encoding="utf-8")
+            wrapper = (runtime / "input/buildbench-runtime").read_text(encoding="utf-8")
+            helper = (runtime / "input/buildbench-meson.py").read_text(encoding="utf-8")
+            compile(helper, "buildbench-meson.py", "exec")
+            self.assertIn("buildbench-meson.py", wrapper)
             self.assertIn("targeted_repeats = 0", helper)
             self.assertIn("full_suite_repeats = 8", helper)
             self.assertIn("slowdown_factor = 16", helper)
