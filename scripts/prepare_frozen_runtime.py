@@ -32,6 +32,7 @@ V2RAY_CORE = "launchpad-hirsute-arm64-amd64-golang-v2ray-core-3202fdcc8203"
 LIBINSANE = "launchpad-focal-arm64-amd64-libinsane-d2cacbf5f310"
 ZIM_TOOLS = "launchpad-noble-arm64-amd64-zim-tools-435516320f16"
 GNOME_SHELL = "launchpad-oracular-arm64-amd64-gnome-shell-c7d8316b3552"
+GNOME_SHELL_TARGET_REPEATS = 64
 DQLITE = "launchpad-oracular-arm64-amd64-dqlite-73a783215973"
 DQLITE_TARGET_REPEATS = 32
 LIBMAUS2 = "launchpad-oracular-amd64-arm64-libmaus2-12ed4994dfc2"
@@ -524,26 +525,32 @@ def biopython_blast_command(runtime, command):
     return "/usr/src/packages/SOURCES/buildbench-runtime"
 
 
-def meson_seed_command(runtime, command, *, seed, stack_kib=None, nonroot=False):
+def meson_seed_command(
+    runtime, command, *, seed, stack_kib=None, nonroot=False,
+    targeted_repeats=0, target=None, malloc_perturb=None,
+):
     """Seed only Meson test, leaving the package and its own random generators alone."""
     # The seed is experimental. Exporting 159 to dpkg affects every process,
     # and Meson then skips both per-test randomization and command attribution.
     helper = runtime / "input/buildbench-runtime"
-    setup = r"""tools=$(mktemp -d /tmp/buildbench-meson.XXXXXXXX)
-cat >"$tools/meson" <<'EOF'
-#!/bin/sh
-if [ "${1:-}" = test ]; then
-    unset MALLOC_PERTURB_
-    exec /usr/bin/python3 -c '
-import random, runpy, sys
+    if targeted_repeats and (not target or malloc_perturb is None):
+        raise ValueError("targeted Meson repetition requires target and allocator perturbation")
+    python_code = r"""
+import json, os, random, runpy, subprocess, sys
+seed = __SEED__
+target = __TARGET__
+targeted_repeats = __TARGETED_REPEATS__
+malloc_perturb = __MALLOC_PERTURB__
 sys.argv[0] = "/usr/bin/meson"
-random.seed(""" + str(int(seed)) + r""")
+random.seed(seed)
+exit_code = 0
 try:
     runpy.run_path(sys.argv[0], run_name="__main__")
+except SystemExit as exc:
+    exit_code = exc.code
 finally:
     # Meson normally only prints these values on failure. Audit passing
     # runs too, without copying the inherited environment into the log.
-    import json, os
     try:
         with open("meson-logs/testlog.json") as fh:
             for row in map(json.loads, fh):
@@ -553,7 +560,32 @@ finally:
                     print("[buildbench-meson]", name, "uid", os.getuid(), "perturb", value)
     except (OSError, KeyError, ValueError, TypeError):
         print("[buildbench-meson] test environment unavailable")
-' "$@"
+if exit_code not in (None, 0):
+    raise SystemExit(exit_code)
+for attempt in range(1, targeted_repeats + 1):
+    env = os.environ.copy()
+    env["MALLOC_PERTURB_"] = str(malloc_perturb)
+    print("[buildbench-meson] targeted repeat", attempt, "of", targeted_repeats, target)
+    completed = subprocess.run(
+        ["/usr/bin/meson", "test", "--no-rebuild", "--timeout-multiplier", "3", target],
+        env=env,
+    )
+    if completed.returncode:
+        raise SystemExit(completed.returncode)
+"""
+    python_code = (
+        python_code
+        .replace("__SEED__", str(int(seed)))
+        .replace("__TARGET__", json.dumps(target) if target is not None else "None")
+        .replace("__TARGETED_REPEATS__", str(int(targeted_repeats)))
+        .replace("__MALLOC_PERTURB__", json.dumps(malloc_perturb) if malloc_perturb is not None else "None")
+    )
+    setup = """tools=$(mktemp -d /tmp/buildbench-meson.XXXXXXXX)
+cat >"$tools/meson" <<'EOF'
+#!/bin/sh
+if [ "${1:-}" = test ]; then
+    unset MALLOC_PERTURB_
+    exec /usr/bin/python3 -c '""" + python_code + """' "$@"
 fi
 exec /usr/bin/meson "$@"
 EOF
@@ -920,7 +952,11 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
     elif case_id == GNOME_SHELL:
         # The first two serial shell tests have draws 105 and 227 in the
         # recorded log. This is a candidate seed, not the original PRNG state.
-        command = meson_seed_command(runtime, command, seed=146316, nonroot=True)
+        command = meson_seed_command(
+            runtime, command, seed=146316, nonroot=True,
+            targeted_repeats=GNOME_SHELL_TARGET_REPEATS - 1,
+            target="closeWithActiveWindows", malloc_perturb=227,
+        )
     bootstrap = []
     build_engine = "none" if case_id in AMD64_NATIVE_BOOTSTRAP else None
     conditions = dict(historical.get("env") or {})
@@ -1327,6 +1363,14 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
                 "seed": 3680394044,
             }
             if case_id == DQLITE else
+            {
+                "test": "closeWithActiveWindows",
+                "full_suite_runs": 1,
+                "targeted_max_runs": GNOME_SHELL_TARGET_REPEATS - 1,
+                "meson_seed": 146316,
+                "malloc_perturb": 227,
+            }
+            if case_id == GNOME_SHELL else
             {
                 "test": "recurrence-test",
                 "full_suite_runs": 1,

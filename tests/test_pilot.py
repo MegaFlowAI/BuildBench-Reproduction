@@ -662,6 +662,45 @@ class InputTests(unittest.TestCase):
                 },
             )
 
+    def test_gnome_shell_retries_recorded_meson_target(self):
+        cid = "launchpad-oracular-arm64-amd64-gnome-shell-c7d8316b3552"
+        original = pilot.case_path(cid)
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            case, runtime = root / "case", root / "runtime"
+            (case / "logs").mkdir(parents=True)
+            (runtime / "input").mkdir(parents=True)
+            (case / "logs/target-failure.log").write_bytes(
+                pilot.reference_bytes(original / "logs/target-failure.log.gz")
+            )
+            shutil.copyfile(original / "manifest.json", case / "manifest.json")
+            shutil.copytree(original / "config", runtime / "config")
+            settings = root / "settings.json"
+
+            prepare_frozen_runtime.prepare(case, runtime, settings)
+
+            helper = (runtime / "input/buildbench-runtime").read_text(encoding="utf-8")
+            self.assertIn("targeted_repeats = 63", helper)
+            self.assertIn('target = "closeWithActiveWindows"', helper)
+            self.assertIn("env[\"MALLOC_PERTURB_\"] = str(227)", helper)
+            self.assertIn(
+                '["/usr/bin/meson", "test", "--no-rebuild", '
+                '"--timeout-multiplier", "3", target]',
+                helper,
+            )
+            self.assertIn('random.seed(146316)', helper)
+            subprocess.run(["sh", "-n", str(runtime / "input/buildbench-runtime")], check=True)
+            self.assertEqual(
+                pilot.read_json(settings)["runtime_statistical_repetition"],
+                {
+                    "test": "closeWithActiveWindows",
+                    "full_suite_runs": 1,
+                    "targeted_max_runs": 63,
+                    "meson_seed": 146316,
+                    "malloc_perturb": 227,
+                },
+            )
+
     def test_gloo_cuda_restores_recorded_path(self):
         cid = "launchpad-mantic-amd64-arm64-gloo-cuda-4c238c853c4d"
         original = pilot.case_path(cid)
