@@ -1,0 +1,22 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -22,7 +22,18 @@
+ 	# disable duplicit portable implementation (reproducible build)
+ 	chmod +t crypto_xof/shake256/tweet
+ 	# run configure
+-	./configure --prefix=/usr
++	./configure --prefix=/usr --host=$(DEB_HOST_GNU_TYPE)
++	# the amd64-only AVX2 implementation cannot be compiled for other
++	# architectures (its runtime check uses x86 cpuid/xgetbv asm)
++	if [ "$(DEB_HOST_ARCH_CPU)" != "amd64" ]; then \
++	  rm -f compilers/amd64+sse3+ssse3+sse41+popcnt+avx+bmi1+bmi2+avx2 \
++	        compilers/amd64+sse3+ssse3+sse41+popcnt+avx+bmi1+bmi2+avx2.c; \
++	fi
++	# the build tree is named after the sanitized host architecture
++	# (amd64, arm64, ...); expose it under the fixed name "0" used by
++	# the debian/*.install files
++	rm -f build/0
++	ln -s $(shell dpkg-architecture -qDEB_HOST_GNU_TYPE | cut -d- -f1 | sed -e 's/x86_64/amd64/' -e 's/aarch64/arm64/') build/0
+ 
+ override_dh_auto_clean:
+ 	rm -rf ./build
