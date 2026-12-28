@@ -1,0 +1,142 @@
+--- a/src/delta.rs
++++ b/src/delta.rs
+@@ -72,7 +72,7 @@
+         let scratch_pool = self.1.pool().subpool();
+         let err = unsafe {
+             ((*(*self.0)).delete_entry.unwrap())(
+-                path.as_ptr() as *const i8,
++                path.as_ptr() as *const std::ffi::c_char,
+                 revision.map_or(-1, |r| r.0),
+                 self.1.as_mut_ptr(),
+                 scratch_pool.as_mut_ptr(),
+@@ -92,10 +92,10 @@
+             let copyfrom_rev = copyfrom.map(|(_, r)| r.0).unwrap_or(-1);
+             let mut baton = std::ptr::null_mut();
+             let err = ((*(*self.0)).add_directory.unwrap())(
+-                path.as_ptr() as *const i8,
++                path.as_ptr() as *const std::ffi::c_char,
+                 self.1.as_mut_ptr(),
+                 if let Some(copyfrom_path) = copyfrom_path {
+-                    copyfrom_path.as_ptr() as *const i8
++                    copyfrom_path.as_ptr() as *const std::ffi::c_char
+                 } else {
+                     std::ptr::null()
+                 },
+@@ -117,7 +117,7 @@
+         let editor = apr::pool::PooledPtr::initialize(|p| unsafe {
+             let mut baton = std::ptr::null_mut();
+             let err = ((*(*self.0)).open_directory.unwrap())(
+-                path.as_ptr() as *const i8,
++                path.as_ptr() as *const std::ffi::c_char,
+                 self.1.as_mut_ptr(),
+                 base_revision.map_or(-1, |r| r.0),
+                 p.as_mut_ptr(),
+@@ -135,7 +135,7 @@
+         let err = unsafe {
+             ((*(*self.0)).change_dir_prop.unwrap())(
+                 self.1.as_mut_ptr(),
+-                name.as_ptr() as *const i8,
++                name.as_ptr() as *const std::ffi::c_char,
+                 value.as_ptr(),
+                 scratch_pool.as_mut_ptr(),
+             )
+@@ -157,7 +157,7 @@
+         let scratch_pool = self.1.pool().subpool();
+         let err = unsafe {
+             ((*(*self.0)).absent_directory.unwrap())(
+-                path.as_ptr() as *const i8,
++                path.as_ptr() as *const std::ffi::c_char,
+                 self.1.as_mut_ptr(),
+                 scratch_pool.as_mut_ptr(),
+             )
+@@ -176,10 +176,10 @@
+             let copyfrom_rev = copyfrom.map(|(_, r)| r.0).unwrap_or(-1);
+             let mut baton = std::ptr::null_mut();
+             let err = ((*(*self.0)).add_file.unwrap())(
+-                path.as_ptr() as *const i8,
++                path.as_ptr() as *const std::ffi::c_char,
+                 self.1.as_mut_ptr(),
+                 if let Some(copyfrom_path) = copyfrom_path {
+-                    copyfrom_path.as_ptr() as *const i8
++                    copyfrom_path.as_ptr() as *const std::ffi::c_char
+                 } else {
+                     std::ptr::null()
+                 },
+@@ -201,7 +201,7 @@
+         let editor = apr::pool::PooledPtr::initialize(|p| unsafe {
+             let mut baton = std::ptr::null_mut();
+             let err = ((*(*self.0)).open_file.unwrap())(
+-                path.as_ptr() as *const i8,
++                path.as_ptr() as *const std::ffi::c_char,
+                 self.1.as_mut_ptr(),
+                 base_revision.map(|r| r.into()).unwrap_or(0),
+                 p.as_mut_ptr(),
+@@ -217,7 +217,7 @@
+         let scratch_pool = self.1.pool().subpool();
+         let err = unsafe {
+             ((*(*self.0)).absent_file.unwrap())(
+-                path.as_ptr() as *const i8,
++                path.as_ptr() as *const std::ffi::c_char,
+                 self.1.as_mut_ptr(),
+                 scratch_pool.as_mut_ptr(),
+             )
+@@ -251,7 +251,7 @@
+             ((*(*self.0)).apply_textdelta.unwrap())(
+                 self.1.as_mut_ptr(),
+                 if let Some(base_checksum) = base_checksum {
+-                    base_checksum.as_ptr() as *const i8
++                    base_checksum.as_ptr() as *const std::ffi::c_char
+                 } else {
+                     std::ptr::null()
+                 },
+@@ -275,7 +275,7 @@
+         let err = unsafe {
+             ((*(*self.0)).change_file_prop.unwrap())(
+                 self.1.as_mut_ptr(),
+-                name.as_ptr() as *const i8,
++                name.as_ptr() as *const std::ffi::c_char,
+                 value.as_ptr(),
+                 scratch_pool.as_mut_ptr(),
+             )
+@@ -290,7 +290,7 @@
+             ((*(*self.0)).close_file.unwrap())(
+                 self.1.as_mut_ptr(),
+                 if let Some(text_checksum) = text_checksum {
+-                    text_checksum.as_ptr() as *const i8
++                    text_checksum.as_ptr() as *const std::ffi::c_char
+                 } else {
+                     std::ptr::null()
+                 },
+@@ -423,8 +423,8 @@
+             let mut tlen = target.len() as apr::apr_size_t;
+             crate::generated::svn_txdelta_apply_instructions(
+                 self.0.as_mut_ptr(),
+-                source.as_ptr() as *mut i8,
+-                target.as_mut_ptr() as *mut i8,
++                source.as_ptr() as *mut std::ffi::c_char,
++                target.as_mut_ptr() as *mut std::ffi::c_char,
+                 &mut tlen,
+             );
+         }
+--- a/src/dirent.rs
++++ b/src/dirent.rs
+@@ -3,7 +3,7 @@
+ use crate::Error;
+ use apr::pool::Pooled;
+ 
+-pub struct Dirent<'a>(*const i8, std::marker::PhantomData<&'a ()>);
++pub struct Dirent<'a>(*const std::ffi::c_char, std::marker::PhantomData<&'a ()>);
+ 
+ impl ToString for Dirent<'_> {
+     fn to_string(&self) -> String {
+--- a/src/uri.rs
++++ b/src/uri.rs
+@@ -27,7 +27,7 @@
+ impl Eq for Uri<'_> {}
+ 
+ impl<'a> Uri<'a> {
+-    pub fn from_raw(raw: *const i8) -> Self {
++    pub fn from_raw(raw: *const std::ffi::c_char) -> Self {
+         Self(raw, std::marker::PhantomData)
+     }
+ 
