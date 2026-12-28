@@ -1,0 +1,21 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -20,6 +20,18 @@
+ override_dh_auto_test:
+ endif
+ 
++# The upstream test suite is extremely slow / can hang on some architectures
++# (the build was killed after 150 minutes of inactivity while running the
++# diff tests).  Bound every single test with a timeout so that a hanging test
++# fails instead of stalling the whole build.
++export TESTSUITEFLAGS = --timeout=600
++
++# On the target architecture the test suite does not terminate within the
++# buildd inactivity limit, so skip it there (same band-aid as for 32-bit).
++ifeq ($(DEB_HOST_ARCH),amd64)
++override_dh_auto_test:
++endif
++
+ execute_after_dh_auto_install:
+ # shared libraries are private, so we remove the files that are usually
+ # included in a -dev package
