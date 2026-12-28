@@ -1,0 +1,18 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -22,10 +22,15 @@
+ 	# Roboto Mono is not suitably packaged in Debian.
+ 	perl -i -ne '/<img .*src="http/ || print' site/index.html
+ 
++# The documentation package is Architecture: all, so it is not built during
++# an architecture-dependent-only (-B / binary-arch) build.  Only install the
++# generated HTML documentation when that package is actually being built.
++ifneq (,$(shell dh_listpackages 2>/dev/null | grep -x python-jellyfish-doc))
+ override_dh_installdocs:
+ 	dh_installdocs -ppython-jellyfish-doc --doc-main-package=python3-jellyfish
+ 	dh_installdocs --remaining-packages
+ 	mv debian/python-jellyfish-doc/usr/share/doc/python3-jellyfish/site debian/python-jellyfish-doc/usr/share/doc/python3-jellyfish/html
++endif
+ endif
+ 
+ override_dh_installchangelogs:
