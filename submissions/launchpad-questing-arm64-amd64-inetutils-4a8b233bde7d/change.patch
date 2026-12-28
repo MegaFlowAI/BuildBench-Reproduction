@@ -1,0 +1,11 @@
+--- a/libls/ls.c
++++ b/libls/ls.c
+@@ -217,6 +217,8 @@
+ 	  break;
+ 	case 'f':
+ 	  f_nosort = 1;
++	  sortkey = BY_NAME;
++	  f_reversesort = 0;
+ 	  break;
+ 	case 'g':		/* Compatibility with 4.3BSD. */
+ 	  break;
