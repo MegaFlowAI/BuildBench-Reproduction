@@ -1,0 +1,31 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -52,6 +52,10 @@
+ dpkg_buildflags_indep_32 = DEB_HOST_ARCH=i386 DEB_BUILD_MAINT_OPTIONS="hardening=-relro,-bindnow,-pie,-format" DEB_LDFLAGS_MAINT_APPEND="-Xlinker --no-insert-timestamp -static" dpkg-buildflags
+ dpkg_buildflags_indep_64 = DEB_HOST_ARCH=amd64 DEB_BUILD_MAINT_OPTIONS="hardening=-relro,-bindnow,-pie,-format" DEB_LDFLAGS_MAINT_APPEND="-Xlinker --no-insert-timestamp -static" dpkg-buildflags
+ 
++# The mingw-w64 cross compilers cannot use the host dpkg no-pie specs file
++# (it is a host-gcc spec), so strip it from the flags passed to them.
++strip_host_specs = $(shell echo '$(1)' | sed -e 's|-specs=[^ ]*||g')
++
+ spelling = grep -rl "$(1)" $(upstream_dir) | xargs -r sed -i "s/$(1)/$(2)/g"
+ 
+ %:
+@@ -97,7 +101,7 @@
+ 				--host=$$target --target=$$target \
+ 				CC=$$target-gcc-posix CXX=$$target-g++-posix \
+ 				--disable-werror \
+-				$(shell $(dpkg_buildflags_indep_32) --export=cmdline); \
++				$(call strip_host_specs,$(shell $(dpkg_buildflags_indep_32) --export=cmdline)); \
+ 		done; \
+ 	done
+ 	for target in $(targets64); do \
+@@ -109,7 +113,7 @@
+ 				--host=$$target --target=$$target \
+ 				CC=$$target-gcc-posix CXX=$$target-g++-posix \
+ 				--disable-werror \
+-				$(shell $(dpkg_buildflags_indep_64) --export=cmdline); \
++				$(call strip_host_specs,$(shell $(dpkg_buildflags_indep_64) --export=cmdline)); \
+ 		done; \
+ 	done
+ 
