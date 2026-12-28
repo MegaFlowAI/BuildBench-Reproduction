@@ -891,7 +891,7 @@ class InputTests(unittest.TestCase):
             self.assertIn("test sequence are unchanged",
                           effective["runtime_thread_priority_window"])
 
-    def test_html_lto_links_are_synchronized_without_source_edit(self):
+    def test_html_lto_scheduler_allows_a_serial_build(self):
         cid = "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84"
         original = pilot.case_path(cid)
         with tempfile.TemporaryDirectory() as temp:
@@ -906,13 +906,14 @@ class InputTests(unittest.TestCase):
             shutil.copytree(original / "config", runtime / "config")
             settings = root / "settings.json"
             prepare_frozen_runtime.prepare(case, runtime, settings)
-            helper = (runtime / "input/buildbench-runtime").read_text()
             effective = pilot.read_json(settings)
-            self.assertIn("first cexport linker waiting for peer", helper)
-            self.assertIn("BUILD_BENCH_ATTEMPT", helper)
-            self.assertIn("delay=0.010", helper)
-            self.assertIn("delay=0.060", helper)
-            self.assertIn("-B/tmp/buildbench-html-tools/", helper)
+            (root / "cexport.c").write_text("int main(void) {return 0;}")
+            serial = ("sh -ec 'gcc -flto -c -o cexport.o cexport.c && "
+                      "gcc -flto -o cexport cexport.o && ./cexport'")
+            prepare_frozen_runtime.html_xml_utils_command(runtime, serial)
+            helper = (runtime / "input/buildbench-runtime").read_text().replace(
+                "/tmp/buildbench-html.", str(root / "buildbench-html."))
+            subprocess.run(["sh", "-ec", helper], cwd=root, check=True, timeout=10)
             self.assertIn("without changing package sources",
                           effective["runtime_scheduler_perturbation"])
 

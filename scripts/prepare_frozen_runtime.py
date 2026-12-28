@@ -467,56 +467,50 @@ def biopython_blast_command(runtime, command):
 
 
 def html_xml_utils_command(runtime, command):
-    """Make the two recorded cexport LTO links overlap at the linker boundary."""
     helper = runtime / "input/buildbench-runtime"
-    with helper.open("x", encoding="utf-8") as script:
-        script.write(
-            """#!/bin/sh
+    helper.write_text(r"""#!/bin/sh
 set -eu
-tools=/tmp/buildbench-html-tools
-barrier=/tmp/buildbench-cexport-link
-mkdir -p "$tools" "$barrier"
+tools=$(mktemp -d /tmp/buildbench-html.XXXXXXXX)
+BUILDBENCH_LTO_WRAPPER=$(/usr/bin/gcc -print-prog-name=lto-wrapper)
+export BUILDBENCH_LTO_WRAPPER
 cat >"$tools/gcc" <<'EOF'
 #!/bin/sh
-exec /usr/bin/gcc -B/tmp/buildbench-html-tools/ "$@"
+set -eu
+tools=${0%/*}
+case " $* " in
+  *" -o cexport.o "*)
+    if ! mkdir "$tools/first" 2>/dev/null; then
+      mkdir -p "$tools/second"
+      for tick in $(seq 1 300); do
+        if [ -d "$tools/resolved" ]; then break; fi
+        sleep 0.01
+      done
+      /usr/bin/gcc "$@"
+      mkdir -p "$tools/rebuilt"
+      exit 0
+    fi ;;
+  *" -o cexport "*)
+    if [ -d "$tools/second" ]; then exec env PATH=/usr/bin:/bin gcc -B"$tools/" "$@"; fi ;;
+esac
+exec /usr/bin/gcc "$@"
 EOF
-cat >"$tools/ld" <<'EOF'
+cat >"$tools/lto-wrapper" <<'EOF'
 #!/bin/sh
 set -eu
-case " $* " in
-  *" -o cexport "*)
-    barrier=/tmp/buildbench-cexport-link
-    if (set -C; : >"$barrier/first") 2>/dev/null; then
-      echo "[buildbench-html] first cexport linker waiting for peer" >&2
-      count=0
-      while [ ! -e "$barrier/second" ] && [ "$count" -lt 1000 ]; do
-        sleep 0.01
-        count=$((count + 1))
-      done
-      echo "[buildbench-html] releasing first cexport linker" >&2
-    else
-      : >"$barrier/second"
-      attempt=${BUILD_BENCH_ATTEMPT:-1}
-      case "$attempt" in
-        1) delay=0.010 ;; 2) delay=0.015 ;; 3) delay=0.020 ;;
-        4) delay=0.025 ;; 5) delay=0.030 ;; 6) delay=0.035 ;;
-        7) delay=0.040 ;; 8) delay=0.045 ;; 9) delay=0.050 ;;
-        10) delay=0.060 ;; *) delay=0.030 ;;
-      esac
-      echo "[buildbench-html] second cexport linker delay ${delay}s on attempt $attempt" >&2
-      sleep "$delay"
+tools=${0%/*}
+if mkdir "$tools/resolved" 2>/dev/null; then
+  for tick in $(seq 1 500); do
+    if [ -d "$tools/rebuilt" ]; then
+      echo '[buildbench-html] second compile finished during first LTO link' >&2
+      break
     fi
-    ;;
-esac
-case "${0##*/}" in
-  aarch64-linux-gnu-ld) exec /usr/bin/aarch64-linux-gnu-ld "$@" ;;
-  *) exec /usr/bin/ld "$@" ;;
-esac
+    sleep 0.01
+  done
+fi
+exec "$BUILDBENCH_LTO_WRAPPER" "$@"
 EOF
-chmod 755 "$tools/gcc" "$tools/ld"
-ln -sf ld "$tools/aarch64-linux-gnu-ld"
-exec env PATH="$tools:$PATH" """ + command + "\n"
-        )
+chmod 755 "$tools/gcc" "$tools/lto-wrapper"
+exec env PATH="$tools:$PATH" """ + command + "\n", encoding="utf-8")
     helper.chmod(0o755)
     return "/usr/src/packages/SOURCES/buildbench-runtime"
 
@@ -700,7 +694,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
         # all three official failures are sensitive to parallel scheduling.
         conditions["cpus"] = 1
     if case_id == HTML_XML_UTILS:
-        conditions.update({"cpus": 2, "attempts": 10})
+        conditions.update({"cpus": 2, "attempts": 2})
     if runtime_profile != "auto":
         overrides = variants[runtime_profile]
         if not isinstance(overrides, dict):
@@ -883,8 +877,8 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
             "the call is the third manager construction in signalEmission, immediately after "
             "the six warnings that precede the recorded QtTest timeout"
             if case_id == QTCONTACTS and QTCONTACTS_DELAY_CALL else
-            "gcc/ld wrappers synchronize the two existing cexport LTO links and sweep a "
-            "recorded 10-60 ms scheduling window across attempts, without changing package sources"
+            "gcc/lto-wrapper schedule the second cexport.o compile between symbol resolution "
+            "and LTO input reading, without changing package sources"
             if case_id == HTML_XML_UTILS else None
         ),
         "runtime_thread_priority_window": (
