@@ -1,0 +1,16 @@
+--- a/globalplatform/src/testUtil.c
++++ b/globalplatform/src/testUtil.c
+@@ -25,6 +25,13 @@
+ 
+ #define MIN(a,b) a < b ? a : b
+ 
++/* The linker --wrap mechanism references this symbol only from the linker
++ * command line, so with LTO enabled the compiler may consider it unused and
++ * drop it from the object file, leading to "undefined reference to
++ * __wrap_RAND_bytes".  Mark it as used/retained to keep it in the output. */
++#if defined(__GNUC__) || defined(__clang__)
++__attribute__((used))
++#endif
+ int __wrap_RAND_bytes(unsigned char *buf, int num) {
+ 	BYTE *__random = (BYTE *) mock();
+ 	check_expected(num);
