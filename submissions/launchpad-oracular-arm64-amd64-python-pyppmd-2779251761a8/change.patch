@@ -1,0 +1,26 @@
+--- a/tests/test_fuzzer.py
++++ b/tests/test_fuzzer.py
+@@ -1,6 +1,7 @@
+ import sys
+ from datetime import timedelta
+ 
++import pytest
+ from hypothesis import given, settings
+ from hypothesis import strategies as st
+ 
+@@ -18,6 +19,7 @@
+     mem_size=st.integers(min_value=1 << 11, max_value=MAX_SIZE),
+ )
+ @settings(deadline=timedelta(milliseconds=300))
++@pytest.mark.timeout(120)
+ def test_ppmd7_fuzzer(txt, max_order, mem_size):
+     obj = txt.encode("UTF-8")
+     enc = pyppmd.Ppmd7Encoder(max_order=max_order, mem_size=mem_size)
+@@ -43,6 +45,7 @@
+     mem_size=st.integers(min_value=1 << 11, max_value=MAX_SIZE),
+ )
+ @settings(deadline=timedelta(milliseconds=300))
++@pytest.mark.timeout(120)
+ def test_ppmd8_fuzzer(txt, max_order, mem_size):
+     obj = txt.encode("UTF-8")
+     enc = pyppmd.Ppmd8Encoder(max_order=max_order, mem_size=mem_size, restore_method=pyppmd.PPMD8_RESTORE_METHOD_CUT_OFF)
