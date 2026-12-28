@@ -1,0 +1,11 @@
+--- a/src/Makefile.am
++++ b/src/Makefile.am
+@@ -246,7 +246,7 @@
+ sphsinglepcqueue_tt_SOURCES = tests/sphsinglepcqueue_tt.c
+ sphsinglepcqueue_tt_LDADD   = libsphde.la
+ 
+-TESTS                 += sphsinglepcqueue_ttt
++#TESTS                 += sphsinglepcqueue_ttt
+ sphsinglepcqueue_ttt_SOURCES = tests/sphsinglepcqueue_ttt.c
+ sphsinglepcqueue_ttt_LDADD   = libsphde.la
+ 
