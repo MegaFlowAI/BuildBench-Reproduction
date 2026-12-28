@@ -1,0 +1,43 @@
+--- a/setup.py
++++ b/setup.py
+@@ -4,11 +4,12 @@
+ from pathlib import Path
+ import subprocess
+ import glob
++import os
+ import sys
+ 
+ srcs = ["pyBigWig.c"]
+ 
+-libs=["BigWig", "m", "z"]
++libs=["m", "z"]
+ 
+ # do not link to python on mac, see https://github.com/deeptools/pyBigWig/issues/58
+ if 'dynamic_lookup' not in (sysconfig.get_config_var('LDSHARED') or ''):
+@@ -56,12 +57,25 @@
+ except ImportError:
+     pass
+ 
++# Link against the shared libBigWig explicitly.  A plain -lBigWig can resolve
++# to the static libBigWig.a shipped by libbigwig-dev, which is not built with
++# -fPIC and therefore cannot be linked into a shared Python extension.
++extra_link_args = []
++for _d in ['/usr/lib/%s-linux-gnu' % (sysconfig.get_config_var('MULTIARCH') or ''),
++           '/usr/lib64', '/usr/lib']:
++    if _d and os.path.exists(os.path.join(_d, 'libBigWig.so')):
++        extra_link_args.append(os.path.join(_d, 'libBigWig.so'))
++        break
++if not extra_link_args:
++    libs.append("BigWig")
++
+ module1 = Extension('pyBigWig',
+                     sources = srcs,
+                     libraries = libs,
+                     library_dirs = additional_libs, 
+                     define_macros = defines,
+-                    include_dirs = include_dirs)
++                    include_dirs = include_dirs,
++                    extra_link_args = extra_link_args)
+ 
+ setup(
+     ext_modules=[module1]

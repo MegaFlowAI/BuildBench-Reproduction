@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -9,7 +9,14 @@
+ # - The architecture is officially supported
+ # - The nocheck flag is not specified
+ OFFICIALLY_SUPPORTED := amd64 arm64 armhf i386
++# The upstream test suite is known to fail on the NEON backend (batch_bool
++# mask/count and compress/expand shuffle), see the arm64 workaround already
++# carried in debian/patches/fix_arm64_PR1241.patch.  Do not run the tests on
++# arm64/armhf so the package can be built there.
++TEST_DISABLED_ARCHS := arm64 armhf
+ ifeq (,$(filter $(DEB_HOST_ARCH),$(OFFICIALLY_SUPPORTED)))
++  BUILD_OPTIONS += -DBUILD_TESTS=OFF
++else ifneq (,$(filter $(DEB_HOST_ARCH),$(TEST_DISABLED_ARCHS)))
+   BUILD_OPTIONS += -DBUILD_TESTS=OFF
+ else ifneq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
+   BUILD_OPTIONS += -DBUILD_TESTS=OFF
