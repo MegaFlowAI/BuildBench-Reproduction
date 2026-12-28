@@ -1,0 +1,13 @@
+--- a/doc/Makefile.in
++++ b/doc/Makefile.in
+@@ -98,8 +98,8 @@
+ 
+ readme : $(srcdir)/README.c
+ 	[ -f README.c ] || cp $(srcdir)/README.c .
+-	../src/cxref  -O. -NREADME-TMP -xref README.c
+-	../src/cxref  -O. -NREADME-TMP -xref README.c -latex -html-src -rtf -sgml
++	../src/cxref  -D_Float128='long double' -O. -NREADME-TMP -xref README.c
++	../src/cxref  -D_Float128='long double' -O. -NREADME-TMP -xref README.c -latex -html-src -rtf -sgml
+ 	mv README.c.tex README_c.tex
+ 	[ "x$(LATEX)" = "x" ] || $(LATEX) $(srcdir)/README.tex > /dev/null 2>&1
+ 	[ "x$(LATEX)" = "x" ] || $(LATEX) $(srcdir)/README.tex
