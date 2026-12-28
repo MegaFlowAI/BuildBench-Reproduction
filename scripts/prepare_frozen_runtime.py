@@ -26,6 +26,7 @@ DNSCAP = "launchpad-resolute-arm64-amd64-dnscap-1198fcbd04b6"
 QTORGANIZER_EDS = "launchpad-oracular-arm64-amd64-qtorganizer-eds-3a12a7097a09"
 JELLYFISH = "launchpad-noble-arm64-amd64-jellyfish-8dcccdb01571"
 PYINSTRUMENT = "launchpad-resolute-arm64-amd64-python-pyinstrument-b6735db865a5"
+PYPPMD = "launchpad-oracular-arm64-amd64-python-pyppmd-2779251761a8"
 V2RAY_CORE = "launchpad-hirsute-arm64-amd64-golang-v2ray-core-3202fdcc8203"
 LIBINSANE = "launchpad-focal-arm64-amd64-libinsane-d2cacbf5f310"
 ZIM_TOOLS = "launchpad-noble-arm64-amd64-zim-tools-435516320f16"
@@ -648,6 +649,36 @@ exec env GOFLAGS="-exec=$tools/exec" """ + command + "\n", encoding="utf-8")
     return "/usr/src/packages/SOURCES/buildbench-runtime"
 
 
+def pyppmd_command(runtime, command):
+    """Run the original pytest suite with a repeatable Hypothesis stream."""
+    # Pytest flushes progress dots without a newline. OBS's line reader
+    # would otherwise withhold the last partial line until process exit.
+    helper = runtime / "input/buildbench-runtime"
+    helper.write_text(r"""#!/usr/bin/python3
+import os, select, subprocess, sys
+
+os.environ["PYTEST_ADDOPTS"] = "--hypothesis-seed=136"
+command = """ + repr(shlex.split(command)) + r"""
+child = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+partial = False
+while True:
+    if partial and not select.select([child.stdout], [], [], 5)[0]:
+        sys.stdout.buffer.write(b"\n")
+        sys.stdout.buffer.flush()
+        partial = False
+    data = os.read(child.stdout.fileno(), 65536)
+    if not data:
+        break
+    sys.stdout.buffer.write(data)
+    sys.stdout.buffer.flush()
+    partial = not data.endswith(b"\n")
+code = child.wait()
+sys.exit(code if code >= 0 else 128 - code)
+""", encoding="utf-8")
+    helper.chmod(0o755)
+    return "/usr/src/packages/SOURCES/buildbench-runtime"
+
+
 def pyinstrument_command(runtime, command):
     """Schedule a single preemption during profiler installation in the disposable chroot."""
     # stat_profile.c sets last_invocation before PyEval_SetProfile. A deschedule
@@ -881,6 +912,9 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
         command = urwid_test_order_command(runtime, command)
         conditions.update(historical["variants"]["historical-test-order"])
         test_order_adjustment = "inject urwid historical test discovery order through sitecustomize.py"
+    elif case_id == PYPPMD:
+        command = pyppmd_command(runtime, command)
+        conditions["attempts"] = 1
     elif case_id == PYINSTRUMENT:
         command = pyinstrument_command(runtime, command)
         test_order_adjustment = "CPython 3.14: yield 2 ms during first profiler installation in test_multiple_contexts"
@@ -1204,6 +1238,9 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
             if conditions.get("go_test_runtime") == "qemu10-no-fma-bmi2" else None
         ),
         "runtime_environment_perturbation": (
+            "Hypothesis 6.98.15 experimental seed 136; terminate partial output lines after 5 s; "
+            "retain original 9000 s inactivity threshold"
+            if case_id == PYPPMD else
             "experimental Meson seed 146316 targeting basic=105 and closeWithActiveWindows=227"
             if case_id == GNOME_SHELL else
             "zimcheck MALLOC_PERTURB_=159 (recorded); Meson seed 196588 and 4096 KiB soft stack limit (experimental)"
