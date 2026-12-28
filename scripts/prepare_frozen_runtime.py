@@ -544,7 +544,9 @@ def prepare(case_dir, runtime, settings):
         })
     elif case_id == COWSQL:
         command = cowsql_command(runtime, command)
-        conditions.update({"build_user": "abuild", "nofile": 112})
+        # Three independent replays at 104 hit the historical socket() assertion;
+        # the previous 112 limit let the same integration test pass.
+        conditions.update({"build_user": "abuild", "nofile": 104})
     elif case_id == DNSCAP:
         # The recorded failure is a race between the package's parallel
         # symlink-creating shell tests.  The catalogued single-CPU worker
