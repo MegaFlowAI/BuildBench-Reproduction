@@ -1,0 +1,29 @@
+--- a/download-signed
++++ b/download-signed
+@@ -58,7 +58,25 @@
+ 
+         self.package = None
+         if self.package_version == "current":
+-            self.package = cache[package_name].candidate
++            # Prefer the version matching the installed grub-efi-*-bin
++            # build-dependency, so that the downloaded signed binaries
++            # correspond to the binaries we are building against (which may
++            # come from a different pocket, e.g. -proposed, than the
++            # candidate for grub2-common).
++            wanted = None
++            for bin_name in ("grub-efi-amd64-bin", "grub-efi-arm64-bin"):
++                if bin_name in cache:
++                    pkg = cache[bin_name]
++                    if pkg.installed is not None:
++                        wanted = pkg.installed.version
++                        break
++            if wanted is not None:
++                for version in cache[package_name].versions:
++                    if version.version == wanted:
++                        self.package = version
++                        break
++            if self.package is None:
++                self.package = cache[package_name].candidate
+         else:
+             for version in cache[package_name].versions:
+                 if version.version == self.package_version:
