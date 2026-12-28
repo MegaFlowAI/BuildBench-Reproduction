@@ -643,6 +643,7 @@ class InputTests(unittest.TestCase):
                 check=True,
             )
             manifest = pilot.read_json(settings)
+            self.assertEqual(manifest["reproduction_conditions"]["cpus"], 4)
             self.assertEqual(
                 manifest["runtime_statistical_repetition"],
                 {

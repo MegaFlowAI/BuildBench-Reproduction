@@ -1263,8 +1263,11 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
     if case_id == DQLITE:
         # Munit randomized the historical integration run. Hold its recorded
         # seed fixed while keeping the original source, test, and packages.
+        # The recorded build ran make -j4 and failed during an immediate
+        # stop/restart after 993 inserts. Preserve four CPUs so the Raft I/O
+        # close/restart window is not serialized away.
         command = dqlite_recorded_seed_command(runtime, command)
-        conditions.update({"cpus": 1, "attempts": 5, "timeout": 3600})
+        conditions.update({"cpus": 4, "attempts": 5, "timeout": 3600})
     if case_id in {
         LIBGOVIRT,
         "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84",
