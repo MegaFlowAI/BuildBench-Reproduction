@@ -748,6 +748,27 @@ class InputTests(unittest.TestCase):
         self.assertTrue(compare.html_lto_same_failure(official, same_failure))
         self.assertFalse(compare.html_lto_same_failure(official, different_failure))
 
+    def test_eztrace_requires_mpich_timeout_without_archive_collision(self):
+        common = [
+            "2: [OTF2] src/OTF2_Archive.c:2137: error: Parameter value out of range: Invalid archive handle!",
+            "\t  6 - mpi_tests (Failed)",
+        ]
+        official = compare.eztrace_failure_signature([
+            " 9/21 Test  #9: mpi_tests ........................***Timeout 1500.10 sec",
+            *common,
+        ])
+        replay = compare.eztrace_failure_signature([
+            " 9/21 Test  #9: mpi_tests ........................***Failed    2.21 sec",
+            "[OTF2] src/otf2_archive_int.c:3948: error: File does already exist: Could not create archive trace directory!",
+            *common,
+        ])
+        self.assertTrue(official["mpich_test9_timeout"])
+        self.assertTrue(official["openmpi_invalid_archive"])
+        self.assertFalse(official["archive_directory_collision"])
+        self.assertFalse(replay["mpich_test9_timeout"])
+        self.assertTrue(replay["archive_directory_collision"])
+        self.assertNotEqual(official, replay)
+
     def test_grub2_signed_uses_frozen_signed_block_and_historical_apt_package(self):
         cid = "launchpad-focal-arm64-amd64-grub2-signed-cfe07d1b84a1"
         original = pilot.case_path(cid)

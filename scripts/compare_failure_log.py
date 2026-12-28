@@ -51,6 +51,7 @@ FENICS = "launchpad-mantic-arm64-amd64-fenics-dolfinx-d7bc0ff9f8a5"
 GLOO_CUDA = "launchpad-mantic-amd64-arm64-gloo-cuda-4c238c853c4d"
 GNOME_SHELL = "launchpad-oracular-arm64-amd64-gnome-shell-c7d8316b3552"
 INETUTILS = "launchpad-questing-arm64-amd64-inetutils-4a8b233bde7d"
+EZTRACE = "launchpad-noble-arm64-amd64-eztrace-6704f0f70e95"
 
 
 def gnome_shell_failure_signature(lines):
@@ -87,6 +88,20 @@ def inetutils_failure_signature(lines):
             sorting_failure = True
     return {"failed_tests": sorted(failed_tests), "totals": totals,
             "sorting_failure": sorting_failure}
+
+
+def eztrace_failure_signature(lines):
+    """Check the MPICH timeout before the OpenMPI archive-handle failure."""
+    text = "\n".join(line.strip() for line in lines)
+    return {
+        "mpich_test9_timeout": bool(re.search(
+            r"9/21 Test\s+#9: mpi_tests\s+\.\.+\*\*\*Timeout 1500\.", text)),
+        "openmpi_invalid_archive": (
+            "Invalid archive handle!" in text
+            and "6 - mpi_tests (Failed)" in text),
+        "archive_directory_collision": (
+            "File does already exist: Could not create archive trace directory!" in text),
+    }
 
 
 def receptor_failure_signature(path):
@@ -667,6 +682,18 @@ def main() -> int:
                         and historical_tests["failed_tests"] == ["libls.sh"]
                         and historical_tests["sorting_failure"]),
         }
+    if case_id == EZTRACE:
+        historical_trace = eztrace_failure_signature(ref_lines or [])
+        replay_trace = eztrace_failure_signature(replay_lines or [])
+        verdict["eztrace_failure_signature"] = {
+            "historical": historical_trace,
+            "replay": replay_trace,
+            "matched": (
+                historical_trace == replay_trace
+                and historical_trace["mpich_test9_timeout"]
+                and historical_trace["openmpi_invalid_archive"]
+                and not historical_trace["archive_directory_collision"]),
+        }
     if case_id == TINYCBOR:
         historical_tests = qt_test_result(reference_cleaned)
         actual_tests = qt_test_result(replay_cleaned)
@@ -793,6 +820,8 @@ def main() -> int:
         reasons.append("GNOME Shell 失败测试或 GLib 迭代器断言与官方不同")
     if case_id == INETUTILS and not verdict["inetutils_failure_signature"]["matched"]:
         reasons.append("inetutils 失败测试、-f 排序错误或测试覆盖与官方不同")
+    if case_id == EZTRACE and not verdict["eztrace_failure_signature"]["matched"]:
+        reasons.append("eztrace 的 MPICH 超时或 OpenMPI 归档句柄故障链与官方不同")
     if case_id == LUA_LUV and not verdict["thread_priority_failure_chain"]["matched"]:
         reasons.append("线程优先级测试的官方失败顺序未重现")
     if not all(stages.values()):
