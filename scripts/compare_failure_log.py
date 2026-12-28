@@ -52,6 +52,7 @@ HTML_XML_UTILS = "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84"
 DQLITE = "launchpad-oracular-arm64-amd64-dqlite-73a783215973"
 V2RAY_HIRSUTE = "launchpad-hirsute-arm64-amd64-golang-v2ray-core-3202fdcc8203"
 ALERTMANAGER = "launchpad-groovy-arm64-amd64-alertmanager-irc-relay-6dae554a134b"
+EZTRACE = "launchpad-noble-arm64-amd64-eztrace-6704f0f70e95"
 GRUB2_SIGNED = "launchpad-focal-arm64-amd64-grub2-signed-cfe07d1b84a1"
 
 
@@ -241,6 +242,33 @@ def grub2_signed_failure_signature(lines):
         "difference_line": difference_line,
         "complete_exit_chain": chain_index == len(exit_chain),
     }
+
+
+def waitall_timeout(lines):
+    """Check the actual MPICH timeout, separately from OTF2 diagnostics."""
+    active = False
+    started, stopped, denied = [], [], []
+    for raw in lines:
+        line = raw.strip()
+        if re.match(r"9: > Running mpirun\.mpich -np 4 .* -t mpich \./waitall$", line):
+            active = True
+            continue
+        if not active:
+            continue
+        if re.match(r"9/21 Test\s+#9: mpi_tests ", line):
+            return bool(re.search(r"\*{3}Timeout 1500(?:\.\d+)? sec$", line)
+                        and len(denied) == 1 and denied[0] not in started
+                        and len(started) == len(set(started)) == 3
+                        and sorted(started) == sorted(stopped))
+        if line.startswith("9: > Running "):
+            return False
+        if not line.startswith("9: "):
+            continue
+        denied.extend(re.findall(
+            r"tracing\.c:773: ptrace\(16, (\d+), \(nil\), \(nil\)\): Operation not permitted", line))
+        started.extend(re.findall(r"Starting EZTrace \(pid:\s*(\d+)\)", line))
+        stopped.extend(re.findall(r"Stopping EZTrace \(pid:\s*(\d+)\)", line))
+    return False
 
 
 def disconnected_timeout(path):
@@ -518,6 +546,12 @@ def main() -> int:
         replay_cleaned.write_text("\n".join(replay_lines) + "\n", encoding="utf-8")
     ref_diag = fingerprints(reference_cleaned, None, case_id=case_id)
     replay_diag = fingerprints(replay_cleaned, None, case_id=case_id)
+    if case_id == EZTRACE:
+        chain = {"historical": waitall_timeout(iter_clean_lines(reference)),
+                 "replay": waitall_timeout(iter_clean_lines(replay_log))}
+        verdict["waitall_timeout"] = chain
+        if not all(chain.values()):
+            reasons.append("第 9 项 MPICH waitall 未复现一次 attach 被拒、三个进程停止及 1500 秒超时")
     if case_id == ALERTMANAGER:
         chain = {"historical": disconnected_timeout(reference_cleaned),
                  "replay": disconnected_timeout(replay_cleaned)}

@@ -83,9 +83,10 @@ jobs:
         if: matrix.case == 'launchpad-noble-arm64-amd64-eztrace-6704f0f70e95'
         run: |
           set -euo pipefail
-          cat /proc/sys/kernel/yama/ptrace_scope
-          sudo sysctl -w kernel.yama.ptrace_scope=0
-          test "$(cat /proc/sys/kernel/yama/ptrace_scope)" = 0
+          # The observed waitall attach race requires parent authorization.
+          scope=$(cat /proc/sys/kernel/yama/ptrace_scope)
+          if [ "$scope" = 0 ]; then sudo sysctl -w kernel.yama.ptrace_scope=1; fi
+          test "$(cat /proc/sys/kernel/yama/ptrace_scope)" = 1
       - name: 准备冻结环境（Release 资产 + 运行时镜像）
         env:
           BUNDLE: ${{ runner.temp }}/buildbench-bundle

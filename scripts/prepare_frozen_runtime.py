@@ -515,6 +515,46 @@ chmod 755 "$tools/meson"
     return "/usr/src/packages/SOURCES/buildbench-runtime"
 
 
+def eztrace_schedule(runtime, command):
+    """Give one MPICH waitall tracer a head start over its parent's authorization."""
+    # In tracing.c the parent grants permission after fork. If the child
+    # already tried to attach, the parent can wait forever for a pipe byte.
+    # Neither process's syscalls, return codes nor CTest alarm are replaced.
+    (runtime / "input/buildbench-fork.c").write_text(r"""
+#include <pthread.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+
+static void yield_parent(void) { usleep(10000); }
+
+__attribute__((constructor))
+static void schedule(int argc, char **argv, char **envp) {
+    const char *rank = getenv("PMI_RANK");
+    if (argc < 2 || !rank || strcmp(rank, "2") ||
+        !strstr(argv[0], "/build-mpich/src/eztrace") ||
+        strcmp(argv[argc - 1], "./waitall")) return;
+    if (!pthread_atfork(NULL, yield_parent, NULL))
+        fprintf(stderr, "[buildbench] waitall rank %s parent yield 10 ms\n", rank);
+}
+""", encoding="utf-8")
+    # The unit_tests and mpi directories both launch the same binary and
+    # then cd to the same source directory. Select by CTest's initial cwd.
+    (runtime / "input/buildbench-mpi-env").write_text(r"""
+case "$PWD" in
+    */build-mpich/test/mpi)
+        export LD_PRELOAD=/tmp/buildbench-fork.so
+        ;;
+esac
+""", encoding="utf-8")
+    return unprivileged_build_command(
+        runtime, "BASH_ENV=/usr/src/packages/SOURCES/buildbench-mpi-env " + command,
+        before_su="cc -shared -fPIC -Wall -Werror -pthread /usr/src/packages/SOURCES/buildbench-fork.c "
+                  "-o /tmp/buildbench-fork.so\n",
+    )
+
+
 def join_scheduler_probe(runtime, command, *, sweep=False):
     """Run the full suite once, then repeat only the original Go race test."""
     helper = runtime / "input/buildbench-runtime"
@@ -849,7 +889,10 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
         # The frozen gRPC CMake export points to /include, which is absent in
         # the OBS chroot. Expose the existing headers at that recorded path.
         command = "ln -s /usr/include /include && " + command
-    elif case_id in {CONTAINERS_STORAGE, EZTRACE, FENICS, PYTHON_APT}:
+    elif case_id == EZTRACE:
+        command = eztrace_schedule(runtime, command)
+        conditions.update({"build_user": "abuild", "timeout": 3600, "attempts": 1})
+    elif case_id in {CONTAINERS_STORAGE, FENICS, PYTHON_APT}:
         # The shipped Go test skips TestStoreMultiList for a non-root build;
         # OpenMPI tests in eztrace and fenics need the original buildd user;
         # python-apt's regression test must see the original file permissions.
@@ -867,13 +910,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
             )
         command = unprivileged_build_command(runtime, command, before_su=before_su)
         conditions["build_user"] = "abuild"
-        if case_id == EZTRACE:
-            # Avoid another two 1500-second CTest stalls if ptrace is still
-            # denied despite the runner-side Yama preflight. The one-CPU
-            # profile amplified the unrelated OTF2 trace-directory errors;
-            # use the original worker profile for further independent runs.
-            conditions.update({"timeout": 3600, "attempts": 5})
-        elif case_id == FENICS:
+        if case_id == FENICS:
             # The replay passes MPI tests but Graphviz/Doxygen generates an
             # invalid PDF before the historical fakeroot stage. Limit the
             # visible CPUs to reduce diagram-worker concurrency without
@@ -1176,6 +1213,9 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
         ),
         "runtime_test_order_adjustment": test_order_adjustment,
         "runtime_scheduler_probe": (
+            {"test": "MPICH mpi_tests waitall", "experimental_rank": 2,
+             "parent_yield_ms": 10, "ptrace_scope": 1}
+            if case_id == EZTRACE else
             {"test": "TestSendAlertDisconnected", "after_full_suite": True,
              "threads": [2] if runtime_profile == "auto" else [1, 2, 4, 8],
              "max_per_width": 8192 if runtime_profile == "auto" else 2048}

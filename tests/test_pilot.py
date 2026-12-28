@@ -510,6 +510,14 @@ class InputTests(unittest.TestCase):
                 if cid.endswith("libinsane-d2cacbf5f310"):
                     self.assertEqual(conditions["cpus"], 1)
 
+    def test_waitall_requires_one_denied_tracer_three_stops_and_ctest_timeout(self):
+        log = pilot.case_path(compare.EZTRACE) / "logs/target-failure.log.gz"
+        lines = compare.clean_lines(log)
+        self.assertTrue(compare.waitall_timeout(lines))
+        for token in ("9: > Running mpirun.mpich -np 4", "tracing.c:773:", "Stopping EZTrace", "***Timeout"):
+            with self.subTest(omitted=token):
+                self.assertFalse(compare.waitall_timeout(line for line in lines if token not in line))
+
     def test_disconnected_timeout_must_lose_join_in_the_same_iteration(self):
         original = pilot.case_path(compare.ALERTMANAGER) / "logs/target-failure.log.gz"
         raw = pilot.reference_bytes(original)
