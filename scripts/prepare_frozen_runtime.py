@@ -40,6 +40,7 @@ FENICS = "launchpad-mantic-arm64-amd64-fenics-dolfinx-d7bc0ff9f8a5"
 PYTHON_APT = "launchpad-plucky-arm64-amd64-python-apt-f8750ff50ddf"
 RECEPTOR = "launchpad-noble-arm64-amd64-receptor-8f326a503236"
 PYFFTW = "launchpad-focal-arm64-amd64-pyfftw-f9b533c96808"
+URWID = "launchpad-noble-arm64-amd64-urwid-51226e8a6f4a"
 GROOVY_PYTHON_CASES = {
     ALERTMANAGER,
     "launchpad-groovy-arm64-amd64-golang-github-mmcloughlin-avo-472bebf32a26",
@@ -213,6 +214,13 @@ def unprivileged_build_command(runtime, command, *, before_su=""):
         )
     helper.chmod(0o755)
     return "/usr/src/packages/SOURCES/buildbench-runtime"
+
+
+def urwid_test_order_command(runtime, command):
+    """Use the module discovery order recorded in the official test log."""
+    shutil.copyfile(Path(__file__).with_name("urwid_test_order.py"),
+                    runtime / "input/sitecustomize.py")
+    return "env PYTHONPATH=/usr/src/packages/SOURCES " + command
 
 
 def dqlite_recorded_seed_command(runtime, command):
@@ -501,6 +509,12 @@ def prepare(case_dir, runtime, settings):
         # on libssl3t64, while the recorded build used libssl3.  It is not a
         # source build dependency; use OBS's local native bootstrap instead.
         build_engine = "none"
+    elif case_id == URWID:
+        # Python 3.12 falls back to old_str_util.py; the recorded test order
+        # leaves wide encoding active before test_escapes. Preserve that
+        # discovery order without changing the package source or tests.
+        command = urwid_test_order_command(runtime, command)
+        conditions.update(historical["variants"]["historical-test-order"])
     elif case_id == JELLYFISH:
         # Run the unchanged Perl binding test as a normal build user, as on
         # Launchpad, while retaining the native bootstrap for this pool. The
