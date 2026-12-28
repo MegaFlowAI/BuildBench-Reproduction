@@ -197,7 +197,7 @@ def cowsql_command(runtime, command):
     return "/usr/src/packages/SOURCES/buildbench-runtime"
 
 
-def unprivileged_build_command(runtime, command, *, before_su=""):
+def unprivileged_build_command(runtime, command, *, before_su="", after_success=""):
     """Run a historical non-root build in OBS's normally root-owned source tree."""
     helper = runtime / "input/buildbench-runtime"
     with helper.open("x", encoding="utf-8") as script:
@@ -209,6 +209,7 @@ def unprivileged_build_command(runtime, command, *, before_su=""):
             "exec su -s /bin/sh abuild -c " + shlex.quote(
                 "cd /usr/src/packages/BUILD && "
                 "env HOME=/sbuild-nonexistent LC_ALL=C.UTF-8 LANG=C.UTF-8 " + command
+                + (" && { " + after_success + "; }" if after_success else "")
             ) + "\n"
         )
     helper.chmod(0o755)
@@ -503,9 +504,24 @@ def prepare(case_dir, runtime, settings):
         build_engine = "none"
     elif case_id == JELLYFISH:
         # Run the unchanged Perl binding test as a normal build user, as on
-        # Launchpad, while retaining the native bootstrap for this pool.
+        # Launchpad, while retaining the native bootstrap for this pool. After
+        # a successful package build, rerun the original test in fresh Perl
+        # processes to measure whether its unrecorded random input can fail.
         build_engine = "none"
-        command = unprivileged_build_command(runtime, command)
+        probe = (
+            "i=1; failures=0; "
+            "while [ \"$i\" -le 200 ]; do "
+            "out=$(/usr/bin/perl -Iswig/perl5/.libs -Iswig/perl5 "
+            "-Iswig/perl5 swig/perl5/t/test_hash_counter.t . 2>&1); "
+            "rc=$?; "
+            "if [ \"$rc\" -ne 0 ]; then "
+            "failures=$((failures+1)); "
+            "printf 'JELLYFISH_PROBE attempt=%s exit=%s\\n%s\\n' "
+            "\"$i\" \"$rc\" \"$out\"; "
+            "fi; i=$((i+1)); done; "
+            "printf 'JELLYFISH_PROBE total=200 failures=%s\\n' \"$failures\""
+        )
+        command = unprivileged_build_command(runtime, command, after_success=probe)
         conditions["build_user"] = "abuild"
     elif case_id in AMD64_NATIVE_BOOTSTRAP:
         build_engine = "none"
@@ -595,10 +611,9 @@ def prepare(case_dir, runtime, settings):
     if case_id == PYFFTW:
         conditions["attempts"] = max(int(conditions.get("attempts", 1)), 5)
     if case_id == JELLYFISH:
-        # The shipped Perl SWIG test randomizes 1000 mers and values before
-        # checking HashCounter::add. Preserve its seed behavior and source,
-        # and collect independent outcomes instead of injecting a failure.
-        conditions["attempts"] = 5
+        # This diagnostic build repeats the original Perl test 200 times
+        # without changing its source or forcing its pass/fail status.
+        conditions["attempts"] = 1
     if case_id == V2RAY_CORE:
         # Both historical socket failures can occur before the child process
         # listens; the tests only sleep two seconds after starting it. The
