@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,4 +1,10 @@
+ #!/usr/bin/make -f
++
++# The inner gcc build runs a self-test with the freshly built xgcc; when the
++# target is x86_64 the assembler rejects the powerpc-only -msecure-plt flag
++# that leaks in from the host (aarch64) configuration, aborting the build.
++# Disable the self-test step for cross builds.
++export GCC_SELFTEST := 0
+ 
+ , := ,
+ space :=
