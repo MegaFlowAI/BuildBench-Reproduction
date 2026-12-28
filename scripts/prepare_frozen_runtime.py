@@ -617,7 +617,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
             "cpuset": "0-1",
         })
     elif case_id == COWSQL:
-        conditions.update({"build_user": "abuild", "nofile": 112})
+        conditions["build_user"] = "abuild"
     elif case_id == ALERTMANAGER:
         # The recorded single-CPU profile passed all ten replays. Probe the
         # catalogued two-Go-thread profile while preserving frozen inputs.
