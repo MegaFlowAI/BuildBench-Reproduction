@@ -1,0 +1,14 @@
+--- a/CCS/Ufunc/ccsufunc.pd
++++ b/CCS/Ufunc/ccsufunc.pd
+@@ -340,6 +340,11 @@
+               init_missingOut=>'missingOut = missingVal;',
+               tmp_addmissing =>'if (nMissing > 0) { tmp = tmp && missingVal; }   tmp = !!tmp; /* canonicalize */',
+               tmp_addval     =>'tmp = tmp && $nzvalsIn(NnzIn=>nnzii);',
++              ##-- NOTE: the accumulator 'tmp' is a 'char' (see tmp_type above), so the
++              ##--       initial value must be canonicalized to 0/1 as well: otherwise
++              ##--       a leading value such as 31 is truncated to (char)31 and the
++              ##--       logical value can be lost on the next 'tmp = !!tmp'.
++              tmp_reset      =>'tmp = !!$nzvalsIn(NnzIn=>nnzii);',
+               doc_addmissing => <<'EOMD',
+ 
+ If $N() is specified and greater than zero, $missing() is logically (and)ed
