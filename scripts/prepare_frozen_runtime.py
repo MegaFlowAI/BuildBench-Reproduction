@@ -1215,6 +1215,12 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
         conditions["attempts"] = max(int(conditions.get("attempts", 1)), 5)
     if case_id == PYFFTW:
         conditions["attempts"] = max(int(conditions.get("attempts", 1)), 20)
+    if case_id == "launchpad-oracular-arm64-amd64-qtpim-opensource-src-2b5c2f205d2b":
+        # The recorded 300 s QtTest watchdog is intermittent. The default
+        # Ubuntu 24.04 runner reproduced the complete 95/95 diagnostic prefix
+        # once in three independent builds; collect enough full builds to make
+        # that exact timeout outcome reliable without changing source or tests.
+        conditions["attempts"] = max(int(conditions.get("attempts", 1)), 20)
     if case_id == JELLYFISH:
         command = jellyfish_command(runtime, command)
         conditions["attempts"] = 1

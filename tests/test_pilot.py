@@ -512,6 +512,38 @@ class InputTests(unittest.TestCase):
                 if cid.endswith("libinsane-d2cacbf5f310"):
                     self.assertEqual(conditions["cpus"], 1)
 
+    def test_qtpim_repeats_its_recorded_timeout_on_the_default_runner(self):
+        cid = "launchpad-oracular-arm64-amd64-qtpim-opensource-src-2b5c2f205d2b"
+        original = pilot.case_path(cid)
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            case, runtime = root / "case", root / "runtime"
+            (case / "logs").mkdir(parents=True)
+            (runtime / "input").mkdir(parents=True)
+            (case / "logs/target-failure.log").write_bytes(
+                pilot.reference_bytes(original / "logs/target-failure.log.gz")
+            )
+            shutil.copyfile(original / "manifest.json", case / "manifest.json")
+            shutil.copytree(original / "config", runtime / "config")
+            settings = root / "settings.json"
+            with patch.object(prepare_frozen_runtime, "select_historical_versions", return_value=[]):
+                prepare_frozen_runtime.prepare(case, runtime, settings)
+            self.assertEqual(
+                pilot.read_json(settings)["reproduction_conditions"]["attempts"],
+                20,
+            )
+            selected = subprocess.run(
+                [sys.executable, "scripts/select_cases.py", cid],
+                cwd=Path(__file__).resolve().parents[1],
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            self.assertEqual(
+                json.loads(selected.stdout),
+                {"include": [{"case": cid, "runner": "ubuntu-24.04"}]},
+            )
+
     def test_waitall_requires_one_denied_tracer_three_stops_and_ctest_timeout(self):
         log = pilot.case_path(compare.EZTRACE) / "logs/target-failure.log.gz"
         lines = compare.clean_lines(log)
