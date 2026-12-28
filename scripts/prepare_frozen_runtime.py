@@ -648,9 +648,10 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
     command = shlex.join(["dpkg-buildpackage", *flags])
     test_order_adjustment = None
     if case_id == ZIM_TOOLS:
-        # Pin Meson's historical allocator perturbation on the build command;
-        # dpkg-buildpackage may sanitize variables inherited from its caller.
-        command = "env MALLOC_PERTURB_=159 " + command
+        # good.zim contains a 5123-byte PNG. libstdc++'s recursive regex
+        # matcher can exhaust the stack while validating its metadata. 4 MiB
+        # is a measured replay condition, not a recorded Launchpad limit.
+        command = "ulimit -S -s 4096 && env MALLOC_PERTURB_=159 " + command
     bootstrap = []
     build_engine = "none" if case_id in AMD64_NATIVE_BOOTSTRAP else None
     conditions = dict(historical.get("env") or {})
@@ -789,16 +790,12 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
         # the original four-core Go scheduler width with the frozen inputs.
         conditions.update(historical["variants"]["two-go-threads"])
         conditions.update({"vars": {"GOMAXPROCS": "4"}, "attempts": 10})
-    if case_id in {LIBINSANE, ZIM_TOOLS}:
-        # The official libinsane parallel link saw a partially written object;
-        # zim-tools' parallel test run crashed in zimcheck. A one-CPU quota
-        # changes scheduling without replacing the source or tests.
-        attempts = 20 if case_id == LIBINSANE else 5
-        conditions.update({"cpus": 1, "attempts": attempts, "timeout": 3600})
-        if case_id == ZIM_TOOLS:
-            # Keep the allocator perturbation in the validator container too;
-            # dpkg-buildpackage may sanitize variables from its command prefix.
-            conditions.setdefault("vars", {})["MALLOC_PERTURB_"] = "159"
+    if case_id == LIBINSANE:
+        # The parallel link saw a partially written object.
+        conditions.update({"cpus": 1, "attempts": 20, "timeout": 3600})
+    if case_id == ZIM_TOOLS:
+        conditions.update({"attempts": 1, "timeout": 3600})
+        conditions.setdefault("vars", {})["MALLOC_PERTURB_"] = "159"
     if case_id == DQLITE:
         # Munit randomized the historical integration run. Hold its recorded
         # seed fixed while keeping the original source, test, and packages.
@@ -1013,7 +1010,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
             if conditions.get("go_test_runtime") == "qemu10-no-fma-bmi2" else None
         ),
         "runtime_environment_perturbation": (
-            "MALLOC_PERTURB_=159 triggers zimfilechecks.test_metadata SIGSEGV"
+            "MALLOC_PERTURB_=159 (recorded); 4096 KiB soft stack limit (experimental)"
             if case_id == ZIM_TOOLS else
             "Perl srand(87) for test_hash_counter.t only; experimental seed, historical seed unknown"
             if case_id == JELLYFISH else None

@@ -436,10 +436,10 @@ class InputTests(unittest.TestCase):
             settings = root / "settings.json"
             prepare_frozen_runtime.prepare(case, runtime, settings)
             config = next((runtime / "config").glob("*buildconfig")).read_text(encoding="utf-8")
-            self.assertIn("Substitute: dsc:build_cmd env MALLOC_PERTURB_=159 dpkg-buildpackage", config)
+            self.assertIn("Substitute: dsc:build_cmd ulimit -S -s 4096 && env MALLOC_PERTURB_=159 dpkg-buildpackage", config)
             self.assertEqual(
                 pilot.read_json(settings)["runtime_environment_perturbation"],
-                "MALLOC_PERTURB_=159 triggers zimfilechecks.test_metadata SIGSEGV",
+                "MALLOC_PERTURB_=159 (recorded); 4096 KiB soft stack limit (experimental)",
             )
             self.assertEqual(
                 pilot.read_json(settings)["reproduction_conditions"]["vars"]["MALLOC_PERTURB_"],
