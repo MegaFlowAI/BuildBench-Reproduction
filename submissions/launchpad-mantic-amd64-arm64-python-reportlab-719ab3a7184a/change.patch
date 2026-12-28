@@ -1,0 +1,32 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -21,6 +21,11 @@
+ 	rm -rf docs/build docs/*.pdf
+ 	rm -rf src/reportlab.egg-info
+ 	dh_clean
++
++# The documentation package is Architecture: all, so it is only built when
++# binary-indep packages are requested (e.g. a full build, not a -B build).
++# Detect that from the list of packages dh is asked to act on.
++DOC_PKG := $(shell dh_listpackages 2>/dev/null | grep -x python-reportlab-doc)
+ 
+ override_dh_auto_install:
+ 	python3 setup.py install \
+@@ -56,6 +61,7 @@
+ 	  fi; \
+ 	done
+ 	dh_installdocs -i README.txt
++ifeq ($(DOC_PKG),python-reportlab-doc)
+ 	dh_installdocs -ppython-reportlab-doc -X.buildinfo docs/*.pdf docs/build/html
+ 	dh_sphinxdoc -i
+ 	dh_installexamples -ppython-reportlab-doc demos/*
+@@ -75,6 +81,9 @@
+ 	    echo "fixed interpreter: $$i"; \
+ 	  fi; \
+ 	done
++else
++	dh_sphinxdoc -i
++endif
+ 
+ override_dh_auto_test:
+ 	@echo "not yet running the tests"
