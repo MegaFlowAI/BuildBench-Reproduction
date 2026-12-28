@@ -188,7 +188,7 @@ def cowsql_command(runtime, command):
             "EOF\n"
             "chown abuild /usr/src/packages\n"
             "exec su -s /bin/sh abuild -c " + shlex.quote(
-                "ulimit -n 112 && cd /usr/src/packages/BUILD && "
+                "ulimit -n 104 && cd /usr/src/packages/BUILD && "
                 "env HOME=/sbuild-nonexistent LC_ALL=C.UTF-8 LANG=C.UTF-8 "
                 "V=1 TERM=unknown APT_CONFIG=/var/lib/sbuild/apt.conf " + command
             ) + "\n"
