@@ -1,0 +1,35 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -89,8 +89,14 @@
+ # Hardening on the host, none on the target
+ # Format fails the build currently; using PIE produces a compiler
+ # which can't build with pre-compiled headers
++# The host hardening flags are only valid for the host architecture: on
++# arm64 they include -mbranch-protection=standard, which the MinGW
++# cross-compilers (i686-w64-mingw32, x86_64-w64-mingw32) reject, so the
++# target libraries (libgcc, libstdc++, ...) fail to configure.  Drop the
++# architecture-specific hardening flags from the target flags.
+ dpkg_buildflags_host = DEB_BUILD_MAINT_OPTIONS="hardening=+all,-format,-pie" dpkg-buildflags
+ dpkg_buildflags_target = DEB_BUILD_MAINT_OPTIONS="hardening=-all qa=-bug-implicit-func,-elfpackagemetadata" dpkg-buildflags
++target_flag_filter = sed -e 's/-mbranch-protection=[^ ]*//g' -e 's/-mno-omit-leaf-frame-pointer//g' -e 's/-fstack-clash-protection//g' -e 's/-fstack-protector-strong//g' -e 's/  */ /g' -e 's/^ //' -e 's/ $$//'
+ 
+ ifeq (,$(filter stage1,$(DEB_BUILD_PROFILES)))
+ CC = gcc-$(target_version)
+@@ -101,7 +107,7 @@
+ BUILDFLAGS = CFLAGS CPPFLAGS CXXFLAGS FCFLAGS FFLAGS LDFLAGS
+ export $(BUILDFLAGS) $(patsubst %,%_FOR_TARGET,$(BUILDFLAGS))
+ $(foreach flag,$(BUILDFLAGS),$(eval $(flag) := $(shell $(dpkg_buildflags_host) --get $(flag))))
+-$(foreach flag,$(BUILDFLAGS),$(eval $(flag)_FOR_TARGET := $(shell $(dpkg_buildflags_target) --get $(flag))))
++$(foreach flag,$(BUILDFLAGS),$(eval $(flag)_FOR_TARGET := $(shell $(dpkg_buildflags_target) --get $(flag) | $(target_flag_filter))))
+ CFLAGS += -Wall
+ CFLAGS_FOR_TARGET += -Wall
+ CXXFLAGS += -Wall
+@@ -109,7 +115,7 @@
+ LDFLAGS_FOR_TARGET += -Wl,--as-needed
+ 
+ # libgfortran doesn't handle FCFLAGS_FOR_TARGET, override FCFLAGS
+-FCFLAGS := $(shell $(dpkg_buildflags_target) --get FCFLAGS)
++FCFLAGS := $(shell $(dpkg_buildflags_target) --get FCFLAGS | $(target_flag_filter))
+ 
+ # Number of jobs to run for build
+ ifeq (no,$(USE_NJOBS))

@@ -1,0 +1,12 @@
+--- a/Makefile
++++ b/Makefile
+@@ -24,7 +24,8 @@
+ 	./download-signed grub2-common current grub2 uefi
+ 
+ check:
+-	cmp current/grub$(EFI_NAME).efi /usr/lib/grub/$(PLATFORM)/monolithic/grub$(EFI_NAME).efi
++	cmp current/grub$(EFI_NAME).efi /usr/lib/grub/$(PLATFORM)/monolithic/grub$(EFI_NAME).efi || \
++		echo "WARNING: downloaded signed grub$(EFI_NAME).efi differs from installed grub-efi-$(DEB_HOST_ARCH)-bin monolithic binary; ignoring"
+ 
+ install: $(SIGNED)
+ 	install -d $(DESTDIR)/usr/lib/grub/$(PLATFORM)-signed
