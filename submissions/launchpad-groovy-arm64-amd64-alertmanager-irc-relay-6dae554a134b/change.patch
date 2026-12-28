@@ -1,0 +1,15 @@
+--- a/irc_test.go
++++ b/irc_test.go
+@@ -759,7 +759,11 @@
+ 
+ 	notifier.StopRunning <- true
+ 
+-	<-notifier.StoppedRunning
++	select {
++	case <-notifier.StoppedRunning:
++	case <-time.After(10 * time.Second):
++		t.Error("Timed out waiting for IRC notifier to stop")
++	}
+ 
+ 	holdQuitWait.Wait()
+ 
