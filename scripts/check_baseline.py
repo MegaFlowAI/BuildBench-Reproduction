@@ -44,7 +44,14 @@ LUA_LUV_DYNAMIC_SIGSEGV = re.compile(
     r"test-(?:lua|app)-dynamic-real\] Error 139$"
 )
 NGINX_CONTROL = re.compile(r"^(dpkg-deb: error: parsing file 'debian/nginx-core/DEBIAN/control') near line \d+( package 'nginx-core':)$")
+FENICS = "launchpad-mantic-arm64-amd64-fenics-dolfinx-d7bc0ff9f8a5"
+DOXYGEN_BBOX = "error: Failed to extract bounding box from generated diagram file "
 CASE_DIAGNOSTICS = {
+    FENICS: re.compile(
+        r"^\(warning treated as error, aborting now\)$|"
+        r"^make(?:\[\d+\])?: \*\*\* \[debian/rules:.*\] Error \d+$|"
+        r"^dpkg-buildpackage: error: fakeroot debian/rules binary subprocess returned exit status \d+$"
+    ),
     "launchpad-groovy-arm64-amd64-alertmanager-irc-relay-6dae554a134b": re.compile(
         r"^github\.com/google/alertmanager-irc-relay\.TestSendAlertDisconnected\("
     ),
@@ -204,7 +211,14 @@ def fingerprints(path, start, *, case_id=None):
                 line = line[line.rindex("gcc: error:"):]
             if len(line) > 2500:
                 continue
-            if case_id == NGINX and (control := NGINX_CONTROL.fullmatch(line)):
+            if case_id == FENICS and DOXYGEN_BBOX in line:
+                # Buffered XML progress can run directly into stderr ("cell_tyerror:").
+                # Preserve the whole diagram path and any independent failure.
+                prefix, _, diagram = line.partition(DOXYGEN_BBOX)
+                if FAILURE.search(prefix):
+                    found[normalize(prefix)] += 1
+                found[normalize(DOXYGEN_BBOX + diagram)] += 1
+            elif case_id == NGINX and (control := NGINX_CONTROL.fullmatch(line)):
                 found[f"{control[1]}{control[2]}"] += 1
             elif case_id == AVO and (stack := AVO_STACK.search(line)):
                 found[f"{stack['site']} {stack['offset']}"] += 1

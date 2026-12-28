@@ -806,10 +806,19 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
         # The shipped Go test skips TestStoreMultiList for a non-root build;
         # OpenMPI tests in eztrace and fenics need the original buildd user;
         # python-apt's regression test must see the original file permissions.
-        command = unprivileged_build_command(
-            runtime, command,
-            before_su="rm -f /etc/apt/sources.list\n" if case_id == PYTHON_APT else "",
-        )
+        before_su = "rm -f /etc/apt/sources.list\n" if case_id == PYTHON_APT else ""
+        if case_id == FENICS:
+            # OBS shows only configuration progress. Surface the actual postinst
+            # messages from this chroot once, before the source build starts.
+            before_su = (
+                "for log in /var/log/bootstrap.log /debootstrap/debootstrap.log; do\n"
+                "    [ -s \"$log\" ] || continue\n"
+                "    echo \"[buildbench] update-alternatives from $log\"\n"
+                "    sed -n '/^update-alternatives:/p' \"$log\"\n"
+                "    break\n"
+                "done\n"
+            )
+        command = unprivileged_build_command(runtime, command, before_su=before_su)
         conditions["build_user"] = "abuild"
         if case_id == EZTRACE:
             # Avoid another two 1500-second CTest stalls if ptrace is still

@@ -983,6 +983,19 @@ class InputTests(unittest.TestCase):
             self.assertEqual(effective["reproduction_conditions"]["attempts"], 1)
             self.assertIn("listener/client race", effective["runtime_scheduler_perturbation"])
 
+    def test_interleaved_fenics_diagnostic_preserves_diagram_and_other_errors(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "log"
+            def diagnostics(prefix, graph="FidesWriter", extra=""):
+                path.write_text(prefix + check_baseline.DOXYGEN_BBOX + graph + ".pdf\n" + extra)
+                return check_baseline.fingerprints(path, None, case_id=check_baseline.FENICS)
+            target = diagnostics("t for file cell_ty")
+            self.assertEqual(sum(target.values()), 1)
+            self.assertEqual(target, diagnostics("Generate XML output for dir /build/"))
+            self.assertNotEqual(target, diagnostics("", "AnotherWriter"))
+            self.assertNotEqual(target, diagnostics("error: unrelated "))
+            self.assertNotEqual(target, diagnostics("", extra="semop(1): encountered an error: Invalid argument\n"))
+
     def test_html_lto_race_accepts_both_corruption_outcomes(self):
         official = [
             "gcc -flto=auto -o cexport cexport.o -lcurl",
