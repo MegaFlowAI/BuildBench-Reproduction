@@ -605,8 +605,8 @@ class InputTests(unittest.TestCase):
             effective = pilot.read_json(settings)
             self.assertIn("first cexport linker waiting for peer", helper)
             self.assertIn("BUILD_BENCH_ATTEMPT", helper)
-            self.assertIn("delay=0.000", helper)
-            self.assertIn("delay=0.018", helper)
+            self.assertIn("delay=0.010", helper)
+            self.assertIn("delay=0.060", helper)
             self.assertIn("-B/tmp/buildbench-html-tools/", helper)
             self.assertIn("without changing package sources",
                           effective["runtime_scheduler_perturbation"])
