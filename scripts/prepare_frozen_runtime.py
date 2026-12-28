@@ -845,10 +845,9 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
     elif case_id == COWSQL:
         conditions["build_user"] = "abuild"
     elif case_id == ALERTMANAGER:
-        # The recorded single-CPU profile passed all ten replays. Probe the
-        # catalogued two-Go-thread profile while preserving frozen inputs.
-        conditions.update(historical["variants"]["two-go-threads"])
-        conditions["attempts"] = 10
+        # Stress the unmodified full suite within one build. Keep Go's own
+        # timeout; a missed JOIN must be visible in the failing iteration.
+        conditions.update({"vars": {"GOMAXPROCS": "4", "GOFLAGS": "-count=256"}, "attempts": 1})
     elif case_id == "launchpad-groovy-arm64-amd64-golang-github-mmcloughlin-avo-472bebf32a26":
         # The dot/geohash failures are scheduler-sensitive Go tests; keep the
         # frozen QEMU CPU profile and probe a single visible worker repeatedly.

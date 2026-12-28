@@ -510,9 +510,22 @@ class InputTests(unittest.TestCase):
                 if cid.endswith("libinsane-d2cacbf5f310"):
                     self.assertEqual(conditions["cpus"], 1)
 
-    def test_go_scheduler_races_use_the_recorded_thread_width(self):
+    def test_disconnected_timeout_must_lose_join_in_the_same_iteration(self):
+        original = pilot.case_path(compare.ALERTMANAGER) / "logs/target-failure.log.gz"
+        raw = pilot.reference_bytes(original)
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "test.log"
+            path.write_bytes(raw)
+            self.assertEqual(compare.disconnected_timeout(path), {"matched": True, "invocations": 1})
+            path.write_bytes(raw.replace(b"panic: test timed", b"--- PASS: TestSendAlertDisconnected\n"
+                                        b"=== RUN   TestSendAlertDisconnected\npanic: test timed"))
+            self.assertEqual(compare.disconnected_timeout(path), {"matched": False, "invocations": 2})
+            path.write_bytes(raw.replace(b"irc_test.go:484 ", b"irc_test.go:470 "))
+            self.assertFalse(compare.disconnected_timeout(path)["matched"])
+
+    def test_go_scheduler_profiles(self):
         expectations = {
-            "launchpad-groovy-arm64-amd64-alertmanager-irc-relay-6dae554a134b": ("2", 10),
+            compare.ALERTMANAGER: ("4", 1),
             "launchpad-hirsute-arm64-amd64-golang-v2ray-core-3202fdcc8203": ("4", 1),
         }
         for cid, (threads, attempts) in expectations.items():

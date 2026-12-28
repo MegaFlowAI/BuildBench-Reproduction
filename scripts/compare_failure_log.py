@@ -51,6 +51,7 @@ GTK3BINDINGS = "launchpad-resolute-amd64-arm64-gtk3bindings-fa3384ba04fa"
 HTML_XML_UTILS = "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84"
 DQLITE = "launchpad-oracular-arm64-amd64-dqlite-73a783215973"
 V2RAY_HIRSUTE = "launchpad-hirsute-arm64-amd64-golang-v2ray-core-3202fdcc8203"
+ALERTMANAGER = "launchpad-groovy-arm64-amd64-alertmanager-irc-relay-6dae554a134b"
 GRUB2_SIGNED = "launchpad-focal-arm64-amd64-grub2-signed-cfe07d1b84a1"
 
 
@@ -237,6 +238,34 @@ def grub2_signed_failure_signature(lines):
         "difference_line": difference_line,
         "complete_exit_chain": chain_index == len(exit_chain),
     }
+
+
+def disconnected_timeout(path):
+    """Attribute the missed JOIN and timeout to one invocation, even under -count."""
+    runs = stage = 0
+    active = False
+    markers = (
+        "=Server= Completing session",
+        "=Server= Received JOIN #baz",
+        "=Server= No handler for command 'JOIN', skipping",
+        "panic: test timed out after 10m0s",
+        "sync.(*WaitGroup).Wait(",
+        "github.com/google/alertmanager-irc-relay.TestSendAlertDisconnected(",
+        "/irc_test.go:484 ",
+    )
+    with path.open(encoding="utf-8", errors="replace") as lines:
+        for line in lines:
+            if line.startswith(("=== RUN", "--- PASS:", "--- FAIL:", "--- SKIP:")):
+                active = line.strip() == "=== RUN   TestSendAlertDisconnected"
+                runs += int(active)
+                stage = 0
+            elif active and markers[stage] in line:
+                stage += 1
+                if stage == len(markers):
+                    return {"matched": True, "invocations": runs}
+            elif active and stage == 2 and "=Server= Received " in line:
+                active = False
+    return {"matched": False, "invocations": runs}
 
 
 def v2ray_failure_sites(path):
@@ -486,6 +515,12 @@ def main() -> int:
         replay_cleaned.write_text("\n".join(replay_lines) + "\n", encoding="utf-8")
     ref_diag = fingerprints(reference_cleaned, None, case_id=case_id)
     replay_diag = fingerprints(replay_cleaned, None, case_id=case_id)
+    if case_id == ALERTMANAGER:
+        chain = {"historical": disconnected_timeout(reference_cleaned),
+                 "replay": disconnected_timeout(replay_cleaned)}
+        verdict["disconnected_timeout"] = chain
+        if not all(item["matched"] for item in chain.values()):
+            reasons.append("未在同一次 TestSendAlertDisconnected 中确认遗漏 #baz JOIN 和第 484 行等待超时")
     if case_id == V2RAY_HIRSUTE:
         expected_sites = v2ray_failure_sites(reference_cleaned)
         actual_sites = v2ray_failure_sites(replay_cleaned)
