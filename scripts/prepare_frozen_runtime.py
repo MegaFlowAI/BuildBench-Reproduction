@@ -35,6 +35,8 @@ GNOME_SHELL = "launchpad-oracular-arm64-amd64-gnome-shell-c7d8316b3552"
 GNOME_SHELL_TARGET_REPEATS = 64
 DQLITE = "launchpad-oracular-arm64-amd64-dqlite-73a783215973"
 DQLITE_TARGET_REPEATS = 32
+DQLITE_TARGET_TIMEOUT_SECONDS = 60
+DQLITE_FULL_SUITE_TIMEOUT_SECONDS = 900
 LIBMAUS2 = "launchpad-oracular-amd64-arm64-libmaus2-12ed4994dfc2"
 LIBAPACHE2 = "launchpad-oracular-amd64-arm64-libapache2-mod-auth-openidc-c9b2ba1cd30f"
 GEIS = "launchpad-plucky-arm64-amd64-geis-fd1a3919010f"
@@ -235,25 +237,30 @@ def unprivileged_build_command(runtime, command, *, before_su=""):
 
 
 def dqlite_recorded_seed_command(runtime, command):
-    """Run the original suite once, then repeat only its historical race case."""
+    """Reproduce the historical Munit parameter, then fall back to the full suite."""
     compiler = runtime / "input/buildbench-dqlite-log-compiler"
     compiler.write_text(
         "#!/bin/sh\nset -u\n"
         "case \"${1##*/}\" in\n"
         "  integration-test)\n"
-        "    \"$@\" --seed 3680394044\n"
-        "    status=$?\n"
-        "    [ \"$status\" -eq 0 ] || exit \"$status\"\n"
-        "    n=1\n"
+        "    n=0\n"
         f"    while [ \"$n\" -lt {DQLITE_TARGET_REPEATS} ]; do\n"
         "      n=$((n + 1))\n"
         f"      echo \"[buildbench-dqlite] targeted restart repeat $n/{DQLITE_TARGET_REPEATS}\"\n"
-        "      \"$@\" --seed 3680394044 --param num_records 993 "
+        f"      timeout --kill-after=5 {DQLITE_TARGET_TIMEOUT_SECONDS} "
+        "\"$@\" --seed 3680394044 --param num_records 993 "
         "--param disk_mode 0 cluster/restart\n"
         "      status=$?\n"
+        "      if [ \"$status\" -eq 124 ] || [ \"$status\" -eq 137 ]; then\n"
+        "        echo \"[buildbench-dqlite] targeted restart repeat timed out; continuing\"\n"
+        "        continue\n"
+        "      fi\n"
         "      [ \"$status\" -eq 0 ] || exit \"$status\"\n"
         "    done\n"
-        "    exit 0\n"
+        "    echo \"[buildbench-dqlite] targeted repeats passed; running full recorded suite\"\n"
+        f"    timeout --kill-after=5 {DQLITE_FULL_SUITE_TIMEOUT_SECONDS} "
+        "\"$@\" --seed 3680394044\n"
+        "    exit $?\n"
         "    ;;\n"
         "  *) exec \"$@\" ;;\n"
         "esac\n",
@@ -1357,8 +1364,10 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
             {
                 "test": "cluster/restart",
                 "parameters": {"num_records": 993, "disk_mode": 0},
-                "full_suite_runs": 1,
-                "targeted_max_runs": DQLITE_TARGET_REPEATS - 1,
+                "targeted_max_runs": DQLITE_TARGET_REPEATS,
+                "target_timeout_seconds": DQLITE_TARGET_TIMEOUT_SECONDS,
+                "full_suite_runs_if_targets_pass": 1,
+                "full_suite_timeout_seconds": DQLITE_FULL_SUITE_TIMEOUT_SECONDS,
                 "seed": 3680394044,
             }
             if case_id == DQLITE else

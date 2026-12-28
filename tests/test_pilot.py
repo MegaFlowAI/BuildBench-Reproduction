@@ -576,14 +576,25 @@ class InputTests(unittest.TestCase):
             self.assertIn("--seed 3680394044", compiler)
             self.assertIn("--param num_records 993 --param disk_mode 0 cluster/restart", compiler)
             self.assertIn("targeted restart repeat", compiler)
+            self.assertIn("targeted repeats passed; running full recorded suite", compiler)
+            self.assertLess(
+                compiler.index("--param num_records 993 --param disk_mode 0 cluster/restart"),
+                compiler.index("targeted repeats passed; running full recorded suite"),
+            )
+            subprocess.run(
+                ["sh", "-n", str(runtime / "input/buildbench-dqlite-log-compiler")],
+                check=True,
+            )
             manifest = pilot.read_json(settings)
             self.assertEqual(
                 manifest["runtime_statistical_repetition"],
                 {
                     "test": "cluster/restart",
                     "parameters": {"num_records": 993, "disk_mode": 0},
-                    "full_suite_runs": 1,
-                    "targeted_max_runs": 31,
+                    "targeted_max_runs": 32,
+                    "target_timeout_seconds": 60,
+                    "full_suite_runs_if_targets_pass": 1,
+                    "full_suite_timeout_seconds": 900,
                     "seed": 3680394044,
                 },
             )
