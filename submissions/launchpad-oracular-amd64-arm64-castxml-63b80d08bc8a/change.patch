@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -8,7 +8,9 @@
+ endif
+ 
+ 
+-CMAKE_FLAGS = -DCastXML_INSTALL_DOC_DIR:STRING=/usr/share/doc/castxml
++CMAKE_FLAGS = -DCastXML_INSTALL_DOC_DIR:STRING=/usr/share/doc/castxml \
++              -DClang_DIR=/usr/lib/cmake/clang-17 \
++              -DLLVM_DIR=/usr/lib/llvm-17/lib/cmake/llvm
+ 
+ %:
+ 	dh $@

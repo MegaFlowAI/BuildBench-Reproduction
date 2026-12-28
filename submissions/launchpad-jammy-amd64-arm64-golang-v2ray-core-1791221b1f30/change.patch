@@ -1,0 +1,14 @@
+--- a/transport/internet/headers/http/http.go
++++ b/transport/internet/headers/http/http.go
+@@ -112,6 +112,11 @@
+ 	// Parse the request
+ 	if req, err := readRequest(bufio.NewReader(bytes.NewReader(headerBuf.Bytes())), false); err != nil {
+ 		return nil, err
++	} else if req == nil || req.URL == nil {
++		// readRequest may return a nil request without an error when the
++		// header is not a valid HTTP request (e.g. random payload).
++		buffer.Release()
++		return nil, ErrHeaderMisMatch
+ 	} else { // nolint: golint
+ 		h.req = req
+ 	}
