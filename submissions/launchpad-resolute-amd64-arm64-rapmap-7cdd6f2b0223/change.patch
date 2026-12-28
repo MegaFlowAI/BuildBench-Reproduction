@@ -1,0 +1,90 @@
+--- a/src/ksw2pp/KSW2Aligner.cpp
++++ b/src/ksw2pp/KSW2Aligner.cpp
+@@ -23,7 +23,7 @@
+ // adapted from https://github.com/01org/linux-sgx/blob/master/common/inc/internal/linux/cpuid_gnu.h
+ void __cpuidex(int cpuid[4], int func_id, int subfunc_id)
+ {
+-#if defined(__x86_64__)
++#if defined(__x86_64__) || defined(__i386__)
+ 	asm volatile ("cpuid"
+ 			: "=a" (cpuid[0]), "=b" (cpuid[1]), "=c" (cpuid[2]), "=d" (cpuid[3])
+ 			: "0" (func_id), "2" (subfunc_id));
+@@ -32,7 +32,7 @@
+ 			: "=a" (cpuid[0]), "=r" (cpuid[1]), "=c" (cpuid[2]), "=d" (cpuid[3])
+ 			: "0" (func_id), "2" (subfunc_id));
+ #else
+-	cpuid[0] = 0;
++	cpuid[0] = cpuid[1] = cpuid[2] = cpuid[3] = 0;
+ #endif
+ }
+ #endif
+@@ -219,6 +219,7 @@
+   int8_t e = config_.gape;
+   int w = config_.bandwidth;
+   int z = config_.dropoff;
++#if defined(__x86_64__) || defined(__i386__)
+   if (haveSSE41) {
+     ksw_extz2_sse41(kalloc_allocator_.get(), qlen, query_.data(), tlen,
+                 target_.data(), config_.alphabetSize, mat_.data(), q, e, w, z,
+@@ -227,7 +228,9 @@
+     ksw_extz2_sse2(kalloc_allocator_.get(), qlen, query_.data(), tlen,
+                   target_.data(), config_.alphabetSize, mat_.data(), q, e, w, z,
+                   config_.end_bonus, config_.flag, ez);
+-  } else {
++  } else
++#endif
++  {
+     ksw_extz(kalloc_allocator_.get(), qlen, query_.data(), tlen,
+              target_.data(), config_.alphabetSize, mat_.data(), q, e, w, z,
+              config_.flag, ez);
+@@ -284,9 +287,15 @@
+           ? ksw_gg2(kalloc_allocator_.get(), qlen, query_.data(), tlen,
+                     target_.data(), config_.alphabetSize, mat_.data(), q, e, w,
+                     0, 0, 0)
++#if defined(__x86_64__) || defined(__i386__)
+           : ksw_gg2_sse(kalloc_allocator_.get(), qlen, query_.data(), tlen,
+                         target_.data(), config_.alphabetSize, mat_.data(), q, e,
+                         w, &ez->m_cigar, &ez->n_cigar, &ez->cigar);
++#else
++          : ksw_gg2(kalloc_allocator_.get(), qlen, query_.data(), tlen,
++                    target_.data(), config_.alphabetSize, mat_.data(), q, e, w,
++                    &ez->m_cigar, &ez->n_cigar, &ez->cigar);
++#endif
+   return ez->score;
+ }
+ 
+@@ -313,9 +322,15 @@
+       (config_.flag & KSW_EZ_SCORE_ONLY)
+           ? ksw_gg2(kalloc_allocator_.get(), qlen, query_, tlen, target_,
+                     config_.alphabetSize, mat_.data(), q, e, w, 0, 0, 0)
++#if defined(__x86_64__) || defined(__i386__)
+           : ksw_gg2_sse(kalloc_allocator_.get(), qlen, query_, tlen, target_,
+                         config_.alphabetSize, mat_.data(), q, e, w,
+                         &ez->m_cigar, &ez->n_cigar, &ez->cigar);
++#else
++          : ksw_gg2(kalloc_allocator_.get(), qlen, query_, tlen, target_,
++                    config_.alphabetSize, mat_.data(), q, e, w,
++                    &ez->m_cigar, &ez->n_cigar, &ez->cigar);
++#endif
+   return ez->score;
+ }
+ 
+@@ -354,6 +369,7 @@
+   int8_t e = config_.gape;
+   int w = config_.bandwidth;
+   int z = config_.dropoff;
++#if defined(__x86_64__) || defined(__i386__)
+   if (haveSSE41) {
+     ksw_extz2_sse41(kalloc_allocator_.get(), qlen, query_, tlen, target_,
+                 config_.alphabetSize, mat_.data(), q, e, w, z, config_.end_bonus, config_.flag,
+@@ -362,7 +378,9 @@
+     ksw_extz2_sse2(kalloc_allocator_.get(), qlen, query_, tlen, target_,
+                   config_.alphabetSize, mat_.data(), q, e, w, z, config_.end_bonus, config_.flag,
+                   ez);
+-  } else {
++  } else
++#endif
++  {
+     ksw_extz(kalloc_allocator_.get(), qlen, query_, tlen, target_,
+                    config_.alphabetSize, mat_.data(), q, e, w, z, config_.flag,
+                    ez);
