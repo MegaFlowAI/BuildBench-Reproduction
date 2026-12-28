@@ -1,0 +1,18 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -47,6 +47,15 @@
+ 	find debian/tmp -name \*.a -exec rm {} \;
+ 	rm -rf debian/tmp/*/usr/lib/mono
+ 	rm -rf debian/tmp/*/usr/share/vala/vapi/ayatana-appindicator*-0.1.deps
++	# The gtk-doc HTML is generated during the arch build as well; ship it in
++	# libayatana-appindicator3-dev (same location as the -indep path) so that
++	# dh_missing --fail-missing does not abort on binary-arch builds.
++	if [ -d debian/tmp/gtk3/usr/share/gtk-doc/html/libayatana-appindicator3 ]; then \
++	    mkdir -p debian/tmp/gtk3/usr/share/doc/libayatana-appindicator3-dev/; \
++	    mv debian/tmp/gtk3/usr/share/gtk-doc/html/libayatana-appindicator3 \
++	       debian/tmp/gtk3/usr/share/doc/libayatana-appindicator3-dev/html; \
++	    rmdir -p --ignore-fail-on-non-empty debian/tmp/gtk3/usr/share/gtk-doc/html 2>/dev/null || true; \
++	fi
+ 
+ 
+ 	dh_install -plibayatana-appindicator1 --sourcedir=debian/tmp/gtk2
