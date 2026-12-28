@@ -314,6 +314,11 @@ def dqlite_recorded_seed_command(runtime, command):
     compiler_template = r"""#!/bin/sh
 set -u
 echo "[buildbench-dqlite] compiler invoked: $*" >&2
+# Every Automake test binary invokes this LOG_COMPILER. Serialize test
+# execution here while make check still compiles test binaries with -j4.
+# Other test processes wait on this lock while the aio window is held.
+exec 9>/tmp/buildbench-dqlite-tests.lock
+flock 9
 target=false
 for arg in "$@"; do
   [ "${arg##*/}" = integration-test ] && target=true
@@ -396,17 +401,6 @@ exec "$@"
         "done\n"
         "if [ \"$dry_run\" -eq 0 ]; then\n"
         "  echo \"[buildbench-dqlite] make invoked: $*\" >&2\n"
-        "fi\n"
-        "# The controlled aio window must affect only integration-test. Run\n"
-        "# the Automake test programs one at a time so raft-uv tests cannot\n"
-        "# call io_setup while every kernel aio slot is intentionally held.\n"
-        "check_serial=0\n"
-        "for arg in \"$@\"; do\n"
-        "  [ \"$arg\" = check ] && check_serial=1\n"
-        "done\n"
-        "if [ \"$check_serial\" -eq 1 ] && [ \"$dry_run\" -eq 0 ]; then\n"
-        "  echo \"[buildbench-dqlite] serializing Automake test binaries for the aio window\" >&2\n"
-        "  set -- \"$@\" -j1\n"
         "fi\n"
         "exec /usr/bin/make.buildbench-real "
         "LOG_COMPILER=/usr/src/packages/SOURCES/buildbench-dqlite-log-compiler "
@@ -1658,7 +1652,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
                 ),
                 "target_attempts": DQLITE_AIO_TARGET_ATTEMPTS,
                 "target_timeout_seconds": DQLITE_TARGET_TIMEOUT_SECONDS,
-                "automake_test_jobs": 1,
+                "test_execution_serialized": True,
                 "full_suite_runs": 1,
                 "full_suite_timeout_seconds": DQLITE_FULL_SUITE_TIMEOUT_SECONDS,
             }
