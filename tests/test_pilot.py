@@ -616,6 +616,17 @@ class InputTests(unittest.TestCase):
             )
             self.assertIn("chmod 0755 /usr/bin/make", helper)
             self.assertIn("[buildbench-dqlite] make invoked: $*", helper)
+            self.assertIn(
+                "-n|--just-print|--dry-run|--recon) dry_run=1",
+                helper,
+            )
+            self.assertIn(
+                'if [ "$dry_run" -eq 0 ]; then\n'
+                '  echo "[buildbench-dqlite] make invoked: $*" >&2\n'
+                "fi\n"
+                "exec /usr/bin/make.buildbench-real ",
+                helper,
+            )
             compiler = (runtime / "input/buildbench-dqlite-log-compiler").read_text()
             self.assertIn("[buildbench-dqlite] compiler invoked: $*", compiler)
             self.assertIn('[ "${arg##*/}" = integration-test ]', compiler)
