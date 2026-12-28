@@ -1,0 +1,17 @@
+--- a/src/cbortojson.c
++++ b/src/cbortojson.c
+@@ -636,8 +636,12 @@
+             status->flags |= r == FP_NAN ? NumberWasNaN :
+                                            NumberWasInfinite | (val < 0 ? NumberWasNegative : 0);
+         } else {
+-            uint64_t ival = (uint64_t)fabs(val);
+-            if ((double)ival == fabs(val)) {
++            double aval = fabs(val);
++            /* avoid undefined behaviour when converting out-of-range doubles
++             * to uint64_t (2^64 and above cannot be represented) */
++            bool fits = aval < 18446744073709551616.0;   /* 2^64 */
++            uint64_t ival = fits ? (uint64_t)aval : 0;
++            if (fits && (double)ival == aval) {
+                 /* print as integer so we get the full precision */
+                 r = fprintf(out, "%s%" PRIu64, val < 0 ? "-" : "", ival);
+                 status->flags |= TypeWasNotNative;   /* mark this integer number as a double */
