@@ -1,0 +1,37 @@
+--- a/irc.go
++++ b/irc.go
+@@ -115,8 +115,10 @@
+ 		StopRunning:       make(chan bool),
+ 		StoppedRunning:    make(chan bool),
+ 		AlertMsgs:         alertMsgs,
+-		sessionUpSignal:   make(chan bool),
+-		sessionDownSignal: make(chan bool),
++		// Buffered so that the goirc callback goroutines never block
++		// (and deadlock) when the Run() loop is busy elsewhere.
++		sessionUpSignal:   make(chan bool, 1),
++		sessionDownSignal: make(chan bool, 1),
+ 		PreJoinChannels:   config.IRCChannels,
+ 		JoinedChannels:    make(map[string]ChannelState),
+ 		UsePrivmsg:        config.UsePrivmsg,
+@@ -127,13 +129,19 @@
+ 	notifier.Client.HandleFunc(irc.CONNECTED,
+ 		func(*irc.Conn, *irc.Line) {
+ 			log.Printf("Session established")
+-			notifier.sessionUpSignal <- true
++			select {
++			case notifier.sessionUpSignal <- true:
++			default:
++			}
+ 		})
+ 
+ 	notifier.Client.HandleFunc(irc.DISCONNECTED,
+ 		func(*irc.Conn, *irc.Line) {
+ 			log.Printf("Disconnected from IRC")
+-			notifier.sessionDownSignal <- false
++			select {
++			case notifier.sessionDownSignal <- false:
++			default:
++			}
+ 		})
+ 
+ 	notifier.Client.HandleFunc(irc.KICK,
