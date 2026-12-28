@@ -1,0 +1,9 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,5 +1,6 @@
+ #!/usr/bin/make -f
+ 
++DEB_BUILD_MAINT_OPTIONS = optimize=-lto
+ DEB_ENABLE_TESTS = yes
+ DEB_SETUP_BIN_NAME = debian/hlibrary.setup
+ DEB_CABAL_PACKAGE = lift-type

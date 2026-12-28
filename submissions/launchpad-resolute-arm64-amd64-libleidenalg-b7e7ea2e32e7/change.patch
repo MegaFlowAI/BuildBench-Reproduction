@@ -1,0 +1,26 @@
+--- a/debian/liblibleidenalg1.symbols.amd64
++++ b/debian/liblibleidenalg1.symbols.amd64
+@@ -215,18 +215,18 @@
+  (optional)_ZNSt11_Deque_baseImSaImEED2Ev@Base 0.11.1
+  (optional)_ZNSt13_Bvector_baseISaIbEE13_M_deallocateEv@Base 0.11.1
+  (optional)_ZNSt5dequeImSaImEE16_M_push_back_auxIJRKmEEEvDpOT_@Base 0.11.1
+- _ZNSt5dequeImSaImEE17_M_reallocate_mapEmb@Base 0.12.0
++ (optional)_ZNSt5dequeImSaImEE17_M_reallocate_mapEmb@Base 0.12.0
+  (optional)_ZNSt6vectorIS_ImSaImEESaIS1_EED1Ev@Base 0.11.1
+  (optional)_ZNSt6vectorIS_ImSaImEESaIS1_EED2Ev@Base 0.11.1
+- _ZNSt6vectorIbSaIbEE13_M_insert_auxESt13_Bit_iteratorb@Base 0.11.1
++ (optional)_ZNSt6vectorIbSaIbEE13_M_insert_auxESt13_Bit_iteratorb@Base 0.11.1
+  (optional)_ZNSt6vectorIbSaIbEE14_M_fill_insertESt13_Bit_iteratormb@Base 0.11.1
+- _ZNSt6vectorIbSaIbEEC1ERKS1_@Base 0.12.0
+- _ZNSt6vectorIbSaIbEEC2ERKS1_@Base 0.12.0
++ (optional)_ZNSt6vectorIbSaIbEEC1ERKS1_@Base 0.12.0
++ (optional)_ZNSt6vectorIbSaIbEEC2ERKS1_@Base 0.12.0
+  (optional)_ZNSt6vectorIdSaIdEE14_M_fill_insertEN9__gnu_cxx17__normal_iteratorIPdS1_EEmRKd@Base 0.11.1
+  (optional)_ZNSt6vectorIdSaIdEE17_M_default_appendEm@Base 0.11.1
+  (optional)_ZNSt6vectorImSaImEE14_M_fill_insertEN9__gnu_cxx17__normal_iteratorIPmS1_EEmRKm@Base 0.11.1
+  (optional)_ZNSt6vectorImSaImEE17_M_default_appendEm@Base 0.11.1
+- _ZNSt6vectorImSaImEE17_M_realloc_appendIJRKmEEEvDpOT_@Base 0.12.0
++ (optional)_ZNSt6vectorImSaImEE17_M_realloc_appendIJRKmEEEvDpOT_@Base 0.12.0
+  (optional)_ZNSt6vectorImSaImEE7reserveEm@Base 0.11.1
+  _ZTI18CPMVertexPartition@Base 0.11.1
+  _ZTI19RBERVertexPartition@Base 0.11.1
