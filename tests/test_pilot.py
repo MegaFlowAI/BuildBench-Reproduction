@@ -573,13 +573,15 @@ class InputTests(unittest.TestCase):
             settings = root / "settings.json"
             prepare_frozen_runtime.prepare(case, runtime, settings)
             helper = (runtime / "input/buildbench-runtime").read_text(encoding="utf-8")
-            self.assertIn("PATH=/usr/src/packages/SOURCES:$PATH", helper)
-            make = (runtime / "input/make").read_text(encoding="utf-8")
             self.assertIn(
-                'exec /usr/bin/make LOG_COMPILER=/usr/src/packages/SOURCES/'
-                'buildbench-dqlite-log-compiler "$@"',
-                make,
+                "LOG_COMPILER=/usr/src/packages/SOURCES/buildbench-dqlite-log-compiler",
+                helper,
             )
+            self.assertIn(
+                'MAKEFLAGS="${MAKEFLAGS:-} LOG_COMPILER=$LOG_COMPILER"',
+                helper,
+            )
+            self.assertIn("export LOG_COMPILER MAKEFLAGS", helper)
             compiler = (runtime / "input/buildbench-dqlite-log-compiler").read_text()
             self.assertIn("--seed 3680394044", compiler)
             self.assertIn("--param num_records 993 --param disk_mode 0 cluster/restart", compiler)
@@ -593,7 +595,6 @@ class InputTests(unittest.TestCase):
                 ["sh", "-n", str(runtime / "input/buildbench-dqlite-log-compiler")],
                 check=True,
             )
-            subprocess.run(["sh", "-n", str(runtime / "input/make")], check=True)
             manifest = pilot.read_json(settings)
             self.assertEqual(
                 manifest["runtime_statistical_repetition"],
@@ -694,7 +695,7 @@ class InputTests(unittest.TestCase):
                 },
             )
 
-    def test_gnome_shell_retries_recorded_meson_target(self):
+    def test_gnome_shell_retries_full_suite_with_slow_animations(self):
         cid = "launchpad-oracular-arm64-amd64-gnome-shell-c7d8316b3552"
         original = pilot.case_path(cid)
         with tempfile.TemporaryDirectory() as temp:
@@ -712,29 +713,28 @@ class InputTests(unittest.TestCase):
             prepare_frozen_runtime.prepare(case, runtime, settings)
 
             helper = (runtime / "input/buildbench-runtime").read_text(encoding="utf-8")
-            self.assertIn("targeted_repeats = 63", helper)
-            self.assertIn('target = "closeWithActiveWindows"', helper)
-            self.assertIn("malloc_perturb = 227", helper)
-            self.assertIn("env[\"MALLOC_PERTURB_\"] = str(malloc_perturb)", helper)
+            self.assertIn("targeted_repeats = 0", helper)
+            self.assertIn("full_suite_repeats = 8", helper)
+            self.assertIn("slowdown_factor = 16", helper)
+            self.assertIn(
+                'env["GNOME_SHELL_SLOWDOWN_FACTOR"] = str(slowdown_factor)', helper,
+            )
             self.assertIn("stdout=subprocess.PIPE", helper)
             self.assertIn("stderr=subprocess.STDOUT", helper)
             self.assertIn("if completed.returncode:", helper)
             self.assertIn("sys.stdout.buffer.write(completed.stdout)", helper)
-            self.assertIn(
-                '["/usr/bin/meson", "test", "--no-rebuild", '
-                '"--timeout-multiplier", "3", target]',
-                helper,
-            )
+            self.assertIn('"test", "--no-rebuild", "--timeout-multiplier", "3"', helper)
             self.assertIn('random.seed(146316)', helper)
             subprocess.run(["sh", "-n", str(runtime / "input/buildbench-runtime")], check=True)
             self.assertEqual(
                 pilot.read_json(settings)["runtime_statistical_repetition"],
                 {
-                    "test": "closeWithActiveWindows",
+                    "test": "full-suite",
                     "full_suite_runs": 1,
-                    "targeted_max_runs": 63,
+                    "full_suite_repeats_if_passes": 8,
                     "meson_seed": 146316,
-                    "malloc_perturb": 227,
+                    "recorded_close_with_active_windows_malloc_perturb": 227,
+                    "experimental_animation_slowdown_factor": 16,
                 },
             )
 

@@ -33,7 +33,8 @@ V2RAY_CORE = "launchpad-hirsute-arm64-amd64-golang-v2ray-core-3202fdcc8203"
 LIBINSANE = "launchpad-focal-arm64-amd64-libinsane-d2cacbf5f310"
 ZIM_TOOLS = "launchpad-noble-arm64-amd64-zim-tools-435516320f16"
 GNOME_SHELL = "launchpad-oracular-arm64-amd64-gnome-shell-c7d8316b3552"
-GNOME_SHELL_TARGET_REPEATS = 64
+GNOME_SHELL_FULL_SUITE_REPEATS = 8
+GNOME_SHELL_SLOWDOWN_FACTOR = 16
 DQLITE = "launchpad-oracular-arm64-amd64-dqlite-73a783215973"
 DQLITE_TARGET_REPEATS = 32
 DQLITE_TARGET_TIMEOUT_SECONDS = 60
@@ -268,19 +269,12 @@ def dqlite_recorded_seed_command(runtime, command):
         encoding="utf-8",
     )
     compiler.chmod(0o755)
-    make = runtime / "input/make"
-    make.write_text(
-        "#!/bin/sh\n"
-        "exec /usr/bin/make "
-        "LOG_COMPILER=/usr/src/packages/SOURCES/buildbench-dqlite-log-compiler \"$@\"\n",
-        encoding="utf-8",
-    )
-    make.chmod(0o755)
     helper = runtime / "input/buildbench-runtime"
     helper.write_text(
         "#!/bin/sh\nset -eu\n"
-        "PATH=/usr/src/packages/SOURCES:$PATH\n"
-        "export PATH\n"
+        "LOG_COMPILER=/usr/src/packages/SOURCES/buildbench-dqlite-log-compiler\n"
+        "MAKEFLAGS=\"${MAKEFLAGS:-} LOG_COMPILER=$LOG_COMPILER\"\n"
+        "export LOG_COMPILER MAKEFLAGS\n"
         "exec " + command + "\n",
         encoding="utf-8",
     )
@@ -616,6 +610,7 @@ def biopython_blast_command(runtime, command):
 def meson_seed_command(
     runtime, command, *, seed, stack_kib=None, nonroot=False,
     targeted_repeats=0, target=None, malloc_perturb=None,
+    full_suite_repeats=0, slowdown_factor=None,
 ):
     """Seed only Meson test, leaving the package and its own random generators alone."""
     # The seed is experimental. Exporting 159 to dpkg affects every process,
@@ -623,11 +618,15 @@ def meson_seed_command(
     helper = runtime / "input/buildbench-runtime"
     if targeted_repeats and (not target or malloc_perturb is None):
         raise ValueError("targeted Meson repetition requires target and allocator perturbation")
+    if full_suite_repeats and (target or slowdown_factor is None):
+        raise ValueError("full Meson repetition requires no target and an animation slowdown")
     python_code = r"""
 import json, os, random, runpy, subprocess, sys
 target = __TARGET__
 targeted_repeats = __TARGETED_REPEATS__
+full_suite_repeats = __FULL_SUITE_REPEATS__
 malloc_perturb = __MALLOC_PERTURB__
+slowdown_factor = __SLOWDOWN_FACTOR__
 sys.argv[0] = "/usr/bin/meson"
 random.seed(__SEED__)
 exit_code = 0
@@ -649,12 +648,31 @@ finally:
         print("[buildbench-meson] test environment unavailable")
 if exit_code not in (None, 0):
     raise SystemExit(exit_code)
-for attempt in range(1, targeted_repeats + 1):
+repeat_count = targeted_repeats + full_suite_repeats
+for attempt in range(1, repeat_count + 1):
     env = os.environ.copy()
-    env["MALLOC_PERTURB_"] = str(malloc_perturb)
-    print("[buildbench-meson] targeted repeat", attempt, "of", targeted_repeats, target)
+    if targeted_repeats:
+        env["MALLOC_PERTURB_"] = str(malloc_perturb)
+        print("[buildbench-meson] targeted repeat", attempt, "of", targeted_repeats, target)
+        meson_command = [
+            "/usr/bin/meson", "test", "--no-rebuild", "--timeout-multiplier", "3", target,
+        ]
+    else:
+        env["GNOME_SHELL_SLOWDOWN_FACTOR"] = str(slowdown_factor)
+        print("[buildbench-meson] full suite repeat", attempt, "of", full_suite_repeats,
+              "slowdown", slowdown_factor)
+        # A fresh Meson process normally reseeds its MallocPerturb generator from
+        # the OS. Re-enter the real Meson script after restoring this historical
+        # seed so every full-suite attempt keeps the recorded 227 draw.
+        meson_command = [
+            "/usr/bin/python3", "-c",
+            "import random, runpy, sys; "
+            "random.seed(__SEED__); sys.argv[0] = '/usr/bin/meson'; "
+            "runpy.run_path(sys.argv[0], run_name='__main__')",
+            "test", "--no-rebuild", "--timeout-multiplier", "3",
+        ]
     completed = subprocess.run(
-        ["/usr/bin/meson", "test", "--no-rebuild", "--timeout-multiplier", "3", target],
+        meson_command,
         env=env,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
@@ -670,7 +688,9 @@ for attempt in range(1, targeted_repeats + 1):
         .replace("__SEED__", str(int(seed)))
         .replace("__TARGET__", json.dumps(target) if target is not None else "None")
         .replace("__TARGETED_REPEATS__", str(int(targeted_repeats)))
+        .replace("__FULL_SUITE_REPEATS__", str(int(full_suite_repeats)))
         .replace("__MALLOC_PERTURB__", json.dumps(malloc_perturb) if malloc_perturb is not None else "None")
+        .replace("__SLOWDOWN_FACTOR__", json.dumps(slowdown_factor) if slowdown_factor is not None else "None")
     )
     setup = """tools=$(mktemp -d /tmp/buildbench-meson.XXXXXXXX)
 cat >"$tools/meson" <<'EOF'
@@ -1044,10 +1064,13 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
     elif case_id == GNOME_SHELL:
         # The first two serial shell tests have draws 105 and 227 in the
         # recorded log. This is a candidate seed, not the original PRNG state.
+        # A full-suite retry preserves all four shell-test diagnostics if the
+        # recorded shutdown assertion is hit. Slowing only later attempts keeps
+        # animations active at the same remove_child path.
         command = meson_seed_command(
             runtime, command, seed=146316, nonroot=True,
-            targeted_repeats=GNOME_SHELL_TARGET_REPEATS - 1,
-            target="closeWithActiveWindows", malloc_perturb=227,
+            full_suite_repeats=GNOME_SHELL_FULL_SUITE_REPEATS,
+            slowdown_factor=GNOME_SHELL_SLOWDOWN_FACTOR,
         )
     bootstrap = []
     build_engine = "none" if case_id in AMD64_NATIVE_BOOTSTRAP else None
@@ -1458,11 +1481,12 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
             }
             if case_id == DQLITE else
             {
-                "test": "closeWithActiveWindows",
+                "test": "full-suite",
                 "full_suite_runs": 1,
-                "targeted_max_runs": GNOME_SHELL_TARGET_REPEATS - 1,
+                "full_suite_repeats_if_passes": GNOME_SHELL_FULL_SUITE_REPEATS,
                 "meson_seed": 146316,
-                "malloc_perturb": 227,
+                "recorded_close_with_active_windows_malloc_perturb": 227,
+                "experimental_animation_slowdown_factor": GNOME_SHELL_SLOWDOWN_FACTOR,
             }
             if case_id == GNOME_SHELL else
             {
