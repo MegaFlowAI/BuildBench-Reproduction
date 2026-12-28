@@ -1,0 +1,35 @@
+--- a/setup.py
++++ b/setup.py
+@@ -175,15 +175,27 @@
+         supports_skx = self.check_compiler_arch("skylake-avx512")
+ 
+         if supports_znver3 and supports_skx:
+-            return "x86_64"
++            arch = "x86_64"
+         elif supports_znver2 and supports_skx:
+-            return "x86_64_no_zen3"
++            arch = "x86_64_no_zen3"
+         elif supports_znver1 and supports_skx:
+-            return "x86_64_no_zen2"
++            arch = "x86_64_no_zen2"
+         elif not supports_znver1 or not supports_skx:
+-            return "x86_64_no_skx"
++            arch = "x86_64_no_skx"
+         else:
+-            return "generic"
++            arch = "generic"
++
++        # The x86_64 configurations also build KNL kernels, which require
++        # compiler support for -mavx512pf / -march=knl.  If the compiler
++        # rejects those flags, fall back to the configuration that does not
++        # include the KNL kernels.
++        if arch in ("x86_64", "x86_64_no_zen3", "x86_64_no_zen2"):
++            if not (
++                self._check_compiler_flag("-mavx512pf")
++                and self.check_compiler_arch("knl")
++            ):
++                arch = "x86_64_no_skx"
++        return arch
+ 
+     def _check_compiler_flag(self, flag):
+         supports_flag = True

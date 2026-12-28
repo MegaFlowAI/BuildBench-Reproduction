@@ -1,0 +1,19 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -8,8 +8,16 @@
+ 
+ include /usr/share/dpkg/pkg-info.mk
+ 
++# Examples whose generated assembly requires CPU features (AVX/FMA3, BMI2)
++# that are not guaranteed to be available on the build machine.
++export DH_GOLANG_EXCLUDES := \
++	examples/dot \
++	examples/geohash
++
+ ifeq ($(filter $(DEB_TARGET_ARCH), amd64),)
+ export DH_GOLANG_EXCLUDES := \
++	examples/dot \
++	examples/geohash \
+ 	examples \
+ 	tests/alloc/upper32 \
+ 	tests/alloc/gp8 \
