@@ -1,0 +1,23 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -120,6 +120,9 @@
+         # $(if $(filter $(HOST_ARCH), i386 x32), amd64)
+     else ifeq ($(HOST_ARCH),arm64)
+       CROSS_ARCHS = amd64 armel armhf i386 ppc64el s390x
++      # avoid building the arm32 multilib variants when cross-building
++      # from arm64 (the arm assembler rejects -msecure-plt)
++      ARM32_MULTILIBS :=
+     else ifeq ($(HOST_ARCH),ppc64)
+       CROSS_ARCHS = ppc64el
+     else ifeq ($(HOST_ARCH),ppc64el)
+@@ -165,7 +168,9 @@
+ 
+ ARM32_MULTILIBS :=
+ ifeq ($(vendor),Ubuntu)
+-  ARM32_MULTILIBS := yes
++  ifneq ($(HOST_ARCH),arm64)
++    ARM32_MULTILIBS := yes
++  endif
+ endif
+ 
+ ifeq ($(vendor),Debian)
