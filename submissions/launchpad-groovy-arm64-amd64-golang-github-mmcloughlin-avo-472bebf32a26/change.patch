@@ -1,0 +1,18 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -8,8 +8,14 @@
+ 
+ include /usr/share/dpkg/pkg-info.mk
+ 
++# examples/dot requires AVX+FMA3 and examples/geohash requires BMI2; the
++# build host CPU may not provide these, so skip them on every architecture.
++export DH_GOLANG_EXCLUDES := \
++	examples/dot \
++	examples/geohash
++
+ ifeq ($(filter $(DEB_TARGET_ARCH), amd64),)
+-export DH_GOLANG_EXCLUDES := \
++export DH_GOLANG_EXCLUDES += \
+ 	examples \
+ 	tests/alloc/upper32 \
+ 	tests/alloc/gp8 \
