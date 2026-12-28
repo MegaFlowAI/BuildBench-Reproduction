@@ -515,8 +515,8 @@ chmod 755 "$tools/meson"
     return "/usr/src/packages/SOURCES/buildbench-runtime"
 
 
-def join_scheduler_probe(runtime, command):
-    """Run the full Go suite first. Stress only the missed JOIN on explicit request."""
+def join_scheduler_probe(runtime, command, *, sweep=False):
+    """Run the full suite once, then repeat only the original Go race test."""
     helper = runtime / "input/buildbench-runtime"
     helper.write_text(r"""#!/bin/sh
 set -eu
@@ -527,9 +527,10 @@ set -eu
 "$@"
 case "$1" in
     */alertmanager-irc-relay.test)
-        for n in 1 2 4 8; do
-            echo "[buildbench-irc] GOMAXPROCS=$n count=2048"
-            GOMAXPROCS=$n "$@" -test.run='^TestSendAlertDisconnected$' -test.count=2048
+        count=""" + ("2048" if sweep else "8192") + r"""
+        for n in """ + ("1 2 4 8" if sweep else "2") + r"""; do
+            echo "[buildbench-irc] GOMAXPROCS=$n count=$count"
+            GOMAXPROCS=$n "$@" -test.run='^TestSendAlertDisconnected$' -test.count="$count"
         done
         ;;
 esac
@@ -892,8 +893,10 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
         conditions["build_user"] = "abuild"
     elif case_id == ALERTMANAGER:
         conditions.update({"vars": {"GOMAXPROCS": "4"}, "attempts": 1})
-        if runtime_profile == "join-scheduler-sweep":
-            command = join_scheduler_probe(runtime, command)
+        # 52255085560: all 2048 single-thread runs passed; the two-thread
+        # run lost JOIN #baz on invocation 1581. No changes to Go's alarm.
+        if runtime_profile in ("auto", "join-scheduler-sweep"):
+            command = join_scheduler_probe(runtime, command, sweep=runtime_profile != "auto")
     elif case_id == "launchpad-groovy-arm64-amd64-golang-github-mmcloughlin-avo-472bebf32a26":
         # The dot/geohash failures are scheduler-sensitive Go tests; keep the
         # frozen QEMU CPU profile and probe a single visible worker repeatedly.
@@ -1173,6 +1176,10 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
         ),
         "runtime_test_order_adjustment": test_order_adjustment,
         "runtime_scheduler_probe": (
+            {"test": "TestSendAlertDisconnected", "after_full_suite": True,
+             "threads": [2] if runtime_profile == "auto" else [1, 2, 4, 8],
+             "max_per_width": 8192 if runtime_profile == "auto" else 2048}
+            if case_id == ALERTMANAGER and runtime_profile in ("auto", "join-scheduler-sweep") else
             {"child": "v2ray.test", "first_server_delay_ms": 4250, "stats_sender_pause_ms": 2750,
              "scenarios": ["TestCommanderStats", "TestDialV2Ray"]}
             if case_id == V2RAY_CORE else

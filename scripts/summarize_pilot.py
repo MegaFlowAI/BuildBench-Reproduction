@@ -24,8 +24,10 @@ def main():
     args.output.mkdir(parents=True, exist_ok=True)
     (args.output / "results.json").write_text(json.dumps({"matched": matched, "total": len(rows), "cases": rows}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     lines = [f"复现匹配 {matched}/{len(rows)}。构建失败是预期，是否复现以此表和逐例证据为准。", "",
-             "| Case | 判定 | 全流程秒数 |", "| --- | --- | --- |"]
-    lines += [f"| {r['case_id']} | {r['category']} | {r.get('wall_seconds')} |" for r in rows]
+             "| Case | 判定 | 构建次数 | 目标测试执行次数（若记录） | 全流程秒数 |",
+             "| --- | --- | --- | --- | --- |"]
+    lines += [f"| {r['case_id']} | {r['category']} | {len(r.get('timings', {})) or '-'} | "
+              f"{r.get('test_invocations', '-')} | {r.get('wall_seconds')} |" for r in rows]
     (args.output / "results.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines))
     return 0 if matched == len(rows) else 1

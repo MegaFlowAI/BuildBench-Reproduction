@@ -110,6 +110,8 @@ def collect(case_id, work, bundle):
               "build_exit_code": verdict.get("build_exit_code"),
               "reference_sha256": verdict.get("reference_sha256"),
               "replay_sha256": verdict.get("replay_sha256")}
+    if not patched and "disconnected_timeout" in verdict:
+        report["test_invocations"] = verdict["disconnected_timeout"]["replay"]["invocations"]
     if patched:
         report["patched_result"] = patched["result"]
         report["patched_validator_exit"] = patched["validator_exit"]
