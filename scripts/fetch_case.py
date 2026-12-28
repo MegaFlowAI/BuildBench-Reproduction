@@ -18,7 +18,10 @@ archive = target / ARCHIVE
 subprocess.run(["curl", "-fsSL", "--retry", "3", "--max-time", "600",
                 f"{RELEASE}/{ARCHIVE}", "-o", archive], check=True)
 with archive.open("rb") as handle:
-    if hashlib.file_digest(handle, "sha256").hexdigest() != SHA256:
+    checksum = hashlib.sha256()
+    for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+        checksum.update(chunk)
+    if checksum.hexdigest() != SHA256:
         raise SystemExit("Official archive checksum mismatch")
 direction = {"arm64": "x86_64-to-aarch64", "amd64": "aarch64-to-x86_64"}[arch]
 marker = f"/cases/{direction}/{case_id}/"
