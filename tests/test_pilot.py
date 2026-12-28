@@ -755,11 +755,13 @@ class InputTests(unittest.TestCase):
         ]
         official = compare.eztrace_failure_signature([
             " 9/21 Test  #9: mpi_tests ........................***Timeout 1500.10 sec",
+            "Test project /build/build-openmpi",
             *common,
         ])
         replay = compare.eztrace_failure_signature([
             " 9/21 Test  #9: mpi_tests ........................***Failed    2.21 sec",
             "[OTF2] src/otf2_archive_int.c:3948: error: File does already exist: Could not create archive trace directory!",
+            "Test project /build/build-openmpi",
             *common,
         ])
         self.assertTrue(official["mpich_test9_timeout"])

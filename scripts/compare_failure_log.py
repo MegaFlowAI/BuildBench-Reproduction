@@ -93,12 +93,14 @@ def inetutils_failure_signature(lines):
 def eztrace_failure_signature(lines):
     """Check the MPICH timeout before the OpenMPI archive-handle failure."""
     text = "\n".join(line.strip() for line in lines)
+    openmpi = re.search(r"Test project [^\n]*/build-openmpi\b", text)
+    openmpi_log = text[openmpi.start():] if openmpi else ""
     return {
         "mpich_test9_timeout": bool(re.search(
             r"9/21 Test\s+#9: mpi_tests\s+\.\.+\*\*\*Timeout 1500\.", text)),
         "openmpi_invalid_archive": (
-            "Invalid archive handle!" in text
-            and "6 - mpi_tests (Failed)" in text),
+            "Invalid archive handle!" in openmpi_log
+            and "6 - mpi_tests (Failed)" in openmpi_log),
         "archive_directory_collision": (
             "File does already exist: Could not create archive trace directory!" in text),
     }
