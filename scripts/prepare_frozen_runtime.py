@@ -466,6 +466,68 @@ def biopython_blast_command(runtime, command):
     return "/usr/src/packages/SOURCES/buildbench-runtime"
 
 
+def dnscap_command(runtime, command):
+    helper = runtime / "input/buildbench-runtime"
+    helper.write_text(r"""#!/bin/sh
+set -eu
+tools=$(mktemp -d /tmp/buildbench-ln.XXXXXXXX)
+cc -shared -fPIC -O2 -Wall -Werror -o "$tools/order.so" -x c - -ldl <<'EOF'
+#define _GNU_SOURCE
+#include <dlfcn.h>
+#include <errno.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+#include <fcntl.h>
+
+static void wait_for_peer(const char *dest) {
+    int saved = errno;
+    if (strcmp(dest, "dns.pcap-dist") == 0) {
+        int ready = open(getenv("BB_READY"), O_CREAT | O_WRONLY, 0600);
+        if (ready >= 0) close(ready);
+        for (int tick = 0; tick < 1000 && faccessat(AT_FDCWD, dest, F_OK, AT_SYMLINK_NOFOLLOW); ++tick)
+            usleep(1000);
+    }
+    errno = saved;
+}
+
+int symlink(const char *src, const char *dest) {
+    int (*original)(const char *, const char *) = dlsym(RTLD_NEXT, "symlink");
+    wait_for_peer(dest);
+    return original(src, dest);
+}
+
+int symlinkat(const char *src, int fd, const char *dest) {
+    int (*original)(const char *, int, const char *) = dlsym(RTLD_NEXT, "symlinkat");
+    wait_for_peer(dest);
+    return original(src, fd, dest);
+}
+EOF
+cat >"$tools/ln" <<'EOF'
+#!/bin/sh
+set -eu
+case "$PWD/${3:-}" in
+  */plugins/anonmask/dns.pcap-dist)
+    tools=${0%/*}
+    parent=$(tr '\000' '\n' <"/proc/$PPID/cmdline" 2>/dev/null || true)
+    case "$parent" in
+      *test1.sh*)
+        for tick in $(seq 1 200); do
+          if [ -f "$tools/ready" ]; then break; fi
+          sleep 0.01
+        done ;;
+      *test3.sh*)
+        export BB_READY="$tools/ready" LD_PRELOAD="$tools/order.so" ;;
+    esac ;;
+esac
+exec /usr/bin/ln "$@"
+EOF
+chmod 755 "$tools/ln"
+exec env PATH="$tools:$PATH" """ + command + "\n", encoding="utf-8")
+    helper.chmod(0o755)
+    return "/usr/src/packages/SOURCES/buildbench-runtime"
+
+
 def html_xml_utils_command(runtime, command):
     helper = runtime / "input/buildbench-runtime"
     helper.write_text(r"""#!/bin/sh
@@ -622,11 +684,9 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
         # frozen QEMU CPU profile and probe a single visible worker repeatedly.
         conditions.update({"cpus": 1, "attempts": 5})
     elif case_id == DNSCAP:
-        # The recorded failure is a race between the package's parallel
-        # symlink-creating shell tests.  The catalogued single-CPU worker
-        # profile suppressed it; test the pinned-three profile while retaining
-        # the historical package parallelism and unmodified sources.
+        command = dnscap_command(runtime, command)
         conditions.update(historical["variants"]["pinned-three"])
+        conditions["attempts"] = 2
     elif case_id == QTORGANIZER_EDS:
         # The official recurrence test loses an asynchronous EDS add event.
         # The single-CPU profile passed all ten attempts on Actions. Use the
@@ -879,7 +939,9 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
             if case_id == QTCONTACTS and QTCONTACTS_DELAY_CALL else
             "gcc/lto-wrapper schedule the second cexport.o compile between symbol resolution "
             "and LTO input reading, without changing package sources"
-            if case_id == HTML_XML_UTILS else None
+            if case_id == HTML_XML_UTILS else
+            "anonmask test3 waits at symlink creation until test1 creates the shared link"
+            if case_id == DNSCAP else None
         ),
         "runtime_thread_priority_window": (
             "LD_PRELOAD delays the existing uv_thread_setpriority handoff by 100 ms; "
