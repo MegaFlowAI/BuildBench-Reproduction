@@ -501,6 +501,12 @@ def prepare(case_dir, runtime, settings):
         # on libssl3t64, while the recorded build used libssl3.  It is not a
         # source build dependency; use OBS's local native bootstrap instead.
         build_engine = "none"
+    elif case_id == JELLYFISH:
+        # Run the unchanged Perl binding test as a normal build user, as on
+        # Launchpad, while retaining the native bootstrap for this pool.
+        build_engine = "none"
+        command = unprivileged_build_command(runtime, command)
+        conditions["build_user"] = "abuild"
     elif case_id in AMD64_NATIVE_BOOTSTRAP:
         build_engine = "none"
     elif conditions.get("go_test_runtime") == "qemu10-no-fma-bmi2":
