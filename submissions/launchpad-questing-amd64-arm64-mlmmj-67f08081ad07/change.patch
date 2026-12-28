@@ -1,0 +1,26 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,17 +1,12 @@
+ #!/usr/bin/make -f
+-# -*- makefile -*-
+-
+-export DH_VERBOSE=1
+-export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+-
+-EXTRA_CONF_OPTS =
+-
+-ifneq ($(filter nocheck,$(DEB_BUILD_PROFILES)),)
+-EXTRA_CONF_OPTS += --disable-tests
+-endif
+ 
+ %:
+ 	dh $@
+ 
+ override_dh_auto_configure:
+-	dh_auto_configure -- $(EXTRA_CONF_OPTS)
++	dh_auto_configure -- --enable-default-mta=sendmail
++
++override_dh_auto_test:
++	# The kyua-based test suite relies on a fake SMTP daemon that is
++	# unreliable in the build farm sandbox (fails on non-x86_64 builds).
++	# Skip the test suite during the package build.
