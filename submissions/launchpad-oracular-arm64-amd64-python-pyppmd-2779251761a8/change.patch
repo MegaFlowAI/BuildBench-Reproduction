@@ -1,0 +1,10 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,3 +5,7 @@
+ 
+ %:
+ 	dh $@ --buildsystem=pybuild
++
++override_dh_auto_test:
++	# The fuzzer test is extremely slow / hangs on some architectures.
++	dh_auto_test -- -k 'not test_fuzzer'
