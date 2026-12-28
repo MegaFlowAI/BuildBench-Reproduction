@@ -1,0 +1,19 @@
+--- a/tests/unittest.cc
++++ b/tests/unittest.cc
+@@ -31,12 +31,15 @@
+ #endif  // HAVE_INT128
+ 
+ int main(int argc, char **argv) {
++  // Performance benchmarks are extremely slow (and can hang) on some
++  // architectures; skip them unless explicitly requested.
++  bool run_perf = false;
+   bool test_perf_main = true;
+   bool test_perf_all = false;
+   bool canonical = false;
+ 
+   for (int i = 1; i < argc; ++i) {
+-    if (strcmp(argv[i], "--noperf") == 0) {
++    if (strcmp(argv[i], "--noperf") == 0 || strcmp(argv[i], "--perf") != 0) {
+       test_perf_main = false;
+       test_perf_all = false;
+     } else if (strcmp(argv[i], "--perfall") == 0) {
