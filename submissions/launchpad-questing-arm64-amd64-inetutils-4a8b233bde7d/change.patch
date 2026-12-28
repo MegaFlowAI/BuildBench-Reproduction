@@ -1,0 +1,40 @@
+--- a/libls/ls.c
++++ b/libls/ls.c
+@@ -70,6 +70,7 @@
+ 
+ static void display (FTSENT *, FTSENT *);
+ static int mastercmp (const FTSENT **, const FTSENT **);
++static int nosortcmp (const FTSENT **, const FTSENT **);
+ static void traverse (int, char **, int);
+ 
+ static void (*printfcn) (DISPLAY *);
+@@ -352,6 +353,20 @@
+ }
+ 
+ /*
++ * Comparison function used when sorting is disabled (-f).  Returning 0
++ * for every pair keeps the directory order reported by the file system.
++ * A NULL comparator cannot be used here, since some fts implementations
++ * (e.g. glibc) fall back to sorting by name in that case.
++ */
++static int
++nosortcmp (const FTSENT **a, const FTSENT **b)
++{
++  (void) a;
++  (void) b;
++  return 0;
++}
++
++/*
+  * Traverse() walks the logical directory structure specified by the argv list
+  * in the order specified by the mastercmp() comparison function.  During the
+  * traversal it passes linked lists of structures to display() which represent
+@@ -364,7 +379,7 @@
+   FTSENT *p, *chp;
+   int ch_options;
+ 
+-  ftsp = fts_open (argv, options, f_nosort ? NULL : mastercmp);
++  ftsp = fts_open (argv, options, f_nosort ? nosortcmp : mastercmp);
+   if (ftsp == NULL)
+     {
+       fprintf (stderr, "%s: fts_open: %s", argv[0], strerror (errno));

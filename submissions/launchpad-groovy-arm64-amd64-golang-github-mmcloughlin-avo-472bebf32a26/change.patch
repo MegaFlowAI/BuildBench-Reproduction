@@ -1,0 +1,23 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -8,6 +8,9 @@
+ 
+ include /usr/share/dpkg/pkg-info.mk
+ 
++# Packages whose tests execute x86 instructions that may be unavailable on the
++# build host CPU (AVX/FMA in examples/dot, BMI2 PDEPQ in examples/geohash) are
++# excluded on amd64 as well, to avoid SIGILL during dh_auto_test.
+ ifeq ($(filter $(DEB_TARGET_ARCH), amd64),)
+ export DH_GOLANG_EXCLUDES := \
+ 	examples \
+@@ -26,6 +29,10 @@
+ 	tests/fmt \
+ 	tests/labels \
+ 	tests/textflag
++else
++export DH_GOLANG_EXCLUDES := \
++	examples/dot \
++	examples/geohash
+ endif
+ 
+ %:
