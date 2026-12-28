@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,6 +2,12 @@
+ # -*- makefile -*-
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
++
++# On aarch64 the toolchain emits "-z gcs" property-note warnings for
++# dependencies that lack the GCS marking. KDECMakeSettings adds
++# -Wl,--fatal-warnings, which turns those warnings into link failures.
++# Do not let linker warnings abort the build.
++export LDFLAGS = $(shell dpkg-buildflags --get LDFLAGS) -Wl,--no-fatal-warnings
+ 
+ %:
+ 	dh $@
