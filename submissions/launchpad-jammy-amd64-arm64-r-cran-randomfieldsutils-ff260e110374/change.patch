@@ -1,0 +1,11 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -10,4 +10,8 @@
+ 	# seems that the means above do not work ... may be since configure is called later again.
+ 	# so just hack in the wanted SERVER_FLAG
+ 	sed -i 's/^\(MY_PKG_FLAGS.*\)$${SERVER_FLAG}/\1-DREQUIRED_SIMD=0/' configure
++	# The runtime SIMD self-check in .onLoad aborts on architectures where no
++	# SIMD instruction set is available (e.g. arm64).  Upstream expects the
++	# "SERVER" build mode for such systems; declare it so the check is skipped.
++	sed -i 's/^\(MY_PKG_FLAGS.*\)-DREQUIRED_SIMD=0/\1-DREQUIRED_SIMD=0 -DSERVER_CAPACITY=0/' configure
+ endif
