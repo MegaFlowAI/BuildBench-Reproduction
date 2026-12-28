@@ -632,30 +632,39 @@ class InputTests(unittest.TestCase):
             self.assertIn('[ "${arg##*/}" = integration-test ]', compiler)
             self.assertIn("--seed 3680394044", compiler)
             self.assertIn("--param num_records 993 --param disk_mode 0 cluster/restart", compiler)
-            self.assertIn("targeted restart repeat", compiler)
-            self.assertIn("targeted repeats passed; running full recorded suite", compiler)
+            self.assertIn("aio exhaustion window $attempt/3", compiler)
+            self.assertIn("aio slots occupied: $used/$limit", compiler)
+            self.assertIn("running full recorded suite", compiler)
             self.assertLess(
                 compiler.index("--param num_records 993 --param disk_mode 0 cluster/restart"),
-                compiler.index("targeted repeats passed; running full recorded suite"),
+                compiler.index("running full recorded suite"),
             )
+            self.assertIn(
+                'gcc -O2 -o "$helper" '
+                "/usr/src/packages/SOURCES/buildbench-dqlite-aio-fill.c",
+                compiler,
+            )
+            aio_fill = (runtime / "input/buildbench-dqlite-aio-fill.c").read_text()
+            self.assertIn("/proc/sys/fs/aio-max-nr", aio_fill)
+            self.assertIn("/proc/sys/fs/aio-nr", aio_fill)
+            self.assertIn("syscall(__NR_io_setup", aio_fill)
             subprocess.run(
                 ["sh", "-n", str(runtime / "input/buildbench-dqlite-log-compiler")],
                 check=True,
             )
             manifest = pilot.read_json(settings)
             self.assertEqual(manifest["reproduction_conditions"]["cpus"], 4)
-            self.assertEqual(
-                manifest["runtime_statistical_repetition"],
-                {
-                    "test": "cluster/restart",
-                    "parameters": {"num_records": 993, "disk_mode": 0},
-                    "targeted_max_runs": 32,
-                    "target_timeout_seconds": 60,
-                    "full_suite_runs_if_targets_pass": 1,
-                    "full_suite_timeout_seconds": 900,
-                    "seed": 3680394044,
-                },
-            )
+            self.assertIsNone(manifest["runtime_statistical_repetition"])
+            aio = manifest["runtime_aio_exhaustion"]
+            self.assertEqual(aio["test"], "cluster/restart")
+            self.assertEqual(aio["parameters"], {"num_records": 993, "disk_mode": 0})
+            self.assertEqual(aio["seed"], 3680394044)
+            self.assertEqual(aio["target_attempts"], 3)
+            self.assertEqual(aio["target_timeout_seconds"], 60)
+            self.assertEqual(aio["full_suite_runs"], 1)
+            self.assertEqual(aio["full_suite_timeout_seconds"], 900)
+            self.assertIn("io_setup", aio["historical_trigger"])
+            self.assertIn("released before the full suite", aio["mechanism"])
 
     def test_grub2_signed_uses_frozen_runtime_assets(self):
         cid = "launchpad-focal-arm64-amd64-grub2-signed-cfe07d1b84a1"

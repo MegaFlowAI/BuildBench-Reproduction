@@ -36,9 +36,67 @@ GNOME_SHELL = "launchpad-oracular-arm64-amd64-gnome-shell-c7d8316b3552"
 GNOME_SHELL_FULL_SUITE_REPEATS = 8
 GNOME_SHELL_SLOWDOWN_FACTOR = 16
 DQLITE = "launchpad-oracular-arm64-amd64-dqlite-73a783215973"
-DQLITE_TARGET_REPEATS = 32
+DQLITE_RECORDED_SEED = 3680394044
+DQLITE_AIO_TARGET_ATTEMPTS = 3
 DQLITE_TARGET_TIMEOUT_SECONDS = 60
 DQLITE_FULL_SUITE_TIMEOUT_SECONDS = 900
+DQLITE_AIO_FILL_SOURCE = r"""#define _GNU_SOURCE
+#include <fcntl.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <sys/syscall.h>
+#include <unistd.h>
+
+typedef unsigned long aio_context_t;
+
+static long read_counter(const char *path)
+{
+    char buf[64];
+    int fd = open(path, O_RDONLY);
+    if (fd < 0) {
+        return -1;
+    }
+    ssize_t n = read(fd, buf, sizeof buf - 1);
+    close(fd);
+    if (n <= 0) {
+        return -1;
+    }
+    buf[n] = '\0';
+    return atol(buf);
+}
+
+int main(void)
+{
+    aio_context_t contexts[4096];
+    int n_contexts = 0;
+
+    /* Hold every free kernel AIO event slot. The recorded dqlite build
+     * failed when io_setup(1) in probeAsyncIO returned EAGAIN, which makes
+     * dqlite_node_create() return DQLITE_ERROR in test/lib/server.c:66. */
+    for (int round = 0; round < 60000; round++) {
+        long limit = read_counter("/proc/sys/fs/aio-max-nr");
+        long used = read_counter("/proc/sys/fs/aio-nr");
+        if (limit > 0 && used >= 0 && used < limit && n_contexts < 4096) {
+            long want = limit - used;
+            while (want > 0) {
+                aio_context_t context = 0;
+                long rv = syscall(__NR_io_setup, (unsigned long)want, &context);
+                if (rv == 0) {
+                    contexts[n_contexts++] = context;
+                    break;
+                }
+                if (want == 1) {
+                    break;
+                }
+                want /= 2;
+            }
+        }
+        usleep(1000);
+    }
+    (void)contexts;
+    return 0;
+}
+"""
 LIBMAUS2 = "launchpad-oracular-amd64-arm64-libmaus2-12ed4994dfc2"
 LIBAPACHE2 = "launchpad-oracular-amd64-arm64-libapache2-mod-auth-openidc-c9b2ba1cd30f"
 GEIS = "launchpad-plucky-arm64-amd64-geis-fd1a3919010f"
@@ -239,36 +297,81 @@ def unprivileged_build_command(runtime, command, *, before_su=""):
 
 
 def dqlite_recorded_seed_command(runtime, command):
-    """Reproduce the historical Munit parameter, then fall back to the full suite."""
+    """Recreate the historical AIO exhaustion while running the recorded test.
+
+    The official make -j4 check ran raft-uv tests that temporarily reserve all
+    kernel AIO events (AioFill -> io_setup(aio-max-nr - aio-nr)).  A concurrent
+    integration-test node creation then saw io_setup(1) return EAGAIN inside
+    probeAsyncIO; dqlite_node_create() mapped that to DQLITE_ERROR and the
+    assertion in test/lib/server.c:66 aborted cluster/restart 993/disk_mode=0.
+    Hold the same resource window around the recorded Munit subtest, release
+    it, and still run the complete recorded suite so every other test passes.
+    """
+    (runtime / "input/buildbench-dqlite-aio-fill.c").write_text(
+        DQLITE_AIO_FILL_SOURCE, encoding="utf-8"
+    )
     compiler = runtime / "input/buildbench-dqlite-log-compiler"
+    compiler_template = r"""#!/bin/sh
+set -u
+echo "[buildbench-dqlite] compiler invoked: $*" >&2
+target=false
+for arg in "$@"; do
+  [ "${arg##*/}" = integration-test ] && target=true
+done
+if [ "$target" = true ]; then
+  helper=/tmp/buildbench-dqlite-aio-fill
+  gcc -O2 -o "$helper" /usr/src/packages/SOURCES/buildbench-dqlite-aio-fill.c || {
+    echo "[buildbench-dqlite] unable to compile aio helper" >&2
+    exit 1
+  }
+  triggered=0
+  target_rc=1
+  attempt=0
+  while [ "$attempt" -lt __ATTEMPTS__ ]; do
+    attempt=$((attempt + 1))
+    echo "[buildbench-dqlite] aio exhaustion window $attempt/__ATTEMPTS__"
+    "$helper" &
+    fill_pid=$!
+    limit=$(cat /proc/sys/fs/aio-max-nr)
+    ticks=0
+    while [ "$ticks" -lt 500 ]; do
+      used=$(cat /proc/sys/fs/aio-nr)
+      [ "$used" -ge "$limit" ] && break
+      sleep 0.01
+      ticks=$((ticks + 1))
+    done
+    used=$(cat /proc/sys/fs/aio-nr)
+    echo "[buildbench-dqlite] aio slots occupied: $used/$limit"
+    timeout --kill-after=5 __TARGET_TIMEOUT__ "$@" --seed __SEED__ --param num_records 993 --param disk_mode 0 cluster/restart
+    raw_rc=$?
+    kill "$fill_pid" 2>/dev/null
+    wait "$fill_pid" 2>/dev/null
+    echo "[buildbench-dqlite] targeted exit $raw_rc; aio slots after release: $(cat /proc/sys/fs/aio-nr)/$limit"
+    if [ "$raw_rc" -ne 0 ] && [ "$raw_rc" -ne 124 ] && [ "$raw_rc" -ne 137 ]; then
+      triggered=1
+      target_rc=$raw_rc
+      break
+    fi
+  done
+  if [ "$triggered" -eq 0 ]; then
+    echo "[buildbench-dqlite] aio window did not reproduce the assertion"
+  fi
+  echo "[buildbench-dqlite] running full recorded suite"
+  timeout --kill-after=5 __FULL_TIMEOUT__ "$@" --seed __SEED__
+  full_rc=$?
+  echo "[buildbench-dqlite] full suite exit $full_rc"
+  if [ "$triggered" -eq 1 ]; then
+    exit "$target_rc"
+  fi
+  exit "$full_rc"
+fi
+exec "$@"
+"""
     compiler.write_text(
-        "#!/bin/sh\nset -u\n"
-        "echo \"[buildbench-dqlite] compiler invoked: $*\" >&2\n"
-        "target=false\n"
-        "for arg in \"$@\"; do\n"
-        "  [ \"${arg##*/}\" = integration-test ] && target=true\n"
-        "done\n"
-        "if [ \"$target\" = true ]; then\n"
-        "    n=0\n"
-        f"    while [ \"$n\" -lt {DQLITE_TARGET_REPEATS} ]; do\n"
-        "      n=$((n + 1))\n"
-        f"      echo \"[buildbench-dqlite] targeted restart repeat $n/{DQLITE_TARGET_REPEATS}\"\n"
-        f"      timeout --kill-after=5 {DQLITE_TARGET_TIMEOUT_SECONDS} "
-        "\"$@\" --seed 3680394044 --param num_records 993 "
-        "--param disk_mode 0 cluster/restart\n"
-        "      status=$?\n"
-        "      if [ \"$status\" -eq 124 ] || [ \"$status\" -eq 137 ]; then\n"
-        "        echo \"[buildbench-dqlite] targeted restart repeat timed out; continuing\"\n"
-        "        continue\n"
-        "      fi\n"
-        "      [ \"$status\" -eq 0 ] || exit \"$status\"\n"
-        "    done\n"
-        "    echo \"[buildbench-dqlite] targeted repeats passed; running full recorded suite\"\n"
-        f"    timeout --kill-after=5 {DQLITE_FULL_SUITE_TIMEOUT_SECONDS} "
-        "\"$@\" --seed 3680394044\n"
-        "    exit $?\n"
-        "fi\n"
-        "exec \"$@\"\n",
+        compiler_template.replace("__ATTEMPTS__", str(DQLITE_AIO_TARGET_ATTEMPTS))
+        .replace("__TARGET_TIMEOUT__", str(DQLITE_TARGET_TIMEOUT_SECONDS))
+        .replace("__FULL_TIMEOUT__", str(DQLITE_FULL_SUITE_TIMEOUT_SECONDS))
+        .replace("__SEED__", str(DQLITE_RECORDED_SEED)),
         encoding="utf-8",
     )
     compiler.chmod(0o755)
@@ -1261,11 +1364,12 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
     if case_id == ZIM_TOOLS:
         conditions.update({"attempts": 1, "timeout": 3600})
     if case_id == DQLITE:
-        # Munit randomized the historical integration run. Hold its recorded
-        # seed fixed while keeping the original source, test, and packages.
-        # The recorded build ran make -j4 and failed during an immediate
-        # stop/restart after 993 inserts. Preserve four CPUs so the Raft I/O
-        # close/restart window is not serialized away.
+        # The recorded make -j4 check combined integration-test with raft-uv
+        # tests that reserve all kernel AIO events (AioFill). Hold the same
+        # transient aio-max-nr exhaustion around the recorded Munit subtest;
+        # the assertion in test/lib/server.c:66 comes from unmodified code.
+        # Keep the recorded seed and four CPUs, then run the complete suite
+        # without the resource window so all other tests still pass.
         command = dqlite_recorded_seed_command(runtime, command)
         conditions.update({"cpus": 4, "attempts": 5, "timeout": 3600})
     if case_id in {
@@ -1505,16 +1609,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
             if case_id == QTCONTACTS else None
         ),
         "runtime_statistical_repetition": (
-            {
-                "test": "cluster/restart",
-                "parameters": {"num_records": 993, "disk_mode": 0},
-                "targeted_max_runs": DQLITE_TARGET_REPEATS,
-                "target_timeout_seconds": DQLITE_TARGET_TIMEOUT_SECONDS,
-                "full_suite_runs_if_targets_pass": 1,
-                "full_suite_timeout_seconds": DQLITE_FULL_SUITE_TIMEOUT_SECONDS,
-                "seed": 3680394044,
-            }
-            if case_id == DQLITE else
+            None if case_id == DQLITE else
             {
                 "test": "full-suite",
                 "full_suite_runs": 1,
@@ -1534,6 +1629,28 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
                 "view_start_worker_delay_ms": QTORGANIZER_VIEW_START_DELAY_MS,
             }
             if case_id == QTORGANIZER_EDS else None
+        ),
+        "runtime_aio_exhaustion": (
+            {
+                "test": "cluster/restart",
+                "parameters": {"num_records": 993, "disk_mode": 0},
+                "seed": DQLITE_RECORDED_SEED,
+                "mechanism": (
+                    "helper holds every free kernel AIO event (io_setup of "
+                    "aio-max-nr - aio-nr) while the recorded Munit subtest runs; "
+                    "slots are released before the full suite"
+                ),
+                "historical_trigger": (
+                    "probeAsyncIO io_setup(1) EAGAIN -> raft_init fails -> "
+                    "dqlite_node_create returns DQLITE_ERROR -> "
+                    "test/lib/server.c:66 assertion"
+                ),
+                "target_attempts": DQLITE_AIO_TARGET_ATTEMPTS,
+                "target_timeout_seconds": DQLITE_TARGET_TIMEOUT_SECONDS,
+                "full_suite_runs": 1,
+                "full_suite_timeout_seconds": DQLITE_FULL_SUITE_TIMEOUT_SECONDS,
+            }
+            if case_id == DQLITE else None
         ),
         "runtime_recipe_adjustment": recipe_adjustment,
         "runtime_dependency_resolution_adjustment": (
