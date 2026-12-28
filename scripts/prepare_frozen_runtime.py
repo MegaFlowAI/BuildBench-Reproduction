@@ -629,11 +629,16 @@ def prepare(case_dir, runtime, settings):
         # earlier GOMAXPROCS=2 probe passed six times. Run with Go's recorded
         # default scheduler and unchanged tests to check startup timing.
         conditions.update({"attempts": 3, "timeout": 2700})
-    if case_id in {LIBINSANE, ZIM_TOOLS}:
-        # The official libinsane parallel link saw a partially written object;
-        # zim-tools' parallel test run crashed in zimcheck. A one-CPU quota
-        # changes scheduling without replacing the source or tests.
+    if case_id == LIBINSANE:
+        # The official parallel link saw a partially written object.
         conditions.update({"cpus": 1, "attempts": 5, "timeout": 3600})
+    if case_id == ZIM_TOOLS:
+        # The official zimcheck-test process used MALLOC_PERTURB_=159 and
+        # crashed while checking metadata. Meson randomizes this value by
+        # default; pin the recorded value to test whether it caused the crash.
+        # Keep the existing CPU quota so this probe changes one variable.
+        conditions.update({"cpus": 1, "attempts": 3, "timeout": 3600,
+                           "vars": {"MALLOC_PERTURB_": "159"}})
     if case_id == DQLITE:
         # The official Munit seed produced an exact matching failure in wave 38.
         # Retain the original source, tests, and frozen dependency versions.
