@@ -24,7 +24,7 @@ LUA_LUV = "launchpad-noble-arm64-amd64-lua-luv-e9dbd90452a8"
 COWSQL = "launchpad-noble-arm64-amd64-cowsql-cfbcbf2fa889"
 DNSCAP = "launchpad-resolute-arm64-amd64-dnscap-1198fcbd04b6"
 QTORGANIZER_EDS = "launchpad-oracular-arm64-amd64-qtorganizer-eds-3a12a7097a09"
-QTORGANIZER_TARGET_REPEATS = 32
+QTORGANIZER_TARGET_REPEATS = 512
 JELLYFISH = "launchpad-noble-arm64-amd64-jellyfish-8dcccdb01571"
 PYINSTRUMENT = "launchpad-resolute-arm64-amd64-python-pyinstrument-b6735db865a5"
 PYPPMD = "launchpad-oracular-arm64-amd64-python-pyppmd-2779251761a8"
@@ -279,7 +279,7 @@ def dqlite_recorded_seed_command(runtime, command):
 
 
 def qtorganizer_eds_command(runtime, command):
-    """Repeat the original EDS test through CTest until its lost-add race shows."""
+    """Repeat only the failing EDS test function through the original CTest path."""
     retry = runtime / "input/buildbench-qtorganizer-retry"
     retry.write_text(
         "#!/bin/sh\nset -u\n"
@@ -288,8 +288,23 @@ def qtorganizer_eds_command(runtime, command):
         "  if [ -f \"$candidate/CTestTestfile.cmake\" ]; then build=$candidate; break; fi\n"
         "done\n"
         "[ -n \"$build\" ] || { echo '[buildbench-qtorganizer] CTest build directory missing'; exit 2; }\n"
+        "testfile=\"$build/tests/unittest/CTestTestfile.cmake\"\n"
+        "binary=\"$build/tests/unittest/recurrence-test\"\n"
+        "[ -f \"$testfile\" ] && [ -x \"$binary\" ] || exit 2\n"
+        "wrapper=$(mktemp /tmp/buildbench-qtorganizer-target.XXXXXXXX)\n"
+        "backup=\"$wrapper.ctest\"\n"
+        "cp \"$testfile\" \"$backup\"\n"
+        "restore() { cp \"$backup\" \"$testfile\"; rm -f \"$wrapper\" \"$backup\"; }\n"
+        "trap restore 0\n"
+        "trap 'exit 1' 1 2 15\n"
+        "cat >\"$wrapper\" <<EOF\n"
+        "#!/bin/sh\n"
+        "exec \"$binary\" testCreateDailyEvent \"\\$@\"\n"
+        "EOF\n"
+        "chmod 755 \"$wrapper\"\n"
+        "sed -i \"s|$binary|$wrapper|g\" \"$testfile\"\n"
         "cd \"$build\" || exit 2\n"
-        "n=1\n"
+        "n=0\n"
         f"while [ \"$n\" -lt {QTORGANIZER_TARGET_REPEATS} ]; do\n"
         "  n=$((n + 1))\n"
         "  log=$(mktemp /tmp/buildbench-qtorganizer.XXXXXXXX)\n"
@@ -1382,8 +1397,10 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
             {
                 "test": "recurrence-test",
                 "full_suite_runs": 1,
-                "targeted_max_runs": QTORGANIZER_TARGET_REPEATS - 1,
+                "targeted_max_runs": QTORGANIZER_TARGET_REPEATS,
+                "target_test_function": "testCreateDailyEvent",
                 "fresh_dbus_and_eds_per_run": True,
+                "temporary_generated_ctest_wrapper": True,
             }
             if case_id == QTORGANIZER_EDS else None
         ),

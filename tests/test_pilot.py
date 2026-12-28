@@ -657,6 +657,8 @@ class InputTests(unittest.TestCase):
             retry = (runtime / "input/buildbench-qtorganizer-retry").read_text()
             self.assertIn("-R '^recurrence-test$' --output-on-failure", retry)
             self.assertIn("targeted recurrence-test repeat", retry)
+            self.assertIn('exec "$binary" testCreateDailyEvent "\\$@"', retry)
+            self.assertIn('sed -i "s|$binary|$wrapper|g" "$testfile"', retry)
             subprocess.run(
                 ["sh", "-n", str(runtime / "input/buildbench-runtime"),
                  str(runtime / "input/buildbench-qtorganizer-retry")],
@@ -668,8 +670,10 @@ class InputTests(unittest.TestCase):
                 {
                     "test": "recurrence-test",
                     "full_suite_runs": 1,
-                    "targeted_max_runs": 31,
+                    "targeted_max_runs": 512,
+                    "target_test_function": "testCreateDailyEvent",
                     "fresh_dbus_and_eds_per_run": True,
+                    "temporary_generated_ctest_wrapper": True,
                 },
             )
 
