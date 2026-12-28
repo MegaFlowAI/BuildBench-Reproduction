@@ -25,6 +25,7 @@ COWSQL = "launchpad-noble-arm64-amd64-cowsql-cfbcbf2fa889"
 DNSCAP = "launchpad-resolute-arm64-amd64-dnscap-1198fcbd04b6"
 QTORGANIZER_EDS = "launchpad-oracular-arm64-amd64-qtorganizer-eds-3a12a7097a09"
 JELLYFISH = "launchpad-noble-arm64-amd64-jellyfish-8dcccdb01571"
+PYINSTRUMENT = "launchpad-resolute-arm64-amd64-python-pyinstrument-b6735db865a5"
 V2RAY_CORE = "launchpad-hirsute-arm64-amd64-golang-v2ray-core-3202fdcc8203"
 LIBINSANE = "launchpad-focal-arm64-amd64-libinsane-d2cacbf5f310"
 ZIM_TOOLS = "launchpad-noble-arm64-amd64-zim-tools-435516320f16"
@@ -466,6 +467,41 @@ def biopython_blast_command(runtime, command):
     return "/usr/src/packages/SOURCES/buildbench-runtime"
 
 
+def pyinstrument_command(runtime, command):
+    """Schedule a single preemption during profiler installation in the disposable chroot."""
+    # stat_profile.c sets last_invocation before PyEval_SetProfile. A deschedule
+    # here lets the real 1 ms sampling interval elapse before subscriber two
+    # registers. Neither the profiler clock nor any sample result is replaced.
+    helper = runtime / "input/buildbench-runtime"
+    helper.write_text(r"""#!/bin/sh
+set -eu
+site=$(python3.14 -c 'import site; print(next(p for p in site.getsitepackages() if p.startswith("/usr/local/") and "3.14" in p))')
+mkdir -p "$site"
+cat >"$site/_buildbench_schedule.py" <<'EOF'
+import os
+import sys
+import time
+
+
+def schedule(event, args):
+    global pending
+    if pending and event == "sys.setprofile" and os.getenv("PYTEST_CURRENT_TEST", "").endswith(
+        "test_stack_sampler.py::test_multiple_contexts (call)"
+    ):
+        pending = False
+        time.sleep(0.002)
+
+
+pending = True
+if "pytest" in sys.orig_argv:
+    sys.addaudithook(schedule)
+EOF
+echo 'import _buildbench_schedule' >"$site/_buildbench_schedule.pth"
+exec """ + command + "\n", encoding="utf-8")
+    helper.chmod(0o755)
+    return "/usr/src/packages/SOURCES/buildbench-runtime"
+
+
 def jellyfish_command(runtime, command):
     helper = runtime / "input/buildbench-runtime"
     helper.write_text(r"""#!/bin/sh
@@ -657,6 +693,10 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
         command = urwid_test_order_command(runtime, command)
         conditions.update(historical["variants"]["historical-test-order"])
         test_order_adjustment = "inject urwid historical test discovery order through sitecustomize.py"
+    elif case_id == PYINSTRUMENT:
+        command = pyinstrument_command(runtime, command)
+        test_order_adjustment = "CPython 3.14: yield 2 ms during first profiler installation in test_multiple_contexts"
+        conditions["attempts"] = 1
     elif case_id == OPENTELEMETRY_CPP:
         # The frozen gRPC CMake export points to /include, which is absent in
         # the OBS chroot. Expose the existing headers at that recorded path.
