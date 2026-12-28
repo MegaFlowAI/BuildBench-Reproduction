@@ -49,6 +49,44 @@ DQLITE = "launchpad-oracular-arm64-amd64-dqlite-73a783215973"
 RECEPTOR = "launchpad-noble-arm64-amd64-receptor-8f326a503236"
 FENICS = "launchpad-mantic-arm64-amd64-fenics-dolfinx-d7bc0ff9f8a5"
 GLOO_CUDA = "launchpad-mantic-amd64-arm64-gloo-cuda-4c238c853c4d"
+GNOME_SHELL = "launchpad-oracular-arm64-amd64-gnome-shell-c7d8316b3552"
+INETUTILS = "launchpad-questing-arm64-amd64-inetutils-4a8b233bde7d"
+
+
+def gnome_shell_failure_signature(lines):
+    """Require the failing shell test's GLib assertion, not service warnings."""
+    failed_tests = set()
+    in_close_test = False
+    glib_assertion = False
+    for raw in lines:
+        line = raw.strip()
+        if match := re.match(r"\d+/\d+ (.+?)\s+FAIL\b", line):
+            failed_tests.add(match[1])
+        if line.startswith("test:"):
+            in_close_test = (line.split(":", 1)[1].strip()
+                             == "gnome-shell:shell / closeWithActiveWindows")
+        if (in_close_test and "g_hash_table_iter_next: assertion " in line
+                and "ri->version == ri->hash_table->version" in line):
+            glib_assertion = True
+    return {"failed_tests": sorted(failed_tests),
+            "close_test_glib_assertion": glib_assertion}
+
+
+def inetutils_failure_signature(lines):
+    """Keep the actual libls error and the surrounding test coverage."""
+    failed_tests = set()
+    totals = {}
+    sorting_failure = False
+    for raw in lines:
+        line = raw.strip()
+        if match := re.fullmatch(r"FAIL: (\S+)", line):
+            failed_tests.add(match[1])
+        if match := re.fullmatch(r"# (TOTAL|PASS|SKIP|FAIL|ERROR):\s*(\d+)", line):
+            totals[match[1]] = int(match[2])
+        if line == 'Failed to disable sorting with "-f".':
+            sorting_failure = True
+    return {"failed_tests": sorted(failed_tests), "totals": totals,
+            "sorting_failure": sorting_failure}
 
 
 def receptor_failure_signature(path):
@@ -603,6 +641,32 @@ def main() -> int:
             ref_diag = fenics_primary_diagnostics(ref_diag)
             replay_diag = fenics_primary_diagnostics(replay_diag)
             verdict["diagnostic_scope"] = "same_Doxygen_PDF_and_override_dh_auto_install-indep_failure"
+    if case_id == GNOME_SHELL:
+        historical_shell = gnome_shell_failure_signature(ref_lines or [])
+        replay_shell = gnome_shell_failure_signature(replay_lines or [])
+        shell_matched = (
+            historical_shell == replay_shell
+            and historical_shell["failed_tests"] == ["gnome-shell:shell / closeWithActiveWindows"]
+            and historical_shell["close_test_glib_assertion"]
+        )
+        verdict["gnome_shell_failure_signature"] = {
+            "historical": historical_shell, "replay": replay_shell,
+            "matched": shell_matched,
+        }
+        if shell_matched:
+            verdict["historical_full_diagnostics"] = dict(ref_diag)
+            verdict["replay_full_diagnostics"] = dict(replay_diag)
+            ref_diag = replay_diag = Counter(["closeWithActiveWindows GLib iterator assertion"])
+            verdict["diagnostic_scope"] = "same_failed_shell_test_and_GLib_iterator_assertion"
+    if case_id == INETUTILS:
+        historical_tests = inetutils_failure_signature(ref_lines or [])
+        replay_tests = inetutils_failure_signature(replay_lines or [])
+        verdict["inetutils_failure_signature"] = {
+            "historical": historical_tests, "replay": replay_tests,
+            "matched": (historical_tests == replay_tests
+                        and historical_tests["failed_tests"] == ["libls.sh"]
+                        and historical_tests["sorting_failure"]),
+        }
     if case_id == TINYCBOR:
         historical_tests = qt_test_result(reference_cleaned)
         actual_tests = qt_test_result(replay_cleaned)
@@ -725,6 +789,10 @@ def main() -> int:
         reasons.append("cexport 并发发生了，但具体编译失败与官方不同")
     if case_id == DQLITE and not verdict["dqlite_failure_sites"]["matched"]:
         reasons.append("dqlite 断言未发生在官方的 Munit 子测试及参数组合")
+    if case_id == GNOME_SHELL and not verdict["gnome_shell_failure_signature"]["matched"]:
+        reasons.append("GNOME Shell 失败测试或 GLib 迭代器断言与官方不同")
+    if case_id == INETUTILS and not verdict["inetutils_failure_signature"]["matched"]:
+        reasons.append("inetutils 失败测试、-f 排序错误或测试覆盖与官方不同")
     if case_id == LUA_LUV and not verdict["thread_priority_failure_chain"]["matched"]:
         reasons.append("线程优先级测试的官方失败顺序未重现")
     if not all(stages.values()):

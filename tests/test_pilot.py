@@ -307,6 +307,31 @@ class VerdictTests(unittest.TestCase):
         self.assertEqual(compare.compare_idle_timeout(self.ref, replay, result, 1, {},
                                                        case_id=compare.LIBCRCUTIL)["category"], "timeout")
 
+    def test_gnome_shell_signature_requires_assertion_in_failed_test(self):
+        official = [
+            "13/15 gnome-shell:shell / closeWithActiveWindows FAIL exit status 1",
+            "test:         gnome-shell:shell / closeWithActiveWindows",
+            "GLib-CRITICAL: g_hash_table_iter_next: assertion "
+            "'ri->version == ri->hash_table->version' failed",
+        ]
+        warning_only = official[:2] + ["FileNotFoundError: wireplumber"]
+        self.assertTrue(compare.gnome_shell_failure_signature(official)["close_test_glib_assertion"])
+        self.assertFalse(compare.gnome_shell_failure_signature(warning_only)["close_test_glib_assertion"])
+
+    def test_inetutils_signature_keeps_root_error_and_test_counts(self):
+        official = ["FAIL: libls.sh", 'Failed to disable sorting with "-f".',
+                    "# TOTAL: 16", "# PASS: 10", "# SKIP: 5", "# FAIL: 1", "# ERROR: 0"]
+        actual = official.copy()
+        self.assertEqual(compare.inetutils_failure_signature(official),
+                         compare.inetutils_failure_signature(actual))
+        actual[1] = "Failed to reverse sorting with -r."
+        self.assertNotEqual(compare.inetutils_failure_signature(official),
+                            compare.inetutils_failure_signature(actual))
+        actual = official.copy()
+        actual[3] = "# PASS: 9"
+        self.assertNotEqual(compare.inetutils_failure_signature(official),
+                            compare.inetutils_failure_signature(actual))
+
 
 class InputTests(unittest.TestCase):
     def test_go_cpu_emulator_is_staged_inside_the_chroot_command(self):
