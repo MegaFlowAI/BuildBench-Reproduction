@@ -436,15 +436,15 @@ class InputTests(unittest.TestCase):
             settings = root / "settings.json"
             prepare_frozen_runtime.prepare(case, runtime, settings)
             config = next((runtime / "config").glob("*buildconfig")).read_text(encoding="utf-8")
-            self.assertIn("Substitute: dsc:build_cmd ulimit -S -s 4096 && env MALLOC_PERTURB_=159 dpkg-buildpackage", config)
-            self.assertEqual(
-                pilot.read_json(settings)["runtime_environment_perturbation"],
-                "MALLOC_PERTURB_=159 (recorded); 4096 KiB soft stack limit (experimental)",
-            )
-            self.assertEqual(
-                pilot.read_json(settings)["reproduction_conditions"]["vars"]["MALLOC_PERTURB_"],
-                "159",
-            )
+            self.assertNotIn("MALLOC_PERTURB_", config)
+            self.assertNotIn("MALLOC_PERTURB_", pilot.read_json(settings)["reproduction_conditions"].get("vars", {}))
+            helper = (runtime / "input/buildbench-runtime").read_text()
+            import random
+            seed = int(helper.split("random.seed(")[1].split(")")[0])
+            rng = random.Random(seed)
+            values = [rng.randint(1, 255) for _ in range(4)]
+            self.assertEqual(values[-1], 159)
+            self.assertEqual(len(set(values)), 4)
 
     def test_runner_default_preserves_architecture_and_allows_explicit_comparison(self):
         xsimd = "launchpad-resolute-amd64-arm64-xsimd-d8f9ebb3c889"
