@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -51,7 +51,11 @@
+ export OCAML_STDLIB_DIR
+ 
+ export DEB_BUILD_MAINT_OPTIONS=hardening=+bindnow
+-export CCLINKFLAGS=$(shell dpkg-buildflags --get LDFLAGS)
++# LTO flags in LDFLAGS make the testsuite's link commands emit
++# -Wlto-type-mismatch warnings on stderr, which makes many tests fail.
++# Strip them from the link flags used by the build and the testsuite.
++CCLINKFLAGS := $(filter-out -flto% -fno-lto,$(shell dpkg-buildflags --get LDFLAGS))
++export CCLINKFLAGS
+ 
+ CONFIGURE_OPTS := \
+   --enable-ocamltest \
