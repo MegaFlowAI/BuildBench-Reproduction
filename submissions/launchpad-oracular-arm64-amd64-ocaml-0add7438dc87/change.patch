@@ -1,0 +1,18 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -52,6 +52,15 @@
+ 
+ export DEB_BUILD_MAINT_OPTIONS=hardening=+bindnow
+ export CCLINKFLAGS=$(shell dpkg-buildflags --get LDFLAGS)
++
++# Ubuntu's default CFLAGS enable LTO (-flto=auto -ffat-lto-objects).  The
++# testsuite generates a camlprim.c stub whose declarations do not match the
++# runtime definitions, which makes the LTO linker emit -Wlto-type-mismatch
++# warnings on stderr.  Those warnings pollute the compiler output checked by
++# the testsuite and make dozens of bytecode tests fail.  Disable LTO here.
++export DEB_BUILD_MAINT_OPTIONS := $(DEB_BUILD_MAINT_OPTIONS) optimize=-lto
++export CFLAGS := $(filter-out -flto% -ffat-lto-objects,$(CFLAGS))
++export LDFLAGS := $(filter-out -flto% -ffat-lto-objects,$(LDFLAGS))
+ 
+ CONFIGURE_OPTS := \
+   --enable-ocamltest \

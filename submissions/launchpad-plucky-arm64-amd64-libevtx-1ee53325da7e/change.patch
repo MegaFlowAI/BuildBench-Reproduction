@@ -1,0 +1,34 @@
+--- a/evtxtools/message_handle.c
++++ b/evtxtools/message_handle.c
+@@ -160,6 +160,12 @@
+ 		{
+ 			libfcache_cache_free(
+ 			 &( ( *message_handle )->resource_file_cache ),
++			 NULL );
++		}
++		if( ( *message_handle )->mui_resource_file_cache != NULL )
++		{
++			libfcache_cache_free(
++			 &( ( *message_handle )->mui_resource_file_cache ),
+ 			 NULL );
+ 		}
+ 		if( ( *message_handle )->path_handle != NULL )
+--- a/tests/evtx_test_tools_message_handle.c
++++ b/tests/evtx_test_tools_message_handle.c
+@@ -185,12 +185,10 @@
+ 		{
+ 			evtx_test_memset_attempts_before_fail = -1;
+ 
+-			if( message_handle != NULL )
+-			{
+-				message_handle_free(
+-				 &message_handle,
+-				 NULL );
+-			}
++			/* The initialize function is expected to clean up after itself
++			 * when clearing the message handle fails.
++			 */
++			message_handle = NULL;
+ 		}
+ 		else
+ 		{
