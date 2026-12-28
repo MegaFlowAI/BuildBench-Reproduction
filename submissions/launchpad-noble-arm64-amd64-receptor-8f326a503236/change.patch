@@ -1,0 +1,27 @@
+--- a/pkg/netceptor/ping_test.go
++++ b/pkg/netceptor/ping_test.go
+@@ -41,6 +41,9 @@
+ 
+ 	mockPacketConn.EXPECT().SubscribeUnreachable(gomock.Any()).Return(channel)
+ 	go func() {
++		// Give the main goroutine time to reach the select in SendPing
++		// so the unreachable notification is not lost in a scheduling race.
++		time.Sleep(time.Millisecond * 200)
+ 		channel <- mockUnreachableNotification
+ 	}()
+ }
+@@ -76,7 +79,13 @@
+ 			mockPacketConn.EXPECT().WriteTo(gomock.Any(), gomock.Any()).Return(testCase.returnWriteTo.packetLen, testCase.returnWriteTo.err).Times(testCase.returnWriteTo.times)
+ 		},
+ 		"ReadFromReturn": func() {
+-			mockPacketConn.EXPECT().ReadFrom(gomock.Any()).Return(0, testCase.returnReadFrom.address, testCase.returnReadFrom.err).MaxTimes(testCase.returnReadFrom.times)
++			mockPacketConn.EXPECT().ReadFrom(gomock.Any()).DoAndReturn(func([]byte) (int, net.Addr, error) {
++				// Give the main goroutine time to reach the select in SendPing
++				// so the result of ReadFrom is not lost in a scheduling race.
++				time.Sleep(time.Millisecond * 200)
++
++				return 0, testCase.returnReadFrom.address, testCase.returnReadFrom.err
++			}).MaxTimes(testCase.returnReadFrom.times)
+ 		},
+ 		"ReadFromDo": func() {
+ 			mockPacketConn.EXPECT().ReadFrom(gomock.Any()).Do(func([]byte) {
