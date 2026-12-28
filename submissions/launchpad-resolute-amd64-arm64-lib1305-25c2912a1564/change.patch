@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,7 +2,10 @@
+ 
+ # export DH_VERBOSE=1
+ 
+-export DEB_BUILD_MAINT_OPTIONS = hardening=+all
++# Disable LTO: linking the shared library with -flto=auto makes
++# aarch64-linux-gnu-ld.bfd abort with an assertion failure
++# (bfd/elfnn-aarch64.c:10164) when processing the LTO objects.
++export DEB_BUILD_MAINT_OPTIONS = hardening=+all,lto=-none
+ export DEB_LDFLAGS_MAINT_APPEND = -Wl,-z,noexecstack
+ 
+ # Disable hardening-stackclash on armhf.
