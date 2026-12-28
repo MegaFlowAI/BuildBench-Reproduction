@@ -1,0 +1,42 @@
+--- a/HippoMocks/hippomocks.h
++++ b/HippoMocks/hippomocks.h
+@@ -87,8 +87,10 @@
+ 
+ #if defined(_M_IX86) || defined(__i386__) || defined(i386) || defined(_X86_) || defined(__THW_INTEL) ||  defined(__x86_64__) || defined(_M_X64)
+ #define SOME_X86
+-#elif defined(arm) || defined(__arm__) || defined(ARM) || defined(_ARM_) || defined(__aarch64__)
++#elif defined(arm) || defined(__arm__) || defined(ARM) || defined(_ARM_)
+ #define SOME_ARM
++#elif defined(__aarch64__) || defined(_M_ARM64)
++#define SOME_ARM64
+ #endif
+ 
+ #if defined(__x86_64__) || defined(_M_X64)
+@@ -302,6 +304,17 @@
+ 	  rawptr[2] = (intptr_t)replacement;
+ 	}
+ 	__clear_cache((char *)rawptr, (char *)rawptr+16);
++#elif defined(SOME_ARM64)
++	// AArch64: emit an absolute jump through a literal pool placed right
++	// after the instructions:
++	//   ldr  x16, #8        ; 0x58000050
++	//   br   x16            ; 0xD61F0200
++	//   .quad replacement
++	unsigned int *rawptr = (unsigned int *)((intptr_t)(origFunc) & (~3));
++	rawptr[0] = 0x58000050;
++	rawptr[1] = 0xD61F0200;
++	*(unsigned long long *)(rawptr + 2) = (unsigned long long)(intptr_t)replacement;
++	__builtin___clear_cache((char *)rawptr, (char *)rawptr + 16);
+ #endif
+   }
+   ~Replace()
+@@ -311,6 +324,9 @@
+ #ifdef SOME_ARM
+ 	unsigned int *rawptr = (unsigned int *)((intptr_t)(origFunc) & (~3));
+ 	__clear_cache((char *)rawptr, (char *)rawptr+16);
++#elif defined(SOME_ARM64)
++	unsigned int *rawptr = (unsigned int *)((intptr_t)(origFunc) & (~3));
++	__builtin___clear_cache((char *)rawptr, (char *)rawptr + 16);
+ #endif
+   }
+ };

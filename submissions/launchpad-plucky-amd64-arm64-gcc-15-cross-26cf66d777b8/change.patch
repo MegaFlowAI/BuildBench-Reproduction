@@ -1,0 +1,11 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -408,7 +408,7 @@
+ #	fi
+ 	touch $@
+ 
+-$(stamp)build-gcc.%: $(stamp)init-gcc
++$(stamp)build-gcc.%: PICFLAG=-fPIC $(stamp)init-gcc
+ 	@echo START $@
+ 	@if [ "$(HOST_ARCH)" = "$(CROSS_ARCH)" ] && [ "X$(dbp_flag)" = X-B ]; then \
+ 	  echo "Skipping binary-arch build for $(CROSS_ARCH)"; \
