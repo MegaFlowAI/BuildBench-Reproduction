@@ -1,0 +1,62 @@
+--- a/HippoMocks/hippomocks.h
++++ b/HippoMocks/hippomocks.h
+@@ -103,11 +103,21 @@
+ #elif defined(__APPLE__)
+ #define _HIPPOMOCKS__ENABLE_CFUNC_MOCKING_SUPPORT
+ #endif
+-#elif defined(SOME_ARM) && defined(__GNUC__)
++#elif defined(SOME_ARM) && defined(__GNUC__) && !defined(__aarch64__)
+ #define _HIPPOMOCKS__ENABLE_CFUNC_MOCKING_SUPPORT
+ 
+ // This clear-cache is *required*. The tests will fail if you remove it.
+ extern "C" void __clear_cache(char *beg, char *end);
++#endif
++
++// On AArch64 the function-replacement code below would emit 32-bit ARM
++// instructions, which are not valid AArch64 code (the process dies with
++// SIGILL as soon as a mocked function is called).  The AArch64 trampoline
++// is implemented separately further down, so keep the generic support
++// enabled there but do not use the ARM32 instruction encodings.
++#if defined(__aarch64__) && defined(__GNUC__)
++#define _HIPPOMOCKS__ENABLE_CFUNC_MOCKING_SUPPORT
++#define HIPPOMOCKS_AARCH64_TRAMPOLINE
+ #endif
+ 
+ #if defined(__GNUC__) && !defined(__EXCEPTIONS)
+@@ -264,7 +274,7 @@
+ {
+ private:
+   void *origFunc;
+-  char backupData[16]; // typical use is 5 for 32-bit and 14 for 64-bit code.
++  char backupData[32]; // typical use is 5 for 32-bit, 14 for 64-bit and 16 for AArch64 code.
+ public:
+   template <typename T>
+   Replace(T funcptr, T replacement)
+@@ -290,6 +300,16 @@
+ 	  *(long long*)(horrible_cast<intptr_t>(origFunc) + 6) = (long long)(horrible_cast<intptr_t>(replacement));
+ 	}
+ #endif
++#elif defined(HIPPOMOCKS_AARCH64_TRAMPOLINE)
++	// AArch64: emit an absolute jump to the replacement function.
++	//   ldr  x16, #8        ; 0x58000050
++	//   br   x16            ; 0xD61F0200
++	//   .quad replacement
++	unsigned int *rawptr = (unsigned int *)origFunc;
++	rawptr[0] = 0x58000050u;
++	rawptr[1] = 0xD61F0200u;
++	*(unsigned long long *)(rawptr + 2) = (unsigned long long)(intptr_t)replacement;
++	__builtin___clear_cache((char *)rawptr, (char *)rawptr + 16);
+ #elif defined(SOME_ARM)
+ 	unsigned int *rawptr = (unsigned int *)((intptr_t)(origFunc) & (~3));
+ 	if ((intptr_t)origFunc & 1) {
+@@ -308,7 +328,9 @@
+   {
+ 	Unprotect _allow_write(origFunc, sizeof(backupData));
+ 	memcpy(origFunc, backupData, sizeof(backupData));
+-#ifdef SOME_ARM
++#ifdef HIPPOMOCKS_AARCH64_TRAMPOLINE
++	__builtin___clear_cache((char *)origFunc, (char *)origFunc + 16);
++#elif defined(SOME_ARM)
+ 	unsigned int *rawptr = (unsigned int *)((intptr_t)(origFunc) & (~3));
+ 	__clear_cache((char *)rawptr, (char *)rawptr+16);
+ #endif
