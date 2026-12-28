@@ -1,0 +1,26 @@
+--- a/CCS/Ufunc/ccsufunc.pd
++++ b/CCS/Ufunc/ccsufunc.pd
+@@ -319,9 +319,9 @@
+ ##--------------------------------------------------------------
+ ## Operations: Accumulators (Ufuncs): or
+ ccs_accum_def('or', 'logical "or"',
+-              tmp_type       => 'char',
++              tmp_type       => 'int',
+               init_missingOut=>'missingOut = missingVal;',
+-              tmp_addmissing =>'if (nMissing > 0) { tmp = tmp || missingVal; }   tmp = !!tmp; /* canonicalize */',
++              tmp_addmissing =>'if (nMissing > 0) { tmp = tmp || missingVal; }   tmp = (tmp ? 1 : 0); /* canonicalize */',
+               tmp_addval     =>'tmp = tmp || $nzvalsIn(NnzIn=>nnzii);',
+               doc_addmissing => <<'EOMD',
+ 
+@@ -336,9 +336,9 @@
+ ##--------------------------------------------------------------
+ ## Operations: Accumulators (Ufuncs): and
+ ccs_accum_def('and', 'logical "and"',
+-              tmp_type       => 'char',
++              tmp_type       => 'int',
+               init_missingOut=>'missingOut = missingVal;',
+-              tmp_addmissing =>'if (nMissing > 0) { tmp = tmp && missingVal; }   tmp = !!tmp; /* canonicalize */',
++              tmp_addmissing =>'if (nMissing > 0) { tmp = tmp && missingVal; }   tmp = (tmp ? 1 : 0); /* canonicalize */',
+               tmp_addval     =>'tmp = tmp && $nzvalsIn(NnzIn=>nnzii);',
+               doc_addmissing => <<'EOMD',
+ 
