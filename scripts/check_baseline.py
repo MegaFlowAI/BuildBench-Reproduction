@@ -113,6 +113,7 @@ BLIS = "launchpad-resolute-arm64-amd64-python-cython-blis-fedd35dc0412"
 GNOME_SHELL = "launchpad-oracular-arm64-amd64-gnome-shell-c7d8316b3552"
 MESON_SHELL_FAILURE = re.compile(r"^\d+/\d+\s+(gnome-shell:shell / .+?\s+FAIL)\s+\d+(?:\.\d+)?s\s+(exit status \d+)$")
 GLIB_CRITICAL = re.compile(r"^\(gnome-shell:\d+\): GLib-CRITICAL \*\*: \d{2}:\d{2}:\d{2}\.\d+: (.+)$")
+MESON_SUCCESS_SUMMARY = re.compile(r"^Fail:\s+0$", re.I)
 LIBUNWIND = "launchpad-plucky-amd64-arm64-libunwind-f18b55e03a91"
 INTERLEAVED_COLLECT2 = re.compile(r"/(?:usr/)?bin/ld: (collect2: error: ld returned \d+ exit status)")
 TINYCBOR = "launchpad-plucky-amd64-arm64-tinycbor-835bc0b749b6"
@@ -236,6 +237,9 @@ def fingerprints(path, start, *, case_id=None):
                 found[normalize(f"{meson[1]} {meson[2]}")] += 1
             elif case_id == GNOME_SHELL and (glib := GLIB_CRITICAL.fullmatch(line)):
                 found[normalize(f"GLib-CRITICAL: {glib[1]}")] += 1
+            elif MESON_SUCCESS_SUMMARY.fullmatch(line):
+                # A zero-failure Meson summary is success, never a diagnostic.
+                continue
             elif case_diagnostics and case_diagnostics.search(line):
                 found[normalize(line)] += 1
             elif case_id == "launchpad-resolute-arm64-amd64-dnscap-1198fcbd04b6" and AUTOMAKE_SUMMARY.fullmatch(line):

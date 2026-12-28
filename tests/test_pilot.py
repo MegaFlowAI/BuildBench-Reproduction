@@ -94,7 +94,9 @@ class VerdictTests(unittest.TestCase):
         log.write_text(
             "13/15 gnome-shell:shell / closeWithActiveWindows FAIL 7.16s exit status 1\n"
             "(gnome-shell:19523): GLib-CRITICAL **: 09:51:08.774: "
-            "g_hash_table_iter_next: assertion 'ri->version == ri->hash_table->version' failed\n",
+            "g_hash_table_iter_next: assertion 'ri->version == ri->hash_table->version' failed\n"
+            "Ok:                 1\n"
+            "Fail:               0\n",
             encoding="utf-8",
         )
         self.assertEqual(check_baseline.fingerprints(log, None, case_id=case_id), {
@@ -699,6 +701,10 @@ class InputTests(unittest.TestCase):
             self.assertIn('target = "closeWithActiveWindows"', helper)
             self.assertIn("malloc_perturb = 227", helper)
             self.assertIn("env[\"MALLOC_PERTURB_\"] = str(malloc_perturb)", helper)
+            self.assertIn("stdout=subprocess.PIPE", helper)
+            self.assertIn("stderr=subprocess.STDOUT", helper)
+            self.assertIn("if completed.returncode:", helper)
+            self.assertIn("sys.stdout.buffer.write(completed.stdout)", helper)
             self.assertIn(
                 '["/usr/bin/meson", "test", "--no-rebuild", '
                 '"--timeout-multiplier", "3", target]',

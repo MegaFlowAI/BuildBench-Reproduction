@@ -590,8 +590,13 @@ for attempt in range(1, targeted_repeats + 1):
     completed = subprocess.run(
         ["/usr/bin/meson", "test", "--no-rebuild", "--timeout-multiplier", "3", target],
         env=env,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
     )
     if completed.returncode:
+        sys.stdout.flush()
+        sys.stdout.buffer.write(completed.stdout)
+        sys.stdout.buffer.flush()
         raise SystemExit(completed.returncode)
 """
     python_code = (
