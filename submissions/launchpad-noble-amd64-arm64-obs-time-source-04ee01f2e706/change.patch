@@ -1,0 +1,35 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -12,7 +12,14 @@
+ %:
+ 	dh $@
+ 
+-execute_before_dh_auto_configure:
++# The libobs pkg-config file (obs.pc) shipped by libobs-dev leaks raw CMake
++# generator expressions (e.g. "$<$<AND:$<COMPILE_LANGUAGE:C>,...>:-fopenmp-simd>")
++# into its Cflags.  Meson passes those tokens verbatim to the compiler, which
++# then fails with "linker input file not found".  Drop such tokens from the
++# pkg-config search path by providing a sanitized copy of obs.pc.
++export PKG_CONFIG_PATH=$(CURDIR)/debian/sanitized-pkgconfig$(if $(PKG_CONFIG_PATH),:$(PKG_CONFIG_PATH))
++
++execute_before_dh_auto_configure: sanitize-obs-pc
+ 	if [ "$(shell hostname)" = "canopus" ]; then \
+             LINESUS=$(shell cat data/locale/en-US.ini | wc -l); \
+             LINESPT=$(shell cat data/locale/pt-BR.ini | wc -l); \
+@@ -22,6 +29,16 @@
+             fi; \
+          fi
+ 
++# Strip CMake generator expressions (e.g. $<$<AND:$<COMPILE_LANGUAGE:C>,...>:-fopenmp-simd>)
++# that libobs-dev's obs.pc leaks into Cflags.
++sanitize-obs-pc:
++	@set -e; \
++	mkdir -p debian/sanitized-pkgconfig; \
++	pc=$$(pkg-config --variable pcfiledir obs 2>/dev/null || true); \
++	if [ -n "$$pc" ] && [ -f "$$pc/obs.pc" ]; then \
++	    awk '{ out=""; n=split($$0, f, " "); for (i=1; i<=n; i++) { if (index(f[i], "\$$<") > 0) continue; out = out (out=="" ? "" : " ") f[i] } print out }' "$$pc/obs.pc" > debian/sanitized-pkgconfig/obs.pc; \
++	fi
++
+ execute_after_dh_install:
+ 	# Install locales
+ 	dh_installdirs usr/share/obs/obs-plugins/${PLUGIN_NAME}/locale/
