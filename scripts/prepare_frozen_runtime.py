@@ -238,23 +238,6 @@ def dqlite_recorded_seed_command(runtime, command):
     return "/usr/src/packages/SOURCES/buildbench-runtime"
 
 
-def inetutils_test_detail_command(runtime, command):
-    """Print the existing Automake logs for tests skipped in the replay."""
-    helper = runtime / "input/buildbench-runtime"
-    helper.write_text(
-        "#!/bin/sh\nset +e\n" + command + "\n"
-        "status=$?\n"
-        "for test in inetd.sh ifconfig.sh; do\n"
-        "  echo \"[buildbench-inetutils] $test test log\"\n"
-        "  cat \"tests/$test.log\" 2>&1\n"
-        "done\n"
-        "exit \"$status\"\n",
-        encoding="utf-8",
-    )
-    helper.chmod(0o755)
-    return "/usr/src/packages/SOURCES/buildbench-runtime"
-
-
 def mlmmj_command(runtime, command):
     helper = runtime / "input/buildbench-runtime"
     with helper.open("x", encoding="utf-8") as script:
@@ -574,7 +557,8 @@ def prepare(case_dir, runtime, settings):
         # test or the frozen package dependencies.
         conditions.update(historical["variants"]["single-cpu"])
     elif case_id == INETUTILS:
-        command = inetutils_test_detail_command(runtime, command)
+        command = unprivileged_build_command(runtime, command)
+        conditions["build_user"] = "abuild"
     elif case_id == LIBMAUS2:
         command = (
             "mount -t tmpfs -o ro,nosuid,nodev,noexec historical-cache-mask "
