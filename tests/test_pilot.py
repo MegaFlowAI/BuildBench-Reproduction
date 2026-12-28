@@ -617,7 +617,8 @@ class InputTests(unittest.TestCase):
             conditions = pilot.read_json(settings)["reproduction_conditions"]
             self.assertEqual(conditions["cpuset"], "0-1")
             self.assertNotIn("cpus", conditions)
-            self.assertEqual(conditions["attempts"], 10)
+            self.assertEqual(conditions["attempts"], 3)
+            self.assertIn("exec su -s /bin/sh abuild", (runtime / "input/buildbench-runtime").read_text())
 
     def test_gloo_cuda_restores_recorded_path(self):
         cid = "launchpad-mantic-amd64-arm64-gloo-cuda-4c238c853c4d"

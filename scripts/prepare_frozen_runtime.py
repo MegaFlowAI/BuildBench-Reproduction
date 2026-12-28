@@ -210,20 +210,22 @@ def cowsql_command(runtime, command, nofile):
     return "/usr/src/packages/SOURCES/buildbench-runtime"
 
 
+def as_build_user(command):
+    return (
+        "chown -R abuild:abuild /usr/src/packages/BUILD\n"
+        "chown abuild:abuild /usr/src/packages\n"
+        "exec su -s /bin/sh abuild -c " + shlex.quote(
+            "cd /usr/src/packages/BUILD && "
+            "env HOME=/sbuild-nonexistent LC_ALL=C.UTF-8 LANG=C.UTF-8 " + command
+        ) + "\n"
+    )
+
+
 def unprivileged_build_command(runtime, command, *, before_su=""):
     """Run a historical non-root build in OBS's normally root-owned source tree."""
     helper = runtime / "input/buildbench-runtime"
     with helper.open("x", encoding="utf-8") as script:
-        script.write(
-            "#!/bin/sh\nset -eu\n"
-            + before_su +
-            "chown -R abuild:abuild /usr/src/packages/BUILD\n"
-            "chown abuild:abuild /usr/src/packages\n"
-            "exec su -s /bin/sh abuild -c " + shlex.quote(
-                "cd /usr/src/packages/BUILD && "
-                "env HOME=/sbuild-nonexistent LC_ALL=C.UTF-8 LANG=C.UTF-8 " + command
-            ) + "\n"
-        )
+        script.write("#!/bin/sh\nset -eu\n" + before_su + as_build_user(command))
     helper.chmod(0o755)
     return "/usr/src/packages/SOURCES/buildbench-runtime"
 
@@ -468,14 +470,12 @@ def biopython_blast_command(runtime, command):
     return "/usr/src/packages/SOURCES/buildbench-runtime"
 
 
-def meson_seed_command(runtime, command, *, seed, stack_kib=None):
+def meson_seed_command(runtime, command, *, seed, stack_kib=None, nonroot=False):
     """Seed only Meson test, leaving the package and its own random generators alone."""
     # The seed is experimental. Exporting 159 to dpkg affects every process,
     # and Meson then skips both per-test randomization and command attribution.
     helper = runtime / "input/buildbench-runtime"
-    helper.write_text(r"""#!/bin/sh
-set -eu
-tools=$(mktemp -d /tmp/buildbench-meson.XXXXXXXX)
+    setup = r"""tools=$(mktemp -d /tmp/buildbench-meson.XXXXXXXX)
 cat >"$tools/meson" <<'EOF'
 #!/bin/sh
 if [ "${1:-}" = test ]; then
@@ -484,14 +484,33 @@ if [ "${1:-}" = test ]; then
 import random, runpy, sys
 sys.argv[0] = "/usr/bin/meson"
 random.seed(""" + str(int(seed)) + r""")
-runpy.run_path(sys.argv[0], run_name="__main__")
+try:
+    runpy.run_path(sys.argv[0], run_name="__main__")
+finally:
+    # Meson normally only prints these values on failure. Audit passing
+    # runs too, without copying the inherited environment into the log.
+    import json, os
+    try:
+        with open("meson-logs/testlog.json") as fh:
+            for row in map(json.loads, fh):
+                name = row["name"]
+                if name.endswith((" / basic", " / closeWithActiveWindows", "zimcheck-test")):
+                    value = row["env"].get("MALLOC_PERTURB_")
+                    print("[buildbench-meson]", name, "uid", os.getuid(), "perturb", value)
+    except (OSError, KeyError, ValueError, TypeError):
+        print("[buildbench-meson] test environment unavailable")
 ' "$@"
 fi
 exec /usr/bin/meson "$@"
 EOF
 chmod 755 "$tools/meson"
-""" + (f"ulimit -S -s {int(stack_kib)}\n" if stack_kib else "") +
-                      'exec env PATH="$tools:$PATH" ' + command + "\n", encoding="utf-8")
+"""
+    if stack_kib:
+        setup += f"ulimit -S -s {int(stack_kib)}\n"
+    setup += 'exec env PATH="$tools:$PATH" ' + command + "\n"
+    # Create the private tool directory as the same user that runs Meson.
+    body = as_build_user("/bin/sh -ec " + shlex.quote(setup)) if nonroot else setup
+    helper.write_text("#!/bin/sh\nset -eu\n" + body, encoding="utf-8")
     helper.chmod(0o755)
     return "/usr/src/packages/SOURCES/buildbench-runtime"
 
@@ -751,10 +770,12 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
     elif case_id == GNOME_SHELL:
         # The first two serial shell tests have draws 105 and 227 in the
         # recorded log. This is a candidate seed, not the original PRNG state.
-        command = meson_seed_command(runtime, command, seed=146316)
+        command = meson_seed_command(runtime, command, seed=146316, nonroot=True)
     bootstrap = []
     build_engine = "none" if case_id in AMD64_NATIVE_BOOTSTRAP else None
     conditions = dict(historical.get("env") or {})
+    if case_id == GNOME_SHELL:
+        conditions["build_user"] = "abuild"
     if case_id == MLMMJ:
         bootstrap = ["libmd0", "libbsd0", "libpcre2-8-0"]
         build_engine = "none"
@@ -857,11 +878,11 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
         conditions.update(historical["variants"]["pinned-three"])
         conditions["attempts"] = 2
     elif case_id == QTORGANIZER_EDS:
-        # The official recurrence test loses an asynchronous EDS add event.
-        # The single-CPU profile passed all ten attempts on Actions. Use the
-        # recorded two-CPU affinity profile for the next scheduling trial.
+        # Launchpad's session bus has uid=2001; OBS previously launched EDS
+        # as uid=0. Run both the source registry and test unprivileged.
+        command = unprivileged_build_command(runtime, command)
         conditions.update(historical["variants"]["two-cpu-affinity"])
-        conditions["attempts"] = max(int(conditions.get("attempts", 1)), 10)
+        conditions.update({"build_user": "abuild", "attempts": 3})
     elif case_id == LIBMAUS2:
         command = (
             "mount -t tmpfs -o ro,nosuid,nodev,noexec historical-cache-mask "
