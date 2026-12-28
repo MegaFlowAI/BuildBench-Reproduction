@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -10,8 +10,12 @@
+ 
+ build/tldr:: build-ghc-stamp
+ 
++# The manpage must be generated before dh_installman runs for the
++# architecture-dependent binary package (tldr-hs), not for the
++# transitional arch:all package tldr.
++install/tldr-hs:: tldr-hs.1
+ install/tldr:: tldr-hs.1
+ 
+-tldr-hs.1:
++tldr-hs.1: build-ghc-stamp
+ 	./dist-ghc/build/tldr-hs/tldr-hs --help
+ 	help2man -N -o $@ ./dist-ghc/build/tldr-hs/tldr-hs

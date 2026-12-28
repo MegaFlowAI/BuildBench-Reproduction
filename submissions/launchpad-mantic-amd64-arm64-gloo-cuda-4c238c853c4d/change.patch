@@ -1,0 +1,21 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -6,6 +6,10 @@
+ ifneq (,$(shell command -v nvcc))
+ export CC = cuda-gcc
+ export CXX = cuda-g++
++# nvcc must use the same (supported) host compiler as the rest of the build.
++# On arm64 the default host compiler (gcc-13) pulls in SVE/AdvSIMD types from
++# bits/math-vector.h that cudafe++ cannot parse, breaking CUDA detection.
++export CUDAHOSTCXX = cuda-g++
+ endif
+ 
+ %:
+@@ -24,6 +28,7 @@
+ 		-DUSE_LIBUV=OFF \
+ 		-DUSE_CUDA=ON \
+         -DGLOO_USE_CUDA_TOOLKIT=ON \
++		-DCMAKE_CUDA_HOST_COMPILER=$(CXX) \
+ 		-DUSE_NCCL=ON \
+ 		-DUSE_ROCM=OFF \
+ 		-DUSE_RCCL=OFF \
