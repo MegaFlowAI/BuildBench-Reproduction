@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -6,6 +6,11 @@
+ LDFLAGS ?=
+ LDFLAGS += -Wl,-z,defs
+ 
++# gcc-15's LTO pass ICEs ("resolution sub id ... not in object file") when
++# linking the build-time helper cexport, which is then needed to generate
++# the .e files.  Build without LTO to avoid the compiler bug.
++export DEB_BUILD_MAINT_OPTIONS = optimize=-lto
++
+ %:
+ 	dh $@
+ 

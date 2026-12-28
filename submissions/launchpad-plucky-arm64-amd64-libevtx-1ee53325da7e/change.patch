@@ -1,0 +1,18 @@
+--- a/tests/evtx_test_memory.h
++++ b/tests/evtx_test_memory.h
+@@ -28,8 +28,15 @@
+ extern "C" {
+ #endif
+ 
++/* Note that the memory allocation interposition is disabled: on x86_64 the
++ * dlsym based malloc/memset wrappers are optimized into infinite recursion
++ * by the compiler, which makes the test executables crash with a segmentation
++ * fault.
++ */
++#if 0
+ #if defined( HAVE_GNU_DL_DLSYM ) && defined( __GNUC__ ) && !defined( LIBEVTX_DLL_IMPORT ) && !defined( __arm__ ) && !defined( __clang__ ) && !defined( __CYGWIN__ ) && !defined( __hppa__ ) && !defined( __loongarch__ ) && !defined( __mips__ ) && !defined( __riscv ) && !defined( __sparc__ ) && !defined( HAVE_ASAN )
+ #define HAVE_EVTX_TEST_MEMORY		1
++#endif
+ #endif
+ 
+ #if defined( HAVE_EVTX_TEST_MEMORY )
