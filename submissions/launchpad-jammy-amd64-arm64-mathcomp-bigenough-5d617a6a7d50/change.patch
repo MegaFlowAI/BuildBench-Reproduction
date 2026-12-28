@@ -1,0 +1,27 @@
+--- a/debian/control
++++ b/debian/control
+@@ -5,10 +5,11 @@
+ Priority: optional
+ Standards-Version: 4.6.0
+ Rules-Requires-Root: no
+-Build-Depends: coq,
++Build-Depends: coq (>= 8.10),
++               coq (<< 8.15~),
+                debhelper-compat (= 13),
+                dh-ocaml,
+-               libcoq-mathcomp-ssreflect,
++               libcoq-mathcomp-ssreflect (>= 1.6),
+                ocaml-dune
+ Vcs-Browser: https://salsa.debian.org/ocaml-team/mathcomp-bigenough
+ Vcs-Git: https://salsa.debian.org/ocaml-team/mathcomp-bigenough.git
+--- a/debian/rules
++++ b/debian/rules
+@@ -8,8 +8,6 @@
+ 
+ override_dh_auto_build:
+ 	make
+-	dune build
+ 
+ override_dh_auto_install:
+ 	make install DESTDIR=$(CURDIR)/debian/tmp
+-	dune install --destdir $(CURDIR)/debian/tmp

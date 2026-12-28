@@ -1,0 +1,30 @@
+--- a/src/packetParser.c
++++ b/src/packetParser.c
+@@ -357,22 +357,27 @@
+ 
+ 		/* parse the variable length part: algorithms types */
+ 		for (i=0; i<messageData->hc; i++) {
++			if (i >= (int)(sizeof(messageData->supportedHash)/sizeof(messageData->supportedHash[0]))) break;
+ 			messageData->supportedHash[i] = bzrtp_cryptoAlgoTypeStringToInt(messageContent, ZRTP_HASH_TYPE);
+ 			messageContent +=4;
+ 		}
+ 		for (i=0; i<messageData->cc; i++) {
++			if (i >= (int)(sizeof(messageData->supportedCipher)/sizeof(messageData->supportedCipher[0]))) break;
+ 			messageData->supportedCipher[i] = bzrtp_cryptoAlgoTypeStringToInt(messageContent, ZRTP_CIPHERBLOCK_TYPE);
+ 			messageContent +=4;
+ 		}
+ 		for (i=0; i<messageData->ac; i++) {
++			if (i >= (int)(sizeof(messageData->supportedAuthTag)/sizeof(messageData->supportedAuthTag[0]))) break;
+ 			messageData->supportedAuthTag[i] = bzrtp_cryptoAlgoTypeStringToInt(messageContent, ZRTP_AUTHTAG_TYPE);
+ 			messageContent +=4;
+ 		}
+ 		for (i=0; i<messageData->kc; i++) {
++			if (i >= (int)(sizeof(messageData->supportedKeyAgreement)/sizeof(messageData->supportedKeyAgreement[0]))) break;
+ 			messageData->supportedKeyAgreement[i] = bzrtp_cryptoAlgoTypeStringToInt(messageContent, ZRTP_KEYAGREEMENT_TYPE);
+ 			messageContent +=4;
+ 		}
+ 		for (i=0; i<messageData->sc; i++) {
++			if (i >= (int)(sizeof(messageData->supportedSas)/sizeof(messageData->supportedSas[0]))) break;
+ 			messageData->supportedSas[i] = bzrtp_cryptoAlgoTypeStringToInt(messageContent, ZRTP_SAS_TYPE);
+ 			messageContent +=4;
+ 		}
