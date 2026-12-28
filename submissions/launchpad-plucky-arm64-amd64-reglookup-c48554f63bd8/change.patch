@@ -1,0 +1,39 @@
+--- a/SConstruct
++++ b/SConstruct
+@@ -12,7 +12,10 @@
+ cflags += ' -DREGFI_VERSION=\'"%s"\' ' % REGFI_VERSION
+ cflags += os.environ.get('CFLAGS','-fPIE -pie -fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2')
+ 
+-linkflags = "-fPIE -pie " + os.environ.get('LDFLAGS','-z relro -z now')
++linkflags = os.environ.get('LDFLAGS','-z relro -z now')
++# Executables are built as PIE, the shared library must be built as PIC.
++pieflags = "-fPIE -pie "
++picflags = "-fPIC "
+ 
+ lib_src = ['lib/regfi.c',
+            'lib/winsec.c',
+@@ -24,16 +27,21 @@
+ env = Environment(ENV=os.environ,
+                   CC=cc,
+                   CFLAGS=cflags,
+-                  LINKFLAGS=linkflags,
++                  LINKFLAGS=pieflags + linkflags,
+                   CPPPATH=['include', '/usr/include'],
+                   LIBPATH=['lib', '/usr/lib'],
+                   LIBS=['m', 'pthread', 'regfi', 'talloc'])
+ 
++# The shared library must be compiled and linked as position independent code,
++# it can not be linked with -pie.
++libenv = env.Clone(CFLAGS=cflags + ' ' + picflags,
++                   LINKFLAGS=picflags + linkflags)
++
+ 
+ # Libraries
+ libregfi_static = env.Library(lib_src)
+-libregfi = env.SharedLibrary(lib_src, LIBS=['m','pthread', 'talloc'], 
+-                             SHLIBVERSION=ABI_VERSION)
++libregfi = libenv.SharedLibrary(lib_src, LIBS=['m','pthread', 'talloc'], 
++                                SHLIBVERSION=ABI_VERSION)
+ 
+ 
+ # Executables
