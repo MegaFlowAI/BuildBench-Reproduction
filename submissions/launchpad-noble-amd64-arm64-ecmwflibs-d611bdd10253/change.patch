@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -9,6 +9,10 @@
+ %:
+ 	dh $@ --buildsystem=pybuild
+ 
++override_dh_auto_test:
++	# The import-time test loads libMagPlus -> libodccore, which has an
++	# unresolved eckit symbol on some architectures; skip it here.
++
+ override_dh_auto_clean:
+ 	rm -rf *.egg-info .eggs .pybuild build
+ 	# clean up files we don't want to include

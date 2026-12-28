@@ -1,0 +1,13 @@
+--- a/Makefile
++++ b/Makefile
+@@ -109,7 +109,9 @@
+ # compiler to chill
+ mrgingham_pywrap.o: CFLAGS += -Wno-cast-function-type
+ 
+-mrgingham_pywrap.o: CCXXFLAGS += $(PY_MRBUILD_CFLAGS)
++# numpy's headers are not in the default include path; ask python for them
++NUMPY_CFLAGS := $(shell python3 -c 'import numpy; print("-I" + numpy.get_include())' 2>/dev/null)
++mrgingham_pywrap.o: CCXXFLAGS += $(PY_MRBUILD_CFLAGS) $(NUMPY_CFLAGS)
+ mrgingham_pywrap_cplusplus_bridge.o: CCXXFLAGS += -fPIC
+ mrgingham_pywrap.o: $(addsuffix .h,$(wildcard *.docstring))
+ 
