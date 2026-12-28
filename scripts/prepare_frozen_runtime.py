@@ -197,7 +197,7 @@ def cowsql_command(runtime, command):
     return "/usr/src/packages/SOURCES/buildbench-runtime"
 
 
-def unprivileged_build_command(runtime, command, *, before_su="", after_success=""):
+def unprivileged_build_command(runtime, command, *, before_su=""):
     """Run a historical non-root build in OBS's normally root-owned source tree."""
     helper = runtime / "input/buildbench-runtime"
     with helper.open("x", encoding="utf-8") as script:
@@ -209,7 +209,6 @@ def unprivileged_build_command(runtime, command, *, before_su="", after_success=
             "exec su -s /bin/sh abuild -c " + shlex.quote(
                 "cd /usr/src/packages/BUILD && "
                 "env HOME=/sbuild-nonexistent LC_ALL=C.UTF-8 LANG=C.UTF-8 " + command
-                + (" && { " + after_success + "; }" if after_success else "")
             ) + "\n"
         )
     helper.chmod(0o755)
@@ -504,36 +503,22 @@ def prepare(case_dir, runtime, settings):
         build_engine = "none"
     elif case_id == JELLYFISH:
         # Run the unchanged Perl binding test as a normal build user, as on
-        # Launchpad, while retaining the native bootstrap for this pool. After
-        # a successful package build, sweep explicit Perl random seeds in the
-        # original test and verify the first failing seed repeats.
+        # Launchpad, while retaining the native bootstrap for this pool. The
+        # original test has an unrecorded Perl random seed; seed 87 reproduced
+        # the historical two assertions in five consecutive standalone runs.
+        # Apply it only to that test, without editing the package source.
         build_engine = "none"
-        probe = (
-            "seed=0; found=; "
-            "while [ \"$seed\" -le 500 ]; do "
-            "out=$(/usr/bin/perl -Iswig/perl5/.libs -Iswig/perl5 "
-            "-e 'srand(shift @ARGV); "
-            "do \"./swig/perl5/t/test_hash_counter.t\"; die $@ if $@' "
-            "\"$seed\" . 2>&1); "
-            "rc=$?; "
-            "if [ \"$rc\" -ne 0 ]; then "
-            "found=$seed; "
-            "printf 'JELLYFISH_SEED first_failure=%s exit=%s\\n%s\\n' "
-            "\"$seed\" \"$rc\" \"$out\"; break; "
-            "fi; seed=$((seed+1)); done; "
-            "if [ -n \"$found\" ]; then "
-            "i=1; while [ \"$i\" -le 5 ]; do "
-            "out=$(/usr/bin/perl -Iswig/perl5/.libs -Iswig/perl5 "
-            "-e 'srand(shift @ARGV); "
-            "do \"./swig/perl5/t/test_hash_counter.t\"; die $@ if $@' "
-            "\"$found\" . 2>&1); "
-            "rc=$?; "
-            "printf 'JELLYFISH_SEED confirm=%s seed=%s exit=%s\\n' "
-            "\"$i\" \"$found\" \"$rc\"; "
-            "i=$((i+1)); done; "
-            "else echo JELLYFISH_SEED no_failure_through=500; fi"
+        (runtime / "input/BuildbenchJellyfishSeed.pm").write_text(
+            "package BuildbenchJellyfishSeed;\n"
+            "INIT { srand(87) if $0 =~ m{(?:^|/)test_hash_counter\\.t$}; }\n"
+            "1;\n",
+            encoding="utf-8",
         )
-        command = unprivileged_build_command(runtime, command, after_success=probe)
+        command = unprivileged_build_command(
+            runtime,
+            "PERL5LIB=/usr/src/packages/SOURCES "
+            "PERL5OPT=-MBuildbenchJellyfishSeed " + command,
+        )
         conditions["build_user"] = "abuild"
     elif case_id in AMD64_NATIVE_BOOTSTRAP:
         build_engine = "none"
@@ -623,9 +608,7 @@ def prepare(case_dir, runtime, settings):
     if case_id == PYFFTW:
         conditions["attempts"] = max(int(conditions.get("attempts", 1)), 5)
     if case_id == JELLYFISH:
-        # The supplemental seed sweep does not change the package build's
-        # pass/fail status or the original test source.
-        conditions["attempts"] = 1
+        conditions["attempts"] = 2
     if case_id == V2RAY_CORE:
         # Both historical socket failures can occur before the child process
         # listens; the tests only sleep two seconds after starting it. The
