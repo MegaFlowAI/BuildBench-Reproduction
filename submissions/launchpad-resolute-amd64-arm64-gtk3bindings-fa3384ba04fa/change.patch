@@ -1,0 +1,23 @@
+--- a/Makefile
++++ b/Makefile
+@@ -9,7 +9,13 @@
+  -FU${UNITS_DIR}\
+  -FE.\
+ 
+-all:${UNITS_DIR}/gtk3.ppu ${UNITS_DIR}/pangocairo1.ppu
++# The Free Pascal compiler writes all units it compiles into the shared
++# -FU output directory, so two concurrent fpc invocations clobber each
++# other's intermediate files (internal compiler error / I/O error).
++# Build the top-level units sequentially.
++all:
++	${MAKE} ${UNITS_DIR}/gtk3.ppu
++	${MAKE} ${UNITS_DIR}/pangocairo1.ppu
+ 
+ install: all install-binaries install-sources
+ 
+@@ -26,4 +32,4 @@
+ clean:
+ 	${RM} -r units
+ 
+-.PHONY: clean
++.PHONY: all clean
