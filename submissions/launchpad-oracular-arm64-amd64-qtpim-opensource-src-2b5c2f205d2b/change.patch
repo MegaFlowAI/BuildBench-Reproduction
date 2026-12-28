@@ -1,0 +1,18 @@
+--- a/src/plugins/contacts/memory/qcontactmemorybackend.cpp
++++ b/src/plugins/contacts/memory/qcontactmemorybackend.cpp
+@@ -999,7 +999,14 @@
+     }
+ 
+     *error = operationError;
+-    d->emitSharedSignals(&changeSet);
++    // Emit signals only after the operation has fully completed, and guard
++    // against re-entrancy: emitting shared signals may synchronously invoke
++    // slots that start further requests on this engine.
++    if (!d->m_emittingSignals) {
++        d->m_emittingSignals = true;
++        d->emitSharedSignals(&changeSet);
++        d->m_emittingSignals = false;
++    }
+     // return false if some error occurred
+     return (*error == QContactManager::NoError);
+ }
