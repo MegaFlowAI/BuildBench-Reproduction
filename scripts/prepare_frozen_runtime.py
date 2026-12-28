@@ -521,11 +521,9 @@ def prepare(case_dir, runtime, settings):
         )
         conditions["build_user"] = "abuild"
         if case_id == EZTRACE:
-            # Avoid another two 1500-second CTest stalls if ptrace is still
-            # denied despite the runner-side Yama preflight. The one-CPU
-            # profile amplified the unrelated OTF2 trace-directory errors;
-            # use the original worker profile for further independent runs.
-            conditions.update({"timeout": 3600, "attempts": 5})
+            # Probe the original PTRACE_ATTACH denial in a full package build.
+            # One attempt avoids repeating multiple 1500-second CTest stalls.
+            conditions.update({"timeout": 7200, "attempts": 1})
         elif case_id == FENICS:
             # The replay passes MPI tests but Graphviz/Doxygen generates an
             # invalid PDF before the historical fakeroot stage. Limit the

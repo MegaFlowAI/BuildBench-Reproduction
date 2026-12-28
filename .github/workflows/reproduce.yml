@@ -63,13 +63,13 @@ jobs:
           BUNDLE: ${{ runner.temp }}/buildbench-bundle
           WORK: ${{ runner.temp }}/buildbench-work
         run: python3 scripts/collect_evidence.py start "$CASE_ID" "$WORK" "$BUNDLE"
-      - name: 对齐 eztrace 进程追踪策略
+      - name: 对齐 eztrace 进程追踪限制
         if: matrix.case == 'launchpad-noble-arm64-amd64-eztrace-6704f0f70e95'
         run: |
           set -euo pipefail
           cat /proc/sys/kernel/yama/ptrace_scope
-          sudo sysctl -w kernel.yama.ptrace_scope=0
-          test "$(cat /proc/sys/kernel/yama/ptrace_scope)" = 0
+          sudo sysctl -w kernel.yama.ptrace_scope=1
+          test "$(cat /proc/sys/kernel/yama/ptrace_scope)" = 1
       - name: 准备 qtcontacts 超时线程栈采集
         if: matrix.case == 'launchpad-oracular-amd64-arm64-qtcontacts-sqlite-40ab5e5a848d'
         run: |
