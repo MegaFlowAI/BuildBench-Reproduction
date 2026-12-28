@@ -1010,12 +1010,14 @@ class InputTests(unittest.TestCase):
             self.assertNotEqual(target, diagnostics("error: unrelated "))
             self.assertNotEqual(target, diagnostics("", extra="semop(1): encountered an error: Invalid argument\n"))
 
-    def test_html_lto_race_accepts_both_corruption_outcomes(self):
+    def test_html_lto_race_requires_full_resolution_error_chain(self):
         official = [
             "gcc -flto=auto -o cexport cexport.o -lcurl",
             "lto1: internal compiler error: resolution sub id 0x1 not in object file",
             "gcc -flto=auto -o cexport cexport.o -lcurl",
             "lto-wrapper: fatal error: gcc returned 1 exit status",
+            "/usr/bin/ld: error: lto-wrapper failed",
+            "collect2: error: ld returned 1 exit status",
         ]
         replay = [
             "gcc -flto=auto -o cexport cexport.o -lcurl",
@@ -1027,7 +1029,8 @@ class InputTests(unittest.TestCase):
         actual = compare.html_lto_race_signature(replay)
         self.assertTrue(historical["matched"])
         self.assertEqual(historical["outcome"], "lto_resolution_corruption")
-        self.assertTrue(actual["matched"])
+        self.assertFalse(compare.html_lto_race_signature(official[:-1])["matched"])
+        self.assertFalse(actual["matched"])
         self.assertEqual(actual["outcome"], "lto_debug_info_corruption")
 
     def test_grub_cmp_signature_normalizes_byte_and_char_wording(self):

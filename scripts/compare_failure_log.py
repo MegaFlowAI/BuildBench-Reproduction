@@ -184,20 +184,23 @@ def canonicalize_missing_dot(diagnostics):
 
 
 def html_lto_race_signature(lines):
-    """Identify both observed outcomes of concurrent links writing one LTO output."""
+    """Require the official LTO resolution failure, not another linker race."""
     concurrent_links = sum(" -o cexport cexport.o " in line and "-flto" in line for line in lines)
-    resolution_corruption = (
-        any("lto1: internal compiler error: resolution sub id " in line and
-            " not in object file" in line for line in lines)
-        and any("lto-wrapper: fatal error:" in line for line in lines)
+    chain = (
+        "lto1: internal compiler error: resolution sub id <address> not in object file",
+        "lto-wrapper: fatal error: gcc returned 1 exit status",
+        "/bin/ld: error: lto-wrapper failed",
+        "collect2: error: ld returned 1 exit status",
     )
+    messages = iter(map(normalize, lines))
+    resolution_corruption = all(message in messages for message in chain)
     debug_info_corruption = (
         any(".debug_info" in line and "undefined reference to `cexport.c." in line
             for line in lines)
         and any("collect2: error: ld returned 1 exit status" in line for line in lines)
     )
     return {
-        "matched": concurrent_links >= 2 and (resolution_corruption or debug_info_corruption),
+        "matched": concurrent_links >= 2 and resolution_corruption and not debug_info_corruption,
         "concurrent_cexport_links": concurrent_links,
         "outcome": ("lto_resolution_corruption" if resolution_corruption else
                     "lto_debug_info_corruption" if debug_info_corruption else None),
@@ -579,14 +582,8 @@ def main() -> int:
             "historical": historical_race,
             "actual": actual_race,
         }
-        if verdict["concurrent_lto_race"]["matched"]:
-            # GCC can expose the same shared-output corruption either while
-            # reading LTO resolution records or while resolving debug info.
-            # Keep the two concrete outcomes in the verdict; equate only the
-            # root-cause token used by the generic diagnostic checks below.
-            ref_diag = Counter(["concurrent cexport LTO output corruption"])
-            replay_diag = Counter(["concurrent cexport LTO output corruption"])
-            verdict["diagnostic_scope"] = "same_concurrent_lto_output_corruption"
+        if not verdict["concurrent_lto_race"]["matched"]:
+            reasons.append("cexport 并行链接未出现官方完整 LTO resolution 错误链")
     if case_id == GRUB2_SIGNED:
         with reference_cleaned.open(encoding="utf-8") as log:
             historical_grub = grub2_signed_failure_signature(log)
