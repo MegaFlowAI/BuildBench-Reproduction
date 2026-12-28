@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,6 +5,13 @@
+ export DH_VERBOSE=1
+ export DH_OPTIONS=-v
+ 
++# On arm64 the toolchain adds -z gcs (via -mbranch-protection=standard), and
++# upstream's Make.defaults passes -Wl,--fatal-warnings.  Any dependency that
++# lacks the GCS property note (e.g. libpopt) then turns the linker's GCS
++# warning into a hard error.  Downgrade that diagnostic for arm64 builds.
++ifeq ($(DEB_HOST_ARCH),arm64)
++        DEB_LDFLAGS_MAINT_APPEND=-Wl,-z,gcs-report-dynamic=none
++endif
+ ifeq ($(DEB_TARGET_ARCH),arm64)
+         DEB_LDFLAGS_MAINT_APPEND=-Wl,-z,gcs-report-dynamic=none
+ endif
