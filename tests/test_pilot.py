@@ -639,8 +639,28 @@ class InputTests(unittest.TestCase):
             conditions = pilot.read_json(settings)["reproduction_conditions"]
             self.assertEqual(conditions["cpuset"], "0-1")
             self.assertNotIn("cpus", conditions)
-            self.assertEqual(conditions["attempts"], 3)
-            self.assertIn("exec su -s /bin/sh abuild", (runtime / "input/buildbench-runtime").read_text())
+            self.assertEqual(conditions["attempts"], 1)
+            helper = (runtime / "input/buildbench-runtime").read_text()
+            self.assertIn("exec su -s /bin/sh abuild", helper)
+            self.assertIn("/usr/src/packages/SOURCES/buildbench-qtorganizer-retry", helper)
+            retry = (runtime / "input/buildbench-qtorganizer-retry").read_text()
+            self.assertIn("-R '^recurrence-test$' --output-on-failure", retry)
+            self.assertIn("targeted recurrence-test repeat", retry)
+            subprocess.run(
+                ["sh", "-n", str(runtime / "input/buildbench-runtime"),
+                 str(runtime / "input/buildbench-qtorganizer-retry")],
+                check=True,
+            )
+            settings_data = pilot.read_json(settings)
+            self.assertEqual(
+                settings_data["runtime_statistical_repetition"],
+                {
+                    "test": "recurrence-test",
+                    "full_suite_runs": 1,
+                    "targeted_max_runs": 31,
+                    "fresh_dbus_and_eds_per_run": True,
+                },
+            )
 
     def test_gloo_cuda_restores_recorded_path(self):
         cid = "launchpad-mantic-amd64-arm64-gloo-cuda-4c238c853c4d"

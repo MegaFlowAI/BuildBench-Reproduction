@@ -24,6 +24,7 @@ LUA_LUV = "launchpad-noble-arm64-amd64-lua-luv-e9dbd90452a8"
 COWSQL = "launchpad-noble-arm64-amd64-cowsql-cfbcbf2fa889"
 DNSCAP = "launchpad-resolute-arm64-amd64-dnscap-1198fcbd04b6"
 QTORGANIZER_EDS = "launchpad-oracular-arm64-amd64-qtorganizer-eds-3a12a7097a09"
+QTORGANIZER_TARGET_REPEATS = 32
 JELLYFISH = "launchpad-noble-arm64-amd64-jellyfish-8dcccdb01571"
 PYINSTRUMENT = "launchpad-resolute-arm64-amd64-python-pyinstrument-b6735db865a5"
 PYPPMD = "launchpad-oracular-arm64-amd64-python-pyppmd-2779251761a8"
@@ -267,6 +268,43 @@ def dqlite_recorded_seed_command(runtime, command):
     )
     helper.chmod(0o755)
     return "/usr/src/packages/SOURCES/buildbench-runtime"
+
+
+def qtorganizer_eds_command(runtime, command):
+    """Repeat the original EDS test through CTest until its lost-add race shows."""
+    retry = runtime / "input/buildbench-qtorganizer-retry"
+    retry.write_text(
+        "#!/bin/sh\nset -u\n"
+        "build=\n"
+        "for candidate in /usr/src/packages/BUILD/obj-*; do\n"
+        "  if [ -f \"$candidate/CTestTestfile.cmake\" ]; then build=$candidate; break; fi\n"
+        "done\n"
+        "[ -n \"$build\" ] || { echo '[buildbench-qtorganizer] CTest build directory missing'; exit 2; }\n"
+        "cd \"$build\" || exit 2\n"
+        "n=1\n"
+        f"while [ \"$n\" -lt {QTORGANIZER_TARGET_REPEATS} ]; do\n"
+        "  n=$((n + 1))\n"
+        "  log=$(mktemp /tmp/buildbench-qtorganizer.XXXXXXXX)\n"
+        "  echo \"[buildbench-qtorganizer] targeted recurrence-test repeat "
+        f"$n/{QTORGANIZER_TARGET_REPEATS}\"\n"
+        "  /usr/bin/ctest --force-new-ctest-process --verbose -j1 "
+        "-R '^recurrence-test$' --output-on-failure >\"$log\" 2>&1\n"
+        "  status=$?\n"
+        "  if [ \"$status\" -ne 0 ]; then\n"
+        "    cat \"$log\"\n"
+        "    rm -f \"$log\"\n"
+        "    exit \"$status\"\n"
+        "  fi\n"
+        "  rm -f \"$log\"\n"
+        "done\n"
+        "exit 0\n",
+        encoding="utf-8",
+    )
+    retry.chmod(0o755)
+    return unprivileged_build_command(
+        runtime,
+        command + " && /usr/src/packages/SOURCES/buildbench-qtorganizer-retry",
+    )
 
 
 def mlmmj_command(runtime, command):
@@ -992,11 +1030,11 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
         conditions.update(historical["variants"]["pinned-three"])
         conditions["attempts"] = 2
     elif case_id == QTORGANIZER_EDS:
-        # Launchpad's session bus has uid=2001; OBS previously launched EDS
-        # as uid=0. Run both the source registry and test unprivileged.
-        command = unprivileged_build_command(runtime, command)
+        # Launchpad's session bus is unprivileged. Keep the original EDS
+        # harness and repeat only recurrence-test if the suite initially passes.
+        command = qtorganizer_eds_command(runtime, command)
         conditions.update(historical["variants"]["two-cpu-affinity"])
-        conditions.update({"build_user": "abuild", "attempts": 3})
+        conditions.update({"build_user": "abuild", "attempts": 1})
     elif case_id == LIBMAUS2:
         command = (
             "mount -t tmpfs -o ro,nosuid,nodev,noexec historical-cache-mask "
@@ -1288,7 +1326,14 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
                 "targeted_max_runs": DQLITE_TARGET_REPEATS - 1,
                 "seed": 3680394044,
             }
-            if case_id == DQLITE else None
+            if case_id == DQLITE else
+            {
+                "test": "recurrence-test",
+                "full_suite_runs": 1,
+                "targeted_max_runs": QTORGANIZER_TARGET_REPEATS - 1,
+                "fresh_dbus_and_eds_per_run": True,
+            }
+            if case_id == QTORGANIZER_EDS else None
         ),
         "runtime_recipe_adjustment": recipe_adjustment,
         "runtime_dependency_resolution_adjustment": (
