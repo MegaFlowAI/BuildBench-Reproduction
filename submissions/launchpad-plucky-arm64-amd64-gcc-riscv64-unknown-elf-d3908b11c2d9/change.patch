@@ -1,0 +1,26 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -31,7 +31,7 @@
+ src_dir=$(upstream_dir)
+ build_dir=build
+ 
+-export DEB_BUILD_MAINT_OPTIONS=hardening=+all,-format
++export DEB_BUILD_MAINT_OPTIONS=hardening=+all,-format,-cf-protection
+ ifeq ($(DEB_BUILD_ARCH),mips64el)
+ export DEB_CFLAGS_APPEND=-mxgot
+ export DEB_CXXFLAGS_APPEND=-mxgot
+@@ -41,6 +41,14 @@
+ export DEB_CXXFLAGS_APPEND=-mlong-jump-table-offsets
+ endif
+ build_flags:=$(shell dpkg-buildflags --export=configure) INHIBIT_LIBC_CFLAGS="-DUSE_TM_CLONE_REGISTRY=0"
++
++# The hardening flags computed for the build (host) architecture must not be
++# applied to the cross compiler we are building: the target (riscv64-unknown-elf)
++# does not support e.g. -fcf-protection, which breaks the cc1 self-test.
++unexport CFLAGS
++unexport CXXFLAGS
++unexport CPPFLAGS
++unexport LDFLAGS
+ 
+ target_tools=\
+ 	AR_FOR_TARGET=$(target)-ar \
