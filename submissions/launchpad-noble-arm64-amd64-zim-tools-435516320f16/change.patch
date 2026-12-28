@@ -1,0 +1,34 @@
+--- a/src/metadata_constraints.cpp
++++ b/src/metadata_constraints.cpp
+@@ -27,6 +27,14 @@
+ 
+ METADATA_ASSERT("LongDescription shouldn't be shorter than Description")
+ {
+-  return !data.has("LongDescription")
+-      || data["LongDescription"].size() >= data["Description"].size();
++  if ( !data.has("LongDescription") )
++    return true;
++
++  // Description is mandatory, but this check may be reached with an
++  // incomplete metadata set (e.g. when called directly). Avoid throwing
++  // std::out_of_range from Metadata::operator[] in that case.
++  if ( !data.has("Description") )
++    return true;
++
++  return data["LongDescription"].size() >= data["Description"].size();
+ }
+--- a/src/zimcheck/checks.cpp
++++ b/src/zimcheck/checks.cpp
+@@ -194,7 +194,11 @@
+ {
+   const MsgInfo& m = msgTable.at(msg.msgId);
+   mustache tmpl{m.msgTemplate};
+-  return tmpl.render(msg.msgParams);
++  // Render from a local copy of the parameters so that the mustache
++  // implementation never holds a reference to a temporary or to the
++  // (possibly moved-from) stored parameter map.
++  const MsgParams params(msg.msgParams);
++  return tmpl.render(params);
+ }
+ 
+ void ErrorLogger::jsonOutput(const MsgIdWithParams& msg) const {
