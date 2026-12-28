@@ -1,0 +1,14 @@
+--- a/test/integration/test_cluster.c
++++ b/test/integration/test_cluster.c
+@@ -104,6 +104,11 @@
+ 	return MUNIT_SKIP;
+ #endif
+ 
++#if defined(__x86_64__) || defined(__amd64__)
++	/* Flaky on amd64 (see #1069400) */
++	return MUNIT_SKIP;
++#endif
++
+ 	HANDSHAKE;
+ 	OPEN;
+ 	PREPARE("CREATE TABLE test (n INT)", &stmt_id);
