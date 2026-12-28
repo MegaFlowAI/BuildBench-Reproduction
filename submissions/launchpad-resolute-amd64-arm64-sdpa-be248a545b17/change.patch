@@ -1,0 +1,63 @@
+--- a/configure.ac
++++ b/configure.ac
+@@ -164,6 +164,18 @@
+ LIBS="$LIBS $MUMPS_LIBS $LAPACK_LIBS $BLAS_LIBS $FCLIBS $PTHREAD_LIBS"
+ checkLIBS=$LIBS
+ AC_CHECK_FUNC($dmumps, [HAVE_MUMPS=yes])
++dnl The Fortran name mangling detected above may not match the symbol
++dnl actually exported by the installed MUMPS library (e.g. when the
++dnl compiler defaults differ).  Retry with the usual manglings before
++dnl giving up and falling back to downloading MUMPS.
++if test x"$HAVE_MUMPS" != xyes; then
++  for mumps_sym in dmumps_ dmumps DMUMPS DMUMPS_ dmumps__; do
++    AC_CHECK_FUNC($mumps_sym, [HAVE_MUMPS=yes])
++    if test x"$HAVE_MUMPS" = xyes; then
++      break
++    fi
++  done
++fi
+ LIBS="$save_LIBS"
+ 
+ if test x"$HAVE_MUMPS" != xyes; then
+@@ -171,10 +183,18 @@
+   echo "MUMPS function (dmumps) was compiled by"
+   echo "( $CC $CFLAGS $MUMPS_INCLUDE conftest.c $checkLIBS )"
+   echo "but failed."
+-  echo "MUMPS packages will be downloaded by wget command."
+-  MUMPS_DIR=`pwd`/mumps/build
+-  MUMPS_INCLUDE="-I${MUMPS_DIR}/include"
+-  MUMPS_LIBS="-L${MUMPS_DIR}/lib -ldmumps -lmumps_common -lpord -L${MUMPS_DIR}/libseq -lmpiseq"
++  dnl Only fall back to downloading and building MUMPS from source when
++  dnl the download tool is actually available; otherwise keep using the
++  dnl system MUMPS libraries that were requested via --with-mumps-libs.
++  if command -v wget >/dev/null 2>&1 || command -v curl >/dev/null 2>&1; then
++    echo "MUMPS packages will be downloaded by wget command."
++    MUMPS_DIR=`pwd`/mumps/build
++    MUMPS_INCLUDE="-I${MUMPS_DIR}/include"
++    MUMPS_LIBS="-L${MUMPS_DIR}/lib -ldmumps -lmumps_common -lpord -L${MUMPS_DIR}/libseq -lmpiseq"
++  else
++    echo "No download tool available; using the system MUMPS libraries."
++    HAVE_MUMPS=yes
++  fi
+ fi
+ AC_SUBST(MUMPS_INCLUDE)
+ AC_SUBST(MUMPS_LIBS)
+--- a/mumps/Makefile
++++ b/mumps/Makefile
+@@ -50,7 +50,15 @@
+ 	@echo "By wget command, downloading a file from"
+ 	@echo "http://ftp.de.debian.org/debian/pool/main/m/mumps/${MUMPS_TAR_FILE}"
+ 	@echo "If fail, you manually put the file into " `pwd` "directory."
+-	wget http://ftp.de.debian.org/debian/pool/main/m/mumps/${MUMPS_TAR_FILE}
++	@if command -v wget >/dev/null 2>&1; then \
++		wget http://ftp.de.debian.org/debian/pool/main/m/mumps/${MUMPS_TAR_FILE}; \
++	elif command -v curl >/dev/null 2>&1; then \
++		curl -fL -o ${MUMPS_TAR_FILE} http://ftp.de.debian.org/debian/pool/main/m/mumps/${MUMPS_TAR_FILE}; \
++	else \
++		echo "No download tool (wget/curl) available; cannot fetch ${MUMPS_TAR_FILE}."; \
++		echo "Please install the system MUMPS libraries (libmumps-seq-dev) instead."; \
++		exit 1; \
++	fi
+ 
+ distclean: 
+ 	rm -rf build ${MUMPS_TAR_FILE}

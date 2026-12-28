@@ -1,0 +1,35 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,6 +2,15 @@
+ 
+ #export DH_VERBOSE=1
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
++
++# (x)mbmon talks to the hardware through x86 port I/O (inb/outb/iopl and
++# <sys/io.h>), so it can only be built for x86 architectures.  On any other
++# architecture there is nothing to build, so skip the upstream build entirely
++# instead of failing on the missing <sys/io.h>.
++DEB_HOST_ARCH ?= $(shell dpkg-architecture -qDEB_HOST_ARCH)
++X86_ARCHES := amd64 i386
++
++ifneq ($(filter $(DEB_HOST_ARCH),$(X86_ARCHES)),)
+ 
+ %:
+ 	dh $@
+@@ -15,3 +24,16 @@
+ # Thus do not:
+ # install -D -o root -g adm -m 4555 -c -p mbmon /usr/bin/mbmon
+ # install -D -o root -g adm -m 4555 -c -p xmbmon /usr/bin/xmbmon
++
++else
++
++%:
++	dh $@
++
++override_dh_auto_configure:
++override_dh_auto_build:
++override_dh_auto_test:
++override_dh_auto_install:
++override_dh_auto_clean:
++
++endif
