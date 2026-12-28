@@ -1,0 +1,23 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,7 +1,19 @@
+ #!/usr/bin/make -f
+ 
+ # https://launchpad.net/bugs/2144301
+-export DEB_SETUP_GHC_CONFIGURE_ARGS := --datasubdir=taffybar --ghc-options='-fllvm -optl -z -optl relro'
++# The LLVM backend is only needed to work around the LTO issue on the
++# architectures where it was observed.  On x86_64 the LLVM backend emits
++# non-PIC code, which breaks the shared object link performed by haddock
++# (relocation R_X86_64_PC32 ... recompile with -fPIC), so keep the native
++# code generator there.
++DEB_SETUP_GHC_CONFIGURE_ARGS := --datasubdir=taffybar --ghc-options='-optl -z -optl relro'
++
++ifeq ($(DEB_HOST_ARCH),amd64)
++else
++DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-options='-fllvm'
++endif
++
++export DEB_SETUP_GHC_CONFIGURE_ARGS
+ 
+ %:
+ 	dh $@
