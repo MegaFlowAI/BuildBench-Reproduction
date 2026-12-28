@@ -668,6 +668,13 @@ class InputTests(unittest.TestCase):
             self.assertIn("targeted recurrence-test repeat", retry)
             self.assertIn('exec "$binary" testCreateDailyEvent "\\$@"', retry)
             self.assertIn('sed -i "s|$binary|$wrapper|g" "$testfile"', retry)
+            self.assertIn("BUILDBENCH_QTED_DELAY_START_MS=1000", retry)
+            self.assertIn("/tmp/buildbench-qtorganizer-view-start.so", retry)
+            interposer = (
+                runtime / "input/buildbench-qtorganizer-view-start.c"
+            ).read_text(encoding="utf-8")
+            self.assertIn('strstr(caller.dli_fname, "libedata-cal")', interposer)
+            self.assertIn("usleep(start->delay_ms * 1000)", interposer)
             subprocess.run(
                 ["sh", "-n", str(runtime / "input/buildbench-runtime"),
                  str(runtime / "input/buildbench-qtorganizer-retry")],
@@ -679,10 +686,11 @@ class InputTests(unittest.TestCase):
                 {
                     "test": "recurrence-test",
                     "full_suite_runs": 1,
-                    "targeted_max_runs": 512,
+                    "targeted_max_runs": 16,
                     "target_test_function": "testCreateDailyEvent",
                     "fresh_dbus_and_eds_per_run": True,
                     "temporary_generated_ctest_wrapper": True,
+                    "view_start_worker_delay_ms": 1000,
                 },
             )
 

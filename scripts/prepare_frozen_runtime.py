@@ -24,7 +24,8 @@ LUA_LUV = "launchpad-noble-arm64-amd64-lua-luv-e9dbd90452a8"
 COWSQL = "launchpad-noble-arm64-amd64-cowsql-cfbcbf2fa889"
 DNSCAP = "launchpad-resolute-arm64-amd64-dnscap-1198fcbd04b6"
 QTORGANIZER_EDS = "launchpad-oracular-arm64-amd64-qtorganizer-eds-3a12a7097a09"
-QTORGANIZER_TARGET_REPEATS = 512
+QTORGANIZER_TARGET_REPEATS = 16
+QTORGANIZER_VIEW_START_DELAY_MS = 1000
 JELLYFISH = "launchpad-noble-arm64-amd64-jellyfish-8dcccdb01571"
 PYINSTRUMENT = "launchpad-resolute-arm64-amd64-python-pyinstrument-b6735db865a5"
 PYPPMD = "launchpad-oracular-arm64-amd64-python-pyppmd-2779251761a8"
@@ -289,6 +290,54 @@ def dqlite_recorded_seed_command(runtime, command):
 
 def qtorganizer_eds_command(runtime, command):
     """Repeat only the failing EDS test function through the original CTest path."""
+    interposer = runtime / "input/buildbench-qtorganizer-view-start.c"
+    interposer.write_text(
+        "#define _GNU_SOURCE\n"
+        "#include <dlfcn.h>\n"
+        "#include <stdlib.h>\n"
+        "#include <string.h>\n"
+        "#include <unistd.h>\n"
+        "\n"
+        "typedef struct _GThread GThread;\n"
+        "typedef void *(*GThreadFunc)(void *);\n"
+        "typedef GThread *(*NewThreadFunc)(const char *, GThreadFunc, void *);\n"
+        "\n"
+        "struct delayed_start {\n"
+        "    GThreadFunc func;\n"
+        "    void *data;\n"
+        "    unsigned int delay_ms;\n"
+        "};\n"
+        "\n"
+        "static void *delayed_thread(void *opaque) {\n"
+        "    struct delayed_start *start = opaque;\n"
+        "    GThreadFunc func = start->func;\n"
+        "    void *data = start->data;\n"
+        "    usleep(start->delay_ms * 1000);\n"
+        "    free(start);\n"
+        "    return func(data);\n"
+        "}\n"
+        "\n"
+        "GThread *g_thread_new(const char *name, GThreadFunc func, void *data) {\n"
+        "    static NewThreadFunc real_new;\n"
+        "    Dl_info caller;\n"
+        "    const char *delay = getenv(\"BUILDBENCH_QTED_DELAY_START_MS\");\n"
+        "    if (!real_new)\n"
+        "        real_new = (NewThreadFunc)dlsym(RTLD_NEXT, \"g_thread_new\");\n"
+        "    if (delay && *delay && dladdr(__builtin_return_address(0), &caller) &&\n"
+        "        caller.dli_fname && strstr(caller.dli_fname, \"libedata-cal\") &&\n"
+        "        func && data) {\n"
+        "        struct delayed_start *start = malloc(sizeof(*start));\n"
+        "        if (start) {\n"
+        "            start->func = func;\n"
+        "            start->data = data;\n"
+        "            start->delay_ms = (unsigned int)strtoul(delay, NULL, 10);\n"
+        "            return real_new(name, delayed_thread, start);\n"
+        "        }\n"
+        "    }\n"
+        "    return real_new(name, func, data);\n"
+        "}\n",
+        encoding="utf-8",
+    )
     retry = runtime / "input/buildbench-qtorganizer-retry"
     retry.write_text(
         "#!/bin/sh\nset -u\n"
@@ -302,8 +351,14 @@ def qtorganizer_eds_command(runtime, command):
         "[ -f \"$testfile\" ] && [ -x \"$binary\" ] || exit 2\n"
         "wrapper=$(mktemp /tmp/buildbench-qtorganizer-target.XXXXXXXX)\n"
         "backup=\"$wrapper.ctest\"\n"
+        "cc -shared -fPIC -O2 -Wall -Werror "
+        "-o /tmp/buildbench-qtorganizer-view-start.so "
+        "/usr/src/packages/SOURCES/buildbench-qtorganizer-view-start.c -ldl || exit 2\n"
         "cp \"$testfile\" \"$backup\"\n"
-        "restore() { cp \"$backup\" \"$testfile\"; rm -f \"$wrapper\" \"$backup\"; }\n"
+        "restore() {\n"
+        "  cp \"$backup\" \"$testfile\"\n"
+        "  rm -f \"$wrapper\" \"$backup\" /tmp/buildbench-qtorganizer-view-start.so\n"
+        "}\n"
         "trap restore 0\n"
         "trap 'exit 1' 1 2 15\n"
         "cat >\"$wrapper\" <<EOF\n"
@@ -319,7 +374,9 @@ def qtorganizer_eds_command(runtime, command):
         "  log=$(mktemp /tmp/buildbench-qtorganizer.XXXXXXXX)\n"
         "  echo \"[buildbench-qtorganizer] targeted recurrence-test repeat "
         f"$n/{QTORGANIZER_TARGET_REPEATS}\"\n"
-        "  /usr/bin/ctest --force-new-ctest-process --verbose -j1 "
+        f"  BUILDBENCH_QTED_DELAY_START_MS={QTORGANIZER_VIEW_START_DELAY_MS} "
+        "LD_PRELOAD=/tmp/buildbench-qtorganizer-view-start.so "
+        "/usr/bin/ctest --force-new-ctest-process --verbose -j1 "
         "-R '^recurrence-test$' --output-on-failure >\"$log\" 2>&1\n"
         "  status=$?\n"
         "  if [ \"$status\" -ne 0 ]; then\n"
@@ -1415,6 +1472,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
                 "target_test_function": "testCreateDailyEvent",
                 "fresh_dbus_and_eds_per_run": True,
                 "temporary_generated_ctest_wrapper": True,
+                "view_start_worker_delay_ms": QTORGANIZER_VIEW_START_DELAY_MS,
             }
             if case_id == QTORGANIZER_EDS else None
         ),
