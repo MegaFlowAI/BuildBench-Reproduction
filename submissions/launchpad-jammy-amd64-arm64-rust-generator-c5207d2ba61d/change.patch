@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,6 +1,13 @@
+ #!/usr/bin/make -f
++
+ %:
+ 	dh $@ --buildsystem cargo
+ 
++# generator only supports x86_64 (hand-written x86_64 assembly and register
++# context); skip the test suite on other architectures.
++ifeq ($(DEB_HOST_ARCH),amd64)
+ override_dh_auto_test:
+ 	dh_auto_test -- test --all
++else
++override_dh_auto_test:
++endif
