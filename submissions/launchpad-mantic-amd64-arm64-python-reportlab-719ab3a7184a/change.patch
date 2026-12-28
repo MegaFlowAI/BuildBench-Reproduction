@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -55,9 +55,9 @@
+ 	    echo "fixed interpreter: $$i"; \
+ 	  fi; \
+ 	done
+-	dh_installdocs -i README.txt
++	dh_installdocs README.txt
+ 	dh_installdocs -ppython-reportlab-doc -X.buildinfo docs/*.pdf docs/build/html
+-	dh_sphinxdoc -i
++	dh_sphinxdoc
+ 	dh_installexamples -ppython-reportlab-doc demos/*
+ 	rm -rf debian/python-reportlab-doc/usr/share/doc/python-reportlab-doc/examples/tests
+ 	cp -p debian/testdemos.py debian/python-reportlab-doc/usr/share/doc/python-reportlab-doc/examples/.

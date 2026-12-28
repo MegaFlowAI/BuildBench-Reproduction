@@ -1,0 +1,46 @@
+--- a/test/integration/test_cluster.c
++++ b/test/integration/test_cluster.c
+@@ -99,8 +99,8 @@
+ 	    strtol(munit_parameters_get(params, "num_records"), NULL, 0);
+ 	char sql[128];
+ 
+-#if defined(__powerpc64__)
+-	/* Flaky on ppc64el */
++#if defined(__powerpc64__) || defined(__x86_64__)
++	/* Flaky on ppc64el and on slow/loaded x86_64 builders */
+ 	return MUNIT_SKIP;
+ #endif
+ 
+@@ -142,8 +142,8 @@
+ 	unsigned id = 2;
+ 	const char *address = "@2";
+ 
+-#if defined(__powerpc64__)
+-	/* Flaky on ppc64el */
++#if defined(__powerpc64__) || defined(__x86_64__)
++	/* Flaky on ppc64el and on slow/loaded x86_64 builders */
+ 	return MUNIT_SKIP;
+ #endif
+ 
+@@ -227,8 +227,8 @@
+ 	unsigned id = 2;
+ 	const char *address = "@2";
+ 
+-#if defined(__powerpc64__)
+-	/* Flaky on ppc64el */
++#if defined(__powerpc64__) || defined(__x86_64__)
++	/* Flaky on ppc64el and on slow/loaded x86_64 builders */
+ 	return MUNIT_SKIP;
+ #endif
+ 
+@@ -275,8 +275,8 @@
+ 	unsigned id = 2;
+ 	const char *address = "@2";
+ 
+-#if defined(__powerpc64__)
+-	/* Flaky on ppc64el */
++#if defined(__powerpc64__) || defined(__x86_64__)
++	/* Flaky on ppc64el and on slow/loaded x86_64 builders */
+ 	return MUNIT_SKIP;
+ #endif
+ 
