@@ -1,0 +1,22 @@
+--- a/tests/fakesmtpd.c
++++ b/tests/fakesmtpd.c
+@@ -67,8 +67,17 @@
+ 	me.sin_addr.s_addr = inet_addr("127.0.0.1");
+ 	/* specific interface */
+ 	me.sin_port = htons(25678);
+-	if (bind(s, (struct sockaddr *) &me, sizeof(me)) == -1)
+-		exit(EXIT_FAILURE);
++	/*
++	 * The test suite runs many test cases in parallel and each of them
++	 * starts its own fakesmtpd instance on the same port.  Retry the bind
++	 * for a while instead of failing immediately when another instance is
++	 * still shutting down and the port is momentarily in use.
++	 */
++	for (int tries = 0; bind(s, (struct sockaddr *) &me, sizeof(me)) == -1; tries++) {
++		if (tries >= 600)
++			exit(EXIT_FAILURE);
++		usleep(100000);
++	}
+ 	if (listen(s, 1) == -1)
+ 		exit(EXIT_FAILURE);
+ 
