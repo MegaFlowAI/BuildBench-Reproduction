@@ -1,0 +1,13 @@
+--- a/src/castxml-clang-compat.h
++++ b/src/castxml-clang-compat.h
+@@ -0,0 +1,10 @@
++/* Compatibility shim for clang headers whose generated AttrTokenKinds.inc
++   references keyword tokens (e.g. __arm_streaming) that are not present in
++   the installed TokenKinds.def.  Including this header before any clang
++   header makes the missing tokens available so the headers compile. */
++#ifndef CASTXML_CLANG_COMPAT_H
++#define CASTXML_CLANG_COMPAT_H
++
++#include "clang/Basic/TokenKinds.h"
++
++#endif
