@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,6 +2,11 @@
+ 
+ %:
+ 	dh $@
++
++# Upstream builds with -Werror; GCC 11 on jammy emits -Warray-parameter for
++# the aarch64-only PQClean sources (prototype uses uint8_t *, definition uses
++# uint8_t[N]).  Do not let that warning break the build.
++export DEB_CFLAGS_MAINT_APPEND = -Wno-error=array-parameter
+ 
+ override_dh_auto_configure:
+ 	dh_auto_configure -- -DBUILD_SHARED_LIBS=ON \
