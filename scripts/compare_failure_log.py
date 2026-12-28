@@ -48,6 +48,7 @@ GRUB2_SIGNED = "launchpad-focal-arm64-amd64-grub2-signed-cfe07d1b84a1"
 DQLITE = "launchpad-oracular-arm64-amd64-dqlite-73a783215973"
 RECEPTOR = "launchpad-noble-arm64-amd64-receptor-8f326a503236"
 FENICS = "launchpad-mantic-arm64-amd64-fenics-dolfinx-d7bc0ff9f8a5"
+GLOO_CUDA = "launchpad-mantic-amd64-arm64-gloo-cuda-4c238c853c4d"
 
 
 def receptor_failure_signature(path):
@@ -65,6 +66,18 @@ def receptor_failure_signature(path):
             assertions[normalize(line)] += 1
     return {"failed_tests": failed_tests, "failed_packages": failed_packages,
             "ping_assertions": assertions}
+
+
+def canonicalize_gloo_nvcc_path(diagnostics):
+    """Omit only nvcc's verbose PATH field inside the compiler-ID error."""
+    normalized = Counter()
+    for diagnostic, count in diagnostics.items():
+        if (diagnostic.startswith("CMake Error at ")
+                and "CMakeDetermineCompilerId.cmake" in diagnostic
+                and "CMakeCUDACompilerId.cu" in diagnostic):
+            diagnostic = re.sub(r"(?<=#\$ )PATH=\S+", "PATH=<environment>", diagnostic)
+        normalized[diagnostic] += count
+    return normalized
 
 
 def fenics_doxygen_signature(lines):
@@ -469,6 +482,10 @@ def main() -> int:
         replay_cleaned.write_text("\n".join(replay_lines) + "\n", encoding="utf-8")
     ref_diag = fingerprints(reference_cleaned, None, case_id=case_id)
     replay_diag = fingerprints(replay_cleaned, None, case_id=case_id)
+    if case_id == GLOO_CUDA:
+        ref_diag = canonicalize_gloo_nvcc_path(ref_diag)
+        replay_diag = canonicalize_gloo_nvcc_path(replay_diag)
+        verdict["diagnostic_normalization"] = "nvcc verbose PATH omitted from CUDA compiler-ID error"
     if case_id == GTK3BINDINGS:
         ref_diag = canonicalize_gtk3bindings(ref_diag)
         replay_diag = canonicalize_gtk3bindings(replay_diag)
