@@ -1,0 +1,26 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -7,9 +7,22 @@
+ %:
+ 	dh $@
+ 
++# BlastEm's JIT backends only exist for x86 (gen_x86.c / backend_x86.c).
++# On other architectures the build must be restricted to the portable
++# interpreter core (NEW_CORE) and the non-x86 code generator (gen_arm.c),
++# otherwise the x86-only sources are compiled and fail.
++ifeq ($(DEB_HOST_GNU_CPU),x86_64)
++BLASTEM_CPU = x86_64
++else ifeq ($(DEB_HOST_GNU_CPU),i686)
++BLASTEM_CPU = i686
++else
++BLASTEM_CPU = $(DEB_HOST_GNU_CPU)
++BLASTEM_EXTRA = NEW_CORE=1
++endif
++
+ override_dh_auto_build:
+ 	dh_auto_build -- HOST_ZLIB=1 CONFIG_PATH=/etc/blastem \
+-	CPU=$(DEB_HOST_GNU_CPU) \
++	CPU=$(BLASTEM_CPU) $(BLASTEM_EXTRA) \
+ 	DATA_PATH=/usr/share/games/blastem
+ 
+ override_dh_auto_test:
