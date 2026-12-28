@@ -623,10 +623,15 @@ class InputTests(unittest.TestCase):
             self.assertIn(
                 'if [ "$dry_run" -eq 0 ]; then\n'
                 '  echo "[buildbench-dqlite] make invoked: $*" >&2\n'
-                "fi\n"
-                "exec /usr/bin/make.buildbench-real ",
+                "fi\n",
                 helper,
             )
+            self.assertIn(
+                "[buildbench-dqlite] serializing Automake test binaries for the aio window",
+                helper,
+            )
+            self.assertIn('[ "$arg" = check ] && check_serial=1', helper)
+            self.assertIn('set -- "$@" -j1', helper)
             compiler = (runtime / "input/buildbench-dqlite-log-compiler").read_text()
             self.assertIn("[buildbench-dqlite] compiler invoked: $*", compiler)
             self.assertIn('[ "${arg##*/}" = integration-test ]', compiler)
@@ -661,6 +666,7 @@ class InputTests(unittest.TestCase):
             self.assertEqual(aio["seed"], 3680394044)
             self.assertEqual(aio["target_attempts"], 3)
             self.assertEqual(aio["target_timeout_seconds"], 60)
+            self.assertEqual(aio["automake_test_jobs"], 1)
             self.assertEqual(aio["full_suite_runs"], 1)
             self.assertEqual(aio["full_suite_timeout_seconds"], 900)
             self.assertIn("io_setup", aio["historical_trigger"])
