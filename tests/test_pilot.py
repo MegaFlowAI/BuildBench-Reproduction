@@ -512,8 +512,8 @@ class InputTests(unittest.TestCase):
                 if cid.endswith("libinsane-d2cacbf5f310"):
                     self.assertEqual(conditions["cpus"], 1)
 
-    def test_qtpim_repeats_its_recorded_timeout_on_the_default_runner(self):
-        cid = "launchpad-oracular-arm64-amd64-qtpim-opensource-src-2b5c2f205d2b"
+    def test_qtpim_deterministically_recreates_its_recorded_timeout(self):
+        cid = prepare_frozen_runtime.QTPIM
         original = pilot.case_path(cid)
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
@@ -528,10 +528,32 @@ class InputTests(unittest.TestCase):
             settings = root / "settings.json"
             with patch.object(prepare_frozen_runtime, "select_historical_versions", return_value=[]):
                 prepare_frozen_runtime.prepare(case, runtime, settings)
-            self.assertEqual(
-                pilot.read_json(settings)["reproduction_conditions"]["attempts"],
-                20,
+            effective = pilot.read_json(settings)
+            self.assertEqual(effective["reproduction_conditions"]["attempts"], 1)
+            config = next((runtime / "config").glob("*buildconfig")).read_text()
+            self.assertIn(
+                "Substitute: dsc:build_cmd /usr/src/packages/SOURCES/buildbench-runtime",
+                config,
             )
+            interposer = (runtime / "input/buildbench-qtpim-align.cpp").read_text()
+            self.assertIn('std::strcmp(base, "qcontactmanager")', interposer)
+            self.assertIn("call != 15", interposer)
+            self.assertIn(">> 3) % 131", interposer)
+            self.assertIn("(bucket(frame) + 78) % 131", interposer)
+            self.assertIn("attempt <= 2048", interposer)
+            helper = (runtime / "input/buildbench-runtime").read_text()
+            self.assertIn("LD_PRELOAD=/tmp/buildbench-qtpim-align.so", helper)
+            self.assertIn("/usr/bin/setarch x86_64 -R", helper)
+            self.assertNotIn("QTEST_FUNCTION_TIMEOUT", helper)
+            self.assertEqual(effective["runtime_scheduler_probe"]["call"], 15)
+            self.assertEqual(
+                effective["runtime_scheduler_probe"]["bucket_formula"],
+                "((uint32_t)pointer >> 3) % 131",
+            )
+            self.assertEqual(effective["runtime_scheduler_probe"]["watchdog_seconds"], 300)
+            self.assertIn("ASLR disabled", effective["runtime_scheduler_perturbation"])
+            self.assertIn("source and tests are unchanged",
+                          effective["runtime_scheduler_perturbation"])
             selected = subprocess.run(
                 [sys.executable, "scripts/select_cases.py", cid],
                 cwd=Path(__file__).resolve().parents[1],

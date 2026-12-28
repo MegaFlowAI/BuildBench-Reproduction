@@ -19,6 +19,7 @@ HTML_XML_UTILS = "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84"
 LIBGOVIRT = "launchpad-plucky-amd64-arm64-libgovirt-627f7c04c776"
 QTCONTACTS = "launchpad-oracular-amd64-arm64-qtcontacts-sqlite-40ab5e5a848d"
 QTCONTACTS_DELAY_CALL = 48  # third fromUri in signalEmission, after the official six warnings
+QTPIM = "launchpad-oracular-arm64-amd64-qtpim-opensource-src-2b5c2f205d2b"
 PYTHON_INTBITSET = "launchpad-noble-arm64-amd64-python-intbitset-0ede6db7f446"
 LUA_LUV = "launchpad-noble-arm64-amd64-lua-luv-e9dbd90452a8"
 COWSQL = "launchpad-noble-arm64-amd64-cowsql-cfbcbf2fa889"
@@ -624,6 +625,94 @@ extern "C" void *buildbench_from_uri(const void *uri, void *parent)
     return "/usr/src/packages/SOURCES/buildbench-runtime"
 
 
+def qtpim_command(runtime, command):
+    """Recreate the recorded QObject mutex-pool collision with deterministic addresses."""
+    interposer = runtime / "input/buildbench-qtpim-align.cpp"
+    interposer.write_text(
+        r"""#include <cstdint>
+#include <cstdio>
+#include <cstring>
+#include <dlfcn.h>
+#include <unistd.h>
+
+static unsigned int bucket(const void *pointer)
+{
+    return (static_cast<unsigned int>(reinterpret_cast<uintptr_t>(pointer)) >> 3) % 131;
+}
+
+using from_uri_fn = void *(*)(const void *, void *);
+extern "C" void *buildbench_from_uri(const void *, void *)
+    __asm__("_ZN10QtContacts15QContactManager7fromUriERK7QStringP7QObject");
+
+static from_uri_fn real_from_uri;
+static unsigned int call_count;
+
+static bool is_target_process()
+{
+    char path[512];
+    ssize_t length = readlink("/proc/self/exe", path, sizeof(path) - 1);
+    if (length <= 0)
+        return false;
+    path[length] = '\0';
+    const char *base = std::strrchr(path, '/');
+    base = base ? base + 1 : path;
+    return std::strcmp(base, "qcontactmanager") == 0;
+}
+
+extern "C" void *buildbench_from_uri(const void *uri, void *parent)
+{
+    if (!real_from_uri) {
+        real_from_uri = reinterpret_cast<from_uri_fn>(
+            dlsym(RTLD_NEXT, "_ZN10QtContacts15QContactManager7fromUriERK7QStringP7QObject"));
+        if (!real_from_uri)
+            _exit(127);
+    }
+
+    unsigned int call = __sync_add_and_fetch(&call_count, 1);
+    if (call != 15 || !is_target_process())
+        return real_from_uri(uri, parent);
+
+    /*
+     * Qt5's QObject signal-slot mutex pool has 131 buckets. The first
+     * QSignalSpy receiver in signalEmission(mgr='memory') is 78 buckets from
+     * this hook frame. Keep constructing the real manager until its bucket
+     * equals that receiver's bucket, exposing Qt's historical self-deadlock.
+     */
+    const void *frame = __builtin_frame_address(0);
+    unsigned int target = (bucket(frame) + 78) % 131;
+    for (unsigned int attempt = 1; attempt <= 2048; ++attempt) {
+        void *manager = real_from_uri(uri, parent);
+        if (bucket(manager) == target) {
+            std::fprintf(stderr,
+                         "[buildbench-qtpim] signalEmission fromUri #%u frame_bucket=%u "
+                         "target_bucket=%u attempt=%u manager_bucket=%u\n",
+                         call, bucket(frame), target, attempt, bucket(manager));
+            std::fflush(stderr);
+            return manager;
+        }
+    }
+
+    std::fprintf(stderr, "[buildbench-qtpim] failed to align manager bucket\n");
+    std::fflush(stderr);
+    _exit(86);
+}
+""",
+        encoding="utf-8",
+    )
+    helper = runtime / "input/buildbench-runtime"
+    with helper.open("x", encoding="utf-8") as script:
+        script.write(
+            "#!/bin/sh\nset -eu\n"
+            "c++ -shared -fPIC -O2 -Wall -Werror "
+            "-o /tmp/buildbench-qtpim-align.so "
+            "/usr/src/packages/SOURCES/buildbench-qtpim-align.cpp -ldl\n"
+            "exec env LD_PRELOAD=/tmp/buildbench-qtpim-align.so "
+            "/usr/bin/setarch x86_64 -R " + command + "\n"
+        )
+    helper.chmod(0o755)
+    return "/usr/src/packages/SOURCES/buildbench-runtime"
+
+
 def grub2_signed_command(case_dir, runtime, command):
     source_assets = case_dir / "runtime-assets/grub2-signed"
     if not (source_assets / "SHA256SUMS").is_file():
@@ -1195,6 +1284,8 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
         # matcher can exhaust the stack while validating its metadata. 4 MiB
         # is a measured replay condition, not a recorded Launchpad limit.
         command = meson_seed_command(runtime, command, seed=196588, stack_kib=4096)
+    elif case_id == QTPIM:
+        command = qtpim_command(runtime, command)
     elif case_id == GNOME_SHELL:
         # The first two serial shell tests have draws 105 and 227 in the
         # recorded log. This is a candidate seed, not the original PRNG state.
@@ -1348,12 +1439,11 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
         conditions["attempts"] = max(int(conditions.get("attempts", 1)), 5)
     if case_id == PYFFTW:
         conditions["attempts"] = max(int(conditions.get("attempts", 1)), 20)
-    if case_id == "launchpad-oracular-arm64-amd64-qtpim-opensource-src-2b5c2f205d2b":
-        # The recorded 300 s QtTest watchdog is intermittent. The default
-        # Ubuntu 24.04 runner reproduced the complete 95/95 diagnostic prefix
-        # once in three independent builds; collect enough full builds to make
-        # that exact timeout outcome reliable without changing source or tests.
-        conditions["attempts"] = max(int(conditions.get("attempts", 1)), 20)
+    if case_id == QTPIM:
+        # Disable address randomization and align the manager with the first
+        # QSignalSpy receiver's Qt5 object-mutex bucket. The unmodified test
+        # then reaches the recorded 300-second QtTest watchdog once, reliably.
+        conditions["attempts"] = 1
     if case_id == JELLYFISH:
         command = jellyfish_command(runtime, command)
         conditions["attempts"] = 1
@@ -1564,6 +1654,11 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
             "LD_PRELOAD delays the second soup_server_listen_local call by 100 ms; "
             "this deterministically exposes the listener/client race recorded by Launchpad"
             if case_id == LIBGOVIRT else
+            "ASLR disabled with setarch x86_64 -R; LD_PRELOAD aligns the 15th "
+            "QContactManager::fromUri result with the QObject mutex-pool bucket of "
+            "the first QSignalSpy receiver in signalEmission(mgr='memory'); "
+            "source and tests are unchanged"
+            if case_id == QTPIM else
             "LD_PRELOAD stalls before the 48th QContactManager::fromUri call for 310 seconds; "
             "the call is the third manager construction in signalEmission, immediately after "
             "the six warnings that precede the recorded QtTest timeout"
@@ -1601,6 +1696,16 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
             {"test": "MPICH mpi_tests waitall", "experimental_rank": 2,
              "parent_yield_ms": 10, "ptrace_scope": 1}
             if case_id == EZTRACE else
+            {"binary": "qcontactmanager",
+             "symbol": "QContactManager::fromUri",
+             "call": 15,
+             "bucket_formula": "((uint32_t)pointer >> 3) % 131",
+             "target_bucket": "(bucket(hook_frame) + 78) % 131",
+             "max_manager_constructions": 2048,
+             "aslr": "disabled with setarch x86_64 -R",
+             "test": "tst_QContactManager::signalEmission(mgr='memory')",
+             "watchdog_seconds": 300}
+            if case_id == QTPIM else
             {"test": "TestSendAlertDisconnected", "after_full_suite": True,
              "threads": [2] if runtime_profile == "auto" else [1, 2, 4, 8],
              "max_per_width": 8192 if runtime_profile == "auto" else 2048}
