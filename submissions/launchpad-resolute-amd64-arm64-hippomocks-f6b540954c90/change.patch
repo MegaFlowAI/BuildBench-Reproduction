@@ -1,0 +1,37 @@
+--- a/HippoMocks/hippomocks.h
++++ b/HippoMocks/hippomocks.h
+@@ -103,7 +103,7 @@
+ #elif defined(__APPLE__)
+ #define _HIPPOMOCKS__ENABLE_CFUNC_MOCKING_SUPPORT
+ #endif
+-#elif defined(SOME_ARM) && defined(__GNUC__)
++#elif defined(SOME_ARM) && defined(__GNUC__) && !defined(__aarch64__)
+ #define _HIPPOMOCKS__ENABLE_CFUNC_MOCKING_SUPPORT
+ 
+ // This clear-cache is *required*. The tests will fail if you remove it.
+@@ -290,6 +290,13 @@
+ 	  *(long long*)(horrible_cast<intptr_t>(origFunc) + 6) = (long long)(horrible_cast<intptr_t>(replacement));
+ 	}
+ #endif
++#elif defined(__aarch64__)
++	// AArch64: ldr x16, #8 ; br x16 ; .quad replacement
++	unsigned int *rawptr = (unsigned int *)((intptr_t)(origFunc) & (~3));
++	rawptr[0] = 0x58000050; // ldr x16, #8
++	rawptr[1] = 0xD61F0200; // br x16
++	*(unsigned long long *)(rawptr + 2) = (unsigned long long)(intptr_t)replacement;
++	__builtin___clear_cache((char *)rawptr, (char *)rawptr + 16);
+ #elif defined(SOME_ARM)
+ 	unsigned int *rawptr = (unsigned int *)((intptr_t)(origFunc) & (~3));
+ 	if ((intptr_t)origFunc & 1) {
+@@ -308,7 +315,10 @@
+   {
+ 	Unprotect _allow_write(origFunc, sizeof(backupData));
+ 	memcpy(origFunc, backupData, sizeof(backupData));
+-#ifdef SOME_ARM
++#if defined(__aarch64__)
++	unsigned int *rawptr = (unsigned int *)((intptr_t)(origFunc) & (~3));
++	__builtin___clear_cache((char *)rawptr, (char *)rawptr+16);
++#elif defined(SOME_ARM)
+ 	unsigned int *rawptr = (unsigned int *)((intptr_t)(origFunc) & (~3));
+ 	__clear_cache((char *)rawptr, (char *)rawptr+16);
+ #endif
