@@ -1,0 +1,23 @@
+--- a/src/parse.rs
++++ b/src/parse.rs
+@@ -743,7 +743,19 @@
+             .as_ref()
+             .and_then(|first_entry| first_entry.version());
+         if let Some(version) = version.as_mut() {
+-            version.increment_debian();
++            // debversion 0.2.1 (as shipped in Ubuntu noble) does not provide
++            // `Version::increment_debian`, so bump the Debian revision here.
++            let s = version.to_string();
++            let bumped = match s.rsplit_once('-') {
++                Some((upstream, rev)) => match rev.parse::<u32>() {
++                    Ok(n) => format!("{}-{}", upstream, n + 1),
++                    Err(_) => format!("{}-1", upstream),
++                },
++                None => format!("{}-1", s),
++            };
++            if let Ok(v) = bumped.parse::<Version>() {
++                *version = v;
++            }
+         }
+         EntryBuilder {
+             root: self.0.clone(),
