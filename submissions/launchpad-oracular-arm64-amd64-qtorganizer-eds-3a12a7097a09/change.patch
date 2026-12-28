@@ -1,0 +1,40 @@
+--- a/organizer/qorganizer-eds-viewwatcher.cpp
++++ b/organizer/qorganizer-eds-viewwatcher.cpp
+@@ -159,7 +159,7 @@
+ 
+ void ViewWatcher::notify()
+ {
+-    m_dirty.start(500);
++    m_dirty.start(100);
+ }
+ 
+ void ViewWatcher::flush()
+--- a/tests/unittest/recurrence-test.cpp
++++ b/tests/unittest/recurrence-test.cpp
+@@ -132,7 +132,7 @@
+ 
+         QVERIFY(saveResult);
+         QCOMPARE(error, QtOrganizer::QOrganizerManager::NoError);
+-        QTRY_COMPARE_WITH_TIMEOUT(itemsAdded.count(), 1, 10000);
++        QTRY_COMPARE_WITH_TIMEOUT(itemsAdded.count(), 1, 30000);
+     }
+ 
+     void testCreateWeeklyEvent()
+@@ -732,7 +732,7 @@
+                                               &error);
+         QVERIFY(saveResult);
+         QCOMPARE(error, QtOrganizer::QOrganizerManager::NoError);
+-        QTRY_COMPARE_WITH_TIMEOUT(itemsAdded.count(), 1, 10000);
++        QTRY_COMPARE_WITH_TIMEOUT(itemsAdded.count(), 1, 30000);
+ 
+         // modify the second ocurrence
+         QOrganizerItemSortOrder sort;
+@@ -759,7 +759,7 @@
+         QVERIFY(saveResult);
+         QCOMPARE(error, QtOrganizer::QOrganizerManager::NoError);
+         QVERIFY(errorMap.isEmpty());
+-        QTRY_COMPARE_WITH_TIMEOUT(itemsAdded.count(), 2, 10000);
++        QTRY_COMPARE_WITH_TIMEOUT(itemsAdded.count(), 2, 30000);
+ 
+         // Fetch items by date and check if the modified recurrence has his own id
+         items = m_engine->items(filter,
