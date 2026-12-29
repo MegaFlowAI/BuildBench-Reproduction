@@ -1298,8 +1298,8 @@ def eztrace_schedule(runtime, command):
     # the process that is about to exec ./waitall. In the recorded second
     # waitall run the LD_PRELOAD wrapper returns -1/EPERM for exactly one
     # attach, so the FUBAR line, the untraced target blocked in the pipe read
-    # and the 1500 s CTest alarm all come from unmodified EZTrace code. Only one
-    # tracer can claim the marker; the other ranks attach normally, print
+    # and the 1500 s CTest alarm all come from unmodified EZTrace code. Only
+    # rank 2 receives the injected error; the other ranks attach normally, print
     # "Please run with 4 processes" and exit, exactly as recorded.
     #
     # Every EZTrace MPI test also opens one OTF2 archive directory that all
@@ -1328,6 +1328,7 @@ typedef long (*ptrace_fn)(enum __ptrace_request, ...);
 
 static ptrace_fn real_ptrace;
 static char eztrace_run[160];
+static int injected_target_eperm;
 
 static const char *executable_base(char *path, size_t size)
 {
@@ -1337,6 +1338,12 @@ static const char *executable_base(char *path, size_t size)
     path[length] = '\0';
     const char *base = strrchr(path, '/');
     return base ? base + 1 : path;
+}
+
+static int is_mpich_rank_two(void)
+{
+    const char *rank = getenv("PMI_RANK");
+    return rank && strcmp(rank, "2") == 0;
 }
 
 static void stagger_launch(void)
@@ -1381,8 +1388,9 @@ long ptrace(enum __ptrace_request request, ...)
         _exit(127);
     if (request == PTRACE_ATTACH) {
         const char *target = getenv("BUILDBENCH_EZTRACE_TARGET");
-        if (target && strcmp(target, "1") == 0 &&
-            mkdir("/tmp/buildbench-eztrace-target-claim", 0700) == 0) {
+        if (target && strcmp(target, "1") == 0 && is_mpich_rank_two() &&
+            !injected_target_eperm) {
+            injected_target_eperm = 1;
             errno = EPERM;
             return -1;
         }
@@ -1484,7 +1492,6 @@ exec /usr/bin/mpirun.openmpi "$@"
         runtime, "PATH=/tmp/buildbench-eztrace-bin:$PATH " + command,
         before_su="rm -rf /tmp/buildbench-eztrace-waitalls "
                   "/tmp/buildbench-eztrace-ready-* "
-                  "/tmp/buildbench-eztrace-target-claim "
                   "/tmp/buildbench-eztrace-start-*\n"
                   "cc -shared -fPIC -Wall -Werror /usr/src/packages/SOURCES/buildbench-fork.c "
                   "-o /tmp/buildbench-fork.so -ldl\n"
@@ -2198,9 +2205,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
             if case_id == HTML_XML_UTILS else
             "anonmask test3 waits at symlink creation until test1 creates the shared link"
             if case_id == DNSCAP else
-            "the recorded second MPICH waitall lets exactly one tracer claim the "
-            "target attach and injects the recorded -1/EPERM at the ptrace "
-            "interposition boundary "
+            "injects one EPERM into MPICH rank 2 at the ptrace interposition boundary "
             "ptrace wrapper; the untraced target stays blocked in the original "
             "pipe read while the other three ranks attach, print their recorded "
             "startup messages and exit, so CTest's 1500 s alarm ends the test; "
@@ -2253,8 +2258,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
         "runtime_scheduler_probe": (
             {"test": "MPICH mpi_tests waitall, recorded second invocation only",
              "denied_rank": 2, "invocation": 2, "ranks": 4, "ptrace_scope": 1,
-             "pre_fork_dumpability_clear": True,
-             "single_target_claim": True,
+             "single_rank_denial": True,
              "staggered_launcher_start_seconds": 1,
              "openmpi_waitall_attempt_timeout_seconds": 120,
              "result_source": "LD_PRELOAD fault injection at PTRACE_ATTACH",

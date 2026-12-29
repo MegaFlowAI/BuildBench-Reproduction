@@ -585,13 +585,14 @@ class InputTests(unittest.TestCase):
                 "tokens": (
                     "request == PTRACE_ATTACH",
                     'getenv("BUILDBENCH_EZTRACE_TARGET")',
-                    'mkdir("/tmp/buildbench-eztrace-target-claim"',
+                    'getenv("PMI_RANK")',
+                    'strcmp(rank, "2") == 0',
                     "errno = EPERM",
                     "stagger_launch",
                     "return real_ptrace(request, pid, address, data);",
                 ),
                 "field": "runtime_scheduler_perturbation",
-                "description": "staggered one second per rank",
+                "description": "injects one EPERM into MPICH rank 2",
             },
             prepare_frozen_runtime.LIBCRCUTIL: {
                 "file": "buildbench-libcrcutil-stall.c",
@@ -657,6 +658,9 @@ class InputTests(unittest.TestCase):
                     self.assertIn("export LD_PRELOAD=/tmp/buildbench-fork.so", wrapper)
                     self.assertIn('export BUILDBENCH_EZTRACE_RUN="$run_id"', wrapper)
                     self.assertIn("export BUILDBENCH_EZTRACE_TARGET=1", wrapper)
+                    interposer = (runtime / "input/buildbench-fork.c").read_text()
+                    self.assertIn('getenv("PMI_RANK")', interposer)
+                    self.assertIn('strcmp(rank, "2") == 0', interposer)
                     openmpi = (runtime / "input/buildbench-mpirun-openmpi").read_text()
                     self.assertNotIn("BUILDBENCH_EZTRACE_TARGET", openmpi)
                     self.assertIn("export LD_PRELOAD=/tmp/buildbench-fork.so", openmpi)
