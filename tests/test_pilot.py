@@ -594,6 +594,17 @@ class InputTests(unittest.TestCase):
                 "field": "runtime_scheduler_perturbation",
                 "description": "injects one EPERM into MPICH rank 2",
             },
+            prepare_frozen_runtime.MSOLVE: {
+                "file": "buildbench-msolve-bin/make",
+                "tokens": (
+                    '"$argument" = check',
+                    "/usr/bin/make -j1 check",
+                    "TESTSUITEFLAGS=-j1 --verbose",
+                    'exec /usr/bin/make "$@"',
+                ),
+                "field": "runtime_scheduler_perturbation",
+                "description": "runs only Automake check tests serially",
+            },
             prepare_frozen_runtime.LIBCRCUTIL: {
                 "file": "buildbench-libcrcutil-stall.c",
                 "tokens": (
@@ -675,9 +686,14 @@ class InputTests(unittest.TestCase):
                     self.assertIn("/tmp/buildbench-eztrace-bin/mpirun.openmpi", helper)
                     self.assertNotIn("BASH_ENV=", helper)
                 config = next((runtime / "config").glob("*buildconfig")).read_text()
+                build_wrapper = (
+                    "PATH=/usr/src/packages/SOURCES/buildbench-msolve-bin:$PATH "
+                    if cid == prepare_frozen_runtime.MSOLVE else
+                    "/usr/src/packages/SOURCES/buildbench-runtime"
+                )
                 self.assertIn(
-                    "Substitute: dsc:build_cmd "
-                    "/usr/src/packages/SOURCES/buildbench-runtime",
+                    "Substitute: dsc:build_cmd " +
+                    build_wrapper,
                     config,
                 )
 

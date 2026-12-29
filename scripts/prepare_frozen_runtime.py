@@ -108,6 +108,7 @@ BIOPYTHON = "launchpad-focal-arm64-amd64-python-biopython-46662840e6ac"
 OPENTELEMETRY_CPP = "launchpad-plucky-arm64-amd64-opentelemetry-cpp-f8f80a84f833"
 CONTAINERS_STORAGE = "launchpad-resolute-arm64-amd64-golang-github-containers-storage-be92af2ba501"
 EZTRACE = "launchpad-noble-arm64-amd64-eztrace-6704f0f70e95"
+MSOLVE = "launchpad-noble-arm64-amd64-msolve-931635f4ebc2"
 FENICS = "launchpad-mantic-arm64-amd64-fenics-dolfinx-d7bc0ff9f8a5"
 PYTHON_APT = "launchpad-plucky-arm64-amd64-python-apt-f8750ff50ddf"
 RECEPTOR = "launchpad-noble-arm64-amd64-receptor-8f326a503236"
@@ -1518,6 +1519,26 @@ exec /usr/bin/mpirun.openmpi "$@"
     )
 
 
+def msolve_serial_test_command(runtime, command):
+    """Keep Automake's recorded check order stable around the idle timeout."""
+    tool_dir = runtime / "input/buildbench-msolve-bin"
+    tool_dir.mkdir()
+    wrapper = tool_dir / "make"
+    wrapper.write_text(r"""#!/bin/sh
+set -eu
+is_check=0
+for argument in "$@"; do
+    [ "$argument" = check ] && is_check=1
+done
+if [ "$is_check" -eq 1 ]; then
+    exec /usr/bin/make -j1 check 'TESTSUITEFLAGS=-j1 --verbose' VERBOSE=1
+fi
+exec /usr/bin/make "$@"
+""", encoding="utf-8")
+    wrapper.chmod(0o755)
+    return "PATH=/usr/src/packages/SOURCES/buildbench-msolve-bin:$PATH " + command
+
+
 def join_scheduler_probe(runtime, command, *, sweep=False):
     """Run the full suite once, then repeat only the original Go race test."""
     helper = runtime / "input/buildbench-runtime"
@@ -1897,6 +1918,9 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
     elif case_id == EZTRACE:
         command = eztrace_schedule(runtime, command)
         conditions.update({"build_user": "abuild", "timeout": 3600, "attempts": 1})
+    elif case_id == MSOLVE:
+        command = msolve_serial_test_command(runtime, command)
+        conditions["attempts"] = 1
     elif case_id == LIBCRCUTIL:
         command = libcrcutil_command(runtime, command)
         conditions.update({"attempts": 1})
@@ -2203,6 +2227,10 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
         "runtime_source_patch": ("initialize ml.dir only in mod_get_addr_type ATF fixture"
                                  if case_id == MLMMJ else None),
         "runtime_scheduler_perturbation": (
+            "runtime make wrapper leaves package compilation at frozen -j4 and "
+            "runs only Automake check tests serially so the recorded final test "
+            "sequence is stable at the 9000-second idle timeout"
+            if case_id == MSOLVE else
             "LD_PRELOAD delays the second soup_server_listen_local call by 100 ms; "
             "this deterministically exposes the listener/client race recorded by Launchpad"
             if case_id == LIBGOVIRT else
