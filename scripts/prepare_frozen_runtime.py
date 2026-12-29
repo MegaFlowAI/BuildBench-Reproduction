@@ -664,7 +664,7 @@ def prepare(case_dir, runtime, settings):
             " dbus-run-session xvfb-run -a meson test"
             " -C obj-x86_64-linux-gnu --no-rebuild --repeat=20"
             " --timeout-multiplier=3 --print-errorlogs"
-            " 'gnome-shell:shell / closeWithActiveWindows'"
+            " closeWithActiveWindows"
         )
         command = unprivileged_build_command(runtime, command)
         conditions.update({"build_user": "abuild",
