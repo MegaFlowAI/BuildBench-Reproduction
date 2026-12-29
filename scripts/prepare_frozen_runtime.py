@@ -225,23 +225,6 @@ def urwid_test_order_command(runtime, command):
 
 def dqlite_recorded_seed_command(runtime, command):
     """Run the original tests with the Munit seed recorded in the target log."""
-    diagnostic = runtime / "input/buildbench-dqlite-create.patch"
-    diagnostic.write_text(
-        "--- test/lib/server.c\n"
-        "+++ test/lib/server.c\n"
-        "@@ -1,2 +1,3 @@\n"
-        "+#include <stdio.h>\n"
-        " #include <unistd.h>\n"
-        " \n"
-        "@@ -65,2 +66,6 @@\n"
-        " \trv = dqlite_node_create(s->id, s->address, s->dir, &s->dqlite);\n"
-        "+\tif (rv != 0) {\n"
-        "+\t\tfprintf(stderr, \"BUILD_BENCH_DQLITE_CREATE rv=%d errmsg=%s\\n\",\n"
-        "+\t\t\trv, dqlite_node_errmsg(s->dqlite));\n"
-        "+\t}\n"
-        " \tmunit_assert_int(rv, ==, 0);\n",
-        encoding="utf-8", newline="\n",
-    )
     compiler = runtime / "input/buildbench-dqlite-log-compiler"
     compiler.write_text(
         "#!/bin/sh\nset -eu\n"
@@ -252,16 +235,15 @@ def dqlite_recorded_seed_command(runtime, command):
         encoding="utf-8",
     )
     compiler.chmod(0o755)
-    helper = runtime / "input/buildbench-runtime"
+    helper = runtime / "input/buildbench-dqlite-runtime"
     helper.write_text(
         "#!/bin/sh\nset -eu\n"
-        "patch -p0 --batch -i /usr/src/packages/SOURCES/buildbench-dqlite-create.patch\n"
         "export MAKEFLAGS=LOG_COMPILER=/usr/src/packages/SOURCES/buildbench-dqlite-log-compiler\n"
         "exec " + command + "\n",
         encoding="utf-8",
     )
     helper.chmod(0o755)
-    return "/usr/src/packages/SOURCES/buildbench-runtime"
+    return "/usr/src/packages/SOURCES/buildbench-dqlite-runtime"
 
 
 def mlmmj_command(runtime, command):
@@ -662,7 +644,8 @@ def prepare(case_dir, runtime, settings):
         # The official Munit seed produced an exact matching failure in wave 38.
         # Retain the original source, tests, and frozen dependency versions.
         command = dqlite_recorded_seed_command(runtime, command)
-        conditions.update({"cpus": 1, "attempts": 5, "timeout": 3600})
+        command = unprivileged_build_command(runtime, command)
+        conditions.update({"build_user": "abuild", "cpus": 1, "attempts": 5, "timeout": 3600})
     if case_id in {
         LIBGOVIRT,
         "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84",
@@ -840,9 +823,7 @@ def prepare(case_dir, runtime, settings):
         "omitted_nonhistorical_fallback": omitted_fallback,
         "omitted_conflicting_provider": omitted_conflicting_provider,
         "runtime_source_patch": ("initialize ml.dir only in mod_get_addr_type ATF fixture"
-                                 if case_id == MLMMJ else
-                                 "print dqlite_node_create error only on failure"
-                                 if case_id == DQLITE else None),
+                                 if case_id == MLMMJ else None),
         "runtime_scheduler_perturbation": (
             "LD_PRELOAD delays the second soup_server_listen_local call by 100 ms; "
             "this deterministically exposes the listener/client race recorded by Launchpad"
