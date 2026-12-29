@@ -1447,16 +1447,23 @@ done
 
 if [ "$is_waitall" -eq 1 ] && [ "$last" = "./waitall" ]; then
     attempt=1
-    while [ "$attempt" -le 8 ]; do
+    while [ "$attempt" -le 4 ]; do
         output=$(mktemp /tmp/buildbench-eztrace-openmpi.XXXXXX)
-        if /usr/bin/mpirun.openmpi "$@" >"$output" 2>&1; then
+        if timeout -k 10 120 /usr/bin/mpirun.openmpi "$@" >"$output" 2>&1; then
             code=0
         else
             code=$?
         fi
-        if grep -Fq 'FUBAR: at ./src/instrumentation/tracing.c:773:' "$output" &&
-           grep -Fq 'Operation not permitted' "$output" &&
-           [ "$attempt" -lt 8 ]; then
+        retry=0
+        if [ "$attempt" -lt 4 ]; then
+            if [ "$code" -eq 124 ] || [ "$code" -eq 137 ]; then
+                retry=1
+            elif grep -Fq 'FUBAR: at ./src/instrumentation/tracing.c:773:' "$output" &&
+                 grep -Fq 'Operation not permitted' "$output"; then
+                retry=1
+            fi
+        fi
+        if [ "$retry" -eq 1 ]; then
             rm -f "$output"
             attempt=$((attempt + 1))
             continue
@@ -2193,7 +2200,8 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
             "pipe read while the other three ranks attach, print their recorded "
             "startup messages and exit, so CTest's 1500 s alarm ends the test; "
             "EZTrace MPI launchers are also staggered one second per rank so the "
-            "shared OTF2 archive directory is never created concurrently"
+            "shared OTF2 archive directory is never created concurrently; an "
+            "OpenMPI waitall attempt that stalls is bounded to 120 s and retried"
             if case_id == EZTRACE else
             "FENICS Doxygen reads the existing Doxyfile through a runtime wrapper "
             "with DOT_NUM_THREADS=1 to avoid unrelated allocator exhaustion; the "
@@ -2243,6 +2251,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
              "pre_fork_dumpability_clear": True,
              "single_target_claim": True,
              "staggered_launcher_start_seconds": 1,
+             "openmpi_waitall_attempt_timeout_seconds": 120,
              "result_source": "kernel EPERM from PTRACE_ATTACH",
              "non_target_ranks": "attach normally and exit at the recorded startup check"}
             if case_id == EZTRACE else
