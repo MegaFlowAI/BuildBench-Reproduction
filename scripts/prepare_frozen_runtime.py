@@ -27,6 +27,7 @@ V2RAY_CORE = "launchpad-hirsute-arm64-amd64-golang-v2ray-core-3202fdcc8203"
 LIBINSANE = "launchpad-focal-arm64-amd64-libinsane-d2cacbf5f310"
 ZIM_TOOLS = "launchpad-noble-arm64-amd64-zim-tools-435516320f16"
 DQLITE = "launchpad-oracular-arm64-amd64-dqlite-73a783215973"
+GNOME_SHELL = "launchpad-oracular-arm64-amd64-gnome-shell-c7d8316b3552"
 LIBMAUS2 = "launchpad-oracular-amd64-arm64-libmaus2-12ed4994dfc2"
 LIBAPACHE2 = "launchpad-oracular-amd64-arm64-libapache2-mod-auth-openidc-c9b2ba1cd30f"
 GEIS = "launchpad-plucky-arm64-amd64-geis-fd1a3919010f"
@@ -649,6 +650,9 @@ def prepare(case_dir, runtime, settings):
         command = dqlite_recorded_seed_command(runtime, command)
         command = unprivileged_build_command(runtime, command)
         conditions.update({"build_user": "abuild", "attempts": 3, "timeout": 3600})
+    if case_id == GNOME_SHELL:
+        # Meson recorded this allocator perturbation for the failing test.
+        conditions.update({"vars": {"MALLOC_PERTURB_": "227"}, "attempts": 3})
     if case_id in {
         LIBGOVIRT,
         "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84",
