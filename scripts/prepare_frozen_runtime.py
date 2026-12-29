@@ -1293,11 +1293,11 @@ chmod 755 "$tools/meson"
 
 
 def eztrace_schedule(runtime, command):
-    """Make exactly one recorded second-waitall PTRACE_ATTACH return EPERM."""
+    """Inject the recorded EPERM at exactly one second-waitall PTRACE_ATTACH."""
     # tracing.c forks a tracer per rank and the tracer calls PTRACE_ATTACH on
     # the process that is about to exec ./waitall. In the recorded second
-    # waitall run the LD_PRELOAD wrapper answers the first attach with a real
-    # -1/EPERM, so the FUBAR line, the untraced target blocked in the pipe read
+    # waitall run the LD_PRELOAD wrapper returns -1/EPERM for exactly one
+    # attach, so the FUBAR line, the untraced target blocked in the pipe read
     # and the 1500 s CTest alarm all come from unmodified EZTrace code. Only one
     # tracer can claim the marker; the other ranks attach normally, print
     # "Please run with 4 processes" and exit, exactly as recorded.
@@ -2199,7 +2199,8 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
             "anonmask test3 waits at symlink creation until test1 creates the shared link"
             if case_id == DNSCAP else
             "the recorded second MPICH waitall lets exactly one tracer claim the "
-            "target attach and returns the real -1/EPERM from the kernel-facing "
+            "target attach and injects the recorded -1/EPERM at the ptrace "
+            "interposition boundary "
             "ptrace wrapper; the untraced target stays blocked in the original "
             "pipe read while the other three ranks attach, print their recorded "
             "startup messages and exit, so CTest's 1500 s alarm ends the test; "
@@ -2256,7 +2257,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
              "single_target_claim": True,
              "staggered_launcher_start_seconds": 1,
              "openmpi_waitall_attempt_timeout_seconds": 120,
-             "result_source": "kernel EPERM from PTRACE_ATTACH",
+             "result_source": "LD_PRELOAD fault injection at PTRACE_ATTACH",
              "non_target_ranks": "attach normally and exit at the recorded startup check"}
             if case_id == EZTRACE else
             {"binary": "qcontactmanager",

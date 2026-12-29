@@ -647,6 +647,10 @@ class InputTests(unittest.TestCase):
                         effective["runtime_scheduler_perturbation"],
                     )
                 if cid == prepare_frozen_runtime.EZTRACE:
+                    self.assertEqual(
+                        effective["runtime_scheduler_probe"]["result_source"],
+                        "LD_PRELOAD fault injection at PTRACE_ATTACH",
+                    )
                     wrapper = (runtime / "input/buildbench-mpirun-mpich").read_text()
                     self.assertIn("*/build-mpich/src/eztrace)", wrapper)
                     self.assertIn('mkdir "$state/2"', wrapper)
