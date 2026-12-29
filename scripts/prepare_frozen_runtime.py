@@ -224,7 +224,9 @@ def urwid_test_order_command(runtime, command):
 
 
 def dqlite_recorded_seed_command(runtime, command):
-    """Run the original tests with the Munit seed recorded in the target log."""
+    """Use the recorded seed and print the failing node-init stage, if any."""
+    shutil.copyfile(Path(__file__).with_name("dqlite_init_diagnostic.patch"),
+                    runtime / "input/buildbench-dqlite-init.patch")
     compiler = runtime / "input/buildbench-dqlite-log-compiler"
     compiler.write_text(
         "#!/bin/sh\nset -eu\n"
@@ -238,6 +240,7 @@ def dqlite_recorded_seed_command(runtime, command):
     helper = runtime / "input/buildbench-dqlite-runtime"
     helper.write_text(
         "#!/bin/sh\nset -eu\n"
+        "patch -p0 --batch -i /usr/src/packages/SOURCES/buildbench-dqlite-init.patch\n"
         "export MAKEFLAGS=LOG_COMPILER=/usr/src/packages/SOURCES/buildbench-dqlite-log-compiler\n"
         "exec " + command + "\n",
         encoding="utf-8",
@@ -641,8 +644,8 @@ def prepare(case_dir, runtime, settings):
                            "stack": 8 * 1024 * 1024,
                            "vars": {"MALLOC_PERTURB_": "159"}})
     if case_id == DQLITE:
-        # Use the seed recorded in the official log and the unprivileged
-        # build user. Keep the original source and frozen dependency versions.
+        # Keep the recorded seed, unprivileged user, and frozen dependencies.
+        # The diagnostic patch writes only when node initialization fails.
         command = dqlite_recorded_seed_command(runtime, command)
         command = unprivileged_build_command(runtime, command)
         conditions.update({"build_user": "abuild", "attempts": 3, "timeout": 3600})
@@ -823,7 +826,9 @@ def prepare(case_dir, runtime, settings):
         "omitted_nonhistorical_fallback": omitted_fallback,
         "omitted_conflicting_provider": omitted_conflicting_provider,
         "runtime_source_patch": ("initialize ml.dir only in mod_get_addr_type ATF fixture"
-                                 if case_id == MLMMJ else None),
+                                 if case_id == MLMMJ else
+                                 "log dqlite node initialization stage only on failure"
+                                 if case_id == DQLITE else None),
         "runtime_scheduler_perturbation": (
             "LD_PRELOAD delays the second soup_server_listen_local call by 100 ms; "
             "this deterministically exposes the listener/client race recorded by Launchpad"

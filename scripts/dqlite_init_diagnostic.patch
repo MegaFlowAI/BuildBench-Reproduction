@@ -1,0 +1,110 @@
+--- src/server.c
++++ src/server.c
+@@ -1,6 +1,7 @@
+ #include "server.h"
+ 
+ #include <errno.h>
++#include <stdio.h>
+ #include <sched.h>
+ #include <stdlib.h>
+ #include <sys/file.h>
+@@ -26,6 +27,10 @@
+ #include "utils.h"
+ #include "vfs.h"
+ 
++#define BUILD_BENCH_INIT_FAILURE(stage) \
++	fprintf(stderr, "BUILD_BENCH_DQLITE_INIT stage=%s rv=%d errno=%d errmsg=%s\n", \
++		stage, rv, errno, d->errmsg)
++
+ /* Special ID for the bootstrap node. Equals to raft_digest("1", 0). */
+ #define BOOTSTRAP_ID 0x2dc171858c3155be
+ 
+@@ -71,6 +76,7 @@
+ 	if (rv == -1 || rv >= (int)(sizeof db_dir_path)) {
+ 		snprintf(d->errmsg, DQLITE_ERRMSG_BUF_SIZE,
+ 			 "failed to init: snprintf(rv:%d)", rv);
++		BUILD_BENCH_INIT_FAILURE("path");
+ 		goto err;
+ 	}
+ 
+@@ -78,11 +84,13 @@
+ 	if (rv != 0) {
+ 		snprintf(d->errmsg, DQLITE_ERRMSG_BUF_SIZE,
+ 			 "config__init(rv:%d)", rv);
++		BUILD_BENCH_INIT_FAILURE("config");
+ 		goto err;
+ 	}
+ 	rv = VfsInit(&d->vfs, d->config.name);
+ 	sqlite3_vfs_register(&d->vfs, 0);
+ 	if (rv != 0) {
++		BUILD_BENCH_INIT_FAILURE("vfs");
+ 		goto err_after_config_init;
+ 	}
+ 	registry__init(&d->registry, &d->config);
+@@ -92,6 +100,7 @@
+ 		snprintf(d->errmsg, DQLITE_ERRMSG_BUF_SIZE,
+ 			 "uv_loop_init(): %s", uv_strerror(rv));
+ 		rv = DQLITE_ERROR;
++		BUILD_BENCH_INIT_FAILURE("uv_loop");
+ 		goto err_after_vfs_init;
+ 	}
+ #ifdef DQLITE_NEXT
+@@ -101,11 +110,13 @@
+ 		snprintf(d->errmsg, DQLITE_ERRMSG_BUF_SIZE, "pool_init(): %s",
+ 			 uv_strerror(rv));
+ 		rv = DQLITE_ERROR;
++		BUILD_BENCH_INIT_FAILURE("pool");
+ 		goto err_after_loop_init;
+ 	}
+ #endif
+ 	rv = raftProxyInit(&d->raft_transport, &d->loop);
+ 	if (rv != 0) {
++		BUILD_BENCH_INIT_FAILURE("raft_proxy");
+ 		goto err_after_pool_init;
+ 	}
+ 	rv = raft_uv_init(&d->raft_io, &d->loop, dir, &d->raft_transport);
+@@ -113,10 +124,12 @@
+ 		snprintf(d->errmsg, DQLITE_ERRMSG_BUF_SIZE,
+ 			 "raft_uv_init(): %s", d->raft_io.errmsg);
+ 		rv = DQLITE_ERROR;
++		BUILD_BENCH_INIT_FAILURE("raft_uv");
+ 		goto err_after_raft_transport_init;
+ 	}
+ 	rv = fsm__init(&d->raft_fsm, &d->config, &d->registry);
+ 	if (rv != 0) {
++		BUILD_BENCH_INIT_FAILURE("fsm");
+ 		goto err_after_raft_io_init;
+ 	}
+ 
+@@ -127,6 +140,7 @@
+ 		snprintf(d->errmsg, DQLITE_ERRMSG_BUF_SIZE, "raft_init(): %s",
+ 			 raft_errmsg(&d->raft));
+ 		rv = DQLITE_ERROR;
++		BUILD_BENCH_INIT_FAILURE("raft");
+ 		goto err;
+ 	}
+ 	/* TODO: expose these values through some API */
+@@ -143,6 +157,7 @@
+ 		snprintf(d->errmsg, DQLITE_ERRMSG_BUF_SIZE, "sem_init(): %s",
+ 			 strerror(errno));
+ 		rv = DQLITE_ERROR;
++		BUILD_BENCH_INIT_FAILURE("sem_ready");
+ 		goto err_after_raft_fsm_init;
+ 	}
+ 	rv = sem_init(&d->stopped, 0, 0);
+@@ -150,6 +165,7 @@
+ 		snprintf(d->errmsg, DQLITE_ERRMSG_BUF_SIZE, "sem_init(): %s",
+ 			 strerror(errno));
+ 		rv = DQLITE_ERROR;
++		BUILD_BENCH_INIT_FAILURE("sem_stopped");
+ 		goto err_after_ready_init;
+ 	}
+ 	rv = sem_init(&d->handover_done, 0, 0);
+@@ -157,6 +173,7 @@
+ 		snprintf(d->errmsg, DQLITE_ERRMSG_BUF_SIZE, "sem_init(): %s",
+ 			 strerror(errno));
+ 		rv = DQLITE_ERROR;
++		BUILD_BENCH_INIT_FAILURE("sem_handover");
+ 		goto err_after_stopped_init;
+ 	}
+ 
