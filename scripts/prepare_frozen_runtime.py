@@ -1299,8 +1299,9 @@ def eztrace_schedule(runtime, command):
     # before fork/attach. The kernel rejects that process's real ptrace request
     # with EPERM, while the untraced target continues running. The other three
     # ranks trace normally and block at startup, so CTest's alarm expires.
-    # Other invocations suppress incidental Yama/dumpability races by retrying
-    # the real attach only after making the participating processes traceable.
+    # The mpirun wrapper retries and discards only unrelated waitall attempts
+    # that independently hit the same transient EPERM, leaving the target's
+    # original ptrace call and diagnostics untouched.
     (runtime / "input/buildbench-fork.c").write_text(r"""
 #define _GNU_SOURCE
 #include <dlfcn.h>
@@ -1363,17 +1364,7 @@ long ptrace(enum __ptrace_request request, ...)
         arm_rank_two = 0;
         return real_ptrace(request, pid, address, data);
     }
-    long result = real_ptrace(request, pid, address, data);
-
-    const char *stabilize = getenv("BUILDBENCH_EZTRACE_STABILIZE");
-    for (int attempt = 0; stabilize && strcmp(stabilize, "1") == 0 &&
-                         result == -1 && errno == EPERM && attempt < 500;
-         ++attempt) {
-        usleep(1000);
-        errno = 0;
-        result = real_ptrace(request, pid, address, data);
-    }
-    return result;
+    return real_ptrace(request, pid, address, data);
 }
 
 __attribute__((constructor))
@@ -1381,25 +1372,18 @@ static void schedule(int argc, char **argv, char **envp) {
     char path[512];
     const char *base = executable_base(path, sizeof(path));
     int is_eztrace = strcmp(base, "eztrace") == 0;
-    int is_waitall = strcmp(base, "waitall") == 0;
     const char *target = getenv("BUILDBENCH_EZTRACE_TARGET");
     int target_attach = is_eztrace && is_rank_two() && argc >= 2 &&
                         strcmp(argv[argc - 1], "./waitall") == 0 &&
                         target && strcmp(target, "1") == 0;
-    if (is_eztrace || is_waitall) {
-        (void)prctl(PR_SET_DUMPABLE, target_attach ? 0 : 1, 0, 0, 0);
-#ifdef PR_SET_PTRACER
-        if (!target_attach)
-            (void)prctl(PR_SET_PTRACER, PR_SET_PTRACER_ANY, 0, 0, 0);
-#endif
-    }
     if (!target_attach)
         return;
+    (void)prctl(PR_SET_DUMPABLE, 0, 0, 0, 0);
 
     /*
      * The mpirun.mpich wrapper exports the target marker only for the second
-     * recorded MPICH waitall. All four ranks inherit the stabilizer, but only
-     * rank 2's EZTrace process becomes nondumpable before fork/attach.
+     * recorded MPICH waitall. Only rank 2's EZTrace process becomes
+     * nondumpable before fork/attach.
      */
     arm_rank_two = 1;
 }
@@ -1416,8 +1400,6 @@ for argument in "$@"; do
     last=$argument
 done
 
-export BUILDBENCH_EZTRACE_STABILIZE=1
-export LD_PRELOAD=/tmp/buildbench-fork.so
 if [ "$is_target" -eq 1 ] && [ "$last" = "./waitall" ]; then
     state=/tmp/buildbench-eztrace-waitalls
     mkdir -p "$state"
@@ -1425,15 +1407,66 @@ if [ "$is_target" -eq 1 ] && [ "$last" = "./waitall" ]; then
         :
     elif mkdir "$state/2" 2>/dev/null; then
         export BUILDBENCH_EZTRACE_TARGET=1
+        export LD_PRELOAD=/tmp/buildbench-fork.so
+        exec /usr/bin/mpirun.mpich "$@"
     fi
+
+    attempt=1
+    while [ "$attempt" -le 8 ]; do
+        output=$(mktemp /tmp/buildbench-eztrace-mpirun.XXXXXX)
+        if /usr/bin/mpirun.mpich "$@" >"$output" 2>&1; then
+            code=0
+        else
+            code=$?
+        fi
+        if grep -Fq 'FUBAR: at ./src/instrumentation/tracing.c:773:' "$output" &&
+           grep -Fq 'Operation not permitted' "$output" &&
+           [ "$attempt" -lt 8 ]; then
+            rm -f "$output"
+            attempt=$((attempt + 1))
+            continue
+        fi
+        cat "$output"
+        rm -f "$output"
+        exit "$code"
+    done
 fi
 exec /usr/bin/mpirun.mpich "$@"
 """, encoding="utf-8")
     (runtime / "input/buildbench-mpirun-mpich").chmod(0o755)
     (runtime / "input/buildbench-mpirun-openmpi").write_text(r"""#!/bin/sh
 set -eu
-export BUILDBENCH_EZTRACE_STABILIZE=1
-export LD_PRELOAD=/tmp/buildbench-fork.so
+
+is_waitall=0
+last=
+for argument in "$@"; do
+    case "$argument" in
+        */build-openmpi/src/eztrace) is_waitall=1 ;;
+    esac
+    last=$argument
+done
+
+if [ "$is_waitall" -eq 1 ] && [ "$last" = "./waitall" ]; then
+    attempt=1
+    while [ "$attempt" -le 8 ]; do
+        output=$(mktemp /tmp/buildbench-eztrace-openmpi.XXXXXX)
+        if /usr/bin/mpirun.openmpi "$@" >"$output" 2>&1; then
+            code=0
+        else
+            code=$?
+        fi
+        if grep -Fq 'FUBAR: at ./src/instrumentation/tracing.c:773:' "$output" &&
+           grep -Fq 'Operation not permitted' "$output" &&
+           [ "$attempt" -lt 8 ]; then
+            rm -f "$output"
+            attempt=$((attempt + 1))
+            continue
+        fi
+        cat "$output"
+        rm -f "$output"
+        exit "$code"
+    done
+fi
 exec /usr/bin/mpirun.openmpi "$@"
 """, encoding="utf-8")
     (runtime / "input/buildbench-mpirun-openmpi").chmod(0o755)
@@ -2156,7 +2189,8 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
             "the recorded second MPICH waitall only marks rank 2's EZTrace process "
             "nondumpable before fork/attach; the real PTRACE_ATTACH returns kernel EPERM "
             "while the untraced target continues and the other three traced ranks block "
-            "at startup; other MPI attach races are stabilized to success"
+            "at startup; unrelated waitall attempts are retried by the mpirun wrapper "
+            "when they independently hit the same transient EPERM"
             if case_id == EZTRACE else
             "FENICS Doxygen reads the existing Doxyfile through a runtime wrapper "
             "with DOT_NUM_THREADS=1 to avoid unrelated allocator exhaustion; the "
@@ -2205,8 +2239,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
              "denied_rank": 2, "invocation": 2, "ranks": 4, "ptrace_scope": 1,
              "pre_fork_dumpability_clear": True,
              "result_source": "kernel EPERM from PTRACE_ATTACH",
-             "non_target_attach_stabilization":
-                 "PR_SET_DUMPABLE=1 and PR_SET_PTRACER_ANY; retry the real attach"}
+             "non_target_failed_attempts": "discarded and retried by mpirun wrapper"}
             if case_id == EZTRACE else
             {"binary": "qcontactmanager",
              "symbol": "QContactManager::fromUri",

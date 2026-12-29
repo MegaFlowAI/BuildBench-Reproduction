@@ -584,10 +584,9 @@ class InputTests(unittest.TestCase):
                 "file": "buildbench-fork.c",
                 "tokens": (
                     "request == PTRACE_ATTACH",
-                    "PR_SET_DUMPABLE, target_attach ? 0 : 1",
-                    "PR_SET_PTRACER_ANY",
+                    "PR_SET_DUMPABLE, 0",
                     'getenv("BUILDBENCH_EZTRACE_TARGET")',
-                    "result = real_ptrace(request, pid, address, data);",
+                    "return real_ptrace(request, pid, address, data);",
                 ),
                 "field": "runtime_scheduler_perturbation",
                 "description": "real PTRACE_ATTACH returns kernel EPERM",
@@ -649,11 +648,12 @@ class InputTests(unittest.TestCase):
                     wrapper = (runtime / "input/buildbench-mpirun-mpich").read_text()
                     self.assertIn("*/build-mpich/src/eztrace)", wrapper)
                     self.assertIn('mkdir "$state/2"', wrapper)
-                    self.assertIn("BUILDBENCH_EZTRACE_STABILIZE=1", wrapper)
                     self.assertIn("export LD_PRELOAD=/tmp/buildbench-fork.so", wrapper)
+                    self.assertIn("Operation not permitted", wrapper)
                     openmpi = (runtime / "input/buildbench-mpirun-openmpi").read_text()
-                    self.assertIn("BUILDBENCH_EZTRACE_STABILIZE=1", openmpi)
                     self.assertNotIn("BUILDBENCH_EZTRACE_TARGET", openmpi)
+                    self.assertNotIn("LD_PRELOAD", openmpi)
+                    self.assertIn("Operation not permitted", openmpi)
                     helper = (runtime / "input/buildbench-runtime").read_text()
                     self.assertIn("PATH=/tmp/buildbench-eztrace-bin:$PATH", helper)
                     self.assertIn("/tmp/buildbench-eztrace-bin/mpirun.openmpi", helper)
