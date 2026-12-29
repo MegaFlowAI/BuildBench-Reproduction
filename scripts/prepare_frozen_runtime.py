@@ -1295,11 +1295,12 @@ chmod 755 "$tools/meson"
 def eztrace_schedule(runtime, command):
     """Make only the recorded second MPICH waitall attach return the real EPERM."""
     # tracing.c forks one tracee per rank and the parent calls PTRACE_ATTACH.
-    # The second waitall's rank 2 target marks itself nondumpable and stops
-    # before EZTrace startup. The parent waits for that state, then makes the
-    # real ptrace syscall, which the kernel rejects with EPERM. Other ranks and
-    # all later waitall invocations keep normal attachment behavior. No ptrace
-    # result or CTest alarm is replaced.
+    # The second waitall's rank 2 target marks itself nondumpable but continues
+    # running. Its EZTrace parent waits for that state, then makes the real
+    # ptrace syscall, which the kernel rejects with EPERM. The other three ranks
+    # trace normally and block at startup, so the original CTest alarm expires.
+    # Other invocations suppress incidental Yama/dumpability races by retrying
+    # the real attach only after making the participating processes traceable.
     (runtime / "input/buildbench-fork.c").write_text(r"""
 #define _GNU_SOURCE
 #include <dlfcn.h>
@@ -1369,19 +1370,39 @@ long ptrace(enum __ptrace_request request, ...)
         real_ptrace = (ptrace_fn)dlsym(RTLD_NEXT, "ptrace");
     if (!real_ptrace)
         _exit(127);
+    int deny_this_attach = 0;
     if (arm_rank_two && request == PTRACE_ATTACH) {
         if (!wait_for_ready())
             _exit(86);
         arm_rank_two = 0;
         unlink(ready_path);
+        deny_this_attach = 1;
     }
-    return real_ptrace(request, pid, address, data);
+    long result = real_ptrace(request, pid, address, data);
+    if (deny_this_attach)
+        return result;
+
+    const char *stabilize = getenv("BUILDBENCH_EZTRACE_STABILIZE");
+    for (int attempt = 0; stabilize && strcmp(stabilize, "1") == 0 &&
+                         result == -1 && errno == EPERM && attempt < 500;
+         ++attempt) {
+        usleep(1000);
+        errno = 0;
+        result = real_ptrace(request, pid, address, data);
+    }
+    return result;
 }
 
 __attribute__((constructor))
 static void schedule(int argc, char **argv, char **envp) {
     char path[512];
     const char *base = executable_base(path, sizeof(path));
+    if (strcmp(base, "eztrace") == 0 || strcmp(base, "waitall") == 0) {
+        (void)prctl(PR_SET_DUMPABLE, 1, 0, 0, 0);
+#ifdef PR_SET_PTRACER
+        (void)prctl(PR_SET_PTRACER, PR_SET_PTRACER_ANY, 0, 0, 0);
+#endif
+    }
     char *deny = getenv("BUILDBENCH_EZTRACE_DENY_RANK_TWO");
     char *ready = getenv("BUILDBENCH_EZTRACE_READY");
     if (strcmp(base, "waitall") == 0 && deny && ready && *deny == '1') {
@@ -1389,7 +1410,6 @@ static void schedule(int argc, char **argv, char **envp) {
         int fd = open(ready, O_WRONLY | O_CREAT | O_TRUNC, 0600);
         if (fd >= 0)
             close(fd);
-        (void)raise(SIGSTOP);
         return;
     }
 
@@ -1397,9 +1417,9 @@ static void schedule(int argc, char **argv, char **envp) {
         strcmp(argv[argc - 1], "./waitall")) return;
 
     /*
-     * The mpirun.mpich wrapper exports the target marker and LD_PRELOAD only
-     * for the second recorded MPICH waitall. All four ranks execute this
-     * constructor, but only rank 2's EZTrace parent marks its tracee.
+     * The mpirun.mpich wrapper exports the target marker only for the second
+     * recorded MPICH waitall. All four ranks inherit the stabilizer, but only
+     * rank 2's EZTrace parent marks its tracee.
      */
     const char *target = getenv("BUILDBENCH_EZTRACE_TARGET");
     if (!target || strcmp(target, "1") != 0)
@@ -1425,24 +1445,27 @@ for argument in "$@"; do
     last=$argument
 done
 
-preload=0
+export BUILDBENCH_EZTRACE_STABILIZE=1
+export LD_PRELOAD=/tmp/buildbench-fork.so
 if [ "$is_target" -eq 1 ] && [ "$last" = "./waitall" ]; then
     state=/tmp/buildbench-eztrace-waitalls
     mkdir -p "$state"
     if mkdir "$state/1" 2>/dev/null; then
         :
     elif mkdir "$state/2" 2>/dev/null; then
-        preload=1
+        export BUILDBENCH_EZTRACE_TARGET=1
     fi
-fi
-
-if [ "$preload" -eq 1 ]; then
-    export BUILDBENCH_EZTRACE_TARGET=1
-    export LD_PRELOAD=/tmp/buildbench-fork.so
 fi
 exec /usr/bin/mpirun.mpich "$@"
 """, encoding="utf-8")
     (runtime / "input/buildbench-mpirun-mpich").chmod(0o755)
+    (runtime / "input/buildbench-mpirun-openmpi").write_text(r"""#!/bin/sh
+set -eu
+export BUILDBENCH_EZTRACE_STABILIZE=1
+export LD_PRELOAD=/tmp/buildbench-fork.so
+exec /usr/bin/mpirun.openmpi "$@"
+""", encoding="utf-8")
+    (runtime / "input/buildbench-mpirun-openmpi").chmod(0o755)
     return unprivileged_build_command(
         runtime, "PATH=/tmp/buildbench-eztrace-bin:$PATH " + command,
         before_su="rm -rf /tmp/buildbench-eztrace-waitalls "
@@ -1451,7 +1474,9 @@ exec /usr/bin/mpirun.mpich "$@"
                   "-o /tmp/buildbench-fork.so -ldl\n"
                   "install -d -m 0755 /tmp/buildbench-eztrace-bin\n"
                   "install -m 0755 /usr/src/packages/SOURCES/buildbench-mpirun-mpich "
-                  "/tmp/buildbench-eztrace-bin/mpirun.mpich\n",
+                  "/tmp/buildbench-eztrace-bin/mpirun.mpich\n"
+                  "install -m 0755 /usr/src/packages/SOURCES/buildbench-mpirun-openmpi "
+                  "/tmp/buildbench-eztrace-bin/mpirun.openmpi\n",
     )
 
 
@@ -2157,9 +2182,10 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
             if case_id == HTML_XML_UTILS else
             "anonmask test3 waits at symlink creation until test1 creates the shared link"
             if case_id == DNSCAP else
-            "the recorded second waitall only marks rank 2 nondumpable; its parent waits for "
-            "that state, stops the tracee before EZTrace startup, and makes the real "
-            "PTRACE_ATTACH return kernel EPERM; later waitalls keep normal tracing"
+            "the recorded second MPICH waitall only marks rank 2 nondumpable; its parent "
+            "waits for that state and makes the real PTRACE_ATTACH return kernel EPERM while "
+            "the target continues and the other three traced ranks block at startup; "
+            "other MPI attach races are stabilized to success"
             if case_id == EZTRACE else
             "FENICS Doxygen reads the existing Doxyfile through a runtime wrapper "
             "with DOT_NUM_THREADS=1 to avoid unrelated allocator exhaustion; the "
@@ -2207,7 +2233,9 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
             {"test": "MPICH mpi_tests waitall, recorded second invocation only",
              "denied_rank": 2, "invocation": 2, "ranks": 4, "ptrace_scope": 1,
              "child_ready_synchronization": True,
-             "result_source": "kernel EPERM from PTRACE_ATTACH"}
+             "result_source": "kernel EPERM from PTRACE_ATTACH",
+             "non_target_attach_stabilization":
+                 "PR_SET_DUMPABLE=1 and PR_SET_PTRACER_ANY; retry the real attach"}
             if case_id == EZTRACE else
             {"binary": "qcontactmanager",
              "symbol": "QContactManager::fromUri",
