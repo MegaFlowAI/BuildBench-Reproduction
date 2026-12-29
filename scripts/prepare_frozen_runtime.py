@@ -1367,11 +1367,20 @@ static void schedule(int argc, char **argv, char **envp) {
         strcmp(argv[argc - 1], "./waitall")) return;
 
     /*
-     * Only the first waitall may take the historical failure. All four ranks
-     * execute this constructor, but only rank 2 tries the atomic marker.
+     * The recorded failure is the second MPICH waitall: CTest #2 first runs
+     * the freshly compiled test and succeeds far enough not to stop; CTest
+     * #9 reruns it from the dependency target and takes the historical path.
+     * All four ranks execute this constructor, but only rank 2 advances the
+     * filesystem counter.
      */
-    const char *marker = "/tmp/buildbench-eztrace-first-waitall";
-    if (mkdir(marker, 0700) == 0) {
+    const char *state = "/tmp/buildbench-eztrace-waitalls";
+    const char *first = "/tmp/buildbench-eztrace-waitalls/1";
+    const char *second = "/tmp/buildbench-eztrace-waitalls/2";
+    if (mkdir(state, 0700) != 0 && errno != EEXIST)
+        return;
+    if (mkdir(first, 0700) == 0 || mkdir(second, 0700) != 0)
+        return;
+    {
         arm_rank_two = 1;
         snprintf(ready_path, sizeof(ready_path),
                  "/tmp/buildbench-eztrace-ready-%ld", (long)getpid());
@@ -1391,7 +1400,7 @@ esac
 """, encoding="utf-8")
     return unprivileged_build_command(
         runtime, "BASH_ENV=/usr/src/packages/SOURCES/buildbench-mpi-env " + command,
-        before_su="rm -rf /tmp/buildbench-eztrace-first-waitall "
+        before_su="rm -rf /tmp/buildbench-eztrace-waitalls "
                   "/tmp/buildbench-eztrace-ready-*\n"
                   "cc -shared -fPIC -Wall -Werror /usr/src/packages/SOURCES/buildbench-fork.c "
                   "-o /tmp/buildbench-fork.so -ldl\n",
@@ -2143,8 +2152,8 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
         ),
         "runtime_test_order_adjustment": test_order_adjustment,
         "runtime_scheduler_probe": (
-            {"test": "MPICH mpi_tests waitall, first recorded invocation only",
-             "denied_rank": 2, "ranks": 4, "ptrace_scope": 1,
+            {"test": "MPICH mpi_tests waitall, recorded second invocation only",
+             "denied_rank": 2, "invocation": 2, "ranks": 4, "ptrace_scope": 1,
              "child_ready_synchronization": True,
              "result_source": "kernel EPERM from PTRACE_ATTACH"}
             if case_id == EZTRACE else

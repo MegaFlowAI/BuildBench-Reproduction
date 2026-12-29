@@ -585,7 +585,8 @@ class InputTests(unittest.TestCase):
                 "tokens": (
                     '(void)raise(SIGSTOP);',
                     "request == PTRACE_ATTACH",
-                    "mkdir(marker, 0700) == 0",
+                    'state = "/tmp/buildbench-eztrace-waitalls"',
+                    "mkdir(second, 0700)",
                     "return real_ptrace(request, pid, address, data);",
                 ),
                 "field": "runtime_scheduler_perturbation",
