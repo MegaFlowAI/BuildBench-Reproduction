@@ -584,13 +584,13 @@ class InputTests(unittest.TestCase):
                 "file": "buildbench-fork.c",
                 "tokens": (
                     "request == PTRACE_ATTACH",
-                    "PR_SET_DUMPABLE, 0",
+                    "PR_SET_DUMPABLE, target_attach ? 0 : 1",
                     "PR_SET_PTRACER_ANY",
                     'getenv("BUILDBENCH_EZTRACE_TARGET")',
                     "result = real_ptrace(request, pid, address, data);",
                 ),
                 "field": "runtime_scheduler_perturbation",
-                "description": "real PTRACE_ATTACH return kernel EPERM",
+                "description": "real PTRACE_ATTACH returns kernel EPERM",
             },
             prepare_frozen_runtime.LIBCRCUTIL: {
                 "file": "buildbench-libcrcutil-stall.c",
