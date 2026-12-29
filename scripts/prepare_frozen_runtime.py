@@ -818,12 +818,31 @@ int main(int argc, char **argv)
 """,
         encoding="utf-8",
     )
+    doxygen = runtime / "input/buildbench-doxygen"
+    doxygen.write_text(
+        r"""#!/bin/sh
+set -eu
+if [ "$#" -ne 0 ] || [ ! -f Doxyfile ]; then
+    exec /usr/bin/doxygen.buildbench-real "$@"
+fi
+cfg=".buildbench-Doxyfile.$$"
+trap 'rm -f "$cfg"' EXIT HUP INT TERM
+cat Doxyfile >"$cfg"
+printf '\nDOT_NUM_THREADS = 1\n' >>"$cfg"
+/usr/bin/doxygen.buildbench-real "$cfg"
+""",
+        encoding="utf-8",
+    )
+    doxygen.chmod(0o755)
     before_su += (
         "cc -O2 -Wall -Werror "
         "/usr/src/packages/SOURCES/buildbench-fakeroot-make.c "
         "-o /usr/bin/make.buildbench-new\n"
         "mv /usr/bin/make /usr/bin/make.buildbench-real\n"
         "mv /usr/bin/make.buildbench-new /usr/bin/make\n"
+        "mv /usr/bin/doxygen /usr/bin/doxygen.buildbench-real\n"
+        "cp /usr/src/packages/SOURCES/buildbench-doxygen /usr/bin/doxygen\n"
+        "chmod 755 /usr/bin/doxygen\n"
     )
     return unprivileged_build_command(runtime, command, before_su=before_su)
 
@@ -2109,10 +2128,14 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
             if case_id == HTML_XML_UTILS else
             "anonmask test3 waits at symlink creation until test1 creates the shared link"
             if case_id == DNSCAP else
-            "the first waitall only marks rank 2 nondumpable; its parent waits for "
+            "the recorded second waitall only marks rank 2 nondumpable; its parent waits for "
             "that state, stops the tracee before EZTrace startup, and makes the real "
             "PTRACE_ATTACH return kernel EPERM; later waitalls keep normal tracing"
             if case_id == EZTRACE else
+            "FENICS Doxygen reads the existing Doxyfile through a runtime wrapper "
+            "with DOT_NUM_THREADS=1 to avoid unrelated allocator exhaustion; the "
+            "same Graphviz PDF is still rejected for its missing bounding box"
+            if case_id == FENICS else
             "the concurrent CPython 3.13 and 3.14 wheel builds complete before a "
             "two-sided barrier at the existing shared setuptools cleanup; 3.13 "
             "removes the recorded directory before 3.14's original removal runs, "

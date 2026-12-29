@@ -638,6 +638,13 @@ class InputTests(unittest.TestCase):
                 source = (runtime / "input" / expected["file"]).read_text()
                 for token in expected["tokens"]:
                     self.assertIn(token, source)
+                if cid == prepare_frozen_runtime.FENICS:
+                    doxygen = (runtime / "input/buildbench-doxygen").read_text()
+                    self.assertIn("DOT_NUM_THREADS = 1", doxygen)
+                    self.assertIn(
+                        "unrelated allocator exhaustion",
+                        effective["runtime_scheduler_perturbation"],
+                    )
                 config = next((runtime / "config").glob("*buildconfig")).read_text()
                 self.assertIn(
                     "Substitute: dsc:build_cmd "
