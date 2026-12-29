@@ -653,9 +653,22 @@ def prepare(case_dir, runtime, settings):
     if case_id == GNOME_SHELL:
         # Meson recorded this allocator perturbation for the failing test.
         # Launchpad used an unprivileged buildd user for the D-Bus/Xvfb tests.
+        # Diagnostic only: preserve the complete package build, then run the
+        # unchanged shutdown test repeatedly in fresh Meson test processes.
+        # A failure after the marker is not a single-build reproduction.
+        command += (
+            " && printf '\\nBUILD_BENCH_GNOME_DIAGNOSTIC_REPEAT_START\\n'"
+            " && env HOME=/sbuild-nonexistent"
+            " XDG_CACHE_HOME=\"$(mktemp -d -t cache-XXXXXXXX)\""
+            " MESON_TESTTHREADS=4"
+            " dbus-run-session xvfb-run -a meson test"
+            " -C obj-x86_64-linux-gnu --no-rebuild --repeat=20"
+            " --timeout-multiplier=3 --print-errorlogs"
+            " 'gnome-shell:shell / closeWithActiveWindows'"
+        )
         command = unprivileged_build_command(runtime, command)
         conditions.update({"build_user": "abuild",
-                           "vars": {"MALLOC_PERTURB_": "227"}, "attempts": 3})
+                           "vars": {"MALLOC_PERTURB_": "227"}, "attempts": 1})
     if case_id in {
         LIBGOVIRT,
         "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84",
