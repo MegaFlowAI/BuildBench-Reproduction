@@ -586,10 +586,13 @@ class InputTests(unittest.TestCase):
                     "request == PTRACE_ATTACH",
                     "PR_SET_DUMPABLE, 0",
                     'getenv("BUILDBENCH_EZTRACE_TARGET")',
+                    'mkdir("/tmp/buildbench-eztrace-target-claim"',
+                    'strcmp(file, "/bin/rm") == 0',
+                    "serialize_trace_directory",
                     "return real_ptrace(request, pid, address, data);",
                 ),
                 "field": "runtime_scheduler_perturbation",
-                "description": "real PTRACE_ATTACH returns kernel EPERM",
+                "description": "serialized across the single-rank worlds",
             },
             prepare_frozen_runtime.LIBCRCUTIL: {
                 "file": "buildbench-libcrcutil-stall.c",
@@ -649,6 +652,7 @@ class InputTests(unittest.TestCase):
                     self.assertIn("*/build-mpich/src/eztrace)", wrapper)
                     self.assertIn('mkdir "$state/2"', wrapper)
                     self.assertIn("export LD_PRELOAD=/tmp/buildbench-fork.so", wrapper)
+                    self.assertIn('export BUILDBENCH_EZTRACE_RUN="$run_id"', wrapper)
                     self.assertIn("Operation not permitted", wrapper)
                     openmpi = (runtime / "input/buildbench-mpirun-openmpi").read_text()
                     self.assertNotIn("BUILDBENCH_EZTRACE_TARGET", openmpi)
