@@ -641,7 +641,7 @@ def prepare(case_dir, runtime, settings):
             "(ulimit -c 0 && ulimit -s \"$stack_kb\" && cd test && "
             "MALLOC_PERTURB_=159 ../obj-x86_64-linux-gnu/test/zimcheck-test "
             "--gtest_filter=zimfilechecks.test_checksum:zimfilechecks.test_metadata"
-            ") >/dev/null 2>&1; probe_status=$?; "
+            ") >/dev/null; probe_status=$?; "
             "echo ZIM_STACK_PROBE stack_kb=$stack_kb exit=$probe_status; done"
         )
         conditions.update({"attempts": 1, "timeout": 3600,
