@@ -585,9 +585,7 @@ class InputTests(unittest.TestCase):
                 "tokens": (
                     '(void)raise(SIGSTOP);',
                     "request == PTRACE_ATTACH",
-                    'state = "/tmp/buildbench-eztrace-waitalls"',
-                    "mkdir(second, 0700)",
-                    '"OMPI_COMM_WORLD_RANK"',
+                    'getenv("BUILDBENCH_EZTRACE_TARGET")',
                     "return real_ptrace(request, pid, address, data);",
                 ),
                 "field": "runtime_scheduler_perturbation",
@@ -646,6 +644,14 @@ class InputTests(unittest.TestCase):
                         "unrelated allocator exhaustion",
                         effective["runtime_scheduler_perturbation"],
                     )
+                if cid == prepare_frozen_runtime.EZTRACE:
+                    wrapper = (runtime / "input/buildbench-mpirun-mpich").read_text()
+                    self.assertIn("*/build-mpich/src/eztrace)", wrapper)
+                    self.assertIn('mkdir "$state/2"', wrapper)
+                    self.assertIn("export LD_PRELOAD=/tmp/buildbench-fork.so", wrapper)
+                    helper = (runtime / "input/buildbench-runtime").read_text()
+                    self.assertIn("PATH=/tmp/buildbench-eztrace-bin:$PATH", helper)
+                    self.assertNotIn("BASH_ENV=", helper)
                 config = next((runtime / "config").glob("*buildconfig")).read_text()
                 self.assertIn(
                     "Substitute: dsc:build_cmd "

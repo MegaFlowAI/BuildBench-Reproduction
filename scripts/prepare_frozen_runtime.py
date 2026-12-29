@@ -1293,7 +1293,7 @@ chmod 755 "$tools/meson"
 
 
 def eztrace_schedule(runtime, command):
-    """Make only the recorded second OpenMPI waitall attach return the real EPERM."""
+    """Make only the recorded second MPICH waitall attach return the real EPERM."""
     # tracing.c forks one tracee per rank and the parent calls PTRACE_ATTACH.
     # The second waitall's rank 2 target marks itself nondumpable and stops
     # before EZTrace startup. The parent waits for that state, then makes the
@@ -1397,18 +1397,12 @@ static void schedule(int argc, char **argv, char **envp) {
         strcmp(argv[argc - 1], "./waitall")) return;
 
     /*
-     * The recorded failure is the second OpenMPI waitall: CTest #2 first runs
-     * the freshly compiled test and succeeds; CTest #6 reruns the test from
-     * the final dependency target and takes the historical path.
-     * All four ranks execute this constructor, but only rank 2 advances the
-     * filesystem counter.
+     * The mpirun.mpich wrapper exports the target marker and LD_PRELOAD only
+     * for the second recorded MPICH waitall. All four ranks execute this
+     * constructor, but only rank 2's EZTrace parent marks its tracee.
      */
-    const char *state = "/tmp/buildbench-eztrace-waitalls";
-    const char *first = "/tmp/buildbench-eztrace-waitalls/1";
-    const char *second = "/tmp/buildbench-eztrace-waitalls/2";
-    if (mkdir(state, 0700) != 0 && errno != EEXIST)
-        return;
-    if (mkdir(first, 0700) == 0 || mkdir(second, 0700) != 0)
+    const char *target = getenv("BUILDBENCH_EZTRACE_TARGET");
+    if (!target || strcmp(target, "1") != 0)
         return;
     {
         arm_rank_two = 1;
@@ -1419,21 +1413,45 @@ static void schedule(int argc, char **argv, char **envp) {
     }
 }
 """, encoding="utf-8")
-    # The unit_tests and mpi directories both launch the same binary and
-    # then cd to the same source directory. Select by CTest's initial cwd.
-    (runtime / "input/buildbench-mpi-env").write_text(r"""
-case "$PWD" in
-    */build-openmpi/test/mpi)
-        export LD_PRELOAD=/tmp/buildbench-fork.so
-        ;;
-esac
+    (runtime / "input/buildbench-mpirun-mpich").write_text(r"""#!/bin/sh
+set -eu
+
+is_target=0
+last=
+for argument in "$@"; do
+    case "$argument" in
+        */build-mpich/src/eztrace) is_target=1 ;;
+    esac
+    last=$argument
+done
+
+preload=0
+if [ "$is_target" -eq 1 ] && [ "$last" = "./waitall" ]; then
+    state=/tmp/buildbench-eztrace-waitalls
+    mkdir -p "$state"
+    if mkdir "$state/1" 2>/dev/null; then
+        :
+    elif mkdir "$state/2" 2>/dev/null; then
+        preload=1
+    fi
+fi
+
+if [ "$preload" -eq 1 ]; then
+    export BUILDBENCH_EZTRACE_TARGET=1
+    export LD_PRELOAD=/tmp/buildbench-fork.so
+fi
+exec /usr/bin/mpirun.mpich "$@"
 """, encoding="utf-8")
+    (runtime / "input/buildbench-mpirun-mpich").chmod(0o755)
     return unprivileged_build_command(
-        runtime, "BASH_ENV=/usr/src/packages/SOURCES/buildbench-mpi-env " + command,
+        runtime, "PATH=/tmp/buildbench-eztrace-bin:$PATH " + command,
         before_su="rm -rf /tmp/buildbench-eztrace-waitalls "
                   "/tmp/buildbench-eztrace-ready-*\n"
                   "cc -shared -fPIC -Wall -Werror /usr/src/packages/SOURCES/buildbench-fork.c "
-                  "-o /tmp/buildbench-fork.so -ldl\n",
+                  "-o /tmp/buildbench-fork.so -ldl\n"
+                  "install -d -m 0755 /tmp/buildbench-eztrace-bin\n"
+                  "install -m 0755 /usr/src/packages/SOURCES/buildbench-mpirun-mpich "
+                  "/tmp/buildbench-eztrace-bin/mpirun.mpich\n",
     )
 
 
@@ -2186,7 +2204,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
         ),
         "runtime_test_order_adjustment": test_order_adjustment,
         "runtime_scheduler_probe": (
-            {"test": "OpenMPI mpi_tests waitall, recorded second invocation only",
+            {"test": "MPICH mpi_tests waitall, recorded second invocation only",
              "denied_rank": 2, "invocation": 2, "ranks": 4, "ptrace_scope": 1,
              "child_ready_synchronization": True,
              "result_source": "kernel EPERM from PTRACE_ATTACH"}
