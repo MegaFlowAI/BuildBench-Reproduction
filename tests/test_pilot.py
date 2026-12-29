@@ -691,6 +691,57 @@ class InputTests(unittest.TestCase):
                 if cid == prepare_frozen_runtime.MSOLVE:
                     helper = (runtime / "input/buildbench-runtime").read_text()
                     self.assertIn("MAKEFILES=/usr/src/packages/SOURCES/buildbench-msolve.mk", helper)
+                    self.assertIn("historical seed unknown", effective["runtime_environment_perturbation"])
+
+    @unittest.skipUnless(sys.platform == "linux" and shutil.which("gcc") and shutil.which("make"),
+                         "requires Linux, gcc and GNU make")
+    def test_msolve_parallel_check_isolates_clock_seed_and_honors_selection(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "input").mkdir()
+            prepare_frozen_runtime.msolve_test_order_command(root, "true")
+            helper = (root / "input/buildbench-runtime").read_text()
+            rules = root / "input/buildbench-msolve.mk"
+            rules.write_text(rules.read_text().replace("/tmp/", temp + "/"))
+            (root / "probe.c").write_text("""
+#include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
+int main(void) {
+    unsigned now = (unsigned)time(NULL);
+    srand(now);
+    int actual = rand();
+    srandom(EXPECTED_SEED);
+    printf("%d", actual == random());
+    srand(42U);
+    int explicit_seed = rand();
+    srandom(42U);
+    return explicit_seed != random();
+}
+""")
+            subprocess.run(["gcc", f"-DEXPECTED_SEED={prepare_frozen_runtime.MSOLVE_CHGVAR_SEED}",
+                            "probe.c", "-o", "msolve"], cwd=root, check=True)
+            names = ["reals_dim0-chgvar", "input-overflow-16", "nf_31", "nf_lm_bug"]
+            logs = ["test/diff/diff_" + name + ".sh.log" for name in names]
+            (root / "Makefile").write_text(
+                "all: $(TEST_LOGS)\n"
+                "%.sh.log:\n"
+                "\t@result=$$(./msolve) && echo $@ $$result\n"
+            )
+            command = helper.replace("/tmp/", temp + "/").replace(
+                "/usr/src/packages/SOURCES", str(root / "input")
+            ).replace("exec true", 'exec make -j4 all "TEST_LOGS=$*"')
+
+            def run(selection):
+                output = subprocess.check_output(
+                    ["sh", "-c", command, "check", *selection], cwd=root, text=True
+                )
+                return [line.split() for line in output.splitlines() if line.startswith("test/")]
+
+            first = run(logs)
+            self.assertEqual([row[0] for row in first if row[0] != logs[0]], logs[1:])
+            self.assertEqual(dict(first), dict(zip(logs, ["1", "0", "0", "0"])))
+            self.assertEqual([row[0] for row in run(logs[-2:])], logs[-2:])
 
     def test_waitall_requires_one_denied_tracer_three_stops_and_ctest_timeout(self):
         log = pilot.case_path(compare.EZTRACE) / "logs/target-failure.log.gz"

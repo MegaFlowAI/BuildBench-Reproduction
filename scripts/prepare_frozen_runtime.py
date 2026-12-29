@@ -109,6 +109,9 @@ OPENTELEMETRY_CPP = "launchpad-plucky-arm64-amd64-opentelemetry-cpp-f8f80a84f833
 CONTAINERS_STORAGE = "launchpad-resolute-arm64-amd64-golang-github-containers-storage-be92af2ba501"
 EZTRACE = "launchpad-noble-arm64-amd64-eztrace-6704f0f70e95"
 MSOLVE = "launchpad-noble-arm64-amd64-msolve-931635f4ebc2"
+# Candidate from the end of the recorded build minus 9000 s of inactivity
+# and 21 s of concurrent eco11 work. Launchpad did not log the actual seed.
+MSOLVE_CHGVAR_SEED = 1702752893
 FENICS = "launchpad-mantic-arm64-amd64-fenics-dolfinx-d7bc0ff9f8a5"
 PYTHON_APT = "launchpad-plucky-arm64-amd64-python-apt-f8750ff50ddf"
 RECEPTOR = "launchpad-noble-arm64-amd64-receptor-8f326a503236"
@@ -1521,18 +1524,43 @@ exec /usr/bin/mpirun.openmpi "$@"
 
 def msolve_test_order_command(runtime, command):
     """Keep the slow eco11 and chgvar tests concurrent with the short tests."""
+    # Keep time moving: changing time() itself could break timeout logic.
+    # Leave explicit, non-clock seeds (including a repair's) alone.
+    seed_source = runtime / "input/buildbench-msolve-seed.c"
+    seed_source.write_text("""#define _GNU_SOURCE
+#include <dlfcn.h>
+#include <errno.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+
+void srand(unsigned int seed) {
+    void (*original)(unsigned int) = dlsym(RTLD_NEXT, "srand");
+    if (strcmp(program_invocation_short_name, "msolve") == 0) {
+        unsigned int now = (unsigned int)time(NULL);
+        if (seed == now || seed == now - 1)
+            seed = __CHGVAR_SEED__U;
+    }
+    original(seed);
+}
+""".replace("__CHGVAR_SEED__", str(MSOLVE_CHGVAR_SEED)), encoding="utf-8")
     # Automake passes the selected TEST_LOGS to the test-suite.log submake.
     # Order-only prerequisites must never add tests omitted by a repair.
     rules = runtime / "input/buildbench-msolve.mk"
-    rules.write_text("""ifneq ($(filter test/diff/diff_nf_31.sh.log,$(TEST_LOGS)),)
+    rules.write_text("""ifneq ($(filter test/diff/diff_reals_dim0-chgvar.sh.log,$(TEST_LOGS)),)
+test/diff/diff_reals_dim0-chgvar.sh.log: private export LD_PRELOAD := /tmp/buildbench-msolve-seed.so $(LD_PRELOAD)
+endif
+ifneq ($(filter test/diff/diff_nf_31.sh.log,$(TEST_LOGS)),)
 $(info [buildbench-msolve] ordering short tests in the parallel suite)
-test/diff/diff_nf_31.sh.log: | $(filter test/diff/diff_input-overflow-16.sh.log test/diff/diff_nf_8.sh.log test/diff/diff_nf_16.sh.log,$(TEST_LOGS))
+test/diff/diff_nf_31.sh.log: | $(filter %/diff_input-overflow-16.sh.log %/diff_nf_8.sh.log %/diff_nf_16.sh.log %/diff_nonradical_shape-qq.sh.log,$(TEST_LOGS))
 test/diff/diff_nf_lm_bug.sh.log: | test/diff/diff_nf_31.sh.log
 endif
 """, encoding="utf-8")
     helper = runtime / "input/buildbench-runtime"
     helper.write_text(
         "#!/bin/sh\nset -eu\n"
+        "gcc -shared -fPIC -O2 /usr/src/packages/SOURCES/buildbench-msolve-seed.c "
+        "-o /tmp/buildbench-msolve-seed.so -ldl\n"
         "export MAKEFILES=/usr/src/packages/SOURCES/buildbench-msolve.mk\n"
         "exec " + command + "\n",
         encoding="utf-8",
@@ -2280,6 +2308,9 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
             if conditions.get("go_test_runtime") == "qemu10-no-fma-bmi2" else None
         ),
         "runtime_environment_perturbation": (
+            f"experimental srand seed {MSOLVE_CHGVAR_SEED} for time-seeded msolve "
+            "in diff_reals_dim0-chgvar.sh only; historical seed unknown"
+            if case_id == MSOLVE else
             "Hypothesis 6.98.15 experimental seed 136; terminate partial output lines after 5 s; "
             "retain original 9000 s inactivity threshold"
             if case_id == PYPPMD else
