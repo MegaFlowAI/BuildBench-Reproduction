@@ -979,16 +979,15 @@ def libselinux_command(runtime, command):
     """Fix the recorded 3.13/3.14 concurrent setuptools cleanup ordering."""
     module = runtime / "input/buildbench_libselinux.py"
     module.write_text(
-        r"""import fcntl
-import os
+        r"""import os
 import pathlib
 import sys
 import time
 
 
 def install():
-    if os.path.basename(sys.argv[0]) != "setup.py":
-        return
+    # pip's legacy setup.py helper runs this command through python -c, so
+    # argv[0] is not setup.py even though the command line is bdist_wheel.
     if "bdist_wheel" not in sys.argv:
         return
     if sys.version_info[:2] not in ((3, 13), (3, 14)):
@@ -999,37 +998,16 @@ def install():
         return
 
     major_minor = sys.version_info[:2]
-    original_run = command.bdist_wheel.run
     original_rmtree = command._shutil.rmtree
     suffix = "build/bdist.linux-x86_64/wheel"
-    run_lock = pathlib.Path("/tmp/buildbench-libselinux-run.lock")
-    started_313 = pathlib.Path("/tmp/buildbench-libselinux-313-started")
-    built_313 = pathlib.Path("/tmp/buildbench-libselinux-313-wheel")
     ready_314 = pathlib.Path("/tmp/buildbench-libselinux-314-ready")
     removed_313 = pathlib.Path("/tmp/buildbench-libselinux-313-removed")
-    held_lock = [None]
 
     def wait_for(path):
         deadline = time.monotonic() + 300
         while not path.exists() and time.monotonic() < deadline:
             time.sleep(0.01)
         return path.exists()
-
-    def ordered_run(self):
-        # Let 3.13 enter first. It releases the lock at the final cleanup.
-        if major_minor == (3, 14) and not wait_for(started_313):
-            return original_run(self)
-        handle = run_lock.open("a+")
-        fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
-        held_lock[0] = handle
-        if major_minor == (3, 13):
-            started_313.touch()
-        return original_run(self)
-
-    def release_run_lock():
-        if held_lock[0] is not None:
-            held_lock[0].close()
-            held_lock[0] = None
 
     def coordinated_rmtree(path, *args, **kwargs):
         normalized = os.path.normpath(os.fspath(path))
@@ -1041,15 +1019,12 @@ def install():
             wait_for(removed_313)
             return original_rmtree(path, *args, **kwargs)
 
-        release_run_lock()
-        built_313.touch()
         wait_for(ready_314)
         try:
             return original_rmtree(path, *args, **kwargs)
         finally:
             removed_313.touch()
 
-    command.bdist_wheel.run = ordered_run
     command._shutil.rmtree = coordinated_rmtree
 
 
@@ -1067,10 +1042,7 @@ install()
             "/usr/lib/python3/dist-packages/buildbench_libselinux.py\n"
             "cp /usr/src/packages/SOURCES/buildbench_libselinux.pth "
             "/usr/lib/python3/dist-packages/buildbench_libselinux.pth\n"
-            "rm -f /tmp/buildbench-libselinux-run.lock "
-            "/tmp/buildbench-libselinux-313-started "
-            "/tmp/buildbench-libselinux-313-wheel "
-            "/tmp/buildbench-libselinux-314-ready "
+            "rm -f /tmp/buildbench-libselinux-314-ready "
             "/tmp/buildbench-libselinux-313-removed\n"
             "exec " + command + "\n"
         )
@@ -2132,9 +2104,10 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
             "that state, stops the tracee before EZTrace startup, and makes the real "
             "PTRACE_ATTACH return kernel EPERM; later waitalls keep normal tracing"
             if case_id == EZTRACE else
-            "the concurrent CPython 3.13 and 3.14 wheel builds synchronize around the "
-            "existing shared setuptools cleanup; 3.13 removes the recorded directory "
-            "before 3.14 reaches its original removal, preserving the real ENOENT"
+            "the concurrent CPython 3.13 and 3.14 wheel builds complete before a "
+            "two-sided barrier at the existing shared setuptools cleanup; 3.13 "
+            "removes the recorded directory before 3.14's original removal runs, "
+            "preserving the real ENOENT"
             if case_id == LIBSELINUX else None
         ),
         "runtime_thread_priority_window": (
