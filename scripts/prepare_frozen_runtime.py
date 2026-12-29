@@ -1519,28 +1519,22 @@ exec /usr/bin/mpirun.openmpi "$@"
     )
 
 
-def msolve_serial_test_command(runtime, command):
-    """Keep Automake's recorded check order stable around the idle timeout."""
-    wrapper = runtime / "input/buildbench-msolve-make"
-    wrapper.write_text(r"""#!/bin/sh
-set -eu
-is_check=0
-for argument in "$@"; do
-    [ "$argument" = check ] && is_check=1
-done
-if [ "$is_check" -eq 1 ]; then
-    exec /usr/bin/make -j1 check 'TESTSUITEFLAGS=-j1 --verbose' VERBOSE=1
-fi
-exec /usr/bin/make "$@"
+def msolve_test_order_command(runtime, command):
+    """Keep the slow eco11 and chgvar tests concurrent with the short tests."""
+    # Automake passes the selected TEST_LOGS to the test-suite.log submake.
+    # Order-only prerequisites must never add tests omitted by a repair.
+    rules = runtime / "input/buildbench-msolve.mk"
+    rules.write_text("""ifneq ($(filter test/diff/diff_nf_31.sh.log,$(TEST_LOGS)),)
+$(info [buildbench-msolve] ordering short tests in the parallel suite)
+test/diff/diff_nf_31.sh.log: | $(filter test/diff/diff_input-overflow-16.sh.log test/diff/diff_nf_8.sh.log test/diff/diff_nf_16.sh.log,$(TEST_LOGS))
+test/diff/diff_nf_lm_bug.sh.log: | test/diff/diff_nf_31.sh.log
+endif
 """, encoding="utf-8")
-    wrapper.chmod(0o755)
     helper = runtime / "input/buildbench-runtime"
     helper.write_text(
         "#!/bin/sh\nset -eu\n"
-        "install -d -m 0755 /tmp/buildbench-msolve-bin\n"
-        "install -m 0755 /usr/src/packages/SOURCES/buildbench-msolve-make "
-        "/tmp/buildbench-msolve-bin/make\n"
-        "exec env PATH=/tmp/buildbench-msolve-bin:$PATH " + command + "\n",
+        "export MAKEFILES=/usr/src/packages/SOURCES/buildbench-msolve.mk\n"
+        "exec " + command + "\n",
         encoding="utf-8",
     )
     helper.chmod(0o755)
@@ -1927,7 +1921,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
         command = eztrace_schedule(runtime, command)
         conditions.update({"build_user": "abuild", "timeout": 3600, "attempts": 1})
     elif case_id == MSOLVE:
-        command = msolve_serial_test_command(runtime, command)
+        command = msolve_test_order_command(runtime, command)
         conditions["attempts"] = 1
     elif case_id == LIBCRCUTIL:
         command = libcrcutil_command(runtime, command)
@@ -2235,9 +2229,8 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
         "runtime_source_patch": ("initialize ml.dir only in mod_get_addr_type ATF fixture"
                                  if case_id == MLMMJ else None),
         "runtime_scheduler_perturbation": (
-            "runtime make wrapper leaves package compilation at frozen -j4 and "
-            "runs only Automake check tests serially so the recorded final test "
-            "sequence is stable at the 9000-second idle timeout"
+            "Automake order-only prerequisites for the short nf tests; "
+            "preserve -j4, concurrent eco11/chgvar and the 9000-second idle limit"
             if case_id == MSOLVE else
             "LD_PRELOAD delays the second soup_server_listen_local call by 100 ms; "
             "this deterministically exposes the listener/client race recorded by Launchpad"

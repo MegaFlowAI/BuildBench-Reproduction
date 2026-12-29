@@ -595,15 +595,13 @@ class InputTests(unittest.TestCase):
                 "description": "injects one EPERM into MPICH rank 2",
             },
             prepare_frozen_runtime.MSOLVE: {
-                "file": "buildbench-msolve-make",
+                "file": "buildbench-msolve.mk",
                 "tokens": (
-                    '"$argument" = check',
-                    "/usr/bin/make -j1 check",
-                    "TESTSUITEFLAGS=-j1 --verbose",
-                    'exec /usr/bin/make "$@"',
+                    "test/diff/diff_nf_31.sh.log: |",
+                    "test/diff/diff_nf_lm_bug.sh.log: | test/diff/diff_nf_31.sh.log",
                 ),
                 "field": "runtime_scheduler_perturbation",
-                "description": "runs only Automake check tests serially",
+                "description": "preserve -j4",
             },
             prepare_frozen_runtime.LIBCRCUTIL: {
                 "file": "buildbench-libcrcutil-stall.c",
@@ -686,20 +684,13 @@ class InputTests(unittest.TestCase):
                     self.assertIn("/tmp/buildbench-eztrace-bin/mpirun.openmpi", helper)
                     self.assertNotIn("BASH_ENV=", helper)
                 config = next((runtime / "config").glob("*buildconfig")).read_text()
-                build_wrapper = (
-                    "/usr/src/packages/SOURCES/buildbench-runtime"
-                    if cid == prepare_frozen_runtime.MSOLVE else
-                    "/usr/src/packages/SOURCES/buildbench-runtime"
-                )
                 self.assertIn(
-                    "Substitute: dsc:build_cmd " +
-                    build_wrapper,
+                    "Substitute: dsc:build_cmd /usr/src/packages/SOURCES/buildbench-runtime",
                     config,
                 )
                 if cid == prepare_frozen_runtime.MSOLVE:
                     helper = (runtime / "input/buildbench-runtime").read_text()
-                    self.assertIn("/usr/src/packages/SOURCES/buildbench-msolve-make", helper)
-                    self.assertIn("PATH=/tmp/buildbench-msolve-bin:$PATH", helper)
+                    self.assertIn("MAKEFILES=/usr/src/packages/SOURCES/buildbench-msolve.mk", helper)
 
     def test_waitall_requires_one_denied_tracer_three_stops_and_ctest_timeout(self):
         log = pilot.case_path(compare.EZTRACE) / "logs/target-failure.log.gz"
