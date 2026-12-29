@@ -1448,18 +1448,27 @@ run_id="$$-$(date +%s)"
 export BUILDBENCH_EZTRACE_RUN="$run_id"
 export LD_PRELOAD=/tmp/buildbench-fork.so
 
-is_waitall=0
+is_mpi_test=0
+take_ranks=0
+ranks=0
 last=
 for argument in "$@"; do
+    if [ "$take_ranks" -eq 1 ]; then
+        ranks=$argument
+        take_ranks=0
+    fi
     case "$argument" in
-        */build-openmpi/src/eztrace) is_waitall=1 ;;
+        */build-openmpi/src/eztrace) is_mpi_test=1 ;;
+        -np) take_ranks=1 ;;
     esac
     last=$argument
 done
 
-if [ "$is_waitall" -eq 1 ] && [ "$last" = "./waitall" ]; then
+if [ "$is_mpi_test" -eq 1 ] &&
+   { [ "$last" = "./waitall" ] || [ "$last" = "./mpi_ping" ]; } &&
+   [ "$ranks" -gt 0 ]; then
     attempt=1
-    while [ "$attempt" -le 4 ]; do
+    while [ "$attempt" -le 8 ]; do
         output=$(mktemp /tmp/buildbench-eztrace-openmpi.XXXXXX)
         if timeout -k 10 120 /usr/bin/mpirun.openmpi "$@" >"$output" 2>&1; then
             code=0
@@ -1467,11 +1476,17 @@ if [ "$is_waitall" -eq 1 ] && [ "$last" = "./waitall" ]; then
             code=$?
         fi
         retry=0
-        if [ "$attempt" -lt 4 ]; then
+        archive_count=$(grep -Fc 'Invalid archive handle!' "$output" || true)
+        abort_count=$(grep -Ec 'Abort\([0-9][0-9]*\).*Invalid communicator' "$output" || true)
+        if [ "$attempt" -lt 8 ]; then
             if [ "$code" -eq 124 ] || [ "$code" -eq 137 ]; then
                 retry=1
             elif grep -Fq 'FUBAR: at ./src/instrumentation/tracing.c:773:' "$output" &&
                  grep -Fq 'Operation not permitted' "$output"; then
+                retry=1
+            elif [ "$archive_count" -ne "$ranks" ] || [ "$abort_count" -ne "$ranks" ]; then
+                retry=1
+            elif grep -Fq 'Could not create archive trace directory' "$output"; then
                 retry=1
             fi
         fi
@@ -2211,7 +2226,8 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
             "startup messages and exit, so CTest's 1500 s alarm ends the test; "
             "EZTrace MPI launchers are also staggered one second per rank so the "
             "shared OTF2 archive directory is never created concurrently; an "
-            "OpenMPI waitall attempt that stalls is bounded to 120 s and retried"
+            "OpenMPI mpi_ping and waitall attempts are bounded to 120 s and retried "
+            "until each rank emits one recorded communicator/archive diagnostic"
             if case_id == EZTRACE else
             "FENICS Doxygen reads the existing Doxyfile through a runtime wrapper "
             "with DOT_NUM_THREADS=1 to avoid unrelated allocator exhaustion; the "
@@ -2260,7 +2276,8 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
              "denied_rank": 2, "invocation": 2, "ranks": 4, "ptrace_scope": 1,
              "single_rank_denial": True,
              "staggered_launcher_start_seconds": 1,
-             "openmpi_waitall_attempt_timeout_seconds": 120,
+             "openmpi_mpi_test_attempt_timeout_seconds": 120,
+             "openmpi_mpi_test_max_attempts": 8,
              "result_source": "LD_PRELOAD fault injection at PTRACE_ATTACH",
              "non_target_ranks": "attach normally and exit at the recorded startup check"}
             if case_id == EZTRACE else
