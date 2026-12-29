@@ -587,6 +587,7 @@ class InputTests(unittest.TestCase):
                     "request == PTRACE_ATTACH",
                     'state = "/tmp/buildbench-eztrace-waitalls"',
                     "mkdir(second, 0700)",
+                    '"OMPI_COMM_WORLD_RANK"',
                     "return real_ptrace(request, pid, address, data);",
                 ),
                 "field": "runtime_scheduler_perturbation",

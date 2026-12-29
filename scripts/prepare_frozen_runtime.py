@@ -1293,9 +1293,9 @@ chmod 755 "$tools/meson"
 
 
 def eztrace_schedule(runtime, command):
-    """Make only the recorded first waitall attach return the real EPERM."""
+    """Make only the recorded second OpenMPI waitall attach return the real EPERM."""
     # tracing.c forks one tracee per rank and the parent calls PTRACE_ATTACH.
-    # The first waitall's rank 2 target marks itself nondumpable and stops
+    # The second waitall's rank 2 target marks itself nondumpable and stops
     # before EZTrace startup. The parent waits for that state, then makes the
     # real ptrace syscall, which the kernel rejects with EPERM. Other ranks and
     # all later waitall invocations keep normal attachment behavior. No ptrace
@@ -1343,6 +1343,19 @@ static int wait_for_ready(void)
     return 0;
 }
 
+static int is_rank_two(void)
+{
+    static const char *names[] = {
+        "PMI_RANK", "OMPI_COMM_WORLD_RANK", "PMIX_RANK"
+    };
+    for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); ++i) {
+        const char *rank = getenv(names[i]);
+        if (rank)
+            return strcmp(rank, "2") == 0;
+    }
+    return 0;
+}
+
 long ptrace(enum __ptrace_request request, ...)
 {
     va_list args;
@@ -1380,15 +1393,13 @@ static void schedule(int argc, char **argv, char **envp) {
         return;
     }
 
-    const char *rank = getenv("PMI_RANK");
-    if (strcmp(base, "eztrace") != 0 || argc < 2 || !rank ||
-        strcmp(rank, "2") ||
+    if (strcmp(base, "eztrace") != 0 || argc < 2 || !is_rank_two() ||
         strcmp(argv[argc - 1], "./waitall")) return;
 
     /*
-     * The recorded failure is the second MPICH waitall: CTest #2 first runs
-     * the freshly compiled test and succeeds far enough not to stop; CTest
-     * #9 reruns it from the dependency target and takes the historical path.
+     * The recorded failure is the second OpenMPI waitall: CTest #2 first runs
+     * the freshly compiled test and succeeds; CTest #6 reruns the test from
+     * the final dependency target and takes the historical path.
      * All four ranks execute this constructor, but only rank 2 advances the
      * filesystem counter.
      */
@@ -1412,7 +1423,7 @@ static void schedule(int argc, char **argv, char **envp) {
     # then cd to the same source directory. Select by CTest's initial cwd.
     (runtime / "input/buildbench-mpi-env").write_text(r"""
 case "$PWD" in
-    */build-mpich/test/mpi)
+    */build-openmpi/test/mpi)
         export LD_PRELOAD=/tmp/buildbench-fork.so
         ;;
 esac
@@ -2175,7 +2186,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
         ),
         "runtime_test_order_adjustment": test_order_adjustment,
         "runtime_scheduler_probe": (
-            {"test": "MPICH mpi_tests waitall, recorded second invocation only",
+            {"test": "OpenMPI mpi_tests waitall, recorded second invocation only",
              "denied_rank": 2, "invocation": 2, "ranks": 4, "ptrace_scope": 1,
              "child_ready_synchronization": True,
              "result_source": "kernel EPERM from PTRACE_ATTACH"}
