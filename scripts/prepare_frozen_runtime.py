@@ -633,8 +633,10 @@ def prepare(case_dir, runtime, settings):
         # The official parallel link saw a partially written object.
         conditions.update({"cpus": 1, "attempts": 5, "timeout": 3600})
     if case_id == ZIM_TOOLS:
-        # Compare stack limits around the 4 MiB diagnostic match. The
-        # historical log does not record the original stack limit.
+        # 2, 4, and 8 MiB stacks reproduced the recorded test_metadata
+        # SIGSEGV; 8 MiB matched in three independent runs. The historical
+        # log does not record its stack limit, so this pins the observed
+        # failure condition without claiming the original limit was 8 MiB.
         conditions.update({"attempts": 1, "timeout": 3600,
                            "stack": 8 * 1024 * 1024,
                            "vars": {"MALLOC_PERTURB_": "159"}})
