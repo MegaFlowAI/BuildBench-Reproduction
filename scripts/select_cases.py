@@ -8,6 +8,9 @@ from pilot import ROOT, pilots
 
 CASES = json.loads((ROOT / "cases.json").read_text(encoding="utf-8"))
 RUNNERS = {"arm64": "ubuntu-24.04-arm", "amd64": "ubuntu-24.04"}
+RUNNER_OVERRIDES = {
+    "launchpad-oracular-arm64-amd64-dqlite-73a783215973": "ubuntu-22.04",
+}
 
 selection = sys.argv[1].strip() if len(sys.argv) > 1 else ""
 if selection in {"pilot", "isa-10"}:
@@ -208,7 +211,7 @@ unknown = [item for item in ids if item not in CASES]
 if unknown:
     raise SystemExit(f"未知 case ID: {unknown}")
 matrix = [
-    {"case": case, "runner": RUNNERS[CASES[case]["architecture"]]}
+    {"case": case, "runner": RUNNER_OVERRIDES.get(case, RUNNERS[CASES[case]["architecture"]])}
     for case in dict.fromkeys(ids)
 ]
 if len(matrix) > 256:

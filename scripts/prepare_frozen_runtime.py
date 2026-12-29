@@ -641,11 +641,11 @@ def prepare(case_dir, runtime, settings):
                            "stack": 8 * 1024 * 1024,
                            "vars": {"MALLOC_PERTURB_": "159"}})
     if case_id == DQLITE:
-        # The official Munit seed produced an exact matching failure in wave 38.
-        # Retain the original source, tests, and frozen dependency versions.
+        # Use the seed recorded in the official log and the unprivileged
+        # build user. Keep the original source and frozen dependency versions.
         command = dqlite_recorded_seed_command(runtime, command)
         command = unprivileged_build_command(runtime, command)
-        conditions.update({"build_user": "abuild", "cpus": 1, "attempts": 5, "timeout": 3600})
+        conditions.update({"build_user": "abuild", "cpus": 1, "attempts": 3, "timeout": 3600})
     if case_id in {
         LIBGOVIRT,
         "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84",
