@@ -10,6 +10,7 @@ CASES = json.loads((ROOT / "cases.json").read_text(encoding="utf-8"))
 RUNNERS = {"arm64": "ubuntu-24.04-arm", "amd64": "ubuntu-24.04"}
 RUNNER_OVERRIDES = {
     "launchpad-oracular-arm64-amd64-dqlite-73a783215973": "ubuntu-22.04",
+    "launchpad-oracular-arm64-amd64-gnome-shell-c7d8316b3552": "ubuntu-22.04",
 }
 
 selection = sys.argv[1].strip() if len(sys.argv) > 1 else ""
