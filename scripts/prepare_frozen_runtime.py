@@ -636,14 +636,16 @@ def prepare(case_dir, runtime, settings):
         # Diagnose whether metadata's PNG std::regex can exhaust the stack.
         # Run the two historical gtests after a successful package build;
         # record only their exit statuses at several stack limits.
-        command += (
-            " && for stack_kb in 8192 6144 4096 2048 1024; do "
-            "(ulimit -c 0 && ulimit -s \"$stack_kb\" && cd test && "
+        probe_binary = (
             "MALLOC_PERTURB_=159 ../obj-x86_64-linux-gnu/test/zimcheck-test "
             "--gtest_filter=zimfilechecks.test_checksum:zimfilechecks.test_metadata"
-            ") >/dev/null; probe_status=$?; "
-            "echo ZIM_STACK_PROBE stack_kb=$stack_kb exit=$probe_status; done"
         )
+        probes = [
+            f"(ulimit -s {stack_kb} && cd test && {probe_binary}) >/dev/null; "
+            f"echo ZIM_STACK_PROBE stack_kb={stack_kb} exit=$?"
+            for stack_kb in (8192, 6144, 4096, 2048, 1024)
+        ]
+        command += " && " + "; ".join(probes)
         conditions.update({"attempts": 1, "timeout": 3600,
                            "vars": {"MALLOC_PERTURB_": "159"}})
     if case_id == DQLITE:
