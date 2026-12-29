@@ -1521,9 +1521,7 @@ exec /usr/bin/mpirun.openmpi "$@"
 
 def msolve_serial_test_command(runtime, command):
     """Keep Automake's recorded check order stable around the idle timeout."""
-    tool_dir = runtime / "input/buildbench-msolve-bin"
-    tool_dir.mkdir()
-    wrapper = tool_dir / "make"
+    wrapper = runtime / "input/buildbench-msolve-make"
     wrapper.write_text(r"""#!/bin/sh
 set -eu
 is_check=0
@@ -1536,7 +1534,17 @@ fi
 exec /usr/bin/make "$@"
 """, encoding="utf-8")
     wrapper.chmod(0o755)
-    return "PATH=/usr/src/packages/SOURCES/buildbench-msolve-bin:$PATH " + command
+    helper = runtime / "input/buildbench-runtime"
+    helper.write_text(
+        "#!/bin/sh\nset -eu\n"
+        "install -d -m 0755 /tmp/buildbench-msolve-bin\n"
+        "install -m 0755 /usr/src/packages/SOURCES/buildbench-msolve-make "
+        "/tmp/buildbench-msolve-bin/make\n"
+        "exec env PATH=/tmp/buildbench-msolve-bin:$PATH " + command + "\n",
+        encoding="utf-8",
+    )
+    helper.chmod(0o755)
+    return "/usr/src/packages/SOURCES/buildbench-runtime"
 
 
 def join_scheduler_probe(runtime, command, *, sweep=False):

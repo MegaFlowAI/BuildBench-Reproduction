@@ -595,7 +595,7 @@ class InputTests(unittest.TestCase):
                 "description": "injects one EPERM into MPICH rank 2",
             },
             prepare_frozen_runtime.MSOLVE: {
-                "file": "buildbench-msolve-bin/make",
+                "file": "buildbench-msolve-make",
                 "tokens": (
                     '"$argument" = check',
                     "/usr/bin/make -j1 check",
@@ -687,7 +687,7 @@ class InputTests(unittest.TestCase):
                     self.assertNotIn("BASH_ENV=", helper)
                 config = next((runtime / "config").glob("*buildconfig")).read_text()
                 build_wrapper = (
-                    "PATH=/usr/src/packages/SOURCES/buildbench-msolve-bin:$PATH "
+                    "/usr/src/packages/SOURCES/buildbench-runtime"
                     if cid == prepare_frozen_runtime.MSOLVE else
                     "/usr/src/packages/SOURCES/buildbench-runtime"
                 )
@@ -696,6 +696,10 @@ class InputTests(unittest.TestCase):
                     build_wrapper,
                     config,
                 )
+                if cid == prepare_frozen_runtime.MSOLVE:
+                    helper = (runtime / "input/buildbench-runtime").read_text()
+                    self.assertIn("/usr/src/packages/SOURCES/buildbench-msolve-make", helper)
+                    self.assertIn("PATH=/tmp/buildbench-msolve-bin:$PATH", helper)
 
     def test_waitall_requires_one_denied_tracer_three_stops_and_ctest_timeout(self):
         log = pilot.case_path(compare.EZTRACE) / "logs/target-failure.log.gz"
