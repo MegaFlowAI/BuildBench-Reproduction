@@ -1436,6 +1436,10 @@ exec /usr/bin/mpirun.mpich "$@"
     (runtime / "input/buildbench-mpirun-openmpi").write_text(r"""#!/bin/sh
 set -eu
 
+run_id="$$-$(date +%s)"
+export BUILDBENCH_EZTRACE_RUN="$run_id"
+export LD_PRELOAD=/tmp/buildbench-fork.so
+
 is_waitall=0
 last=
 for argument in "$@"; do
