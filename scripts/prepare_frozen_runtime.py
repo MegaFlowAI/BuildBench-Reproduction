@@ -633,10 +633,18 @@ def prepare(case_dir, runtime, settings):
         # The official parallel link saw a partially written object.
         conditions.update({"cpus": 1, "attempts": 5, "timeout": 3600})
     if case_id == ZIM_TOOLS:
-        # The official zimcheck-test process used MALLOC_PERTURB_=159 and
-        # crashed while checking metadata. Pin that value and restore the
-        # recorded four-way build/test parallelism without a one-CPU quota.
-        conditions.update({"attempts": 3, "timeout": 3600,
+        # Diagnose whether metadata's PNG std::regex can exhaust the stack.
+        # Run the two historical gtests after a successful package build;
+        # record only their exit statuses at several stack limits.
+        command += (
+            " && for stack_kb in 8192 6144 4096 2048 1024; do "
+            "(ulimit -c 0 && ulimit -s \"$stack_kb\" && cd test && "
+            "MALLOC_PERTURB_=159 ../obj-x86_64-linux-gnu/test/zimcheck-test "
+            "--gtest_filter=zimfilechecks.test_checksum:zimfilechecks.test_metadata"
+            ") >/dev/null 2>&1; probe_status=$?; "
+            "echo ZIM_STACK_PROBE stack_kb=$stack_kb exit=$probe_status; done"
+        )
+        conditions.update({"attempts": 1, "timeout": 3600,
                            "vars": {"MALLOC_PERTURB_": "159"}})
     if case_id == DQLITE:
         # The official Munit seed produced an exact matching failure in wave 38.
