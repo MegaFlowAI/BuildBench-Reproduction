@@ -571,13 +571,14 @@ class InputTests(unittest.TestCase):
             prepare_frozen_runtime.FENICS: {
                 "file": "buildbench-fakeroot-make.c",
                 "tokens": (
-                    "cache_fakeroot_semaphore();",
-                    "remove_cached_fakeroot_semaphore();",
-                    "pid_t probe = fork();",
-                    'semop(1)". Keep the wrapper',
+                    "if (use_fakeroot_msg_queue_id)",
+                    "return fakeroot_msg_queue_id;",
+                    "SYS_msgget, IPC_PRIVATE, IPC_CREAT | 0600",
+                    "(void)stat(\"/usr/bin/make\", &info);",
+                    "semop(1) return EINVAL",
                 ),
                 "field": "runtime_environment_perturbation",
-                "description": "real semaphore_up semop return EINVAL",
+                "description": "real semop(1) return EINVAL",
             },
             prepare_frozen_runtime.EZTRACE: {
                 "file": "buildbench-fork.c",

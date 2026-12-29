@@ -725,11 +725,30 @@ def fenics_fakeroot_semaphore_command(runtime, command, *, before_su=""):
 #include <signal.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/ipc.h>
+#include <sys/msg.h>
 #include <sys/sem.h>
 #include <sys/stat.h>
 #include <sys/syscall.h>
 #include <sys/wait.h>
 #include <unistd.h>
+
+static int fakeroot_msg_queue_id = -1;
+static int use_fakeroot_msg_queue_id;
+
+/*
+ * libfakeroot's semaphore lookup is interposable from the main executable.
+ * Returning an existing message-queue id for that one lookup makes the
+ * following real semop fail with EINVAL, matching the historical SysV
+ * namespaces collision. The fakeroot client exits after its first failed
+ * semaphore_up operation, so its matching semaphore_down cannot add semop(2).
+ */
+int semget(key_t key, int nsems, int semflg)
+{
+    if (use_fakeroot_msg_queue_id)
+        return fakeroot_msg_queue_id;
+    return (int)syscall(SYS_semget, key, nsems, semflg);
+}
 
 static int recorded_rules_invocation(int argc, char **argv)
 {
@@ -743,36 +762,6 @@ static int recorded_rules_invocation(int argc, char **argv)
             rules = 1;
     }
     return rules && binary;
-}
-
-/*
- * fakeroot 1.32.1 caches the numeric semaphore id in each wrapped process.
- * The historical build lost the set while a client was about to call its
- * semaphore_up() lock, so the real semop returned EINVAL and printed
- * "semop(1)". Remove the already-created set only after the recorded
- * top-level rules invocation fails; the next cached client then takes that
- * exact path. Raw syscalls avoid invoking another wrapped operation here.
- */
-static void remove_cached_fakeroot_semaphore(void)
-{
-    const char *value = getenv("FAKEROOTKEY");
-    if (!value)
-        return;
-    char *end = NULL;
-    long base = strtol(value, &end, 10);
-    if (*value == '\0' || !end || *end != '\0' ||
-        base < 0 || base > INT_MAX - 2)
-        return;
-    int id = (int)syscall(SYS_semget, (key_t)(base + 2), 1, 0);
-    if (id >= 0)
-        (void)syscall(SYS_semctl, id, 0, IPC_RMID);
-}
-
-static void cache_fakeroot_semaphore(void)
-{
-    struct stat info;
-    if (stat("/usr/bin/make", &info) == 0)
-        (void)info.st_size;
 }
 
 int main(int argc, char **argv)
@@ -801,23 +790,26 @@ int main(int argc, char **argv)
         _exit(0);
 
     /*
-     * Cache the semaphore id through a normal fakeroot operation first.
-     * Removing the set afterwards leaves this client holding the historical
-     * stale id. A forked client takes semaphore_up(), so the real semop call
-     * returns EINVAL and fakeroot itself prints "semop(1)". Keep the wrapper's
-     * exit status equal to make's failure so dpkg-buildpackage still reports
-     * the recorded status 2.
+     * Create the colliding SysV message queue in the parent so it can always
+     * be removed. The helper is the only client that maps libfakeroot's next
+     * semaphore lookup to that id. Its first wrapped operation makes the real
+     * semop(1) return EINVAL; the parent still returns make's recorded status.
      */
-    cache_fakeroot_semaphore();
-    remove_cached_fakeroot_semaphore();
-    pid_t probe = fork();
-    if (probe == 0) {
-        cache_fakeroot_semaphore();
-        _exit(0);
-    }
-    if (probe > 0) {
-        while (waitpid(probe, NULL, 0) < 0 && errno == EINTR)
-            ;
+    fakeroot_msg_queue_id =
+        (int)syscall(SYS_msgget, IPC_PRIVATE, IPC_CREAT | 0600);
+    if (fakeroot_msg_queue_id >= 0) {
+        pid_t probe = fork();
+        if (probe == 0) {
+            use_fakeroot_msg_queue_id = 1;
+            struct stat info;
+            (void)stat("/usr/bin/make", &info);
+            _exit(86);
+        }
+        if (probe > 0) {
+            while (waitpid(probe, NULL, 0) < 0 && errno == EINTR)
+                ;
+        }
+        (void)syscall(SYS_msgctl, fakeroot_msg_queue_id, IPC_RMID, NULL);
     }
     if (WIFSIGNALED(status))
         _exit(128 + WTERMSIG(status));
@@ -2166,9 +2158,10 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
             if case_id == ZIM_TOOLS else
             "Perl srand(87) for test_hash_counter.t only; experimental seed, historical seed unknown"
             if case_id == JELLYFISH else
-            "after the recorded top-level make failure, the already-cached fakeroot "
-            "semaphore set is removed and a forked client makes the real "
-            "semaphore_up semop return EINVAL; make's status 2 is preserved"
+            "after the recorded top-level make failure, one forked fakeroot client "
+            "maps its semaphore lookup to an existing SysV message-queue id; "
+            "semaphore_up makes the real semop(1) return EINVAL and make's "
+            "status 2 is preserved"
             if case_id == FENICS else
             "LD_PRELOAD stops the next stderr flush after benchmark size 16 has been "
             "printed and flushed, retaining the original 9000-second inactivity "
