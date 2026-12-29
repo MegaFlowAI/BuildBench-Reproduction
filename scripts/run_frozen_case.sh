@@ -61,10 +61,11 @@ run_validator() {
 
     local -a docker_args=()
     local -a timeout_args=()
-    local cpus cpuset nofile memory timeout_seconds
+    local cpus cpuset nofile stack memory timeout_seconds
     cpus=$(jq -r '.reproduction_conditions.cpus // empty' "$workspace/runtime-settings.json")
     cpuset=$(jq -r '.reproduction_conditions.cpuset // .reproduction_conditions.cpuset_cpus // empty' "$workspace/runtime-settings.json")
     nofile=$(jq -r '.reproduction_conditions.nofile // empty' "$workspace/runtime-settings.json")
+    stack=$(jq -r '.reproduction_conditions.stack // empty' "$workspace/runtime-settings.json")
     memory=$(jq -r '.reproduction_conditions.memory // empty' "$workspace/runtime-settings.json")
     timeout_seconds=$(jq -r '.reproduction_conditions.timeout // empty' "$workspace/runtime-settings.json")
     if [[ -n "$cpus" ]]; then
@@ -75,6 +76,9 @@ run_validator() {
     fi
     if [[ -n "$nofile" ]]; then
         docker_args+=(--ulimit "nofile=${nofile}:${nofile}")
+    fi
+    if [[ -n "$stack" ]]; then
+        docker_args+=(--ulimit "stack=${stack}:${stack}")
     fi
     if [[ -n "$memory" ]]; then
         docker_args+=(--memory "$memory")
