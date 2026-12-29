@@ -645,7 +645,7 @@ def prepare(case_dir, runtime, settings):
         # build user. Keep the original source and frozen dependency versions.
         command = dqlite_recorded_seed_command(runtime, command)
         command = unprivileged_build_command(runtime, command)
-        conditions.update({"build_user": "abuild", "cpus": 1, "attempts": 3, "timeout": 3600})
+        conditions.update({"build_user": "abuild", "attempts": 3, "timeout": 3600})
     if case_id in {
         LIBGOVIRT,
         "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84",
