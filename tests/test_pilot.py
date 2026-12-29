@@ -604,8 +604,9 @@ class InputTests(unittest.TestCase):
                 "file": "buildbench_libselinux.py",
                 "tokens": (
                     'suffix = "build/bdist.linux-x86_64/wheel"',
-                    "if sys.version_info[:2] == (3, 14):",
-                    "wait_for(ready)",
+                    "command.bdist_wheel.run = ordered_run",
+                    "if major_minor == (3, 14):",
+                    "fcntl.flock(handle.fileno(), fcntl.LOCK_EX)",
                 ),
                 "field": "runtime_scheduler_perturbation",
                 "description": "shared setuptools cleanup",

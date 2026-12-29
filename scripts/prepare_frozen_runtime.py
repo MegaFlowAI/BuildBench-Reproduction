@@ -987,7 +987,8 @@ def libselinux_command(runtime, command):
     """Fix the recorded 3.13/3.14 concurrent setuptools cleanup ordering."""
     module = runtime / "input/buildbench_libselinux.py"
     module.write_text(
-        r"""import os
+        r"""import fcntl
+import os
 import pathlib
 import sys
 import time
@@ -1005,10 +1006,16 @@ def install():
     except Exception:
         return
 
-    original = command._shutil.rmtree
+    major_minor = sys.version_info[:2]
+    original_run = command.bdist_wheel.run
+    original_rmtree = command._shutil.rmtree
     suffix = "build/bdist.linux-x86_64/wheel"
-    ready = pathlib.Path("/tmp/buildbench-libselinux-314-ready")
-    removed = pathlib.Path("/tmp/buildbench-libselinux-313-removed")
+    run_lock = pathlib.Path("/tmp/buildbench-libselinux-run.lock")
+    started_313 = pathlib.Path("/tmp/buildbench-libselinux-313-started")
+    built_313 = pathlib.Path("/tmp/buildbench-libselinux-313-wheel")
+    ready_314 = pathlib.Path("/tmp/buildbench-libselinux-314-ready")
+    removed_313 = pathlib.Path("/tmp/buildbench-libselinux-313-removed")
+    held_lock = [None]
 
     def wait_for(path):
         deadline = time.monotonic() + 300
@@ -1016,22 +1023,41 @@ def install():
             time.sleep(0.01)
         return path.exists()
 
+    def ordered_run(self):
+        # Let 3.13 enter first. It releases the lock at the final cleanup.
+        if major_minor == (3, 14) and not wait_for(started_313):
+            return original_run(self)
+        handle = run_lock.open("a+")
+        fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+        held_lock[0] = handle
+        if major_minor == (3, 13):
+            started_313.touch()
+        return original_run(self)
+
+    def release_run_lock():
+        if held_lock[0] is not None:
+            held_lock[0].close()
+            held_lock[0] = None
+
     def coordinated_rmtree(path, *args, **kwargs):
         normalized = os.path.normpath(os.fspath(path))
         shared = normalized == suffix or normalized.endswith("/" + suffix)
         if not shared:
-            return original(path, *args, **kwargs)
-        if sys.version_info[:2] == (3, 14):
-            ready.touch()
-            wait_for(removed)
-            return original(path, *args, **kwargs)
+            return original_rmtree(path, *args, **kwargs)
+        if major_minor == (3, 14):
+            ready_314.touch()
+            wait_for(removed_313)
+            return original_rmtree(path, *args, **kwargs)
 
-        wait_for(ready)
+        release_run_lock()
+        built_313.touch()
+        wait_for(ready_314)
         try:
-            return original(path, *args, **kwargs)
+            return original_rmtree(path, *args, **kwargs)
         finally:
-            removed.touch()
+            removed_313.touch()
 
+    command.bdist_wheel.run = ordered_run
     command._shutil.rmtree = coordinated_rmtree
 
 
@@ -1049,7 +1075,10 @@ install()
             "/usr/lib/python3/dist-packages/buildbench_libselinux.py\n"
             "cp /usr/src/packages/SOURCES/buildbench_libselinux.pth "
             "/usr/lib/python3/dist-packages/buildbench_libselinux.pth\n"
-            "rm -f /tmp/buildbench-libselinux-314-ready "
+            "rm -f /tmp/buildbench-libselinux-run.lock "
+            "/tmp/buildbench-libselinux-313-started "
+            "/tmp/buildbench-libselinux-313-wheel "
+            "/tmp/buildbench-libselinux-314-ready "
             "/tmp/buildbench-libselinux-313-removed\n"
             "exec " + command + "\n"
         )
