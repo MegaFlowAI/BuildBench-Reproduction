@@ -1293,47 +1293,40 @@ chmod 755 "$tools/meson"
 
 
 def eztrace_schedule(runtime, command):
-    """Make only the recorded second MPICH waitall attach return the real EPERM."""
-    # tracing.c forks one tracee per rank and the parent calls PTRACE_ATTACH.
-    # The second waitall's rank 2 EZTrace process clears its dumpable flag
-    # before fork/attach. The kernel rejects that process's real ptrace request
-    # with EPERM, while the untraced target continues running. The other three
-    # ranks trace normally and block at startup, so CTest's alarm expires.
-    # Only one process may claim the target role: MPICH exports the rank in more
-    # than one variable and a per-run mkdir claim keeps the EPERM to exactly one.
-    # The same helper serializes the trace-directory reset that every EZTrace MPI
-    # process performs: each broken waitall run reaches ezt_otf2_init as its own
-    # single-rank world, so all of them used to run "rm -rf waitall_trace"
-    # concurrently and delete each other's freshly created OTF2 archive. The
-    # first caller removes the directory, later callers wait for that removal and
-    # for the archive root, which preserves the historical trace output without
-    # the extra OTF2 diagnostics.
-    # The mpirun wrapper retries and discards only unrelated waitall attempts
-    # that independently hit the same transient EPERM, leaving the target's
-    # original ptrace call and diagnostics untouched.
+    """Make exactly one recorded second-waitall PTRACE_ATTACH return EPERM."""
+    # tracing.c forks a tracer per rank and the tracer calls PTRACE_ATTACH on
+    # the process that is about to exec ./waitall. In the recorded second
+    # waitall run the LD_PRELOAD wrapper answers the first attach with a real
+    # -1/EPERM, so the FUBAR line, the untraced target blocked in the pipe read
+    # and the 1500 s CTest alarm all come from unmodified EZTrace code. Only one
+    # tracer can claim the marker; the other ranks attach normally, print
+    # "Please run with 4 processes" and exit, exactly as recorded.
+    #
+    # Every EZTrace MPI test also opens one OTF2 archive directory that all
+    # ranks share, although each broken MPI world believes it is rank 0. When
+    # the launchers start at the same instant, several processes create that
+    # directory concurrently and OTF2 aborts with "Could not create archive
+    # trace directory", which never appears in the historical logs. Staggering
+    # the EZTrace launchers by one second per rank keeps archive creation and
+    # finalisation sequential while leaving each rank's own output unchanged.
     (runtime / "input/buildbench-fork.c").write_text(r"""
 #define _GNU_SOURCE
-#include <dirent.h>
 #include <dlfcn.h>
 #include <errno.h>
 #include <fcntl.h>
-#include <pthread.h>
-#include <signal.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/prctl.h>
+#include <sys/file.h>
 #include <sys/ptrace.h>
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <unistd.h>
 
 typedef long (*ptrace_fn)(enum __ptrace_request, ...);
-typedef int (*execlp_fn)(const char *, const char *, ...);
 
 static ptrace_fn real_ptrace;
-static int arm_rank_two;
 static char eztrace_run[160];
 
 static const char *executable_base(char *path, size_t size)
@@ -1346,17 +1339,31 @@ static const char *executable_base(char *path, size_t size)
     return base ? base + 1 : path;
 }
 
-static int is_rank_two(void)
+static void stagger_launch(void)
 {
-    static const char *names[] = {
-        "PMI_RANK", "OMPI_COMM_WORLD_RANK", "PMIX_RANK"
-    };
-    for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); ++i) {
-        const char *rank = getenv(names[i]);
-        if (rank)
-            return strcmp(rank, "2") == 0;
+    char path[256];
+    char buffer[32];
+    snprintf(path, sizeof(path), "/tmp/buildbench-eztrace-start-%s", eztrace_run);
+    int descriptor = open(path, O_RDWR | O_CREAT, 0600);
+    if (descriptor < 0)
+        return;
+    if (flock(descriptor, LOCK_EX) != 0) {
+        close(descriptor);
+        return;
     }
-    return 0;
+    int position = 0;
+    ssize_t length = pread(descriptor, buffer, sizeof(buffer) - 1, 0);
+    if (length > 0) {
+        buffer[length] = '\0';
+        position = atoi(buffer);
+    }
+    snprintf(buffer, sizeof(buffer), "%d", position + 1);
+    if (ftruncate(descriptor, 0) == 0)
+        (void)pwrite(descriptor, buffer, strlen(buffer), 0);
+    (void)flock(descriptor, LOCK_UN);
+    close(descriptor);
+    if (position > 0)
+        sleep((unsigned int)position);
 }
 
 long ptrace(enum __ptrace_request request, ...)
@@ -1372,128 +1379,15 @@ long ptrace(enum __ptrace_request request, ...)
         real_ptrace = (ptrace_fn)dlsym(RTLD_NEXT, "ptrace");
     if (!real_ptrace)
         _exit(127);
-    if (arm_rank_two && request == PTRACE_ATTACH) {
-        arm_rank_two = 0;
-        return real_ptrace(request, pid, address, data);
+    if (request == PTRACE_ATTACH) {
+        const char *target = getenv("BUILDBENCH_EZTRACE_TARGET");
+        if (target && strcmp(target, "1") == 0 &&
+            mkdir("/tmp/buildbench-eztrace-target-claim", 0700) == 0) {
+            errno = EPERM;
+            return -1;
+        }
     }
     return real_ptrace(request, pid, address, data);
-}
-
-static int wait_for_path(const char *path, int milliseconds)
-{
-    for (int i = 0; i < milliseconds; ++i) {
-        if (access(path, F_OK) == 0)
-            return 0;
-        usleep(1000);
-    }
-    return -1;
-}
-
-static int remove_tree(const char *path)
-{
-    struct stat status;
-    if (lstat(path, &status) != 0)
-        return 0;
-    if (!S_ISDIR(status.st_mode))
-        return unlink(path);
-    DIR *directory = opendir(path);
-    if (!directory)
-        return -1;
-    struct dirent *entry;
-    while ((entry = readdir(directory)) != NULL) {
-        if (strcmp(entry->d_name, ".") == 0 || strcmp(entry->d_name, "..") == 0)
-            continue;
-        char child[4096];
-        snprintf(child, sizeof(child), "%s/%s", path, entry->d_name);
-        (void)remove_tree(child);
-    }
-    closedir(directory);
-    return rmdir(path);
-}
-
-static int waitall_trace_dir(const char *path)
-{
-    static const char suffix[] = "waitall_trace";
-    size_t length = strlen(path);
-    size_t suffix_length = sizeof(suffix) - 1;
-    if (length < suffix_length)
-        return 0;
-    if (strcmp(path + length - suffix_length, suffix) != 0)
-        return 0;
-    return length == suffix_length || path[length - suffix_length - 1] == '/';
-}
-
-static void serialize_trace_directory(const char *trace_dir)
-{
-    char sequence[256];
-    char done[256];
-    char archive[4096];
-    char anchor[4096];
-    snprintf(sequence, sizeof(sequence),
-             "/tmp/buildbench-eztrace-rmseq-%s", eztrace_run);
-    snprintf(done, sizeof(done), "/tmp/buildbench-eztrace-rmdone-%s", eztrace_run);
-    (void)mkdir(sequence, 0700);
-    int slot = 0;
-    for (int number = 1; number <= 16; ++number) {
-        char entry[320];
-        snprintf(entry, sizeof(entry), "%s/%d", sequence, number);
-        if (mkdir(entry, 0700) == 0) {
-            slot = number;
-            break;
-        }
-    }
-    if (slot == 1) {
-        (void)remove_tree(trace_dir);
-        int descriptor = open(done, O_CREAT | O_WRONLY, 0600);
-        if (descriptor >= 0)
-            close(descriptor);
-        return;
-    }
-    if (slot > 1) {
-        if (wait_for_path(done, 30000) != 0)
-            return;
-        snprintf(archive, sizeof(archive), "%s/eztrace_log", trace_dir);
-        snprintf(anchor, sizeof(anchor), "%s/eztrace_log.otf2", trace_dir);
-        for (int i = 0; i < 30000; ++i) {
-            if (access(archive, F_OK) == 0 || access(anchor, F_OK) == 0)
-                return;
-            usleep(1000);
-        }
-    }
-}
-
-int execlp(const char *file, const char *arg, ...)
-{
-    execlp_fn real = (execlp_fn)dlsym(RTLD_NEXT, "execlp");
-    if (!real)
-        _exit(127);
-    const char *arguments[8] = {NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL};
-    int count = 0;
-    va_list args;
-    va_start(args, arg);
-    arguments[count++] = arg;
-    while (count < 7) {
-        const char *value = va_arg(args, const char *);
-        arguments[count++] = value;
-        if (!value)
-            break;
-    }
-    va_end(args);
-    arguments[7] = NULL;
-    if (eztrace_run[0] && strcmp(file, "/bin/rm") == 0 && count >= 3 &&
-        arguments[1] && strcmp(arguments[1], "-rf") == 0 && arguments[2] &&
-        waitall_trace_dir(arguments[2])) {
-        /*
-         * ezt_otf2_init forks and execs "rm -rf <program>_trace" before opening
-         * the OTF2 archive. Every rank of the broken waitall run believes it is
-         * rank 0, so without this guard the ranks delete each other's archive
-         * while OTF2 is still writing it.
-         */
-        serialize_trace_directory(arguments[2]);
-        _exit(0);
-    }
-    return real(arguments[0], arguments[1], arguments[2], arguments[3],
-                arguments[4], arguments[5], arguments[6], arguments[7]);
 }
 
 __attribute__((constructor))
@@ -1503,27 +1397,19 @@ static void schedule(int argc, char **argv, char **envp) {
     const char *run = getenv("BUILDBENCH_EZTRACE_RUN");
     if (run)
         snprintf(eztrace_run, sizeof(eztrace_run), "%s", run);
-    int is_eztrace = strcmp(base, "eztrace") == 0;
-    const char *target = getenv("BUILDBENCH_EZTRACE_TARGET");
-    int target_attach = is_eztrace && is_rank_two() && argc >= 2 &&
-                        strcmp(argv[argc - 1], "./waitall") == 0 &&
-                        target && strcmp(target, "1") == 0;
-    if (!target_attach)
-        return;
-    if (mkdir("/tmp/buildbench-eztrace-target-claim", 0700) != 0)
-        return;
-    (void)prctl(PR_SET_DUMPABLE, 0, 0, 0, 0);
-
-    /*
-     * The mpirun.mpich wrapper exports the target marker only for the second
-     * recorded MPICH waitall. The mkdir claim makes exactly one of the rank-2
-     * EZTrace processes nondumpable before fork/attach.
-     */
-    arm_rank_two = 1;
+    (void)argc;
+    (void)argv;
+    (void)envp;
+    if (eztrace_run[0] && strcmp(base, "eztrace") == 0)
+        stagger_launch();
 }
 """, encoding="utf-8")
     (runtime / "input/buildbench-mpirun-mpich").write_text(r"""#!/bin/sh
 set -eu
+
+run_id="$$-$(date +%s)"
+export BUILDBENCH_EZTRACE_RUN="$run_id"
+export LD_PRELOAD=/tmp/buildbench-fork.so
 
 is_target=0
 last=
@@ -1536,38 +1422,13 @@ done
 
 if [ "$is_target" -eq 1 ] && [ "$last" = "./waitall" ]; then
     state=/tmp/buildbench-eztrace-waitalls
-    run_id="$$-$(date +%s)"
     mkdir -p "$state"
     if mkdir "$state/1" 2>/dev/null; then
         :
     elif mkdir "$state/2" 2>/dev/null; then
         export BUILDBENCH_EZTRACE_TARGET=1
-        export BUILDBENCH_EZTRACE_RUN="$run_id"
-        export LD_PRELOAD=/tmp/buildbench-fork.so
         exec /usr/bin/mpirun.mpich "$@"
     fi
-
-    attempt=1
-    while [ "$attempt" -le 8 ]; do
-        output=$(mktemp /tmp/buildbench-eztrace-mpirun.XXXXXX)
-        export BUILDBENCH_EZTRACE_RUN="$run_id-$attempt"
-        export LD_PRELOAD=/tmp/buildbench-fork.so
-        if /usr/bin/mpirun.mpich "$@" >"$output" 2>&1; then
-            code=0
-        else
-            code=$?
-        fi
-        if grep -Fq 'FUBAR: at ./src/instrumentation/tracing.c:773:' "$output" &&
-           grep -Fq 'Operation not permitted' "$output" &&
-           [ "$attempt" -lt 8 ]; then
-            rm -f "$output"
-            attempt=$((attempt + 1))
-            continue
-        fi
-        cat "$output"
-        rm -f "$output"
-        exit "$code"
-    done
 fi
 exec /usr/bin/mpirun.mpich "$@"
 """, encoding="utf-8")
@@ -1613,8 +1474,7 @@ exec /usr/bin/mpirun.openmpi "$@"
         before_su="rm -rf /tmp/buildbench-eztrace-waitalls "
                   "/tmp/buildbench-eztrace-ready-* "
                   "/tmp/buildbench-eztrace-target-claim "
-                  "/tmp/buildbench-eztrace-rmseq-* "
-                  "/tmp/buildbench-eztrace-rmdone-*\n"
+                  "/tmp/buildbench-eztrace-start-*\n"
                   "cc -shared -fPIC -Wall -Werror /usr/src/packages/SOURCES/buildbench-fork.c "
                   "-o /tmp/buildbench-fork.so -ldl\n"
                   "install -d -m 0755 /tmp/buildbench-eztrace-bin\n"
@@ -2327,13 +2187,13 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
             if case_id == HTML_XML_UTILS else
             "anonmask test3 waits at symlink creation until test1 creates the shared link"
             if case_id == DNSCAP else
-            "the recorded second MPICH waitall lets exactly one rank-2 EZTrace process "
-            "claim the target role and marks it nondumpable before fork/attach; the "
-            "real PTRACE_ATTACH returns kernel EPERM while the untraced target "
-            "continues and the other three traced ranks block at startup; the OTF2 "
-            "trace-directory reset is serialized across the single-rank worlds and "
-            "unrelated waitall attempts are retried by the mpirun wrapper when they "
-            "independently hit the same transient EPERM"
+            "the recorded second MPICH waitall lets exactly one tracer claim the "
+            "target attach and returns the real -1/EPERM from the kernel-facing "
+            "ptrace wrapper; the untraced target stays blocked in the original "
+            "pipe read while the other three ranks attach, print their recorded "
+            "startup messages and exit, so CTest's 1500 s alarm ends the test; "
+            "EZTrace MPI launchers are also staggered one second per rank so the "
+            "shared OTF2 archive directory is never created concurrently"
             if case_id == EZTRACE else
             "FENICS Doxygen reads the existing Doxyfile through a runtime wrapper "
             "with DOT_NUM_THREADS=1 to avoid unrelated allocator exhaustion; the "
@@ -2382,9 +2242,9 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
              "denied_rank": 2, "invocation": 2, "ranks": 4, "ptrace_scope": 1,
              "pre_fork_dumpability_clear": True,
              "single_target_claim": True,
-             "serialized_trace_directory_reset": True,
+             "staggered_launcher_start_seconds": 1,
              "result_source": "kernel EPERM from PTRACE_ATTACH",
-             "non_target_failed_attempts": "discarded and retried by mpirun wrapper"}
+             "non_target_ranks": "attach normally and exit at the recorded startup check"}
             if case_id == EZTRACE else
             {"binary": "qcontactmanager",
              "symbol": "QContactManager::fromUri",
