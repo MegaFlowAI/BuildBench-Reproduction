@@ -636,7 +636,7 @@ def prepare(case_dir, runtime, settings):
         # Compare stack limits around the 4 MiB diagnostic match. The
         # historical log does not record the original stack limit.
         conditions.update({"attempts": 1, "timeout": 3600,
-                           "stack": 2 * 1024 * 1024,
+                           "stack": 8 * 1024 * 1024,
                            "vars": {"MALLOC_PERTURB_": "159"}})
     if case_id == DQLITE:
         # The official Munit seed produced an exact matching failure in wave 38.
