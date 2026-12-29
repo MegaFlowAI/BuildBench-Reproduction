@@ -634,10 +634,9 @@ def prepare(case_dir, runtime, settings):
         conditions.update({"cpus": 1, "attempts": 5, "timeout": 3600})
     if case_id == ZIM_TOOLS:
         # The official zimcheck-test process used MALLOC_PERTURB_=159 and
-        # crashed while checking metadata. Meson randomizes this value by
-        # default; pin the recorded value to test whether it caused the crash.
-        # Keep the existing CPU quota so this probe changes one variable.
-        conditions.update({"cpus": 1, "attempts": 3, "timeout": 3600,
+        # crashed while checking metadata. Pin that value and restore the
+        # recorded four-way build/test parallelism without a one-CPU quota.
+        conditions.update({"attempts": 3, "timeout": 3600,
                            "vars": {"MALLOC_PERTURB_": "159"}})
     if case_id == DQLITE:
         # The official Munit seed produced an exact matching failure in wave 38.
