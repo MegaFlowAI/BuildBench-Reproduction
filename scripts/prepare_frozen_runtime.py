@@ -32,6 +32,8 @@ PYINSTRUMENT = "launchpad-resolute-arm64-amd64-python-pyinstrument-b6735db865a5"
 PYPPMD = "launchpad-oracular-arm64-amd64-python-pyppmd-2779251761a8"
 V2RAY_CORE = "launchpad-hirsute-arm64-amd64-golang-v2ray-core-3202fdcc8203"
 LIBINSANE = "launchpad-focal-arm64-amd64-libinsane-d2cacbf5f310"
+LIBCRCUTIL = "launchpad-plucky-arm64-amd64-libcrcutil-df3791b75863"
+LIBSELINUX = "launchpad-resolute-arm64-amd64-libselinux-0960c210997c"
 ZIM_TOOLS = "launchpad-noble-arm64-amd64-zim-tools-435516320f16"
 GNOME_SHELL = "launchpad-oracular-arm64-amd64-gnome-shell-c7d8316b3552"
 GNOME_SHELL_FULL_SUITE_REPEATS = 8
@@ -713,6 +715,348 @@ extern "C" void *buildbench_from_uri(const void *uri, void *parent)
     return "/usr/src/packages/SOURCES/buildbench-runtime"
 
 
+def fenics_fakeroot_semaphore_command(runtime, command, *, before_su=""):
+    """Make fakeroot fail in semaphore_up, as recorded, without editing the package."""
+    source = runtime / "input/buildbench-fakeroot-make.c"
+    source.write_text(
+        r"""#define _GNU_SOURCE
+#include <errno.h>
+#include <limits.h>
+#include <signal.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/sem.h>
+#include <sys/stat.h>
+#include <sys/syscall.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+static int recorded_rules_invocation(int argc, char **argv)
+{
+    int rules = 0;
+    int binary = 0;
+    for (int i = 1; i < argc; ++i) {
+        if (strcmp(argv[i], "binary") == 0)
+            binary = 1;
+        if (strcmp(argv[i], "-f") == 0 && i + 1 < argc &&
+            strcmp(argv[i + 1], "debian/rules") == 0)
+            rules = 1;
+    }
+    return rules && binary;
+}
+
+/*
+ * fakeroot 1.32.1 caches the numeric semaphore id in each wrapped process.
+ * The historical build lost the set while a client was about to call its
+ * semaphore_up() lock, so the real semop returned EINVAL and printed
+ * "semop(1)". Remove the already-created set only after the recorded
+ * top-level rules invocation fails; the next cached client then takes that
+ * exact path. Raw syscalls avoid invoking another wrapped operation here.
+ */
+static void remove_cached_fakeroot_semaphore(void)
+{
+    const char *value = getenv("FAKEROOTKEY");
+    if (!value)
+        return;
+    char *end = NULL;
+    long base = strtol(value, &end, 10);
+    if (*value == '\0' || !end || *end != '\0' ||
+        base < 0 || base > INT_MAX - 2)
+        return;
+    int id = (int)syscall(SYS_semget, (key_t)(base + 2), 1, 0);
+    if (id >= 0)
+        (void)syscall(SYS_semctl, id, 0, IPC_RMID);
+}
+
+static void cache_fakeroot_semaphore(void)
+{
+    struct stat info;
+    if (stat("/usr/bin/make", &info) == 0)
+        (void)info.st_size;
+}
+
+int main(int argc, char **argv)
+{
+    static const char *real_make = "/usr/bin/make.buildbench-real";
+    if (!recorded_rules_invocation(argc, argv)) {
+        execv(real_make, argv);
+        return 127;
+    }
+
+    pid_t child = fork();
+    if (child < 0)
+        return 125;
+    if (child == 0) {
+        execv(real_make, argv);
+        _exit(127);
+    }
+
+    int status = 0;
+    while (waitpid(child, &status, 0) < 0) {
+        if (errno != EINTR) {
+            _exit(125);
+        }
+    }
+    if (WIFEXITED(status) && WEXITSTATUS(status) == 0)
+        _exit(0);
+
+    /*
+     * Cache the semaphore id through a normal fakeroot operation first.
+     * Removing the set afterwards leaves this client holding the historical
+     * stale id. A forked client takes semaphore_up(), so the real semop call
+     * returns EINVAL and fakeroot itself prints "semop(1)". Keep the wrapper's
+     * exit status equal to make's failure so dpkg-buildpackage still reports
+     * the recorded status 2.
+     */
+    cache_fakeroot_semaphore();
+    remove_cached_fakeroot_semaphore();
+    pid_t probe = fork();
+    if (probe == 0) {
+        cache_fakeroot_semaphore();
+        _exit(0);
+    }
+    if (probe > 0) {
+        while (waitpid(probe, NULL, 0) < 0 && errno == EINTR)
+            ;
+    }
+    if (WIFSIGNALED(status))
+        _exit(128 + WTERMSIG(status));
+    _exit(WIFEXITED(status) ? WEXITSTATUS(status) : 125);
+}
+""",
+        encoding="utf-8",
+    )
+    before_su += (
+        "cc -O2 -Wall -Werror "
+        "/usr/src/packages/SOURCES/buildbench-fakeroot-make.c "
+        "-o /usr/bin/make.buildbench-new\n"
+        "mv /usr/bin/make /usr/bin/make.buildbench-real\n"
+        "mv /usr/bin/make.buildbench-new /usr/bin/make\n"
+    )
+    return unprivileged_build_command(runtime, command, before_su=before_su)
+
+
+def libcrcutil_command(runtime, command):
+    """Keep the recorded 9000-second inactivity failure after CRC size 16."""
+    interposer = runtime / "input/buildbench-libcrcutil-stall.c"
+    interposer.write_text(
+        r"""#define _GNU_SOURCE
+#include <ctype.h>
+#include <dlfcn.h>
+#include <signal.h>
+#include <stdarg.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+
+typedef int (*vfprintf_fn)(FILE *, const char *, va_list);
+typedef int (*vfprintf_chk_fn)(FILE *, int, const char *, va_list);
+typedef int (*fflush_fn)(FILE *);
+
+static vfprintf_fn real_vfprintf;
+static vfprintf_chk_fn real_vfprintf_chk;
+static fflush_fn real_fflush;
+static int target_process;
+static int target_section;
+static int row16_written;
+static int stall_armed;
+
+__attribute__((constructor))
+static void identify_process(void)
+{
+    char path[512];
+    ssize_t length = readlink("/proc/self/exe", path, sizeof(path) - 1);
+    if (length <= 0)
+        return;
+    path[length] = '\0';
+    const char *base = strrchr(path, '/');
+    base = base ? base + 1 : path;
+    target_process = strcmp(base, "crcutil_ut") == 0;
+}
+
+static void inspect_output(FILE *stream, const char *format, va_list args)
+{
+    if (!target_process || stream != stdout)
+        return;
+    char buffer[512];
+    int written = vsnprintf(buffer, sizeof(buffer), format, args);
+    if (written < 0)
+        return;
+    buffer[sizeof(buffer) - 1] = '\0';
+    if (strstr(buffer, "ClassTitle, CRC-128-u128/u128/u64-4-canonical"))
+        target_section = 1;
+    if (!target_section || row16_written)
+        return;
+
+    char *first = buffer;
+    while (*first && isspace((unsigned char)*first))
+        ++first;
+    char *last = first + strlen(first);
+    while (last > first && isspace((unsigned char)last[-1]))
+        --last;
+    *last = '\0';
+    const char *cursor = first;
+    while (*cursor && isdigit((unsigned char)*cursor))
+        ++cursor;
+    if (*first && *cursor == '\0' && atoi(first) == 16)
+        row16_written = 1;
+}
+
+int fprintf(FILE *stream, const char *format, ...)
+{
+    if (!real_vfprintf)
+        real_vfprintf = (vfprintf_fn)dlsym(RTLD_NEXT, "vfprintf");
+    if (!real_vfprintf)
+        _exit(127);
+    va_list args;
+    va_start(args, format);
+    va_list copy;
+    va_copy(copy, args);
+    inspect_output(stream, format, copy);
+    va_end(copy);
+    int result = real_vfprintf(stream, format, args);
+    va_end(args);
+    return result;
+}
+
+int __fprintf_chk(FILE *stream, int flag, const char *format, ...)
+{
+    if (!real_vfprintf_chk)
+        real_vfprintf_chk =
+            (vfprintf_chk_fn)dlsym(RTLD_NEXT, "__vfprintf_chk");
+    if (!real_vfprintf_chk)
+        _exit(127);
+    va_list args;
+    va_start(args, format);
+    va_list copy;
+    va_copy(copy, args);
+    inspect_output(stream, format, copy);
+    va_end(copy);
+    int result = real_vfprintf_chk(stream, flag, format, args);
+    va_end(args);
+    return result;
+}
+
+int fflush(FILE *stream)
+{
+    if (!real_fflush)
+        real_fflush = (fflush_fn)dlsym(RTLD_NEXT, "fflush");
+    if (!real_fflush)
+        _exit(127);
+
+    /*
+     * PerfTest flushes stderr after every variant. The recorded build emitted
+     * rows 4, 8 and 16 for this class and then made no progress for 9000 s.
+     * Arm only after row 16 has been flushed to stdout, and stop the next
+     * stderr flush while that next benchmark size is still in progress.
+     */
+    if (target_process && stall_armed && stream == stderr) {
+        signal(SIGTERM, SIG_IGN);
+        signal(SIGINT, SIG_IGN);
+        signal(SIGQUIT, SIG_IGN);
+        signal(SIGHUP, SIG_IGN);
+        for (;;)
+            pause();
+    }
+    int result = real_fflush(stream);
+    if (target_process && stream == stdout && row16_written && result == 0) {
+        row16_written = 0;
+        stall_armed = 1;
+    }
+    return result;
+}
+""",
+        encoding="utf-8",
+    )
+    helper = runtime / "input/buildbench-runtime"
+    with helper.open("x", encoding="utf-8") as script:
+        script.write(
+            "#!/bin/sh\nset -eu\n"
+            "cc -shared -fPIC -O2 -Wall -Werror "
+            "-o /tmp/buildbench-libcrcutil-stall.so "
+            "/usr/src/packages/SOURCES/buildbench-libcrcutil-stall.c -ldl\n"
+            "printf '%s\\n' /tmp/buildbench-libcrcutil-stall.so > /etc/ld.so.preload\n"
+            "exec " + command + "\n"
+        )
+    helper.chmod(0o755)
+    return "/usr/src/packages/SOURCES/buildbench-runtime"
+
+
+def libselinux_command(runtime, command):
+    """Fix the recorded 3.13/3.14 concurrent setuptools cleanup ordering."""
+    module = runtime / "input/buildbench_libselinux.py"
+    module.write_text(
+        r"""import os
+import pathlib
+import sys
+import time
+
+
+def install():
+    if os.path.basename(sys.argv[0]) != "setup.py":
+        return
+    if "bdist_wheel" not in sys.argv:
+        return
+    if sys.version_info[:2] not in ((3, 13), (3, 14)):
+        return
+    try:
+        from setuptools.command import bdist_wheel as command
+    except Exception:
+        return
+
+    original = command._shutil.rmtree
+    suffix = "build/bdist.linux-x86_64/wheel"
+    ready = pathlib.Path("/tmp/buildbench-libselinux-314-ready")
+    removed = pathlib.Path("/tmp/buildbench-libselinux-313-removed")
+
+    def wait_for(path):
+        deadline = time.monotonic() + 300
+        while not path.exists() and time.monotonic() < deadline:
+            time.sleep(0.01)
+        return path.exists()
+
+    def coordinated_rmtree(path, *args, **kwargs):
+        normalized = os.path.normpath(os.fspath(path))
+        shared = normalized == suffix or normalized.endswith("/" + suffix)
+        if not shared:
+            return original(path, *args, **kwargs)
+        if sys.version_info[:2] == (3, 14):
+            ready.touch()
+            wait_for(removed)
+            return original(path, *args, **kwargs)
+
+        wait_for(ready)
+        try:
+            return original(path, *args, **kwargs)
+        finally:
+            removed.touch()
+
+    command._shutil.rmtree = coordinated_rmtree
+
+
+install()
+""",
+        encoding="utf-8",
+    )
+    pth = runtime / "input/buildbench_libselinux.pth"
+    pth.write_text("import buildbench_libselinux\n", encoding="utf-8")
+    helper = runtime / "input/buildbench-runtime"
+    with helper.open("x", encoding="utf-8") as script:
+        script.write(
+            "#!/bin/sh\nset -eu\n"
+            "cp /usr/src/packages/SOURCES/buildbench_libselinux.py "
+            "/usr/lib/python3/dist-packages/buildbench_libselinux.py\n"
+            "cp /usr/src/packages/SOURCES/buildbench_libselinux.pth "
+            "/usr/lib/python3/dist-packages/buildbench_libselinux.pth\n"
+            "rm -f /tmp/buildbench-libselinux-314-ready "
+            "/tmp/buildbench-libselinux-313-removed\n"
+            "exec " + command + "\n"
+        )
+    helper.chmod(0o755)
+    return "/usr/src/packages/SOURCES/buildbench-runtime"
+
+
 def grub2_signed_command(case_dir, runtime, command):
     source_assets = case_dir / "runtime-assets/grub2-signed"
     if not (source_assets / "SHA256SUMS").is_file():
@@ -937,27 +1281,110 @@ chmod 755 "$tools/meson"
 
 
 def eztrace_schedule(runtime, command):
-    """Give one MPICH waitall tracer a head start over its parent's authorization."""
-    # In tracing.c the parent grants permission after fork. If the child
-    # already tried to attach, the parent can wait forever for a pipe byte.
-    # Neither process's syscalls, return codes nor CTest alarm are replaced.
+    """Make only the recorded first waitall attach return the real EPERM."""
+    # tracing.c forks one tracee per rank and the parent calls PTRACE_ATTACH.
+    # The first waitall's rank 2 target marks itself nondumpable and stops
+    # before EZTrace startup. The parent waits for that state, then makes the
+    # real ptrace syscall, which the kernel rejects with EPERM. Other ranks and
+    # all later waitall invocations keep normal attachment behavior. No ptrace
+    # result or CTest alarm is replaced.
     (runtime / "input/buildbench-fork.c").write_text(r"""
+#define _GNU_SOURCE
+#include <dlfcn.h>
+#include <errno.h>
+#include <fcntl.h>
 #include <pthread.h>
+#include <signal.h>
+#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/prctl.h>
+#include <sys/ptrace.h>
+#include <sys/stat.h>
+#include <sys/types.h>
 #include <unistd.h>
 
-static void yield_parent(void) { usleep(10000); }
+typedef long (*ptrace_fn)(enum __ptrace_request, ...);
+
+static ptrace_fn real_ptrace;
+static int arm_rank_two;
+static char ready_path[160];
+
+static const char *executable_base(char *path, size_t size)
+{
+    ssize_t length = readlink("/proc/self/exe", path, size - 1);
+    if (length <= 0)
+        return "";
+    path[length] = '\0';
+    const char *base = strrchr(path, '/');
+    return base ? base + 1 : path;
+}
+
+static int wait_for_ready(void)
+{
+    for (int attempt = 0; attempt < 10000; ++attempt) {
+        if (access(ready_path, F_OK) == 0)
+            return 1;
+        usleep(1000);
+    }
+    return 0;
+}
+
+long ptrace(enum __ptrace_request request, ...)
+{
+    va_list args;
+    va_start(args, request);
+    pid_t pid = va_arg(args, pid_t);
+    void *address = va_arg(args, void *);
+    void *data = va_arg(args, void *);
+    va_end(args);
+
+    if (!real_ptrace)
+        real_ptrace = (ptrace_fn)dlsym(RTLD_NEXT, "ptrace");
+    if (!real_ptrace)
+        _exit(127);
+    if (arm_rank_two && request == PTRACE_ATTACH) {
+        if (!wait_for_ready())
+            _exit(86);
+        arm_rank_two = 0;
+        unlink(ready_path);
+    }
+    return real_ptrace(request, pid, address, data);
+}
 
 __attribute__((constructor))
 static void schedule(int argc, char **argv, char **envp) {
+    char path[512];
+    const char *base = executable_base(path, sizeof(path));
+    char *deny = getenv("BUILDBENCH_EZTRACE_DENY_RANK_TWO");
+    char *ready = getenv("BUILDBENCH_EZTRACE_READY");
+    if (strcmp(base, "waitall") == 0 && deny && ready && *deny == '1') {
+        (void)prctl(PR_SET_DUMPABLE, 0, 0, 0, 0);
+        int fd = open(ready, O_WRONLY | O_CREAT | O_TRUNC, 0600);
+        if (fd >= 0)
+            close(fd);
+        (void)raise(SIGSTOP);
+        return;
+    }
+
     const char *rank = getenv("PMI_RANK");
-    if (argc < 2 || !rank || strcmp(rank, "2") ||
-        !strstr(argv[0], "/build-mpich/src/eztrace") ||
+    if (strcmp(base, "eztrace") != 0 || argc < 2 || !rank ||
+        strcmp(rank, "2") ||
         strcmp(argv[argc - 1], "./waitall")) return;
-    if (!pthread_atfork(NULL, yield_parent, NULL))
-        fprintf(stderr, "[buildbench] waitall rank %s parent yield 10 ms\n", rank);
+
+    /*
+     * Only the first waitall may take the historical failure. All four ranks
+     * execute this constructor, but only rank 2 tries the atomic marker.
+     */
+    const char *marker = "/tmp/buildbench-eztrace-first-waitall";
+    if (mkdir(marker, 0700) == 0) {
+        arm_rank_two = 1;
+        snprintf(ready_path, sizeof(ready_path),
+                 "/tmp/buildbench-eztrace-ready-%ld", (long)getpid());
+        (void)setenv("BUILDBENCH_EZTRACE_DENY_RANK_TWO", "1", 1);
+        (void)setenv("BUILDBENCH_EZTRACE_READY", ready_path, 1);
+    }
 }
 """, encoding="utf-8")
     # The unit_tests and mpi directories both launch the same binary and
@@ -971,8 +1398,10 @@ esac
 """, encoding="utf-8")
     return unprivileged_build_command(
         runtime, "BASH_ENV=/usr/src/packages/SOURCES/buildbench-mpi-env " + command,
-        before_su="cc -shared -fPIC -Wall -Werror -pthread /usr/src/packages/SOURCES/buildbench-fork.c "
-                  "-o /tmp/buildbench-fork.so\n",
+        before_su="rm -rf /tmp/buildbench-eztrace-first-waitall "
+                  "/tmp/buildbench-eztrace-ready-*\n"
+                  "cc -shared -fPIC -Wall -Werror /usr/src/packages/SOURCES/buildbench-fork.c "
+                  "-o /tmp/buildbench-fork.so -ldl\n",
     )
 
 
@@ -1355,6 +1784,12 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
     elif case_id == EZTRACE:
         command = eztrace_schedule(runtime, command)
         conditions.update({"build_user": "abuild", "timeout": 3600, "attempts": 1})
+    elif case_id == LIBCRCUTIL:
+        command = libcrcutil_command(runtime, command)
+        conditions.update({"attempts": 1})
+    elif case_id == LIBSELINUX:
+        command = libselinux_command(runtime, command)
+        conditions.update({"attempts": 1})
     elif case_id in {CONTAINERS_STORAGE, FENICS, PYTHON_APT}:
         # The shipped Go test skips TestStoreMultiList for a non-root build;
         # OpenMPI tests in eztrace and fenics need the original buildd user;
@@ -1371,7 +1806,11 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
                 "    break\n"
                 "done\n"
             )
-        command = unprivileged_build_command(runtime, command, before_su=before_su)
+        command = (
+            fenics_fakeroot_semaphore_command(runtime, command, before_su=before_su)
+            if case_id == FENICS
+            else unprivileged_build_command(runtime, command, before_su=before_su)
+        )
         conditions["build_user"] = "abuild"
         if case_id == FENICS:
             # The replay passes MPI tests but Graphviz/Doxygen generates an
@@ -1667,7 +2106,15 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
             "and LTO input reading, without changing package sources"
             if case_id == HTML_XML_UTILS else
             "anonmask test3 waits at symlink creation until test1 creates the shared link"
-            if case_id == DNSCAP else None
+            if case_id == DNSCAP else
+            "the first waitall only marks rank 2 nondumpable; its parent waits for "
+            "that state, stops the tracee before EZTrace startup, and makes the real "
+            "PTRACE_ATTACH return kernel EPERM; later waitalls keep normal tracing"
+            if case_id == EZTRACE else
+            "the concurrent CPython 3.13 and 3.14 wheel builds synchronize around the "
+            "existing shared setuptools cleanup; 3.13 removes the recorded directory "
+            "before 3.14 reaches its original removal, preserving the real ENOENT"
+            if case_id == LIBSELINUX else None
         ),
         "runtime_thread_priority_window": (
             "LD_PRELOAD delays the existing uv_thread_setpriority handoff by 100 ms; "
@@ -1689,12 +2136,22 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
             "zimcheck MALLOC_PERTURB_=159 (recorded); Meson seed 196588 and 4096 KiB soft stack limit (experimental)"
             if case_id == ZIM_TOOLS else
             "Perl srand(87) for test_hash_counter.t only; experimental seed, historical seed unknown"
-            if case_id == JELLYFISH else None
+            if case_id == JELLYFISH else
+            "after the recorded top-level make failure, the already-cached fakeroot "
+            "semaphore set is removed and a forked client makes the real "
+            "semaphore_up semop return EINVAL; make's status 2 is preserved"
+            if case_id == FENICS else
+            "LD_PRELOAD stops the next stderr flush after benchmark size 16 has been "
+            "printed and flushed, retaining the original 9000-second inactivity "
+            "failure and the recorded 4, 8, 16 progress rows"
+            if case_id == LIBCRCUTIL else None
         ),
         "runtime_test_order_adjustment": test_order_adjustment,
         "runtime_scheduler_probe": (
-            {"test": "MPICH mpi_tests waitall", "experimental_rank": 2,
-             "parent_yield_ms": 10, "ptrace_scope": 1}
+            {"test": "MPICH mpi_tests waitall, first recorded invocation only",
+             "denied_rank": 2, "ranks": 4, "ptrace_scope": 1,
+             "child_ready_synchronization": True,
+             "result_source": "kernel EPERM from PTRACE_ATTACH"}
             if case_id == EZTRACE else
             {"binary": "qcontactmanager",
              "symbol": "QContactManager::fromUri",

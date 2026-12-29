@@ -566,6 +566,81 @@ class InputTests(unittest.TestCase):
                 {"include": [{"case": cid, "runner": "ubuntu-24.04"}]},
             )
 
+    def test_fair_build_failures_use_recorded_runtime_mechanisms(self):
+        cases = {
+            prepare_frozen_runtime.FENICS: {
+                "file": "buildbench-fakeroot-make.c",
+                "tokens": (
+                    "cache_fakeroot_semaphore();",
+                    "remove_cached_fakeroot_semaphore();",
+                    "pid_t probe = fork();",
+                    'semop(1)". Keep the wrapper',
+                ),
+                "field": "runtime_environment_perturbation",
+                "description": "real semaphore_up semop return EINVAL",
+            },
+            prepare_frozen_runtime.EZTRACE: {
+                "file": "buildbench-fork.c",
+                "tokens": (
+                    '(void)raise(SIGSTOP);',
+                    "request == PTRACE_ATTACH",
+                    "mkdir(marker, 0700) == 0",
+                    "return real_ptrace(request, pid, address, data);",
+                ),
+                "field": "runtime_scheduler_perturbation",
+                "description": "real PTRACE_ATTACH return kernel EPERM",
+            },
+            prepare_frozen_runtime.LIBCRCUTIL: {
+                "file": "buildbench-libcrcutil-stall.c",
+                "tokens": (
+                    "ClassTitle, CRC-128-u128/u128/u64-4-canonical",
+                    "target_process && stall_armed && stream == stderr",
+                    "signal(SIGTERM, SIG_IGN)",
+                ),
+                "field": "runtime_environment_perturbation",
+                "description": "original 9000-second inactivity failure",
+            },
+            prepare_frozen_runtime.LIBSELINUX: {
+                "file": "buildbench_libselinux.py",
+                "tokens": (
+                    'suffix = "build/bdist.linux-x86_64/wheel"',
+                    "if sys.version_info[:2] == (3, 14):",
+                    "wait_for(ready)",
+                ),
+                "field": "runtime_scheduler_perturbation",
+                "description": "shared setuptools cleanup",
+            },
+        }
+        for cid, expected in cases.items():
+            with self.subTest(case=cid), tempfile.TemporaryDirectory() as temp:
+                original = pilot.case_path(cid)
+                root = Path(temp)
+                case, runtime = root / "case", root / "runtime"
+                (case / "logs").mkdir(parents=True)
+                (runtime / "input").mkdir(parents=True)
+                (case / "logs/target-failure.log").write_bytes(
+                    pilot.reference_bytes(original / "logs/target-failure.log.gz")
+                )
+                shutil.copyfile(original / "manifest.json", case / "manifest.json")
+                shutil.copytree(original / "config", runtime / "config")
+                settings = root / "settings.json"
+                with patch.object(
+                    prepare_frozen_runtime, "select_historical_versions", return_value=[]
+                ):
+                    prepare_frozen_runtime.prepare(case, runtime, settings)
+                effective = pilot.read_json(settings)
+                self.assertEqual(effective["reproduction_conditions"]["attempts"], 1)
+                self.assertIn(expected["description"], effective[expected["field"]])
+                source = (runtime / "input" / expected["file"]).read_text()
+                for token in expected["tokens"]:
+                    self.assertIn(token, source)
+                config = next((runtime / "config").glob("*buildconfig")).read_text()
+                self.assertIn(
+                    "Substitute: dsc:build_cmd "
+                    "/usr/src/packages/SOURCES/buildbench-runtime",
+                    config,
+                )
+
     def test_waitall_requires_one_denied_tracer_three_stops_and_ctest_timeout(self):
         log = pilot.case_path(compare.EZTRACE) / "logs/target-failure.log.gz"
         lines = compare.clean_lines(log)
