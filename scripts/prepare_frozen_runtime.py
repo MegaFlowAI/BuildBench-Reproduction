@@ -1891,7 +1891,8 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     variants = historical.get("variants") or {}
     full_probe = runtime_profile == "source-full-probe"
     mode_probe = runtime_profile == "source-mode-probe" or full_probe
-    source_probe = mode_probe or runtime_profile == "source-archive-probe"
+    native_probe = runtime_profile == "source-native-probe"
+    source_probe = mode_probe or native_probe or runtime_profile == "source-archive-probe"
     if source_probe and side != "source":
         raise ValueError("A source probe cannot run as a target baseline")
     if full_probe and historical["mode"] != "-B":
@@ -1914,14 +1915,17 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         command_source = runtime_profile
     command = shlex.join(["dpkg-buildpackage", *flags])
     test_order_adjustment = None
-    if case_id == ZIM_TOOLS:
+    # This independent source control retains dpkg flags and resolution but
+    # never installs a replay helper, alters test order or injects timing.
+    replay_case = None if native_probe else case_id
+    if replay_case == ZIM_TOOLS:
         # good.zim contains a 5123-byte PNG. libstdc++'s recursive regex
         # matcher can exhaust the stack while validating its metadata. 4 MiB
         # is a measured replay condition, not a recorded Launchpad limit.
         command = meson_seed_command(runtime, command, seed=196588, stack_kib=4096)
-    elif case_id == QTPIM:
+    elif replay_case == QTPIM:
         command = qtpim_command(runtime, command)
-    elif case_id == GNOME_SHELL:
+    elif replay_case == GNOME_SHELL:
         # The first two serial shell tests have draws 105 and 227 in the
         # recorded log. This is a candidate seed, not the original PRNG state.
         # A full-suite retry preserves all four shell-test diagnostics if the
@@ -1934,60 +1938,66 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         )
     bootstrap = []
     build_engine = "none" if case_id in AMD64_NATIVE_BOOTSTRAP else None
-    conditions = dict(historical.get("env") or {})
-    if case_id == GNOME_SHELL:
+    conditions = {} if native_probe else dict(historical.get("env") or {})
+    if native_probe and case_id == HTML_XML_UTILS:
+        bootstrap = ["coreutils-from-uutils", "rust-coreutils"]
+        build_engine = "none"
+    if native_probe and case_id in {GNOME_SHELL, QTORGANIZER_EDS, COWSQL, RECEPTOR}:
+        command = unprivileged_build_command(runtime, command)
         conditions["build_user"] = "abuild"
-    if case_id == MLMMJ:
+    if replay_case == GNOME_SHELL:
+        conditions["build_user"] = "abuild"
+    if replay_case == MLMMJ:
         bootstrap = ["libmd0", "libbsd0", "libpcre2-8-0"]
         build_engine = "none"
         # The test's child prints ml.dir on an expected error path without
         # initializing it. Keep shell metacharacters in a disposable helper,
         # not OBS's Substitute directive parser.
         command = mlmmj_command(runtime, command)
-    elif case_id == LIBAPACHE2:
+    elif replay_case == LIBAPACHE2:
         bootstrap = ["libmd0"]
-    elif case_id == HTML_XML_UTILS:
+    elif replay_case == HTML_XML_UTILS:
         bootstrap = ["coreutils-from-uutils", "rust-coreutils"]
         build_engine = "none"
         command = html_xml_utils_command(runtime, command)
-    elif case_id == LIBGOVIRT:
+    elif replay_case == LIBGOVIRT:
         command = libgovirt_command(runtime, command)
         conditions.update({"attempts": 1, "cpus": 1})
-    elif case_id == QTCONTACTS:
+    elif replay_case == QTCONTACTS:
         command = qtcontacts_command(runtime, command)
         conditions.update({"attempts": 1})
-    elif case_id == PYTHON_INTBITSET:
+    elif replay_case == PYTHON_INTBITSET:
         # The exporter-added wget came from a newer Noble update and depends
         # on libssl3t64, while the recorded build used libssl3.  It is not a
         # source build dependency; use OBS's local native bootstrap instead.
         build_engine = "none"
-    elif case_id == GLOO_CUDA:
+    elif replay_case == GLOO_CUDA:
         command = (
             "env PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games "
             + command
         )
-    elif case_id == GRUB2_SIGNED:
+    elif replay_case == GRUB2_SIGNED:
         command = grub2_signed_command(case_dir, runtime, command)
     elif conditions.get("go_test_runtime") == "qemu10-no-fma-bmi2" and side == "target":
         command = go_test_command(runtime, command)
-    elif case_id == BIOPYTHON and side == "target":
+    elif replay_case == BIOPYTHON and side == "target":
         command = biopython_blast_command(runtime, command)
-    elif case_id == URWID:
+    elif replay_case == URWID:
         command = urwid_test_order_command(runtime, command)
         conditions.update(historical["variants"]["historical-test-order"])
         test_order_adjustment = "inject urwid historical test discovery order through sitecustomize.py"
-    elif case_id == PYPPMD:
+    elif replay_case == PYPPMD:
         command = pyppmd_command(runtime, command)
         conditions["attempts"] = 1
-    elif case_id == PYINSTRUMENT:
+    elif replay_case == PYINSTRUMENT:
         command = pyinstrument_command(runtime, command)
         test_order_adjustment = "CPython 3.14: yield 2 ms during first profiler installation in test_multiple_contexts"
         conditions["attempts"] = 1
-    elif case_id == OPENTELEMETRY_CPP:
+    elif replay_case == OPENTELEMETRY_CPP:
         # The frozen gRPC CMake export points to /include, which is absent in
         # the OBS chroot. Expose the existing headers at that recorded path.
         command = "ln -s /usr/include /include && " + command
-    elif case_id == "launchpad-oracular-arm64-amd64-mpi4py-5fd5bd9111dc" and runtime_profile == "source-mode-probe":
+    elif replay_case == "launchpad-oracular-arm64-amd64-mpi4py-5fd5bd9111dc" and runtime_profile == "source-mode-probe":
         # The Launchpad binary-arch build runs five MPI ranks as the builder.
         # OBS defaults to root, which OpenMPI refuses before starting any rank.
         # All ranks share one host. testJoin resolves socket.gethostname()
@@ -1998,32 +2008,32 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         ))
         conditions["local_hostname"] = "resolve offline chroot hostname on loopback if absent"
         conditions["build_user"] = "abuild"
-    elif case_id == EZTRACE:
+    elif replay_case == EZTRACE:
         command = (eztrace_schedule(runtime, command) if side == "target"
                    else unprivileged_build_command(runtime, command))
         conditions.update({"build_user": "abuild", "timeout": 3600, "attempts": 1})
-    elif case_id == MSOLVE:
+    elif replay_case == MSOLVE:
         command = msolve_test_order_command(runtime, command)
         conditions["attempts"] = 1
-    elif case_id in {GLOBALPLATFORM, GTK3BINDINGS}:
+    elif replay_case in {GLOBALPLATFORM, GTK3BINDINGS}:
         # Preserve parallelism; prevent another target's partial stdout line
         # from swallowing the linker or FreePascal exit diagnostic.
         command = "env MAKEFLAGS=--output-sync=target " + command
-    elif case_id == HIPPOMOCKS:
+    elif replay_case == HIPPOMOCKS:
         # Align address layout across native arm64 replays of the same test.
         command = "/usr/bin/setarch aarch64 -R " + command
-    elif case_id == LIBCRCUTIL and side == "target":
+    elif replay_case == LIBCRCUTIL and side == "target":
         command = libcrcutil_command(runtime, command)
         conditions.update({"attempts": 1})
-    elif case_id == LIBSELINUX:
+    elif replay_case == LIBSELINUX:
         command = libselinux_command(runtime, command)
         conditions.update({"attempts": 1})
-    elif case_id in {CONTAINERS_STORAGE, FENICS, PYTHON_APT}:
+    elif replay_case in {CONTAINERS_STORAGE, FENICS, PYTHON_APT}:
         # The shipped Go test skips TestStoreMultiList for a non-root build;
         # OpenMPI tests in eztrace and fenics need the original buildd user;
         # python-apt's regression test must see the original file permissions.
-        before_su = "rm -f /etc/apt/sources.list\n" if case_id == PYTHON_APT else ""
-        if case_id == FENICS:
+        before_su = "rm -f /etc/apt/sources.list\n" if replay_case == PYTHON_APT else ""
+        if replay_case == FENICS:
             # OBS shows only configuration progress. Surface the actual postinst
             # messages from this chroot once, before the source build starts.
             before_su = (
@@ -2036,17 +2046,17 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
             )
         command = (
             fenics_fakeroot_semaphore_command(runtime, command, before_su=before_su)
-            if case_id == FENICS
+            if replay_case == FENICS
             else unprivileged_build_command(runtime, command, before_su=before_su)
         )
         conditions["build_user"] = "abuild"
-        if case_id == FENICS:
+        if replay_case == FENICS:
             # The replay passes MPI tests but Graphviz/Doxygen generates an
             # invalid PDF before the historical fakeroot stage. Limit the
             # visible CPUs to reduce diagram-worker concurrency without
             # changing the source, tests, dependency lock, or package flags.
             conditions.update({"cpuset": "0-1", "attempts": 1, "timeout": 3600})
-    elif case_id == LUA_LUV:
+    elif replay_case == LUA_LUV:
         # The recorded app-dynamic failure is a flaky thread/handle lifetime
         # race: two local attempts passed and the third aborted at the same
         # test where Launchpad received SIGSEGV.  Preserve the environment and
@@ -2056,39 +2066,39 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
             "attempts": max(int(conditions.get("attempts", 1)), 10),
             "cpuset": "0-1",
         })
-    elif case_id == COWSQL:
+    elif replay_case == COWSQL:
         conditions["build_user"] = "abuild"
-    elif case_id == ALERTMANAGER:
+    elif replay_case == ALERTMANAGER:
         conditions.update({"vars": {"GOMAXPROCS": "4"}, "attempts": 1})
         # 52255085560: all 2048 single-thread runs passed; the two-thread
         # run lost JOIN #baz on invocation 1581. No changes to Go's alarm.
         if runtime_profile in ("auto", "join-scheduler-sweep"):
             command = join_scheduler_probe(runtime, command, sweep=runtime_profile != "auto")
-    elif case_id == "launchpad-groovy-arm64-amd64-golang-github-mmcloughlin-avo-472bebf32a26":
+    elif replay_case == "launchpad-groovy-arm64-amd64-golang-github-mmcloughlin-avo-472bebf32a26":
         # The dot/geohash failures are scheduler-sensitive Go tests; keep the
         # frozen QEMU CPU profile and probe a single visible worker repeatedly.
         conditions.update({"cpus": 1, "attempts": 5})
-    elif case_id == DNSCAP:
+    elif replay_case == DNSCAP:
         command = dnscap_command(runtime, command)
         conditions.update(historical["variants"]["pinned-three"])
         conditions["attempts"] = 2
-    elif case_id == QTORGANIZER_EDS:
+    elif replay_case == QTORGANIZER_EDS:
         # Launchpad's session bus is unprivileged. Keep the original EDS
         # harness and repeat only recurrence-test if the suite initially passes.
         command = qtorganizer_eds_command(runtime, command)
         conditions.update(historical["variants"]["two-cpu-affinity"])
         conditions.update({"build_user": "abuild", "attempts": 1})
-    elif case_id == LIBMAUS2:
+    elif replay_case == LIBMAUS2:
         command = (
             "mount -t tmpfs -o ro,nosuid,nodev,noexec historical-cache-mask "
             "/sys/devices/system/cpu/cpu0/cache && " + command
         )
         conditions.update({"mask_cpu_cache": True})
-    elif case_id == SDPA:
+    elif replay_case == SDPA:
         # OBS's debootstrap needs its fallback wget, but the recorded package
         # build did not have wget. Remove only its executable after bootstrap.
         command = "rm -f /usr/bin/wget && " + command
-    if case_id == RECEPTOR:
+    if replay_case == RECEPTOR:
         # The original listener test expects a non-root bind to port 80 to be
         # denied. Docker's default network namespace permits that bind even
         # for abuild, so restore the historical privileged-port threshold.
@@ -2099,33 +2109,33 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
             "sysctls": {"net.ipv4.ip_unprivileged_port_start": 1024},
             "attempts": 3,
         })
-    if case_id in {
+    if replay_case in {
         GTK3BINDINGS,
         "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84",
     }:
         conditions["attempts"] = max(int(conditions.get("attempts", 1)), 5)
-    if case_id == PYFFTW:
+    if replay_case == PYFFTW:
         conditions["attempts"] = max(int(conditions.get("attempts", 1)), 20)
-    if case_id == QTPIM:
+    if replay_case == QTPIM:
         # Disable address randomization and align the manager with the first
         # QSignalSpy receiver's Qt5 object-mutex bucket. The unmodified test
         # then reaches the recorded 300-second QtTest watchdog once, reliably.
         conditions["attempts"] = 1
-    if case_id == JELLYFISH:
+    if replay_case == JELLYFISH:
         command = jellyfish_command(runtime, command)
         conditions["attempts"] = 1
-    if case_id == V2RAY_CORE:
+    if replay_case == V2RAY_CORE:
         # InitializeServerConfigs waits two seconds without a readiness check.
         # The original DialV2Ray server listened after the fifth connection.
         command = v2ray_startup_command(runtime, command)
         conditions.update(historical["variants"]["two-go-threads"])
         conditions.update({"vars": {"GOMAXPROCS": "4"}, "attempts": 1})
-    if case_id == LIBINSANE:
+    if replay_case == LIBINSANE:
         # The parallel link saw a partially written object.
         conditions.update({"cpus": 1, "attempts": 20, "timeout": 3600})
-    if case_id == ZIM_TOOLS:
+    if replay_case == ZIM_TOOLS:
         conditions.update({"attempts": 1, "timeout": 3600})
-    if case_id == DQLITE:
+    if replay_case == DQLITE:
         # The recorded make -j4 check combined integration-test with raft-uv
         # tests that reserve all kernel AIO events (AioFill). Hold the same
         # transient aio-max-nr exhaustion around the recorded Munit subtest;
@@ -2134,21 +2144,21 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         # without the resource window so all other tests still pass.
         command = dqlite_recorded_seed_command(runtime, command)
         conditions.update({"cpus": 4, "attempts": 5, "timeout": 3600})
-    if case_id in {
+    if replay_case in {
         LIBGOVIRT,
         "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84",
     }:
         # Preserve recorded -j while emulating a single-CPU historical worker;
         # all three official failures are sensitive to parallel scheduling.
         conditions["cpus"] = 1
-    if case_id == HTML_XML_UTILS:
+    if replay_case == HTML_XML_UTILS:
         conditions.update({"cpus": 2, "attempts": 2})
     if runtime_profile not in ("auto", "paired-pool", "paired-archive") and not source_probe:
         overrides = variants[runtime_profile]
         if not isinstance(overrides, dict):
             raise ValueError(f"runtime profile must be an object: {runtime_profile}")
         conditions.update(overrides)
-    if case_id == COWSQL:
+    if replay_case == COWSQL:
         nofile = conditions.get("nofile")
         if type(nofile) is not int or nofile < 1:
             raise ValueError("cowsql nofile limit must be a positive integer")
@@ -2302,7 +2312,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     discarded = select_historical_versions(
         runtime, runtime / build["dependency_lock"], build, pinned_versions,
     )
-    write_json(settings, {
+    details = {
         **({"omitted_target_probe": "source runs without forced CRC benchmark stall"}
            if case_id == LIBCRCUTIL and side == "source" else {}),
         **({"omitted_target_probe": "native MPI without target-only tracing fault injection"}
@@ -2498,7 +2508,12 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
             "frozen focal GRUB UEFI artifacts verified against SHA256SUMS"
             if case_id == GRUB2_SIGNED else None
         ),
-    })
+    }
+    if native_probe:
+        details = {key: val for key, val in details.items() if not key.startswith("runtime_")
+                   or key in {"runtime_profile", "runtime_recipe_adjustment"}}
+        details["omitted_target_probe"] = "native source without target replay helpers or resource overrides"
+    write_json(settings, details)
     build["jobs"] = jobs
     build["recipe"] = "input/" + Path(build["recipe"]).name
     manifest["patch_policy"]["allowed_paths"] = ["input/**"]

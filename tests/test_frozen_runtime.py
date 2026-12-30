@@ -80,6 +80,22 @@ class HistoricalTestRuntimeTests(unittest.TestCase):
             self.assertIn("ulimit -n 96", helper)
             self.assertNotIn("ulimit -n 112", helper)
 
+            # An independent native control must neither carry the descriptor
+            # cap nor claim to reproduce the target scheduler configuration.
+            (runtime / "input/buildbench-runtime").unlink()
+            (runtime / "config/buildconfig").write_text("buildengine: debootstrap\n")
+            with patch.object(prepare_frozen_runtime, "read_json", side_effect=fake_read_json), \
+                    patch.object(prepare_frozen_runtime, "select_historical_versions", return_value=[]):
+                with self.assertRaises(ValueError):
+                    prepare_frozen_runtime.prepare(case_dir, runtime, settings_path, "source-native-probe")
+                prepare_frozen_runtime.prepare(case_dir, runtime, settings_path, "source-native-probe", "source")
+            native = json.loads(settings_path.read_text())
+            self.assertEqual(native["build_mode"], "-b")
+            self.assertIn("omitted_target_probe", native)
+            self.assertNotIn("nofile", native["reproduction_conditions"])
+            self.assertNotIn("runtime_scheduler_perturbation", native)
+            self.assertNotIn("ulimit -n", (runtime / "input/buildbench-runtime").read_text())
+
     def test_prepare_rejects_a_runtime_profile_missing_from_case_catalog(self):
         historical = {"jobs": 4, "mode": "-b", "packages": {}, "variants": {}}
         manifest = {
