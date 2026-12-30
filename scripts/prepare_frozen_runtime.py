@@ -1895,7 +1895,9 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
                                      "source-archive-mode-probe"} or full_probe or recipe_probe
     builder_probe = runtime_profile == "source-builder-probe"
     paired_native = runtime_profile in {"paired-native", "paired-native-4"}
-    source_native = runtime_profile in {"source-native-probe", "source-archive-native-probe", "source-tmpfs-probe"} or builder_probe
+    serial_probe = runtime_profile == "source-serial-probe"
+    source_native = runtime_profile in {"source-native-probe", "source-archive-native-probe",
+                                        "source-tmpfs-probe"} or builder_probe or serial_probe
     native_probe = paired_native or source_native
     setup_probe = runtime_profile == "source-setup-probe"
     source_probe = mode_probe or source_native or setup_probe or runtime_profile in ("source-archive-probe", "source-pins-probe")
@@ -1907,6 +1909,8 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     if custom and runtime_profile not in variants:
         raise ValueError(f"unknown runtime profile for {case_id}: {runtime_profile}")
     jobs = historical["jobs"]
+    if serial_probe:
+        jobs = 1
     if runtime_profile == "paired-native-4":
         jobs = 4
     if builder_probe:
@@ -2356,7 +2360,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
            if replay_case == EZTRACE and side == "source" else {}),
         "frozen_jobs": build["jobs"],
         "historical_jobs": jobs,
-        **({"target_recorded_jobs": historical["jobs"]} if builder_probe or paired_native else {}),
+        **({"target_recorded_jobs": historical["jobs"]} if builder_probe or paired_native or serial_probe else {}),
         "build_mode": effective_mode,
         **({"recorded_build_mode": historical["mode"]} if mode_probe else {}),
         "build_command_source": command_source,
