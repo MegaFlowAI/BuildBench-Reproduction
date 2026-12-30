@@ -1,0 +1,93 @@
+"""Join two independent evidence sets. Never infer a successful build from CI job color."""
+from collections import Counter
+import csv
+import json
+from pathlib import Path
+import sys
+
+from pilot import case_path, read_json
+from source_control import ARCH, plan
+
+
+def load(folder, name):
+    path = folder / name
+    return read_json(path) if path.is_file() else {}
+
+
+def assess(cid, source, target):
+    case = read_json(case_path(cid) / "case.json")
+    spec = case["platform"]
+    s, t = load(source, "report.json"), load(target, "report.json")
+    proof = load(source, "source-verdict.json")
+    raw = load(target, "baseline-verdict.json")
+    src, dst = ARCH[spec["source_arch"]], ARCH[spec["target_arch"]]
+    sh, th = load(source, "host.json"), load(target, "host.json")
+    sa, ta = load(source, "input-audit.json"), load(target, "input-audit.json")
+    source_lock = load(source, "effective-lock-baseline-1.json")
+    target_lock = load(target, "effective-lock-baseline-1.json")
+    ss, ts = load(source, "runtime-settings.json"), load(target, "runtime-settings.json")
+    expected, _ = plan(target_lock.get("dependencies", []), dst, src)
+    native = {(r["package"], r["version"]) for r in source_lock.get("dependencies", []) if r["arch"] != "all"}
+    def shared(lock):
+        return {r["filename"]: r["sha256"] for r in lock.get("dependencies", []) if r["arch"] == "all"}
+    source_ok = (s.get("mode") == "source" and proof.get("case_id") == cid and proof.get("native_build_succeeded")
+                 and proof.get("source_arch") == src and proof.get("validator_exit") == proof.get("build_exit_code") == 0
+                 and any(b.get("Architecture") == src for b in proof.get("binaries", [])))
+    target_ok = (t.get("mode") == "baseline" and t.get("status") == "matched"
+                 and t.get("category") in ("historical_failure_reproduced", "isa_failure_reproduced")
+                 and t.get("reference_sha256") == ta.get("reference_sha256") and bool(ta))
+    equal = bool(sa and sa == ta and ss and ss == ts and target_lock and
+                 sh.get("machine") == spec["source_arch"] and th.get("machine") == spec["target_arch"]
+                 and source_lock.get("target_arch") == spec["source_arch"]
+                 and target_lock.get("target_arch") == spec["target_arch"]
+                 and sh.get("runner_image") and th.get("runner_image")
+                 and sh["runner_image"].removesuffix("-arm64") == th["runner_image"].removesuffix("-arm64")
+                 and load(source, "case.json") == load(target, "case.json") == case
+                 and target_lock == load(source, "target-version-pins.json")
+                 and set(expected) == native and shared(source_lock) == shared(target_lock)
+                 and not proof.get("unresolved") and not proof.get("exceptions"))
+    if not s or not t:
+        outcome = "missing_evidence"
+    elif not target_ok:
+        outcome = "target_not_matched"
+    elif not source_ok:
+        outcome = s.get("category") if s.get("category", "").startswith("source_") and s.get("category") != "source_succeeded" else "source_unverified"
+    elif not equal or s.get("category") != "source_succeeded":
+        outcome = "conditions_differ"
+    elif raw.get("status") != "matched":
+        outcome = "target_special_review"
+    else:
+        outcome = "paired"
+    return dict(case_id=cid, direction=src+"->"+dst, outcome=outcome,
+                source_native_success=bool(source_ok), target_matched=target_ok,
+                target_raw=raw.get("status"), conditions_aligned=equal,
+                source_category=s.get("category"), missing_pins=proof.get("unresolved"),
+                source_commit=s.get("commit"), target_commit=t.get("commit"),
+                source_run=s.get("run_url"), target_run=t.get("run_url"))
+
+def main(source, target, dest):
+    def index(parent):
+        paths = {}
+        for path in parent.glob("*/report.json"):
+            cid = read_json(path)["case_id"]
+            if cid in paths:
+                raise ValueError(f"multiple reports for {cid}")
+            paths[cid] = path.parent
+        return paths
+    sources, targets = index(source), index(target)
+    cases = [row["case_id"] for row in read_json(dest / "results.json")["cases"]]
+    rows = [assess(c, sources.get(c, source / "missing"), targets.get(c, target / "missing")) for c in cases]
+    with (dest / "pairs.csv").open("w", encoding="utf-8-sig", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=rows[0].keys())
+        writer.writeheader()
+        writer.writerows(rows)
+    counts = {direction: dict(Counter(r["outcome"] for r in rows if r["direction"] == direction))
+              for direction in ("amd64->arm64", "arm64->amd64")}
+    (dest / "pairs.json").write_text(json.dumps(dict(counts=counts, cases=rows), indent=2))
+    print("### 双向验证\n")
+    for direction, statuses in counts.items():
+        print(f"- {direction}: {statuses.get('paired', 0)}/{sum(statuses.values())} 配对通过，{statuses}")
+
+
+if __name__ == "__main__":
+    main(*map(Path, sys.argv[1:]))

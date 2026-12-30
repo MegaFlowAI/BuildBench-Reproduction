@@ -1,6 +1,7 @@
 """Rebuild the unpatched source on its native source ISA using the target's effective version pins."""
 import json
 import platform
+import re
 import shutil
 import subprocess
 import sys
@@ -155,9 +156,34 @@ def prepare(root, runtime, work):
         for k, pair in zip(missing, pool.map(fetch, missing)):
             if pair:
                 found[k] = pair
+    # During Noble's time_t transition some binaries changed ABI on only one
+    # architecture. Follow the actual dependency edge and keep the difference explicit.
+    abi_changes = []
+    if case["platform"]["series"] == "noble":
+        names = {r["package"] for r in lock["dependencies"]}
+        for (name, version), (row, donor) in list(found.items()):
+            if not donor.startswith("launchpad-"):
+                continue
+            control = fields(dest / row["filename"], "Depends", "Pre-Depends")
+            for dep in re.findall(r"(?:^|,\s*)([a-z0-9+.-]+t64)\b", ", ".join(control.values())):
+                if dep in names or dep[:-3] not in names:
+                    continue
+                path = frozen_cases()[donor][1].parent / "config/dependency-lock.json"
+                native = next((r for r in read_json(path)["dependencies"] if r["package"] == dep), None)
+                if not native:
+                    continue
+                key = (dep, native["version"])
+                original = next(r for r in lock["dependencies"] if r["package"] == dep[:-3])
+                extra = acquire(key, old / original["filename"], source, dest, snapshot, {native["sha256"]})
+                if extra:
+                    found[key] = extra
+                    names.add(dep)
+                    abi_changes.append([name, dep, native["version"]])
     missing = sorted(wanted.keys() - found.keys())
     settings = read_json(work / "runtime-settings.json")
     exceptions = []
+    if abi_changes:
+        exceptions.append({"additional_abi_dependencies": abi_changes})
     if settings.get("runtime_source_patch"):
         exceptions.append("target runtime modifies source")
     if "-python-biopython-" in cid or settings["reproduction_conditions"].get("go_test_runtime"):
@@ -205,7 +231,12 @@ def verify(root, output, work):
         if path.is_relative_to(output.resolve()) and path.is_file() and path.suffix == ".deb":
             meta = fields(path, "Package", "Architecture", "Version")
             binaries.append(dict(meta, sha256=digest(path), filename=path.name))
+    event_file = output / "build-events.jsonl"
+    failures = [event["stage"] for event in map(json.loads, event_file.read_text().splitlines())
+                if event.get("event") == "stage" and event.get("state") == "failed"] if event_file.is_file() else []
     success = (code == 0 and result.get("status") == "succeeded" and result.get("build_exit_code") == 0
+               and result.get("artifact_validation_passed") is True and result.get("patch_applied") is False
+               and not failures
                and result.get("target_arch") == cpu == platform.machine() and result.get("case_id") == case["case_id"]
                and not result.get("timed_out") and any(b["Architecture"] == arch for b in binaries)
                and all(b["Architecture"] in (arch, "all") for b in binaries))
@@ -219,7 +250,9 @@ def verify(root, output, work):
         category = "source_timeout"
     elif result.get("status") == "succeeded":
         category = "source_artifact_unverified"
-    elif "package_build" in (result.get("failed_stages") or []):
+    elif result.get("status") == "unresolvable" or "dependency_resolution" in failures:
+        category = "source_dependency_resolution_failed"
+    elif "package_build" in failures:
         category = "source_build_failed"
     else:
         category = "source_unverified"
@@ -229,6 +262,7 @@ def verify(root, output, work):
                    source_digest=case["integrity"]["source_input_aggregate_sha256"],
                    validator_exit=code, build_exit_code=result.get("build_exit_code"),
                    native_build_succeeded=success, binaries=binaries, unresolved=len(deps["unresolved"]),
+                   failed_stages=failures, validator_status=result.get("status"),
                    exceptions=deps["exceptions"], reasons=[] if passed else [category])
     save(work / "source-verdict.json", verdict)
     print(category, "native packages:", len(binaries), "validator exit:", code)

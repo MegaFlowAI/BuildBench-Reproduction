@@ -12,6 +12,10 @@ on:
         type: choice
         default: target
         options: [target, source]
+      target_run:
+        description: "source 可选：目标基线运行 ID，汇总时核对双方逐例证据。"
+        type: string
+        required: false
       patch_pr:
         description: "可选：公开 PR 编号（只填数字，例如 12），要求上面的 selection 只填一个 case ID。"
         type: string
@@ -174,6 +178,9 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
   report:
+    permissions:
+      contents: read
+      actions: read
     name: 复现汇总
     if: always() && needs.select.result == 'success'
     needs: [select, build]
@@ -195,6 +202,17 @@ jobs:
           code=$?
           cat results/results.md >> "$GITHUB_STEP_SUMMARY"
           exit "$code"
+      - name: 获取同仓库目标架构基线证据
+        if: always() && inputs.side == 'source' && inputs.target_run != ''
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.target_run }}
+          pattern: evidence-*-attempt-1
+          path: target-evidence
+      - name: 逐例配对核验
+        if: always() && inputs.side == 'source' && inputs.target_run != ''
+        run: python3 scripts/pair_controls.py evidence target-evidence results >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
