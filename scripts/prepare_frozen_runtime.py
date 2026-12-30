@@ -1972,7 +1972,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     elif case_id == HIPPOMOCKS:
         # Align address layout across native arm64 replays of the same test.
         command = "/usr/bin/setarch aarch64 -R " + command
-    elif case_id == LIBCRCUTIL:
+    elif case_id == LIBCRCUTIL and side == "target":
         command = libcrcutil_command(runtime, command)
         conditions.update({"attempts": 1})
     elif case_id == LIBSELINUX:
@@ -2261,6 +2261,8 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         runtime, runtime / build["dependency_lock"], build, pinned_versions,
     )
     write_json(settings, {
+        **({"omitted_target_probe": "source runs without forced CRC benchmark stall"}
+           if case_id == LIBCRCUTIL and side == "source" else {}),
         "frozen_jobs": build["jobs"],
         "historical_jobs": jobs,
         "build_mode": historical["mode"],
@@ -2355,7 +2357,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
             "LD_PRELOAD stops the next stderr flush after benchmark size 16 has been "
             "printed and flushed, retaining the original 9000-second inactivity "
             "failure and the recorded 4, 8, 16 progress rows"
-            if case_id == LIBCRCUTIL else None
+            if case_id == LIBCRCUTIL and side == "target" else None
         ),
         "runtime_test_order_adjustment": test_order_adjustment,
         "runtime_scheduler_probe": (

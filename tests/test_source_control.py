@@ -3,15 +3,54 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from pair_controls import assess
 from pilot import case_path, read_json
-from source_control import plan, save
+from source_control import exact_repairs, native_edges, plan, save
 
 
 class Controls(unittest.TestCase):
+    def test_native_graphics_and_fftw_siblings_keep_exact_versions(self):
+        packages = ["libdrm-dev", "libdrm2", "libdrm-tegra0", "libfftw3-dev"]
+        rows = [dict(package=p, arch="arm64", version="1:2.0") for p in packages]
+        want, _ = plan(rows, "arm64", "amd64")
+        self.assertEqual(set(want), {(p, "1:2.0") for p in (
+            "libdrm-dev", "libdrm2", "libdrm-intel1", "libfftw3-dev", "libfftw3-quad3")})
+        rows = [dict(package=p, arch="amd64", version=v) for p, v in want]
+        reverse, _ = plan(rows, "amd64", "arm64")
+        self.assertIn(("libdrm-tegra0", "1:2.0"), reverse)
+        self.assertNotIn(("libdrm-intel1", "1:2.0"), reverse)
+        self.assertNotIn(("libfftw3-quad3", "1:2.0"), reverse)
+
+    def test_source_repair_requires_exact_metadata_and_ignores_version_substitution(self):
+        key = ("pkg", "1:2")
+        repair = {"file": "pkg_2_arm64.deb", "asset": {"file": "fixed.deb", "sha256": "abc"}}
+        with tempfile.TemporaryDirectory() as tmp, patch("source_control.download") as download, \
+                patch("source_control.fields") as fields:
+            dest = Path(tmp)
+            download.return_value = dest / "temp"
+            download.return_value.write_bytes(b"package")
+            self.assertFalse(exact_repairs([{**repair, "replacement": {"version": "3"}}], "arm64", [key], dest))
+            download.assert_not_called()
+            fields.return_value = {"Package": "pkg", "Version": "2", "Architecture": "arm64"}
+            with self.assertRaises(ValueError):
+                exact_repairs([repair], "arm64", [key], dest)
+            fields.return_value["Version"] = "1:2"
+            fixed = exact_repairs([repair], "arm64", [key], dest)
+            self.assertEqual(fixed[key][0]["sha256"], "abc")
+            self.assertTrue((dest / repair["file"]).is_file())
+
+    def test_native_edge_never_overrides_missing_shared_version(self):
+        with patch("source_control.fields", return_value={"Depends": "libpciaccess0 (>= 0.8)"}), \
+                patch("source_control.snapshot_index") as index:
+            found = {("libdrm-intel1", "2"): ({"filename": "intel.deb"}, "")}
+            self.assertEqual(native_edges(found, [("libpciaccess0", "1")], Path("."),
+                                          "amd64", "noble", "20240301T000000Z", set()), [])
+            index.assert_not_called()
+
     def test_matching_native_directions_and_preserved_release(self):
         def runners(side):
             output = subprocess.check_output([sys.executable, "scripts/select_cases.py",

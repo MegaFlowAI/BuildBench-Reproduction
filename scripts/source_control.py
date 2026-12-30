@@ -12,10 +12,14 @@ from urllib.parse import quote
 
 from frozen_release import download, frozen_cases
 from pilot import ROOT, digest, read_json
-from ubuntu_archive import LAUNCHPAD, SNAPSHOT
+from ubuntu_archive import LAUNCHPAD, SNAPSHOT, snapshot_index, acquire as acquire_indexed
 
 ARCH = {"x86_64": "amd64", "aarch64": "arm64"}
 TRIPLE = {"amd64": "x86-64-linux-gnu", "arm64": "aarch64-linux-gnu"}
+ARM_DRM = {"libdrm-etnaviv1", "libdrm-freedreno1", "libdrm-tegra0"}
+X86_ONLY = {"libquadmath0", "libdrm-intel1", "libfftw3-quad3", "libipt-dev", "libipt2",
+            "libpsm-infinipath1", "libpsm2-2", "sse3-support", "libvpl2", "libxbyak-dev",
+            "libc6-i386", "lib32gcc-s1", "lib32stdc++6"}
 
 
 def save(path, obj):
@@ -35,7 +39,7 @@ def plan(records, target, source):
         if source == "amd64" and name == "libhwasan0" and re.match(r"^(11|12)[.-]", r["version"]):
             changes.append([name, None])
             continue
-        if source == "arm64" and name in {"libquadmath0", "libdrm-intel1"}:
+        if (source == "arm64" and name in X86_ONLY) or (source == "amd64" and name in ARM_DRM):
             changes.append([name, None])
             continue
         mapped = name.replace("-" + TRIPLE[target], "-" + TRIPLE[source]) if name.endswith("-" + TRIPLE[target]) else name
@@ -46,6 +50,21 @@ def plan(records, target, source):
         if mapped != name:
             changes.append([name, mapped])
         want[(mapped, r["version"])] = r
+        # Sibling binaries from the same source package have the same pin.
+        extra = set()
+        if name == "libdrm2" and source == "amd64" and names & {"libdrm-dev", "mesa-libgallium", "libgl1-mesa-dri"}:
+            extra.add("libdrm-intel1")
+        if name == "libdrm-dev" and source == "arm64":
+            extra.update(ARM_DRM)
+        if name == "libfftw3-dev" and source == "amd64":
+            extra.add("libfftw3-quad3")
+        if source == "amd64" and any(re.fullmatch(r"libclang-rt-\d+-dev", p) for p in names):
+            sibling = {"libc6": "libc6-i386", "libstdc++6": "lib32stdc++6", "libgcc-s1": "lib32gcc-s1"}
+            if name in sibling:
+                extra.add(sibling[name])
+        for dep in sorted(extra - names):
+            want[(dep, r["version"])] = r
+            changes.append([None, dep])
         if name == "mono-utils" and source == "amd64" and "libmonoboehm-2.0-1" not in names:
             want[("libmonoboehm-2.0-1", r["version"])] = r
             changes.append([None, "libmonoboehm-2.0-1"])
@@ -62,7 +81,28 @@ def plan(records, target, source):
     return want, changes
 
 
-def reuse(want, source, dest):
+def exact_repairs(repairs, source, want, dest):
+    """Never reuse truncated donor bytes or a replacement with a different pin."""
+    found = {}
+    files = {f"{p}_{v.split(':')[-1]}_{source}.deb": (p, v) for p, v in want}
+    for repair in repairs:
+        filename = repair["file"]
+        if filename not in files or repair.get("replacement"):
+            continue
+        name, version = key = files[filename]
+        asset = repair["asset"]
+        with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
+            path = download(asset, Path(tmp), asset["file"])
+            if fields(path, "Package", "Version", "Architecture") != {
+                    "Package": name, "Version": version, "Architecture": source}:
+                raise ValueError("Invalid source repair: " + filename)
+            path.rename(dest / filename)
+        found[key] = (dict(package=name, version=version, arch=source, filename=filename,
+                           sha256=asset["sha256"]), "integrity-repairs:" + asset["file"])
+    return found
+
+
+def reuse(want, source, dest, blocked):
     """Pick a few small frozen donors; copy only SHA256-verified exact pins."""
     donors = {}
     for case, (arch, asset) in frozen_cases().items():
@@ -70,7 +110,7 @@ def reuse(want, source, dest):
             continue
         lock = read_json(asset.parent / "config/dependency-lock.json")
         hits = {(r["package"], r["version"]): r for r in lock["dependencies"]
-                if r["arch"] == source and (r["package"], r["version"]) in want}
+                if r["arch"] == source and r["sha256"] not in blocked and (r["package"], r["version"]) in want}
         donors[case] = read_json(asset), hits
     found = {}
     for _ in range(3):
@@ -104,7 +144,7 @@ def fields(path, *names):
     return dict(line.split(": ", 1) for line in out.splitlines() if ": " in line)
 
 
-def acquire(key, original, source, dest, snapshot, expected):
+def acquire(key, original, source, dest, snapshot, expected, blocked):
     name, version = key
     filename = f"{name}_{version.split(':')[-1]}_{source}.deb"
     package = fields(original, "Source", "Package")
@@ -124,7 +164,7 @@ def acquire(key, original, source, dest, snapshot, expected):
                            "--retry", "1", "--retry-max-time", "15", "-o", path, url]).returncode:
             continue
         sha = digest(path)
-        if expected and sha not in expected:
+        if sha in blocked or (expected and sha not in expected):
             continue
         try:
             meta = fields(path, "Package", "Version", "Architecture")
@@ -134,6 +174,57 @@ def acquire(key, original, source, dest, snapshot, expected):
             return (dict(package=name, version=version, arch=source, filename=filename, sha256=sha), url)
     path.unlink(missing_ok=True)
     print("unavailable:", filename, flush=True)
+
+
+def native_edges(found, wanted_pins, dest, source, series, snapshot, blocked):
+    """Resolve additional ISA-only Depends from the same dated Ubuntu index.
+
+    Never substitute a different version for a missing common pin. Report extra
+    packages separately: the source control no longer has identical conditions.
+    """
+    candidates = {
+        "libdrm-intel1": {"libpciaccess0"},
+        "libavcodec60": {"libvpl2"}, "libavutil58": {"libvpl2"},
+        "libavcodec58": {"libmfx1"}, "libavfilter7": {"libmfx1"},
+        "gdb": {"libipt2"}, "libfabric1": {"libpsm-infinipath1", "libpsm2-2"},
+        "golang-1.25-go": {"binutils-gold"},
+    }
+    required = {}
+    for (parent, _), (row, _) in found.items():
+        if parent not in candidates:
+            continue
+        meta = fields(dest / row["filename"], "Depends", "Pre-Depends")
+        for group in ", ".join(meta.values()).split(","):
+            match = re.match(r"\s*([a-z0-9+.-]+)", group)
+            if match and "|" not in group and match[1] in candidates[parent]:
+                required[match[1]] = parent
+    missing = required.keys() - {p for p, _ in wanted_pins}
+    if not missing:
+        return []
+    changes = []
+    root = f"{SNAPSHOT}/{snapshot}"
+    if snapshot < "20230301":
+        if series != "jammy":
+            return []
+        root = "https://archive.ubuntu.com/ubuntu"
+        # Pre-snapshot Jammy: only the version in the frozen Jammy pool.
+        missing &= {"libpciaccess0"}
+    with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
+        for component in ("main", "universe"):
+            if not missing:
+                break
+            wanted = {p: ("0.16-3" if snapshot < "20230301" else None) for p in missing}
+            index = snapshot_index(root, series, component, Path(tmp), wanted, source)
+            for name, record in sorted(index.items()):
+                if record["Architecture"] != source or record["SHA256"] in blocked:
+                    continue
+                version = record["Version"]
+                row = acquire_indexed(name, version, record, root, dest, source)
+                if row:
+                    found[name, version] = row, row["url"]
+                    changes.append([required[name], name, version])
+                    missing.remove(name)
+    return changes
 
 
 def prepare(root, runtime, work):
@@ -155,25 +246,28 @@ def prepare(root, runtime, work):
     dest = old.with_name(old.name.removesuffix(target) + source)
     dest.mkdir()
     wanted, changes = plan(lock["dependencies"], target, source)
-    found = reuse(wanted, source, dest)
+    repairs = read_json(ROOT / "cases/integrity-repairs.json")
+    blocked = {item["archived_sha256"] for item in repairs}
+    found = exact_repairs(repairs, source, wanted, dest)
+    found.update(reuse(wanted.keys() - found.keys(), source, dest, blocked))
     snapshot = read_json(ROOT / "cases.json")[cid]["snapshot"]
     hashes = {}
     for arch, asset in frozen_cases().values():
         if arch == source:
             for r in read_json(asset.parent / "config/dependency-lock.json")["dependencies"]:
-                if r["arch"] == source:
+                if r["arch"] == source and r["sha256"] not in blocked:
                     hashes.setdefault((r["package"], r["version"]), set()).add(r["sha256"])
     missing = sorted(wanted.keys() - found.keys())
     print("reused", len(found), "remaining pins", len(missing), flush=True)
     def fetch(key):
-        return acquire(key, old / wanted[key]["filename"], source, dest, snapshot, hashes.get(key))
+        return acquire(key, old / wanted[key]["filename"], source, dest, snapshot, hashes.get(key), blocked)
     with ThreadPoolExecutor(max_workers=8) as pool:
         for k, pair in zip(missing, pool.map(fetch, missing)):
             if pair:
                 found[k] = pair
     # During Noble's time_t transition some binaries changed ABI on only one
     # architecture. Follow the actual dependency edge and keep the difference explicit.
-    abi_changes = []
+    abi_changes = native_edges(found, wanted, dest, source, case["platform"]["series"], snapshot, blocked)
     if case["platform"]["series"] == "noble":
         names = {r["package"] for r in lock["dependencies"]}
         for (name, version), (row, donor) in list(found.items()):
@@ -189,7 +283,7 @@ def prepare(root, runtime, work):
                     continue
                 key = (dep, native["version"])
                 original = next(r for r in lock["dependencies"] if r["package"] == dep[:-3])
-                extra = acquire(key, old / original["filename"], source, dest, snapshot, {native["sha256"]})
+                extra = acquire(key, old / original["filename"], source, dest, snapshot, {native["sha256"]}, blocked)
                 if extra:
                     found[key] = extra
                     names.add(dep)
@@ -197,6 +291,8 @@ def prepare(root, runtime, work):
     missing = sorted(wanted.keys() - found.keys())
     settings = read_json(work / "runtime-settings.json")
     exceptions = []
+    if settings.get("omitted_target_probe"):
+        exceptions.append(settings["omitted_target_probe"])
     if abi_changes:
         exceptions.append({"additional_abi_dependencies": abi_changes})
     if settings.get("runtime_source_patch"):
