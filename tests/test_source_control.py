@@ -32,6 +32,13 @@ class Controls(unittest.TestCase):
         self.assertEqual(set(want), {(p, "1") for p in (
             "gcc-14-x86-64-linux-gnu", "libgomp1", "libquadmath0", "libc6-arm64-cross")})
 
+    def test_cross_build_keeps_both_binutils_and_projects_native_runtime(self):
+        rows = [dict(package=p, version="11.2.0-12ubuntu1", arch="arm64") for p in
+                ("binutils-aarch64-linux-gnu", "binutils-x86-64-linux-gnu", "libhwasan0", "libgomp1")]
+        want, _ = plan(rows, "arm64", "amd64")
+        self.assertEqual({name for name, _ in want}, {
+            "binutils-aarch64-linux-gnu", "binutils-x86-64-linux-gnu", "libquadmath0", "libgomp1"})
+
     def test_missing_or_mismatched_control_never_passes(self):
         cid = "launchpad-resolute-amd64-arm64-hippomocks-f6b540954c90"
         with tempfile.TemporaryDirectory() as tmp:

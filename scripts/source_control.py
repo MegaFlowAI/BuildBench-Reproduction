@@ -25,19 +25,34 @@ def save(path, obj):
 def plan(records, target, source):
     """Translate native compiler triplets, never the names of explicit foreign cross targets."""
     want, changes = {}, []
+    names = {r["package"] for r in records}
     for r in records:
         if r["arch"] == "all":
             continue
         if r["arch"] != target:
             raise ValueError("unexpected foreign package: " + r["filename"])
         name = r["package"]
+        if source == "amd64" and name == "libhwasan0" and re.match(r"^(11|12)[.-]", r["version"]):
+            changes.append([name, None])
+            continue
         if source == "arm64" and name in {"libquadmath0", "libdrm-intel1"}:
             changes.append([name, None])
             continue
         mapped = name.replace("-" + TRIPLE[target], "-" + TRIPLE[source]) if name.endswith("-" + TRIPLE[target]) else name
+        # A cross compiler may require both triplets explicitly. Mapping one
+        # onto the other would erase a real Build-Depends entry.
+        if mapped in names:
+            mapped = name
         if mapped != name:
             changes.append([name, mapped])
         want[(mapped, r["version"])] = r
+        if name == "mono-utils" and source == "amd64" and "libmonoboehm-2.0-1" not in names:
+            want[("libmonoboehm-2.0-1", r["version"])] = r
+            changes.append([None, "libmonoboehm-2.0-1"])
+        if (name == "libgomp1" and source == "arm64" and "libhwasan0" not in names
+                and re.match(r"^(11|12)[.-]", r["version"])):
+            want[("libhwasan0", r["version"])] = r
+            changes.append([None, "libhwasan0"])
     # libgcc-N-dev on amd64 requires the matching quad-precision runtime.
     if source == "amd64":
         runtimes = [r for r in records if r["package"] == "libgomp1"]
