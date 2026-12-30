@@ -1891,7 +1891,8 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     variants = historical.get("variants") or {}
     full_probe = runtime_profile == "source-full-probe"
     mode_probe = runtime_profile == "source-mode-probe" or full_probe
-    native_probe = runtime_profile == "source-native-probe"
+    builder_probe = runtime_profile == "source-builder-probe"
+    native_probe = runtime_profile == "source-native-probe" or builder_probe
     source_probe = mode_probe or native_probe or runtime_profile == "source-archive-probe"
     if source_probe and side != "source":
         raise ValueError("A source probe cannot run as a target baseline")
@@ -1900,6 +1901,10 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     if not source_probe and runtime_profile not in ("auto", "paired-pool", "paired-archive") and runtime_profile not in variants:
         raise ValueError(f"unknown runtime profile for {case_id}: {runtime_profile}")
     jobs = historical["jobs"]
+    if builder_probe:
+        # DEB_BUILD_OPTIONS from the corresponding successful Launchpad logs.
+        jobs = {HTML_XML_UTILS: 4, "launchpad-resolute-amd64-arm64-libsieve-3aad69166304": 4,
+                LIBSELINUX: 8, RECEPTOR: 4}[case_id]
     if type(jobs) is not int or jobs < 1:
         raise ValueError("Invalid historical build parallelism")
     flags, command_source = build_flags(case_dir / "logs/target-failure.log", historical["mode"])
@@ -1945,6 +1950,8 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     if native_probe and case_id in {GNOME_SHELL, QTORGANIZER_EDS, COWSQL, RECEPTOR}:
         command = unprivileged_build_command(runtime, command)
         conditions["build_user"] = "abuild"
+    if builder_probe and case_id == RECEPTOR:
+        conditions["sysctls"] = {"net.ipv4.ip_unprivileged_port_start": 1024}
     if replay_case == GNOME_SHELL:
         conditions["build_user"] = "abuild"
     if replay_case == MLMMJ:
@@ -2319,6 +2326,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
            if case_id == EZTRACE and side == "source" else {}),
         "frozen_jobs": build["jobs"],
         "historical_jobs": jobs,
+        **({"target_recorded_jobs": historical["jobs"]} if builder_probe else {}),
         "build_mode": effective_mode,
         **({"recorded_build_mode": historical["mode"]} if mode_probe else {}),
         "build_command_source": command_source,
