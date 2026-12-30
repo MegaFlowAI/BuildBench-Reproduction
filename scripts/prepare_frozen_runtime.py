@@ -2545,6 +2545,8 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
                    or key in {"runtime_profile", "runtime_recipe_adjustment"}}
         if source_native:
             details["omitted_target_probe"] = "native source without target replay helpers or resource overrides"
+    if case_id == "launchpad-questing-arm64-amd64-inetutils-4a8b233bde7d":
+        details["temporary_filesystem"] = "runner default" if native_probe else "seeded ext4"
     write_json(settings, details)
     build["jobs"] = jobs
     build["recipe"] = "input/" + Path(build["recipe"]).name
