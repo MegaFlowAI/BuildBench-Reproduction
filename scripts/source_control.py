@@ -323,6 +323,13 @@ def pool_pins(records, source, target, series, snapshot, scratch):
     wanted, _ = plan(records, target, source)
     names = {name for name, _ in wanted}
     pins = kinetic_ghc_pins(series, source, snapshot, names)
+    # Oracular's amd64 libclang-17-dev links against GCC 14's Objective-C
+    # headers, while arm64 pulls in GCC 13. Preserve both in the shared pool.
+    if (series == "oracular" and source == "amd64" and "libclang-17-dev" in names
+            and "libobjc-14-dev" not in names):
+        for name, version in wanted:
+            if name == "libobjc4" and version.startswith("14."):
+                pins["libobjc-14-dev"] = ("gcc-14", version)
     if source == "amd64" and "libdrm-intel1" in names and "libpciaccess0" not in names:
         if snapshot >= "20230301":
             index = snapshot_index(f"{SNAPSHOT}/{snapshot}", series, "main", scratch,
@@ -331,6 +338,52 @@ def pool_pins(records, source, target, series, snapshot, scratch):
                 raise ValueError("Missing dated libpciaccess0 metadata")
             pins["libpciaccess0"] = ("libpciaccess", index["libpciaccess0"]["Version"])
     return pins
+
+
+def common_archive(records, dest, target, series, snapshot, blocked):
+    """Counterfactual only: roll a Proposed family back to the recorded Release pin.
+
+    Keys are (series, source package, binary version without epoch). Native
+    tools and libraries move together; retain binary-specific epochs.
+    """
+    versions = {
+        ("kinetic", "gcc-12", "12.1.0-7ubuntu1"): "12.1.0-5ubuntu1",
+        ("oracular", "util-linux", "2.39.3-9ubuntu10"): "2.39.3-9ubuntu6",
+        ("oracular", "fmtlib", "9.1.0+ds1-2build1"): "9.1.0+ds1-2",
+        ("plucky", "xxhash", "0.8.3-1"): "0.8.2-2build1",
+        ("plucky", "gcc-14", "14.2.0-10ubuntu1"): "14.2.0-9ubuntu1",
+        ("plucky", "gcc-14", "14.2.0-15ubuntu1"): "14.2.0-13ubuntu1",
+        ("resolute", "libselinux", "3.9-2"): "3.8.1-1build2",
+        ("resolute", "libselinux", "3.9-3"): "3.8.1-1build2",
+    }
+    jobs = []
+    for row in records:
+        epoch, sep, v = row["version"].rpartition(":")
+        if row["arch"] != target or not any(s == series and old == v for s, _, old in versions):
+            continue
+        path = dest / row["filename"]
+        meta = fields(path, "Source", "Package")
+        src = meta.get("Source", meta["Package"]).split()[0]
+        new = versions.get((series, src, v))
+        if new:
+            jobs.append((row, (row["package"], epoch + sep + new), path))
+    if not jobs:
+        raise ValueError("No supported Proposed pins in this lock")
+    def fetch(job):
+        _, key, path = job
+        item = acquire(key, path, target, dest, snapshot, None, blocked)
+        if not item:
+            raise ValueError(f"Missing common archive binary: {key}")
+        return item[0]
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        replacements = list(pool.map(fetch, jobs))
+    changes = []
+    for (row, _, path), replacement in zip(jobs, replacements):
+        changes.append({"before": row.copy(), "after": replacement})
+        path.unlink()
+        row.clear()
+        row.update(replacement)
+    return changes
 
 
 def extend(root, runtime, work):
@@ -347,9 +400,14 @@ def extend(root, runtime, work):
     snapshot = read_json(ROOT / "cases.json")[cid]["snapshot"]
     blocked = {r["archived_sha256"] for r in read_json(ROOT / "cases/integrity-repairs.json")
                if not r.get("replacement")}
+    settings = work / "runtime-settings.json"
+    state = read_json(settings)
+    if state["runtime_profile"] == "paired-archive":
+        state["archive_replacements"] = common_archive(
+            lock["dependencies"], dest, target, spec["series"], snapshot, blocked)
     with tempfile.TemporaryDirectory(dir=runtime) as scratch:
         pins = pool_pins(lock["dependencies"], source, target, spec["series"], snapshot, Path(scratch))
-    if not pins:
+    if not pins and not state.get("archive_replacements"):
         raise ValueError("No supported pool extension for this case")
     additions = []
     for name, (src, version) in sorted(pins.items()):
@@ -364,8 +422,7 @@ def extend(root, runtime, work):
     lock["dependencies"].extend(additions)
     lock["dependency_count"] = len(lock["dependencies"])
     save(path, lock)
-    settings = work / "runtime-settings.json"
-    save(settings, {**read_json(settings), "shared_pool_additions": additions})
+    save(settings, {**state, "shared_pool_additions": additions})
 
 
 def prepare(root, runtime, work):

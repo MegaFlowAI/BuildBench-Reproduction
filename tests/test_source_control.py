@@ -11,10 +11,35 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from pair_controls import assess
 from fix_frozen_case import make_stub
 from pilot import case_path, read_json
-from source_control import archive_probe, exact_repairs, kinetic_ghc_pins, native_edges, plan, pool_pins, save
+from source_control import archive_probe, common_archive, exact_repairs, kinetic_ghc_pins, native_edges, plan, pool_pins, save
 
 
 class Controls(unittest.TestCase):
+    def test_clang_pool_keeps_both_objc_header_versions(self):
+        rows = [dict(package=p, version=v, arch="arm64") for p, v in
+                (("libclang-17-dev", "17"), ("libobjc-13-dev", "13"), ("libobjc4", "14.2"))]
+        pins = pool_pins(rows, "amd64", "arm64", "oracular", "20240817", Path("."))
+        self.assertEqual(pins, {"libobjc-14-dev": ("gcc-14", "14.2")})
+
+    def test_common_release_preserves_epoch_and_rejects_incomplete_family(self):
+        rows = [dict(package=name, filename=name+".deb", version=epoch+"2.39.3-9ubuntu10", arch="arm64")
+                for name, epoch in (("bsdutils", "1:"), ("mount", ""))]
+        with tempfile.TemporaryDirectory() as tmp, patch("source_control.fields") as fields, \
+                patch("source_control.acquire") as fetch:
+            fields.return_value = {"Source": "util-linux", "Package": "bsdutils"}
+            path = Path(tmp)
+            for row in rows:
+                (path / row["filename"]).touch()
+            args = (rows, path, "arm64", "oracular", "20240814", set())
+            fetch.return_value = None
+            with self.assertRaises(ValueError):
+                common_archive(*args)
+            self.assertTrue(all((path / r["filename"]).exists() for r in rows))
+            fetch.side_effect = lambda key, *a: (dict(package=key[0], version=key[1]), "url")
+            delta = common_archive(*args)
+            self.assertEqual(delta[0]["before"]["version"], "1:2.39.3-9ubuntu10")
+            self.assertEqual([r["version"] for r in rows], ["1:2.39.3-9ubuntu6", "2.39.3-9ubuntu6"])
+
     def test_paired_pool_preserves_existing_pin_and_requires_native_metadata(self):
         rows = [dict(package=p, version="1", arch="arm64") for p in ("libdrm-dev", "libdrm2")]
         args = ("amd64", "arm64", "questing", "20250807", Path("."))
@@ -167,6 +192,9 @@ class Controls(unittest.TestCase):
                          validator_exit=0, build_exit_code=0, binaries=[dict(Architecture="amd64")])
             save(s/"source-verdict.json", proof)
             self.assertEqual(assess(cid, s, t)["outcome"], "paired")
+            for folder in (s, t):
+                save(folder/"runtime-settings.json", dict(jobs=4, runtime_profile="paired-archive"))
+            self.assertEqual(assess(cid, s, t)["outcome"], "paired_archive_control")
             save(s/"runtime-settings.json", dict(jobs=1))
             self.assertEqual(assess(cid, s, t)["outcome"], "conditions_differ")
             save(s/"source-verdict.json", {**proof, "binaries": [dict(Architecture="all")]})

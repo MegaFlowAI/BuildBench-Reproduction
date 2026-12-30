@@ -56,6 +56,8 @@ def assess(cid, source, target):
         outcome = "conditions_differ"
     elif raw.get("status") != "matched":
         outcome = "target_special_review"
+    elif ss.get("runtime_profile") == "paired-archive":
+        outcome = "paired_archive_control"
     else:
         outcome = "paired"
     return dict(case_id=cid, direction=src+"->"+dst, outcome=outcome,
