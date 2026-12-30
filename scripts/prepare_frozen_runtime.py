@@ -1873,7 +1873,7 @@ exec env PATH="$tools:$PATH" """ + command + "\n", encoding="utf-8")
     return "/usr/src/packages/SOURCES/buildbench-runtime"
 
 
-def prepare(case_dir, runtime, settings, runtime_profile="auto"):
+def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     manifest = read_json(case_dir / "manifest.json")
     case_id = manifest["case_id"]
     build = manifest["build"]
@@ -1941,9 +1941,9 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
         )
     elif case_id == GRUB2_SIGNED:
         command = grub2_signed_command(case_dir, runtime, command)
-    elif conditions.get("go_test_runtime") == "qemu10-no-fma-bmi2":
+    elif conditions.get("go_test_runtime") == "qemu10-no-fma-bmi2" and side == "target":
         command = go_test_command(runtime, command)
-    elif case_id == BIOPYTHON:
+    elif case_id == BIOPYTHON and side == "target":
         command = biopython_blast_command(runtime, command)
     elif case_id == URWID:
         command = urwid_test_order_command(runtime, command)
@@ -2454,5 +2454,6 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
 
 
 if __name__ == "__main__":
-    prepare(*map(Path, sys.argv[1:4]), runtime_profile=os.environ.get("RUNTIME_PROFILE", "auto"))
+    prepare(*map(Path, sys.argv[1:4]), runtime_profile=os.environ.get("RUNTIME_PROFILE", "auto"),
+            side=os.environ.get("BUILD_SIDE", "target"))
 

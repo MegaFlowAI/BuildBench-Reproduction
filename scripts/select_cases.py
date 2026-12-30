@@ -4,7 +4,7 @@ import json
 import sys
 from pathlib import Path
 
-from pilot import ROOT, pilots
+from pilot import ROOT, pilots, case_path, read_json
 
 CASES = json.loads((ROOT / "cases.json").read_text(encoding="utf-8"))
 RUNNERS = {
@@ -235,10 +235,20 @@ if runtime_profile != "auto":
     variants = CASES[selected_ids[0]].get("variants") or {}
     if runtime_profile not in variants:
         raise SystemExit(f"case 没有名为 {runtime_profile!r} 的 runtime profile")
+side = sys.argv[4] if len(sys.argv) > 4 else "target"
+if side not in {"source", "target"}:
+    raise SystemExit("side must be source or target")
 matrix = []
 for case in selected_ids:
     ubuntu = CASE_RUNNER_UBUNTU.get(case, "24.04") if runner_ubuntu == "auto" else runner_ubuntu
-    matrix.append({"case": case, "runner": RUNNERS[ubuntu][CASES[case]["architecture"]]})
+    arch = CASES[case]["architecture"]
+    if side == "source":
+        platform = read_json(case_path(case) / "case.json")["platform"]
+        native = {"aarch64": "arm64", "x86_64": "amd64"}
+        if native[platform["target_arch"]] != arch or native[platform["source_arch"]] == arch:
+            raise SystemExit(f"Inconsistent migration direction: {case}")
+        arch = native[platform["source_arch"]]
+    matrix.append({"case": case, "runner": RUNNERS[ubuntu][arch]})
 if len(matrix) > 256:
     raise SystemExit("矩阵超过 GitHub Actions 256 个 job 的上限")
 print(json.dumps({"include": matrix}))

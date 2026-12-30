@@ -271,8 +271,11 @@ def fetch_bundle(case, work):
     return arch, case_root
 
 
-def fetch(case, work):
-    arch, _ = fetch_bundle(case, work)
+def fetch(case, work, side="target"):
+    arch, root = fetch_bundle(case, work)
+    if side == "source":
+        platform = json.loads((root / "case.json").read_text())["platform"]
+        arch = {"x86_64": "amd64", "aarch64": "arm64"}[platform["source_arch"]]
     runtime = json.loads((ROOT / "cases/runtimes.json").read_text())[arch]
     image_archive = download(runtime, work, runtime["file"])
     subprocess.run(["docker", "load", "--input", image_archive], check=True)
@@ -293,11 +296,12 @@ def main():
     fetch_case = commands.add_parser("fetch")
     fetch_case.add_argument("case")
     fetch_case.add_argument("work", type=Path)
+    fetch_case.add_argument("--side", choices=["source", "target"], default="target")
     args = parser.parse_args()
     if args.command == "matrix":
         select(args.selection, args.release_assets)
     else:
-        fetch(args.case, args.work)
+        fetch(args.case, args.work, args.side)
 
 
 if __name__ == "__main__":

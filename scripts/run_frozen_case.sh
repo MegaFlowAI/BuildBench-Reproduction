@@ -6,6 +6,10 @@ mkdir -p "$2"
 workspace=$(realpath "$2")
 runtime_image=$3
 patch_file=${4:-}
+if [[ ${BUILD_SIDE:-target} == source && -n "$patch_file" ]]; then
+    echo 'source control requires unpatched inputs' >&2
+    exit 2
+fi
 
 mkdir -p "$workspace"
 python3 scripts/fix_frozen_case.py "$case_dir"
@@ -32,7 +36,9 @@ run_validator() {
     local recorded_go_test_runtime
     recorded_go_test_runtime=$(jq -r --arg id "$(basename "$root")" '.[$id].env.go_test_runtime // empty' cases.json)
     local biopython_case=launchpad-focal-arm64-amd64-python-biopython-46662840e6ac
-    if [[ "$recorded_go_test_runtime" == qemu10-no-fma-bmi2 || "$(basename "$root")" == "$biopython_case" ]]; then
+    if [[ ${BUILD_SIDE:-target} == source ]]; then
+        : # Do not put an x86 emulator in a native arm64 control.
+    elif [[ "$recorded_go_test_runtime" == qemu10-no-fma-bmi2 || "$(basename "$root")" == "$biopython_case" ]]; then
         if [[ ! -x "$workspace/go-test-runtime/qemu-x86_64" ]]; then
             local cpu_model=max,-fma,-bmi2
             if [[ "$(basename "$root")" == "$biopython_case" ]]; then
@@ -47,6 +53,9 @@ run_validator() {
         return 1
     fi
     python3 scripts/prepare_frozen_runtime.py "$root" "$runtime_case" "$workspace/runtime-settings.json"
+    if [[ ${BUILD_SIDE:-target} == source ]]; then
+        python3 scripts/source_control.py prepare "$root" "$runtime_case" "$workspace" >&2
+    fi
     cp "$workspace/runtime-settings.json" "$workspace/runtime-settings-$label.json"
     cp "$runtime_case/manifest.json" "$workspace/effective-manifest-$label.json"
     cp "$runtime_case/config/dependency-lock.json" "$workspace/effective-lock-$label.json"
@@ -160,6 +169,10 @@ PY
 
 attempts=1
 baseline_output=$(run_validator "$case_dir" baseline-1)
+if [[ ${BUILD_SIDE:-target} == source ]]; then
+    python3 scripts/source_control.py verify "$case_dir" "$baseline_output" "$workspace"
+    exit 0
+fi
 attempts=$(jq -r '.reproduction_conditions.attempts // 1' "$workspace/runtime-settings.json")
 [[ "$attempts" =~ ^[1-9][0-9]*$ ]]
 matched=false

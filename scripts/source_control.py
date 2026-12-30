@@ -1,0 +1,239 @@
+"""Rebuild the unpatched source on its native source ISA using the target's effective version pins."""
+import json
+import platform
+import shutil
+import subprocess
+import sys
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from urllib.parse import quote
+
+from frozen_release import download, frozen_cases
+from pilot import ROOT, digest, read_json
+from ubuntu_archive import LAUNCHPAD, SNAPSHOT
+
+ARCH = {"x86_64": "amd64", "aarch64": "arm64"}
+TRIPLE = {"amd64": "x86-64-linux-gnu", "arm64": "aarch64-linux-gnu"}
+
+
+def save(path, obj):
+    path.write_text(json.dumps(obj, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def plan(records, target, source):
+    """Translate native compiler triplets, never the names of explicit foreign cross targets."""
+    want, changes = {}, []
+    for r in records:
+        if r["arch"] == "all":
+            continue
+        if r["arch"] != target:
+            raise ValueError("unexpected foreign package: " + r["filename"])
+        name = r["package"]
+        if source == "arm64" and name in {"libquadmath0", "libdrm-intel1"}:
+            changes.append([name, None])
+            continue
+        mapped = name.replace("-" + TRIPLE[target], "-" + TRIPLE[source]) if name.endswith("-" + TRIPLE[target]) else name
+        if mapped != name:
+            changes.append([name, mapped])
+        want[(mapped, r["version"])] = r
+    # libgcc-N-dev on amd64 requires the matching quad-precision runtime.
+    if source == "amd64":
+        runtimes = [r for r in records if r["package"] == "libgomp1"]
+        for r in runtimes:
+            want[("libquadmath0", r["version"])] = r
+            changes.append([None, "libquadmath0"])
+    return want, changes
+
+
+def reuse(want, source, dest):
+    """Pick a few small frozen donors; copy only SHA256-verified exact pins."""
+    donors = {}
+    for case, (arch, asset) in frozen_cases().items():
+        if arch != source:
+            continue
+        lock = read_json(asset.parent / "config/dependency-lock.json")
+        hits = {(r["package"], r["version"]): r for r in lock["dependencies"]
+                if r["arch"] == source and (r["package"], r["version"]) in want}
+        donors[case] = read_json(asset), hits
+    found = {}
+    for _ in range(3):
+        def score(c):
+            record, hits = donors[c]
+            return len(hits.keys() - found.keys()) / (1 + record["bytes"] / 3e8)
+        case = max(donors, key=score)
+        if score(case) < 4:
+            break
+        asset, hits = donors.pop(case)
+        with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
+            tmp = Path(tmp)
+            try:
+                archive = download(asset, tmp, case + ".tar.zst")
+                subprocess.run(["tar", "--zstd", "-xf", archive, "-C", tmp, "--wildcards",
+                                f"*/dependencies/ubuntu-*-{source}/*.deb"], check=True)
+            except (ValueError, subprocess.CalledProcessError) as exc:
+                print("Donor unavailable", case, exc, flush=True)
+                continue
+            files = {p.name: p for p in tmp.rglob("*.deb")}
+            for key in hits.keys() - found.keys():
+                row = hits[key]
+                p = files.get(row["filename"])
+                if p and digest(p) == row["sha256"]:
+                    p.rename(dest / p.name)
+                    found[key] = (row, case)
+    return found
+
+def fields(path, *names):
+    out = subprocess.check_output(["dpkg-deb", "-f", path, *names], text=True)
+    return dict(line.split(": ", 1) for line in out.splitlines() if ": " in line)
+
+
+def acquire(key, original, source, dest, snapshot, expected):
+    name, version = key
+    filename = f"{name}_{version.split(':')[-1]}_{source}.deb"
+    package = fields(original, "Source", "Package")
+    src = package.get("Source", package["Package"]).split()[0]
+    prefix = src[:4] if src.startswith("lib") else src[0]
+    pool = f"{prefix}/{src}/{quote(filename, safe='+')}"
+    archive = "archive.ubuntu.com/ubuntu" if source == "amd64" else "ports.ubuntu.com/ubuntu-ports"
+    urls = []
+    if snapshot >= "20230301":
+        urls.extend(f"{SNAPSHOT}/{snapshot}/pool/{component}/{pool}" for component in ("main", "universe"))
+    urls.append(f"{LAUNCHPAD}/{quote(filename)}")
+    for base in [archive, "old-releases.ubuntu.com/ubuntu"]:
+        urls.extend(f"https://{base}/pool/{component}/{pool}" for component in ("main", "universe"))
+    path = dest / filename
+    for url in urls:
+        if subprocess.run(["curl", "-fsL", "--connect-timeout", "6", "--max-time", "75",
+                           "--retry", "1", "--retry-max-time", "15", "-o", path, url]).returncode:
+            continue
+        sha = digest(path)
+        if expected and sha not in expected:
+            continue
+        try:
+            meta = fields(path, "Package", "Version", "Architecture")
+        except subprocess.CalledProcessError:
+            continue
+        if meta == {"Package": name, "Version": version, "Architecture": source}:
+            return (dict(package=name, version=version, arch=source, filename=filename, sha256=sha), url)
+    path.unlink(missing_ok=True)
+    print("unavailable:", filename, flush=True)
+
+
+def prepare(root, runtime, work):
+    case = read_json(root / "case.json")
+    cid = case["case_id"]
+    source_cpu = case["platform"]["source_arch"]
+    target_cpu = case["platform"]["target_arch"]
+    source, target = ARCH[source_cpu], ARCH[target_cpu]
+    if source_cpu != platform.machine() or source == target:
+        raise ValueError("Wrong native source runner")
+    manifest = read_json(runtime / "manifest.json")
+    build = manifest["build"]
+    lock_path = runtime / build["dependency_lock"]
+    lock = read_json(lock_path)
+    if lock["target_arch"] != target_cpu or build["architecture"] != target_cpu or lock["case_id"] != cid:
+        raise ValueError("Target lock does not correspond to original case")
+    save(work / "target-version-pins.json", lock)
+    old = next(runtime / d for d in build["dependency_dirs"] if d.endswith("-" + target))
+    dest = old.with_name(old.name.removesuffix(target) + source)
+    dest.mkdir()
+    wanted, changes = plan(lock["dependencies"], target, source)
+    found = reuse(wanted, source, dest)
+    snapshot = read_json(ROOT / "cases.json")[cid]["snapshot"]
+    hashes = {}
+    for arch, asset in frozen_cases().values():
+        if arch == source:
+            for r in read_json(asset.parent / "config/dependency-lock.json")["dependencies"]:
+                if r["arch"] == source:
+                    hashes.setdefault((r["package"], r["version"]), set()).add(r["sha256"])
+    missing = sorted(wanted.keys() - found.keys())
+    print("reused", len(found), "remaining pins", len(missing), flush=True)
+    def fetch(key):
+        return acquire(key, old / wanted[key]["filename"], source, dest, snapshot, hashes.get(key))
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        for k, pair in zip(missing, pool.map(fetch, missing)):
+            if pair:
+                found[k] = pair
+    missing = sorted(wanted.keys() - found.keys())
+    settings = read_json(work / "runtime-settings.json")
+    exceptions = []
+    if settings.get("runtime_source_patch"):
+        exceptions.append("target runtime modifies source")
+    if "-python-biopython-" in cid or settings["reproduction_conditions"].get("go_test_runtime"):
+        exceptions.append("target x86 emulator cannot be used on arm64")
+    if "-grub2-signed-" in cid:
+        exceptions.append("target-specific signed boot assets")
+    report = dict(source_arch=source, target_arch=target, snapshot=snapshot, changes=changes,
+                  unresolved=missing, exceptions=exceptions, origins={r["filename"]: url for r, url in found.values()})
+    save(work / "source-dependencies.json", report)
+    lock["dependencies"] = [r for r in lock["dependencies"] if r["arch"] == "all"] + [
+        found[k][0] for k in sorted(found)]
+    lock["dependency_count"] = len(lock["dependencies"])
+    lock["target_arch"] = build["architecture"] = source_cpu
+    build["dependency_dirs"] = [str(dest.relative_to(runtime)) if runtime / d == old else d
+                                for d in build["dependency_dirs"]]
+    shutil.rmtree(old)
+    config = runtime / build["buildconfig"]
+    renamed = config.with_name(config.name.replace("-" + target + "-", "-" + source + "-"))
+    config.rename(renamed)
+    build["buildconfig"] = str(renamed.relative_to(runtime))
+    for path in (renamed, runtime / "input/buildbench-runtime"):
+        if path.exists():
+            text = path.read_text()
+            mapped = text.replace("setarch " + target_cpu + " -R", "setarch " + source_cpu + " -R")
+            if text != mapped:
+                path.write_text(mapped)
+    save(lock_path, lock)
+    save(runtime / "manifest.json", manifest)
+    print("source dependency pool prepared", len(found), "unresolved", len(missing), flush=True)
+
+
+def verify(root, output, work):
+    case = read_json(root / "case.json")
+    cpu = case["platform"]["source_arch"]
+    arch = ARCH[cpu]
+    deps = read_json(work / "source-dependencies.json")
+    result_file = output / "build-result.json"
+    result = read_json(result_file) if result_file.is_file() else {}
+    code = int((work / "validator-baseline-1.exit").read_text())
+    binaries = []
+    for item in result.get("artifacts") or []:
+        if item.get("kind") != "binary":
+            continue
+        path = (output / item["path"]).resolve()
+        if path.is_relative_to(output.resolve()) and path.is_file() and path.suffix == ".deb":
+            meta = fields(path, "Package", "Architecture", "Version")
+            binaries.append(dict(meta, sha256=digest(path), filename=path.name))
+    success = (code == 0 and result.get("status") == "succeeded" and result.get("build_exit_code") == 0
+               and result.get("target_arch") == cpu == platform.machine() and result.get("case_id") == case["case_id"]
+               and not result.get("timed_out") and any(b["Architecture"] == arch for b in binaries)
+               and all(b["Architecture"] in (arch, "all") for b in binaries))
+    if deps["unresolved"]:
+        category = "source_dependencies_incomplete"
+    elif deps["exceptions"]:
+        category = "source_conditions_differ"
+    elif success:
+        category = "source_succeeded"
+    elif result.get("timed_out") or code == 124:
+        category = "source_timeout"
+    elif result.get("status") == "succeeded":
+        category = "source_artifact_unverified"
+    elif "package_build" in (result.get("failed_stages") or []):
+        category = "source_build_failed"
+    else:
+        category = "source_unverified"
+    passed = category == "source_succeeded"
+    verdict = dict(category=category, status="succeeded" if passed else "unverified",
+                   case_id=case["case_id"], source_arch=arch, target_arch=deps["target_arch"],
+                   source_digest=case["integrity"]["source_input_aggregate_sha256"],
+                   validator_exit=code, build_exit_code=result.get("build_exit_code"),
+                   native_build_succeeded=success, binaries=binaries, unresolved=len(deps["unresolved"]),
+                   exceptions=deps["exceptions"], reasons=[] if passed else [category])
+    save(work / "source-verdict.json", verdict)
+    print(category, "native packages:", len(binaries), "validator exit:", code)
+    return 0 if passed else 1
+
+
+if __name__ == "__main__":
+    sys.exit({"prepare": prepare, "verify": verify}[sys.argv[1]](*map(Path, sys.argv[2:])))

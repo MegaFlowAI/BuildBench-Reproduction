@@ -1,5 +1,5 @@
 name: 原始构建与补丁验证
-run-name: 原始构建与补丁验证 / ${{ inputs.selection || 'all-200' }} / runtime=${{ inputs.runtime_profile || 'auto' }} / patch_pr=${{ inputs.patch_pr || '无' }} / Ubuntu ${{ inputs.runner_ubuntu || 'auto' }} / round ${{ github.run_attempt }}
+run-name: ${{ inputs.side == 'source' && '源架构原始构建' || '原始构建与补丁验证' }} / ${{ inputs.selection || 'all-200' }} / runtime=${{ inputs.runtime_profile || 'auto' }} / patch_pr=${{ inputs.patch_pr || '无' }} / Ubuntu ${{ inputs.runner_ubuntu || 'auto' }} / round ${{ github.run_attempt }}
 on:
   workflow_dispatch:
     inputs:
@@ -7,12 +7,17 @@ on:
         description: "填 all-200 运行全部 200 个冻结用例，或填写一个/多个 case ID（英文逗号分隔）。"
         required: true
         default: all-200
+      side:
+        description: "target 复现目标架构失败或验证补丁；source 验证同一份未打补丁源码在源架构上能否成功。"
+        type: choice
+        default: target
+        options: [target, source]
       patch_pr:
         description: "可选：公开 PR 编号（只填数字，例如 12），要求上面的 selection 只填一个 case ID。"
         type: string
         required: false
       runner_ubuntu:
-        description: "auto 按用例选择已验证的 Ubuntu 版本，或手动指定版本对照。runner 使用目标架构。"
+        description: "auto 保留该用例的 Ubuntu runner 版本，架构由 side 决定。"
         type: choice
         default: auto
         options: ['auto', '24.04', '22.04']
@@ -23,6 +28,8 @@ on:
         default: auto
 permissions:
   contents: read
+env:
+  BUILD_SIDE: ${{ inputs.side || 'target' }}
 jobs:
   select:
     runs-on: ubuntu-24.04
@@ -42,8 +49,9 @@ jobs:
           set -euo pipefail
           python3 -m unittest discover -s tests -v
           bash -n scripts/run_frozen_case.sh scripts/prepare_go_test_runtime.sh
-          matrix=$(python3 scripts/select_cases.py "$SELECTION" "$RUNNER_UBUNTU" "$RUNTIME_PROFILE")
+          matrix=$(python3 scripts/select_cases.py "$SELECTION" "$RUNNER_UBUNTU" "$RUNTIME_PROFILE" "$BUILD_SIDE")
           if [[ -n "$PATCH_PR" ]]; then
+            [[ "$BUILD_SIDE" == target && "$SELECTION" == launchpad-* && "$SELECTION" != *,* ]]
             [[ "$PATCH_PR" =~ ^[1-9][0-9]*$ ]]
           fi
           printf 'matrix=%s\n' "$matrix" >> "$GITHUB_OUTPUT"
@@ -90,7 +98,7 @@ jobs:
           WORK: ${{ runner.temp }}/buildbench-work
         run: |
           set -euo pipefail
-          python3 scripts/frozen_release.py fetch "$CASE_ID" "$BUNDLE" 2>&1 | tee "$WORK/validator-prepare.log"
+          python3 scripts/frozen_release.py fetch "$CASE_ID" "$BUNDLE" --side "$BUILD_SIDE" 2>&1 | tee "$WORK/validator-prepare.log"
           docker image inspect "$(cat "$BUNDLE/runtime-image.txt")" > "$WORK/runtime-image.json"
       - name: 原始构建（完整日志）与可选补丁验证
         env:

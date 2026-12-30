@@ -96,7 +96,13 @@ def collect(case_id, work, bundle):
     verdict = read_json(verdict_path) if verdict_path.exists() else {}
     patched = patch_verdict(work)
     receptor_adjudication = None
-    if not patched:
+    if os.environ.get("BUILD_SIDE") == "source":
+        source_path = work / "source-verdict.json"
+        verdict = read_json(source_path) if source_path.exists() else {
+            "category": "source_preparation_failed", "status": "unverified",
+            "reasons": ["Source control did not reach verification; inspect preparation and dependency report"],
+        }
+    elif not patched:
         verdict, receptor_adjudication = receptor_rejudgement(case_id, dest, verdict)
     host = read_json(work / "host.json") if (work / "host.json").exists() else {}
     timings = {p.stem: read_json(p) for p in work.glob("timing-*.json")}
@@ -110,6 +116,8 @@ def collect(case_id, work, bundle):
               "build_exit_code": verdict.get("build_exit_code"),
               "reference_sha256": verdict.get("reference_sha256"),
               "replay_sha256": verdict.get("replay_sha256")}
+    if os.environ.get("BUILD_SIDE") == "source":
+        report.update(mode="source", source=verdict)
     if not patched and "disconnected_timeout" in verdict:
         report["test_invocations"] = verdict["disconnected_timeout"]["replay"]["invocations"]
     if patched:
