@@ -291,6 +291,8 @@ def prepare(root, runtime, work):
     missing = sorted(wanted.keys() - found.keys())
     settings = read_json(work / "runtime-settings.json")
     exceptions = []
+    if settings.get("runtime_profile") == "source-mode-probe":
+        exceptions.append({"build_mode_probe": [settings["recorded_build_mode"], settings["build_mode"]]})
     if settings.get("omitted_target_probe"):
         exceptions.append(settings["omitted_target_probe"])
     if abi_changes:

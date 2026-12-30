@@ -13,6 +13,11 @@ from source_control import exact_repairs, native_edges, plan, save
 
 
 class Controls(unittest.TestCase):
+    def test_build_mode_probe_is_not_a_target_baseline(self):
+        cmd = [sys.executable, "scripts/select_cases.py", "all-200", "auto", "source-mode-probe"]
+        self.assertNotEqual(subprocess.run(cmd + ["target"], capture_output=True).returncode, 0)
+        self.assertEqual(len(json.loads(subprocess.check_output(cmd + ["source"]))["include"]), 200)
+
     def test_native_graphics_and_fftw_siblings_keep_exact_versions(self):
         packages = ["libdrm-dev", "libdrm2", "libdrm-tegra0", "libfftw3-dev"]
         rows = [dict(package=p, arch="arm64", version="1:2.0") for p in packages]

@@ -1879,12 +1879,22 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     build = manifest["build"]
     historical = read_json(Path("cases.json"))[case_id]
     variants = historical.get("variants") or {}
-    if runtime_profile != "auto" and runtime_profile not in variants:
+    mode_probe = runtime_profile == "source-mode-probe"
+    if mode_probe and side != "source":
+        raise ValueError("A build-mode probe cannot run as a target baseline")
+    if not mode_probe and runtime_profile != "auto" and runtime_profile not in variants:
         raise ValueError(f"unknown runtime profile for {case_id}: {runtime_profile}")
     jobs = historical["jobs"]
     if type(jobs) is not int or jobs < 1:
         raise ValueError("Invalid historical build parallelism")
     flags, command_source = build_flags(case_dir / "logs/target-failure.log", historical["mode"])
+    effective_mode = historical["mode"]
+    if mode_probe:
+        # Hold OBS's recipe, dependency resolution, bootstrap and tests fixed.
+        # This counterfactual is never eligible for a matched pair.
+        effective_mode = {"-B": "-b", "-b": "-B"}[historical["mode"]]
+        flags[flags.index(historical["mode"])] = effective_mode
+        command_source = "source-mode-probe"
     command = shlex.join(["dpkg-buildpackage", *flags])
     test_order_adjustment = None
     if case_id == ZIM_TOOLS:
@@ -2103,7 +2113,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         conditions["cpus"] = 1
     if case_id == HTML_XML_UTILS:
         conditions.update({"cpus": 2, "attempts": 2})
-    if runtime_profile != "auto":
+    if runtime_profile != "auto" and not mode_probe:
         overrides = variants[runtime_profile]
         if not isinstance(overrides, dict):
             raise ValueError(f"runtime profile must be an object: {runtime_profile}")
@@ -2265,7 +2275,8 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
            if case_id == LIBCRCUTIL and side == "source" else {}),
         "frozen_jobs": build["jobs"],
         "historical_jobs": jobs,
-        "build_mode": historical["mode"],
+        "build_mode": effective_mode,
+        **({"recorded_build_mode": historical["mode"]} if mode_probe else {}),
         "build_command_source": command_source,
         "dpkg_buildpackage_arguments": flags,
         "runtime_profile": runtime_profile,

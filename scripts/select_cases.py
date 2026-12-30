@@ -229,13 +229,16 @@ unknown = [item for item in ids if item not in CASES]
 if unknown:
     raise SystemExit(f"未知 case ID: {unknown}")
 selected_ids = list(dict.fromkeys(ids))
-if runtime_profile != "auto":
+side = sys.argv[4] if len(sys.argv) > 4 else "target"
+if runtime_profile == "source-mode-probe":
+    if side != "source":
+        raise SystemExit("source-mode-probe is restricted to source controls")
+elif runtime_profile != "auto":
     if len(selected_ids) != 1:
         raise SystemExit("命名 runtime profile 每次只能用于一个 case")
     variants = CASES[selected_ids[0]].get("variants") or {}
     if runtime_profile not in variants:
         raise SystemExit(f"case 没有名为 {runtime_profile!r} 的 runtime profile")
-side = sys.argv[4] if len(sys.argv) > 4 else "target"
 if side not in {"source", "target"}:
     raise SystemExit("side must be source or target")
 matrix = []
