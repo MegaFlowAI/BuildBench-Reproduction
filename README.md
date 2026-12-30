@@ -31,13 +31,21 @@
 | runtime_profile | 适用范围 | 如何统计 |
 | --- | --- | --- |
 | `auto` | 默认冻结环境 | 按逐例证据核验 |
-| `paired-pool` | 两端同时补齐同版 LLVM、PCI 等原生依赖，不覆盖旧版本 | 需两端重跑并通过原有配对检查 |
+| `paired-pool` | 两端同时补齐同版 LLVM、PCI 或 t64 等原生依赖，不覆盖旧版本 | 需两端重跑并通过原有配对检查 |
+| `paired-native` | 沿用冻结版本、历史构建模式和并行度，两端均移除目标端调度、资源限制和测试辅助设置 | 必须重新验证目标错误。目标端成功属于 `unexpected_success` |
+| `paired-native-4` | 同上，但两端均使用四并行 | 改变历史并行度时单列为 `paired_parallelism_control` |
 | `paired-archive` | 对已核实的 Proposed 版本缺口，两端同时采用同期归档版本 | 通过时为 `paired_archive_control`，不计原始条件配对 |
 | `source-mode-probe` / `source-archive-probe` | 只在源端切换 `-b/-B` 或采用同期归档补缺 | 仅作对照 |
 | `source-full-probe` | 对有已校验源端日志的用例，恢复 `-b`、原始 .dsc 和历史源端依赖。新增、替换及未恢复的版本分别记入证据 | 仅作对照，详见 `source-dependencies.json` |
 | `source-native-probe` | 源端保留构建模式、并行度和版本锁，移除复现历史失败所用的调度、种子或资源限制等设置 | 单独标记运行条件变化，不计严格配对 |
 | `source-builder-probe` | 对 html-xml-utils、libsieve、libselinux 使用源端日志并行度；receptor 以普通用户保留特权端口限制 | 仅作运行环境对照 |
-| `source-pins-probe` | 只将两份历史日志中版本不同的指定依赖换成源端成功日志里的版本，保留原构建模式 | 仅作依赖版本对照 |
+| `source-pins-probe` | 从经过 SHA256 校验的源端成功日志恢复指定包版本及配套运行库，保留原构建模式 | 仅作依赖版本对照 |
+| `source-pins-mode-probe` / `source-archive-mode-probe` | 恢复指定源端版本或同期归档，同时切换 `-b/-B` | 同时改变两个因素，不能归因于其中一个 |
+| `source-archive-native-probe` | 同期归档补缺，并去除目标端调度、种子或资源限制 | 仅作对照，原锁缺口仍会列出 |
+| `source-recipe-probe` | 切换 `-b/-B`，同步调整 OBS 对 `Build-Depends-Indep` 的解析范围 | 仅作模式与依赖范围对照 |
+| `source-setup-probe` | python-hug 的清理步骤需要冻结池中的 pytest-runner，单独要求安装该包 | 仅作额外安装依赖对照 |
+
+统计源端成功时，核对 `source-verdict.json` 的 `native_build_succeeded`、两个退出码和原生包架构。若 `runtime-settings.json` 记录了 `runtime_source_patch`，不能作为未改源码的成功证据。按 case ID 去重，分别报告原始全量、后续同条件配对和仅在对照中成功的用例。例如，源端换回旧 CMake 后构建通过，说明依赖版本值得排查，不能把这次构建与使用新 CMake 的目标端拼成严格配对。
 
 仅对支持相应依赖的用例选择非默认依赖池。双端补包和归档替换明细见 `runtime-settings.json` 中的 `shared_pool_additions`、`archive_replacements`。锁中含 Lintian 时，私有 Launchpad 构建机邮箱由包内维护者信息替代；原参数与实际生效参数均保留。
 
