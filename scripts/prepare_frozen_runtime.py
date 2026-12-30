@@ -1892,15 +1892,20 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     full_probe = runtime_profile == "source-full-probe"
     mode_probe = runtime_profile == "source-mode-probe" or full_probe
     builder_probe = runtime_profile == "source-builder-probe"
-    native_probe = runtime_profile == "source-native-probe" or builder_probe
-    source_probe = mode_probe or native_probe or runtime_profile in ("source-archive-probe", "source-pins-probe")
+    paired_native = runtime_profile in {"paired-native", "paired-native-4"}
+    source_native = runtime_profile == "source-native-probe" or builder_probe
+    native_probe = paired_native or source_native
+    source_probe = mode_probe or source_native or runtime_profile in ("source-archive-probe", "source-pins-probe")
     if source_probe and side != "source":
         raise ValueError("A source probe cannot run as a target baseline")
     if full_probe and historical["mode"] != "-B":
         raise ValueError("A full build probe requires an arch-only target")
-    if not source_probe and runtime_profile not in ("auto", "paired-pool", "paired-archive") and runtime_profile not in variants:
+    custom = not source_probe and not paired_native and runtime_profile not in ("auto", "paired-pool", "paired-archive")
+    if custom and runtime_profile not in variants:
         raise ValueError(f"unknown runtime profile for {case_id}: {runtime_profile}")
     jobs = historical["jobs"]
+    if runtime_profile == "paired-native-4":
+        jobs = 4
     if builder_probe:
         # DEB_BUILD_OPTIONS from the corresponding successful Launchpad logs.
         jobs = {HTML_XML_UTILS: 4, "launchpad-resolute-amd64-arm64-libsieve-3aad69166304": 4,
@@ -1920,8 +1925,8 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         command_source = runtime_profile
     command = shlex.join(["dpkg-buildpackage", *flags])
     test_order_adjustment = None
-    # This independent source control retains dpkg flags and resolution but
-    # never installs a replay helper, alters test order or injects timing.
+    # Both native profiles retain dpkg flags and resolution but disable
+    # target-specific test wrappers, test ordering and timing changes.
     replay_case = None if native_probe else case_id
     if replay_case == ZIM_TOOLS:
         # good.zim contains a 5123-byte PNG. libstdc++'s recursive regex
@@ -1950,8 +1955,11 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     if native_probe and case_id in {GNOME_SHELL, QTORGANIZER_EDS, COWSQL, RECEPTOR}:
         command = unprivileged_build_command(runtime, command)
         conditions["build_user"] = "abuild"
-    if builder_probe and case_id == RECEPTOR:
+    if (builder_probe or paired_native) and case_id == RECEPTOR:
         conditions["sysctls"] = {"net.ipv4.ip_unprivileged_port_start": 1024}
+    if paired_native and case_id == MLMMJ:
+        bootstrap = ["libmd0", "libbsd0", "libpcre2-8-0"]
+        build_engine = "none"
     if replay_case == GNOME_SHELL:
         conditions["build_user"] = "abuild"
     if replay_case == MLMMJ:
@@ -2160,7 +2168,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         conditions["cpus"] = 1
     if replay_case == HTML_XML_UTILS:
         conditions.update({"cpus": 2, "attempts": 2})
-    if runtime_profile not in ("auto", "paired-pool", "paired-archive") and not source_probe:
+    if custom:
         overrides = variants[runtime_profile]
         if not isinstance(overrides, dict):
             raise ValueError(f"runtime profile must be an object: {runtime_profile}")
@@ -2321,12 +2329,12 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     )
     details = {
         **({"omitted_target_probe": "source runs without forced CRC benchmark stall"}
-           if case_id == LIBCRCUTIL and side == "source" else {}),
+           if replay_case == LIBCRCUTIL and side == "source" else {}),
         **({"omitted_target_probe": "native MPI without target-only tracing fault injection"}
-           if case_id == EZTRACE and side == "source" else {}),
+           if replay_case == EZTRACE and side == "source" else {}),
         "frozen_jobs": build["jobs"],
         "historical_jobs": jobs,
-        **({"target_recorded_jobs": historical["jobs"]} if builder_probe else {}),
+        **({"target_recorded_jobs": historical["jobs"]} if builder_probe or paired_native else {}),
         "build_mode": effective_mode,
         **({"recorded_build_mode": historical["mode"]} if mode_probe else {}),
         "build_command_source": command_source,
@@ -2520,7 +2528,8 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     if native_probe:
         details = {key: val for key, val in details.items() if not key.startswith("runtime_")
                    or key in {"runtime_profile", "runtime_recipe_adjustment"}}
-        details["omitted_target_probe"] = "native source without target replay helpers or resource overrides"
+        if source_native:
+            details["omitted_target_probe"] = "native source without target replay helpers or resource overrides"
     write_json(settings, details)
     build["jobs"] = jobs
     build["recipe"] = "input/" + Path(build["recipe"]).name

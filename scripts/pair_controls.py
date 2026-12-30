@@ -58,6 +58,8 @@ def assess(cid, source, target):
         outcome = "target_special_review"
     elif ss.get("runtime_profile") == "paired-archive":
         outcome = "paired_archive_control"
+    elif ss.get("target_recorded_jobs", ss.get("historical_jobs")) != ss.get("historical_jobs"):
+        outcome = "paired_parallelism_control"
     else:
         outcome = "paired"
     return dict(case_id=cid, direction=src+"->"+dst, outcome=outcome,

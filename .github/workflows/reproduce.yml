@@ -26,7 +26,7 @@ on:
         default: auto
         options: ['auto', '24.04', '22.04']
       runtime_profile:
-        description: "auto 默认；paired-pool 双端扩充同版冻结池；单例可填 cases.json 变体。仅作对照：paired-archive 双端同期版本、source-mode-probe 切换 -B/-b、source-full-probe 恢复完整配方、source-archive-probe 源端同期归档。"
+        description: "auto 默认；paired-pool 双端扩充同版冻结池；paired-native 双端原生无调度干预（加 -4 固定四并行）；单例可填 cases.json 变体。paired-archive 和 source-*-probe 仅作对照。"
         type: string
         required: false
         default: auto

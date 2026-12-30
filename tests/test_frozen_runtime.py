@@ -96,6 +96,24 @@ class HistoricalTestRuntimeTests(unittest.TestCase):
             self.assertNotIn("runtime_scheduler_perturbation", native)
             self.assertNotIn("ulimit -n", (runtime / "input/buildbench-runtime").read_text())
 
+            for profile in ("paired-native", "paired-native-4"):
+                settings_by_side = []
+                for side in ("source", "target"):
+                    (runtime / "input/buildbench-runtime").unlink()
+                    (runtime / "config/buildconfig").write_text("buildengine: debootstrap\n")
+                    manifest["build"]["jobs"] = 2
+                    with patch.object(prepare_frozen_runtime, "read_json", side_effect=fake_read_json), \
+                            patch.object(prepare_frozen_runtime, "select_historical_versions", return_value=[]):
+                        prepare_frozen_runtime.prepare(case_dir, runtime, settings_path, profile, side)
+                    detail = json.loads(settings_path.read_text())
+                    self.assertNotIn("omitted_target_probe", detail)
+                    self.assertNotIn("nofile", detail["reproduction_conditions"])
+                    self.assertEqual(detail["target_recorded_jobs"], historical["jobs"])
+                    self.assertEqual(detail["historical_jobs"], 4 if profile.endswith("-4") else historical["jobs"])
+                    self.assertNotIn("ulimit -n", (runtime / "input/buildbench-runtime").read_text())
+                    settings_by_side.append(detail)
+                self.assertEqual(*settings_by_side)
+
     def test_prepare_rejects_a_runtime_profile_missing_from_case_catalog(self):
         historical = {"jobs": 4, "mode": "-b", "packages": {}, "variants": {}}
         manifest = {
