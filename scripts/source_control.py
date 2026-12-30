@@ -205,6 +205,7 @@ def native_edges(found, wanted_pins, dest, source, series, snapshot, blocked):
         "libavcodec61": {"libvpl2"}, "libavutil59": {"libvpl2"},
         "libclang-17-dev": {"libobjc-14-dev"},
         "libhwloc-plugins": {"libze1"}, "nvidia-cuda-toolkit": {"nvidia-profiler"},
+        "nvidia-cuda-dev": {"libaccinj64-12.0", "libcuinj64-12.0"},
         "libavcodec60": {"libvpl2"}, "libavutil58": {"libvpl2"},
         "libavcodec58": {"libmfx1"}, "libavfilter7": {"libmfx1"},
         "gdb": {"libipt2"}, "libfabric1": {"libpsm-infinipath1", "libpsm2-2"},
