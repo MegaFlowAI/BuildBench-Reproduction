@@ -692,7 +692,7 @@ def prepare(root, runtime, work):
                                     pins_only=pins_only)
         exceptions.append({("source_pins_probe" if pins_only else "full_build_probe"): detail})
     if settings.get("runtime_profile") in ("source-mode-probe", "source-full-probe", "source-pins-mode-probe",
-                                           "source-archive-mode-probe"):
+                                           "source-archive-mode-probe", "source-recipe-probe"):
         exceptions.append({"build_mode_probe": [settings["recorded_build_mode"], settings["build_mode"]]})
     if settings.get("omitted_target_probe"):
         exceptions.append(settings["omitted_target_probe"])

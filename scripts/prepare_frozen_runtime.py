@@ -1890,7 +1890,9 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     historical = read_json(Path("cases.json"))[case_id]
     variants = historical.get("variants") or {}
     full_probe = runtime_profile == "source-full-probe"
-    mode_probe = runtime_profile in {"source-mode-probe", "source-pins-mode-probe", "source-archive-mode-probe"} or full_probe
+    recipe_probe = runtime_profile == "source-recipe-probe"
+    mode_probe = runtime_profile in {"source-mode-probe", "source-pins-mode-probe",
+                                     "source-archive-mode-probe"} or full_probe or recipe_probe
     builder_probe = runtime_profile == "source-builder-probe"
     paired_native = runtime_profile in {"paired-native", "paired-native-4"}
     source_native = runtime_profile in {"source-native-probe", "source-archive-native-probe"} or builder_probe
@@ -2296,12 +2298,15 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     preferred = []
     ignored_indep = []
     recipe_adjustment = None
-    if historical["mode"] == "-B" and not full_probe:
+    # Only this source control changes the dependency scope together with
+    # dpkg's mode. Other mode probes deliberately keep OBS resolution fixed.
+    resolution_mode = effective_mode if recipe_probe else historical["mode"]
+    if resolution_mode == "-B" and not full_probe:
         recipe = case_dir / build["recipe"]
         if not recipe.is_file():
             recipe = case_path(case_id) / build["recipe"]
         ignored_indep = independent_build_deps(recipe)
-        if case_id in ARCH_ONLY_RECIPE_CASES:
+        if case_id in ARCH_ONLY_RECIPE_CASES or (recipe_probe and ignored_indep):
             target = runtime / "input" / recipe.name
             recipe_adjustment = arch_only_recipe(recipe, target)
             shutil.copyfile(target, settings.parent / "effective-recipe-baseline-1.dsc")
