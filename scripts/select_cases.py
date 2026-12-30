@@ -230,9 +230,9 @@ if unknown:
     raise SystemExit(f"未知 case ID: {unknown}")
 selected_ids = list(dict.fromkeys(ids))
 side = sys.argv[4] if len(sys.argv) > 4 else "target"
-if runtime_profile == "source-mode-probe":
+if runtime_profile in {"source-mode-probe", "source-archive-probe"}:
     if side != "source":
-        raise SystemExit("source-mode-probe is restricted to source controls")
+        raise SystemExit("Source probes are restricted to source controls")
 elif runtime_profile != "auto":
     if len(selected_ids) != 1:
         raise SystemExit("命名 runtime profile 每次只能用于一个 case")

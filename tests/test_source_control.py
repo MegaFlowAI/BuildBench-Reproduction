@@ -9,10 +9,22 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from pair_controls import assess
 from pilot import case_path, read_json
-from source_control import exact_repairs, kinetic_ghc_pins, native_edges, plan, save
+from source_control import archive_probe, exact_repairs, kinetic_ghc_pins, native_edges, plan, save
 
 
 class Controls(unittest.TestCase):
+    def test_archive_probe_preserves_original_missing_version(self):
+        wanted = {("util-linux", "2"): {"filename": "old.deb"}}
+        found = {}
+        with tempfile.TemporaryDirectory() as tmp, patch("source_control.snapshot_index") as index, \
+                patch("source_control.acquire_indexed") as get:
+            index.return_value = {"util-linux": {"Version": "1", "Architecture": "amd64", "SHA256": "abc"}}
+            get.return_value = {"url": "snapshot"}
+            diff = archive_probe(wanted, found, Path(tmp), Path(tmp), "amd64", "oracular", "20240814", set())
+            self.assertEqual(diff, [["util-linux", "2", "1"]])
+            self.assertEqual(wanted.keys() - found.keys(), {("util-linux", "2")})
+            self.assertIn(("util-linux", "1"), found)
+
     def test_ghc_release_window_preserves_preexisting_pins(self):
         names = {"ghc", "libedit2"}
         july = kinetic_ghc_pins("kinetic", "arm64", "20220702T231721Z", names)
@@ -24,9 +36,10 @@ class Controls(unittest.TestCase):
         self.assertFalse(kinetic_ghc_pins("kinetic", "arm64", "20221002T231721Z", names))
 
     def test_build_mode_probe_is_not_a_target_baseline(self):
-        cmd = [sys.executable, "scripts/select_cases.py", "all-200", "auto", "source-mode-probe"]
-        self.assertNotEqual(subprocess.run(cmd + ["target"], capture_output=True).returncode, 0)
-        self.assertEqual(len(json.loads(subprocess.check_output(cmd + ["source"]))["include"]), 200)
+        for profile in ("source-mode-probe", "source-archive-probe"):
+            cmd = [sys.executable, "scripts/select_cases.py", "all-200", "auto", profile]
+            self.assertNotEqual(subprocess.run(cmd + ["target"], capture_output=True).returncode, 0)
+            self.assertEqual(len(json.loads(subprocess.check_output(cmd + ["source"]))["include"]), 200)
 
     def test_native_graphics_and_fftw_siblings_keep_exact_versions(self):
         packages = ["libdrm-dev", "libdrm2", "libdrm-tegra0", "libfftw3-dev"]

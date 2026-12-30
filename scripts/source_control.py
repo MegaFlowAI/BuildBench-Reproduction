@@ -203,7 +203,7 @@ def native_edges(found, wanted_pins, dest, source, series, snapshot, blocked):
         "libavcodec60": {"libvpl2"}, "libavutil58": {"libvpl2"},
         "libavcodec58": {"libmfx1"}, "libavfilter7": {"libmfx1"},
         "gdb": {"libipt2"}, "libfabric1": {"libpsm-infinipath1", "libpsm2-2"},
-        "golang-1.25-go": {"binutils-gold"},
+        "golang-1.25-go": {"binutils-gold"}, "libqt6webenginecore6": {"sse3-support"},
     }
     required = {}
     for (parent, _), (row, _) in found.items():
@@ -222,9 +222,17 @@ def native_edges(found, wanted_pins, dest, source, series, snapshot, blocked):
     if snapshot < "20230301":
         if series != "jammy":
             return []
-        root = "https://archive.ubuntu.com/ubuntu"
-        # Pre-snapshot Jammy: only the version in the frozen Jammy pool.
-        missing &= {"libpciaccess0"}
+        # Pre-snapshot Jammy: Launchpad Release publication intervals.
+        pins = {"libpciaccess0": ("libpciaccess", "0.16-1build3" if snapshot < "20220113" else "0.16-3")}
+        if "20220108" <= snapshot < "20220409":
+            pins["libmfx1"] = ("intel-mediasdk", "22.1.0-1")
+        for name in sorted(missing & pins.keys()):
+            src, version = pins[name]
+            item = acquire((name, version), None, source, dest, snapshot, None, blocked, src)
+            if item:
+                found[name, version] = item
+                changes.append([required[name], name, version])
+        return changes
     with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
         for component in ("main", "universe"):
             if not missing:
@@ -240,6 +248,57 @@ def native_edges(found, wanted_pins, dest, source, series, snapshot, blocked):
                     found[name, version] = row, row["url"]
                     changes.append([required[name], name, version])
                     missing.remove(name)
+                    if name == "binutils-gold":
+                        child = name + "-" + TRIPLE[source]
+                        deps = fields(dest / row["filename"], "Depends", "Pre-Depends")
+                        if (child + " (= " + version + ")" in str(deps) and
+                                child not in {p for p, _ in wanted_pins}):
+                            item = acquire((child, version), dest / row["filename"], source,
+                                           dest, snapshot, None, blocked)
+                            if item:
+                                found[child, version] = item
+                                changes.append([name, child, version])
+    return changes
+
+
+def archive_probe(wanted, found, dest, old, source, series, snapshot, blocked):
+    """Only the explicit counterfactual may use a different native Release pin."""
+    changes = []
+    missing = {n: v for n, v in wanted.keys() - found.keys() if wanted[n, v]}
+    if snapshot < "20230301":
+        # Kinetic/arm64 Release on 30 July carried gcc-12 12.1.0-5ubuntu1.
+        if (series, source, snapshot[:8]) == ("kinetic", "arm64", "20220730"):
+            for n, v in sorted(missing.items()):
+                if v != "12.1.0-7ubuntu1":
+                    continue
+                original = old / wanted[n, v]["filename"]
+                meta = fields(original, "Source", "Package")
+                if meta.get("Source", meta["Package"]).split()[0] != "gcc-12":
+                    continue
+                version = "12.1.0-5ubuntu1"
+                item = acquire((n, version), original, source, dest, snapshot, None, blocked)
+                if item:
+                    found[n, version] = item
+                    changes.append([n, v, version])
+        return changes
+    root = f"{SNAPSHOT}/{snapshot}"
+    with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
+        for component in ("main", "universe"):
+            if not missing:
+                break
+            index = snapshot_index(root, series, component, Path(tmp), dict.fromkeys(missing), source)
+            for name, record in sorted(index.items()):
+                if record["Architecture"] != source or record["SHA256"] in blocked:
+                    continue
+                v, version = missing[name], record["Version"]
+                if (name, version) in found:
+                    continue
+                row = acquire_indexed(name, version, record, root, dest, source)
+                if row:
+                    found[name, version] = row, row["url"]
+                    if version != v:
+                        changes.append([name, v, version])
+                    del missing[name]
     return changes
 
 
@@ -284,7 +343,9 @@ def prepare(root, runtime, work):
         src = ghc_pins[key[0]][0] if key[0] in ghc_pins else None
         return acquire(key, original, source, dest, snapshot, hashes.get(key), blocked, src)
     # A single transient 429/5xx can otherwise invalidate an entire pool.
-    for workers in (6, 2):
+    settings = read_json(work / "runtime-settings.json")
+    probe = settings.get("runtime_profile") == "source-archive-probe"
+    for workers in ((6,) if probe else (6, 2)):
         missing = sorted(wanted.keys() - found.keys())
         if not missing:
             break
@@ -293,6 +354,7 @@ def prepare(root, runtime, work):
             for k, pair in zip(missing, pool.map(fetch, missing)):
                 if pair:
                     found[k] = pair
+    drift = archive_probe(wanted, found, dest, old, source, series, snapshot, blocked) if probe else []
     # During Noble's time_t transition some binaries changed ABI on only one
     # architecture. Follow the actual dependency edge and keep the difference explicit.
     abi_changes = native_edges(found, wanted, dest, source, series, snapshot, blocked)
@@ -318,8 +380,10 @@ def prepare(root, runtime, work):
                     names.add(dep)
                     abi_changes.append([name, dep, native["version"]])
     missing = sorted(wanted.keys() - found.keys())
-    settings = read_json(work / "runtime-settings.json")
     exceptions = []
+    if probe:
+        # Keep missing original pins visible even if a different build succeeded.
+        exceptions.append({"source_archive_probe": drift})
     config = runtime / build["buildconfig"]
     # This local 'all' bootstrap package contains target ELF binaries. Let
     # OBS preinstall the native frozen coreutils already in the source pool.

@@ -26,7 +26,7 @@ on:
         default: auto
         options: ['auto', '24.04', '22.04']
       runtime_profile:
-        description: "auto 默认；单例可填 cases.json 变体；source-mode-probe 仅限源端，切换 -B/-b 做对照，不计严格配对。"
+        description: "auto 默认；单例可填 cases.json 变体。源端对照：source-mode-probe 切换 -B/-b；source-archive-probe 用同期源端归档补缺。对照不计严格配对。"
         type: string
         required: false
         default: auto
