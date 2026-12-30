@@ -210,6 +210,16 @@ def replay_maintainer(flags, lock):
         r"-mLaunchpad Build Daemon <buildd@[a-z0-9-]+\.buildd>", flag)]
 
 
+def launchpad_distribution(reference, series):
+    # sbuild sets the upload suite independently of the Debian changelog.
+    with reference.open("rb") as stream:
+        line = next((row.strip() for row in stream if row.startswith(b"Distribution: ")), b"")
+    suite = series + "-proposed"
+    if line != ("Distribution: " + suite).encode("ascii"):
+        raise ValueError("The proposed upload suite is not confirmed by the Launchpad log")
+    return suite
+
+
 def independent_build_deps(dsc):
     """Names listed only in Build-Depends-Indep, which -B must exclude."""
     fields = {}
@@ -1923,6 +1933,11 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     recorded_flags = flags.copy()
     flags = replay_maintainer(flags, read_json(runtime / build["dependency_lock"]))
     use_package_maintainer = flags != recorded_flags
+    suite = None
+    if case_id == QTPIM or case_id == "launchpad-questing-arm64-amd64-libkcddb-c1c0a8830320":
+        suite = launchpad_distribution(case_dir / "logs/target-failure.log",
+                                      read_json(case_dir / "case.json")["platform"]["series"])
+        flags = [*flags, "--changes-option=-DDistribution=" + suite]
     effective_mode = historical["mode"]
     if mode_probe:
         # Hold OBS's recipe, dependency resolution, bootstrap and tests fixed.
@@ -2382,6 +2397,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
             "maintainer_source": "package metadata instead of private Launchpad buildd address for lintian"}
            if use_package_maintainer else {}),
         "dpkg_buildpackage_arguments": flags,
+        **({"changes_distribution": suite} if suite else {}),
         **({"dpkg_locale": "C.UTF-8"} if parser_locale else {}),
         "runtime_profile": runtime_profile,
         "bootstrap_preinstall": bootstrap,

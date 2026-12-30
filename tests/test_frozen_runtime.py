@@ -10,6 +10,14 @@ import prepare_frozen_runtime
 
 
 class HistoricalTestRuntimeTests(unittest.TestCase):
+    def test_upload_suite_requires_matching_launchpad_distribution(self):
+        with tempfile.TemporaryDirectory() as root:
+            log = Path(root) / "build.log"
+            log.write_text("Distribution: oracular-proposed\nDistribution: unstable\n")
+            self.assertEqual(prepare_frozen_runtime.launchpad_distribution(log, "oracular"), "oracular-proposed")
+            with self.assertRaises(ValueError):
+                prepare_frozen_runtime.launchpad_distribution(log, "questing")
+
     def test_lintian_keeps_binary_mode_and_uses_package_maintainer_on_both_sides(self):
         locked = {"dependencies": [{"package": "lintian"}]}
         for mode in ("-b", "-B"):

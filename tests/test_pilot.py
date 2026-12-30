@@ -524,11 +524,13 @@ class InputTests(unittest.TestCase):
                 pilot.reference_bytes(original / "logs/target-failure.log.gz")
             )
             shutil.copyfile(original / "manifest.json", case / "manifest.json")
+            shutil.copyfile(original / "case.json", case / "case.json")
             shutil.copytree(original / "config", runtime / "config")
             settings = root / "settings.json"
             with patch.object(prepare_frozen_runtime, "select_historical_versions", return_value=[]):
                 prepare_frozen_runtime.prepare(case, runtime, settings)
             effective = pilot.read_json(settings)
+            self.assertIn("--changes-option=-DDistribution=oracular-proposed", effective["dpkg_buildpackage_arguments"])
             self.assertEqual(effective["reproduction_conditions"]["attempts"], 1)
             config = next((runtime / "config").glob("*buildconfig")).read_text()
             self.assertIn(

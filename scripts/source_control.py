@@ -423,7 +423,23 @@ def extend(root, runtime, work):
                if not r.get("replacement")}
     settings = work / "runtime-settings.json"
     state = read_json(settings)
-    if state["runtime_profile"] == "paired-archive":
+    if (state["runtime_profile"] == "paired-archive" and spec["series"] == "questing"
+            and state.get("changes_distribution") == "questing-proposed"):
+        # The first Questing Lintian published after the original build
+        # recognizes the suite. Keep all checks and record this as a control.
+        row, = [r for r in lock["dependencies"] if r["package"] == "lintian" and r["arch"] == "all"
+                and r["version"] == "2.121.2ubuntu1"]
+        shared = next(runtime / d for d in build["dependency_dirs"] if d.endswith("-all"))
+        prior = shared / row["filename"]
+        item = acquire(("lintian", "2.122.0ubuntu1"), prior, "all", shared, snapshot,
+                       {"5c16d8c658f1458aff49d640d7d7d58817f600679fbad9b0a699101e8ca66649"}, blocked)
+        if not item:
+            raise ValueError("Verified Questing Lintian not available")
+        state["archive_replacements"] = [{"before": row.copy(), "after": item[0]}]
+        prior.unlink()
+        row.clear()
+        row.update(item[0])
+    elif state["runtime_profile"] == "paired-archive":
         state["archive_replacements"] = common_archive(
             lock["dependencies"], dest, target, spec["series"], snapshot, blocked)
     with tempfile.TemporaryDirectory(dir=runtime) as scratch:
