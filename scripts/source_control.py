@@ -1,4 +1,5 @@
 """Rebuild the unpatched source on its native source ISA using the target's effective version pins."""
+import gzip
 import json
 import platform
 import re
@@ -426,6 +427,53 @@ def extend(root, runtime, work):
     save(settings, {**state, "shared_pool_additions": additions})
 
 
+def full_build_pins(path, case, arch):
+    """Read versions from a digest-pinned source success, not the target's -B log."""
+    meta, pins = {}, {}
+    with gzip.open(path, "rt", errors="replace") as lines:
+        for line in lines:
+            key, _, value = line.strip().partition(": ")
+            if key in {"Build Type", "Build Architecture", "Package", "Version", "Status"}:
+                meta.setdefault(key, value)
+            m = re.match(r"Setting up ([a-z0-9+.-]+)(?::\S+)? \(([^)]+)\)", line)
+            if m:
+                pins[m[1]] = m[2]
+    if meta != {"Build Type": "binary", "Build Architecture": arch, "Status": "successful",
+                "Package": case["package"]["name"], "Version": case["package"]["version"]} or not pins:
+        raise ValueError("Unverified Launchpad full-build log")
+    return pins
+
+
+def restore_full_build(case, source, runtime, build, snapshot, lock, found, wanted, blocked):
+    # Only fill missing Architecture: all dependencies. Leave every native
+    # version and every existing pin intact. Expose any differences as a probe.
+    logs = read_json(ROOT / "scripts/source-build-logs.json")
+    ref = logs[case["case_id"]]
+    with tempfile.TemporaryDirectory(dir=runtime) as tmp:
+        path = Path(tmp) / "source.log.gz"
+        subprocess.run(["curl", "-fsSL", "--retry", "3", "--max-time", "90", "-o", path, ref["url"]], check=True)
+        if digest(path) != ref["sha256"]:
+            raise ValueError("Source log digest mismatch")
+        pins = full_build_pins(path, case, source)
+        names = {r["package"] for r in lock["dependencies"]} | {n for n, _ in wanted} | {n for n, _ in found}
+        missing = {n: v for n, v in pins.items() if n not in names}
+        added = []
+        dest = next(runtime / d for d in build["dependency_dirs"] if d.endswith("-all"))
+        root = f"{SNAPSHOT}/{snapshot}"
+        for component in ("main", "universe"):
+            if not missing or snapshot < "20230301":
+                break
+            index = snapshot_index(root, case["platform"]["series"], component, Path(tmp), missing, source)
+            for n, record in sorted(index.items()):
+                if record["Architecture"] != "all" or record["SHA256"] in blocked:
+                    continue
+                row = acquire_indexed(n, missing[n], record, root, dest, "all")
+                if row:
+                    lock["dependencies"].append(row)
+                    added.append([n, missing.pop(n)])
+        return dict(reference=ref, added=added, not_in_pool=missing)
+
+
 def prepare(root, runtime, work):
     case = read_json(root / "case.json")
     cid = case["case_id"]
@@ -540,7 +588,10 @@ def prepare(root, runtime, work):
             p for p, _ in found} and "buildengine: debootstrap" in config.read_text():
         config.write_text(config.read_text().replace("buildengine: debootstrap", "buildengine: none"))
         exceptions.append("native OBS bootstrap for Python 3.11 with libssl3t64")
-    if settings.get("runtime_profile") == "source-mode-probe":
+    if settings.get("runtime_profile") == "source-full-probe":
+        detail = restore_full_build(case, source, runtime, build, snapshot, lock, found, wanted, blocked)
+        exceptions.append({"full_build_probe": detail})
+    if settings.get("runtime_profile") in ("source-mode-probe", "source-full-probe"):
         exceptions.append({"build_mode_probe": [settings["recorded_build_mode"], settings["build_mode"]]})
     if settings.get("omitted_target_probe"):
         exceptions.append(settings["omitted_target_probe"])

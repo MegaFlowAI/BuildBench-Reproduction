@@ -1889,10 +1889,13 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     build = manifest["build"]
     historical = read_json(Path("cases.json"))[case_id]
     variants = historical.get("variants") or {}
-    mode_probe = runtime_profile == "source-mode-probe"
+    full_probe = runtime_profile == "source-full-probe"
+    mode_probe = runtime_profile == "source-mode-probe" or full_probe
     source_probe = mode_probe or runtime_profile == "source-archive-probe"
     if source_probe and side != "source":
         raise ValueError("A source probe cannot run as a target baseline")
+    if full_probe and historical["mode"] != "-B":
+        raise ValueError("A full build probe requires an arch-only target")
     if not source_probe and runtime_profile not in ("auto", "paired-pool", "paired-archive") and runtime_profile not in variants:
         raise ValueError(f"unknown runtime profile for {case_id}: {runtime_profile}")
     jobs = historical["jobs"]
@@ -1908,7 +1911,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         # This counterfactual is never eligible for a matched pair.
         effective_mode = {"-B": "-b", "-b": "-B"}[historical["mode"]]
         flags[flags.index(historical["mode"])] = effective_mode
-        command_source = "source-mode-probe"
+        command_source = runtime_profile
     command = shlex.join(["dpkg-buildpackage", *flags])
     test_order_adjustment = None
     if case_id == ZIM_TOOLS:
@@ -2246,7 +2249,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     preferred = []
     ignored_indep = []
     recipe_adjustment = None
-    if historical["mode"] == "-B":
+    if historical["mode"] == "-B" and not full_probe:
         recipe = case_dir / build["recipe"]
         if not recipe.is_file():
             recipe = case_path(case_id) / build["recipe"]

@@ -1,3 +1,4 @@
+import gzip
 import json
 import shutil
 import subprocess
@@ -9,12 +10,30 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from pair_controls import assess
+from source_control import full_build_pins
 from fix_frozen_case import make_stub
 from pilot import case_path, read_json
 from source_control import archive_probe, common_archive, exact_repairs, kinetic_ghc_pins, native_edges, plan, pool_pins, save
 
 
 class Controls(unittest.TestCase):
+    def test_full_build_source_requires_matching_arch_version_and_success(self):
+        case = {"package": {"name": "toy", "version": "1"}}
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "log.gz"
+            def write(mode="binary", status="successful"):
+                text = (f"Package: toy\nVersion: 1\nBuild Architecture: amd64\nBuild Type: {mode}\n"
+                        f"Setting up tool-doc (1:4.3-2) ...\nStatus: {status}\n")
+                path.write_bytes(gzip.compress(text.encode()))
+            write()
+            self.assertEqual(full_build_pins(path, case, "amd64"), {"tool-doc": "1:4.3-2"})
+            with self.assertRaises(ValueError):
+                full_build_pins(path, case, "arm64")
+            for mode, status in [("any", "successful"), ("binary", "failed")]:
+                write(mode, status)
+                with self.assertRaises(ValueError):
+                    full_build_pins(path, case, "amd64")
+
     def test_clang_pool_keeps_both_objc_header_versions(self):
         rows = [dict(package=p, version=v, arch="arm64") for p, v in
                 (("libclang-17-dev", "17"), ("libobjc-13-dev", "13"), ("libobjc4", "14.2"))]
