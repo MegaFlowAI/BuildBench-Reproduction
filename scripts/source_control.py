@@ -427,7 +427,7 @@ def extend(root, runtime, work):
     save(settings, {**state, "shared_pool_additions": additions})
 
 
-def full_build_pins(path, case, arch):
+def full_build_pins(path, case, arch, build_type="binary"):
     """Read versions from a digest-pinned source success, not the target's -B log."""
     meta, pins = {}, {}
     with gzip.open(path, "rt", errors="replace") as lines:
@@ -438,13 +438,14 @@ def full_build_pins(path, case, arch):
             m = re.match(r"Setting up ([a-z0-9+.-]+)(?::\S+)? \(([^)]+)\)", line)
             if m:
                 pins[m[1]] = m[2]
-    if meta != {"Build Type": "binary", "Build Architecture": arch, "Status": "successful",
+    if meta != {"Build Type": build_type, "Build Architecture": arch, "Status": "successful",
                 "Package": case["package"]["name"], "Version": case["package"]["version"]} or not pins:
         raise ValueError("Unverified Launchpad full-build log")
     return pins
 
 
-def restore_full_build(case, source, runtime, build, snapshot, lock, found, wanted, blocked, native_dir):
+def restore_full_build(case, source, runtime, build, snapshot, lock, found, wanted, blocked, native_dir,
+                       *, pins_only=False):
     # Only the full-build control may replace pins, and only with versions
     # actually installed in the verified source log.
     logs = read_json(ROOT / "scripts/source-build-logs.json")
@@ -454,7 +455,39 @@ def restore_full_build(case, source, runtime, build, snapshot, lock, found, want
         subprocess.run(["curl", "-fsSL", "--retry", "3", "--max-time", "90", "-o", path, ref["url"]], check=True)
         if digest(path) != ref["sha256"]:
             raise ValueError("Source log digest mismatch")
-        pins = full_build_pins(path, case, source)
+        pins = full_build_pins(path, case, source, "any" if pins_only and source == "arm64" else "binary")
+        if pins_only:
+            # Keep dpkg mode and the set of dependencies fixed. Apply only
+            # documented version differences of packages present in both logs.
+            expected = ref["target_versions"]
+            pins = {name: pins[name] for name in expected}
+            removed, added = [], []
+            shared_dir = next(runtime / d for d in build["dependency_dirs"] if d.endswith("-all"))
+            for name, old in expected.items():
+                key = (name, old)
+                if key in found:
+                    prior, _ = found[key]
+                    directory = native_dir
+                else:
+                    prior, = [r for r in lock["dependencies"] if r["arch"] == "all"
+                              and (r["package"], r["version"]) == key]
+                    directory = shared_dir
+                original = directory / prior["filename"]
+                if old == pins[name]:
+                    raise ValueError("Expected different source and target versions")
+                item = acquire((name, pins[name]), original, prior["arch"], directory, snapshot, None, blocked)
+                if not item:
+                    raise ValueError(f"Source pin unavailable: {name}={pins[name]}")
+                if key in found:
+                    del found[key]
+                    found[name, pins[name]] = item
+                else:
+                    lock["dependencies"].remove(prior)
+                    lock["dependencies"].append(item[0])
+                original.unlink()
+                added.append(item[0])
+                removed.append(prior)
+            return dict(reference=ref, added=added, removed=removed)
         names = {r["package"] for r in lock["dependencies"]} | {n for n, _ in wanted} | {n for n, _ in found}
         missing = {n: v for n, v in pins.items() if n not in names and not n.startswith("sbuild-build-depends-")}
         shared = [r for r in lock["dependencies"] if r["arch"] == "all"]
@@ -618,9 +651,11 @@ def prepare(root, runtime, work):
             p for p, _ in found} and "buildengine: debootstrap" in config.read_text():
         config.write_text(config.read_text().replace("buildengine: debootstrap", "buildengine: none"))
         exceptions.append("native OBS bootstrap for Python 3.11 with libssl3t64")
-    if settings.get("runtime_profile") == "source-full-probe":
-        detail = restore_full_build(case, source, runtime, build, snapshot, lock, found, wanted, blocked, dest)
-        exceptions.append({"full_build_probe": detail})
+    if settings.get("runtime_profile") in ("source-full-probe", "source-pins-probe"):
+        pins_only = settings["runtime_profile"] == "source-pins-probe"
+        detail = restore_full_build(case, source, runtime, build, snapshot, lock, found, wanted, blocked, dest,
+                                    pins_only=pins_only)
+        exceptions.append({("source_pins_probe" if pins_only else "full_build_probe"): detail})
     if settings.get("runtime_profile") in ("source-mode-probe", "source-full-probe"):
         exceptions.append({"build_mode_probe": [settings["recorded_build_mode"], settings["build_mode"]]})
     if settings.get("omitted_target_probe"):

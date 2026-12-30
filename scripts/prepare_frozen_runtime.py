@@ -1893,7 +1893,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     mode_probe = runtime_profile == "source-mode-probe" or full_probe
     builder_probe = runtime_profile == "source-builder-probe"
     native_probe = runtime_profile == "source-native-probe" or builder_probe
-    source_probe = mode_probe or native_probe or runtime_profile == "source-archive-probe"
+    source_probe = mode_probe or native_probe or runtime_profile in ("source-archive-probe", "source-pins-probe")
     if source_probe and side != "source":
         raise ValueError("A source probe cannot run as a target baseline")
     if full_probe and historical["mode"] != "-B":

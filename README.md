@@ -37,6 +37,7 @@
 | `source-full-probe` | 对有已校验源端日志的用例，恢复 `-b`、原始 .dsc 和历史源端依赖。新增、替换及未恢复的版本分别记入证据 | 仅作对照，详见 `source-dependencies.json` |
 | `source-native-probe` | 源端保留构建模式、并行度和版本锁，移除复现历史失败所用的调度、种子或资源限制等设置 | 单独标记运行条件变化，不计严格配对 |
 | `source-builder-probe` | 对 html-xml-utils、libsieve、libselinux 使用源端日志并行度；receptor 以普通用户保留特权端口限制 | 仅作运行环境对照 |
+| `source-pins-probe` | 只将两份历史日志中版本不同的指定依赖换成源端成功日志里的版本，保留原构建模式 | 仅作依赖版本对照 |
 
 仅对支持相应依赖的用例选择非默认依赖池。双端补包和归档替换明细见 `runtime-settings.json` 中的 `shared_pool_additions`、`archive_replacements`。锁中含 Lintian 时，私有 Launchpad 构建机邮箱由包内维护者信息替代；原参数与实际生效参数均保留。
 
