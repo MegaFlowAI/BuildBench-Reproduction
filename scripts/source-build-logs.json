@@ -1,4 +1,80 @@
 {
+  "launchpad-resolute-amd64-arm64-libelas-8f3152c7b0d2": {
+    "target_versions": {
+      "cmake": "4.2.3-2ubuntu2",
+      "cmake-data": "4.2.3-2ubuntu2"
+    },
+    "url": "https://launchpad.net/ubuntu/+source/libelas/20150630-1build1/+build/31571543/+files/buildlog_ubuntu-resolute-amd64.libelas_20150630-1build1_BUILDING.txt.gz",
+    "sha256": "535864d8edbcfdead112d6a802e35818d1283ccb2ea1765b5a2fb1ebe2c96faa"
+  },
+  "launchpad-kinetic-arm64-amd64-golang-github-evanw-esbuild-65a347bd1290": {
+    "target_versions": {
+      "golang-1.18-go": "1.18.2-2ubuntu1",
+      "golang-1.18-src": "1.18.2-2ubuntu1"
+    },
+    "url": "https://launchpad.net/ubuntu/+source/golang-github-evanw-esbuild/0.14.25-1/+build/23588304/+files/buildlog_ubuntu-kinetic-arm64.golang-github-evanw-esbuild_0.14.25-1_BUILDING.txt.gz",
+    "sha256": "e9b765f02dccec98f2c90041c85e573d507b860048b00c7279c85da3e8839213"
+  },
+  "launchpad-noble-amd64-arm64-rust-debian-changelog-d083d1c8308c": {
+    "target_versions": {
+      "librust-debversion-dev": "0.2.1-1"
+    },
+    "url": "https://launchpad.net/ubuntu/+source/rust-debian-changelog/0.1.10-1/+build/26946234/+files/buildlog_ubuntu-noble-amd64.rust-debian-changelog_0.1.10-1_BUILDING.txt.gz",
+    "sha256": "d1596beb387bdd1d54a6e3b9b1f19fe74e8761c77a56b7a52481925dc0facd93"
+  },
+  "launchpad-noble-arm64-amd64-python-igraph-28f74e97d082": {
+    "target_versions": {
+      "libigraph-dev": "0.10.6+ds-1",
+      "libigraph3": "0.10.6+ds-1"
+    },
+    "url": "https://launchpad.net/ubuntu/+source/python-igraph/0.11.2+ds-4/+build/26921403/+files/buildlog_ubuntu-noble-arm64.python-igraph_0.11.2+ds-4_BUILDING.txt.gz",
+    "sha256": "ebb641fb00f35f42e61857d18687415c415fd86b1df6a36025e49f286df75491"
+  },
+  "launchpad-noble-arm64-amd64-pynfft-ab05746a7dae": {
+    "target_versions": {
+      "cython3": "3.0.7-2ubuntu1"
+    },
+    "url": "https://launchpad.net/ubuntu/+source/pynfft/1.3.2-7build2/+build/26951236/+files/buildlog_ubuntu-noble-arm64.pynfft_1.3.2-7build2_BUILDING.txt.gz",
+    "sha256": "e75c105508abf7ffb986fcdd53d274afbefe3274b5c66187f58ec1f5621294e9"
+  },
+  "launchpad-noble-amd64-arm64-ecmwflibs-d611bdd10253": {
+    "target_versions": {
+      "libodc-0d": "1.4.6-5",
+      "libodc-dev": "1.4.6-5"
+    },
+    "url": "https://launchpad.net/ubuntu/+source/ecmwflibs/2:0.6.3-1build1/+build/28003070/+files/buildlog_ubuntu-noble-amd64.ecmwflibs_2%3A0.6.3-1build1_BUILDING.txt.gz",
+    "sha256": "2c8ea9e0289caf4f69713cdffa337cedaceadd682ca6019865d752162aba53cf"
+  },
+  "launchpad-noble-amd64-arm64-ectrans-50e45e72102d": {
+    "target_versions": {
+      "libfiat-0": "1.2.0-1",
+      "libfiat-dev": "1.2.0-1"
+    },
+    "url": "https://launchpad.net/ubuntu/+source/ectrans/1.3.0-1build1/+build/27988265/+files/buildlog_ubuntu-noble-amd64.ectrans_1.3.0-1build1_BUILDING.txt.gz",
+    "sha256": "6418b6ca8cb125a9b230d7cc43625647151011edea18f6abff637b20184fcd1d"
+  },
+  "launchpad-noble-amd64-arm64-mrgingham-11fa7cc8b314": {
+    "target_versions": {
+      "python3-numpy": "1:1.26.4+ds-6ubuntu1"
+    },
+    "url": "https://launchpad.net/ubuntu/+source/mrgingham/1.24-1build3/+build/27993225/+files/buildlog_ubuntu-noble-amd64.mrgingham_1.24-1build3_BUILDING.txt.gz",
+    "sha256": "34ae779ba6a2a33e38f7d010ed6f9283e1e0137c3ad910151ffc256a7fae08cd"
+  },
+  "launchpad-resolute-arm64-amd64-python-cython-blis-fedd35dc0412": {
+    "target_versions": {
+      "cython3": "3.1.6+dfsg-1ubuntu1"
+    },
+    "url": "https://launchpad.net/ubuntu/+source/python-cython-blis/1.0.0-2build1/+build/31387643/+files/buildlog_ubuntu-resolute-arm64.python-cython-blis_1.0.0-2build1_BUILDING.txt.gz",
+    "sha256": "1d37aeb5a2bad3bca56ffab58bda8b454767e1fce45ddffbee22fef2b40f5304"
+  },
+  "launchpad-mantic-arm64-amd64-liboqs-afb1a3ad816c": {
+    "target_versions": {
+      "cmake": "3.27.4-1",
+      "cmake-data": "3.27.4-1"
+    },
+    "url": "https://launchpad.net/ubuntu/+source/liboqs/0.8.0-1/+build/26313507/+files/buildlog_ubuntu-mantic-arm64.liboqs_0.8.0-1_BUILDING.txt.gz",
+    "sha256": "796ca63564a8ea3a3824b0768141fd70e347096260bfad9556cd3b8d97120657"
+  },
   "launchpad-kinetic-arm64-amd64-golang-mvdan-sh-8cac33b424a0": {
     "target_versions": {
       "golang-github-google-go-cmp-dev": "0.5.6-1",

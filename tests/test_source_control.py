@@ -49,6 +49,14 @@ class Controls(unittest.TestCase):
         pins = pool_pins(rows, "amd64", "arm64", "oracular", "20240817", Path("."))
         self.assertEqual(pins, {"libobjc-14-dev": ("gcc-14", "14.2")})
 
+    def test_noble_pool_preserves_recorded_t64_versions(self):
+        rows = [dict(package=p, version="old", arch="amd64") for p in
+                ("gpgconf", "gpgv", "libperl5.38t64", "libnpth0", "libnpth0t64", "libreadline8")]
+        args = rows, "arm64", "amd64", "noble"
+        self.assertEqual(pool_pins(*args, "20240403T160901Z", Path(".")),
+                         {"libreadline8t64": ("readline", "8.2-4build1")})
+        self.assertFalse(pool_pins(*args, "20240101T000000Z", Path(".")))
+
     def test_common_release_preserves_epoch_and_rejects_incomplete_family(self):
         rows = [dict(package=name, filename=name+".deb", version=epoch+"2.39.3-9ubuntu10", arch="arm64")
                 for name, epoch in (("bsdutils", "1:"), ("mount", ""))]

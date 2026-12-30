@@ -333,6 +333,16 @@ def pool_pins(records, source, target, series, snapshot, scratch):
     wanted, _ = plan(records, target, source)
     names = {name for name, _ in wanted}
     pins = kinetic_ghc_pins(series, source, snapshot, names)
+    # Noble's time_t transition: arm64 gpgconf, gpgv and libperl5.38t64
+    # require the renamed binaries. Preserve the old names and versions,
+    # and offer the same additional binaries on both native builders.
+    if (series == "noble" and source == "arm64" and snapshot.startswith("20240403")
+            and {"gpgconf", "gpgv", "libperl5.38t64"} <= names):
+        siblings = {"libreadline8t64": ("readline", "8.2-4build1"),
+                    "libnpth0t64": ("npth", "1.6-3.1build1"),
+                    "libgdbm-compat4t64": ("gdbm", "1.23-5.1build1"),
+                    "libgdbm6t64": ("gdbm", "1.23-5.1build1")}
+        pins.update({n: pin for n, pin in siblings.items() if n[:-3] in names and n not in names})
     # Oracular's amd64 libclang-17-dev links against GCC 14's Objective-C
     # headers, while arm64 pulls in GCC 13. Preserve both in the shared pool.
     if (series == "oracular" and source == "amd64" and "libclang-17-dev" in names
