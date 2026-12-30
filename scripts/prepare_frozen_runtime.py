@@ -1990,7 +1990,13 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     elif case_id == "launchpad-oracular-arm64-amd64-mpi4py-5fd5bd9111dc" and runtime_profile == "source-mode-probe":
         # The Launchpad binary-arch build runs five MPI ranks as the builder.
         # OBS defaults to root, which OpenMPI refuses before starting any rank.
-        command = unprivileged_build_command(runtime, command)
+        # All ranks share one host. testJoin resolves socket.gethostname()
+        # before binding a local server; the offline chroot has no DNS.
+        command = unprivileged_build_command(runtime, command, before_su=(
+            'node=$(uname -n)\n'
+            'getent ahostsv4 "$node" >/dev/null || printf "127.0.1.1 %s\\n" "$node" >> /etc/hosts\n'
+        ))
+        conditions["local_hostname"] = "resolve offline chroot hostname on loopback if absent"
         conditions["build_user"] = "abuild"
     elif case_id == EZTRACE:
         command = (eztrace_schedule(runtime, command) if side == "target"
