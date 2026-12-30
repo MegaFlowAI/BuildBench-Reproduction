@@ -12,13 +12,30 @@
 
 在 **Actions → 原始构建与补丁验证 → Run workflow** 填写 `selection`（必填）：一个或多个 case ID，多个时用英文逗号分隔（逗号前后不要加空格）。单个示例：`launchpad-kinetic-arm64-amd64-haskell-config-value-4e922fd0713e`。
 
-每个 job 会：
+默认 `side=target` 的构建 job 会：
 
 1. 从 `frozen-cases-v1` Release 下载该 case 的冻结环境（官方源码、官方失败日志、历史依赖 `.deb`），并按大小与 SHA256 校验；
 2. 加载目标架构对应的官方 validator 运行时镜像；
 3. 用官方 validator（obs-build + chroot）完整重放原始构建，产出与官方同类的多阶段日志 `build.log`（包含 chroot 准备、依赖安装、`dpkg-buildpackage` 构建等阶段）；
 4. 与官方 `target-failure.log` 比对：必须真正进入包构建并失败、官方日志里的失败诊断全部出现、关键阶段齐全、日志行数达到官方日志的至少 15%；
 5. 如果填了 `patch_pr`，基线通过后再把 PR 中的 `change.patch` 应用到干净源码重新构建，要求构建成功并产出目标架构的 `.deb`。
+
+## 双端验证
+
+用同一个工作流运行两次，保持提交、`selection`、`runner_ubuntu` 和 `runtime_profile` 一致，两次都留空 `patch_pr`。
+
+1. 先运行 `side=target`。等待目标端上传全部逐例证据，记下 Actions 地址中 `/runs/` 后面的数字。
+2. 再运行 `side=source`，把上一步的数字填入 `target_run`。源端使用原生 runner，核对未打补丁的构建结果及原生二进制包。汇总读取目标运行第 1 次尝试的证据。
+3. 查看 `reproduction-summary-attempt-1` 内的 `pairs.csv` 和 `pairs.json`。仅 `paired` 表示两端输入、映射后的版本锁和运行设置一致、源端原生构建成功、目标端原始诊断匹配。`target_special_review` 和 `missing_evidence` 单列。配对通过不等同于证明失败只由指令集引起。
+
+| runtime_profile | 适用范围 | 如何统计 |
+| --- | --- | --- |
+| `auto` | 默认冻结环境 | 按逐例证据核验 |
+| `paired-pool` | 两端同时补齐同版 LLVM、PCI 等原生依赖，不覆盖旧版本 | 需两端重跑并通过原有配对检查 |
+| `paired-archive` | 对已核实的 Proposed 版本缺口，两端同时采用同期归档版本 | 通过时为 `paired_archive_control`，不计原始条件配对 |
+| `source-mode-probe` / `source-archive-probe` | 只在源端切换 `-b/-B` 或采用同期归档补缺 | 仅作对照 |
+
+仅对支持相应依赖的用例选择非默认依赖池。双端补包和归档替换明细见 `runtime-settings.json` 中的 `shared_pool_additions`、`archive_replacements`。锁中含 Lintian 时，私有 Launchpad 构建机邮箱由包内维护者信息替代；原参数与实际生效参数均保留。
 
 ## 环境条件
 
@@ -28,12 +45,12 @@
 
 | 原始包构建 | 历史日志比对 | Actions 结果 |
 | --- | --- | --- |
-| 非零退出，且命中历史的失败情景 | 匹配 | 绿色。仅运行基线时，作业完成复现目标 |
+| 非零退出，且命中历史的失败情景 | 匹配 | 目标基线 job 按软件退出码显示红色，复现判定看证据 |
 | 非零退出，报错阶段或诊断不同 | 未匹配 | 红色 |
 | 退出 0 | 未复现历史失败 | 红色 |
 | 依赖恢复、容器准备或源码解包失败 | 未取得目标构建的证据 | 红色 |
 
-提交补丁时，绿色还要求补丁版退出 0 并生成目标架构的软件包。原始包退出码在 `baseline.exit`，比对结论在 `baseline-result.json`。静默超时用例还会保存实际静默时长和终止信号。
+提交补丁时，绿色还要求补丁版退出 0 并生成软件包。目标端原始判定在 `baseline-verdict.json`。源端查看 `source-verdict.json` 的 `native_build_succeeded`、`binaries` 和 `exceptions`，依赖或条件有差异时即使生成了包也可能显示红色。
 
 ## 查看日志
 
@@ -42,7 +59,7 @@
 - 普通运行：原始构建的完整日志（预期失败）；
 - 补丁模式：补丁应用后的构建日志（预期成功）。
 
-附件保留 7 天。比对结果不再上传，需要时在本地对日志跑 `scripts/compare_failure_log.py`。
+独立构建日志保留 7 天；逐例 `evidence-<case-id>-attempt-1` 和汇总 `reproduction-summary-attempt-1` 保留 30 天。
 
 ## 提交补丁
 
@@ -94,15 +111,9 @@ gh workflow run reproduce.yml -R MegaFlowAI/BuildBench-Reproduction --ref main \
 
 ### 4. 判定规则与 job 状态
 
-- **job 状态跟软件构建结果一致**：原始构建失败（这批历史失败 case 的正常结局）就是红色；只有「打了补丁且补丁构建成功」才是绿色。
-- 复现是否匹配历史失败不再体现在 job 状态里，需要时在本地对下载的 `build.log` 跑 `scripts/compare_failure_log.py` 判断。
-- Artifact 只上传 `build.log`（补丁模式另加 `patched-build.log`），不再上传比对 JSON 等中间产物。
-
-### 4.1 判定规则
-
 - 基线（未打补丁）：必须进入包构建并失败，官方失败诊断全部出现、关键阶段齐全（见 `baseline-verdict.json`）；否则直接判失败，不进入补丁阶段。
-- 打补丁后：validator 退出码 0、`build-result.json` 的 status 为 `completed`，且 `artifacts` 非空（目标架构或 `all` 的 `.deb`）；摘要见 `patched-result.json`。
-- 完整日志与证据见该 job 的 artifact（`evidence-<case-id>`）。
+- 打补丁后：validator 和构建退出码均为 0、`build-result.json` 的 status 为 `succeeded`，且有目标架构或 `all` 的二进制包；摘要见 `patched-result.json`。
+- 完整日志与证据见该 job 的 artifact（`evidence-<case-id>-attempt-1`）。
 
 ### 5. 安全与限制
 
