@@ -1965,6 +1965,10 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     if paired_native and case_id == MLMMJ:
         bootstrap = ["libmd0", "libbsd0", "libpcre2-8-0"]
         build_engine = "none"
+        # Keep the ordinary builder account used by the mail tests, but
+        # never rewrite the ATF fixture in the paired experiment.
+        command = unprivileged_build_command(runtime, "env V=1 TERM=unknown " + command)
+        conditions["build_user"] = "abuild"
     if replay_case == GNOME_SHELL:
         conditions["build_user"] = "abuild"
     if replay_case == MLMMJ:
