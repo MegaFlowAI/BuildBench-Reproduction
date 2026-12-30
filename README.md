@@ -34,7 +34,7 @@
 | `paired-pool` | 两端同时补齐同版 LLVM、PCI 等原生依赖，不覆盖旧版本 | 需两端重跑并通过原有配对检查 |
 | `paired-archive` | 对已核实的 Proposed 版本缺口，两端同时采用同期归档版本 | 通过时为 `paired_archive_control`，不计原始条件配对 |
 | `source-mode-probe` / `source-archive-probe` | 只在源端切换 `-b/-B` 或采用同期归档补缺 | 仅作对照 |
-| `source-full-probe` | 对有已校验源端日志的用例，恢复 `-b`、原始 .dsc 和日志中缺少的同版通用包 | 仅作对照，详见 `source-dependencies.json` |
+| `source-full-probe` | 对有已校验源端日志的用例，恢复 `-b`、原始 .dsc 和历史源端依赖。新增、替换及未恢复的版本分别记入证据 | 仅作对照，详见 `source-dependencies.json` |
 
 仅对支持相应依赖的用例选择非默认依赖池。双端补包和归档替换明细见 `runtime-settings.json` 中的 `shared_pool_additions`、`archive_replacements`。锁中含 Lintian 时，私有 Launchpad 构建机邮箱由包内维护者信息替代；原参数与实际生效参数均保留。
 

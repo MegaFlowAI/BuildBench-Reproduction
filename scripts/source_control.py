@@ -444,9 +444,9 @@ def full_build_pins(path, case, arch):
     return pins
 
 
-def restore_full_build(case, source, runtime, build, snapshot, lock, found, wanted, blocked):
-    # Only the source full-build control can replace Architecture: all pins
-    # with versions actually installed in the source log. Never move native pins.
+def restore_full_build(case, source, runtime, build, snapshot, lock, found, wanted, blocked, native_dir):
+    # Only the full-build control may replace pins, and only with versions
+    # actually installed in the verified source log.
     logs = read_json(ROOT / "scripts/source-build-logs.json")
     ref = logs[case["case_id"]]
     with tempfile.TemporaryDirectory(dir=runtime) as tmp:
@@ -458,12 +458,17 @@ def restore_full_build(case, source, runtime, build, snapshot, lock, found, want
         names = {r["package"] for r in lock["dependencies"]} | {n for n, _ in wanted} | {n for n, _ in found}
         missing = {n: v for n, v in pins.items() if n not in names and not n.startswith("sbuild-build-depends-")}
         shared = [r for r in lock["dependencies"] if r["arch"] == "all"]
+        native = {n: v for n, v in found}
+        for n, v in native.items():
+            if n in pins and pins[n] != v:
+                missing[n] = pins[n]
         exact = {r["package"] for r in shared if pins.get(r["package"]) == r["version"]}
         for row in shared:
             name = row["package"]
             if name in pins and name not in exact:
                 missing[name] = pins[name]
         added = []
+        removed = []
         dest = next(runtime / d for d in build["dependency_dirs"] if d.endswith("-all"))
         root = f"{SNAPSHOT}/{snapshot}"
         suite = case["platform"]["series"]
@@ -472,14 +477,24 @@ def restore_full_build(case, source, runtime, build, snapshot, lock, found, want
                 break
             index = snapshot_index(root, release, component, Path(tmp), missing, source)
             for n, record in sorted(index.items()):
-                if record["Architecture"] != "all" or record["SHA256"] in blocked:
+                arch = record["Architecture"]
+                if arch not in {source, "all"} or record["SHA256"] in blocked:
                     continue
-                row = acquire_indexed(n, missing[n], record, root, dest, "all")
+                if (n in native and arch != source) or (n in {r["package"] for r in shared} and arch != "all"):
+                    continue
+                directory = native_dir if arch == source else dest
+                row = acquire_indexed(n, missing[n], record, root, directory, arch)
                 if row:
-                    lock["dependencies"].append(row)
+                    if arch == source:
+                        if n in native:
+                            previous, _ = found.pop((n, native[n]))
+                            (native_dir / previous["filename"]).unlink()
+                            removed.append(previous)
+                        found[n, missing[n]] = row, row["url"]
+                    else:
+                        lock["dependencies"].append(row)
                     added.append([n, missing.pop(n)])
                     exact.add(n)
-        removed = []
         for row in shared:
             name = row["package"]
             if name in exact and row["version"] != pins[name]:
@@ -604,7 +619,7 @@ def prepare(root, runtime, work):
         config.write_text(config.read_text().replace("buildengine: debootstrap", "buildengine: none"))
         exceptions.append("native OBS bootstrap for Python 3.11 with libssl3t64")
     if settings.get("runtime_profile") == "source-full-probe":
-        detail = restore_full_build(case, source, runtime, build, snapshot, lock, found, wanted, blocked)
+        detail = restore_full_build(case, source, runtime, build, snapshot, lock, found, wanted, blocked, dest)
         exceptions.append({"full_build_probe": detail})
     if settings.get("runtime_profile") in ("source-mode-probe", "source-full-probe"):
         exceptions.append({"build_mode_probe": [settings["recorded_build_mode"], settings["build_mode"]]})
