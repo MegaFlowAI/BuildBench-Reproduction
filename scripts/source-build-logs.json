@@ -1,4 +1,49 @@
 {
+  "launchpad-noble-amd64-arm64-pytorch-scatter-3844a7fee461": {
+    "target_versions": {
+      "libpython3-dev": "3.11.4-5ubuntu1",
+      "libpython3-stdlib": "3.11.4-5ubuntu1",
+      "python3": "3.11.4-5ubuntu1",
+      "python3-all": "3.11.4-5ubuntu1",
+      "python3-dev": "3.11.4-5ubuntu1",
+      "python3-minimal": "3.11.4-5ubuntu1"
+    },
+    "url": "https://launchpad.net/ubuntu/+source/pytorch-scatter/2.1.1-1/+build/26927523/+files/buildlog_ubuntu-noble-amd64.pytorch-scatter_2.1.1-1_BUILDING.txt.gz",
+    "sha256": "45d1dbc29b6f20976a6b9e64c54db54a85dd6710f9268bced2f9f48a8c147cb7"
+  },
+  "launchpad-noble-amd64-arm64-pytorch-sparse-4daff83ac767": {
+    "target_versions": {
+      "libpython3-all-dev": "3.11.4-5ubuntu1",
+      "libpython3-dev": "3.11.4-5ubuntu1",
+      "libpython3-stdlib": "3.11.4-5ubuntu1",
+      "python3": "3.11.4-5ubuntu1",
+      "python3-all": "3.11.4-5ubuntu1",
+      "python3-all-dev": "3.11.4-5ubuntu1",
+      "python3-dev": "3.11.4-5ubuntu1",
+      "python3-minimal": "3.11.4-5ubuntu1"
+    },
+    "url": "https://launchpad.net/ubuntu/+source/pytorch-sparse/0.6.18-1/+build/26927529/+files/buildlog_ubuntu-noble-amd64.pytorch-sparse_0.6.18-1_BUILDING.txt.gz",
+    "sha256": "47b96dd743ce4db8e612da2366aecc7a35e59062b8ca08bbcf4736f5df7f8a91"
+  },
+  "launchpad-resolute-arm64-amd64-taffybar-7802df393a0c": {
+    "target_versions": {
+      "ghc": "9.10.3-4",
+      "ghc-prof": "9.10.3-4"
+    },
+    "url": "https://launchpad.net/ubuntu/+source/taffybar/4.1.1-1ubuntu3/+build/32376614/+files/buildlog_ubuntu-resolute-arm64.taffybar_4.1.1-1ubuntu3_BUILDING.txt.gz",
+    "sha256": "0990feb206cb03f6620cfa71c6f410856eac9d1506b87ebc2d39ed9acae5450b"
+  },
+  "launchpad-noble-amd64-arm64-node-node-sass-7e0cbdf8434b": {
+    "target_versions": {
+      "nodejs": "18.19.1+dfsg-6ubuntu2",
+      "libnode-dev": "18.19.1+dfsg-6ubuntu2"
+    },
+    "url": "https://launchpad.net/ubuntu/+source/node-node-sass/7.0.3+git20221109.ee13eb9+dfsg-2ubuntu1/+build/27958396/+files/buildlog_ubuntu-noble-amd64.node-node-sass_7.0.3+git20221109.ee13eb9+dfsg-2ubuntu1_BUILDING.txt.gz",
+    "sha256": "5a7840992ad6228c8964e9025a9a619fc43f1ba8a57f77d4815c9e341f75183c",
+    "native_siblings": {
+      "libnode108": "nodejs"
+    }
+  },
   "launchpad-resolute-amd64-arm64-libelas-8f3152c7b0d2": {
     "target_versions": {
       "cmake": "4.2.3-2ubuntu2",
