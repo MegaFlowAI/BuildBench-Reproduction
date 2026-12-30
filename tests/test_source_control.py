@@ -1,4 +1,5 @@
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -8,11 +9,21 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from pair_controls import assess
+from fix_frozen_case import make_stub
 from pilot import case_path, read_json
 from source_control import archive_probe, exact_repairs, kinetic_ghc_pins, native_edges, plan, save
 
 
 class Controls(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("dpkg-deb"), "requires dpkg-deb")
+    def test_generated_marker_ignores_runner_epoch(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.dict("os.environ", SOURCE_DATE_EPOCH="1650000000"):
+                first = make_stub(Path(tmp)).read_bytes()
+            with patch.dict("os.environ", SOURCE_DATE_EPOCH="1750000000"):
+                second = make_stub(Path(tmp)).read_bytes()
+            self.assertEqual(first, second)
+
     def test_archive_probe_preserves_original_missing_version(self):
         wanted = {("util-linux", "2"): {"filename": "old.deb"}}
         found = {}

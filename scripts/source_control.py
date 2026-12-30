@@ -237,7 +237,7 @@ def native_edges(found, wanted_pins, dest, source, series, snapshot, blocked):
         for component in ("main", "universe"):
             if not missing:
                 break
-            wanted = {p: ("0.16-3" if snapshot < "20230301" else None) for p in missing}
+            wanted = dict.fromkeys(missing)
             index = snapshot_index(root, series, component, Path(tmp), wanted, source)
             for name, record in sorted(index.items()):
                 if record["Architecture"] != source or record["SHA256"] in blocked:
@@ -248,8 +248,8 @@ def native_edges(found, wanted_pins, dest, source, series, snapshot, blocked):
                     found[name, version] = row, row["url"]
                     changes.append([required[name], name, version])
                     missing.remove(name)
-                    if name == "binutils-gold":
-                        child = name + "-" + TRIPLE[source]
+                    if name in {"binutils-gold", "sse3-support"}:
+                        child = "isa-support" if name == "sse3-support" else name + "-" + TRIPLE[source]
                         deps = fields(dest / row["filename"], "Depends", "Pre-Depends")
                         if (child + " (= " + version + ")" in str(deps) and
                                 child not in {p for p, _ in wanted_pins}):

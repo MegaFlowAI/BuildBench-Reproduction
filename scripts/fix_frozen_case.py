@@ -7,6 +7,7 @@ buildconfig 引用到的包，因此需要显式提供一个同名空包并写�
 """
 import hashlib
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -89,8 +90,9 @@ def make_stub(directory: Path) -> Path:
         "Description: empty metapackage marking merged-/usr transition (local stub)\n"
     )
     target = directory / "usr-is-merged_36ubuntu1_all.deb"
-    subprocess.run(["dpkg-deb", "--build", str(build), str(target)], check=True,
-                   capture_output=True)
+    # This empty bootstrap marker must hash identically across native runners.
+    subprocess.run(["dpkg-deb", "--root-owner-group", "-Znone", "--build", str(build), str(target)],
+                   env={**os.environ, "SOURCE_DATE_EPOCH": "1609459200"}, check=True, capture_output=True)
     shutil.rmtree(build)
     return target
 
