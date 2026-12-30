@@ -18,6 +18,8 @@ from export_frozen_case import ARCHITECTURES, sha256
 ROOT = Path(__file__).resolve().parents[1]
 RELEASE = "https://github.com/MegaFlowAI/BuildBench-Reproduction/releases/download/frozen-cases-v1"
 RUNNERS = {"amd64": "ubuntu-24.04", "arm64": "ubuntu-24.04-arm"}
+GRUB_ARM = "https://ports.ubuntu.com/ubuntu-ports/dists/focal-proposed/main/uefi/grub2-arm64/2.04-1ubuntu44.2/"
+GRUB_ARM_SUMS = "06fc2c5c975cff62ab7b3e538f8ad5760e241c8269bf88d2946a20cbdef0e36a"
 
 
 def frozen_cases():
@@ -254,7 +256,32 @@ def extract_runtime_assets(record, case_root, work):
     return destination
 
 
-def fetch_bundle(case, work):
+def fetch_grub_arm_inputs(case_root, work):
+    """Fetch the independent UEFI publication, never the resulting signed .deb."""
+    sizes = {"version": 17, "control/uefi.crt": 4795,
+             "grubaa64.efi": 1871872, "grubaa64.efi.signed": 1873792,
+             "gcdaa64.efi": 1589248, "gcdaa64.efi.signed": 1591168,
+             "grubnetaa64.efi": 1609728, "grubnetaa64.efi.signed": 1611648}
+    output = case_root / "runtime-assets/grub2-signed"
+    output.mkdir(parents=True, exist_ok=False)
+    def fetch_one(name, size, digest):
+        local = "grub-arm64-" + Path(name).name.lower()
+        record = dict(file=local, bytes=size, sha256=digest, origin=GRUB_ARM + name)
+        path = download(record, work, local)
+        dest = output / name
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        path.replace(dest)
+        return dest
+    sums = fetch_one("SHA256SUMS", 656, GRUB_ARM_SUMS)
+    for line in sums.read_text(encoding="ascii").splitlines():
+        digest, name = line.split(" *")
+        fetch_one(name, sizes.pop(name), digest)
+    if sizes or (output / "version").read_text().strip() != "2.04-1ubuntu44.2":
+        raise ValueError("Incomplete or wrong focal arm64 UEFI publication")
+    print("Verified UEFI inputs", GRUB_ARM, GRUB_ARM_SUMS, flush=True)
+
+
+def fetch_bundle(case, work, side="target"):
     arch, metadata = frozen_cases()[case]
     work = work.resolve()
     work.mkdir(parents=True, exist_ok=False)
@@ -264,15 +291,18 @@ def fetch_bundle(case, work):
     for path in metadata.parent.rglob("*"):
         if path.is_file() and path != metadata:
             verify_metadata_file(path, case_root, metadata.parent)
-    for asset in json.loads(metadata.read_text()).get("runtime_assets", []):
-        extract_runtime_assets(asset, case_root, work)
+    if side == "source" and case == "launchpad-focal-arm64-amd64-grub2-signed-cfe07d1b84a1":
+        fetch_grub_arm_inputs(case_root, work)
+    else:
+        for asset in json.loads(metadata.read_text()).get("runtime_assets", []):
+            extract_runtime_assets(asset, case_root, work)
     apply_repairs(case, case_root, work)
     recover_missing_packages(case, case_root, work)
     return arch, case_root
 
 
 def fetch(case, work, side="target"):
-    arch, root = fetch_bundle(case, work)
+    arch, root = fetch_bundle(case, work, side)
     if side == "source":
         platform = json.loads((root / "case.json").read_text())["platform"]
         arch = {"x86_64": "amd64", "aarch64": "arm64"}[platform["source_arch"]]

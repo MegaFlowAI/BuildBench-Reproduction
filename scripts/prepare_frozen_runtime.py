@@ -2563,6 +2563,8 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
             if case_id == OPENTELEMETRY_CPP else None
         ),
         "runtime_build_assets": (
+            "focal-proposed arm64 UEFI 2.04-1ubuntu44.2 from ports.ubuntu.com, SHA256SUMS verified"
+            if case_id == GRUB2_SIGNED and side == "source" else
             "frozen focal GRUB UEFI artifacts verified against SHA256SUMS"
             if case_id == GRUB2_SIGNED else None
         ),

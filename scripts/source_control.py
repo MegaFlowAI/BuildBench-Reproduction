@@ -705,7 +705,7 @@ def prepare(root, runtime, work):
     if "-python-biopython-" in cid or settings["reproduction_conditions"].get("go_test_runtime"):
         exceptions.append("target x86 emulator cannot be used on arm64")
     if "-grub2-signed-" in cid:
-        exceptions.append("target-specific signed boot assets")
+        exceptions.append("arm64 UEFI publication 2.04-1ubuntu44.2 differs from amd64 2.04-1ubuntu44")
     report = dict(source_arch=source, target_arch=target, snapshot=snapshot, changes=changes,
                   unresolved=missing, exceptions=exceptions, origins={r["filename"]: url for r, url in found.values()})
     save(work / "source-dependencies.json", report)
