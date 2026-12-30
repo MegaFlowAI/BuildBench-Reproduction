@@ -17,6 +17,15 @@ from source_control import archive_probe, common_archive, exact_repairs, kinetic
 
 
 class Controls(unittest.TestCase):
+    def test_native_multilib_does_not_discard_foreign_toolchains(self):
+        native = {"gcc-multilib", "gcc-15-multilib", "lib32gcc-15-dev", "libx32stdc++6",
+                  "libc6-dev-i386", "libc6-x32", "lib32asan8"}
+        keep = {"gcc-15", "gcc-multilib-i686-linux-gnu", "lib32example", "libasan8"}
+        rows = [dict(package=name, arch="amd64", version="1") for name in native | keep]
+        wanted, changes = plan(rows, "amd64", "arm64")
+        self.assertEqual(set(wanted), {(name, "1") for name in keep})
+        self.assertEqual({name for name, dest in changes if dest is None}, native)
+
     def test_full_build_source_requires_matching_arch_version_and_success(self):
         case = {"package": {"name": "toy", "version": "1"}}
         with tempfile.TemporaryDirectory() as tmp:

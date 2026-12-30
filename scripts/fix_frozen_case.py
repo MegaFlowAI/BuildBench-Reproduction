@@ -106,7 +106,9 @@ def main() -> int:
     buildconfig = case_dir / build["buildconfig"]
     config_text = buildconfig.read_text()
     shim_package = SHIM_CASES.get(case["case_id"])
-    if shim_package:
+    # The shared pool uses native OBS preinstall with the locked uutils
+    # provider on each ISA, never target ELF binaries labelled "all".
+    if shim_package and os.environ.get("RUNTIME_PROFILE") != "paired-pool":
         lock_path = case_dir / build["dependency_lock"]
         lock = json.loads(lock_path.read_text())
         all_dir = next((case_dir / name for name in build["dependency_dirs"]

@@ -37,6 +37,15 @@ def plan(records, target, source):
         if r["arch"] != target:
             raise ValueError("unexpected foreign package: " + r["filename"])
         name = r["package"]
+        # The native amd64 GCC multilib closure implements the i386/x32
+        # ABIs. ARM64 has neither of these ABIs. Keep cross toolchains and
+        # unrelated packages intact; OBS still enforces the .dsc qualifiers.
+        if (target == "amd64" and source == "arm64" and "gcc-multilib" in names
+                and re.fullmatch(r"gcc(?:-\d+)?-multilib|libc6(?:-dev)?-(?:i386|x32)|"
+                                 r"libx?32(?:gcc-\d+-dev|gcc-s1|(?:asan|atomic|gomp|itm|quadmath|stdc\+\+|ubsan)\d+)",
+                                 name)):
+            changes.append([name, None])
+            continue
         if source == "amd64" and name == "libhwasan0" and re.match(r"^(11|12)[.-]", r["version"]):
             changes.append([name, None])
             continue
