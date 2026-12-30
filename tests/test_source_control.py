@@ -15,6 +15,11 @@ from source_control import archive_probe, exact_repairs, kinetic_ghc_pins, nativ
 
 
 class Controls(unittest.TestCase):
+    def test_efi_binary_tracks_native_architecture(self):
+        rows = [dict(package="grub-efi-amd64-bin", version="2.04", arch="amd64")]
+        wanted, _ = plan(rows, "amd64", "arm64")
+        self.assertEqual(set(wanted), {("grub-efi-arm64-bin", "2.04")})
+
     @unittest.skipUnless(shutil.which("dpkg-deb"), "requires dpkg-deb")
     def test_generated_marker_ignores_runner_epoch(self):
         with tempfile.TemporaryDirectory() as tmp:

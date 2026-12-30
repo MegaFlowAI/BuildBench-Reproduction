@@ -1972,7 +1972,8 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         # the OBS chroot. Expose the existing headers at that recorded path.
         command = "ln -s /usr/include /include && " + command
     elif case_id == EZTRACE:
-        command = eztrace_schedule(runtime, command)
+        command = (eztrace_schedule(runtime, command) if side == "target"
+                   else unprivileged_build_command(runtime, command))
         conditions.update({"build_user": "abuild", "timeout": 3600, "attempts": 1})
     elif case_id == MSOLVE:
         command = msolve_test_order_command(runtime, command)
@@ -2274,6 +2275,8 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     write_json(settings, {
         **({"omitted_target_probe": "source runs without forced CRC benchmark stall"}
            if case_id == LIBCRCUTIL and side == "source" else {}),
+        **({"omitted_target_probe": "native MPI without target-only tracing fault injection"}
+           if case_id == EZTRACE and side == "source" else {}),
         "frozen_jobs": build["jobs"],
         "historical_jobs": jobs,
         "build_mode": effective_mode,
@@ -2326,7 +2329,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
             "shared OTF2 archive directory is never created concurrently; an "
             "OpenMPI mpi_ping and waitall attempts are bounded to 120 s and retried "
             "until each rank emits one recorded communicator/archive diagnostic"
-            if case_id == EZTRACE else
+            if case_id == EZTRACE and side == "target" else
             "FENICS Doxygen reads the existing Doxyfile through a runtime wrapper "
             "with DOT_NUM_THREADS=1 to avoid unrelated allocator exhaustion; the "
             "same Graphviz PDF is still rejected for its missing bounding box"
@@ -2381,7 +2384,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
              "openmpi_mpi_test_max_attempts": 8,
              "result_source": "LD_PRELOAD fault injection at PTRACE_ATTACH",
              "non_target_ranks": "attach normally and exit at the recorded startup check"}
-            if case_id == EZTRACE else
+            if case_id == EZTRACE and side == "target" else
             {"binary": "qcontactmanager",
              "symbol": "QContactManager::fromUri",
              "call": 15,

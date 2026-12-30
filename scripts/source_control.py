@@ -43,6 +43,8 @@ def plan(records, target, source):
             changes.append([name, None])
             continue
         mapped = name.replace("-" + TRIPLE[target], "-" + TRIPLE[source]) if name.endswith("-" + TRIPLE[target]) else name
+        if name == f"grub-efi-{target}-bin":
+            mapped = f"grub-efi-{source}-bin"
         # A cross compiler may require both triplets explicitly. Mapping one
         # onto the other would erase a real Build-Depends entry.
         if mapped in names:
@@ -202,6 +204,7 @@ def native_edges(found, wanted_pins, dest, source, series, snapshot, blocked):
         "libdrm-intel1": {"libpciaccess0"},
         "libavcodec61": {"libvpl2"}, "libavutil59": {"libvpl2"},
         "libclang-17-dev": {"libobjc-14-dev"},
+        "libhwloc-plugins": {"libze1"}, "nvidia-cuda-toolkit": {"nvidia-profiler"},
         "libavcodec60": {"libvpl2"}, "libavutil58": {"libvpl2"},
         "libavcodec58": {"libmfx1"}, "libavfilter7": {"libmfx1"},
         "gdb": {"libipt2"}, "libfabric1": {"libpsm-infinipath1", "libpsm2-2"},
@@ -236,7 +239,8 @@ def native_edges(found, wanted_pins, dest, source, series, snapshot, blocked):
                 changes.append([required[name], name, version])
         return changes
     with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
-        for component in ("main", "universe"):
+        components = ("multiverse",) if missing == {"nvidia-profiler"} else ("main", "universe", "multiverse")
+        for component in components:
             if not missing:
                 break
             wanted = dict.fromkeys(missing)
@@ -279,6 +283,15 @@ def archive_probe(wanted, found, dest, old, source, series, snapshot, blocked):
                     continue
                 version = "12.1.0-5ubuntu1"
                 item = acquire((n, version), original, source, dest, snapshot, None, blocked)
+                if item:
+                    found[n, version] = item
+                    changes.append([n, v, version])
+        if (series, source, snapshot[:8]) == ("jammy", "arm64", "20211022"):
+            for n, v in sorted(missing.items()):
+                if n not in {"libclang-cpp12", "libclang1-12", "libllvm12"} or v != "1:12.0.1-13":
+                    continue
+                version = "1:12.0.1-8build1"
+                item = acquire((n, version), old / wanted[n, v]["filename"], source, dest, snapshot, None, blocked)
                 if item:
                     found[n, version] = item
                     changes.append([n, v, version])
@@ -383,6 +396,23 @@ def prepare(root, runtime, work):
                     abi_changes.append([name, dep, native["version"]])
     missing = sorted(wanted.keys() - found.keys())
     exceptions = []
+    # Cross libc headers have Architecture: all but are specific to the
+    # compiler's destination. Retain the existing set and add exact siblings.
+    shared = {r["package"]: r for r in lock["dependencies"] if r["arch"] == "all"}
+    if "libc6-dev-amd64-cross" in shared and source == "amd64" and "libc6-dev-arm64-cross" not in shared:
+        all_dir = next(runtime / d for d in build["dependency_dirs"] if d.endswith("-all"))
+        for prefix in ("libc6", "libc6-dev", "linux-libc-dev"):
+            ref = shared.get(prefix + "-amd64-cross")
+            name = prefix + "-arm64-cross"
+            if not ref or name in shared:
+                continue
+            key = name, ref["version"]
+            pair = acquire(key, all_dir / ref["filename"], "all", all_dir, snapshot, None, blocked)
+            if pair:
+                lock["dependencies"].append(pair[0])
+                exceptions.append({"cross_headers": [*key, pair[1]]})
+            else:
+                missing.append(key)
     if probe:
         # Keep missing original pins visible even if a different build succeeded.
         exceptions.append({"source_archive_probe": drift})
