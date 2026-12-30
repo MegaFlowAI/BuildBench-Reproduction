@@ -52,7 +52,8 @@ def plan(records, target, source):
         want[(mapped, r["version"])] = r
         # Sibling binaries from the same source package have the same pin.
         extra = set()
-        if name == "libdrm2" and source == "amd64" and names & {"libdrm-dev", "mesa-libgallium", "libgl1-mesa-dri"}:
+        if name == "libdrm2" and source == "amd64" and names & {
+                "libdrm-dev", "mesa-libgallium", "libgl1-mesa-dri", "libavcodec60", "libavutil58"}:
             extra.add("libdrm-intel1")
         if name == "libdrm-dev" and source == "arm64":
             extra.update(ARM_DRM)
@@ -144,11 +145,12 @@ def fields(path, *names):
     return dict(line.split(": ", 1) for line in out.splitlines() if ": " in line)
 
 
-def acquire(key, original, source, dest, snapshot, expected, blocked):
+def acquire(key, original, source, dest, snapshot, expected, blocked, src=None):
     name, version = key
     filename = f"{name}_{version.split(':')[-1]}_{source}.deb"
-    package = fields(original, "Source", "Package")
-    src = package.get("Source", package["Package"]).split()[0]
+    if src is None:
+        package = fields(original, "Source", "Package")
+        src = package.get("Source", package["Package"]).split()[0]
     prefix = src[:4] if src.startswith("lib") else src[0]
     pool = f"{prefix}/{src}/{quote(filename, safe='+')}"
     archive = "archive.ubuntu.com/ubuntu" if source == "amd64" else "ports.ubuntu.com/ubuntu-ports"
@@ -174,6 +176,20 @@ def acquire(key, original, source, dest, snapshot, expected, blocked):
             return (dict(package=name, version=version, arch=source, filename=filename, sha256=sha), url)
     path.unlink(missing_ok=True)
     print("unavailable:", filename, flush=True)
+
+
+def kinetic_ghc_pins(series, source, snapshot, names):
+    # Launchpad kinetic/arm64 Release publication intervals, before Ubuntu
+    # Snapshot. GHC uses LLVM on arm64, unlike its amd64 native backend.
+    if not (series == "kinetic" and source == "arm64" and "ghc" in names
+            and "20220607" <= snapshot < "20220827"):
+        return {}
+    pins = {p: ("llvm-toolchain-13", "1:13.0.1-6") for p in (
+        "llvm-13", "llvm-13-linker-tools", "llvm-13-runtime", "libllvm13")}
+    pins["libedit2"] = ("libedit", "3.1-20210910-1build1")
+    pins["libpfm4"] = ("libpfm4", "4.11.1+git32-gd0b85fb-1" if snapshot < "20220811"
+                       else "4.11.1+git74-g5140ce5-1")
+    return {n: pair for n, pair in pins.items() if n not in names}
 
 
 def native_edges(found, wanted_pins, dest, source, series, snapshot, blocked):
@@ -247,27 +263,40 @@ def prepare(root, runtime, work):
     dest.mkdir()
     wanted, changes = plan(lock["dependencies"], target, source)
     repairs = read_json(ROOT / "cases/integrity-repairs.json")
-    blocked = {item["archived_sha256"] for item in repairs}
+    # Version replacements (e.g. the Focal libpsl fallback) describe a local
+    # incompatibility, not corrupt bytes on newer releases.
+    blocked = {item["archived_sha256"] for item in repairs if not item.get("replacement")}
+    series = case["platform"]["series"]
+    snapshot = read_json(ROOT / "cases.json")[cid]["snapshot"]
+    ghc_pins = kinetic_ghc_pins(series, source, snapshot, {name for name, _ in wanted})
+    for name, (_, version) in ghc_pins.items():
+        wanted[name, version] = None
     found = exact_repairs(repairs, source, wanted, dest)
     found.update(reuse(wanted.keys() - found.keys(), source, dest, blocked))
-    snapshot = read_json(ROOT / "cases.json")[cid]["snapshot"]
     hashes = {}
     for arch, asset in frozen_cases().values():
         if arch == source:
             for r in read_json(asset.parent / "config/dependency-lock.json")["dependencies"]:
                 if r["arch"] == source and r["sha256"] not in blocked:
                     hashes.setdefault((r["package"], r["version"]), set()).add(r["sha256"])
-    missing = sorted(wanted.keys() - found.keys())
-    print("reused", len(found), "remaining pins", len(missing), flush=True)
     def fetch(key):
-        return acquire(key, old / wanted[key]["filename"], source, dest, snapshot, hashes.get(key), blocked)
-    with ThreadPoolExecutor(max_workers=8) as pool:
-        for k, pair in zip(missing, pool.map(fetch, missing)):
-            if pair:
-                found[k] = pair
+        original = old / wanted[key]["filename"] if wanted[key] else None
+        src = ghc_pins[key[0]][0] if key[0] in ghc_pins else None
+        return acquire(key, original, source, dest, snapshot, hashes.get(key), blocked, src)
+    # A single transient 429/5xx can otherwise invalidate an entire pool.
+    for workers in (6, 2):
+        missing = sorted(wanted.keys() - found.keys())
+        if not missing:
+            break
+        print("reused", len(found), "remaining pins", len(missing), flush=True)
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            for k, pair in zip(missing, pool.map(fetch, missing)):
+                if pair:
+                    found[k] = pair
     # During Noble's time_t transition some binaries changed ABI on only one
     # architecture. Follow the actual dependency edge and keep the difference explicit.
-    abi_changes = native_edges(found, wanted, dest, source, case["platform"]["series"], snapshot, blocked)
+    abi_changes = native_edges(found, wanted, dest, source, series, snapshot, blocked)
+    abi_changes.extend(["ghc", name, v] for name, (_, v) in ghc_pins.items() if (name, v) in found)
     if case["platform"]["series"] == "noble":
         names = {r["package"] for r in lock["dependencies"]}
         for (name, version), (row, donor) in list(found.items()):
@@ -291,6 +320,21 @@ def prepare(root, runtime, work):
     missing = sorted(wanted.keys() - found.keys())
     settings = read_json(work / "runtime-settings.json")
     exceptions = []
+    config = runtime / build["buildconfig"]
+    # This local 'all' bootstrap package contains target ELF binaries. Let
+    # OBS preinstall the native frozen coreutils already in the source pool.
+    shim = "zzzz-buildbench-essential-shim"
+    for row in list(lock["dependencies"]):
+        if row["package"] == shim:
+            all_dir = next(runtime / d for d in build["dependency_dirs"] if d.endswith("-all"))
+            (all_dir / row["filename"]).unlink()
+            lock["dependencies"].remove(row)
+            config.write_text(config.read_text().replace(" " + shim, ""))
+            exceptions.append("native coreutils replaces target-only ELF bootstrap shim")
+    if series == "noble" and source == "arm64" and {"libssl3t64", "libpython3.11-minimal"} <= {
+            p for p, _ in found} and "buildengine: debootstrap" in config.read_text():
+        config.write_text(config.read_text().replace("buildengine: debootstrap", "buildengine: none"))
+        exceptions.append("native OBS bootstrap for Python 3.11 with libssl3t64")
     if settings.get("runtime_profile") == "source-mode-probe":
         exceptions.append({"build_mode_probe": [settings["recorded_build_mode"], settings["build_mode"]]})
     if settings.get("omitted_target_probe"):
@@ -313,7 +357,6 @@ def prepare(root, runtime, work):
     build["dependency_dirs"] = [str(dest.relative_to(runtime)) if runtime / d == old else d
                                 for d in build["dependency_dirs"]]
     shutil.rmtree(old)
-    config = runtime / build["buildconfig"]
     renamed = config.with_name(config.name.replace("-" + target + "-", "-" + source + "-"))
     config.rename(renamed)
     build["buildconfig"] = str(renamed.relative_to(runtime))

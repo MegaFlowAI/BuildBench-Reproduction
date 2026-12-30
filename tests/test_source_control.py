@@ -9,10 +9,20 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from pair_controls import assess
 from pilot import case_path, read_json
-from source_control import exact_repairs, native_edges, plan, save
+from source_control import exact_repairs, kinetic_ghc_pins, native_edges, plan, save
 
 
 class Controls(unittest.TestCase):
+    def test_ghc_release_window_preserves_preexisting_pins(self):
+        names = {"ghc", "libedit2"}
+        july = kinetic_ghc_pins("kinetic", "arm64", "20220702T231721Z", names)
+        august = kinetic_ghc_pins("kinetic", "arm64", "20220822T164254Z", names)
+        self.assertNotIn("libedit2", july)
+        self.assertNotEqual(july["libpfm4"], august["libpfm4"])
+        self.assertEqual(july["llvm-13"], august["llvm-13-runtime"])
+        self.assertFalse(kinetic_ghc_pins("kinetic", "amd64", "20220702T231721Z", names))
+        self.assertFalse(kinetic_ghc_pins("kinetic", "arm64", "20221002T231721Z", names))
+
     def test_build_mode_probe_is_not_a_target_baseline(self):
         cmd = [sys.executable, "scripts/select_cases.py", "all-200", "auto", "source-mode-probe"]
         self.assertNotEqual(subprocess.run(cmd + ["target"], capture_output=True).returncode, 0)
