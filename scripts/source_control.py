@@ -445,8 +445,8 @@ def full_build_pins(path, case, arch):
 
 
 def restore_full_build(case, source, runtime, build, snapshot, lock, found, wanted, blocked):
-    # Only fill missing Architecture: all dependencies. Leave every native
-    # version and every existing pin intact. Expose any differences as a probe.
+    # Only the source full-build control can replace Architecture: all pins
+    # with versions actually installed in the source log. Never move native pins.
     logs = read_json(ROOT / "scripts/source-build-logs.json")
     ref = logs[case["case_id"]]
     with tempfile.TemporaryDirectory(dir=runtime) as tmp:
@@ -456,14 +456,21 @@ def restore_full_build(case, source, runtime, build, snapshot, lock, found, want
             raise ValueError("Source log digest mismatch")
         pins = full_build_pins(path, case, source)
         names = {r["package"] for r in lock["dependencies"]} | {n for n, _ in wanted} | {n for n, _ in found}
-        missing = {n: v for n, v in pins.items() if n not in names}
+        missing = {n: v for n, v in pins.items() if n not in names and not n.startswith("sbuild-build-depends-")}
+        shared = [r for r in lock["dependencies"] if r["arch"] == "all"]
+        exact = {r["package"] for r in shared if pins.get(r["package"]) == r["version"]}
+        for row in shared:
+            name = row["package"]
+            if name in pins and name not in exact:
+                missing[name] = pins[name]
         added = []
         dest = next(runtime / d for d in build["dependency_dirs"] if d.endswith("-all"))
         root = f"{SNAPSHOT}/{snapshot}"
-        for component in ("main", "universe"):
+        suite = case["platform"]["series"]
+        for release, component in ((s, c) for s in (suite, suite + "-proposed") for c in ("main", "universe")):
             if not missing or snapshot < "20230301":
                 break
-            index = snapshot_index(root, case["platform"]["series"], component, Path(tmp), missing, source)
+            index = snapshot_index(root, release, component, Path(tmp), missing, source)
             for n, record in sorted(index.items()):
                 if record["Architecture"] != "all" or record["SHA256"] in blocked:
                     continue
@@ -471,7 +478,15 @@ def restore_full_build(case, source, runtime, build, snapshot, lock, found, want
                 if row:
                     lock["dependencies"].append(row)
                     added.append([n, missing.pop(n)])
-        return dict(reference=ref, added=added, not_in_pool=missing)
+                    exact.add(n)
+        removed = []
+        for row in shared:
+            name = row["package"]
+            if name in exact and row["version"] != pins[name]:
+                (dest / row["filename"]).unlink()
+                lock["dependencies"].remove(row)
+                removed.append(row)
+        return dict(reference=ref, added=added, removed=removed, not_in_pool=missing)
 
 
 def prepare(root, runtime, work):
