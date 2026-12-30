@@ -231,6 +231,7 @@ if unknown:
 selected_ids = list(dict.fromkeys(ids))
 side = sys.argv[4] if len(sys.argv) > 4 else "target"
 if runtime_profile in {"source-mode-probe", "source-archive-probe", "source-full-probe", "source-native-probe",
+                       "source-archive-native-probe", "source-archive-mode-probe",
                        "source-builder-probe", "source-pins-probe", "source-pins-mode-probe"}:
     if side != "source":
         raise SystemExit("Source probes are restricted to source controls")

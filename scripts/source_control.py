@@ -613,7 +613,8 @@ def prepare(root, runtime, work):
         return acquire(key, original, source, dest, snapshot, hashes.get(key), blocked, src)
     # A single transient 429/5xx can otherwise invalidate an entire pool.
     settings = read_json(work / "runtime-settings.json")
-    probe = settings.get("runtime_profile") == "source-archive-probe"
+    probe = settings.get("runtime_profile") in {
+        "source-archive-probe", "source-archive-native-probe", "source-archive-mode-probe"}
     for workers in ((6,) if probe else (6, 2)):
         missing = sorted(wanted.keys() - found.keys())
         if not missing:
@@ -690,7 +691,8 @@ def prepare(root, runtime, work):
         detail = restore_full_build(case, source, runtime, build, snapshot, lock, found, wanted, blocked, dest,
                                     pins_only=pins_only)
         exceptions.append({("source_pins_probe" if pins_only else "full_build_probe"): detail})
-    if settings.get("runtime_profile") in ("source-mode-probe", "source-full-probe", "source-pins-mode-probe"):
+    if settings.get("runtime_profile") in ("source-mode-probe", "source-full-probe", "source-pins-mode-probe",
+                                           "source-archive-mode-probe"):
         exceptions.append({"build_mode_probe": [settings["recorded_build_mode"], settings["build_mode"]]})
     if settings.get("omitted_target_probe"):
         exceptions.append(settings["omitted_target_probe"])

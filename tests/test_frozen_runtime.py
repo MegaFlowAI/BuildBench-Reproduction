@@ -86,8 +86,10 @@ class HistoricalTestRuntimeTests(unittest.TestCase):
             (runtime / "config/buildconfig").write_text("buildengine: debootstrap\n")
             with patch.object(prepare_frozen_runtime, "read_json", side_effect=fake_read_json), \
                     patch.object(prepare_frozen_runtime, "select_historical_versions", return_value=[]):
-                with self.assertRaises(ValueError):
-                    prepare_frozen_runtime.prepare(case_dir, runtime, settings_path, "source-native-probe")
+                for profile in ("source-native-probe", "source-archive-native-probe",
+                                "source-archive-mode-probe", "source-pins-mode-probe"):
+                    with self.assertRaises(ValueError):
+                        prepare_frozen_runtime.prepare(case_dir, runtime, settings_path, profile)
                 prepare_frozen_runtime.prepare(case_dir, runtime, settings_path, "source-native-probe", "source")
             native = json.loads(settings_path.read_text())
             self.assertEqual(native["build_mode"], "-b")
