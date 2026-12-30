@@ -25,6 +25,7 @@ LUA_LUV = "launchpad-noble-arm64-amd64-lua-luv-e9dbd90452a8"
 COWSQL = "launchpad-noble-arm64-amd64-cowsql-cfbcbf2fa889"
 COWSQL_SEED = "0x315c981e"
 GLOBALPLATFORM = "launchpad-noble-arm64-amd64-globalplatform-df0b1ad38fd5"
+GTK3BINDINGS = "launchpad-resolute-amd64-arm64-gtk3bindings-fa3384ba04fa"
 HIPPOMOCKS = "launchpad-resolute-amd64-arm64-hippomocks-f6b540954c90"
 DNSCAP = "launchpad-resolute-arm64-amd64-dnscap-1198fcbd04b6"
 QTORGANIZER_EDS = "launchpad-oracular-arm64-amd64-qtorganizer-eds-3a12a7097a09"
@@ -1990,8 +1991,9 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     elif case_id == MSOLVE:
         command = msolve_test_order_command(runtime, command)
         conditions["attempts"] = 1
-    elif case_id == GLOBALPLATFORM:
-        # Preserve -j4 but keep stderr from simultaneous link targets separate.
+    elif case_id in {GLOBALPLATFORM, GTK3BINDINGS}:
+        # Preserve parallelism; prevent another target's partial stdout line
+        # from swallowing the linker or FreePascal exit diagnostic.
         command = "env MAKEFLAGS=--output-sync=target " + command
     elif case_id == HIPPOMOCKS:
         # Align address layout across native arm64 replays of the same test.
@@ -2084,7 +2086,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
             "attempts": 3,
         })
     if case_id in {
-        "launchpad-resolute-amd64-arm64-gtk3bindings-fa3384ba04fa",
+        GTK3BINDINGS,
         "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84",
     }:
         conditions["attempts"] = max(int(conditions.get("attempts", 1)), 5)
@@ -2314,6 +2316,8 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
             if case_id == COWSQL else
             "GNU make --output-sync=target groups parallel linker output without changing -j4"
             if case_id == GLOBALPLATFORM else
+            "GNU make --output-sync=target groups parallel FreePascal output without changing -j8"
+            if case_id == GTK3BINDINGS else
             "setarch aarch64 -R for the build process tree; experimental fixed address layout"
             if case_id == HIPPOMOCKS else
             "Automake order-only prerequisites for the short nf tests; "
