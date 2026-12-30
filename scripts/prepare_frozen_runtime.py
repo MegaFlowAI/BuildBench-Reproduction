@@ -1987,6 +1987,11 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         # The frozen gRPC CMake export points to /include, which is absent in
         # the OBS chroot. Expose the existing headers at that recorded path.
         command = "ln -s /usr/include /include && " + command
+    elif case_id == "launchpad-oracular-arm64-amd64-mpi4py-5fd5bd9111dc" and runtime_profile == "source-mode-probe":
+        # The Launchpad binary-arch build runs five MPI ranks as the builder.
+        # OBS defaults to root, which OpenMPI refuses before starting any rank.
+        command = unprivileged_build_command(runtime, command)
+        conditions["build_user"] = "abuild"
     elif case_id == EZTRACE:
         command = (eztrace_schedule(runtime, command) if side == "target"
                    else unprivileged_build_command(runtime, command))
