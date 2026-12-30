@@ -10,6 +10,16 @@ import prepare_frozen_runtime
 
 
 class HistoricalTestRuntimeTests(unittest.TestCase):
+    def test_lintian_keeps_binary_mode_and_uses_package_maintainer_on_both_sides(self):
+        locked = {"dependencies": [{"package": "lintian"}]}
+        for mode in ("-b", "-B"):
+            flags = ["--sanitize-env", "-us", "-uc", mode, "-rfakeroot"]
+            private = [*flags[:3], "-mLaunchpad Build Daemon <buildd@host-1.buildd>", *flags[3:]]
+            self.assertEqual(prepare_frozen_runtime.replay_maintainer(private, locked), flags)
+            self.assertEqual(prepare_frozen_runtime.replay_maintainer(private, {"dependencies": []}), private)
+            public = [*flags, "-mMaintainer <person@example.org>"]
+            self.assertEqual(prepare_frozen_runtime.replay_maintainer(public, locked), public)
+
     def test_prepare_applies_a_requested_catalogued_runtime_profile(self):
         historical = {
             "jobs": 4,

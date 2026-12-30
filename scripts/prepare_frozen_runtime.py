@@ -200,6 +200,15 @@ def build_flags(reference, mode):
     return ["-us", "-uc", mode, "-rfakeroot"], "catalog_build_mode"
 
 
+def replay_maintainer(flags, lock):
+    # OBS runs lintian on the completed .changes. Launchpad's private
+    # buildd address isn't a valid maintainer outside that network.
+    if not any(row["package"] == "lintian" for row in lock["dependencies"]):
+        return flags
+    return [flag for flag in flags if not re.fullmatch(
+        r"-mLaunchpad Build Daemon <buildd@[a-z0-9-]+\.buildd>", flag)]
+
+
 def independent_build_deps(dsc):
     """Names listed only in Build-Depends-Indep, which -B must exclude."""
     fields = {}
@@ -1889,6 +1898,9 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     if type(jobs) is not int or jobs < 1:
         raise ValueError("Invalid historical build parallelism")
     flags, command_source = build_flags(case_dir / "logs/target-failure.log", historical["mode"])
+    recorded_flags = flags.copy()
+    flags = replay_maintainer(flags, read_json(runtime / build["dependency_lock"]))
+    use_package_maintainer = flags != recorded_flags
     effective_mode = historical["mode"]
     if mode_probe:
         # Hold OBS's recipe, dependency resolution, bootstrap and tests fixed.
@@ -2282,6 +2294,9 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         "build_mode": effective_mode,
         **({"recorded_build_mode": historical["mode"]} if mode_probe else {}),
         "build_command_source": command_source,
+        **({"recorded_dpkg_arguments": recorded_flags,
+            "maintainer_source": "package metadata instead of private Launchpad buildd address for lintian"}
+           if use_package_maintainer else {}),
         "dpkg_buildpackage_arguments": flags,
         "runtime_profile": runtime_profile,
         "bootstrap_preinstall": bootstrap,
