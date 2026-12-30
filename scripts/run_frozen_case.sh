@@ -98,9 +98,7 @@ run_validator() {
     if (( ${#sysctls[@]} )); then
         docker_args+=("${sysctls[@]}")
     fi
-    if [[ $(jq -r '.temporary_filesystem // empty' "$workspace/runtime-settings.json") == tmpfs ]]; then
-        docker_args+=(--tmpfs /tmp:rw,exec,mode=1777,size=4g)
-    elif [[ -n "${BUILD_BENCH_TMP_MOUNT:-}" ]]; then
+    if [[ -n "${BUILD_BENCH_TMP_MOUNT:-}" ]]; then
         docker_args+=(--mount "type=bind,src=$BUILD_BENCH_TMP_MOUNT,dst=/tmp")
     fi
     if [[ -n "$timeout_seconds" ]]; then

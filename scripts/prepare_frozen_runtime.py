@@ -1940,6 +1940,20 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     # Both native profiles retain dpkg flags and resolution but disable
     # target-specific test wrappers, test ordering and timing changes.
     replay_case = None if native_probe else case_id
+    if runtime_profile == "source-tmpfs-probe":
+        if case_id != "launchpad-questing-arm64-amd64-inetutils-4a8b233bde7d":
+            raise ValueError("The filesystem control is scoped to inetutils")
+        # OBS creates its chroot, including /dev/null, under the container's
+        # /tmp. Only mount a private TMPDIR after package installation.
+        helper = runtime / "input/buildbench-runtime"
+        helper.write_text(
+            "#!/bin/sh\nset -eu\n"
+            "TMPDIR=$(mktemp -d /tmp/buildbench-tmp.XXXXXXXX)\nexport TMPDIR\n"
+            "mount -t tmpfs -o mode=1777,size=4g,nosuid,nodev tmpfs \"$TMPDIR\"\n"
+            "trap 'umount \"$TMPDIR\" && rmdir \"$TMPDIR\"' EXIT\n"
+            'stat -f -c "build TMPDIR filesystem: %T" "$TMPDIR"\n' + command + "\n")
+        helper.chmod(0o755)
+        command = "/usr/src/packages/SOURCES/buildbench-runtime"
     if replay_case == ZIM_TOOLS:
         # good.zim contains a 5123-byte PNG. libstdc++'s recursive regex
         # matcher can exhaust the stack while validating its metadata. 4 MiB
