@@ -44,6 +44,7 @@
 | `source-archive-native-probe` | 同期归档补缺，并去除目标端调度、种子或资源限制 | 仅作对照，原锁缺口仍会列出 |
 | `source-recipe-probe` | 切换 `-b/-B`，同步调整 OBS 对 `Build-Depends-Indep` 的解析范围 | 仅作模式与依赖范围对照 |
 | `source-setup-probe` | python-hug 的清理步骤需要冻结池中的 pytest-runner，单独要求安装该包 | 仅作额外安装依赖对照 |
+| `source-tmpfs-probe` | 在原生对照基础上将容器临时目录挂载为 4 GiB tmpfs，检查目录遍历顺序的影响 | 仅作文件系统对照 |
 
 统计源端成功时，核对 `source-verdict.json` 的 `native_build_succeeded`、两个退出码和原生包架构。若 `runtime-settings.json` 记录了 `runtime_source_patch`，不能作为未改源码的成功证据。按 case ID 去重，分别报告原始全量、后续同条件配对和仅在对照中成功的用例。例如，源端换回旧 CMake 后构建通过，说明依赖版本值得排查，不能把这次构建与使用新 CMake 的目标端拼成严格配对。
 

@@ -1895,7 +1895,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
                                      "source-archive-mode-probe"} or full_probe or recipe_probe
     builder_probe = runtime_profile == "source-builder-probe"
     paired_native = runtime_profile in {"paired-native", "paired-native-4"}
-    source_native = runtime_profile in {"source-native-probe", "source-archive-native-probe"} or builder_probe
+    source_native = runtime_profile in {"source-native-probe", "source-archive-native-probe", "source-tmpfs-probe"} or builder_probe
     native_probe = paired_native or source_native
     setup_probe = runtime_profile == "source-setup-probe"
     source_probe = mode_probe or source_native or setup_probe or runtime_profile in ("source-archive-probe", "source-pins-probe")
@@ -2556,6 +2556,9 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
             details["omitted_target_probe"] = "native source without target replay helpers or resource overrides"
     if case_id == "launchpad-questing-arm64-amd64-inetutils-4a8b233bde7d":
         details["temporary_filesystem"] = "runner default" if native_probe else "seeded ext4"
+    if runtime_profile == "source-tmpfs-probe":
+        details["temporary_filesystem"] = "tmpfs"
+        details["omitted_target_probe"] = "native source with tmpfs instead of the target filesystem"
     write_json(settings, details)
     build["jobs"] = jobs
     build["recipe"] = "input/" + Path(build["recipe"]).name

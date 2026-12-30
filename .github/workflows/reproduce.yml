@@ -123,6 +123,7 @@ jobs:
           fi
           if [[ "$CASE_ID" == launchpad-questing-arm64-amd64-inetutils-4a8b233bde7d &&
                 "$RUNTIME_PROFILE" != paired-native* && "$RUNTIME_PROFILE" != source-native-probe &&
+                "$RUNTIME_PROFILE" != source-tmpfs-probe &&
                 "$RUNTIME_PROFILE" != source-builder-probe && "$RUNTIME_PROFILE" != source-archive-native-probe ]]; then
             # 官方 libls.sh 的 -f 断言依赖 ext4 的目录遍历顺序。此种子重建了日志中的顺序。
             fs=$(mktemp -d "$WORK/inetutils-fs.XXXXXXXX")
