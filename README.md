@@ -41,6 +41,8 @@
 | `source-builder-probe` | 对 html-xml-utils、libsieve、libselinux 使用源端日志并行度；receptor 以普通用户保留特权端口限制 | 仅作运行环境对照 |
 | `source-pins-probe` | 从经过 SHA256 校验的源端成功日志恢复指定包版本及配套运行库，保留原构建模式 | 仅作依赖版本对照 |
 | `source-pins-mode-probe` / `source-archive-mode-probe` | 恢复指定源端版本或同期归档，同时切换 `-b/-B` | 同时改变两个因素，不能归因于其中一个 |
+| `source-no-lto-probe` | 用 dpkg 的用户构建参数移除 `-flto=auto -ffat-lto-objects`，保留原测试 | 仅作编译选项对照 |
+| `source-ssl-dev-probe` | 在同期归档对照中，按原生 libssl3t64 版本从同日 main 索引核验并安装 libssl-dev | 补充未声明的开发依赖，仅作对照 |
 | `source-archive-native-probe` | 同期归档补缺，并去除目标端调度、种子或资源限制 | 仅作对照，原锁缺口仍会列出 |
 | `source-recipe-probe` | 切换 `-b/-B`，同步调整 OBS 对 `Build-Depends-Indep` 的解析范围 | 仅作模式与依赖范围对照 |
 | `source-setup-probe` | python-hug 的清理步骤需要冻结池中的 pytest-runner，单独要求安装该包 | 仅作额外安装依赖对照 |

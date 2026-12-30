@@ -630,7 +630,8 @@ def prepare(root, runtime, work):
     # A single transient 429/5xx can otherwise invalidate an entire pool.
     settings = read_json(work / "runtime-settings.json")
     probe = settings.get("runtime_profile") in {
-        "source-archive-probe", "source-archive-native-probe", "source-archive-mode-probe"}
+        "source-archive-probe", "source-archive-native-probe", "source-archive-mode-probe",
+        "source-ssl-dev-probe"}
     for workers in ((6,) if probe else (6, 2)):
         missing = sorted(wanted.keys() - found.keys())
         if not missing:
@@ -714,6 +715,22 @@ def prepare(root, runtime, work):
         exceptions.append(settings["omitted_target_probe"])
     if settings.get("additional_setup_requirements"):
         exceptions.append({"additional_setup_requirements": settings["additional_setup_requirements"]})
+    if settings.get("build_flag_control"):
+        exceptions.append({"build_flag_control": settings["build_flag_control"]})
+    if settings["runtime_profile"] == "source-ssl-dev-probe":
+        # The development package must match the installed runtime exactly.
+        version, = [v for name, v in found if name == "libssl3t64"]
+        key = ("libssl-dev", version)
+        root_url = f"{SNAPSHOT}/{snapshot}"
+        with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
+            record = snapshot_index(root_url, series, "main", Path(tmp), {"libssl-dev": version}, source).get(key[0])
+        if (not record or record["Version"] != version or record["Architecture"] != source
+                or record["SHA256"] in blocked):
+            raise ValueError("No matching native libssl-dev in the dated Ubuntu index")
+        row = acquire_indexed(*key, record, root_url, dest, source)
+        if not row:
+            raise ValueError("Could not verify the indexed libssl-dev package")
+        found[key] = row, row["url"]
     if abi_changes:
         exceptions.append({"additional_abi_dependencies": abi_changes})
     if settings.get("runtime_source_patch"):

@@ -96,7 +96,8 @@ class HistoricalTestRuntimeTests(unittest.TestCase):
                     patch.object(prepare_frozen_runtime, "select_historical_versions", return_value=[]):
                 for profile in ("source-native-probe", "source-archive-native-probe",
                                 "source-archive-mode-probe", "source-pins-mode-probe", "source-recipe-probe",
-                                "source-setup-probe", "source-tmpfs-probe", "source-serial-probe"):
+                                "source-setup-probe", "source-tmpfs-probe", "source-serial-probe",
+                                "source-no-lto-probe", "source-ssl-dev-probe"):
                     with self.assertRaises(ValueError):
                         prepare_frozen_runtime.prepare(case_dir, runtime, settings_path, profile)
                 prepare_frozen_runtime.prepare(case_dir, runtime, settings_path, "source-native-probe", "source")

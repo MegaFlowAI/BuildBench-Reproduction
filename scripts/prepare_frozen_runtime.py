@@ -1910,7 +1910,10 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
                                         "source-tmpfs-probe"} or builder_probe or serial_probe
     native_probe = paired_native or source_native
     setup_probe = runtime_profile == "source-setup-probe"
-    source_probe = mode_probe or source_native or setup_probe or runtime_profile in ("source-archive-probe", "source-pins-probe")
+    no_lto = runtime_profile == "source-no-lto-probe"
+    ssl_dev = runtime_profile == "source-ssl-dev-probe"
+    source_probe = mode_probe or source_native or setup_probe or no_lto or ssl_dev or runtime_profile in (
+        "source-archive-probe", "source-pins-probe")
     if source_probe and side != "source":
         raise ValueError("A source probe cannot run as a target baseline")
     if full_probe and historical["mode"] != "-B":
@@ -1946,6 +1949,11 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         flags[flags.index(historical["mode"])] = effective_mode
         command_source = runtime_profile
     command = shlex.join(["dpkg-buildpackage", *flags])
+    if no_lto:
+        # The recipe sets its own DEB_BUILD_MAINT_OPTIONS; use dpkg's user flags.
+        strip = {f"DEB_{kind}_STRIP": "-flto=auto -ffat-lto-objects"
+                 for kind in ("CFLAGS", "CXXFLAGS", "LDFLAGS")}
+        command = shlex.join(["env", *(f"{k}={v}" for k, v in strip.items())]) + " " + command
     # Both Launchpad logs set UTF-8. OBS may reset the outer container's
     # locale in the chroot, so apply it directly to dpkg and its children.
     parser_locale = case_id == "launchpad-kinetic-arm64-amd64-haskell-ghc-lib-parser-94ab3d843965"
@@ -2361,6 +2369,10 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         else:
             config_text += "\n" + preference
     overrides = ["Substitute: dsc:build_cmd " + command]
+    if ssl_dev:
+        if "libssl3t64" not in lock_packages or "libssl-dev" in lock_packages:
+            raise ValueError("OpenSSL control requires the runtime only")
+        overrides.append("Required: libssl-dev")
     if setup_probe:
         # setup.py needs pytest-runner even for clean, although the .dsc
         # lists it only under Build-Depends-Indep. Retain all -B targets.
@@ -2402,6 +2414,8 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         "runtime_profile": runtime_profile,
         "bootstrap_preinstall": bootstrap,
         **({"additional_setup_requirements": ["python3-pytest-runner"]} if setup_probe else {}),
+        **({"additional_setup_requirements": ["libssl-dev"]} if ssl_dev else {}),
+        **({"build_flag_control": strip} if no_lto else {}),
         "build_engine_override": build_engine,
         "bootstrap_reason": bootstrap_reason,
         "reproduction_conditions": conditions,
