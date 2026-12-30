@@ -23,6 +23,9 @@ QTPIM = "launchpad-oracular-arm64-amd64-qtpim-opensource-src-2b5c2f205d2b"
 PYTHON_INTBITSET = "launchpad-noble-arm64-amd64-python-intbitset-0ede6db7f446"
 LUA_LUV = "launchpad-noble-arm64-amd64-lua-luv-e9dbd90452a8"
 COWSQL = "launchpad-noble-arm64-amd64-cowsql-cfbcbf2fa889"
+COWSQL_SEED = "0x315c981e"
+GLOBALPLATFORM = "launchpad-noble-arm64-amd64-globalplatform-df0b1ad38fd5"
+HIPPOMOCKS = "launchpad-resolute-amd64-arm64-hippomocks-f6b540954c90"
 DNSCAP = "launchpad-resolute-arm64-amd64-dnscap-1198fcbd04b6"
 QTORGANIZER_EDS = "launchpad-oracular-arm64-amd64-qtorganizer-eds-3a12a7097a09"
 QTORGANIZER_TARGET_REPEATS = 16
@@ -260,6 +263,17 @@ def select_historical_versions(runtime, lock_path, build, versions):
 
 
 def cowsql_command(runtime, command, nofile):
+    # Only the integration suite is sensitive to concurrent socket allocation.
+    # Keep the full suite and compiler parallelism, and let Munit report failures.
+    launcher = runtime / "input/buildbench-cowsql-test"
+    launcher.write_text(
+        "#!/bin/sh\nset -eu\n"
+        'case "${1##*/}" in\n'
+        f'  integration-test) exec taskset -c 0 "$@" --seed {COWSQL_SEED} ;;\n'
+        '  *) exec "$@" ;;\n'
+        'esac\n', encoding="utf-8",
+    )
+    launcher.chmod(0o755)
     helper = runtime / "input/buildbench-runtime"
     with helper.open("x", encoding="utf-8") as script:
         script.write(
@@ -276,6 +290,7 @@ def cowsql_command(runtime, command, nofile):
             "exec su -s /bin/sh abuild -c " + shlex.quote(
                 f"ulimit -n {nofile} && cd /usr/src/packages/BUILD && "
                 "env HOME=/sbuild-nonexistent LC_ALL=C.UTF-8 LANG=C.UTF-8 "
+                "LOG_COMPILER=/usr/src/packages/SOURCES/buildbench-cowsql-test "
                 "V=1 TERM=unknown APT_CONFIG=/var/lib/sbuild/apt.conf " + command
             ) + "\n"
         )
@@ -1951,6 +1966,12 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
     elif case_id == MSOLVE:
         command = msolve_test_order_command(runtime, command)
         conditions["attempts"] = 1
+    elif case_id == GLOBALPLATFORM:
+        # Preserve -j4 but keep stderr from simultaneous link targets separate.
+        command = "env MAKEFLAGS=--output-sync=target " + command
+    elif case_id == HIPPOMOCKS:
+        # Align address layout across native arm64 replays of the same test.
+        command = "/usr/bin/setarch aarch64 -R " + command
     elif case_id == LIBCRCUTIL:
         command = libcrcutil_command(runtime, command)
         conditions.update({"attempts": 1})
@@ -2257,6 +2278,12 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto"):
         "runtime_source_patch": ("initialize ml.dir only in mod_get_addr_type ATF fixture"
                                  if case_id == MLMMJ else None),
         "runtime_scheduler_perturbation": (
+            f"pin only integration-test to CPU 0 with recorded Munit seed {COWSQL_SEED}"
+            if case_id == COWSQL else
+            "GNU make --output-sync=target groups parallel linker output without changing -j4"
+            if case_id == GLOBALPLATFORM else
+            "setarch aarch64 -R for the build process tree; experimental fixed address layout"
+            if case_id == HIPPOMOCKS else
             "Automake order-only prerequisites for the short nf tests; "
             "preserve -j4, concurrent eco11/chgvar and the 9000-second idle limit"
             if case_id == MSOLVE else
