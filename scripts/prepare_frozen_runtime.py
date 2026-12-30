@@ -1890,7 +1890,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     historical = read_json(Path("cases.json"))[case_id]
     variants = historical.get("variants") or {}
     full_probe = runtime_profile == "source-full-probe"
-    mode_probe = runtime_profile == "source-mode-probe" or full_probe
+    mode_probe = runtime_profile in {"source-mode-probe", "source-pins-mode-probe"} or full_probe
     builder_probe = runtime_profile == "source-builder-probe"
     paired_native = runtime_profile in {"paired-native", "paired-native-4"}
     source_native = runtime_profile == "source-native-probe" or builder_probe

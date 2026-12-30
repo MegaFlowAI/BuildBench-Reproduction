@@ -8,7 +8,10 @@
     "sha256": "535864d8edbcfdead112d6a802e35818d1283ccb2ea1765b5a2fb1ebe2c96faa"
   },
   "launchpad-kinetic-arm64-amd64-golang-github-evanw-esbuild-65a347bd1290": {
+    "native_siblings": {"libnode83": "nodejs"},
     "target_versions": {
+      "nodejs": "16.14.2+dfsg1-1ubuntu2",
+      "libnode-dev": "16.14.2+dfsg1-1ubuntu2",
       "golang-1.18-go": "1.18.2-2ubuntu1",
       "golang-1.18-src": "1.18.2-2ubuntu1"
     },
@@ -40,6 +43,7 @@
   "launchpad-noble-amd64-arm64-ecmwflibs-d611bdd10253": {
     "target_versions": {
       "libodc-0d": "1.4.6-5",
+      "odc": "1.4.6-5",
       "libodc-dev": "1.4.6-5"
     },
     "url": "https://launchpad.net/ubuntu/+source/ecmwflibs/2:0.6.3-1build1/+build/28003070/+files/buildlog_ubuntu-noble-amd64.ecmwflibs_2%3A0.6.3-1build1_BUILDING.txt.gz",
@@ -48,12 +52,19 @@
   "launchpad-noble-amd64-arm64-ectrans-50e45e72102d": {
     "target_versions": {
       "libfiat-0": "1.2.0-1",
+      "fiat-utils": "1.2.0-1",
       "libfiat-dev": "1.2.0-1"
     },
     "url": "https://launchpad.net/ubuntu/+source/ectrans/1.3.0-1build1/+build/27988265/+files/buildlog_ubuntu-noble-amd64.ectrans_1.3.0-1build1_BUILDING.txt.gz",
     "sha256": "6418b6ca8cb125a9b230d7cc43625647151011edea18f6abff637b20184fcd1d"
   },
   "launchpad-noble-amd64-arm64-mrgingham-11fa7cc8b314": {
+    "native_siblings": {
+      "python3.11": "python3.11",
+      "python3.11-minimal": "python3.11",
+      "libpython3.11-minimal": "python3.11",
+      "libpython3.11-stdlib": "python3.11"
+    },
     "target_versions": {
       "python3-numpy": "1:1.26.4+ds-6ubuntu1"
     },

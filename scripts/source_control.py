@@ -483,11 +483,19 @@ def restore_full_build(case, source, runtime, build, snapshot, lock, found, want
             raise ValueError("Source log digest mismatch")
         pins = full_build_pins(path, case, source, "any" if pins_only and source == "arm64" else "binary")
         if pins_only:
-            # Keep dpkg mode and the set of dependencies fixed. Apply only
-            # documented version differences of packages present in both logs.
+            # Only use versions actually installed in the pinned success.
+            # Some old ABIs also require a different binary package name.
             expected = ref["target_versions"]
-            pins = {name: pins[name] for name in expected}
             removed, added = [], []
+            for name, src in ref.get("native_siblings", {}).items():
+                if any(n == name for n, _ in wanted) or name in expected:
+                    raise ValueError("Source sibling already pinned: " + name)
+                key = name, pins[name]
+                item = acquire(key, None, source, native_dir, snapshot, None, blocked, src)
+                if not item:
+                    raise ValueError(f"Source sibling unavailable: {key}")
+                found[key] = item
+                added.append(item[0])
             shared_dir = next(runtime / d for d in build["dependency_dirs"] if d.endswith("-all"))
             for name, old in expected.items():
                 key = (name, old)
@@ -677,12 +685,12 @@ def prepare(root, runtime, work):
             p for p, _ in found} and "buildengine: debootstrap" in config.read_text():
         config.write_text(config.read_text().replace("buildengine: debootstrap", "buildengine: none"))
         exceptions.append("native OBS bootstrap for Python 3.11 with libssl3t64")
-    if settings.get("runtime_profile") in ("source-full-probe", "source-pins-probe"):
-        pins_only = settings["runtime_profile"] == "source-pins-probe"
+    if settings.get("runtime_profile") in ("source-full-probe", "source-pins-probe", "source-pins-mode-probe"):
+        pins_only = settings["runtime_profile"] != "source-full-probe"
         detail = restore_full_build(case, source, runtime, build, snapshot, lock, found, wanted, blocked, dest,
                                     pins_only=pins_only)
         exceptions.append({("source_pins_probe" if pins_only else "full_build_probe"): detail})
-    if settings.get("runtime_profile") in ("source-mode-probe", "source-full-probe"):
+    if settings.get("runtime_profile") in ("source-mode-probe", "source-full-probe", "source-pins-mode-probe"):
         exceptions.append({"build_mode_probe": [settings["recorded_build_mode"], settings["build_mode"]]})
     if settings.get("omitted_target_probe"):
         exceptions.append(settings["omitted_target_probe"])
