@@ -1892,7 +1892,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     source_probe = mode_probe or runtime_profile == "source-archive-probe"
     if source_probe and side != "source":
         raise ValueError("A source probe cannot run as a target baseline")
-    if not source_probe and runtime_profile != "auto" and runtime_profile not in variants:
+    if not source_probe and runtime_profile not in ("auto", "paired-pool") and runtime_profile not in variants:
         raise ValueError(f"unknown runtime profile for {case_id}: {runtime_profile}")
     jobs = historical["jobs"]
     if type(jobs) is not int or jobs < 1:
@@ -2127,7 +2127,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         conditions["cpus"] = 1
     if case_id == HTML_XML_UTILS:
         conditions.update({"cpus": 2, "attempts": 2})
-    if runtime_profile != "auto" and not source_probe:
+    if runtime_profile not in ("auto", "paired-pool") and not source_probe:
         overrides = variants[runtime_profile]
         if not isinstance(overrides, dict):
             raise ValueError(f"runtime profile must be an object: {runtime_profile}")

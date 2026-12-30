@@ -318,6 +318,56 @@ def archive_probe(wanted, found, dest, old, source, series, snapshot, blocked):
     return changes
 
 
+def pool_pins(records, source, target, series, snapshot, scratch):
+    """Only add missing native siblings; never replace a historical version."""
+    wanted, _ = plan(records, target, source)
+    names = {name for name, _ in wanted}
+    pins = kinetic_ghc_pins(series, source, snapshot, names)
+    if source == "amd64" and "libdrm-intel1" in names and "libpciaccess0" not in names:
+        if snapshot >= "20230301":
+            index = snapshot_index(f"{SNAPSHOT}/{snapshot}", series, "main", scratch,
+                                   {"libpciaccess0": None}, source)
+            if "libpciaccess0" not in index or index["libpciaccess0"]["Architecture"] != source:
+                raise ValueError("Missing dated libpciaccess0 metadata")
+            pins["libpciaccess0"] = ("libpciaccess", index["libpciaccess0"]["Version"])
+    return pins
+
+
+def extend(root, runtime, work):
+    """Build the same extended target pool before either native build."""
+    case = read_json(root / "case.json")
+    cid, spec = case["case_id"], case["platform"]
+    source, target = ARCH[spec["source_arch"]], ARCH[spec["target_arch"]]
+    build = read_json(runtime / "manifest.json")["build"]
+    path = runtime / build["dependency_lock"]
+    lock = read_json(path)
+    if lock["target_arch"] != spec["target_arch"] or lock["case_id"] != cid:
+        raise ValueError("Unexpected pool input")
+    dest = next(runtime / d for d in build["dependency_dirs"] if d.endswith("-" + target))
+    snapshot = read_json(ROOT / "cases.json")[cid]["snapshot"]
+    blocked = {r["archived_sha256"] for r in read_json(ROOT / "cases/integrity-repairs.json")
+               if not r.get("replacement")}
+    with tempfile.TemporaryDirectory(dir=runtime) as scratch:
+        pins = pool_pins(lock["dependencies"], source, target, spec["series"], snapshot, Path(scratch))
+    if not pins:
+        raise ValueError("No supported pool extension for this case")
+    additions = []
+    for name, (src, version) in sorted(pins.items()):
+        if any(r["package"] == name for r in lock["dependencies"]):
+            raise ValueError("Refusing to overwrite a recorded pin: " + name)
+        item = acquire((name, version), None, target, dest, snapshot, None, blocked, src)
+        if not item:
+            raise ValueError(f"Cannot extend both native pools with {name}={version}")
+        row, origin = item
+        print("Shared pool addition:", name, version, origin)
+        additions.append(row)
+    lock["dependencies"].extend(additions)
+    lock["dependency_count"] = len(lock["dependencies"])
+    save(path, lock)
+    settings = work / "runtime-settings.json"
+    save(settings, {**read_json(settings), "shared_pool_additions": additions})
+
+
 def prepare(root, runtime, work):
     case = read_json(root / "case.json")
     cid = case["case_id"]
@@ -523,4 +573,4 @@ def verify(root, output, work):
 
 
 if __name__ == "__main__":
-    sys.exit({"prepare": prepare, "verify": verify}[sys.argv[1]](*map(Path, sys.argv[2:])))
+    sys.exit({"prepare": prepare, "verify": verify, "extend": extend}[sys.argv[1]](*map(Path, sys.argv[2:])))

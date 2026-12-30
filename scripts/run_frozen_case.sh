@@ -53,6 +53,9 @@ run_validator() {
         return 1
     fi
     python3 scripts/prepare_frozen_runtime.py "$root" "$runtime_case" "$workspace/runtime-settings.json"
+    if [[ ${RUNTIME_PROFILE:-auto} == paired-pool ]]; then
+        python3 scripts/source_control.py extend "$root" "$runtime_case" "$workspace" >&2
+    fi
     if [[ ${BUILD_SIDE:-target} == source ]]; then
         python3 scripts/source_control.py prepare "$root" "$runtime_case" "$workspace" >&2
     fi

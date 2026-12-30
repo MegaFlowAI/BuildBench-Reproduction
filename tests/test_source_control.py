@@ -11,10 +11,32 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from pair_controls import assess
 from fix_frozen_case import make_stub
 from pilot import case_path, read_json
-from source_control import archive_probe, exact_repairs, kinetic_ghc_pins, native_edges, plan, save
+from source_control import archive_probe, exact_repairs, kinetic_ghc_pins, native_edges, plan, pool_pins, save
 
 
 class Controls(unittest.TestCase):
+    def test_paired_pool_preserves_existing_pin_and_requires_native_metadata(self):
+        rows = [dict(package=p, version="1", arch="arm64") for p in ("libdrm-dev", "libdrm2")]
+        args = ("amd64", "arm64", "questing", "20250807", Path("."))
+        with patch("source_control.snapshot_index") as fetch:
+            fetch.return_value = {"libpciaccess0": {"Version": "2", "Architecture": "arm64"}}
+            with self.assertRaises(ValueError):
+                pool_pins(rows, *args)
+            fetch.return_value["libpciaccess0"]["Architecture"] = "amd64"
+            self.assertEqual(pool_pins(rows, *args), {"libpciaccess0": ("libpciaccess", "2")})
+            rows.append(dict(package="libpciaccess0", version="1", arch="arm64"))
+            self.assertFalse(pool_pins(rows, *args))
+
+    def test_ghc_pool_translates_to_all_llvm_pins_without_extra_source_dependencies(self):
+        rows = [dict(package="ghc", version="8.8.4", arch="amd64")]
+        args = ("arm64", "amd64", "kinetic", "20220822", Path("."))
+        pins = pool_pins(rows, *args)
+        self.assertIn("llvm-13", pins)
+        rows.extend(dict(package=p, version=v, arch="amd64") for p, (_, v) in pins.items())
+        self.assertFalse(pool_pins(rows, *args))
+        wanted, _ = plan(rows, "amd64", "arm64")
+        self.assertIn(("libllvm13", "1:13.0.1-6"), wanted)
+
     def test_efi_binary_tracks_native_architecture(self):
         rows = [dict(package="grub-efi-amd64-bin", version="2.04", arch="amd64")]
         wanted, _ = plan(rows, "amd64", "arm64")
