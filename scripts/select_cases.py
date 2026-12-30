@@ -232,7 +232,7 @@ selected_ids = list(dict.fromkeys(ids))
 side = sys.argv[4] if len(sys.argv) > 4 else "target"
 if runtime_profile in {"source-mode-probe", "source-archive-probe", "source-full-probe", "source-native-probe",
                        "source-archive-native-probe", "source-archive-mode-probe", "source-recipe-probe",
-                       "source-builder-probe", "source-pins-probe", "source-pins-mode-probe"}:
+                       "source-builder-probe", "source-pins-probe", "source-pins-mode-probe", "source-setup-probe"}:
     if side != "source":
         raise SystemExit("Source probes are restricted to source controls")
 elif runtime_profile not in {"auto", "paired-pool", "paired-archive", "paired-native", "paired-native-4"}:

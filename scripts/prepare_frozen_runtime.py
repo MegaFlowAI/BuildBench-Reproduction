@@ -1897,7 +1897,8 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     paired_native = runtime_profile in {"paired-native", "paired-native-4"}
     source_native = runtime_profile in {"source-native-probe", "source-archive-native-probe"} or builder_probe
     native_probe = paired_native or source_native
-    source_probe = mode_probe or source_native or runtime_profile in ("source-archive-probe", "source-pins-probe")
+    setup_probe = runtime_profile == "source-setup-probe"
+    source_probe = mode_probe or source_native or setup_probe or runtime_profile in ("source-archive-probe", "source-pins-probe")
     if source_probe and side != "source":
         raise ValueError("A source probe cannot run as a target baseline")
     if full_probe and historical["mode"] != "-B":
@@ -2327,6 +2328,13 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         else:
             config_text += "\n" + preference
     overrides = ["Substitute: dsc:build_cmd " + command]
+    if setup_probe:
+        # setup.py needs pytest-runner even for clean, although the .dsc
+        # lists it only under Build-Depends-Indep. Retain all -B targets.
+        if (case_id != "launchpad-jammy-amd64-arm64-python-hug-c0ae7695bec4"
+                or "python3-pytest-runner" not in lock_packages.intersection(ignored_indep)):
+            raise ValueError("No confirmed independent setup requirement in the frozen pool")
+        overrides.append("Required: python3-pytest-runner")
     if bootstrap:
         overrides.append("Preinstall: " + " ".join(bootstrap))
         overrides.append("ExpandFlags: preinstallexpand")
@@ -2359,6 +2367,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         **({"dpkg_locale": "C.UTF-8"} if parser_locale else {}),
         "runtime_profile": runtime_profile,
         "bootstrap_preinstall": bootstrap,
+        **({"additional_setup_requirements": ["python3-pytest-runner"]} if setup_probe else {}),
         "build_engine_override": build_engine,
         "bootstrap_reason": bootstrap_reason,
         "reproduction_conditions": conditions,

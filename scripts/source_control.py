@@ -696,6 +696,8 @@ def prepare(root, runtime, work):
         exceptions.append({"build_mode_probe": [settings["recorded_build_mode"], settings["build_mode"]]})
     if settings.get("omitted_target_probe"):
         exceptions.append(settings["omitted_target_probe"])
+    if settings.get("additional_setup_requirements"):
+        exceptions.append({"additional_setup_requirements": settings["additional_setup_requirements"]})
     if abi_changes:
         exceptions.append({"additional_abi_dependencies": abi_changes})
     if settings.get("runtime_source_patch"):
