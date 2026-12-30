@@ -2253,7 +2253,9 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         bootstrap.append("libharfbuzz0b")
     if "libmd0" in lock_packages and "libmd0" not in bootstrap:
         bootstrap.append("libmd0")
-    if (historical["mode"] == "-b" or case_id in ARCH_ONLY_RECIPE_CASES) and "fakeroot" in lock_packages and "fakeroot" not in bootstrap:
+    needs_fakeroot = (historical["mode"] == "-b" or case_id in ARCH_ONLY_RECIPE_CASES
+                      or case_id == "launchpad-jammy-amd64-arm64-libqalculate-150db9c6c990")
+    if needs_fakeroot and "fakeroot" in lock_packages and "fakeroot" not in bootstrap:
         # The recorded command requires fakeroot even when OBS's resolver
         # does not select it from the source's build dependencies.
         bootstrap.append("fakeroot")
