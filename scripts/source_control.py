@@ -351,6 +351,7 @@ def common_archive(records, dest, target, series, snapshot, blocked):
         ("oracular", "util-linux", "2.39.3-9ubuntu10"): "2.39.3-9ubuntu6",
         ("oracular", "fmtlib", "9.1.0+ds1-2build1"): "9.1.0+ds1-2",
         ("plucky", "xxhash", "0.8.3-1"): "0.8.2-2build1",
+        ("plucky", "libunwind", "1.8.1-0.1"): "1.6.2-3.1",
         ("plucky", "gcc-14", "14.2.0-10ubuntu1"): "14.2.0-9ubuntu1",
         ("plucky", "gcc-14", "14.2.0-15ubuntu1"): "14.2.0-13ubuntu1",
         ("resolute", "libselinux", "3.9-2"): "3.8.1-1build2",
