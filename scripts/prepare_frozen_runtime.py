@@ -1924,6 +1924,11 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         flags[flags.index(historical["mode"])] = effective_mode
         command_source = runtime_profile
     command = shlex.join(["dpkg-buildpackage", *flags])
+    # Both Launchpad logs set UTF-8. OBS may reset the outer container's
+    # locale in the chroot, so apply it directly to dpkg and its children.
+    parser_locale = case_id == "launchpad-kinetic-arm64-amd64-haskell-ghc-lib-parser-94ab3d843965"
+    if parser_locale:
+        command = "env LANG=C.UTF-8 LC_ALL=C.UTF-8 " + command
     test_order_adjustment = None
     # Both native profiles retain dpkg flags and resolution but disable
     # target-specific test wrappers, test ordering and timing changes.
@@ -2342,6 +2347,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
             "maintainer_source": "package metadata instead of private Launchpad buildd address for lintian"}
            if use_package_maintainer else {}),
         "dpkg_buildpackage_arguments": flags,
+        **({"dpkg_locale": "C.UTF-8"} if parser_locale else {}),
         "runtime_profile": runtime_profile,
         "bootstrap_preinstall": bootstrap,
         "build_engine_override": build_engine,

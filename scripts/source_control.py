@@ -443,6 +443,13 @@ def extend(root, runtime, work):
     lock["dependencies"].extend(additions)
     lock["dependency_count"] = len(lock["dependencies"])
     save(path, lock)
+    # t64 packages also provide the original name. Without a preference
+    # OBS aborts on e.g. gpgv -> libnpth0 before it creates the chroot.
+    providers = [r["package"] for r in additions if r["package"].endswith("t64")]
+    if providers:
+        config = runtime / build["buildconfig"]
+        config.write_text("Prefer: " + " ".join(providers) + "\n" + config.read_text())
+        state["shared_pool_prefer"] = providers
     save(settings, {**state, "shared_pool_additions": additions})
 
 
