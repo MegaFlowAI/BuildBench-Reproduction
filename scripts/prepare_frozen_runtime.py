@@ -1847,6 +1847,24 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
                                       read_json(case_dir / "case.json")["platform"]["series"])
         flags = [*flags, "--changes-option=-DDistribution=" + suite]
     effective_mode = historical["mode"]
+    source_history = None
+    if side == "source" and runtime_profile == "auto":
+        # Launchpad's successful native build logs record the build entry point
+        # for the source architecture.  In these cases it is the opposite of
+        # the target's failed invocation (arch-only -B versus all -b), so using
+        # the target command on the control architecture builds unrelated
+        # documentation packages and can fail for reasons absent upstream.
+        history = json.loads(
+            Path("cases/source-build-history.json").read_text(encoding="utf-8")
+        ).get(case_id)
+        if history:
+            if history.get("status") != "successful" or history.get("mode") not in ("-b", "-B"):
+                raise ValueError("Invalid recorded source-architecture build history")
+            if history["mode"] != effective_mode:
+                flags[flags.index(effective_mode)] = history["mode"]
+                effective_mode = history["mode"]
+                command_source = "source_historical_log"
+                source_history = history
     if mode_probe:
         # Hold OBS's recipe, dependency resolution, bootstrap and tests fixed.
         # This counterfactual is never eligible for a matched pair.
@@ -2368,6 +2386,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         **({"target_recorded_jobs": historical["jobs"]} if builder_probe or paired_native or serial_probe else {}),
         "build_mode": effective_mode,
         **({"recorded_build_mode": historical["mode"]} if mode_probe else {}),
+        **({"source_historical_build_mode": source_history} if source_history else {}),
         "build_command_source": command_source,
         **({"recorded_dpkg_arguments": recorded_flags,
             "maintainer_source": "package metadata instead of private Launchpad buildd address for lintian"}

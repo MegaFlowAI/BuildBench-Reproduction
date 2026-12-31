@@ -868,6 +868,8 @@ def prepare(root, runtime, work):
     if settings.get("runtime_profile") in ("source-mode-probe", "source-full-probe", "source-pins-mode-probe",
                                            "source-archive-mode-probe", "source-recipe-probe"):
         exceptions.append({"build_mode_probe": [settings["recorded_build_mode"], settings["build_mode"]]})
+    if settings.get("source_historical_build_mode"):
+        exceptions.append({"source_historical_build_mode": settings["source_historical_build_mode"]})
     if settings.get("omitted_target_probe"):
         exceptions.append(settings["omitted_target_probe"])
     if settings.get("additional_setup_requirements"):

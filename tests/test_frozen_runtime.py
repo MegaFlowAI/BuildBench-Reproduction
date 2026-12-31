@@ -62,7 +62,8 @@ class HistoricalTestRuntimeTests(unittest.TestCase):
                 return original_read_json(path)
 
             with patch.object(prepare_frozen_runtime, "read_json", side_effect=fake_read_json), \
-                    patch.object(prepare_frozen_runtime, "build_flags", return_value=([], "test")), \
+                    patch.object(prepare_frozen_runtime, "build_flags",
+                                 return_value=(["-us", "-uc", "-b", "-rfakeroot"], "test")), \
                     patch.object(prepare_frozen_runtime, "select_historical_versions", return_value=[]), \
                     patch.object(prepare_frozen_runtime, "historical_limit", return_value=None), \
                     patch.object(prepare_frozen_runtime, "historical_package_time", return_value=None):
@@ -218,6 +219,12 @@ V=1
             source_auto = json.loads(settings_path.read_text())
             self.assertIsNone(source_auto["runtime_scheduler_perturbation"])
             self.assertFalse((runtime / "input/buildbench-runtime").exists())
+            # The successful Launchpad arm64 build of cowsql used binary-arch
+            # (-B), whereas the recorded failed amd64 target used -b.  Source
+            # auto follows the native success log and retains its provenance.
+            self.assertEqual(source_auto["build_mode"], "-B")
+            self.assertEqual(source_auto["build_command_source"], "source_historical_log")
+            self.assertIn("log_sha256", source_auto["source_historical_build_mode"])
 
             for profile in ("paired-native", "paired-native-4"):
                 settings_by_side = []
