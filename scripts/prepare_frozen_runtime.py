@@ -2037,7 +2037,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         # whitespace form was kept as one literal MAKEFLAGS token and did
         # not reach the GNAT submake, so the real linker command still used
         # the distro default PIE mode.
-        flag_control = {"MAKEFLAGS": "GCC_LINK_FLAGS=-no-pie"}
+        flag_control = {"MAKEFLAGS": "-e GCC_LINK_FLAGS=-no-pie"}
     if flag_control:
         command = shlex.join(["env", *(f"{k}={v}" for k, v in flag_control.items())]) + " " + command
     # Both Launchpad logs set UTF-8. OBS may reset the outer container's
