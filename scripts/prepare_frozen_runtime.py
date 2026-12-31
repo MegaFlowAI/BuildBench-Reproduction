@@ -344,6 +344,7 @@ def launchpad_user_command(runtime, command, env):
     with helper.open("x", encoding="utf-8") as script:
         script.write(
             "#!/bin/sh\nset -eu\n"
+            "export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\n"
             "groupadd -g 2501 buildd\n"
             "useradd -u 2001 -g 2501 -M -d /sbuild-nonexistent -s /bin/sh buildd\n"
             "chown -R buildd:buildd /usr/src/packages/BUILD\n"
@@ -2423,6 +2424,12 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         else:
             config_text += "\n" + preference
     overrides = ["Substitute: dsc:build_cmd " + command]
+    if buildd:
+        # OBS installs only the recipe closure, even when the frozen pool
+        # includes the passwd package that supplies groupadd and useradd.
+        if "passwd" not in lock_packages:
+            raise ValueError("No frozen passwd package for Launchpad builder setup")
+        overrides.append("Required: passwd")
     if ssl_dev:
         if "libssl3t64" not in lock_packages or "libssl-dev" in lock_packages:
             raise ValueError("OpenSSL control requires the runtime only")
@@ -2466,7 +2473,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         **({"changes_distribution": suite} if suite else {}),
         **({"dpkg_locale": "C.UTF-8"} if parser_locale else {}),
         "runtime_profile": runtime_profile,
-        **({"launchpad_user_environment": builder_env} if buildd else {}),
+        **({"launchpad_user_environment": builder_env, "builder_packages": ["passwd"]} if buildd else {}),
         "bootstrap_preinstall": bootstrap,
         **({"additional_setup_requirements": ["python3-pytest-runner"]} if setup_probe else {}),
         **({"additional_setup_requirements": ["libssl-dev"]} if ssl_dev else {}),
