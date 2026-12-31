@@ -36,7 +36,8 @@ def extract(stream, artifact, cid, run_url, mode, dest):
         raise ValueError(f"Artifact digest mismatch for {cid}")
     stream.seek(0)
     with zipfile.ZipFile(stream) as archive:
-        data = {name: archive.read(name) for name in FILES.intersection(archive.namelist())}
+        data = {name: archive.read(name) for name in archive.namelist()
+                if name in FILES or re.fullmatch(r"effective-buildconfig-baseline-[1-9][0-9]*\.txt", name)}
     report = json.loads(data["report.json"])
     if (report["case_id"] != cid or report.get("mode") != mode or report.get("run_url") != run_url
             or report.get("commit") != artifact["workflow_run"]["head_sha"]):

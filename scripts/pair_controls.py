@@ -3,6 +3,7 @@ from collections import Counter
 import csv
 import json
 from pathlib import Path
+import re
 import sys
 
 from pilot import case_path, read_json
@@ -12,6 +13,30 @@ from source_control import ARCH, plan
 def load(folder, name):
     path = folder / name
     return read_json(path) if path.is_file() else {}
+
+
+def build_command(folder, machine, report):
+    """Check the actual OBS directive across attempts, including launchers."""
+    paths = {p.stem.removeprefix("effective-buildconfig-"): p
+             for p in folder.glob("effective-buildconfig-baseline-*.txt")}
+    expected = {"baseline-1"} | {key.removeprefix("timing-") for key in report.get("timings", {})
+                                if re.fullmatch(r"timing-baseline-[1-9][0-9]*", key)}
+    if not expected.issubset(paths):
+        return None
+    commands = set()
+    for path in paths.values():
+        entries = re.findall(r"^[ \t]*Substitute:[ \t]+dsc:build_cmd[ \t]+(.+)$",
+                             path.read_text(encoding="utf-8"), re.MULTILINE)
+        if len(entries) != 1 or not entries[0].strip():
+            return None
+        command = entries[0]
+        layout = re.match(r"/usr/bin/setarch (\S+) -R ", command)
+        if layout:
+            if layout[1] != machine:
+                return None
+            command = "/usr/bin/setarch <native> -R " + command[layout.end():]
+        commands.add(command)
+    return commands.pop() if len(commands) == 1 else None
 
 
 def assess(cid, source, target):
@@ -26,6 +51,9 @@ def assess(cid, source, target):
     source_lock = load(source, "effective-lock-baseline-1.json")
     target_lock = load(target, "effective-lock-baseline-1.json")
     ss, ts = load(source, "runtime-settings.json"), load(target, "runtime-settings.json")
+    source_cmd = build_command(source, spec["source_arch"], s)
+    target_cmd = build_command(target, spec["target_arch"], t)
+    commands_aligned = source_cmd == target_cmd if source_cmd and target_cmd else None
     expected, _ = plan(target_lock.get("dependencies", []), dst, src)
     native = {(r["package"], r["version"]) for r in source_lock.get("dependencies", []) if r["arch"] != "all"}
     def shared(lock):
@@ -36,7 +64,7 @@ def assess(cid, source, target):
     target_ok = (t.get("mode") == "baseline" and t.get("status") == "matched"
                  and t.get("category") in ("historical_failure_reproduced", "isa_failure_reproduced")
                  and t.get("reference_sha256") == ta.get("reference_sha256") and bool(ta))
-    equal = bool(sa and sa == ta and ss and ss == ts and target_lock and
+    equal = bool(commands_aligned and sa and sa == ta and ss and ss == ts and target_lock and
                  sh.get("machine") == spec["source_arch"] and th.get("machine") == spec["target_arch"]
                  and source_lock.get("target_arch") == spec["source_arch"]
                  and target_lock.get("target_arch") == spec["target_arch"]
@@ -52,6 +80,8 @@ def assess(cid, source, target):
         outcome = "target_not_matched"
     elif not source_ok:
         outcome = s.get("category") if s.get("category", "").startswith("source_") and s.get("category") != "source_succeeded" else "source_unverified"
+    elif commands_aligned is None:
+        outcome = "missing_evidence"
     elif not equal or s.get("category") != "source_succeeded":
         outcome = "conditions_differ"
     elif raw.get("status") != "matched":
@@ -65,6 +95,7 @@ def assess(cid, source, target):
     return dict(case_id=cid, direction=src+"->"+dst, outcome=outcome,
                 source_native_success=bool(source_ok), target_matched=target_ok,
                 target_raw=raw.get("status"), conditions_aligned=equal,
+                build_commands_aligned=commands_aligned,
                 source_category=s.get("category"), missing_pins=proof.get("unresolved"),
                 source_diagnostics=s.get("source_failure_comparison", {}).get("comparison"),
                 source_profile=ss.get("runtime_profile"), target_profile=ts.get("runtime_profile"),

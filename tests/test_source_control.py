@@ -9,7 +9,7 @@ from unittest.mock import patch
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from pair_controls import assess
+from pair_controls import assess, build_command
 from collect_evidence import source_diagnostics
 from source_control import full_build_pins
 from fix_frozen_case import make_stub
@@ -20,6 +20,24 @@ from source_control import (archive_probe, common_archive, exact_repairs, kineti
 
 
 class Controls(unittest.TestCase):
+    def test_pair_command_requires_every_attempt_and_native_layout(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            a = folder / "effective-buildconfig-baseline-1.txt"
+            b = folder / "effective-buildconfig-baseline-2.txt"
+            report = {"timings": {"timing-baseline-2": {}}}
+            line = "Substitute: dsc:build_cmd /usr/bin/setarch aarch64 -R dpkg-buildpackage -B\n"
+            a.write_text(line)
+            self.assertIsNone(build_command(folder, "aarch64", report))
+            b.write_text(line)
+            self.assertEqual(build_command(folder, "aarch64", report),
+                             "/usr/bin/setarch <native> -R dpkg-buildpackage -B")
+            self.assertIsNone(build_command(folder, "x86_64", report))
+            b.write_text(line.replace("-B", "-b"))
+            self.assertIsNone(build_command(folder, "aarch64", report))
+            b.write_text(line * 2)
+            self.assertIsNone(build_command(folder, "aarch64", report))
+
     def test_source_diagnostic_overlap_requires_nonempty_exact_counts(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -313,6 +331,16 @@ class Controls(unittest.TestCase):
             proof = dict(case_id=cid, native_build_succeeded=True, source_arch="amd64",
                          validator_exit=0, build_exit_code=0, binaries=[dict(Architecture="amd64")])
             save(s/"source-verdict.json", proof)
+            self.assertEqual(assess(cid, s, t)["outcome"], "missing_evidence")
+            for folder in (s, t):
+                (folder / "effective-buildconfig-baseline-1.txt").write_text(
+                    "Substitute: dsc:build_cmd dpkg-buildpackage -B\n")
+            config = t / "effective-buildconfig-baseline-1.txt"
+            original = config.read_text()
+            config.write_text(original.replace("dpkg-buildpackage", "env LANG=C dpkg-buildpackage"))
+            self.assertEqual(assess(cid, s, t)["outcome"], "conditions_differ")
+            self.assertFalse(assess(cid, s, t)["build_commands_aligned"])
+            config.write_text(original)
             self.assertEqual(assess(cid, s, t)["outcome"], "paired")
             for profile in ("paired-archive", "paired-native-archive", "auto"):
                 for folder in (s, t):
