@@ -944,11 +944,14 @@ typedef int (*vfprintf_fn)(FILE *, const char *, va_list);
 typedef int (*vfprintf_chk_fn)(FILE *, int, const char *, va_list);
 typedef int (*fflush_fn)(FILE *);
 typedef ssize_t (*write_fn)(int, const void *, size_t);
+typedef size_t (*fwrite_fn)(const void *, size_t, size_t, FILE *);
 
 static vfprintf_fn real_vfprintf;
 static vfprintf_chk_fn real_vfprintf_chk;
 static fflush_fn real_fflush;
 static write_fn real_write;
+static fwrite_fn real_fwrite;
+static fwrite_fn real_fwrite_unlocked;
 static int target_process;
 static int target_section;
 static int row16_written;
@@ -1053,6 +1056,26 @@ ssize_t write(int fd, const void *data, size_t length)
         _exit(127);
     inspect_bytes(fd, data, length);
     return real_write(fd, data, length);
+}
+
+size_t fwrite(const void *data, size_t size, size_t count, FILE *stream)
+{
+    if (!real_fwrite)
+        real_fwrite = (fwrite_fn)dlsym(RTLD_NEXT, "fwrite");
+    if (!real_fwrite)
+        _exit(127);
+    inspect_bytes(stream == stdout ? STDOUT_FILENO : -1, data, size * count);
+    return real_fwrite(data, size, count, stream);
+}
+
+size_t fwrite_unlocked(const void *data, size_t size, size_t count, FILE *stream)
+{
+    if (!real_fwrite_unlocked)
+        real_fwrite_unlocked = (fwrite_fn)dlsym(RTLD_NEXT, "fwrite_unlocked");
+    if (!real_fwrite_unlocked)
+        _exit(127);
+    inspect_bytes(stream == stdout ? STDOUT_FILENO : -1, data, size * count);
+    return real_fwrite_unlocked(data, size, count, stream);
 }
 
 int fflush(FILE *stream)
