@@ -113,6 +113,20 @@ run_validator() {
             done
         ) >&2 &
         monitor_pid=$!
+    elif [[ "$(basename "$root")" == launchpad-noble-arm64-amd64-msolve-931635f4ebc2 ]]; then
+        (
+            while sleep 300; do
+                {
+                    printf '\n[buildbench] msolve process snapshot; elapsed=%ss\n' "$((SECONDS-started))"
+                    if [[ -f "$output/build.log" ]]; then
+                        tail -n 4 "$output/build.log" || true
+                    fi
+                    timeout 15s docker top "$container_name" -eo pid,ppid,etime,stat,args || true
+                } >> "$workspace/validator-msolve-process-$label.log" 2>&1
+                echo "[buildbench] msolve progress; elapsed=$((SECONDS-started))s" >&2
+            done
+        ) >&2 &
+        monitor_pid=$!
     fi
     set +e
     "${timeout_args[@]}" docker run --name "$container_name" --rm --network "$network_name" --privileged "${docker_args[@]}" \

@@ -16,6 +16,7 @@ HTML_XML_UTILS = "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84"
 GRUB2_SIGNED = "launchpad-focal-arm64-amd64-grub2-signed-cfe07d1b84a1"
 GIR2PAS = "launchpad-resolute-amd64-arm64-gir2pas-069f38ecdb7b"
 SPHDE = "launchpad-resolute-amd64-arm64-sphde-591617b87ae9"
+MSOLVE = "launchpad-noble-arm64-amd64-msolve-931635f4ebc2"
 LIBGOVIRT = "launchpad-plucky-amd64-arm64-libgovirt-627f7c04c776"
 QTCONTACTS = "launchpad-oracular-amd64-arm64-qtcontacts-sqlite-40ab5e5a848d"
 PYTHON_INTBITSET = "launchpad-noble-arm64-amd64-python-intbitset-0ede6db7f446"
@@ -890,6 +891,11 @@ def prepare(case_dir, runtime, settings):
         # build time was 9090 seconds. Keep the same test and leave a small
         # margin for the build steps before the stalled test starts.
         build["timeout_seconds"] = 9180
+    elif case_id == MSOLVE:
+        # The last official test output preceded the 9000-second idle kill by
+        # about 103 seconds of build work. Allow that setup and a margin while
+        # finishing before the hosted runner can disappear on a 4-hour wait.
+        build["timeout_seconds"] = 9600
     build["recipe"] = "input/" + Path(build["recipe"]).name
     manifest["patch_policy"]["allowed_paths"] = ["input/**"]
     write_json(runtime / "manifest.json", manifest)
