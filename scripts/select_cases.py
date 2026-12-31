@@ -234,7 +234,7 @@ if runtime_profile in {"source-mode-probe", "source-archive-probe", "source-full
                        "source-archive-native-probe", "source-archive-mode-probe", "source-recipe-probe", "source-tmpfs-probe",
                        "source-builder-probe", "source-pins-probe", "source-pins-mode-probe", "source-setup-probe",
                        "source-serial-probe", "source-no-lto-probe", "source-ssl-dev-probe",
-                       "source-gnat-link-probe"}:
+                       "source-gnat-link-probe", "source-history-auto"}:
     if side != "source":
         raise SystemExit("Source probes are restricted to source controls")
 elif runtime_profile not in {"auto", "paired-pool", "paired-archive", "paired-native", "paired-native-4",

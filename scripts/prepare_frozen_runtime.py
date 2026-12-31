@@ -1813,8 +1813,9 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     no_lto = runtime_profile == "source-no-lto-probe"
     ssl_dev = runtime_profile == "source-ssl-dev-probe"
     gnat_link = runtime_profile == "source-gnat-link-probe"
+    source_history_auto = runtime_profile == "source-history-auto"
     source_probe = mode_probe or source_native or setup_probe or no_lto or ssl_dev or gnat_link or runtime_profile in (
-        "source-archive-probe", "source-pins-probe")
+        "source-archive-probe", "source-pins-probe", "source-history-auto")
     if source_probe and side != "source":
         raise ValueError("A source probe cannot run as a target baseline")
     if full_probe and historical["mode"] != "-B":
@@ -1848,7 +1849,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         flags = [*flags, "--changes-option=-DDistribution=" + suite]
     effective_mode = historical["mode"]
     source_history = None
-    if side == "source" and runtime_profile == "auto":
+    if side == "source" and source_history_auto:
         # Launchpad's successful native build logs record the build entry point
         # for the source architecture.  In these cases it is the opposite of
         # the target's failed invocation (arch-only -B versus all -b), so using
@@ -1907,7 +1908,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     # architecture. Keep the recorded environment: replay_case controls the
     # additional wrappers, while historical resource values remain explicit
     # in the settings and are compared with the target evidence.
-    source_auto = side == "source" and runtime_profile == "auto"
+    source_auto = side == "source" and runtime_profile in ("auto", "source-history-auto")
     replay_case = None if native_probe or source_auto else case_id
     if runtime_profile == "source-tmpfs-probe":
         if case_id != "launchpad-questing-arm64-amd64-inetutils-4a8b233bde7d":
