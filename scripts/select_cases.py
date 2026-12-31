@@ -250,7 +250,8 @@ elif runtime_profile in {"source-mode-probe", "source-archive-probe", "source-fu
     if side != "source":
         raise SystemExit("Source probes are restricted to source controls")
 elif runtime_profile not in {"auto", "paired-pool", "paired-archive", "paired-native", "paired-native-4",
-                             "paired-native-buildd", "paired-native-archive", "paired-native-one-cpu"}:
+                             "paired-native-buildd", "paired-native-archive", "paired-native-one-cpu",
+                             "paired-native-cpu0"}:
     if len(selected_ids) != 1:
         raise SystemExit("命名 runtime profile 每次只能用于一个 case")
     variants = CASES[selected_ids[0]].get("variants") or {}

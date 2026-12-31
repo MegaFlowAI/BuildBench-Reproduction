@@ -38,6 +38,7 @@
 | `paired-pool` | 两端同时补齐同版 LLVM、PCI 或 t64 等原生依赖，不覆盖旧版本 | 需两端重跑并通过原有配对检查 |
 | `paired-native` | 沿用冻结版本、历史构建模式和并行度，两端均移除目标端调度、资源限制和测试辅助设置 | 必须重新验证目标错误。目标端成功属于 `unexpected_success` |
 | `paired-native-4` | 同上，但两端均使用四并行 | 改变历史并行度时单列为 `paired_parallelism_control` |
+| `paired-native-cpu0` | 双端容器均绑定到逻辑核 0，保留原始并行参数和测试命令。`paired-native-one-cpu` 只限制 CPU 时间，允许多核短时并发 | 用于验证调度敏感性。须在相同配置下分别核验目标诊断和源端产物 |
 | `paired-native-buildd` | 在两端按官方 User Environment 核实 buildd 的 UID、GID、语言、HOME、PATH 和并行度，用该普通用户运行原始构建 | 保留两端的身份与环境证据；不复制虚拟的 schroot 会话或 APT 配置 |
 | `paired-archive` | 对已核实的 Proposed 版本缺口，两端同时采用同期归档版本 | 通过时为 `paired_archive_control`，不计原始条件配对 |
 | `source-mode-probe` / `source-archive-probe` | 只在源端切换 `-b/-B` 或采用同期归档补缺 | 仅作对照 |

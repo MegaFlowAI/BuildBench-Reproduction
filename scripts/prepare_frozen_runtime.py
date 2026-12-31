@@ -1805,7 +1805,8 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
                                      "source-archive-mode-probe"} or full_probe or recipe_probe
     builder_probe = runtime_profile == "source-builder-probe"
     buildd = runtime_profile in {"paired-native-buildd", "paired-native-archive"}
-    paired_native = buildd or runtime_profile in {"paired-native", "paired-native-4", "paired-native-one-cpu"}
+    paired_native = buildd or runtime_profile in {
+        "paired-native", "paired-native-4", "paired-native-one-cpu", "paired-native-cpu0"}
     serial_probe = runtime_profile == "source-serial-probe"
     source_native = runtime_profile in {"source-native-probe", "source-archive-native-probe",
                                         "source-tmpfs-probe"} or builder_probe or serial_probe
@@ -1977,6 +1978,10 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     if runtime_profile == "paired-native-one-cpu":
         # Bound available CPU time while retaining the historical make -j and all tests.
         conditions["cpus"] = 1
+    if runtime_profile == "paired-native-cpu0":
+        # A quota can still execute several workers simultaneously. Bind both
+        # native builds to one logical CPU without changing make or test flags.
+        conditions["cpuset"] = "0"
     if native_probe and case_id == HTML_XML_UTILS:
         bootstrap = ["coreutils-from-uutils", "rust-coreutils"]
         build_engine = "none"
