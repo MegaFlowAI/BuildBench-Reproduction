@@ -1159,6 +1159,14 @@ int main(void) {
             config = next((runtime / "config").glob("*buildconfig")).read_text()
             self.assertIn("Substitute: dsc:build_cmd rm -f /usr/bin/wget /bin/wget && dpkg-buildpackage", config)
             self.assertEqual(pilot.read_json(settings)["omitted_nonhistorical_fallback"]["package"], "wget")
+            source = root / "native"
+            (source / "input").mkdir(parents=True)
+            shutil.copytree(original / "config", source / "config")
+            native_settings = root / "native-settings.json"
+            prepare_frozen_runtime.prepare(case, source, native_settings, side="source")
+            self.assertEqual(next((source / "config").glob("*buildconfig")).read_text(), config)
+            self.assertEqual(pilot.read_json(source / "config/dependency-lock.json"), recorded)
+            self.assertEqual(pilot.read_json(native_settings), pilot.read_json(settings))
 
     def test_python_intbitset_omits_nonhistorical_wget_fallback(self):
         cid = "launchpad-noble-arm64-amd64-python-intbitset-0ede6db7f446"

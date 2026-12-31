@@ -77,9 +77,6 @@ class HistoricalTestRuntimeTests(unittest.TestCase):
             self.assertNotIn("wget", [item["package"] for item in lock["dependencies"]])
             self.assertFalse((runtime / "input/buildbench-runtime").exists())
 
-    def test_sdpa_removes_both_wget_paths_for_recorded_missing_command(self):
-        # The frozen image may expose the same executable through both paths.
-        self.assertIn("rm -f /usr/bin/wget /bin/wget &&", "rm -f /usr/bin/wget /bin/wget && dpkg-buildpackage")
     def test_buildd_requires_recorded_nonroot_identity_and_parallelism(self):
         header = """User Environment
 ----------------
