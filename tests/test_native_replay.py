@@ -23,6 +23,21 @@ def matrix(side, profile):
 
 
 class NativeReplayTests(unittest.TestCase):
+    def test_full_binary_control_only_expands_arch_only_builds(self):
+        history = json.loads((ROOT / "cases/source-build-history.json").read_text())
+        cases = json.loads((ROOT / "cases.json").read_text())
+        valid = next(c for c, h in history.items() if h.get("mode") == "-b"
+                     and h["status"] == "successful" and cases[c]["mode"] == "-B")
+        invalid = next(c for c in cases if cases[c]["mode"] == "-b")
+        for side in ("source", "target"):
+            cmd = [sys.executable, "scripts/select_cases.py", valid, "auto", "paired-binary-probe", side]
+            result = json.loads(subprocess.check_output(cmd, cwd=ROOT))
+            self.assertEqual(result["include"][0]["case"], valid)
+            cmd[2] += "," + invalid
+            bad = subprocess.run(cmd, cwd=ROOT, capture_output=True)
+            self.assertNotEqual(bad.returncode, 0)
+            self.assertIn(b"arch-only target", bad.stderr)
+
     def test_late_artifacts_and_first_attempt_only(self):
         pages = [{"artifacts": [{"name": f"build-log-{i}", "expired": False}
                                 for i in range(100)]} for _ in range(3)]

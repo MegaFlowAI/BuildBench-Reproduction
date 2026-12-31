@@ -1821,9 +1821,16 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         "source-archive-probe", "source-pins-probe", "source-history-auto")
     if source_probe and side != "source":
         raise ValueError("A source probe cannot run as a target baseline")
+    # This shared control can only expand scope. Never drop indep packages
+    # or tests from an original full build.
+    if runtime_profile == "paired-binary-probe":
+        if historical["mode"] != "-B":
+            raise ValueError("Full binary control requires an arch-only target")
+        mode_probe = True
     if full_probe and historical["mode"] != "-B":
         raise ValueError("A full build probe requires an arch-only target")
-    custom = not source_probe and not paired_native and runtime_profile not in ("auto", "paired-pool", "paired-archive")
+    custom = not source_probe and not paired_native and runtime_profile not in (
+        "auto", "paired-pool", "paired-archive", "paired-binary-probe")
     if custom and runtime_profile not in variants:
         raise ValueError(f"unknown runtime profile for {case_id}: {runtime_profile}")
     jobs = historical["jobs"]

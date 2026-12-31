@@ -242,6 +242,12 @@ if runtime_profile == "native-replay":
         if (cid not in CASES or entry["profile"] not in allowed or
                 not isinstance(entry.get("source_run"), int) or entry["source_run"] <= 0):
             raise SystemExit(f"Invalid native replay entry: {cid}")
+elif runtime_profile == "paired-binary-probe":
+    history = read_json(ROOT / "cases/source-build-history.json")
+    for cid in selected_ids:
+        source = history.get(cid, {})
+        if CASES[cid]["mode"] != "-B" or source.get("status") != "successful" or source.get("mode") != "-b":
+            raise SystemExit(f"Expected an arch-only target and successful full native build: {cid}")
 elif runtime_profile in {"source-mode-probe", "source-archive-probe", "source-full-probe", "source-native-probe",
                        "source-archive-native-probe", "source-archive-mode-probe", "source-recipe-probe", "source-tmpfs-probe",
                        "source-builder-probe", "source-pins-probe", "source-pins-mode-probe", "source-setup-probe",
