@@ -85,6 +85,14 @@ def plan(records, target, source):
                 and re.match(r"^(11|12)[.-]", r["version"])):
             want[("libhwasan0", r["version"])] = r
             changes.append([None, "libhwasan0"])
+        if (source == "arm64" and name in {"libgcc-11-dev", "libgcc-12-dev"}
+                and "libhwasan0" not in names and ("libhwasan0", r["version"]) not in want):
+            # GCC's ARM64 development package declares libhwasan0 directly;
+            # some frozen locks omit libgomp1, so the older trigger above
+            # never saw this edge. The exact same-version native runtime is
+            # available in the dated archive and must be part of the closure.
+            want[("libhwasan0", r["version"])] = r
+            changes.append([name, "libhwasan0"])
     # libgcc-N-dev on amd64 requires the matching quad-precision runtime.
     if source == "amd64":
         runtimes = [r for r in records if r["package"] == "libgomp1"]
