@@ -740,6 +740,13 @@ def prepare(root, runtime, work):
             raise ValueError("GCC-15 source control recovered no Rust toolchain for Preinstall")
     else:
         rust_preinstall = []
+    if rust_preinstall:
+        config_text = config.read_text(encoding="utf-8").rstrip()
+        config.write_text(
+            config_text + "\nPreinstall: " + " ".join(rust_preinstall)
+            + "\nExpandFlags: preinstallexpand\n",
+            encoding="utf-8",
+        )
     # This local 'all' bootstrap package contains target ELF binaries. Let
     # OBS preinstall the native frozen coreutils already in the source pool.
     shim = "zzzz-buildbench-essential-shim"
@@ -786,9 +793,6 @@ def prepare(root, runtime, work):
         exceptions.append({"additional_abi_dependencies": abi_changes})
     if settings.get("runtime_source_patch"):
         exceptions.append("target runtime modifies source")
-    if rust_preinstall:
-        overrides.append("Preinstall: " + " ".join(rust_preinstall))
-        overrides.append("ExpandFlags: preinstallexpand")
     if "-python-biopython-" in cid or settings["reproduction_conditions"].get("go_test_runtime"):
         exceptions.append("target x86 emulator cannot be used on arm64")
     if "-grub2-signed-" in cid:
