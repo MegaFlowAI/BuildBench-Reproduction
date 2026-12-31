@@ -1916,6 +1916,11 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     # in the settings and are compared with the target evidence.
     source_auto = side == "source" and runtime_profile in ("auto", "source-history-auto")
     replay_case = None if native_probe or source_auto else case_id
+    # These controls apply equally to both native process trees. No test
+    # launcher, emulator or fault condition is involved.
+    share_controls = replay_case is not None or runtime_profile == "auto"
+    shared_layout = share_controls and case_id in {HIPPOMOCKS, XSIMD}
+    shared_output = share_controls and case_id in {GLOBALPLATFORM, GTK3BINDINGS, LIBUNWIND}
     use_tmpfs = runtime_profile == "source-tmpfs-probe" or (
         source_history_auto and case_id == "launchpad-questing-arm64-amd64-inetutils-4a8b233bde7d")
     if use_tmpfs:
@@ -2066,20 +2071,20 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     elif replay_case == MSOLVE:
         command = msolve_test_order_command(runtime, command)
         conditions["attempts"] = 1
-    elif replay_case in {GLOBALPLATFORM, GTK3BINDINGS, LIBUNWIND}:
+    elif shared_output:
         # Preserve parallelism; prevent another target's partial stdout line
         # from swallowing the linker or FreePascal exit diagnostic.
         command = "env MAKEFLAGS=--output-sync=target " + command
-    elif replay_case == HIPPOMOCKS:
-        # Align address layout across native arm64 replays of the same test.
-        command = "/usr/bin/setarch aarch64 -R " + command
-    elif replay_case == XSIMD:
+    elif shared_layout:
         # xsimd 14's common mask() reads its local bool buffer before a
         # generated store initializes all bytes. The observed mask changes
         # with process address layout (2, 10, or 14). Disabling ASLR keeps the
         # unmodified test's diagnostics deterministic without changing its
         # compiler flags, source, or expected values.
-        command = "/usr/bin/setarch aarch64 -R " + command
+        cpu = read_json(case_dir / "case.json")["platform"][side + "_arch"]
+        if cpu not in {"x86_64", "aarch64"}:
+            raise ValueError("Unexpected native build architecture")
+        command = f"/usr/bin/setarch {cpu} -R " + command
     elif replay_case == LIBSELINUX:
         command = libselinux_command(runtime, command)
         conditions.update({"attempts": 1})
@@ -2438,8 +2443,8 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
             if case_id == LIBUNWIND else
             "GNU make --output-sync=target groups parallel FreePascal output without changing -j8"
             if case_id == GTK3BINDINGS else
-            "setarch aarch64 -R for the build process tree; experimental fixed address layout"
-            if case_id in {HIPPOMOCKS, XSIMD} else
+            "setarch native -R for the build process tree; experimental fixed address layout"
+            if shared_layout else
             "Automake order-only prerequisites for the short nf tests; "
             "preserve -j4, concurrent eco11/chgvar and the 9000-second idle limit"
             if case_id == MSOLVE else
@@ -2617,6 +2622,8 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
             "runtime_test_order_adjustment",
             "runtime_thread_priority_window",
         ):
+            if key == "runtime_scheduler_perturbation" and (shared_layout or shared_output):
+                continue
             if details.get(key) is not None:
                 details[key] = None
     if native_probe:

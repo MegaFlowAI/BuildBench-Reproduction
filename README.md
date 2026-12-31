@@ -30,7 +30,8 @@
 
 | runtime_profile | 适用范围 | 如何统计 |
 | --- | --- | --- |
-| `auto` | 默认冻结环境 | 按逐例证据核验 |
+| `auto` | 默认冻结环境，源端沿用目标构建入口。xsimd 和 hippomocks 两端均固定原生进程地址布局 | 按逐例证据核验 |
+| `source-history-auto` | 仅限有源端成功记录的用例。按原生历史日志选择 `-B` 或 `-b`，同步解析对应依赖，按可用记录恢复版本和构建用户 | 作为历史对照单列。汇总的 `native_build_succeeded` 统计已验证的原生包成功例数，`matched` 仅统计无例外通过数 |
 | `paired-pool` | 两端同时补齐同版 LLVM、PCI 或 t64 等原生依赖，不覆盖旧版本 | 需两端重跑并通过原有配对检查 |
 | `paired-native` | 沿用冻结版本、历史构建模式和并行度，两端均移除目标端调度、资源限制和测试辅助设置 | 必须重新验证目标错误。目标端成功属于 `unexpected_success` |
 | `paired-native-4` | 同上，但两端均使用四并行 | 改变历史并行度时单列为 `paired_parallelism_control` |
