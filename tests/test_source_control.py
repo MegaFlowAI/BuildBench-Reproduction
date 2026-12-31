@@ -20,6 +20,21 @@ from source_control import (archive_probe, common_archive, exact_repairs, kineti
 
 
 class Controls(unittest.TestCase):
+    def test_rules_failure_requires_actual_build_and_nonzero_exit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "target-failure.log.gz").write_bytes(gzip.compress(b"reference\n"))
+            log = root / "result-baseline-1-test/build.log.gz"
+            log.parent.mkdir()
+            started = b"[   74s] dpkg-buildpackage: info: source package example\n"
+            failed = b"[  595s] dpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\n"
+            for data in (failed, started, started + failed.replace(b"status 2", b"status 0"),
+                         started + failed + started, b"nothing provides libexample\n"):
+                log.write_bytes(gzip.compress(data))
+                self.assertIsNone(source_diagnostics("example", root)["rules_failure"])
+            log.write_bytes(gzip.compress(started + failed))
+            self.assertEqual(source_diagnostics("example", root)["rules_failure"], {"target": "binary", "exit": 2})
+
     def test_native_closure_pins_all_bytes_and_real_dependency_edges(self):
         source = [dict(package=name, arch=arch, filename=name, version="1", sha256="0" * 64)
                   for name, arch in [("parent", "amd64"), ("extra", "amd64"), ("common", "all")]]

@@ -53,6 +53,10 @@ def main():
         else:
             values = f"{len(r.get('timings', {})) or '-'} | {r.get('test_invocations', '-')}"
         category = r["category"]
+        if source and "dependency_resolution" in (proof.get("failed_stages") or []):
+            failure = (r.get("source_failure_comparison") or {}).get("rules_failure")
+            if failure:
+                category += f"（阶段冲突，日志中 debian/rules {failure['target']} 退出 {failure['exit']}）"
         if r.get("adjudication_method"):
             category += " (" + r["adjudication_method"] + ")"
         lines.append(f"| {r['case_id']} | {r.get('runtime_profile') or '-'} | {category} | {values} | {r.get('wall_seconds')} |")

@@ -5,6 +5,7 @@ import gzip
 import json
 import os
 import platform
+import re
 import shutil
 import subprocess
 import tempfile
@@ -70,6 +71,23 @@ def receptor_rejudgement(case_id, evidence, verdict):
     return verdict, adjudication
 
 
+def packaging_failure(log):
+    """Identify an executed debian/rules target without changing the validator verdict."""
+    started = False
+    failure = None
+    with log.open(encoding="utf-8", errors="replace") as lines:
+        for line in lines:
+            if line.startswith("dpkg-buildpackage: info: source package "):
+                started, failure = True, None
+            if started and line.startswith("dpkg-buildpackage: error: debian/rules "):
+                match = re.fullmatch(r"dpkg-buildpackage: error: debian/rules "
+                                     r"((?:binary|build)(?:-arch|-indep)?) subprocess returned exit status ([1-9]\d*)",
+                                     line.strip())
+                if match:
+                    failure = {"target": match[1], "exit": int(match[2])}
+    return failure
+
+
 def source_diagnostics(case_id, evidence):
     """Compare messages only. Never infer a successful build or ISA cause."""
     from compare_failure_log import clean_to_file, fingerprints
@@ -84,6 +102,7 @@ def source_diagnostics(case_id, evidence):
             clean_to_file(path, clean)
             return fingerprints(clean, None, case_id=case_id)
         official, native = messages(reference), messages(logs[0])
+        rules_failure = packaging_failure(clean)
     common = official & native
     if not official:
         comparison = "empty_reference"
@@ -95,7 +114,7 @@ def source_diagnostics(case_id, evidence):
         comparison = "no_overlap"
     def count(counter):
         return sum(counter.values())
-    return dict(comparison=comparison, official=count(official), source=count(native),
+    return dict(comparison=comparison, rules_failure=rules_failure, official=count(official), source=count(native),
                 shared=count(common), missing=count(official - native), extra=count(native - official))
 
 
