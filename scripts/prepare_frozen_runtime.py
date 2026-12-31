@@ -1833,10 +1833,11 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         # The four-vCPU runner was oversubscribed by the recorded -j8. Keep
         # one compiler job per hardware thread for this multi-target GCC build.
         jobs = 4
-    if builder_probe:
+    builder_jobs = {HTML_XML_UTILS: 4, "launchpad-resolute-amd64-arm64-libsieve-3aad69166304": 4,
+                    LIBSELINUX: 8, RECEPTOR: 4}
+    if builder_probe or (source_history_auto and case_id in builder_jobs):
         # DEB_BUILD_OPTIONS from the corresponding successful Launchpad logs.
-        jobs = {HTML_XML_UTILS: 4, "launchpad-resolute-amd64-arm64-libsieve-3aad69166304": 4,
-                LIBSELINUX: 8, RECEPTOR: 4}[case_id]
+        jobs = builder_jobs[case_id]
     if type(jobs) is not int or jobs < 1:
         raise ValueError("Invalid historical build parallelism")
     flags, command_source = build_flags(case_dir / "logs/target-failure.log", historical["mode"])
@@ -1915,7 +1916,9 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     # in the settings and are compared with the target evidence.
     source_auto = side == "source" and runtime_profile in ("auto", "source-history-auto")
     replay_case = None if native_probe or source_auto else case_id
-    if runtime_profile == "source-tmpfs-probe":
+    use_tmpfs = runtime_profile == "source-tmpfs-probe" or (
+        source_history_auto and case_id == "launchpad-questing-arm64-amd64-inetutils-4a8b233bde7d")
+    if use_tmpfs:
         if case_id != "launchpad-questing-arm64-amd64-inetutils-4a8b233bde7d":
             raise ValueError("The filesystem control is scoped to inetutils")
         # OBS creates its chroot, including /dev/null, under the container's
@@ -1963,7 +1966,8 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         FENICS, COWSQL, GNOME_SHELL, QTORGANIZER_EDS, RECEPTOR, CONTAINERS_STORAGE, PYTHON_APT,
     }:
         # Use the native builder account without any target-only test helpers.
-        command = unprivileged_build_command(runtime, command)
+        before_su = "rm -f /etc/apt/sources.list\n" if case_id == PYTHON_APT else ""
+        command = unprivileged_build_command(runtime, command, before_su=before_su)
         conditions["build_user"] = "abuild"
     if runtime_profile == "paired-native-one-cpu":
         # Bound available CPU time while retaining the historical make -j and all tests.
@@ -2040,7 +2044,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         command = pyinstrument_command(runtime, command)
         test_order_adjustment = "CPython 3.14: yield 2 ms during first profiler installation in test_multiple_contexts"
         conditions["attempts"] = 1
-    elif replay_case == OPENTELEMETRY_CPP:
+    elif case_id == OPENTELEMETRY_CPP and (replay_case or source_auto):
         # The frozen gRPC CMake export points to /include, which is absent in
         # the OBS chroot. Expose the existing headers at that recorded path.
         command = "ln -s /usr/include /include && " + command
@@ -2399,7 +2403,8 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
            if replay_case == EZTRACE and side == "source" else {}),
         "frozen_jobs": build["jobs"],
         "historical_jobs": jobs,
-        **({"target_recorded_jobs": historical["jobs"]} if builder_probe or paired_native or serial_probe else {}),
+        **({"target_recorded_jobs": historical["jobs"]}
+           if builder_probe or paired_native or serial_probe or jobs != historical["jobs"] else {}),
         "build_mode": effective_mode,
         **({"recorded_build_mode": historical["mode"]} if mode_probe else {}),
         **({"source_historical_build_mode": source_history} if source_history else {}),
@@ -2621,7 +2626,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
             details["omitted_target_probe"] = "native source without target replay helpers or resource overrides"
     if case_id == "launchpad-questing-arm64-amd64-inetutils-4a8b233bde7d":
         details["temporary_filesystem"] = "runner default" if native_probe else "seeded ext4"
-    if runtime_profile == "source-tmpfs-probe":
+    if use_tmpfs:
         details["temporary_filesystem"] = "tmpfs"
         details["omitted_target_probe"] = "native source with tmpfs instead of the target filesystem"
     write_json(settings, details)
