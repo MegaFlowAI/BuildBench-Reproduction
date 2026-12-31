@@ -2060,12 +2060,14 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     if gnat_link:
         if historical["packages"].get("gcc-15-source") != "15-20250329-1ubuntu1":
             raise ValueError("GNAT link control requires the inspected GCC 15 source revision")
-        # gcc/ada/gcc-interface/Makefile.in uses GCC_LINK_FLAGS for host tools.
-        # Pass a plain recursive-make assignment.  The previous escaped
-        # whitespace form was kept as one literal MAKEFLAGS token and did
-        # not reach the GNAT submake, so the real linker command still used
-        # the distro default PIE mode.
-        flag_control = {"MAKEFLAGS": "-e GCC_LINK_FLAGS=-no-pie"}
+        # MAKEOVERRIDES is cleared in the GCC submakes. A global make -e
+        # also replaces the cross target with the host and enables Rust.
+        # Limit this diagnostic control to the two GNAT host tool links.
+        helper = runtime / "input/buildbench-gnat.mk"
+        helper.write_text(
+            "gnatmake-re gnatlink-re: private override GCC_LINK_FLAGS += -no-pie\n",
+            encoding="utf-8")
+        flag_control = {"MAKEFILES": "/usr/src/packages/SOURCES/" + helper.name}
     if flag_control:
         command = shlex.join(["env", *(f"{k}={v}" for k, v in flag_control.items())]) + " " + command
     # Both Launchpad logs set UTF-8. OBS may reset the outer container's

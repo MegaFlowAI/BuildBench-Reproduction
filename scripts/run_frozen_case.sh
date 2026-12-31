@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
+# run_validator runs inside command substitution; stop on preparation errors.
+shopt -s inherit_errexit
 
 case_dir=$(realpath "$1")
 mkdir -p "$2"

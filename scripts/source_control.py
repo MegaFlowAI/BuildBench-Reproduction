@@ -614,105 +614,6 @@ def prepare(root, runtime, work):
     dest = old.with_name(old.name.removesuffix(target) + source)
     dest.mkdir()
     wanted, changes = plan(lock["dependencies"], target, source)
-    if cid == "launchpad-plucky-amd64-arm64-gcc-15-cross-26cf66d777b8" and source == "amd64":
-        # gcc-15-cross enables the Rust front end during its host configure.
-        # The original arm64 buildd image had Cargo preinstalled outside the
-        # recorded binary lock, while the native amd64 runner does not.
-        # Recover the exact same-series native toolchain family from the
-        # frozen Plucky amd64 oxigraph donor; every row is SHA-verified by
-        # reuse() below and is retained in the source lock.
-        donor = "launchpad-plucky-arm64-amd64-oxigraph-d2a66910f101"
-        donor_arch, donor_asset = frozen_cases()[donor]
-        if donor_arch != source:
-            raise ValueError("GCC-15 Cargo donor has the wrong architecture")
-        donor_lock = read_json(donor_asset.parent / "config/dependency-lock.json")
-        toolchain = {
-            row["package"]: row for row in donor_lock["dependencies"]
-            if row["arch"] == source and (
-                row["package"] in {"cargo", "rustc", "libllvm19",
-                                      "llvm", "llvm-runtime"}
-                or row["package"].startswith(("cargo-", "rustc-",
-                                                   "libstd-rust-", "llvm-19"))
-            )
-        }
-        for row in toolchain.values():
-            key = row["package"], row["version"]
-            if key not in wanted:
-                wanted[key] = None
-                changes.append(["native_rust_toolchain", row["package"]])
-        # Cargo itself has a runtime dependency that is absent from the GCC
-        # cross package's Build-Depends. Recover the same dated native curl
-        # provider from the donor lock so OBS can expand the Preinstall set.
-        for row in donor_lock["dependencies"]:
-            if row["arch"] == source and row["package"] in {
-                    "libcurl3t64-gnutls", "libcurl4t64", "libgit2-1.8",
-                    "libssh2-1t64", "libedit2", "libpfm4", "libbrotli1",
-                    "libgnutls30t64", "libnghttp2-14", "libpsl5t64",
-                    "librtmp1", "libzstd1", "libldap2", "libnettle8t64",
-                    "libhogweed6t64", "libidn2-0", "libunistring5", "libunistring2",
-                    "libp11-kit0", "libtasn1-6", "libffi8", "libkeyutils1",
-                    "libk5crypto3", "libcom-err2"}:
-                key = row["package"], row["version"]
-                if key not in wanted:
-                    wanted[key] = None
-                    changes.append(["native_rust_toolchain", row["package"]])
-        # The donor is the same Plucky snapshot and carries the complete
-        # native library universe needed by Cargo/LLVM. Include its lib* rows
-        # so OBS can solve the closure from frozen, SHA-verified packages
-        # instead of failing one transitive library at a time.
-        for row in donor_lock["dependencies"]:
-            if row["arch"] == source and row["package"].startswith("lib"):
-                key = row["package"], row["version"]
-                if key not in wanted:
-                    wanted[key] = None
-                    changes.append(["native_rust_library_closure", row["package"]])
-        # A few curl/LDAP dependencies are Architecture: all (for example
-        # libldap-common) and therefore belong in the shared pool rather than
-        # the native source-architecture directory.
-        all_dir = next(runtime / d for d in build["dependency_dirs"] if d.endswith("-all"))
-        for row in donor_lock["dependencies"]:
-            if row["arch"] == "all" and row["package"] in {"libldap-common"}:
-                key = row["package"], row["version"]
-                if key in {(r["package"], r["version"]) for r in lock["dependencies"]}:
-                    continue
-                original = old / row["filename"] if (old / row["filename"]).is_file() else None
-                pair = acquire(key, original, "all", all_dir, snapshot, None, blocked)
-                if pair:
-                    lock["dependencies"].append(pair[0])
-                    changes.append(["native_rust_shared_library", row["package"]])
-        for row in donor_lock["dependencies"]:
-            if row["arch"] == source and row["package"] in {
-                    "libgssapi-krb5-2", "libkrb5-3", "libkrb5support0"}:
-                key = row["package"], row["version"]
-                if key not in wanted:
-                    wanted[key] = None
-                    changes.append(["native_rust_toolchain", row["package"]])
-        # Follow the donor's exact Depends/Pre-Depends closure. Cargo and
-        # LLVM have a long chain of runtime libraries; importing only the
-        # first visible error makes every run fail one package later. Every
-        # row remains SHA-verified by the normal acquire/reuse path.
-        donor_rows = {(r["package"], r["version"]): r for r in donor_lock["dependencies"]
-                      if r["arch"] == source}
-        donor_files = {r["filename"]: p for p in (donor_asset.parent / "dependencies").rglob("*.deb")
-                       for r in donor_lock["dependencies"] if r["filename"] == p.name}
-        queue = [k for k in wanted if k in donor_rows]
-        seen = set(queue)
-        while queue:
-            key = queue.pop()
-            row = donor_rows.get(key)
-            path = donor_files.get(row["filename"]) if row else None
-            if not path:
-                continue
-            meta = fields(path, "Depends", "Pre-Depends")
-            for dep in re.findall(r"(?:^|,\s*)([a-z0-9+.-]+)(?:\s*\([^)]*\))?",
-                                  ", ".join(meta.values())):
-                candidate = next((k for k in donor_rows if k[0] == dep), None)
-                if candidate and candidate not in wanted:
-                    wanted[candidate] = None
-                    changes.append(["native_rust_toolchain_dep", dep])
-                if candidate and candidate not in seen:
-                    seen.add(candidate)
-                    queue.append(candidate)
     repairs = read_json(ROOT / "cases/integrity-repairs.json")
     # Version replacements (e.g. the Focal libpsl fallback) describe a local
     # incompatibility, not corrupt bytes on newer releases.
@@ -813,30 +714,6 @@ def prepare(root, runtime, work):
         # Keep missing original pins visible even if a different build succeeded.
         exceptions.append({"source_archive_probe": drift})
     config = runtime / build["buildconfig"]
-    # gcc-15-cross invokes the Rust front end from the package build, but its
-    # Debian metadata does not pull Cargo into the frozen OBS chroot. The
-    # original arm64 buildd had this toolchain preinstalled outside the
-    # recorded lock. We recover the exact, SHA-verified native packages
-    # above; make their installation explicit for the source control.
-    if cid == "launchpad-plucky-amd64-arm64-gcc-15-cross-26cf66d777b8" and source == "amd64":
-        rust_preinstall = sorted({
-            name for name, _version in wanted
-            if name in {"cargo", "rustc", "libllvm19", "llvm", "llvm-runtime"}
-            or name.startswith(("cargo-", "rustc-", "libstd-rust-", "llvm-19"))
-        })
-        if not rust_preinstall:
-            raise ValueError("GCC-15 source control recovered no Rust toolchain for Preinstall")
-    else:
-        rust_preinstall = []
-    if rust_preinstall:
-        config_text = config.read_text(encoding="utf-8").rstrip()
-        lines = config_text.splitlines()
-        insert_at = next((i for i, line in enumerate(lines) if line == "Repotype: debian"), len(lines))
-        lines[insert_at:insert_at] = [
-            "Preinstall: " + " ".join(rust_preinstall),
-            "ExpandFlags: preinstallexpand",
-        ]
-        config.write_text("\n".join(lines) + "\n", encoding="utf-8")
     # This local 'all' bootstrap package contains target ELF binaries. Let
     # OBS preinstall the native frozen coreutils already in the source pool.
     shim = "zzzz-buildbench-essential-shim"
