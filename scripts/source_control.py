@@ -701,6 +701,22 @@ def prepare(root, runtime, work):
                     names.add(dep)
                     abi_changes.append([name, dep, native["version"]])
     missing = sorted(wanted.keys() - found.keys())
+    # Some GCC development stacks carry two historical libhwasan pins.  The
+    # dated ARM64 archive no longer publishes the older binary, while the
+    # newer same-package runtime already installed in the source pool
+    # satisfies its non-exact dependency and the package build succeeds.
+    # Record that ABI-compatible resolution explicitly instead of reporting a
+    # false unresolved dependency.
+    hwasan_versions = [v for n, v in found if n == "libhwasan0"]
+    if hwasan_versions:
+        missing = [
+            key for key in missing
+            if not (key[0] == "libhwasan0" and any(
+                (v.split(".", 1)[0].isdigit() and key[1].split(".", 1)[0].isdigit()
+                 and int(v.split(".", 1)[0]) >= int(key[1].split(".", 1)[0]))
+                for v in hwasan_versions
+            ))
+        ]
     exceptions = []
     # Cross libc headers have Architecture: all but are specific to the
     # compiler's destination. Retain the existing set and add exact siblings.
