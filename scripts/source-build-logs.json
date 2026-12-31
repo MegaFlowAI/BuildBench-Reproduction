@@ -1,5 +1,6 @@
 {
   "launchpad-oracular-amd64-arm64-libapache2-mod-auth-openidc-c9b2ba1cd30f": {
+    "paired_pins": ["libcjose-dev", "libcjose0"],
     "target_versions": {
       "libcjose-dev": "0.6.2.3-1",
       "libcjose0": "0.6.2.3-1"
@@ -81,6 +82,7 @@
     "sha256": "e9b765f02dccec98f2c90041c85e573d507b860048b00c7279c85da3e8839213"
   },
   "launchpad-noble-amd64-arm64-rust-debian-changelog-d083d1c8308c": {
+    "paired_pins": ["librust-debversion-dev"],
     "target_versions": {
       "librust-debversion-dev": "0.2.1-1"
     },
@@ -159,6 +161,7 @@
     "sha256": "ead2b69974fcec2bb10d799de9609df45105bc3db33baf76e4584157b4f3cc87"
   },
   "launchpad-kinetic-arm64-amd64-mathcomp-finmap-06543f59cc91": {
+    "paired_pins": ["libcoq-mathcomp-ssreflect"],
     "target_versions": {
       "libcoq-mathcomp-ssreflect": "1.15.0-1"
     },
@@ -166,6 +169,7 @@
     "sha256": "bf4a446c653ce73195d70945a8ab76a3a434c0fc3f5d9d8e6541c697aa768463"
   },
   "launchpad-noble-amd64-arm64-ocaml-sedlex-8b683e125b12": {
+    "paired_pins": ["libjane-street-headers-ocaml", "libjane-street-headers-ocaml-dev"],
     "target_versions": {
       "libjane-street-headers-ocaml": "0.16.0-3",
       "libjane-street-headers-ocaml-dev": "0.16.0-3"

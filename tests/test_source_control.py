@@ -20,6 +20,25 @@ from source_control import (archive_probe, common_archive, exact_repairs, kineti
 
 
 class Controls(unittest.TestCase):
+    def test_shared_history_pins_refer_to_verified_native_builds(self):
+        root = Path(__file__).resolve().parents[1]
+        history = read_json(root / "cases/source-build-history.json")
+        cases = read_json(root / "cases.json")
+        for cid, ref in read_json(root / "scripts/source-build-logs.json").items():
+            if "paired_pins" not in ref:
+                continue
+            with self.subTest(case=cid):
+                native = history[cid]
+                self.assertEqual(native["status"], "successful")
+                self.assertIn(native["build_type"], {"binary", "any"})
+                self.assertEqual((ref["url"], ref["sha256"]),
+                                 (native["log_url"], native["log_sha256"]))
+                names = ref["paired_pins"]
+                self.assertTrue(names)
+                self.assertEqual(len(set(names)), len(names))
+                for name in names:
+                    self.assertEqual(cases[cid]["packages"][name], ref["target_versions"][name])
+
     def test_pair_command_requires_every_attempt_and_native_layout(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
