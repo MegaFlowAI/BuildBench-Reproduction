@@ -11,7 +11,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from pair_controls import assess, build_command
 from collect_evidence import source_diagnostics
-from source_control import full_build_pins, logged_siblings
+from source_control import check_native_pool, full_build_pins, logged_siblings, pool_digest
 from fix_frozen_case import make_stub
 from pilot import case_path, read_json
 from source_control import (archive_probe, common_archive, exact_repairs, kinetic_ghc_pins,
@@ -20,6 +20,25 @@ from source_control import (archive_probe, common_archive, exact_repairs, kineti
 
 
 class Controls(unittest.TestCase):
+    def test_native_closure_pins_all_bytes_and_real_dependency_edges(self):
+        source = [dict(package=name, arch=arch, filename=name, version="1", sha256="0" * 64)
+                  for name, arch in [("parent", "amd64"), ("extra", "amd64"), ("common", "all")]]
+        target = [dict(source[0], arch="arm64"), source[-1]]
+        spec = dict(pool_sha256={"amd64": pool_digest(source), "arm64": pool_digest(target)},
+                    requires=[["parent", "1", "extra", "1"]])
+        with patch("source_control.fields", return_value={"Depends": "libc, extra (>= 1)"}) as meta:
+            check_native_pool(spec, list(reversed(source)), "amd64", Path("."))
+            with self.assertRaisesRegex(ValueError, "dependency edge"):
+                check_native_pool(spec, target, "arm64", Path("."))
+            for dep in ("extra | fallback", "extra-tools", "other"):
+                meta.return_value = {"Depends": dep}
+                with self.assertRaisesRegex(ValueError, "dependency edge"):
+                    check_native_pool(spec, source, "amd64", Path("."))
+            check_native_pool(spec, target, "arm64", Path("."))
+            for drift in (source[:-1], source + source[:1], source[:-1] + [dict(source[-1], sha256="a"*64)]):
+                with self.assertRaisesRegex(ValueError, "differs"):
+                    check_native_pool(spec, drift, "amd64", Path("."))
+
     def test_logged_siblings_require_new_package_and_verified_version(self):
         ref = {"native_siblings": {"libexample1": "example", "tool": "toolchain"},
                "paired_renames": {"libexample2": "libexample1"}}

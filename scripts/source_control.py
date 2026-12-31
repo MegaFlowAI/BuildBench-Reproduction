@@ -1,5 +1,6 @@
 """Rebuild the unpatched source on its native source ISA using the target's effective version pins."""
 import gzip
+import hashlib
 import json
 import platform
 import re
@@ -569,6 +570,33 @@ def logged_siblings(ref, versions, records):
     return siblings
 
 
+def pool_digest(records):
+    """Commit to every package, including Architecture: all, independent of mirror and order."""
+    keys = sorted((r["arch"], r["package"], r["version"], r["sha256"]) for r in records)
+    return hashlib.sha256(json.dumps(keys, separators=(",", ":")).encode()).hexdigest()
+
+
+def check_native_pool(contract, records, arch, directory):
+    """Reject drift before building. Keep additional ABI dependencies in the verdict."""
+    if pool_digest(records) != contract["pool_sha256"][arch]:
+        raise ValueError(f"{arch} dependency pool differs from the frozen native closure")
+    packages = {r["package"]: r for r in records if r["arch"] == arch}
+    for parent, version, child, pin in contract["requires"]:
+        if child in packages and packages[child]["version"] != pin:
+            raise ValueError(f"Wrong pin for {child}")
+        if parent not in packages and arch == "arm64" and parent in X86_ONLY:
+            continue
+        row = packages[parent]
+        if row["version"] != version:
+            raise ValueError(f"Wrong parent pin for {parent}")
+        control = fields(directory / row["filename"], "Depends", "Pre-Depends")
+        groups = ", ".join(control.values()).split(",")
+        mandatory = any("|" not in g and re.match(r"^\s*" + re.escape(child) + r"(?=[:\s(]|$)", g)
+                        for g in groups)
+        if mandatory != (arch == "amd64") or (mandatory and child not in packages):
+            raise ValueError(f"Unexpected {arch} dependency edge: {parent} -> {child}")
+
+
 def extend(root, runtime, work):
     """Build the same extended target pool before either native build."""
     case = read_json(root / "case.json")
@@ -585,6 +613,20 @@ def extend(root, runtime, work):
                if not r.get("replacement")}
     settings = work / "runtime-settings.json"
     state = read_json(settings)
+    contract = None
+    if state["runtime_profile"] == "paired-pool":
+        contract = read_json(ROOT / "scripts/native-closures.json").get(cid)
+        if contract:
+            history = read_json(ROOT / "cases/source-build-history.json")[cid]
+            if (source, target) != ("amd64", "arm64") or history["status"] != "successful":
+                raise ValueError("Unexpected native dependency reference")
+            ref = dict(url=history["log_url"], sha256=history["log_sha256"])
+            with tempfile.TemporaryDirectory(dir=runtime) as tmp:
+                installed = verified_source_pins(Path(tmp), ref, case, source, history["build_type"])
+            for parent, version, child, pin in contract["requires"]:
+                if installed.get(parent) != version or installed.get(child) != pin:
+                    raise ValueError(f"Native build log does not confirm {parent} -> {child}")
+            state["native_closure"] = {**contract, "reference": ref}
     companions = {}
     if (state["runtime_profile"] == "paired-archive" and spec["series"] == "questing"
             and state.get("changes_distribution") == "questing-proposed"):
@@ -629,7 +671,7 @@ def extend(root, runtime, work):
     if companions.keys() & pins.keys():
         raise ValueError("Duplicate shared pin source")
     pins.update(companions)
-    if not pins and not state.get("archive_replacements"):
+    if not pins and not state.get("archive_replacements") and not contract:
         raise ValueError("No supported pool extension for this case")
     additions = []
     for name, (src, version) in sorted(pins.items()):
@@ -642,6 +684,8 @@ def extend(root, runtime, work):
         print("Shared pool addition:", name, version, origin)
         additions.append(row)
     lock["dependencies"].extend(additions)
+    if contract:
+        check_native_pool(contract, lock["dependencies"], target, dest)
     lock["dependency_count"] = len(lock["dependencies"])
     save(path, lock)
     # t64 packages also provide the original name. Without a preference
@@ -970,6 +1014,8 @@ def prepare(root, runtime, work):
         found[k][0] for k in sorted(found)]
     lock["dependency_count"] = len(lock["dependencies"])
     lock["target_arch"] = build["architecture"] = source_cpu
+    if settings.get("native_closure"):
+        check_native_pool(settings["native_closure"], lock["dependencies"], source, dest)
     build["dependency_dirs"] = [str(dest.relative_to(runtime)) if runtime / d == old else d
                                 for d in build["dependency_dirs"]]
     shutil.rmtree(old)
