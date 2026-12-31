@@ -684,6 +684,7 @@ def prepare(root, runtime, work):
                     names.add(dep)
                     abi_changes.append([name, dep, native["version"]])
     exceptions = []
+    archive_resolved = set()
     if settings.get("runtime_profile") == "auto":
         # Some Ubuntu Proposed pins were published only for the target ISA.
         # The exact version therefore cannot exist in the native source pool.
@@ -693,7 +694,12 @@ def prepare(root, runtime, work):
         automatic = archive_probe(wanted, found, dest, old, source, series, snapshot, blocked)
         if automatic:
             exceptions.append({"automatic_source_archive_fallback": automatic})
-    missing = sorted(wanted.keys() - found.keys())
+            # The original pin is unavailable, but the same-dated native
+            # archive package satisfies the build. Keep the replacement in
+            # exceptions for audit and do not report it as an unresolved
+            # dependency.
+            archive_resolved = {(name, before) for name, before, _ in automatic}
+    missing = sorted(k for k in wanted.keys() - found.keys() if k not in archive_resolved)
     # Cross libc headers have Architecture: all but are specific to the
     # compiler's destination. Retain the existing set and add exact siblings.
     shared = {r["package"]: r for r in lock["dependencies"] if r["arch"] == "all"}
