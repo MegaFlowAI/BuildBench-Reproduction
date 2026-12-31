@@ -90,6 +90,8 @@ class NativeReplayTests(unittest.TestCase):
     def test_both_sides_keep_native_runners_and_target_isolation(self):
         catalog = json.loads((ROOT / "scripts/native-replay.json").read_text())
         history = json.loads((ROOT / "cases/source-build-history.json").read_text())
+        logs = json.loads((ROOT / "scripts/source-build-logs.json").read_text())
+        cases = json.loads((ROOT / "cases.json").read_text())
         for side in ("source", "target"):
             auto = matrix(side, "auto")
             replay = matrix(side, "native-replay")
@@ -102,6 +104,13 @@ class NativeReplayTests(unittest.TestCase):
                 if side == "target" and expected != "paired-pool":
                     expected = "auto"
                 self.assertEqual(row["profile"], expected)
-                if expected == "source-history-auto":
+                if expected in {"source-history-auto", "source-pins-probe"}:
                     self.assertEqual(history[cid]["status"], "successful")
+                if expected == "source-pins-probe":
+                    ref = logs[cid]
+                    self.assertEqual((ref["url"], ref["sha256"]),
+                                     (history[cid]["log_url"], history[cid]["log_sha256"]))
+                    self.assertTrue(ref["target_versions"])
+                    for name, version in ref["target_versions"].items():
+                        self.assertEqual(cases[cid]["packages"][name], version, (cid, name))
         self.assertTrue(any(r["profile"] == "paired-pool" for r in replay.values()))
