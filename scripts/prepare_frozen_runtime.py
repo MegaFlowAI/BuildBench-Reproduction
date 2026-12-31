@@ -2000,8 +2000,11 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         if historical["packages"].get("gcc-15-source") != "15-20250329-1ubuntu1":
             raise ValueError("GNAT link control requires the inspected GCC 15 source revision")
         # gcc/ada/gcc-interface/Makefile.in uses GCC_LINK_FLAGS for host tools.
-        # Keep its two defaults and match the existing -fno-PIE objects.
-        flag_control = {"MAKEFLAGS": r"GCC_LINK_FLAGS=-static-libstdc++\ -static-libgcc\ -no-pie"}
+        # Pass a plain recursive-make assignment.  The previous escaped
+        # whitespace form was kept as one literal MAKEFLAGS token and did
+        # not reach the GNAT submake, so the real linker command still used
+        # the distro default PIE mode.
+        flag_control = {"MAKEFLAGS": "GCC_LINK_FLAGS=-no-pie"}
     if flag_control:
         command = shlex.join(["env", *(f"{k}={v}" for k, v in flag_control.items())]) + " " + command
     # Both Launchpad logs set UTF-8. OBS may reset the outer container's
@@ -2681,4 +2684,5 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
 if __name__ == "__main__":
     prepare(*map(Path, sys.argv[1:4]), runtime_profile=os.environ.get("RUNTIME_PROFILE", "auto"),
             side=os.environ.get("BUILD_SIDE", "target"))
+
 
