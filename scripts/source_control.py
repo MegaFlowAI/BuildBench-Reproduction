@@ -653,6 +653,13 @@ def prepare(root, runtime, work):
                 if key not in wanted:
                     wanted[key] = None
                     changes.append(["native_rust_toolchain", row["package"]])
+        for row in donor_lock["dependencies"]:
+            if row["arch"] == source and row["package"] in {
+                    "libgssapi-krb5-2", "libkrb5-3", "libkrb5support0"}:
+                key = row["package"], row["version"]
+                if key not in wanted:
+                    wanted[key] = None
+                    changes.append(["native_rust_toolchain", row["package"]])
         # Follow the donor's exact Depends/Pre-Depends closure. Cargo and
         # LLVM have a long chain of runtime libraries; importing only the
         # first visible error makes every run fail one package later. Every
