@@ -139,6 +139,20 @@ int main(void) { printf("%llu\n", (unsigned long long)__rdtsc()); }
     except (OSError, subprocess.SubprocessError, ValueError) as exc:
         reading = {"unavailable": str(exc)}
     write(work / f"host-tsc-{phase}.json", reading)
+    return reading
+
+
+def check_counter_window(case_id, reading, env):
+    """Reject a known expired host only for the unpatched CPU quota experiment."""
+    from compare_failure_log import LIBCRCUTIL
+    if (case_id != LIBCRCUTIL or env.get("BUILD_SIDE") != "target" or env.get("PATCH_PR")
+            or env.get("RUNTIME_PROFILE") != "native-750m" or not reading):
+        return None
+    ticks = reading.get("counter")
+    if isinstance(ticks, int) and ticks >> 32 >= 1000:
+        return {"tsc_high": ticks >> 32, "required_high": 999,
+                "reason": "TSC window already passed before setup; no package build attempted"}
+    return None
 
 
 def collect(case_id, work, bundle):
@@ -201,6 +215,10 @@ def collect(case_id, work, bundle):
     settings = work / "runtime-settings.json"
     if settings.is_file():
         report["runtime_profile"] = read_json(settings).get("runtime_profile")
+    elif (work / "host-window-expired.json").is_file() and not verdict and not patched:
+        expired = read_json(work / "host-window-expired.json")
+        report.update(category="host_window_expired", status="unverified",
+                      runtime_profile=os.environ.get("RUNTIME_PROFILE"), reasons=[expired["reason"]])
     if not patched and "disconnected_timeout" in verdict:
         report["test_invocations"] = verdict["disconnected_timeout"]["replay"]["invocations"]
     if patched:
@@ -229,7 +247,7 @@ def main():
     parser.add_argument("bundle", type=Path)
     args = parser.parse_args()
     args.work.mkdir(parents=True, exist_ok=True)
-    record_tsc(args.case_id, args.work, args.mode)
+    reading = record_tsc(args.case_id, args.work, args.mode)
     if args.mode == "collect":
         collect(args.case_id, args.work, args.bundle)
         return
@@ -248,6 +266,10 @@ def main():
                                   text=True, capture_output=True)
         if topology.returncode == 0:
             (args.work / "host-topology.json").write_text(topology.stdout, encoding="utf-8")
+    expired = check_counter_window(args.case_id, reading, env)
+    if expired:
+        write(args.work / "host-window-expired.json", expired)
+        raise SystemExit(expired["reason"])
 
 
 if __name__ == "__main__":

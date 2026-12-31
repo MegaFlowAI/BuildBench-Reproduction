@@ -14,6 +14,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import compare_failure_log as compare
 import check_baseline
+import collect_evidence
 import pilot
 import prepare_frozen_runtime
 import run_baseline
@@ -370,6 +371,17 @@ class VerdictTests(unittest.TestCase):
                   "target_arch": "x86_64", "build_exit_code": 0}
         verdict = compare.compare_idle_timeout(self.ref, replay, result, 0, {})
         self.assertEqual(verdict["category"], "unexpected_success")
+
+    def test_only_expired_unpatched_quota_host_is_rejected(self):
+        check = collect_evidence.check_counter_window
+        env = {"BUILD_SIDE": "target", "RUNTIME_PROFILE": "native-750m"}
+        expired = {"counter": 1000 << 32}
+        self.assertEqual(check(compare.LIBCRCUTIL, expired, env)["tsc_high"], 1000)
+        for reading in (None, {"unavailable": "no clock"}, {"counter": (1000 << 32) - 1}):
+            self.assertIsNone(check(compare.LIBCRCUTIL, reading, env))
+        for change in ({"PATCH_PR": "5"}, {"BUILD_SIDE": "source"}, {"RUNTIME_PROFILE": "auto"}):
+            self.assertIsNone(check(compare.LIBCRCUTIL, expired, {**env, **change}))
+        self.assertIsNone(check(self.cid, expired, env))
 
     def test_libcrcutil_idle_matches_progress_not_machine_benchmark_values(self):
         header = ", MemSpeed, Byte, ByteUnrolled, ByteWord, Word, Blockword, Multiword,, BestTime, BestMethod"

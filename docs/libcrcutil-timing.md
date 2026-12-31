@@ -31,4 +31,8 @@ Ubuntu Plucky 的 `libcrcutil 1.0-5.4` 从 ARM64 迁移至 AMD64。官方日志�
 
 在现有工作流中选择单例 `launchpad-plucky-arm64-amd64-libcrcutil-df3791b75863` 和 `runtime_profile=native-750m`。两端都为整个容器分配 0.75 核 CPU 时间，保留 `-b`、`-j4` 和完整测试。配额是实验设定。目标主机在容器外采集 `host-tsc-start.json`、`host-tsc-collect.json`，只读计数器。判分仍依据原始构建日志和验证器证据。
 
-[ARM64 源端](https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/53036735564)产出两个原生包和一个文档包，两个退出码均为零。[AMD64 目标端](https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/53036722251)单独核验。两次构建先后结束时，可用原工作流的 `source_run` 与 `target_run` 重新配对，无需重新构建。
+[ARM64 源端](https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/53036735564)产出两个原生包和一个文档包，两个退出码均为零。[AMD64 目标端](https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/53036722251)到达同一节后连 4 字节都未完成，静默 9,000.661 秒，判定失配。[配对报告](https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/53058184235)使用两次原始证据。
+
+目标主机开始时计数器已为 5,413,527,340,818，高 32 位为 1,260。根据首尾两次读数估算频率为 2.445 GHz，窗口在准备环境之前约 457 秒就已关闭。这轮无法检验配额对窗口内进度的影响。
+
+后续仅在无补丁的 `native-750m` 目标实验中检查初值。如果高 32 位已达到 1,000，保留主机读数并终止准备，报告 `host_window_expired`，不算构建失败或匹配。无法读取计数器时照常构建。默认重放、补丁和源端构建均不受影响。
