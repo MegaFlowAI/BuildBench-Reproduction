@@ -1555,6 +1555,32 @@ class HistoricalTimeoutPreparationTests(unittest.TestCase):
             log.write_text("validator setup complete\n", encoding="utf-8")
             self.assertFalse(run_baseline.build_started(log))
 
+    def test_crc_cpu_control_preserves_unmodified_full_suite_on_both_sides(self):
+        original = pilot.case_path(prepare_frozen_runtime.LIBCRCUTIL)
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "logs").mkdir()
+            (root / "logs/target-failure.log").write_bytes(
+                pilot.reference_bytes(original / "logs/target-failure.log.gz"))
+            shutil.copyfile(original / "manifest.json", root / "manifest.json")
+            configs = []
+            for profile, side in [("auto", "target"), ("native-750m", "target"), ("native-750m", "source")]:
+                runtime = root / (profile + side)
+                (runtime / "input").mkdir(parents=True)
+                shutil.copytree(original / "config", runtime / "config")
+                settings = runtime / "settings.json"
+                prepare_frozen_runtime.prepare(root, runtime, settings, profile, side)
+                build = pilot.read_json(runtime / "manifest.json")["build"]
+                self.assertEqual(build["timeout_seconds"], 20200)
+                self.assertFalse(list((runtime / "input").iterdir()))
+                detail = pilot.read_json(settings)
+                self.assertEqual(detail.pop("reproduction_conditions"), {} if profile == "auto" else {"cpus": "0.75"})
+                self.assertEqual(detail.pop("runtime_profile"), profile)
+                configs.append((detail, (runtime / build["buildconfig"]).read_bytes(),
+                                (runtime / build["dependency_lock"]).read_bytes()))
+            self.assertEqual(configs[0], configs[1])
+            self.assertEqual(configs[1], configs[2])
+
     def test_historical_idle_cases_extend_validator_timeout_safety_budget(self):
         case_ids = [
             ("launchpad-noble-arm64-amd64-msolve-931635f4ebc2", 18866),

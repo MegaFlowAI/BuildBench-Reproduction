@@ -46959,6 +46959,9 @@
     "jobs": 4,
     "mode": "-b",
     "options": [],
+    "variants": {
+      "native-750m": {"cpus": "0.75"}
+    },
     "packages": {
       "adduser": "3.137ubuntu2",
       "advancecomp": "2.5-1build1",

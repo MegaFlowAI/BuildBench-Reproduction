@@ -99,6 +99,29 @@ def source_diagnostics(case_id, evidence):
                 shared=count(common), missing=count(official - native), extra=count(native - official))
 
 
+def record_tsc(case_id, work, phase):
+    """Observe the native time base outside the package. Never adjust the counter or the timeout."""
+    if "-libcrcutil-" not in case_id or platform.machine() != "x86_64":
+        return
+    code = r"""
+#include <stdio.h>
+#include <x86intrin.h>
+int main(void) { printf("%llu\n", (unsigned long long)__rdtsc()); }
+"""
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            binary = Path(tmp) / "read-tsc"
+            subprocess.run(["cc", "-x", "c", "-", "-o", binary], input=code, text=True,
+                           check=True, timeout=15)
+            before = time.time_ns()
+            ticks = int(subprocess.check_output([binary], timeout=5))
+            after = time.time_ns()
+        reading = {"counter": ticks, "before_ns": before, "after_ns": after}
+    except (OSError, subprocess.SubprocessError, ValueError) as exc:
+        reading = {"unavailable": str(exc)}
+    write(work / f"host-tsc-{phase}.json", reading)
+
+
 def collect(case_id, work, bundle):
     dest = work / "evidence"
     dest.mkdir(exist_ok=True)
@@ -187,6 +210,7 @@ def main():
     parser.add_argument("bundle", type=Path)
     args = parser.parse_args()
     args.work.mkdir(parents=True, exist_ok=True)
+    record_tsc(args.case_id, args.work, args.mode)
     if args.mode == "collect":
         collect(args.case_id, args.work, args.bundle)
         return
