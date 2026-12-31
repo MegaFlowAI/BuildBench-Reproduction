@@ -555,6 +555,20 @@ def common_archive(records, dest, target, series, snapshot, blocked, *, paired_p
     return changes
 
 
+def logged_siblings(ref, versions, records):
+    """Include only ABI companions from the same verified source build log."""
+    occupied = {row["package"] for row in records}
+    siblings = {}
+    for name, src in ref.get("native_siblings", {}).items():
+        if name in ref.get("paired_renames", {}).values():
+            # Renamed binaries were already acquired by common_archive.
+            continue
+        if name in occupied or not versions.get(name):
+            raise ValueError("Unexpected shared ABI companion: " + name)
+        siblings[name] = (src, versions[name])
+    return siblings
+
+
 def extend(root, runtime, work):
     """Build the same extended target pool before either native build."""
     case = read_json(root / "case.json")
@@ -571,6 +585,7 @@ def extend(root, runtime, work):
                if not r.get("replacement")}
     settings = work / "runtime-settings.json"
     state = read_json(settings)
+    companions = {}
     if (state["runtime_profile"] == "paired-archive" and spec["series"] == "questing"
             and state.get("changes_distribution") == "questing-proposed"):
         # The first Questing Lintian published after the original build
@@ -597,6 +612,7 @@ def extend(root, runtime, work):
                 raise ValueError("Inconsistent source build references")
             with tempfile.TemporaryDirectory(dir=runtime) as tmp:
                 pins = verified_source_pins(Path(tmp), ref, case, source, history["build_type"])
+            companions = logged_siblings(ref, pins, lock["dependencies"])
             paired_pins = {name: (ref["target_versions"][name], pins[name]) for name in ref["paired_pins"]}
             for old, new in renames.items():
                 # A SONAME change must be anchored in both recorded builds.
@@ -610,6 +626,9 @@ def extend(root, runtime, work):
             paired_pins=paired_pins, shared=shared, renames=renames)
     with tempfile.TemporaryDirectory(dir=runtime) as scratch:
         pins = pool_pins(lock["dependencies"], source, target, spec["series"], snapshot, Path(scratch))
+    if companions.keys() & pins.keys():
+        raise ValueError("Duplicate shared pin source")
+    pins.update(companions)
     if not pins and not state.get("archive_replacements"):
         raise ValueError("No supported pool extension for this case")
     additions = []

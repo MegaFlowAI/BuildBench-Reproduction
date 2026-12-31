@@ -11,7 +11,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from pair_controls import assess, build_command
 from collect_evidence import source_diagnostics
-from source_control import full_build_pins
+from source_control import full_build_pins, logged_siblings
 from fix_frozen_case import make_stub
 from pilot import case_path, read_json
 from source_control import (archive_probe, common_archive, exact_repairs, kinetic_ghc_pins,
@@ -20,6 +20,15 @@ from source_control import (archive_probe, common_archive, exact_repairs, kineti
 
 
 class Controls(unittest.TestCase):
+    def test_logged_siblings_require_new_package_and_verified_version(self):
+        ref = {"native_siblings": {"libexample1": "example", "tool": "toolchain"},
+               "paired_renames": {"libexample2": "libexample1"}}
+        self.assertEqual(logged_siblings(ref, {"tool": "1.2"}, []), {"tool": ("toolchain", "1.2")})
+        with self.assertRaises(ValueError):
+            logged_siblings(ref, {}, [])
+        with self.assertRaises(ValueError):
+            logged_siblings(ref, {"tool": "1.2"}, [{"package": "tool"}])
+
     def test_shared_history_pins_refer_to_verified_native_builds(self):
         root = Path(__file__).resolve().parents[1]
         history = read_json(root / "cases/source-build-history.json")
