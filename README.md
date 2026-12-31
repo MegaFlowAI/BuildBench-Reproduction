@@ -28,6 +28,8 @@
 2. 再运行 `side=source`，把上一步的数字填入 `target_run`。源端使用原生 runner，核对未打补丁的构建结果及原生二进制包。汇总读取目标运行第 1 次尝试的证据。
 3. 查看 `reproduction-summary-attempt-1` 内的 `pairs.csv` 和 `pairs.json`。仅 `paired` 表示两端输入、映射后的版本锁和运行设置一致、源端原生构建成功、目标端原始诊断匹配。`target_special_review` 和 `missing_evidence` 单列。配对通过不等同于证明失败只由指令集引起。
 
+若源端构建失败，`report.json` 中的 `source_failure_comparison` 会比较源端日志与官方目标日志提取出的诊断及出现次数。两边具有完全相同的非空诊断时记为 `same_diagnostics`。这个字段只用来排查两个架构共同发生的错误，不参与目标复现或配对评分。缺失日志、存在多个构建尝试或官方诊断为空时不判相同。
+
 已有两端运行时，选择 `side=source` 并同时填写 `source_run`、`target_run`，即可按 `selection` 重新配对。工作流跳过构建，从同一仓库分页读取两次运行第一次尝试的证据，核对归档摘要、提交、运行地址和用例。缺失或过期的证据仍记为缺失。只填写 `target_run` 时仍会执行新的源端构建。
 
 | runtime_profile | 适用范围 | 如何统计 |

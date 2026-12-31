@@ -10,6 +10,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from pair_controls import assess
+from collect_evidence import source_diagnostics
 from source_control import full_build_pins
 from fix_frozen_case import make_stub
 from pilot import case_path, read_json
@@ -19,6 +20,27 @@ from source_control import (archive_probe, common_archive, exact_repairs, kineti
 
 
 class Controls(unittest.TestCase):
+    def test_source_diagnostic_overlap_requires_nonempty_exact_counts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ref = root / "target-failure.log.gz"
+            log = root / "result-baseline-1-test/build.log"
+            log.parent.mkdir()
+            self.assertEqual(source_diagnostics("example", root)["comparison"], "unavailable")
+            log.write_bytes(b"normal output\n")
+            ref.write_bytes(gzip.compress(b"normal output\n"))
+            self.assertEqual(source_diagnostics("example", root)["comparison"], "empty_reference")
+            error = b"main.c:19:3: fatal error: header.h: No such file or directory\n"
+            ref.write_bytes(gzip.compress(error))
+            self.assertEqual(source_diagnostics("example", root)["comparison"], "no_overlap")
+            log.write_bytes(b"[  17s] " + error)
+            self.assertEqual(source_diagnostics("example", root)["comparison"], "same_diagnostics")
+            log.write_bytes(error * 2)
+            detail = source_diagnostics("example", root)
+            self.assertEqual((detail["comparison"], detail["extra"]), ("overlap", 1))
+            (log.parent / "build.log.gz").write_bytes(gzip.compress(error))
+            self.assertEqual(source_diagnostics("example", root)["comparison"], "unavailable")
+
     def test_mixed_gcc_dev_versions_share_the_locked_arm_runtime(self):
         rows = [dict(package=p, arch="amd64", version=v) for p, v in
                 (("libgcc-11-dev", "11.3.0-5ubuntu1"), ("libgcc-12-dev", "12.1.0-8ubuntu2"),

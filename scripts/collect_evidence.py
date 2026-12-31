@@ -7,6 +7,7 @@ import os
 import platform
 import shutil
 import subprocess
+import tempfile
 import time
 from pathlib import Path
 
@@ -69,6 +70,35 @@ def receptor_rejudgement(case_id, evidence, verdict):
     return verdict, adjudication
 
 
+def source_diagnostics(case_id, evidence):
+    """Compare messages only. Never infer a successful build or ISA cause."""
+    from compare_failure_log import clean_to_file, fingerprints
+    reference = evidence / "target-failure.log.gz"
+    logs = [path for path in evidence.glob("result-baseline-*/*")
+            if path.name in {"build.log", "build.log.gz"}]
+    if not reference.is_file() or len(logs) != 1:
+        return {"comparison": "unavailable"}
+    with tempfile.TemporaryDirectory() as tmp:
+        clean = Path(tmp) / "normalized.log"
+        def messages(path):
+            clean_to_file(path, clean)
+            return fingerprints(clean, None, case_id=case_id)
+        official, native = messages(reference), messages(logs[0])
+    common = official & native
+    if not official:
+        comparison = "empty_reference"
+    elif official == native:
+        comparison = "same_diagnostics"
+    elif common:
+        comparison = "overlap"
+    else:
+        comparison = "no_overlap"
+    def count(counter):
+        return sum(counter.values())
+    return dict(comparison=comparison, official=count(official), source=count(native),
+                shared=count(common), missing=count(official - native), extra=count(native - official))
+
+
 def collect(case_id, work, bundle):
     dest = work / "evidence"
     dest.mkdir(exist_ok=True)
@@ -119,6 +149,11 @@ def collect(case_id, work, bundle):
               "replay_sha256": verdict.get("replay_sha256")}
     if os.environ.get("BUILD_SIDE") == "source":
         report.update(mode="source", source=verdict)
+        if verdict.get("native_build_succeeded") is False:
+            try:
+                report["source_failure_comparison"] = source_diagnostics(case_id, dest)
+            except (OSError, EOFError, ValueError) as exc:
+                report["source_failure_comparison"] = {"comparison": "unavailable", "reason": str(exc)}
     elif not patched:
         report["raw_baseline_status"] = raw_status
     settings = work / "runtime-settings.json"
