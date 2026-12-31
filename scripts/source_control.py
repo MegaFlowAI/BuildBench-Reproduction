@@ -650,11 +650,22 @@ def prepare(root, runtime, work):
                     "libgnutls30t64", "libnghttp2-14", "libpsl5t64",
                     "librtmp1", "libzstd1", "libldap2", "libnettle8t64",
                     "libhogweed6t64", "libidn2-0", "libunistring5", "libunistring2",
-                    "libp11-kit0", "libtasn1-6", "libffi8", "libkeyutils1"}:
+                    "libp11-kit0", "libtasn1-6", "libffi8", "libkeyutils1",
+                    "libk5crypto3", "libcom-err2"}:
                 key = row["package"], row["version"]
                 if key not in wanted:
                     wanted[key] = None
                     changes.append(["native_rust_toolchain", row["package"]])
+        # The donor is the same Plucky snapshot and carries the complete
+        # native library universe needed by Cargo/LLVM. Include its lib* rows
+        # so OBS can solve the closure from frozen, SHA-verified packages
+        # instead of failing one transitive library at a time.
+        for row in donor_lock["dependencies"]:
+            if row["arch"] == source and row["package"].startswith("lib"):
+                key = row["package"], row["version"]
+                if key not in wanted:
+                    wanted[key] = None
+                    changes.append(["native_rust_library_closure", row["package"]])
         for row in donor_lock["dependencies"]:
             if row["arch"] == source and row["package"] in {
                     "libgssapi-krb5-2", "libkrb5-3", "libkrb5support0"}:
