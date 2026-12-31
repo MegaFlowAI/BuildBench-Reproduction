@@ -640,6 +640,15 @@ def prepare(root, runtime, work):
             if key not in wanted:
                 wanted[key] = None
                 changes.append(["native_rust_toolchain", row["package"]])
+        # Cargo itself has a runtime dependency that is absent from the GCC
+        # cross package's Build-Depends. Recover the same dated native curl
+        # provider from the donor lock so OBS can expand the Preinstall set.
+        for row in donor_lock["dependencies"]:
+            if row["arch"] == source and row["package"] == "libcurl3t64-gnutls":
+                key = row["package"], row["version"]
+                if key not in wanted:
+                    wanted[key] = None
+                    changes.append(["native_rust_toolchain", row["package"]])
     repairs = read_json(ROOT / "cases/integrity-repairs.json")
     # Version replacements (e.g. the Focal libpsl fallback) describe a local
     # incompatibility, not corrupt bytes on newer releases.
