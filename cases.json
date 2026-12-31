@@ -33055,7 +33055,12 @@
       "zlib1g-dev": "1:1.2.13.dfsg-1ubuntu5"
     },
     "snapshot": "20231118T114859Z",
-    "suite": "noble"
+    "suite": "noble",
+    "variants": {
+      "stack-5120": {"stack_kib": 5120},
+      "stack-6144": {"stack_kib": 6144},
+      "stack-7168": {"stack_kib": 7168}
+    }
   },
   "launchpad-oracular-amd64-arm64-blastem-55dae0e29a61": {
     "architecture": "arm64",

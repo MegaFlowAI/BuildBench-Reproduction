@@ -1803,7 +1803,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
                                      "source-archive-mode-probe"} or full_probe or recipe_probe
     builder_probe = runtime_profile == "source-builder-probe"
     buildd = runtime_profile in {"paired-native-buildd", "paired-native-archive"}
-    paired_native = buildd or runtime_profile in {"paired-native", "paired-native-4"}
+    paired_native = buildd or runtime_profile in {"paired-native", "paired-native-4", "paired-native-one-cpu"}
     serial_probe = runtime_profile == "source-serial-probe"
     source_native = runtime_profile in {"source-native-probe", "source-archive-native-probe",
                                         "source-tmpfs-probe"} or builder_probe or serial_probe
@@ -1894,7 +1894,10 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         # good.zim contains a 5123-byte PNG. libstdc++'s recursive regex
         # matcher can exhaust the stack while validating its metadata. 4 MiB
         # is a measured replay condition, not a recorded Launchpad limit.
-        command = meson_seed_command(runtime, command, seed=196588, stack_kib=4096)
+        stack_kib = variants.get(runtime_profile, {}).get("stack_kib", 4096)
+        if type(stack_kib) is not int or not 4096 <= stack_kib <= 8192:
+            raise ValueError("Unexpected zimcheck stack limit")
+        command = meson_seed_command(runtime, command, seed=196588, stack_kib=stack_kib)
     elif replay_case == QTPIM:
         command = qtpim_command(runtime, command)
     elif replay_case == GNOME_SHELL:
@@ -1911,6 +1914,9 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     bootstrap = []
     build_engine = "none" if case_id in AMD64_NATIVE_BOOTSTRAP else None
     conditions = {} if native_probe else dict(historical.get("env") or {})
+    if runtime_profile == "paired-native-one-cpu":
+        # Bound available CPU time while retaining the historical make -j and all tests.
+        conditions["cpus"] = 1
     if native_probe and case_id == HTML_XML_UTILS:
         bootstrap = ["coreutils-from-uutils", "rust-coreutils"]
         build_engine = "none"
@@ -2418,8 +2424,8 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
             if case_id == PYPPMD else
             "experimental Meson seed 146316 targeting basic=105 and closeWithActiveWindows=227"
             if case_id == GNOME_SHELL else
-            "zimcheck MALLOC_PERTURB_=159 (recorded); Meson seed 196588 and 4096 KiB soft stack limit (experimental)"
-            if case_id == ZIM_TOOLS else
+            f"zimcheck MALLOC_PERTURB_=159 (recorded); Meson seed 196588 and {stack_kib} KiB soft stack limit (experimental)"
+            if replay_case == ZIM_TOOLS else
             "Perl srand(87) for test_hash_counter.t only; experimental seed, historical seed unknown"
             if case_id == JELLYFISH else
             "after the recorded top-level make failure, one forked fakeroot client "
