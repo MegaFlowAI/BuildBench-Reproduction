@@ -240,7 +240,7 @@ V=1
             self.assertNotIn("ulimit -n", (runtime / "input/buildbench-runtime").read_text())
 
             affinity = {"paired-native-cpu0": "0", "paired-native-cpu0-1": "0-1",
-                        "paired-native-cpu0-serial": "0"}
+                        "paired-native-cpu0-2": "0-2", "paired-native-cpu0-serial": "0"}
             for profile in ("paired-native", "paired-native-4", "paired-native-one-cpu", *affinity):
                 settings_by_side = []
                 for side in ("source", "target"):

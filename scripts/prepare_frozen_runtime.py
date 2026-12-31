@@ -1754,7 +1754,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     buildd = runtime_profile in {"paired-native-buildd", "paired-native-archive"}
     paired_native = buildd or runtime_profile in {
         "paired-native", "paired-native-4", "paired-native-one-cpu", "paired-native-cpu0",
-        "paired-native-cpu0-1", "paired-native-glib", "paired-native-cpu0-serial"}
+        "paired-native-cpu0-1", "paired-native-cpu0-2", "paired-native-glib", "paired-native-cpu0-serial"}
     serial_probe = runtime_profile == "source-serial-probe"
     source_native = runtime_profile in {"source-native-probe", "source-archive-native-probe",
                                         "source-tmpfs-probe"} or builder_probe or serial_probe
@@ -1943,7 +1943,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     if runtime_profile == "paired-native-cpu0-serial":
         # Compare against paired-native-cpu0 with the same CPU affinity.
         conditions["cpuset"] = "0"
-    if runtime_profile in {"paired-native-cpu0", "paired-native-cpu0-1"}:
+    if runtime_profile in {"paired-native-cpu0", "paired-native-cpu0-1", "paired-native-cpu0-2"}:
         # Cap simultaneous workers without replacing the package's make or test flags.
         conditions["cpuset"] = runtime_profile.removeprefix("paired-native-cpu")
     if native_probe and case_id == HTML_XML_UTILS:

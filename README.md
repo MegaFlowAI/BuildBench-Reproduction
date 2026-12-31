@@ -44,7 +44,7 @@
 | `paired-native-glib` | `libgovirt` 双端绑定到逻辑核 0，将官方日志的 GLib 种子和 `MALLOC_PERTURB_` 传给唯一的 Meson 测试套件 | 保留所有测试和原始并行度，不干预监听线程 |
 | `paired-native-cpu0-serial` | 与 `paired-native-cpu0` 同样绑定逻辑核 0，双端并行度均降至 1，保留所有构建步骤和测试 | 若历史并行度发生变化，只能作并行度对照 |
 | `paired-native-4` | 在 `paired-native` 基础上两端均使用四并行 | 改变历史并行度时单列为 `paired_parallelism_control` |
-| `paired-native-cpu0`、`paired-native-cpu0-1` | 双端容器均绑定到逻辑核 0 或逻辑核 0 和 1，保留原始并行参数和测试命令。`paired-native-one-cpu` 只限制 CPU 时间，允许多核短时并发 | 用于验证调度敏感性。须在相同配置下分别核验目标诊断和源端产物 |
+| `paired-native-cpu0`、`paired-native-cpu0-1`、`paired-native-cpu0-2` | 双端容器分别使用相同的 1、2 或 3 个逻辑核，保留原始并行参数和测试命令。`paired-native-one-cpu` 只限制 CPU 时间，允许多核短时并发 | 用于验证调度敏感性。按 `host-topology.json` 检查实际核分布，相同逻辑核数仍可能对应不同物理核数 |
 | `paired-native-buildd` | 在两端按官方 User Environment 核实 buildd 的 UID、GID、语言、HOME、PATH 和并行度，用该普通用户运行原始构建 | 保留两端的身份与环境证据；不复制虚拟的 schroot 会话或 APT 配置 |
 | `paired-archive` | 两端共同采用同期归档版本。有 `paired_pins` 的用例只替换列出的包，版本取自校验过摘要的源端成功日志，构建入口沿用目标端。例如 `python-cython-blis` 的 `cython3` | 通过时为 `paired_archive_control`，不计原始条件配对 |
 | `paired-binary-probe` | 仅限官方目标为 `-B` 且源端有 `-b` 成功记录的用例。两端均改为 `-b` 增加架构无关包，保持原 OBS 依赖解析和并行度 | 用于判断失败是否依赖构建范围。保留 `build_mode_probe` 例外，不计原始条件配对 |

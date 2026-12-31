@@ -225,6 +225,10 @@ def main():
     write(args.work / "input-audit.json", audit(args.case_id))
     if shutil.which("lscpu"):
         (args.work / "host-lscpu.json").write_text(subprocess.check_output(["lscpu", "-J"], text=True), encoding="utf-8")
+        topology = subprocess.run(["lscpu", "-J", "-e=CPU,CORE,SOCKET,ONLINE"],
+                                  text=True, capture_output=True)
+        if topology.returncode == 0:
+            (args.work / "host-topology.json").write_text(topology.stdout, encoding="utf-8")
 
 
 if __name__ == "__main__":
