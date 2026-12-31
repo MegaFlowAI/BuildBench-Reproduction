@@ -127,6 +127,21 @@ run_validator() {
             done
         ) >&2 &
         monitor_pid=$!
+    elif [[ "$(basename "$root")" == launchpad-plucky-arm64-amd64-libcrcutil-df3791b75863 ]]; then
+        (
+            while sleep 300; do
+                {
+                    printf '\n[buildbench] libcrcutil benchmark snapshot; utc=%s elapsed=%ss\n' \
+                        "$(date -u +%FT%TZ)" "$((SECONDS-started))"
+                    if [[ -f "$output/build.log" ]]; then
+                        tail -n 7 "$output/build.log" || true
+                    fi
+                    timeout 15s docker top "$container_name" -eo pid,ppid,etime,pcpu,stat,args || true
+                } >> "$workspace/validator-libcrcutil-process-$label.log" 2>&1
+                echo "[buildbench] libcrcutil progress; elapsed=$((SECONDS-started))s" >&2
+            done
+        ) >&2 &
+        monitor_pid=$!
     fi
     set +e
     "${timeout_args[@]}" docker run --name "$container_name" --rm --network "$network_name" --privileged "${docker_args[@]}" \
