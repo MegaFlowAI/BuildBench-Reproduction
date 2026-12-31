@@ -621,6 +621,28 @@ def mlmmj_command(runtime, command):
     return "/usr/src/packages/SOURCES/buildbench-runtime"
 
 
+def glib_meson_command(runtime, command, reference):
+    """Replay the single Meson suite's allocator and GLib seeds on both CPUs."""
+    log = reference.read_bytes()
+    seeds = re.findall(rb"^# random seed: (R02S[0-9a-f]{32})\r?$", log, re.M)
+    values = re.findall(rb"^command:\s+[^\r\n]*?\bMALLOC_PERTURB_=(\d+) [^\r\n]*/tests/test-govirt\r?$", log, re.M)
+    if len(seeds) != 1 or len(values) != 1 or not 1 <= int(values[0]) <= 255:
+        raise ValueError("Expected one recorded GLib seed and test-govirt allocator value")
+    seed, perturb = seeds[0].decode("ascii"), int(values[0])
+    helper = runtime / "input/buildbench-runtime"
+    helper.write_text(
+        "#!/bin/sh\nset -eu\ntools=$(mktemp -d /tmp/buildbench-meson.XXXXXXXX)\n"
+        "cat >\"$tools/meson\" <<'EOF'\n#!/bin/sh\n"
+        'if [ "${1:-}" = test ]; then\n'
+        f'  export MALLOC_PERTURB_={perturb}\n'
+        f'  echo "[buildbench-meson] GLib seed {seed} perturb $MALLOC_PERTURB_"\n'
+        f'  exec /usr/bin/meson "$@" --test-args=--seed={seed}\n'
+        'fi\nexec /usr/bin/meson "$@"\nEOF\nchmod 755 "$tools/meson"\n'
+        'exec env PATH="$tools:$PATH" ' + command + "\n", encoding="utf-8")
+    helper.chmod(0o755)
+    return "/usr/src/packages/SOURCES/buildbench-runtime", {"glib_seed": seed, "MALLOC_PERTURB_": perturb}
+
+
 def libgovirt_command(runtime, command):
     """Recreate the recorded listener/client scheduling race without editing the source."""
     interposer = runtime / "input/buildbench-libgovirt-race.c"
@@ -1807,7 +1829,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     buildd = runtime_profile in {"paired-native-buildd", "paired-native-archive"}
     paired_native = buildd or runtime_profile in {
         "paired-native", "paired-native-4", "paired-native-one-cpu", "paired-native-cpu0",
-        "paired-native-cpu0-1"}
+        "paired-native-cpu0-1", "paired-native-glib"}
     serial_probe = runtime_profile == "source-serial-probe"
     source_native = runtime_profile in {"source-native-probe", "source-archive-native-probe",
                                         "source-tmpfs-probe"} or builder_probe or serial_probe
@@ -1977,6 +1999,12 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     native_bootstrap = case_id in AMD64_NATIVE_BOOTSTRAP or case_id == PYTHON_INTBITSET
     build_engine = "none" if native_bootstrap else None
     conditions = {} if native_probe or source_history_auto else dict(historical.get("env") or {})
+    glib_settings = None
+    if runtime_profile == "paired-native-glib":
+        if case_id != LIBGOVIRT:
+            raise ValueError("Expected the single GLib Meson suite")
+        conditions.update(variants[runtime_profile])
+        command, glib_settings = glib_meson_command(runtime, command, case_dir / "logs/target-failure.log")
     if source_history_auto and case_id in {
         FENICS, COWSQL, GNOME_SHELL, QTORGANIZER_EDS, RECEPTOR, CONTAINERS_STORAGE, PYTHON_APT,
     }:
@@ -2434,6 +2462,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         **({"changes_distribution": suite} if suite else {}),
         **({"dpkg_locale": "C.UTF-8"} if parser_locale else {}),
         "runtime_profile": runtime_profile,
+        **({"meson_test_environment": glib_settings} if glib_settings else {}),
         **({"launchpad_user_environment": builder_env, "builder_packages": ["passwd"]} if buildd else {}),
         "bootstrap_preinstall": bootstrap,
         **({"additional_setup_requirements": ["python3-pytest-runner"]} if setup_probe else {}),

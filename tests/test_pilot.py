@@ -1377,6 +1377,36 @@ int main(void) {
             self.assertIsNone(detail["runtime_source_patch"])
             self.assertIn("DEB_CFLAGS_APPEND=" + detail["build_flag_control"]["DEB_CFLAGS_APPEND"], helper)
 
+    def test_libgovirt_replays_only_recorded_seeds_in_native_control(self):
+        original = pilot.case_path(prepare_frozen_runtime.LIBGOVIRT)
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            case = root / "case"
+            (case / "logs").mkdir(parents=True)
+            log = case / "logs/target-failure.log"
+            log.write_bytes(pilot.reference_bytes(original / "logs/target-failure.log.gz"))
+            shutil.copyfile(original / "manifest.json", case / "manifest.json")
+            evidence = []
+            for side in ("source", "target"):
+                runtime = root / side
+                (runtime / "input").mkdir(parents=True)
+                shutil.copytree(original / "config", runtime / "config")
+                settings = runtime / "settings.json"
+                prepare_frozen_runtime.prepare(case, runtime, settings, "paired-native-glib", side)
+                data = pilot.read_json(settings)
+                helper = (runtime / "input/buildbench-runtime").read_text()
+                self.assertEqual(data["reproduction_conditions"], {"cpuset": "0"})
+                self.assertEqual(data["meson_test_environment"]["MALLOC_PERTURB_"], 246)
+                self.assertIn("--test-args=--seed=R02S02fac592cf517baea613121e25a1f6de", helper)
+                self.assertIn("export MALLOC_PERTURB_=246", helper)
+                self.assertNotIn("LD_PRELOAD", helper)
+                self.assertFalse((runtime / "input/buildbench-libgovirt-race.c").exists())
+                evidence.append((data, helper))
+            self.assertEqual(*evidence)
+            log.write_bytes(log.read_bytes() * 2)
+            with self.assertRaisesRegex(ValueError, "one recorded GLib seed"):
+                prepare_frozen_runtime.glib_meson_command(runtime, "dpkg-buildpackage", log)
+
     def test_libgovirt_scheduler_race_is_recorded_without_source_edit(self):
         cid = "launchpad-plucky-amd64-arm64-libgovirt-627f7c04c776"
         original = pilot.case_path(cid)
