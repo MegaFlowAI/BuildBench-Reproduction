@@ -757,11 +757,13 @@ def prepare(root, runtime, work):
         rust_preinstall = []
     if rust_preinstall:
         config_text = config.read_text(encoding="utf-8").rstrip()
-        config.write_text(
-            config_text + "\nPreinstall: " + " ".join(rust_preinstall)
-            + "\nExpandFlags: preinstallexpand\n",
-            encoding="utf-8",
-        )
+        lines = config_text.splitlines()
+        insert_at = next((i for i, line in enumerate(lines) if line == "Repotype: debian"), len(lines))
+        lines[insert_at:insert_at] = [
+            "Preinstall: " + " ".join(rust_preinstall),
+            "ExpandFlags: preinstallexpand",
+        ]
+        config.write_text("\n".join(lines) + "\n", encoding="utf-8")
     # This local 'all' bootstrap package contains target ELF binaries. Let
     # OBS preinstall the native frozen coreutils already in the source pool.
     shim = "zzzz-buildbench-essential-shim"
