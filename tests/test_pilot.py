@@ -616,18 +616,6 @@ class InputTests(unittest.TestCase):
                 "field": "runtime_scheduler_perturbation",
                 "description": "preserve -j4",
             },
-            prepare_frozen_runtime.LIBSELINUX: {
-                "file": "buildbench_libselinux.py",
-                "tokens": (
-                    'suffix = "build/bdist.linux-x86_64/wheel"',
-                    "if major_minor == (3, 14):",
-                    'if "bdist_wheel" not in sys.argv:',
-                    "wait_for(ready_314)",
-                    "command._shutil.rmtree = coordinated_rmtree",
-                ),
-                "field": "runtime_scheduler_perturbation",
-                "description": "shared setuptools cleanup",
-            },
         }
         for cid, expected in cases.items():
             with self.subTest(case=cid), tempfile.TemporaryDirectory() as temp:
@@ -1376,6 +1364,31 @@ int main(void) {
             detail = pilot.read_json(settings)
             self.assertIsNone(detail["runtime_source_patch"])
             self.assertIn("DEB_CFLAGS_APPEND=" + detail["build_flag_control"]["DEB_CFLAGS_APPEND"], helper)
+
+    def test_libselinux_native_cleanup_without_python_hooks(self):
+        original = pilot.case_path(prepare_frozen_runtime.LIBSELINUX)
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            case = root / "case"
+            (case / "logs").mkdir(parents=True)
+            (case / "logs/target-failure.log").write_bytes(
+                pilot.reference_bytes(original / "logs/target-failure.log.gz")
+            )
+            shutil.copyfile(original / "manifest.json", case / "manifest.json")
+            results = []
+            for side in ("source", "target"):
+                runtime = root / side
+                (runtime / "input").mkdir(parents=True)
+                shutil.copytree(original / "config", runtime / "config")
+                path = runtime / "settings.json"
+                prepare_frozen_runtime.prepare(case, runtime, path, "auto", side)
+                settings = pilot.read_json(path)
+                self.assertEqual(settings["reproduction_conditions"], {"cpuset": "0", "attempts": 1})
+                self.assertEqual(settings["historical_jobs"], 4)
+                self.assertIsNone(settings["runtime_scheduler_perturbation"])
+                self.assertFalse(list((runtime / "input").glob("buildbench*")))
+                results.append(settings)
+            self.assertEqual(*results)
 
     def test_libgovirt_replays_only_recorded_seeds_in_native_control(self):
         original = pilot.case_path(prepare_frozen_runtime.LIBGOVIRT)

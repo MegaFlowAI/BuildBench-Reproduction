@@ -949,81 +949,6 @@ printf '\nDOT_NUM_THREADS = 1\n' >>"$cfg"
     return unprivileged_build_command(runtime, command, before_su=before_su)
 
 
-def libselinux_command(runtime, command):
-    """Fix the recorded 3.13/3.14 concurrent setuptools cleanup ordering."""
-    module = runtime / "input/buildbench_libselinux.py"
-    module.write_text(
-        r"""import os
-import pathlib
-import sys
-import time
-
-
-def install():
-    # pip's legacy setup.py helper runs this command through python -c, so
-    # argv[0] is not setup.py even though the command line is bdist_wheel.
-    if "bdist_wheel" not in sys.argv:
-        return
-    if sys.version_info[:2] not in ((3, 13), (3, 14)):
-        return
-    try:
-        from setuptools.command import bdist_wheel as command
-    except Exception:
-        return
-
-    major_minor = sys.version_info[:2]
-    original_rmtree = command._shutil.rmtree
-    suffix = "build/bdist.linux-x86_64/wheel"
-    ready_314 = pathlib.Path("/tmp/buildbench-libselinux-314-ready")
-    removed_313 = pathlib.Path("/tmp/buildbench-libselinux-313-removed")
-
-    def wait_for(path):
-        deadline = time.monotonic() + 300
-        while not path.exists() and time.monotonic() < deadline:
-            time.sleep(0.01)
-        return path.exists()
-
-    def coordinated_rmtree(path, *args, **kwargs):
-        normalized = os.path.normpath(os.fspath(path))
-        shared = normalized == suffix or normalized.endswith("/" + suffix)
-        if not shared:
-            return original_rmtree(path, *args, **kwargs)
-        if major_minor == (3, 14):
-            ready_314.touch()
-            wait_for(removed_313)
-            return original_rmtree(path, *args, **kwargs)
-
-        wait_for(ready_314)
-        try:
-            return original_rmtree(path, *args, **kwargs)
-        finally:
-            removed_313.touch()
-
-    command._shutil.rmtree = coordinated_rmtree
-
-
-install()
-""",
-        encoding="utf-8",
-    )
-    pth = runtime / "input/buildbench_libselinux.pth"
-    pth.write_text("import buildbench_libselinux\n", encoding="utf-8")
-    helper = runtime / "input/buildbench-runtime"
-    with helper.open("x", encoding="utf-8") as script:
-        script.write(
-            "#!/bin/sh\nset -eu\n"
-            "cp /usr/src/packages/SOURCES/buildbench_libselinux.py "
-            "/usr/lib/python3/dist-packages/buildbench_libselinux.py\n"
-            "cp /usr/src/packages/SOURCES/buildbench_libselinux.pth "
-            "/usr/lib/python3/dist-packages/buildbench_libselinux.pth\n"
-            "rm -f /tmp/buildbench-libselinux-314-ready "
-            "/tmp/buildbench-libselinux-313-removed\n"
-            "exec " + command + "\n"
-        )
-    helper.chmod(0o755)
-    return "/usr/src/packages/SOURCES/buildbench-runtime"
-
-
 def grub2_signed_command(case_dir, runtime, command):
     source_assets = case_dir / "runtime-assets/grub2-signed"
     if not (source_assets / "SHA256SUMS").is_file():
@@ -2126,9 +2051,6 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         if cpu not in {"x86_64", "aarch64"}:
             raise ValueError("Unexpected native build architecture")
         command = f"/usr/bin/setarch {cpu} -R " + command
-    elif replay_case == LIBSELINUX:
-        command = libselinux_command(runtime, command)
-        conditions.update({"attempts": 1})
     elif replay_case in {CONTAINERS_STORAGE, FENICS, PYTHON_APT}:
         # The shipped Go test skips TestStoreMultiList for a non-root build;
         # OpenMPI tests in eztrace and fenics need the original buildd user;
@@ -2519,12 +2441,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
             "FENICS Doxygen reads the existing Doxyfile through a runtime wrapper "
             "with DOT_NUM_THREADS=1 to avoid unrelated allocator exhaustion; the "
             "same Graphviz PDF is still rejected for its missing bounding box"
-            if case_id == FENICS else
-            "the concurrent CPython 3.13 and 3.14 wheel builds complete before a "
-            "two-sided barrier at the existing shared setuptools cleanup; 3.13 "
-            "removes the recorded directory before 3.14's original removal runs, "
-            "preserving the real ENOENT"
-            if case_id == LIBSELINUX else None
+            if case_id == FENICS else None
         ),
         "runtime_thread_priority_window": (
             "LD_PRELOAD delays the existing uv_thread_setpriority handoff by 100 ms; "

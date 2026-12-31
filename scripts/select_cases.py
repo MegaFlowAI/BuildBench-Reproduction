@@ -16,6 +16,8 @@ CASE_RUNNER_UBUNTU = {
     # Same Doxygen failure and fakeroot exit 2; 24.04 also produced SIGABRT.
     "launchpad-mantic-arm64-amd64-fenics-dolfinx-d7bc0ff9f8a5": "22.04",
     "launchpad-resolute-amd64-arm64-xsimd-d8f9ebb3c889": "22.04",
+    # Both native wheel installers share one build directory at parallel=4.
+    "launchpad-resolute-arm64-amd64-libselinux-0960c210997c": "22.04",
     "launchpad-focal-arm64-amd64-libinsane-d2cacbf5f310": "22.04",
     "launchpad-focal-arm64-amd64-pyfftw-f9b533c96808": "22.04",
 }

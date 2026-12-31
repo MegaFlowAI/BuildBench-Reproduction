@@ -69034,7 +69034,8 @@
     "architecture": "amd64",
     "distribution": "resolute-proposed",
     "env": {
-      "attempts": 2
+      "attempts": 1,
+      "cpuset": "0"
     },
     "handover_status": "handover_match",
     "jobs": 4,
