@@ -1859,10 +1859,13 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
             raise ValueError("GNAT link control requires the inspected GCC 15 source revision")
         # MAKEOVERRIDES is cleared in the GCC submakes. A global make -e
         # also replaces the cross target with the host and enables Rust.
-        # Limit this diagnostic control to the two GNAT host tool links.
+        # The common tools link the same non-PIE ggc-none.o as the two
+        # bootstrap tools. Scope the control to the Ada host tools directory.
         helper = runtime / "input/buildbench-gnat.mk"
         helper.write_text(
-            "gnatmake-re gnatlink-re: private override GCC_LINK_FLAGS += -no-pie\n",
+            "ifneq ($(filter %/gcc/ada/tools,$(CURDIR)),)\n"
+            "gnatmake-re gnatlink-re common-tools: private override GCC_LINK_FLAGS += -no-pie\n"
+            "endif\n",
             encoding="utf-8")
         flag_control = {"MAKEFILES": "/usr/src/packages/SOURCES/" + helper.name}
     if flag_control:
