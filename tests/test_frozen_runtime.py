@@ -225,8 +225,8 @@ V=1
             # explicit history profile follows that native log and retains its
             # provenance without weakening an auto run that already succeeds
             # under the target's exact invocation.
-            if (runtime / "input/buildbench-runtime").exists():
-                (runtime / "input/buildbench-runtime").unlink()
+            (case_dir / "input").mkdir()
+            (case_dir / "input/cowsql.dsc").write_text("Build-Depends: libc6\n")
             (runtime / "config/buildconfig").write_text("buildengine: debootstrap\n")
             with patch.object(prepare_frozen_runtime, "read_json", side_effect=fake_read_json), \
                     patch.object(prepare_frozen_runtime, "build_flags",
@@ -239,6 +239,8 @@ V=1
             self.assertEqual(source_history["build_mode"], "-B")
             self.assertEqual(source_history["build_command_source"], "source_historical_log")
             self.assertIn("log_sha256", source_history["source_historical_build_mode"])
+            self.assertEqual(source_history["reproduction_conditions"], {"build_user": "abuild"})
+            self.assertNotIn("ulimit -n", (runtime / "input/buildbench-runtime").read_text())
 
             for profile in ("paired-native", "paired-native-4"):
                 settings_by_side = []

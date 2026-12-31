@@ -860,8 +860,12 @@ def prepare(root, runtime, work):
             p for p, _ in found} and "buildengine: debootstrap" in config.read_text():
         config.write_text(config.read_text().replace("buildengine: debootstrap", "buildengine: none"))
         exceptions.append("native OBS bootstrap for Python 3.11 with libssl3t64")
-    if settings.get("runtime_profile") in ("source-full-probe", "source-pins-probe", "source-pins-mode-probe"):
-        pins_only = settings["runtime_profile"] != "source-full-probe"
+    history = settings.get("source_historical_build_mode")
+    restore = read_json(ROOT / "scripts/source-build-logs.json").get(cid) if history else None
+    if restore and (restore["sha256"] != history["log_sha256"] or restore["url"] != history["log_url"]):
+        raise ValueError("Source dependency pins and build mode refer to different logs")
+    if restore or settings.get("runtime_profile") in ("source-full-probe", "source-pins-probe", "source-pins-mode-probe"):
+        pins_only = "target_versions" in restore if restore else settings["runtime_profile"] != "source-full-probe"
         detail = restore_full_build(case, source, runtime, build, snapshot, lock, found, wanted, blocked, dest,
                                     pins_only=pins_only)
         exceptions.append({("source_pins_probe" if pins_only else "full_build_probe"): detail})
@@ -951,12 +955,6 @@ def verify(root, output, work):
         category = "source_dependencies_incomplete"
     elif success:
         category = "source_conditions_differ" if deps["exceptions"] else "source_succeeded"
-    elif deps["exceptions"]:
-        # Keep the concrete failed stage visible. Counterfactual dependency
-        # substitutions do not turn an unsuccessful source build into a
-        # condition-difference success.
-        category = ("source_dependency_resolution_failed"
-                    if "dependency_resolution" in failures else "source_build_failed")
     elif result.get("timed_out") or code == 124:
         category = "source_timeout"
     elif result.get("status") == "succeeded":

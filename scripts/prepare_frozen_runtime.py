@@ -36,6 +36,7 @@ QTORGANIZER_VIEW_START_DELAY_MS = 1000
 JELLYFISH = "launchpad-noble-arm64-amd64-jellyfish-8dcccdb01571"
 PYINSTRUMENT = "launchpad-resolute-arm64-amd64-python-pyinstrument-b6735db865a5"
 PYPPMD = "launchpad-oracular-arm64-amd64-python-pyppmd-2779251761a8"
+MPI4PY = "launchpad-oracular-arm64-amd64-mpi4py-5fd5bd9111dc"
 V2RAY_CORE = "launchpad-hirsute-arm64-amd64-golang-v2ray-core-3202fdcc8203"
 LIBINSANE = "launchpad-focal-arm64-amd64-libinsane-d2cacbf5f310"
 LIBCRCUTIL = "launchpad-plucky-arm64-amd64-libcrcutil-df3791b75863"
@@ -1849,7 +1850,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         flags = [*flags, "--changes-option=-DDistribution=" + suite]
     effective_mode = historical["mode"]
     source_history = None
-    if side == "source" and source_history_auto:
+    if source_history_auto:
         # Launchpad's successful native build logs record the build entry point
         # for the source architecture.  In these cases it is the opposite of
         # the target's failed invocation (arch-only -B versus all -b), so using
@@ -1858,14 +1859,18 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         history = json.loads(
             Path("cases/source-build-history.json").read_text(encoding="utf-8")
         ).get(case_id)
-        if history:
-            if history.get("status") != "successful" or history.get("mode") not in ("-b", "-B"):
-                raise ValueError("Invalid recorded source-architecture build history")
-            if history["mode"] != effective_mode:
-                flags[flags.index(effective_mode)] = history["mode"]
-                effective_mode = history["mode"]
-                command_source = "source_historical_log"
-                source_history = history
+        if not history:
+            raise ValueError("No successful source build log for " + case_id)
+        _, series, arch, _ = case_id.split("-", 3)
+        if (history.get("status") != "successful" or history.get("mode") not in ("-b", "-B")
+                or not re.fullmatch(r"[0-9a-f]{64}", history["log_sha256"])
+                or f"buildlog_ubuntu-{series}-{arch}." not in history["log_url"]
+                or history.get("build_type") not in (None, "any" if history["mode"] == "-B" else "binary")):
+            raise ValueError("Invalid recorded source-architecture build history")
+        flags[flags.index(effective_mode)] = history["mode"]
+        effective_mode = history["mode"]
+        command_source = "source_historical_log"
+        source_history = history
     if mode_probe:
         # Hold OBS's recipe, dependency resolution, bootstrap and tests fixed.
         # This counterfactual is never eligible for a matched pair.
@@ -1953,7 +1958,13 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     # does not ask debootstrap for the removed package.
     native_bootstrap = case_id in AMD64_NATIVE_BOOTSTRAP or case_id == PYTHON_INTBITSET
     build_engine = "none" if native_bootstrap else None
-    conditions = {} if native_probe else dict(historical.get("env") or {})
+    conditions = {} if native_probe or source_history_auto else dict(historical.get("env") or {})
+    if source_history_auto and case_id in {
+        FENICS, COWSQL, GNOME_SHELL, QTORGANIZER_EDS, RECEPTOR, CONTAINERS_STORAGE, PYTHON_APT,
+    }:
+        # Use the native builder account without any target-only test helpers.
+        command = unprivileged_build_command(runtime, command)
+        conditions["build_user"] = "abuild"
     if runtime_profile == "paired-native-one-cpu":
         # Bound available CPU time while retaining the historical make -j and all tests.
         conditions["cpus"] = 1
@@ -1967,7 +1978,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     elif native_probe and case_id in {GNOME_SHELL, QTORGANIZER_EDS, COWSQL, RECEPTOR}:
         command = unprivileged_build_command(runtime, command)
         conditions["build_user"] = "abuild"
-    if (builder_probe or paired_native) and case_id == RECEPTOR:
+    if (builder_probe or paired_native or source_history_auto) and case_id == RECEPTOR:
         conditions["sysctls"] = {"net.ipv4.ip_unprivileged_port_start": 1024}
     if paired_native and case_id == MLMMJ:
         bootstrap = ["libmd0", "libbsd0", "libpcre2-8-0"]
@@ -2033,7 +2044,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         # The frozen gRPC CMake export points to /include, which is absent in
         # the OBS chroot. Expose the existing headers at that recorded path.
         command = "ln -s /usr/include /include && " + command
-    elif replay_case == "launchpad-oracular-arm64-amd64-mpi4py-5fd5bd9111dc" and runtime_profile == "source-mode-probe":
+    elif case_id == MPI4PY and runtime_profile in {"source-mode-probe", "source-history-auto"}:
         # The Launchpad binary-arch build runs five MPI ranks as the builder.
         # OBS defaults to root, which OpenMPI refuses before starting any rank.
         # All ranks share one host. testJoin resolves socket.gethostname()
@@ -2181,6 +2192,9 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         # target's Go runtime just as the default 14,400-second guard fired.
         # Leave enough room for a clean full build while staying below the
         # workflow's 355-minute job ceiling; retain one complete attempt.
+        # The validator enforces its own timer before the outer shell guard.
+        # Allow it to persist the result even if the inner deadline expires.
+        build["timeout_seconds"] = 20400
         conditions.update({"attempts": 1, "timeout": 20700})
     if replay_case == DQLITE:
         # The recorded make -j4 check combined integration-test with raft-uv
@@ -2310,7 +2324,8 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         bootstrap.append("libharfbuzz0b")
     if "libmd0" in lock_packages and "libmd0" not in bootstrap:
         bootstrap.append("libmd0")
-    needs_fakeroot = (historical["mode"] == "-b" or case_id in ARCH_ONLY_RECIPE_CASES
+    needs_fakeroot = (historical["mode"] == "-b" or (source_history_auto and effective_mode == "-b")
+                      or case_id in ARCH_ONLY_RECIPE_CASES
                       or case_id == "launchpad-jammy-amd64-arm64-libqalculate-150db9c6c990")
     if needs_fakeroot and "fakeroot" in lock_packages and "fakeroot" not in bootstrap:
         # The recorded command requires fakeroot even when OBS's resolver
@@ -2319,15 +2334,15 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     preferred = []
     ignored_indep = []
     recipe_adjustment = None
-    # Only this source control changes the dependency scope together with
-    # dpkg's mode. Other mode probes deliberately keep OBS resolution fixed.
-    resolution_mode = effective_mode if recipe_probe else historical["mode"]
+    # Native history follows the recorded dpkg scope, including independent
+    # dependencies for -b. Mode-only probes deliberately keep OBS fixed.
+    resolution_mode = effective_mode if recipe_probe or source_history_auto else historical["mode"]
     if resolution_mode == "-B" and not full_probe:
         recipe = case_dir / build["recipe"]
         if not recipe.is_file():
             recipe = case_path(case_id) / build["recipe"]
         ignored_indep = independent_build_deps(recipe)
-        if case_id in ARCH_ONLY_RECIPE_CASES or (recipe_probe and ignored_indep):
+        if case_id in ARCH_ONLY_RECIPE_CASES or ((recipe_probe or source_history_auto) and ignored_indep):
             target = runtime / "input" / recipe.name
             recipe_adjustment = arch_only_recipe(recipe, target)
             shutil.copyfile(target, settings.parent / "effective-recipe-baseline-1.dsc")
@@ -2419,7 +2434,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
             "GNU make --output-sync=target groups parallel FreePascal output without changing -j8"
             if case_id == GTK3BINDINGS else
             "setarch aarch64 -R for the build process tree; experimental fixed address layout"
-            if case_id == HIPPOMOCKS else
+            if case_id in {HIPPOMOCKS, XSIMD} else
             "Automake order-only prerequisites for the short nf tests; "
             "preserve -j4, concurrent eco11/chgvar and the 9000-second idle limit"
             if case_id == MSOLVE else
