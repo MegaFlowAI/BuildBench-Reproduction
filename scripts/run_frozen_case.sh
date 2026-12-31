@@ -102,10 +102,11 @@ run_validator() {
         bash scripts/capture_qtcontacts_hang.sh "$container_name" \
             "$workspace/qtcontacts-debug-$label.txt" &
         monitor_pid=$!
-    elif [[ "$(basename "$root")" == launchpad-resolute-amd64-arm64-gir2pas-069f38ecdb7b ]]; then
+    elif [[ "$(basename "$root")" == launchpad-resolute-amd64-arm64-gir2pas-069f38ecdb7b || \
+            "$(basename "$root")" == launchpad-resolute-amd64-arm64-sphde-591617b87ae9 ]]; then
         (
             while sleep 300; do
-                echo "[buildbench] gir2pas progress; elapsed=$((SECONDS-started))s" >&2
+                echo "[buildbench] $(basename "$root") progress; elapsed=$((SECONDS-started))s" >&2
                 if [[ -f "$output/build.log" ]]; then
                     tail -n 3 "$output/build.log" >&2 || true
                 fi
