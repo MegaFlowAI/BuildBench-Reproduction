@@ -33,18 +33,29 @@ def main():
         summary["native_build_succeeded"] = native
         heading = (f"源架构产出原生包 {native}/{len(rows)}，其中源端检查无例外 {matched} 例。"
                    "同条件双向结果见配对报告。")
+    elif any(r.get("mode") == "baseline" for r in rows):
+        baseline = [r for r in rows if r.get("mode") == "baseline" and r.get("status") == "matched"
+                    and r.get("category") in {"isa_failure_reproduced", "historical_failure_reproduced"}]
+        raw = sum(r.get("raw_baseline_status") == "matched" for r in baseline)
+        reviewed = sum(r.get("raw_baseline_status") == "mismatch" and bool(r.get("adjudication_method"))
+                       for r in baseline)
+        summary.update(raw_matched=raw, reviewed_matched=reviewed)
+        heading = f"复现匹配 {matched}/{len(rows)}，其中原始判定匹配 {raw} 例，专项复核通过 {reviewed} 例。"
     else:
-        heading = f"复现匹配 {matched}/{len(rows)}。构建失败是预期，是否复现以此表和逐例证据为准。"
+        heading = f"验证通过 {matched}/{len(rows)}。"
     (args.output / "results.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     columns = "原生包已验证 | 原锁缺失数" if source else "构建次数 | 目标测试执行次数（若记录）"
-    lines = [heading, "", f"| Case | 判定 | {columns} | 全流程秒数 |", "| --- | --- | --- | --- | --- |"]
+    lines = [heading, "", f"| Case | 实际配置 | 判定 | {columns} | 全流程秒数 |", "| --- | --- | --- | --- | --- | --- |"]
     for r in rows:
         if source:
             proof = r.get("source") or {}
             values = f"{proof.get('native_build_succeeded', '-')} | {proof.get('unresolved', '-')}"
         else:
             values = f"{len(r.get('timings', {})) or '-'} | {r.get('test_invocations', '-')}"
-        lines.append(f"| {r['case_id']} | {r['category']} | {values} | {r.get('wall_seconds')} |")
+        category = r["category"]
+        if r.get("adjudication_method"):
+            category += " (" + r["adjudication_method"] + ")"
+        lines.append(f"| {r['case_id']} | {r.get('runtime_profile') or '-'} | {category} | {values} | {r.get('wall_seconds')} |")
     (args.output / "results.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines))
     return 0 if matched == len(rows) else 1

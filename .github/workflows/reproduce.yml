@@ -16,6 +16,10 @@ on:
         description: "source 可选：目标基线运行 ID，汇总时核对双方逐例证据。"
         type: string
         required: false
+      source_run:
+        description: "仅重新配对时填写已有源端运行 ID。须选 source 并填写 target_run，不启动构建。"
+        type: string
+        required: false
       patch_pr:
         description: "可选：公开 PR 编号（只填数字，例如 12），要求上面的 selection 只填一个 case ID。"
         type: string
@@ -46,6 +50,8 @@ jobs:
       - id: cases
         env:
           SELECTION: ${{ inputs.selection || 'all-200' }}
+          SOURCE_RUN: ${{ inputs.source_run }}
+          TARGET_RUN: ${{ inputs.target_run }}
           PATCH_PR: ${{ inputs.patch_pr }}
           RUNNER_UBUNTU: ${{ inputs.runner_ubuntu || 'auto' }}
           RUNTIME_PROFILE: ${{ inputs.runtime_profile || 'auto' }}
@@ -54,6 +60,9 @@ jobs:
           python3 -m unittest discover -s tests -v
           bash -n scripts/run_frozen_case.sh scripts/prepare_go_test_runtime.sh
           matrix=$(python3 scripts/select_cases.py "$SELECTION" "$RUNNER_UBUNTU" "$RUNTIME_PROFILE" "$BUILD_SIDE")
+          if [[ -n "$SOURCE_RUN" ]]; then
+            [[ "$BUILD_SIDE" == source && "$SOURCE_RUN" =~ ^[1-9][0-9]*$ && "$TARGET_RUN" =~ ^[1-9][0-9]*$ ]]
+          fi
           if [[ -n "$PATCH_PR" ]]; then
             [[ "$BUILD_SIDE" == target && "$SELECTION" == launchpad-* && "$SELECTION" != *,* ]]
             [[ "$PATCH_PR" =~ ^[1-9][0-9]*$ ]]
@@ -62,6 +71,7 @@ jobs:
   build:
     name: build (${{ matrix.case }})
     needs: select
+    if: inputs.source_run == ''
     strategy:
       fail-fast: false
       max-parallel: 20
@@ -189,17 +199,25 @@ jobs:
     if: always() && needs.select.result == 'success'
     needs: [select, build]
     runs-on: ubuntu-24.04
+    env:
+      MATRIX: ${{ needs.select.outputs.matrix }}
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - uses: actions/download-artifact@v4
+        if: inputs.source_run == ''
         with:
           pattern: evidence-*-attempt-${{ github.run_attempt }}
           path: evidence
-      - name: 汇总全部任务（缺少证据不能算通过）
+      - name: 分页获取已有源端证据
+        if: inputs.source_run != ''
         env:
-          MATRIX: ${{ needs.select.outputs.matrix }}
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN: ${{ inputs.source_run }}
+        run: python3 scripts/fetch_pair_evidence.py "$SOURCE_RUN" source evidence
+      - name: 汇总全部任务（缺少证据不能算通过）
+        if: always()
         run: |
           set +e
           python3 scripts/summarize_pilot.py evidence results "$MATRIX"
@@ -208,12 +226,10 @@ jobs:
           exit "$code"
       - name: 获取同仓库目标架构基线证据
         if: always() && inputs.side == 'source' && inputs.target_run != ''
-        uses: actions/download-artifact@v4
-        with:
-          github-token: ${{ github.token }}
-          run-id: ${{ inputs.target_run }}
-          pattern: evidence-*-attempt-1
-          path: target-evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_RUN: ${{ inputs.target_run }}
+        run: python3 scripts/fetch_pair_evidence.py "$TARGET_RUN" target target-evidence
       - name: 逐例配对核验
         if: always() && inputs.side == 'source' && inputs.target_run != ''
         run: python3 scripts/pair_controls.py evidence target-evidence results >> "$GITHUB_STEP_SUMMARY"

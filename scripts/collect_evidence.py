@@ -94,6 +94,7 @@ def collect(case_id, work, bundle):
     shutil.copyfile(root / "logs/target-failure.log.gz", dest / "target-failure.log.gz")
     verdict_path = work / "baseline-verdict.json"
     verdict = read_json(verdict_path) if verdict_path.exists() else {}
+    raw_status = verdict.get("status")
     patched = patch_verdict(work)
     receptor_adjudication = None
     if os.environ.get("BUILD_SIDE") == "source":
@@ -118,6 +119,11 @@ def collect(case_id, work, bundle):
               "replay_sha256": verdict.get("replay_sha256")}
     if os.environ.get("BUILD_SIDE") == "source":
         report.update(mode="source", source=verdict)
+    elif not patched:
+        report["raw_baseline_status"] = raw_status
+    settings = work / "runtime-settings.json"
+    if settings.is_file():
+        report["runtime_profile"] = read_json(settings).get("runtime_profile")
     if not patched and "disconnected_timeout" in verdict:
         report["test_invocations"] = verdict["disconnected_timeout"]["replay"]["invocations"]
     if patched:

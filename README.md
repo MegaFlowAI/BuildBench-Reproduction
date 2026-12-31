@@ -28,6 +28,8 @@
 2. 再运行 `side=source`，把上一步的数字填入 `target_run`。源端使用原生 runner，核对未打补丁的构建结果及原生二进制包。汇总读取目标运行第 1 次尝试的证据。
 3. 查看 `reproduction-summary-attempt-1` 内的 `pairs.csv` 和 `pairs.json`。仅 `paired` 表示两端输入、映射后的版本锁和运行设置一致、源端原生构建成功、目标端原始诊断匹配。`target_special_review` 和 `missing_evidence` 单列。配对通过不等同于证明失败只由指令集引起。
 
+已有两端运行时，选择 `side=source` 并同时填写 `source_run`、`target_run`，即可按 `selection` 重新配对。工作流跳过构建，从同一仓库分页读取两次运行第一次尝试的证据，核对归档摘要、提交、运行地址和用例。缺失或过期的证据仍记为缺失。只填写 `target_run` 时仍会执行新的源端构建。
+
 | runtime_profile | 适用范围 | 如何统计 |
 | --- | --- | --- |
 | `auto` | 默认冻结环境，源端沿用目标构建入口。xsimd 和 hippomocks 两端均固定原生进程地址布局 | 按逐例证据核验 |

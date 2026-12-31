@@ -66,6 +66,11 @@ def assess(cid, source, target):
                 source_native_success=bool(source_ok), target_matched=target_ok,
                 target_raw=raw.get("status"), conditions_aligned=equal,
                 source_category=s.get("category"), missing_pins=proof.get("unresolved"),
+                source_profile=ss.get("runtime_profile"), target_profile=ts.get("runtime_profile"),
+                source_mode=ss.get("build_mode"), target_mode=ts.get("build_mode"),
+                different_settings=sorted(k for k in ss.keys() | ts.keys() if ss.get(k) != ts.get(k)) if ss and ts else None,
+                source_exceptions=[next(iter(e)) if isinstance(e, dict) and e else e
+                                   for e in proof.get("exceptions", [])],
                 source_commit=s.get("commit"), target_commit=t.get("commit"),
                 source_run=s.get("run_url"), target_run=t.get("run_url"))
 

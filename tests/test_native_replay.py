@@ -1,8 +1,15 @@
+import hashlib
+import io
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 import unittest
+import zipfile
+
+from scripts.fetch_pair_evidence import extract, select
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -16,6 +23,55 @@ def matrix(side, profile):
 
 
 class NativeReplayTests(unittest.TestCase):
+    def test_late_artifacts_and_first_attempt_only(self):
+        pages = [{"artifacts": [{"name": f"build-log-{i}", "expired": False}
+                                for i in range(100)]} for _ in range(3)]
+        wanted = {"name": "evidence-c1-attempt-1", "expired": False}
+        pages.append({"artifacts": [wanted, {"name": "evidence-c1-attempt-2", "expired": False},
+                                    {"name": "evidence-c2-attempt-1", "expired": True}]})
+        self.assertEqual(select(pages, {"c1", "c2"}), {"c1": wanted})
+        with self.assertRaises(ValueError):
+            select(pages + [pages[-1]], {"c1"})
+
+    def test_evidence_is_bound_to_archive_run_commit_case_and_side(self):
+        stream = io.BytesIO()
+        with zipfile.ZipFile(stream, "w") as z:
+            z.writestr("report.json", json.dumps(dict(mode="source", case_id="c1", run_url="url", commit="sha")))
+            z.writestr("unneeded.log", "ignored")
+        digest = "sha256:" + hashlib.sha256(stream.getvalue()).hexdigest()
+        artifact = {"digest": digest, "workflow_run": {"head_sha": "sha"}}
+        with tempfile.TemporaryDirectory() as tmp:
+            for key, case, url, mode in [(dict(artifact, digest="bad"), "c1", "url", "source"),
+                                         (dict(artifact, workflow_run={"head_sha": "other"}), "c1", "url", "source"),
+                                         (artifact, "c1", "url", "baseline"), (artifact, "c1", "wrong", "source"),
+                                         (artifact, "other", "url", "source")]:
+                with self.assertRaises(ValueError):
+                    extract(io.BytesIO(stream.getvalue()), key, case, url, mode, Path(tmp))
+            extract(io.BytesIO(stream.getvalue()), artifact, "c1", "url", "source", Path(tmp))
+            self.assertEqual([p.name for p in (Path(tmp) / "c1").iterdir()], ["report.json"])
+
+    def test_summary_separates_raw_reviewed_and_missing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            evidence, output = Path(tmp) / "in", Path(tmp) / "out"
+            for cid, raw in (("first", "matched"), ("second", "mismatch")):
+                row = dict(case_id=cid, mode="baseline", status="matched",
+                           raw_baseline_status=raw, category="historical_failure_reproduced",
+                           runtime_profile="paired-pool")
+                if raw == "mismatch":
+                    row["adjudication_method"] = "exact_receptor_failure_signature"
+                (evidence / cid).mkdir(parents=True)
+                (evidence / cid / "report.json").write_text(json.dumps(row))
+            selection = {"include": [{"case": c} for c in ("first", "second", "missing")]}
+            proc = subprocess.run(
+                [sys.executable, "scripts/summarize_pilot.py", evidence, output, json.dumps(selection)],
+                cwd=ROOT, env=dict(os.environ, BUILD_SIDE="target"), capture_output=True)
+            self.assertEqual(proc.returncode, 1)
+            summary = json.loads((output / "results.json").read_text(encoding="utf-8"))
+            self.assertEqual([summary[k] for k in ("total", "matched", "raw_matched", "reviewed_matched")],
+                             [3, 2, 1, 1])
+            self.assertEqual(summary["cases"][-1]["category"], "evidence_missing")
+            self.assertIn("paired-pool", (output / "results.md").read_text(encoding="utf-8"))
+
     def test_both_sides_keep_native_runners_and_target_isolation(self):
         catalog = json.loads((ROOT / "scripts/native-replay.json").read_text())
         history = json.loads((ROOT / "cases/source-build-history.json").read_text())
