@@ -52,6 +52,8 @@
     "sha256": "0990feb206cb03f6620cfa71c6f410856eac9d1506b87ebc2d39ed9acae5450b"
   },
   "launchpad-noble-amd64-arm64-node-node-sass-7e0cbdf8434b": {
+    "paired_pins": ["nodejs", "libnode-dev"],
+    "paired_renames": {"libnode109": "libnode108"},
     "target_versions": {
       "nodejs": "18.19.1+dfsg-6ubuntu2",
       "libnode-dev": "18.19.1+dfsg-6ubuntu2"
@@ -63,6 +65,7 @@
     }
   },
   "launchpad-resolute-amd64-arm64-libelas-8f3152c7b0d2": {
+    "paired_pins": ["cmake", "cmake-data"],
     "target_versions": {
       "cmake": "4.2.3-2ubuntu2",
       "cmake-data": "4.2.3-2ubuntu2"
@@ -71,6 +74,8 @@
     "sha256": "535864d8edbcfdead112d6a802e35818d1283ccb2ea1765b5a2fb1ebe2c96faa"
   },
   "launchpad-kinetic-arm64-amd64-golang-github-evanw-esbuild-65a347bd1290": {
+    "paired_pins": ["golang-1.18-go", "golang-1.18-src", "nodejs", "libnode-dev"],
+    "paired_renames": {"libnode93": "libnode83"},
     "native_siblings": {"libnode83": "nodejs"},
     "target_versions": {
       "nodejs": "16.14.2+dfsg1-1ubuntu2",
@@ -144,6 +149,7 @@
     "sha256": "1d37aeb5a2bad3bca56ffab58bda8b454767e1fce45ddffbee22fef2b40f5304"
   },
   "launchpad-mantic-arm64-amd64-liboqs-afb1a3ad816c": {
+    "paired_pins": ["cmake", "cmake-data"],
     "target_versions": {
       "cmake": "3.27.4-1",
       "cmake-data": "3.27.4-1"
@@ -158,7 +164,8 @@
       "golang-golang-x-sys-dev": "0.0~git20211216.1d35b9e-1"
     },
     "url": "https://launchpad.net/ubuntu/+source/golang-mvdan-sh/3.4.3+ds2-1/+build/23594298/+files/buildlog_ubuntu-kinetic-arm64.golang-mvdan-sh_3.4.3+ds2-1_BUILDING.txt.gz",
-    "sha256": "ead2b69974fcec2bb10d799de9609df45105bc3db33baf76e4584157b4f3cc87"
+    "sha256": "ead2b69974fcec2bb10d799de9609df45105bc3db33baf76e4584157b4f3cc87",
+    "paired_pins": ["golang-github-google-go-cmp-dev", "golang-github-rogpeppe-go-internal-dev", "golang-golang-x-sys-dev"]
   },
   "launchpad-kinetic-arm64-amd64-mathcomp-finmap-06543f59cc91": {
     "paired_pins": ["libcoq-mathcomp-ssreflect"],

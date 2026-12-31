@@ -38,6 +38,35 @@ class Controls(unittest.TestCase):
                 self.assertEqual(len(set(names)), len(names))
                 for name in names:
                     self.assertEqual(cases[cid]["packages"][name], ref["target_versions"][name])
+                for old, new in ref.get("paired_renames", {}).items():
+                    self.assertIn(old, cases[cid]["packages"])
+                    self.assertNotIn(new, cases[cid]["packages"])
+                    self.assertIn(new, ref["native_siblings"])
+
+    def test_shared_archive_routes_all_and_abi_pins_without_cross_arch_copy(self):
+        with tempfile.TemporaryDirectory() as tmp, patch("source_control.acquire") as fetch:
+            native, shared = Path(tmp) / "amd64", Path(tmp) / "all"
+            rows = []
+            for name, folder in (("cmake-data", shared), ("libnode93", native)):
+                folder.mkdir()
+                (folder / name).touch()
+                rows.append(dict(package=name, filename=name, arch=folder.name, version="2"))
+            args = rows, native, "amd64", "kinetic", "20220701", set()
+            pins = {r["package"]: ("2", "1") for r in rows}
+            with self.assertRaises(ValueError):
+                common_archive(*args, paired_pins=pins)
+            with self.assertRaises(ValueError):
+                common_archive(*args, paired_pins=pins, shared=shared, renames={"libnode93": "cmake-data"})
+            fetch.assert_not_called()
+            def replacement(key, path, arch, folder, *_):
+                self.assertEqual((path.parent, folder.name), (folder, arch))
+                return dict(package=key[0], version=key[1], arch=arch), "url"
+            fetch.side_effect = replacement
+            delta = common_archive(*args, paired_pins=pins, shared=shared, renames={"libnode93": "libnode83"})
+            self.assertEqual([(r["package"], r["arch"]) for r in rows],
+                             [("cmake-data", "all"), ("libnode83", "amd64")])
+            self.assertEqual(delta[1]["before"]["package"], "libnode93")
+            self.assertEqual(delta[1]["after"]["package"], "libnode83")
 
     def test_pair_command_requires_every_attempt_and_native_layout(self):
         with tempfile.TemporaryDirectory() as tmp:

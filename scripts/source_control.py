@@ -481,7 +481,8 @@ def pool_pins(records, source, target, series, snapshot, scratch):
     return pins
 
 
-def common_archive(records, dest, target, series, snapshot, blocked, *, paired_pins=None):
+def common_archive(records, dest, target, series, snapshot, blocked, *, paired_pins=None,
+                   shared=None, renames=None):
     """Counterfactual only: roll a Proposed family back to the recorded Release pin.
 
     Keys are (series, source package, binary version without epoch). Native
@@ -507,11 +508,20 @@ def common_archive(records, dest, target, series, snapshot, blocked, *, paired_p
     if paired_pins:
         # These explicit source-log controls must not pick up unrelated
         # Proposed rollbacks, even if another family is present in the lock.
+        renames = renames or {}
+        if not renames.keys() <= paired_pins.keys() or len(set(renames.values())) != len(renames):
+            raise ValueError("Invalid paired binary replacements")
         for name, (old, new) in paired_pins.items():
-            row, = [r for r in records if r["package"] == name and r["arch"] == target]
+            row, = [r for r in records if r["package"] == name and r["arch"] in (target, "all")]
             if row["version"] != old or not new or new == old:
                 raise ValueError("Unexpected paired version for " + name)
-            jobs.append((row, (name, new), dest / row["filename"]))
+            binary = renames.get(name, name)
+            if name in renames and (row["arch"] != target or any(r["package"] == binary for r in records)):
+                raise ValueError("Conflicting paired binary: " + binary)
+            folder = shared if row["arch"] == "all" else dest
+            if folder is None:
+                raise ValueError("Shared dependencies directory required")
+            jobs.append((row, (binary, new), folder / row["filename"]))
         versions = {}
     for row in records:
         epoch, sep, v = row["version"].rpartition(":")
@@ -529,8 +539,8 @@ def common_archive(records, dest, target, series, snapshot, blocked, *, paired_p
         # control there if neither operation has work to do.
         return []
     def fetch(job):
-        _, key, path = job
-        item = acquire(key, path, target, dest, snapshot, None, blocked)
+        row, key, path = job
+        item = acquire(key, path, row["arch"], path.parent, snapshot, None, blocked)
         if not item:
             raise ValueError(f"Missing common archive binary: {key}")
         return item[0]
@@ -580,6 +590,7 @@ def extend(root, runtime, work):
     elif state["runtime_profile"] in {"paired-archive", "paired-native-archive"}:
         paired_pins = {}
         ref = read_json(ROOT / "scripts/source-build-logs.json").get(cid, {})
+        renames = ref.get("paired_renames", {})
         if ref.get("paired_pins"):
             history = read_json(ROOT / "cases/source-build-history.json")[cid]
             if (ref["url"], ref["sha256"]) != (history["log_url"], history["log_sha256"]):
@@ -587,9 +598,16 @@ def extend(root, runtime, work):
             with tempfile.TemporaryDirectory(dir=runtime) as tmp:
                 pins = verified_source_pins(Path(tmp), ref, case, source, history["build_type"])
             paired_pins = {name: (ref["target_versions"][name], pins[name]) for name in ref["paired_pins"]}
+            for old, new in renames.items():
+                # A SONAME change must be anchored in both recorded builds.
+                if old in paired_pins or new not in ref.get("native_siblings", {}) or old in pins:
+                    raise ValueError("Unverified paired ABI replacement: " + old)
+                paired_pins[old] = (read_json(ROOT / "cases.json")[cid]["packages"][old], pins[new])
             state["shared_pin_reference"] = {"url": ref["url"], "sha256": ref["sha256"]}
+        shared = next((runtime / d for d in build["dependency_dirs"] if d.endswith("-all")), None)
         state["archive_replacements"] = common_archive(
-            lock["dependencies"], dest, target, spec["series"], snapshot, blocked, paired_pins=paired_pins)
+            lock["dependencies"], dest, target, spec["series"], snapshot, blocked,
+            paired_pins=paired_pins, shared=shared, renames=renames)
     with tempfile.TemporaryDirectory(dir=runtime) as scratch:
         pins = pool_pins(lock["dependencies"], source, target, spec["series"], snapshot, Path(scratch))
     if not pins and not state.get("archive_replacements"):
