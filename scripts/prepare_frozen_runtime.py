@@ -24,6 +24,7 @@ QTPIM = "launchpad-oracular-arm64-amd64-qtpim-opensource-src-2b5c2f205d2b"
 PYTHON_INTBITSET = "launchpad-noble-arm64-amd64-python-intbitset-0ede6db7f446"
 LUA_LUV = "launchpad-noble-arm64-amd64-lua-luv-e9dbd90452a8"
 COWSQL = "launchpad-noble-arm64-amd64-cowsql-cfbcbf2fa889"
+XSIMD = "launchpad-resolute-amd64-arm64-xsimd-d8f9ebb3c889"
 COWSQL_SEED = "0x315c981e"
 GLOBALPLATFORM = "launchpad-noble-arm64-amd64-globalplatform-df0b1ad38fd5"
 GTK3BINDINGS = "launchpad-resolute-amd64-arm64-gtk3bindings-fa3384ba04fa"
@@ -2037,6 +2038,13 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         command = "env MAKEFLAGS=--output-sync=target " + command
     elif replay_case == HIPPOMOCKS:
         # Align address layout across native arm64 replays of the same test.
+        command = "/usr/bin/setarch aarch64 -R " + command
+    elif replay_case == XSIMD:
+        # xsimd 14's common mask() reads its local bool buffer before a
+        # generated store initializes all bytes. The observed mask changes
+        # with process address layout (2, 10, or 14). Disabling ASLR keeps the
+        # unmodified test's diagnostics deterministic without changing its
+        # compiler flags, source, or expected values.
         command = "/usr/bin/setarch aarch64 -R " + command
     elif replay_case == LIBSELINUX:
         command = libselinux_command(runtime, command)
