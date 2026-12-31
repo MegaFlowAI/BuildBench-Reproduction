@@ -14,6 +14,7 @@ from pilot import case_path, pilots
 from run_baseline import historical_limit, historical_package_time
 
 
+LIBUNWIND = "launchpad-plucky-amd64-arm64-libunwind-f18b55e03a91"
 MLMMJ = "launchpad-questing-amd64-arm64-mlmmj-67f08081ad07"
 HTML_XML_UTILS = "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84"
 LIBGOVIRT = "launchpad-plucky-amd64-arm64-libgovirt-627f7c04c776"
@@ -610,8 +611,6 @@ def mlmmj_command(runtime, command):
     with helper.open("x", encoding="utf-8") as script:
         script.write(
             "#!/bin/sh\nset -eu\n"
-            "sed -i '/^ATF_TC_BODY(mod_get_addr_type, tc)/,/^ATF_TC_BODY(send_probe, tc)/"
-            "s/struct ml ml;/struct ml ml = {.dir = \".\"};/' tests/mlmmj.c\n"
             "chown --reference=/usr/src/packages/BUILD /usr/src/packages\n"
             "exec runuser --user=abuild -- env HOME=/sbuild-nonexistent LANG=C.UTF-8 "
             "LC_ALL=C.UTF-8 V=1 TERM=unknown " + command + "\n"
@@ -2139,10 +2138,14 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     if replay_case == MLMMJ:
         bootstrap = ["libmd0", "libbsd0", "libpcre2-8-0"]
         build_engine = "none"
-        # The test's child prints ml.dir on an expected error path without
-        # initializing it. Keep shell metacharacters in a disposable helper,
-        # not OBS's Substitute directive parser.
-        command = mlmmj_command(runtime, command)
+        # Keep the original ATF sources. Zero initialization prevents the
+        # error path from reading an indeterminate ml.dir. Apply the same
+        # quota and compiler control on both ISAs; leave Kyua timeouts alone.
+        conditions["cpus"] = "0.75"
+        conditions["build_user"] = "abuild"
+        flag_control = {"DEB_CFLAGS_APPEND": "-ftrivial-auto-var-init=zero"}
+        command = mlmmj_command(runtime, "env DEB_CFLAGS_APPEND=" +
+                                flag_control["DEB_CFLAGS_APPEND"] + " " + command)
     elif replay_case == LIBAPACHE2:
         bootstrap = ["libmd0"]
     elif replay_case == HTML_XML_UTILS:
@@ -2204,7 +2207,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     elif replay_case == MSOLVE:
         command = msolve_test_order_command(runtime, command)
         conditions["attempts"] = 1
-    elif replay_case in {GLOBALPLATFORM, GTK3BINDINGS}:
+    elif replay_case in {GLOBALPLATFORM, GTK3BINDINGS, LIBUNWIND}:
         # Preserve parallelism; prevent another target's partial stdout line
         # from swallowing the linker or FreePascal exit diagnostic.
         command = "env MAKEFLAGS=--output-sync=target " + command
@@ -2551,13 +2554,14 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         "omitted_independent_build_deps": ignored_indep,
         "omitted_nonhistorical_fallback": omitted_fallback,
         "omitted_conflicting_provider": omitted_conflicting_provider,
-        "runtime_source_patch": ("initialize ml.dir only in mod_get_addr_type ATF fixture"
-                                 if case_id == MLMMJ else None),
+        "runtime_source_patch": None,
         "runtime_scheduler_perturbation": (
             f"pin only integration-test to CPU 0 with recorded Munit seed {COWSQL_SEED}"
             if case_id == COWSQL else
             "GNU make --output-sync=target groups parallel linker output without changing -j4"
             if case_id == GLOBALPLATFORM else
+            "GNU make --output-sync=target groups parallel linker output without changing -j8"
+            if case_id == LIBUNWIND else
             "GNU make --output-sync=target groups parallel FreePascal output without changing -j8"
             if case_id == GTK3BINDINGS else
             "setarch aarch64 -R for the build process tree; experimental fixed address layout"

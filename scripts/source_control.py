@@ -85,14 +85,15 @@ def plan(records, target, source):
                 and re.match(r"^(11|12)[.-]", r["version"])):
             want[("libhwasan0", r["version"])] = r
             changes.append([None, "libhwasan0"])
-        if (source == "arm64" and name in {"libgcc-11-dev", "libgcc-12-dev"}
-                and "libhwasan0" not in names and ("libhwasan0", r["version"]) not in want):
-            # GCC's ARM64 development package declares libhwasan0 directly;
-            # some frozen locks omit libgomp1, so the older trigger above
-            # never saw this edge. The exact same-version native runtime is
-            # available in the dated archive and must be part of the closure.
-            want[("libhwasan0", r["version"])] = r
-            changes.append([name, "libhwasan0"])
+    # Multiple GCC development series share a single runtime. Prefer the
+    # explicit lock, then the libgomp1 sibling. Only infer from a development
+    # package in the absence of both and with an unambiguous source version.
+    if source == "arm64" and not names.intersection({"libgomp1", "libhwasan0"}):
+        dev = {r["version"]: r for r in records if r["package"] in {"libgcc-11-dev", "libgcc-12-dev"}}
+        if len(dev) == 1:
+            version, row = next(iter(dev.items()))
+            want["libhwasan0", version] = row
+            changes.append([row["package"], "libhwasan0"])
     # libgcc-N-dev on amd64 requires the matching quad-precision runtime.
     if source == "amd64":
         runtimes = [r for r in records if r["package"] == "libgomp1"]
@@ -675,22 +676,6 @@ def prepare(root, runtime, work):
                     names.add(dep)
                     abi_changes.append([name, dep, native["version"]])
     missing = sorted(wanted.keys() - found.keys())
-    # Some GCC development stacks carry two historical libhwasan pins.  The
-    # dated ARM64 archive no longer publishes the older binary, while the
-    # newer same-package runtime already installed in the source pool
-    # satisfies its non-exact dependency and the package build succeeds.
-    # Record that ABI-compatible resolution explicitly instead of reporting a
-    # false unresolved dependency.
-    hwasan_versions = [v for n, v in found if n == "libhwasan0"]
-    if hwasan_versions:
-        missing = [
-            key for key in missing
-            if not (key[0] == "libhwasan0" and any(
-                (v.split(".", 1)[0].isdigit() and key[1].split(".", 1)[0].isdigit()
-                 and int(v.split(".", 1)[0]) >= int(key[1].split(".", 1)[0]))
-                for v in hwasan_versions
-            ))
-        ]
     exceptions = []
     # Cross libc headers have Architecture: all but are specific to the
     # compiler's destination. Retain the existing set and add exact siblings.

@@ -1337,7 +1337,7 @@ int main(void) {
         self.assertIn('attempt_number=${label#baseline-}', runner)
         self.assertIn('-e BUILD_BENCH_ATTEMPT="$attempt_number"', runner)
 
-    def test_mlmmj_test_fixture_patch_is_recorded(self):
+    def test_mlmmj_original_fixture_and_disclosed_build_control(self):
         cid = "launchpad-questing-amd64-arm64-mlmmj-67f08081ad07"
         original = pilot.case_path(cid)
         with tempfile.TemporaryDirectory() as temp:
@@ -1352,8 +1352,11 @@ int main(void) {
             prepare_frozen_runtime.prepare(case, runtime, settings)
             config = next((runtime / "config").glob("*buildconfig")).read_text()
             self.assertIn("Substitute: dsc:build_cmd /usr/src/packages/SOURCES/buildbench-runtime", config)
-            self.assertIn("ATF_TC_BODY(mod_get_addr_type, tc)", (runtime / "input/buildbench-runtime").read_text())
-            self.assertIn("initialize ml.dir", pilot.read_json(settings)["runtime_source_patch"])
+            helper = (runtime / "input/buildbench-runtime").read_text()
+            self.assertNotIn("tests/mlmmj.c", helper)
+            detail = pilot.read_json(settings)
+            self.assertIsNone(detail["runtime_source_patch"])
+            self.assertIn("DEB_CFLAGS_APPEND=" + detail["build_flag_control"]["DEB_CFLAGS_APPEND"], helper)
 
     def test_libgovirt_scheduler_race_is_recorded_without_source_edit(self):
         cid = "launchpad-plucky-amd64-arm64-libgovirt-627f7c04c776"

@@ -17,6 +17,17 @@ from source_control import archive_probe, common_archive, exact_repairs, kinetic
 
 
 class Controls(unittest.TestCase):
+    def test_mixed_gcc_dev_versions_share_the_locked_arm_runtime(self):
+        rows = [dict(package=p, arch="amd64", version=v) for p, v in
+                (("libgcc-11-dev", "11.3.0-5ubuntu1"), ("libgcc-12-dev", "12.1.0-8ubuntu2"),
+                 ("libgomp1", "12.1.0-8ubuntu2"))]
+        for source in (rows, rows[::-1]):
+            wanted, _ = plan(source, "amd64", "arm64")
+            self.assertEqual([v for n, v in wanted if n == "libhwasan0"], ["12.1.0-8ubuntu2"])
+        rows.append(dict(package="libhwasan0", arch="amd64", version="12.1.0-9ubuntu1"))
+        wanted, _ = plan(rows, "amd64", "arm64")
+        self.assertEqual([v for n, v in wanted if n == "libhwasan0"], ["12.1.0-9ubuntu1"])
+
     def test_native_multilib_does_not_discard_foreign_toolchains(self):
         native = {"gcc-multilib", "gcc-15-multilib", "lib32gcc-15-dev", "libx32stdc++6",
                   "libc6-dev-i386", "libc6-x32", "lib32asan8"}
