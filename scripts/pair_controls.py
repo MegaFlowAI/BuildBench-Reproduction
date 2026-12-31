@@ -56,7 +56,7 @@ def assess(cid, source, target):
         outcome = "conditions_differ"
     elif raw.get("status") != "matched":
         outcome = "target_special_review"
-    elif ss.get("runtime_profile") == "paired-archive":
+    elif ss.get("archive_replacements") or ss.get("runtime_profile") in {"paired-archive", "paired-native-archive"}:
         outcome = "paired_archive_control"
     elif ss.get("target_recorded_jobs", ss.get("historical_jobs")) != ss.get("historical_jobs"):
         outcome = "paired_parallelism_control"

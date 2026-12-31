@@ -377,6 +377,11 @@ def common_archive(records, dest, target, series, snapshot, blocked):
     """
     versions = {
         ("kinetic", "gcc-12", "12.1.0-7ubuntu1"): "12.1.0-5ubuntu1",
+        ("jammy", "llvm-toolchain-12", "12.0.1-13"): "12.0.1-8build1",
+        ("noble", "rocm-hipamd", "5.2.3-13"): "5.2.3-12",
+        ("oracular", "qtpim-opensource-src", "5.0~git20201102.f9a8f0fc+dfsg1-4"):
+            "5.0~git20201102.f9a8f0fc+dfsg1-3build6",
+        ("resolute", "gcc-mingw-w64", "15.2.0-12ubuntu1+28.3"): "13.2.0-6ubuntu1+26.1",
         ("oracular", "util-linux", "2.39.3-9ubuntu10"): "2.39.3-9ubuntu6",
         ("oracular", "fmtlib", "9.1.0+ds1-2build1"): "9.1.0+ds1-2",
         ("plucky", "xxhash", "0.8.3-1"): "0.8.2-2build1",
@@ -448,7 +453,7 @@ def extend(root, runtime, work):
         prior.unlink()
         row.clear()
         row.update(item[0])
-    elif state["runtime_profile"] == "paired-archive":
+    elif state["runtime_profile"] in {"paired-archive", "paired-native-archive"}:
         state["archive_replacements"] = common_archive(
             lock["dependencies"], dest, target, spec["series"], snapshot, blocked)
     with tempfile.TemporaryDirectory(dir=runtime) as scratch:

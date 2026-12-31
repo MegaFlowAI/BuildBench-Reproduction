@@ -1802,7 +1802,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     mode_probe = runtime_profile in {"source-mode-probe", "source-pins-mode-probe",
                                      "source-archive-mode-probe"} or full_probe or recipe_probe
     builder_probe = runtime_profile == "source-builder-probe"
-    buildd = runtime_profile == "paired-native-buildd"
+    buildd = runtime_profile in {"paired-native-buildd", "paired-native-archive"}
     paired_native = buildd or runtime_profile in {"paired-native", "paired-native-4"}
     serial_probe = runtime_profile == "source-serial-probe"
     source_native = runtime_profile in {"source-native-probe", "source-archive-native-probe",

@@ -239,9 +239,11 @@ class Controls(unittest.TestCase):
                          validator_exit=0, build_exit_code=0, binaries=[dict(Architecture="amd64")])
             save(s/"source-verdict.json", proof)
             self.assertEqual(assess(cid, s, t)["outcome"], "paired")
-            for folder in (s, t):
-                save(folder/"runtime-settings.json", dict(jobs=4, runtime_profile="paired-archive"))
-            self.assertEqual(assess(cid, s, t)["outcome"], "paired_archive_control")
+            for profile in ("paired-archive", "paired-native-archive", "auto"):
+                for folder in (s, t):
+                    save(folder/"runtime-settings.json", dict(jobs=4, runtime_profile=profile,
+                        archive_replacements=[{"before": "2", "after": "1"}] if profile == "auto" else []))
+                self.assertEqual(assess(cid, s, t)["outcome"], "paired_archive_control")
             save(s/"runtime-settings.json", dict(jobs=1))
             self.assertEqual(assess(cid, s, t)["outcome"], "conditions_differ")
             save(s/"source-verdict.json", {**proof, "binaries": [dict(Architecture="all")]})
