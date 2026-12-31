@@ -653,6 +653,32 @@ def prepare(root, runtime, work):
                 if key not in wanted:
                     wanted[key] = None
                     changes.append(["native_rust_toolchain", row["package"]])
+        # Follow the donor's exact Depends/Pre-Depends closure. Cargo and
+        # LLVM have a long chain of runtime libraries; importing only the
+        # first visible error makes every run fail one package later. Every
+        # row remains SHA-verified by the normal acquire/reuse path.
+        donor_rows = {(r["package"], r["version"]): r for r in donor_lock["dependencies"]
+                      if r["arch"] == source}
+        donor_files = {r["filename"]: p for p in (donor_asset.parent / "dependencies").rglob("*.deb")
+                       for r in donor_lock["dependencies"] if r["filename"] == p.name}
+        queue = [k for k in wanted if k in donor_rows]
+        seen = set(queue)
+        while queue:
+            key = queue.pop()
+            row = donor_rows.get(key)
+            path = donor_files.get(row["filename"]) if row else None
+            if not path:
+                continue
+            meta = fields(path, "Depends", "Pre-Depends")
+            for dep in re.findall(r"(?:^|,\s*)([a-z0-9+.-]+)(?:\s*\([^)]*\))?",
+                                  ", ".join(meta.values())):
+                candidate = next((k for k in donor_rows if k[0] == dep), None)
+                if candidate and candidate not in wanted:
+                    wanted[candidate] = None
+                    changes.append(["native_rust_toolchain_dep", dep])
+                if candidate and candidate not in seen:
+                    seen.add(candidate)
+                    queue.append(candidate)
     repairs = read_json(ROOT / "cases/integrity-repairs.json")
     # Version replacements (e.g. the Focal libpsl fallback) describe a local
     # incompatibility, not corrupt bytes on newer releases.
