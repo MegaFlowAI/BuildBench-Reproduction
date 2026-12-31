@@ -13,7 +13,9 @@ from pair_controls import assess
 from source_control import full_build_pins
 from fix_frozen_case import make_stub
 from pilot import case_path, read_json
-from source_control import archive_probe, common_archive, exact_repairs, kinetic_ghc_pins, native_edges, plan, pool_pins, save
+from source_control import (archive_probe, common_archive, exact_repairs, kinetic_ghc_pins,
+                            nearest_native_version, native_edges, plan, pool_pins,
+                            save, source_archive_fallback)
 
 
 class Controls(unittest.TestCase):
@@ -145,6 +147,46 @@ class Controls(unittest.TestCase):
             self.assertEqual(diff, [["util-linux", "2", "1"]])
             self.assertEqual(wanted.keys() - found.keys(), {("util-linux", "2")})
             self.assertIn(("util-linux", "1"), found)
+
+    def test_early_snapshot_uses_closest_native_publication(self):
+        history = [
+            dict(version="5.7.1-4", published="2024-07-31T16:02:37+00:00"),
+            dict(version="5.7.1-5", published="2024-09-01T00:00:00+00:00"),
+        ]
+        self.assertEqual(nearest_native_version(history, "20240508T095538Z", "5.7.1-3"),
+                         "5.7.1-4")
+        history.append(dict(version="5.7.1-2", published="2024-03-01T00:00:00+00:00"))
+        self.assertEqual(nearest_native_version(history, "20240508T095538Z", "5.7.1-3"),
+                         "5.7.1-2")
+        self.assertIsNone(nearest_native_version([], "20240508T095538Z", "5.7.1-3"))
+
+    def test_source_archive_fallback_distinguishes_absence_from_failure(self):
+        wanted = {("libtexluajit2", "old"): {"filename": "old.deb"}}
+        args = (wanted, {}, Path("."), Path("."), "arm64", "focal",
+                "20200218T134200Z", set())
+        with patch("source_control.archive_probe", return_value=[]), \
+                patch("source_control.launchpad_binary_history", return_value=None):
+            self.assertEqual(source_archive_fallback(*args), ([], []))
+        with patch("source_control.archive_probe", return_value=[]), \
+                patch("source_control.launchpad_binary_history", return_value=[]):
+            self.assertEqual(source_archive_fallback(*args),
+                             ([], [["libtexluajit2", "old"]]))
+
+    def test_source_archive_fallback_uses_native_history_for_late_builds(self):
+        wanted = {("libamdhip64-5", "5.7.1-3"): {"filename": "amd64.deb"}}
+        found = {}
+        history = [dict(version="5.7.1-4", published="2024-07-31T16:02:37+00:00")]
+        claimed = ({}, "https://launchpad.example")
+        with patch("source_control.archive_probe", return_value=[]), \
+                patch("source_control.launchpad_binary_history", return_value=history), \
+                patch("source_control.acquire", return_value=claimed) as acquire:
+            changes, omissions = source_archive_fallback(
+                wanted, found, Path("."), Path("."), "arm64", "oracular",
+                "20240508T095538Z", set())
+        self.assertEqual(changes, [["libamdhip64-5", "5.7.1-3", "5.7.1-4"]])
+        self.assertEqual(omissions, [])
+        self.assertIn(("libamdhip64-5", "5.7.1-4"), found)
+        self.assertEqual(acquire.call_args.args[0], ("libamdhip64-5", "5.7.1-4"))
 
     def test_ghc_release_window_preserves_preexisting_pins(self):
         names = {"ghc", "libedit2"}

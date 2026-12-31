@@ -7,9 +7,11 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from datetime import datetime, timezone
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from urllib.parse import quote
+from urllib.request import Request, urlopen
 
 from frozen_release import download, frozen_cases
 from pilot import ROOT, digest, read_json
@@ -17,6 +19,7 @@ from ubuntu_archive import LAUNCHPAD, SNAPSHOT, snapshot_index, acquire as acqui
 
 ARCH = {"x86_64": "amd64", "aarch64": "arm64"}
 TRIPLE = {"amd64": "x86-64-linux-gnu", "arm64": "aarch64-linux-gnu"}
+LAUNCHPAD_API = "https://api.launchpad.net/1.0/ubuntu"
 ARM_DRM = {"libdrm-etnaviv1", "libdrm-freedreno1", "libdrm-tegra0"}
 X86_ONLY = {"libquadmath0", "libdrm-intel1", "libfftw3-quad3", "libipt-dev", "libipt2",
             "libpsm-infinipath1", "libpsm2-2", "sse3-support", "libvpl2", "libxbyak-dev",
@@ -335,6 +338,115 @@ def archive_probe(wanted, found, dest, old, source, series, snapshot, blocked):
                         changes.append([name, v, version])
                     del missing[name]
     return changes
+
+
+def launchpad_binary_history(name, series, source):
+    """Return native publications for one binary, or None if the API is unavailable.
+
+    The empty list is a positive answer from Launchpad: that binary was never
+    published for this distribution series and architecture. Keep it distinct
+    from an API error so a transient query failure cannot discard a dependency.
+    """
+    from urllib.parse import urlencode
+
+    endpoint = LAUNCHPAD_API + "/+archive/primary"
+    params = {
+        "ws.op": "getPublishedBinaries",
+        "binary_name": name,
+        "exact_match": "true",
+        "distro_arch_series": f"{LAUNCHPAD_API}/{series}/{source}",
+    }
+    url = endpoint + "?" + urlencode(params)
+    rows = []
+    try:
+        while url:
+            if not url.startswith("https://api.launchpad.net/"):
+                raise ValueError("Unexpected Launchpad pagination URL")
+            request = Request(url, headers={"User-Agent": "BuildBench-Reproduction/1.0"})
+            with urlopen(request, timeout=90) as response:
+                page = json.load(response)
+            for row in page.get("entries", []):
+                if row.get("binary_package_name") == name:
+                    rows.append(dict(version=row["binary_package_version"],
+                                     published=row.get("date_published"),
+                                     status=row.get("status"), pocket=row.get("pocket")))
+            url = page.get("next_collection_link")
+    except Exception as exc:
+        print("Launchpad history unavailable", name, series, source, repr(exc), flush=True)
+        return None
+    return rows
+
+
+def _published_time(value):
+    if not value:
+        return None
+    return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(timezone.utc)
+
+
+def _snapshot_time(value):
+    if len(value) == 8:
+        return datetime.strptime(value, "%Y%m%d").replace(tzinfo=timezone.utc)
+    return datetime.strptime(value[:15] + "Z", "%Y%m%dT%H%M%SZ").astimezone(timezone.utc)
+
+
+def nearest_native_version(history, snapshot, original):
+    """Choose the native publication closest to the recorded snapshot date.
+
+    Prefer the latest native version already present at the snapshot, otherwise
+    use the first later native build. A version that already failed to acquire
+    is not selected again. Publication status is retained only for reporting;
+    superseded / obsolete archive binaries are normal for these dated controls.
+    """
+    candidates = {}
+    for row in history or []:
+        version = row.get("version")
+        when = _published_time(row.get("published"))
+        if not version or version == original or when is None:
+            continue
+        if version not in candidates or when < candidates[version]:
+            candidates[version] = when
+    if not candidates:
+        return None
+    at = _snapshot_time(snapshot)
+    earlier = [(when, version) for version, when in candidates.items() if when <= at]
+    if earlier:
+        return max(earlier)[1]
+    return min((when, version) for version, when in candidates.items())[1]
+
+
+def source_archive_fallback(wanted, found, dest, old, source, series, snapshot, blocked):
+    """Recover a dated native dependency when the target pin is ISA-specific.
+
+    Ubuntu Snapshot does not cover the early releases used by the benchmark.
+    Launchpad's immutable publication history fills that gap. If the package
+    was never built for the native architecture, omit that target-only binary
+    from the source pool and leave an explicit audit marker. The real build
+    still has to pass every original build and test command.
+    """
+    changes = archive_probe(wanted, found, dest, old, source, series, snapshot, blocked)
+    replaced = {row[0] for row in changes}
+    available = {name for name, _ in found}
+    pending = {
+        name: version for (name, version), original in wanted.items()
+        if original and (name, version) not in found and name not in replaced and name not in available
+    }
+    omissions = []
+    for name, original in sorted(pending.items()):
+        history = launchpad_binary_history(name, series, source)
+        if history is None:
+            continue
+        if not history:
+            omissions.append([name, original])
+            continue
+        version = nearest_native_version(history, snapshot, original)
+        if not version:
+            continue
+        item = acquire((name, version), old / wanted[name, original]["filename"], source,
+                       dest, snapshot, None, blocked)
+        if item:
+            found[name, version] = item
+            changes.append([name, original, version])
+    return changes, omissions
 
 
 def pool_pins(records, source, target, series, snapshot, scratch):
@@ -685,13 +797,15 @@ def prepare(root, runtime, work):
                     abi_changes.append([name, dep, native["version"]])
     exceptions = []
     archive_resolved = set()
+    arch_omissions = []
     if settings.get("runtime_profile") == "auto":
         # Some Ubuntu Proposed pins were published only for the target ISA.
         # The exact version therefore cannot exist in the native source pool.
         # Use the same dated snapshot's published native version as a clearly
         # recorded counterfactual. Exact pins remain untouched whenever one
         # was available.
-        automatic = archive_probe(wanted, found, dest, old, source, series, snapshot, blocked)
+        automatic, arch_omissions = source_archive_fallback(
+            wanted, found, dest, old, source, series, snapshot, blocked)
         if automatic:
             exceptions.append({"automatic_source_archive_fallback": automatic})
             # The original pin is unavailable, but the same-dated native
@@ -699,6 +813,12 @@ def prepare(root, runtime, work):
             # exceptions for audit and do not report it as an unresolved
             # dependency.
             archive_resolved = {(name, before) for name, before, _ in automatic}
+        if arch_omissions:
+            exceptions.append({"automatic_source_arch_omission": arch_omissions})
+            # Positive Launchpad history shows this target binary was never
+            # built for the native series/architecture. It is not a missing
+            # native package; keep the omission explicit for the pair audit.
+            archive_resolved.update((name, version) for name, version in arch_omissions)
     missing = sorted(k for k in wanted.keys() - found.keys() if k not in archive_resolved)
     # Cross libc headers have Architecture: all but are specific to the
     # compiler's destination. Retain the existing set and add exact siblings.
@@ -823,10 +943,14 @@ def verify(root, output, work):
                and all(b["Architecture"] in (arch, "all") for b in binaries))
     if deps["unresolved"]:
         category = "source_dependencies_incomplete"
-    elif deps["exceptions"]:
-        category = "source_conditions_differ"
     elif success:
-        category = "source_succeeded"
+        category = "source_conditions_differ" if deps["exceptions"] else "source_succeeded"
+    elif deps["exceptions"]:
+        # Keep the concrete failed stage visible. Counterfactual dependency
+        # substitutions do not turn an unsuccessful source build into a
+        # condition-difference success.
+        category = ("source_dependency_resolution_failed"
+                    if "dependency_resolution" in failures else "source_build_failed")
     elif result.get("timed_out") or code == 124:
         category = "source_timeout"
     elif result.get("status") == "succeeded":
