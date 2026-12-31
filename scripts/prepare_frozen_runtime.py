@@ -1826,6 +1826,10 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         jobs = 1
     if runtime_profile == "paired-native-4":
         jobs = 4
+    if gnat_link:
+        # The four-vCPU runner was oversubscribed by the recorded -j8. Keep
+        # one compiler job per hardware thread for this multi-target GCC build.
+        jobs = 4
     if builder_probe:
         # DEB_BUILD_OPTIONS from the corresponding successful Launchpad logs.
         jobs = {HTML_XML_UTILS: 4, "launchpad-resolute-amd64-arm64-libsieve-3aad69166304": 4,
@@ -2138,6 +2142,13 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         conditions.update({"cpus": 1, "attempts": 20, "timeout": 3600})
     if replay_case == ZIM_TOOLS:
         conditions.update({"attempts": 1, "timeout": 3600})
+    if gnat_link:
+        # gcc-15-cross compiles eight cross compilers in one package. On the
+        # four-vCPU GitHub runner the first complete pass reached the final
+        # target's Go runtime just as the default 14,400-second guard fired.
+        # Leave enough room for a clean full build while staying below the
+        # workflow's 355-minute job ceiling; retain one complete attempt.
+        conditions.update({"attempts": 1, "timeout": 20700})
     if replay_case == DQLITE:
         # The recorded make -j4 check combined integration-test with raft-uv
         # tests that reserve all kernel AIO events (AioFill). Hold the same
