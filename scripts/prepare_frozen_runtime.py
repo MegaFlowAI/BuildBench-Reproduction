@@ -939,6 +939,11 @@ def libcrcutil_command(runtime, command):
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+/* glibc may expose fwrite_unlocked as an inline/macro under _GNU_SOURCE.
+ * We need the real symbol name for the LD_PRELOAD wrapper below. */
+#ifdef fwrite_unlocked
+#undef fwrite_unlocked
+#endif
 
 typedef int (*vfprintf_fn)(FILE *, const char *, va_list);
 typedef int (*vfprintf_chk_fn)(FILE *, int, const char *, va_list);
