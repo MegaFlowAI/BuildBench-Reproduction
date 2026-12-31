@@ -97,6 +97,7 @@
     "sha256": "d1596beb387bdd1d54a6e3b9b1f19fe74e8761c77a56b7a52481925dc0facd93"
   },
   "launchpad-noble-arm64-amd64-python-igraph-28f74e97d082": {
+    "paired_pins": ["libigraph-dev", "libigraph3"],
     "target_versions": {
       "libigraph-dev": "0.10.6+ds-1",
       "libigraph3": "0.10.6+ds-1"
@@ -105,6 +106,7 @@
     "sha256": "ebb641fb00f35f42e61857d18687415c415fd86b1df6a36025e49f286df75491"
   },
   "launchpad-noble-arm64-amd64-pynfft-ab05746a7dae": {
+    "paired_pins": ["cython3"],
     "target_versions": {
       "cython3": "3.0.7-2ubuntu1"
     },
