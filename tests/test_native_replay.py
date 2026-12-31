@@ -92,6 +92,14 @@ class NativeReplayTests(unittest.TestCase):
         history = json.loads((ROOT / "cases/source-build-history.json").read_text())
         logs = json.loads((ROOT / "scripts/source-build-logs.json").read_text())
         cases = json.loads((ROOT / "cases.json").read_text())
+        closures = json.loads((ROOT / "scripts/native-closures.json").read_text())
+        for cid, closure in closures.items():
+            self.assertEqual(catalog[cid]["profile"], "paired-pool")
+            self.assertEqual(history[cid]["status"], "successful")
+            self.assertEqual(set(closure["pool_sha256"]), {"amd64", "arm64"})
+            for fingerprint in closure["pool_sha256"].values():
+                self.assertRegex(fingerprint, r"^[0-9a-f]{64}$")
+            self.assertTrue(closure["requires"])
         for side in ("source", "target"):
             auto = matrix(side, "auto")
             replay = matrix(side, "native-replay")
@@ -104,6 +112,8 @@ class NativeReplayTests(unittest.TestCase):
                 if side == "target" and expected != "paired-pool":
                     expected = "auto"
                 self.assertEqual(row["profile"], expected)
+                if cid in closures:
+                    self.assertEqual(row["profile"], "paired-pool")
                 if expected in {"source-history-auto", "source-pins-probe"}:
                     self.assertEqual(history[cid]["status"], "successful")
                 if expected == "source-pins-probe":
