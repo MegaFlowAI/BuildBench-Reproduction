@@ -606,6 +606,32 @@ def prepare(root, runtime, work):
     dest = old.with_name(old.name.removesuffix(target) + source)
     dest.mkdir()
     wanted, changes = plan(lock["dependencies"], target, source)
+    if cid == "launchpad-plucky-amd64-arm64-gcc-15-cross-26cf66d777b8" and source == "amd64":
+        # gcc-15-cross enables the Rust front end during its host configure.
+        # The original arm64 buildd image had Cargo preinstalled outside the
+        # recorded binary lock, while the native amd64 runner does not.
+        # Recover the exact same-series native toolchain family from the
+        # frozen Plucky amd64 oxigraph donor; every row is SHA-verified by
+        # reuse() below and is retained in the source lock.
+        donor = "launchpad-plucky-arm64-amd64-oxigraph-d2a66910f101"
+        donor_arch, donor_asset = frozen_cases()[donor]
+        if donor_arch != source:
+            raise ValueError("GCC-15 Cargo donor has the wrong architecture")
+        donor_lock = read_json(donor_asset.parent / "config/dependency-lock.json")
+        toolchain = {
+            row["package"]: row for row in donor_lock["dependencies"]
+            if row["arch"] == source and (
+                row["package"] in {"cargo", "rustc", "libllvm19",
+                                      "llvm", "llvm-runtime"}
+                or row["package"].startswith(("cargo-", "rustc-",
+                                                   "libstd-rust-", "llvm-19"))
+            )
+        }
+        for row in toolchain.values():
+            key = row["package"], row["version"]
+            if key not in wanted:
+                wanted[key] = None
+                changes.append(["native_rust_toolchain", row["package"]])
     repairs = read_json(ROOT / "cases/integrity-repairs.json")
     # Version replacements (e.g. the Focal libpsl fallback) describe a local
     # incompatibility, not corrupt bytes on newer releases.
