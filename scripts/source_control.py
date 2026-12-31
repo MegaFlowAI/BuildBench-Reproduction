@@ -684,7 +684,7 @@ def prepare(root, runtime, work):
                     names.add(dep)
                     abi_changes.append([name, dep, native["version"]])
     exceptions = []
-    if runtime_profile == "auto":
+    if settings.get("runtime_profile") == "auto":
         # Some Ubuntu Proposed pins were published only for the target ISA.
         # The exact version therefore cannot exist in the native source pool.
         # Use the same dated snapshot's published native version as a clearly
