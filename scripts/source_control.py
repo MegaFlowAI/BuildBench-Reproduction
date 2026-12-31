@@ -798,7 +798,11 @@ def prepare(root, runtime, work):
     exceptions = []
     archive_resolved = set()
     arch_omissions = []
-    if settings.get("runtime_profile") == "auto":
+    explicit_pin_profiles = {
+        "source-full-probe", "source-pins-probe", "source-pins-mode-probe",
+        "source-archive-probe", "source-archive-native-probe", "source-archive-mode-probe",
+    }
+    if settings.get("runtime_profile") not in explicit_pin_profiles:
         # Some Ubuntu Proposed pins were published only for the target ISA.
         # The exact version therefore cannot exist in the native source pool.
         # Use the same dated snapshot's published native version as a clearly
