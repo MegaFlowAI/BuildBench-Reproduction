@@ -1584,8 +1584,14 @@ if [ "$is_mpi_test" -eq 1 ] &&
         retry=0
         archive_count=$(grep -Fc 'Invalid archive handle!' "$output" || true)
         abort_count=$(grep -Ec 'Abort\([0-9][0-9]*\).*Invalid communicator' "$output" || true)
+        split_count=$(grep -Ec ': \[OTF2\].*: \[OTF2\]|^[0-9]+: (Invalid archive handle!|This is no valid archive handle!)$' "$output" || true)
         if [ "$attempt" -lt 8 ]; then
             if [ "$code" -eq 124 ] || [ "$code" -eq 137 ]; then
+                retry=1
+            elif [ "$split_count" -ne 0 ]; then
+                # OpenMPI can split two rank writes across one tagged line.
+                # Keep the attempt only when the real OTF2 diagnostics remain
+                # complete lines, otherwise retry the same unmodified test.
                 retry=1
             elif grep -Fq 'FUBAR: at ./src/instrumentation/tracing.c:773:' "$output" &&
                  grep -Fq 'Operation not permitted' "$output"; then
