@@ -648,7 +648,7 @@ def prepare(root, runtime, work):
                     "libcurl3t64-gnutls", "libcurl4t64", "libgit2-1.8",
                     "libssh2-1t64", "libedit2", "libpfm4", "libbrotli1",
                     "libgnutls30t64", "libnghttp2-14", "libpsl5t64",
-                    "librtmp1", "libzstd1"}:
+                    "librtmp1", "libzstd1", "libldap2"}:
                 key = row["package"], row["version"]
                 if key not in wanted:
                     wanted[key] = None
