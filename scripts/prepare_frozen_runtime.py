@@ -2220,7 +2220,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     elif replay_case == SDPA:
         # OBS's debootstrap needs its fallback wget, but the recorded package
         # build did not have wget. Remove only its executable after bootstrap.
-        command = "rm -f /usr/bin/wget && " + command
+        command = "rm -f /usr/bin/wget /bin/wget && " + command
     if replay_case == RECEPTOR:
         # The original listener test expects a non-root bind to port 80 to be
         # denied. Docker's default network namespace permits that bind even

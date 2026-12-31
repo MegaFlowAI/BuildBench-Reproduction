@@ -1168,7 +1168,7 @@ int main(void) {
             recorded = pilot.read_json(original / "config/dependency-lock.json")
             self.assertEqual(changed, recorded)
             config = next((runtime / "config").glob("*buildconfig")).read_text()
-            self.assertIn("Substitute: dsc:build_cmd rm -f /usr/bin/wget && dpkg-buildpackage", config)
+            self.assertIn("Substitute: dsc:build_cmd rm -f /usr/bin/wget /bin/wget && dpkg-buildpackage", config)
             self.assertEqual(pilot.read_json(settings)["omitted_nonhistorical_fallback"]["package"], "wget")
 
     def test_python_intbitset_omits_nonhistorical_wget_fallback(self):

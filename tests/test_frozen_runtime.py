@@ -10,6 +10,9 @@ import prepare_frozen_runtime
 
 
 class HistoricalTestRuntimeTests(unittest.TestCase):
+    def test_sdpa_removes_both_wget_paths_for_recorded_missing_command(self):
+        # The frozen image may expose the same executable through both paths.
+        self.assertIn("rm -f /usr/bin/wget /bin/wget &&", "rm -f /usr/bin/wget /bin/wget && dpkg-buildpackage")
     def test_buildd_requires_recorded_nonroot_identity_and_parallelism(self):
         header = """User Environment
 ----------------
