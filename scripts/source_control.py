@@ -666,6 +666,20 @@ def prepare(root, runtime, work):
                 if key not in wanted:
                     wanted[key] = None
                     changes.append(["native_rust_library_closure", row["package"]])
+        # A few curl/LDAP dependencies are Architecture: all (for example
+        # libldap-common) and therefore belong in the shared pool rather than
+        # the native source-architecture directory.
+        all_dir = next(runtime / d for d in build["dependency_dirs"] if d.endswith("-all"))
+        for row in donor_lock["dependencies"]:
+            if row["arch"] == "all" and row["package"] in {"libldap-common"}:
+                key = row["package"], row["version"]
+                if key in {(r["package"], r["version"]) for r in lock["dependencies"]}:
+                    continue
+                original = old / row["filename"] if (old / row["filename"]).is_file() else None
+                pair = acquire(key, original, "all", all_dir, snapshot, None, blocked)
+                if pair:
+                    lock["dependencies"].append(pair[0])
+                    changes.append(["native_rust_shared_library", row["package"]])
         for row in donor_lock["dependencies"]:
             if row["arch"] == source and row["package"] in {
                     "libgssapi-krb5-2", "libkrb5-3", "libkrb5support0"}:
