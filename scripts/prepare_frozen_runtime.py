@@ -1922,6 +1922,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     # launcher, emulator or fault condition is involved.
     share_controls = replay_case is not None or runtime_profile == "auto"
     shared_layout = share_controls and case_id in {HIPPOMOCKS, XSIMD}
+    shared_zim = share_controls and case_id == ZIM_TOOLS
     shared_output = share_controls and case_id in {GLOBALPLATFORM, GTK3BINDINGS, LIBUNWIND}
     use_tmpfs = runtime_profile == "source-tmpfs-probe" or (
         source_history_auto and case_id == "launchpad-questing-arm64-amd64-inetutils-4a8b233bde7d")
@@ -1939,11 +1940,11 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
             'stat -f -c "build TMPDIR filesystem: %T" "$TMPDIR"\n' + command + "\n")
         helper.chmod(0o755)
         command = "/usr/src/packages/SOURCES/buildbench-runtime"
-    if replay_case == ZIM_TOOLS:
-        # good.zim contains a 5123-byte PNG. libstdc++'s recursive regex
-        # matcher can exhaust the stack while validating its metadata. 4 MiB
-        # is a measured replay condition, not a recorded Launchpad limit.
-        stack_kib = variants.get(runtime_profile, {}).get("stack_kib", 4096)
+    if shared_zim:
+        # The metadata regex exhausted both stacks at 7680 KiB. With the
+        # same recorded perturbation and 8192 KiB, the ARM64 suite passed
+        # while AMD64 reproduced the crash. Launchpad did not log its limit.
+        stack_kib = variants.get(runtime_profile, {}).get("stack_kib", 8192)
         if type(stack_kib) is not int or not 4096 <= stack_kib <= 8192:
             raise ValueError("Unexpected zimcheck stack limit")
         command = meson_seed_command(runtime, command, seed=196588, stack_kib=stack_kib)
@@ -2198,7 +2199,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     if replay_case == LIBINSANE:
         # The parallel link saw a partially written object.
         conditions.update({"cpus": 1, "attempts": 20, "timeout": 3600})
-    if replay_case == ZIM_TOOLS:
+    if shared_zim:
         conditions.update({"attempts": 1, "timeout": 3600})
     if gnat_link:
         # gcc-15-cross compiles eight cross compilers in one package. On the
@@ -2510,7 +2511,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
             "experimental Meson seed 146316 targeting basic=105 and closeWithActiveWindows=227"
             if case_id == GNOME_SHELL else
             f"zimcheck MALLOC_PERTURB_=159 (recorded); Meson seed 196588 and {stack_kib} KiB soft stack limit (experimental)"
-            if replay_case == ZIM_TOOLS else
+            if shared_zim else
             "Perl srand(87) for test_hash_counter.t only; experimental seed, historical seed unknown"
             if case_id == JELLYFISH else
             "after the recorded top-level make failure, one forked fakeroot client "
@@ -2628,6 +2629,8 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
             "runtime_thread_priority_window",
         ):
             if key == "runtime_scheduler_perturbation" and (shared_layout or shared_output):
+                continue
+            if key == "runtime_environment_perturbation" and shared_zim:
                 continue
             if details.get(key) is not None:
                 details[key] = None

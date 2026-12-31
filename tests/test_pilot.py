@@ -465,6 +465,17 @@ class InputTests(unittest.TestCase):
             values = [rng.randint(1, 255) for _ in range(4)]
             self.assertEqual(values[-1], 159)
             self.assertEqual(len(set(values)), 4)
+            target = pilot.read_json(settings)
+            launcher = (runtime / "input/buildbench-runtime").read_bytes()
+            self.assertIn(b"ulimit -S -s 8192\n", launcher)
+            self.assertIn("8192 KiB", target["runtime_environment_perturbation"])
+            native = root / "native"
+            (native / "input").mkdir(parents=True)
+            shutil.copytree(original / "config", native / "config")
+            prepare_frozen_runtime.prepare(case, native, settings, side="source")
+            self.assertEqual(pilot.read_json(settings), target)
+            self.assertEqual((native / "input/buildbench-runtime").read_bytes(), launcher)
+            self.assertEqual((native / "input/buildbench-meson.py").read_text(), helper)
 
     def test_runner_default_preserves_architecture_and_allows_explicit_comparison(self):
         xsimd = "launchpad-resolute-amd64-arm64-xsimd-d8f9ebb3c889"
