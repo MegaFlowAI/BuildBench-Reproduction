@@ -1926,7 +1926,13 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
             slowdown_factor=GNOME_SHELL_SLOWDOWN_FACTOR,
         )
     bootstrap = []
-    build_engine = "none" if case_id in AMD64_NATIVE_BOOTSTRAP else None
+    # These pools need OBS's native bootstrap on both sides.  In particular,
+    # python-intbitset drops its incompatible fallback wget below even for a
+    # source-side auto run, while source auto deliberately skips target-only
+    # test wrappers.  The dependency policy must still select an engine that
+    # does not ask debootstrap for the removed package.
+    native_bootstrap = case_id in AMD64_NATIVE_BOOTSTRAP or case_id == PYTHON_INTBITSET
+    build_engine = "none" if native_bootstrap else None
     conditions = {} if native_probe else dict(historical.get("env") or {})
     if runtime_profile == "paired-native-one-cpu":
         # Bound available CPU time while retaining the historical make -j and all tests.
@@ -2254,7 +2260,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     # Keep OBS and the same historical packages; use OBS's native chroot bootstrap.
     bootstrap_reason = (
         "debootstrap requires a missing or incompatible transitional package in the frozen pool"
-        if case_id in AMD64_NATIVE_BOOTSTRAP else None
+        if native_bootstrap else None
     )
     providers = (("coreutils-from-uutils", "rust-coreutils"),
                  ("coreutils-from-gnu", "gnu-coreutils"))

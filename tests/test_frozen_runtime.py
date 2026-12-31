@@ -10,6 +10,73 @@ import prepare_frozen_runtime
 
 
 class HistoricalTestRuntimeTests(unittest.TestCase):
+    def test_python_intbitset_uses_native_bootstrap_even_when_source_auto_skips_wrappers(self):
+        # prepare() removes this pool's nonhistorical fallback wget while
+        # source auto suppresses target-only replay wrappers. The engine
+        # choice must remain independent of replay_case; otherwise bootstrap
+        # still demands the package that was just removed.
+        case_id = prepare_frozen_runtime.PYTHON_INTBITSET
+        historical = {"jobs": 4, "mode": "-b", "packages": {}, "variants": {}}
+        manifest = {
+            "case_id": case_id,
+            "build": {
+                "jobs": 2,
+                "mode": "-b",
+                "buildconfig": "config/buildconfig",
+                "dependency_lock": "config/dependency-lock.json",
+                "dependency_dirs": ["deps-amd64", "deps-arm64"],
+                "recipe": "input/intbitset.dsc",
+                "timeout_seconds": 60,
+            },
+            "patch_policy": {},
+        }
+        original_read_json = prepare_frozen_runtime.read_json
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            case_dir = root / "case"
+            runtime = root / "runtime"
+            (case_dir / "logs").mkdir(parents=True)
+            (case_dir / "logs/target-failure.log").write_text("", encoding="utf-8")
+            (runtime / "config").mkdir(parents=True)
+            (runtime / "input").mkdir()
+            (runtime / "deps-amd64").mkdir()
+            (runtime / "deps-arm64").mkdir()
+            (runtime / "deps-amd64/wget.deb").write_bytes(b"test fixture")
+            (runtime / "config/buildconfig").write_text(
+                "buildengine: debootstrap\n", encoding="utf-8",
+            )
+            (runtime / "config/dependency-lock.json").write_text(json.dumps({
+                "dependencies": [{
+                    "package": "wget", "role": "bootstrap_fallback",
+                    "version": "1.0", "arch": "amd64", "filename": "wget.deb",
+                }],
+                "dependency_count": 1,
+            }), encoding="utf-8")
+            settings_path = root / "runtime-settings.json"
+
+            def fake_read_json(path):
+                if Path(path).name == "manifest.json":
+                    return manifest
+                if Path(path).name == "cases.json":
+                    return {case_id: historical}
+                return original_read_json(path)
+
+            with patch.object(prepare_frozen_runtime, "read_json", side_effect=fake_read_json), \
+                    patch.object(prepare_frozen_runtime, "build_flags", return_value=([], "test")), \
+                    patch.object(prepare_frozen_runtime, "select_historical_versions", return_value=[]), \
+                    patch.object(prepare_frozen_runtime, "historical_limit", return_value=None), \
+                    patch.object(prepare_frozen_runtime, "historical_package_time", return_value=None):
+                prepare_frozen_runtime.prepare(
+                    case_dir, runtime, settings_path, runtime_profile="auto", side="source",
+                )
+
+            settings = json.loads(settings_path.read_text(encoding="utf-8"))
+            self.assertEqual(settings["build_engine_override"], "none")
+            self.assertIn("buildengine: none\n", (runtime / "config/buildconfig").read_text())
+            lock = original_read_json(runtime / "config/dependency-lock.json")
+            self.assertNotIn("wget", [item["package"] for item in lock["dependencies"]])
+            self.assertFalse((runtime / "input/buildbench-runtime").exists())
+
     def test_sdpa_removes_both_wget_paths_for_recorded_missing_command(self):
         # The frozen image may expose the same executable through both paths.
         self.assertIn("rm -f /usr/bin/wget /bin/wget &&", "rm -f /usr/bin/wget /bin/wget && dpkg-buildpackage")
