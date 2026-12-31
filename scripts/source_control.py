@@ -722,7 +722,6 @@ def prepare(root, runtime, work):
     # compiler's destination. Retain the existing set and add exact siblings.
     shared = {r["package"]: r for r in lock["dependencies"] if r["arch"] == "all"}
     if ("libc6-dev-amd64-cross" in shared and source == "amd64"
-            and cid != "launchpad-plucky-amd64-arm64-gcc-15-cross-26cf66d777b8"
             and "libc6-dev-arm64-cross" not in shared):
         all_dir = next(runtime / d for d in build["dependency_dirs"] if d.endswith("-all"))
         for prefix in ("libc6", "libc6-dev", "linux-libc-dev"):
@@ -733,7 +732,7 @@ def prepare(root, runtime, work):
             key = name, ref["version"]
             pair = acquire(key, all_dir / ref["filename"], "all", all_dir, snapshot, None, blocked)
             if pair:
-                lock["dependencies"].append(pair[0])
+                found[key] = pair
                 exceptions.append({"cross_headers": [*key, pair[1]]})
             else:
                 missing.append(key)
