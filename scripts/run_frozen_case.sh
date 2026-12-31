@@ -102,6 +102,16 @@ run_validator() {
         bash scripts/capture_qtcontacts_hang.sh "$container_name" \
             "$workspace/qtcontacts-debug-$label.txt" &
         monitor_pid=$!
+    elif [[ "$(basename "$root")" == launchpad-resolute-amd64-arm64-gir2pas-069f38ecdb7b ]]; then
+        (
+            while sleep 300; do
+                echo "[buildbench] gir2pas progress; elapsed=$((SECONDS-started))s" >&2
+                if [[ -f "$output/build.log" ]]; then
+                    tail -n 3 "$output/build.log" >&2 || true
+                fi
+            done
+        ) >&2 &
+        monitor_pid=$!
     fi
     set +e
     "${timeout_args[@]}" docker run --name "$container_name" --rm --network "$network_name" --privileged "${docker_args[@]}" \

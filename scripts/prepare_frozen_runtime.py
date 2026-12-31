@@ -14,6 +14,7 @@ from pilot import case_path, pilots
 MLMMJ = "launchpad-questing-amd64-arm64-mlmmj-67f08081ad07"
 HTML_XML_UTILS = "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84"
 GRUB2_SIGNED = "launchpad-focal-arm64-amd64-grub2-signed-cfe07d1b84a1"
+GIR2PAS = "launchpad-resolute-amd64-arm64-gir2pas-069f38ecdb7b"
 LIBGOVIRT = "launchpad-plucky-amd64-arm64-libgovirt-627f7c04c776"
 QTCONTACTS = "launchpad-oracular-amd64-arm64-qtcontacts-sqlite-40ab5e5a848d"
 PYTHON_INTBITSET = "launchpad-noble-arm64-amd64-python-intbitset-0ede6db7f446"
@@ -877,6 +878,12 @@ def prepare(case_dir, runtime, settings):
         ),
     })
     build["jobs"] = jobs
+    if case_id == GIR2PAS:
+        # The historical build was stopped after 9000 seconds of silence in
+        # help2man. The frozen validator's 14400-second absolute cap can run
+        # past the hosted runner's lifetime without producing evidence.
+        # Leave enough time for the preceding few seconds of compilation.
+        build["timeout_seconds"] = 9060
     build["recipe"] = "input/" + Path(build["recipe"]).name
     manifest["patch_policy"]["allowed_paths"] = ["input/**"]
     write_json(runtime / "manifest.json", manifest)
