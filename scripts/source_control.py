@@ -715,6 +715,21 @@ def prepare(root, runtime, work):
         # Keep missing original pins visible even if a different build succeeded.
         exceptions.append({"source_archive_probe": drift})
     config = runtime / build["buildconfig"]
+    # gcc-15-cross invokes the Rust front end from the package build, but its
+    # Debian metadata does not pull Cargo into the frozen OBS chroot. The
+    # original arm64 buildd had this toolchain preinstalled outside the
+    # recorded lock. We recover the exact, SHA-verified native packages
+    # above; make their installation explicit for the source control.
+    if cid == "launchpad-plucky-amd64-arm64-gcc-15-cross-26cf66d777b8" and source == "amd64":
+        rust_preinstall = sorted({
+            name for name, _version in wanted
+            if name in {"cargo", "rustc", "libllvm19", "llvm", "llvm-runtime"}
+            or name.startswith(("cargo-", "rustc-", "libstd-rust-", "llvm-19"))
+        })
+        if not rust_preinstall:
+            raise ValueError("GCC-15 source control recovered no Rust toolchain for Preinstall")
+    else:
+        rust_preinstall = []
     # This local 'all' bootstrap package contains target ELF binaries. Let
     # OBS preinstall the native frozen coreutils already in the source pool.
     shim = "zzzz-buildbench-essential-shim"
@@ -761,6 +776,9 @@ def prepare(root, runtime, work):
         exceptions.append({"additional_abi_dependencies": abi_changes})
     if settings.get("runtime_source_patch"):
         exceptions.append("target runtime modifies source")
+    if rust_preinstall:
+        overrides.append("Preinstall: " + " ".join(rust_preinstall))
+        overrides.append("ExpandFlags: preinstallexpand")
     if "-python-biopython-" in cid or settings["reproduction_conditions"].get("go_test_runtime"):
         exceptions.append("target x86 emulator cannot be used on arm64")
     if "-grub2-signed-" in cid:
