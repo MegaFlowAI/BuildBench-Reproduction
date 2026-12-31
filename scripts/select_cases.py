@@ -230,7 +230,19 @@ if unknown:
     raise SystemExit(f"未知 case ID: {unknown}")
 selected_ids = list(dict.fromkeys(ids))
 side = sys.argv[4] if len(sys.argv) > 4 else "target"
-if runtime_profile in {"source-mode-probe", "source-archive-probe", "source-full-probe", "source-native-probe",
+replay = {}
+if runtime_profile == "native-replay":
+    # Pin one recipe before the job starts. Never switch recipes on failure.
+    replay = read_json(ROOT / "scripts/native-replay.json")
+    allowed = {"paired-pool", "paired-archive", "source-history-auto",
+               "source-serial-probe", "source-setup-probe", "source-native-probe",
+               "source-ssl-dev-probe", "source-no-lto-probe", "source-pins-probe",
+               "source-gnat-link-probe"}
+    for cid, entry in replay.items():
+        if (cid not in CASES or entry["profile"] not in allowed or
+                not isinstance(entry.get("source_run"), int) or entry["source_run"] <= 0):
+            raise SystemExit(f"Invalid native replay entry: {cid}")
+elif runtime_profile in {"source-mode-probe", "source-archive-probe", "source-full-probe", "source-native-probe",
                        "source-archive-native-probe", "source-archive-mode-probe", "source-recipe-probe", "source-tmpfs-probe",
                        "source-builder-probe", "source-pins-probe", "source-pins-mode-probe", "source-setup-probe",
                        "source-serial-probe", "source-no-lto-probe", "source-ssl-dev-probe",
@@ -256,7 +268,13 @@ for case in selected_ids:
         if native[platform["target_arch"]] != arch or native[platform["source_arch"]] == arch:
             raise SystemExit(f"Inconsistent migration direction: {case}")
         arch = native[platform["source_arch"]]
-    matrix.append({"case": case, "runner": RUNNERS[ubuntu][arch]})
+    row = {"case": case, "runner": RUNNERS[ubuntu][arch]}
+    if runtime_profile == "native-replay":
+        profile = replay.get(case, {}).get("profile", "auto")
+        # Share additive ABI siblings only. Archive replacements, source
+        # build modes and other controls must never change the target.
+        row["profile"] = profile if side == "source" or profile == "paired-pool" else "auto"
+    matrix.append(row)
 if len(matrix) > 256:
     raise SystemExit("矩阵超过 GitHub Actions 256 个 job 的上限")
 print(json.dumps({"include": matrix}))

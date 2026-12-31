@@ -26,7 +26,7 @@ on:
         default: auto
         options: ['auto', '24.04', '22.04']
       runtime_profile:
-        description: "auto 默认；paired-pool 双端扩充同版冻结池；paired-native 双端原生无调度干预（加 -4 固定四并行）；单例可填 cases.json 变体。paired-native-archive 双端普通用户共用同期归档；paired-archive 和 source-*-probe 仅作对照。"
+        description: "auto 默认。native-replay 按清单运行，含条件不同的源端对照。paired-pool 双端扩充同版冻结池。paired-native 双端原生无调度干预。单例可填 cases.json 变体。"
         type: string
         required: false
         default: auto
@@ -71,7 +71,7 @@ jobs:
     env:
       CASE_ID: ${{ matrix.case }}
       PATCH_PR: ${{ inputs.patch_pr }}
-      RUNTIME_PROFILE: ${{ inputs.runtime_profile || 'auto' }}
+      RUNTIME_PROFILE: ${{ matrix.profile || inputs.runtime_profile || 'auto' }}
     steps:
       - uses: actions/checkout@v4
         with:
