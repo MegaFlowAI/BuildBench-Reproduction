@@ -605,16 +605,6 @@ class InputTests(unittest.TestCase):
                 "field": "runtime_scheduler_perturbation",
                 "description": "preserve -j4",
             },
-            prepare_frozen_runtime.LIBCRCUTIL: {
-                "file": "buildbench-libcrcutil-stall.c",
-                "tokens": (
-                    "ClassTitle, CRC-128-u128/u128/u64-4-canonical",
-                    "target_process && stall_armed && stream == stderr",
-                    "signal(SIGTERM, SIG_IGN)",
-                ),
-                "field": "runtime_environment_perturbation",
-                "description": "original 9000-second inactivity failure",
-            },
             prepare_frozen_runtime.LIBSELINUX: {
                 "file": "buildbench_libselinux.py",
                 "tokens": (
@@ -1336,6 +1326,24 @@ int main(void) {
         )
         self.assertIn('attempt_number=${label#baseline-}', runner)
         self.assertIn('-e BUILD_BENCH_ATTEMPT="$attempt_number"', runner)
+
+    def test_crc_benchmark_uses_original_executable_on_both_architectures(self):
+        original = pilot.case_path(prepare_frozen_runtime.LIBCRCUTIL)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            case = root / "case"
+            (case / "logs").mkdir(parents=True)
+            (case / "logs/target-failure.log").write_bytes(pilot.reference_bytes(original / "logs/target-failure.log.gz"))
+            shutil.copyfile(original / "manifest.json", case / "manifest.json")
+            for side in ("source", "target"):
+                runtime = root / side
+                (runtime / "input").mkdir(parents=True)
+                shutil.copytree(original / "config", runtime / "config")
+                prepare_frozen_runtime.prepare(case, runtime, runtime / "settings.json", side=side)
+                self.assertFalse(list((runtime / "input").iterdir()))
+                info = pilot.read_json(runtime / "settings.json")
+                self.assertIsNone(info["runtime_environment_perturbation"])
+                self.assertNotIn("omitted_target_probe", info)
 
     def test_mlmmj_original_fixture_and_disclosed_build_control(self):
         cid = "launchpad-questing-amd64-arm64-mlmmj-67f08081ad07"

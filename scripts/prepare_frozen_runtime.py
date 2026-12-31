@@ -925,208 +925,6 @@ printf '\nDOT_NUM_THREADS = 1\n' >>"$cfg"
     return unprivileged_build_command(runtime, command, before_su=before_su)
 
 
-def libcrcutil_command(runtime, command):
-    """Keep the recorded 9000-second inactivity failure after CRC size 16."""
-    interposer = runtime / "input/buildbench-libcrcutil-stall.c"
-    interposer.write_text(
-        r"""#define _GNU_SOURCE
-#include <ctype.h>
-#include <dlfcn.h>
-#include <signal.h>
-#include <stdarg.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <unistd.h>
-/* glibc may expose fwrite_unlocked as an inline/macro under _GNU_SOURCE.
- * We need the real symbol name for the LD_PRELOAD wrapper below. */
-#ifdef fwrite_unlocked
-#undef fwrite_unlocked
-#endif
-
-typedef int (*vfprintf_fn)(FILE *, const char *, va_list);
-typedef int (*vfprintf_chk_fn)(FILE *, int, const char *, va_list);
-typedef int (*fflush_fn)(FILE *);
-typedef ssize_t (*write_fn)(int, const void *, size_t);
-typedef size_t (*fwrite_fn)(const void *, size_t, size_t, FILE *);
-
-static vfprintf_fn real_vfprintf;
-static vfprintf_chk_fn real_vfprintf_chk;
-static fflush_fn real_fflush;
-static write_fn real_write;
-static fwrite_fn real_fwrite;
-static fwrite_fn real_fwrite_unlocked;
-static int target_process;
-static int target_section;
-static int row16_written;
-static int stall_armed;
-
-static void inspect_bytes(int fd, const void *data, size_t length)
-{
-    if (!target_process || fd != STDOUT_FILENO || !data || !length)
-        return;
-    const char *bytes = (const char *)data;
-    const char *title = "ClassTitle, CRC-128-u128/u128/u64-4-canonical";
-    if (memmem(bytes, length, title, strlen(title)))
-        target_section = 1;
-    if (target_section &&
-        (memmem(bytes, length, "\n        16,", 12) ||
-         memmem(bytes, length, "\n       16,", 11) ||
-         memmem(bytes, length, "\n       16\n", 11)))
-        row16_written = 1;
-}
-
-__attribute__((constructor))
-static void identify_process(void)
-{
-    char path[512];
-    ssize_t length = readlink("/proc/self/exe", path, sizeof(path) - 1);
-    if (length <= 0)
-        return;
-    path[length] = '\0';
-    const char *base = strrchr(path, '/');
-    base = base ? base + 1 : path;
-    target_process = strcmp(base, "crcutil_ut") == 0;
-}
-
-static void inspect_output(FILE *stream, const char *format, va_list args)
-{
-    if (!target_process || stream != stdout)
-        return;
-    char buffer[512];
-    int written = vsnprintf(buffer, sizeof(buffer), format, args);
-    if (written < 0)
-        return;
-    buffer[sizeof(buffer) - 1] = '\0';
-    if (strstr(buffer, "ClassTitle, CRC-128-u128/u128/u64-4-canonical"))
-        target_section = 1;
-    if (!target_section || row16_written)
-        return;
-
-    char *first = buffer;
-    while (*first && isspace((unsigned char)*first))
-        ++first;
-    char *last = first + strlen(first);
-    while (last > first && isspace((unsigned char)last[-1]))
-        --last;
-    *last = '\0';
-    const char *cursor = first;
-    while (*cursor && isdigit((unsigned char)*cursor))
-        ++cursor;
-    if (*first && *cursor == '\0' && atoi(first) == 16)
-        row16_written = 1;
-}
-
-int fprintf(FILE *stream, const char *format, ...)
-{
-    if (!real_vfprintf)
-        real_vfprintf = (vfprintf_fn)dlsym(RTLD_NEXT, "vfprintf");
-    if (!real_vfprintf)
-        _exit(127);
-    va_list args;
-    va_start(args, format);
-    va_list copy;
-    va_copy(copy, args);
-    inspect_output(stream, format, copy);
-    va_end(copy);
-    int result = real_vfprintf(stream, format, args);
-    va_end(args);
-    return result;
-}
-
-int __fprintf_chk(FILE *stream, int flag, const char *format, ...)
-{
-    if (!real_vfprintf_chk)
-        real_vfprintf_chk =
-            (vfprintf_chk_fn)dlsym(RTLD_NEXT, "__vfprintf_chk");
-    if (!real_vfprintf_chk)
-        _exit(127);
-    va_list args;
-    va_start(args, format);
-    va_list copy;
-    va_copy(copy, args);
-    inspect_output(stream, format, copy);
-    va_end(copy);
-    int result = real_vfprintf_chk(stream, flag, format, args);
-    va_end(args);
-    return result;
-}
-
-ssize_t write(int fd, const void *data, size_t length)
-{
-    if (!real_write)
-        real_write = (write_fn)dlsym(RTLD_NEXT, "write");
-    if (!real_write)
-        _exit(127);
-    inspect_bytes(fd, data, length);
-    return real_write(fd, data, length);
-}
-
-size_t fwrite(const void *data, size_t size, size_t count, FILE *stream)
-{
-    if (!real_fwrite)
-        real_fwrite = (fwrite_fn)dlsym(RTLD_NEXT, "fwrite");
-    if (!real_fwrite)
-        _exit(127);
-    inspect_bytes(stream == stdout ? STDOUT_FILENO : -1, data, size * count);
-    return real_fwrite(data, size, count, stream);
-}
-
-size_t fwrite_unlocked(const void *data, size_t size, size_t count, FILE *stream)
-{
-    if (!real_fwrite_unlocked)
-        real_fwrite_unlocked = (fwrite_fn)dlsym(RTLD_NEXT, "fwrite_unlocked");
-    if (!real_fwrite_unlocked)
-        _exit(127);
-    inspect_bytes(stream == stdout ? STDOUT_FILENO : -1, data, size * count);
-    return real_fwrite_unlocked(data, size, count, stream);
-}
-
-int fflush(FILE *stream)
-{
-    if (!real_fflush)
-        real_fflush = (fflush_fn)dlsym(RTLD_NEXT, "fflush");
-    if (!real_fflush)
-        _exit(127);
-
-    /*
-     * PerfTest flushes stderr after every variant. The recorded build emitted
-     * rows 4, 8 and 16 for this class and then made no progress for 9000 s.
-     * Arm only after row 16 has been flushed to stdout, and stop the next
-     * stderr flush while that next benchmark size is still in progress.
-     */
-    if (target_process && stall_armed && stream == stderr) {
-        signal(SIGTERM, SIG_IGN);
-        signal(SIGINT, SIG_IGN);
-        signal(SIGQUIT, SIG_IGN);
-        signal(SIGHUP, SIG_IGN);
-        for (;;)
-            pause();
-    }
-    int result = real_fflush(stream);
-    if (target_process && stream == stdout && row16_written && result == 0) {
-        row16_written = 0;
-        stall_armed = 1;
-    }
-    return result;
-}
-""",
-        encoding="utf-8",
-    )
-    helper = runtime / "input/buildbench-runtime"
-    with helper.open("x", encoding="utf-8") as script:
-        script.write(
-            "#!/bin/sh\nset -eu\n"
-            "cc -shared -fPIC -O2 -Wall -Werror "
-            "-o /tmp/buildbench-libcrcutil-stall.so "
-            "/usr/src/packages/SOURCES/buildbench-libcrcutil-stall.c -ldl\n"
-            "printf '%s\\n' /tmp/buildbench-libcrcutil-stall.so > /etc/ld.so.preload\n"
-            "exec " + command + "\n"
-        )
-    helper.chmod(0o755)
-    return "/usr/src/packages/SOURCES/buildbench-runtime"
-
-
 def libselinux_command(runtime, command):
     """Fix the recorded 3.13/3.14 concurrent setuptools cleanup ordering."""
     module = runtime / "input/buildbench_libselinux.py"
@@ -2214,9 +2012,6 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     elif replay_case == HIPPOMOCKS:
         # Align address layout across native arm64 replays of the same test.
         command = "/usr/bin/setarch aarch64 -R " + command
-    elif replay_case == LIBCRCUTIL and side == "target":
-        command = libcrcutil_command(runtime, command)
-        conditions.update({"attempts": 1})
     elif replay_case == LIBSELINUX:
         command = libselinux_command(runtime, command)
         conditions.update({"attempts": 1})
@@ -2525,8 +2320,6 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         runtime, runtime / build["dependency_lock"], build, pinned_versions,
     )
     details = {
-        **({"omitted_target_probe": "source runs without forced CRC benchmark stall"}
-           if replay_case == LIBCRCUTIL and side == "source" else {}),
         **({"omitted_target_probe": "native MPI without target-only tracing fault injection"}
            if replay_case == EZTRACE and side == "source" else {}),
         "frozen_jobs": build["jobs"],
@@ -2633,11 +2426,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
             "maps its semaphore lookup to an existing SysV message-queue id; "
             "semaphore_up makes the real semop(1) return EINVAL and make's "
             "status 2 is preserved"
-            if case_id == FENICS else
-            "LD_PRELOAD stops the next stderr flush after benchmark size 16 has been "
-            "printed and flushed, retaining the original 9000-second inactivity "
-            "failure and the recorded 4, 8, 16 progress rows"
-            if case_id == LIBCRCUTIL and side == "target" else None
+            if case_id == FENICS else None
         ),
         "runtime_test_order_adjustment": test_order_adjustment,
         "runtime_scheduler_probe": (
