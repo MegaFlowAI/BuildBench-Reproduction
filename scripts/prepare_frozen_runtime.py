@@ -943,14 +943,31 @@ def libcrcutil_command(runtime, command):
 typedef int (*vfprintf_fn)(FILE *, const char *, va_list);
 typedef int (*vfprintf_chk_fn)(FILE *, int, const char *, va_list);
 typedef int (*fflush_fn)(FILE *);
+typedef ssize_t (*write_fn)(int, const void *, size_t);
 
 static vfprintf_fn real_vfprintf;
 static vfprintf_chk_fn real_vfprintf_chk;
 static fflush_fn real_fflush;
+static write_fn real_write;
 static int target_process;
 static int target_section;
 static int row16_written;
 static int stall_armed;
+
+static void inspect_bytes(int fd, const void *data, size_t length)
+{
+    if (!target_process || fd != STDOUT_FILENO || !data || !length)
+        return;
+    const char *bytes = (const char *)data;
+    const char *title = "ClassTitle, CRC-128-u128/u128/u64-4-canonical";
+    if (memmem(bytes, length, title, strlen(title)))
+        target_section = 1;
+    if (target_section &&
+        (memmem(bytes, length, "\n        16,", 12) ||
+         memmem(bytes, length, "\n       16,", 11) ||
+         memmem(bytes, length, "\n       16\n", 11)))
+        row16_written = 1;
+}
 
 __attribute__((constructor))
 static void identify_process(void)
@@ -1026,6 +1043,16 @@ int __fprintf_chk(FILE *stream, int flag, const char *format, ...)
     int result = real_vfprintf_chk(stream, flag, format, args);
     va_end(args);
     return result;
+}
+
+ssize_t write(int fd, const void *data, size_t length)
+{
+    if (!real_write)
+        real_write = (write_fn)dlsym(RTLD_NEXT, "write");
+    if (!real_write)
+        _exit(127);
+    inspect_bytes(fd, data, length);
+    return real_write(fd, data, length);
 }
 
 int fflush(FILE *stream)
