@@ -1912,7 +1912,8 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     setup_probe = runtime_profile == "source-setup-probe"
     no_lto = runtime_profile == "source-no-lto-probe"
     ssl_dev = runtime_profile == "source-ssl-dev-probe"
-    source_probe = mode_probe or source_native or setup_probe or no_lto or ssl_dev or runtime_profile in (
+    gnat_link = runtime_profile == "source-gnat-link-probe"
+    source_probe = mode_probe or source_native or setup_probe or no_lto or ssl_dev or gnat_link or runtime_profile in (
         "source-archive-probe", "source-pins-probe")
     if source_probe and side != "source":
         raise ValueError("A source probe cannot run as a target baseline")
@@ -1949,11 +1950,19 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         flags[flags.index(historical["mode"])] = effective_mode
         command_source = runtime_profile
     command = shlex.join(["dpkg-buildpackage", *flags])
+    flag_control = {}
     if no_lto:
         # The recipe sets its own DEB_BUILD_MAINT_OPTIONS; use dpkg's user flags.
-        strip = {f"DEB_{kind}_STRIP": "-flto=auto -ffat-lto-objects"
-                 for kind in ("CFLAGS", "CXXFLAGS", "LDFLAGS")}
-        command = shlex.join(["env", *(f"{k}={v}" for k, v in strip.items())]) + " " + command
+        flag_control = {f"DEB_{kind}_STRIP": "-flto=auto -ffat-lto-objects"
+                        for kind in ("CFLAGS", "CXXFLAGS", "LDFLAGS")}
+    if gnat_link:
+        if historical["packages"].get("gcc-15-source") != "15-20250329-1ubuntu1":
+            raise ValueError("GNAT link control requires the inspected GCC 15 source revision")
+        # gcc/ada/gcc-interface/Makefile.in uses GCC_LINK_FLAGS for host tools.
+        # Keep its two defaults and match the existing -fno-PIE objects.
+        flag_control = {"MAKEFLAGS": r"GCC_LINK_FLAGS=-static-libstdc++\ -static-libgcc\ -no-pie"}
+    if flag_control:
+        command = shlex.join(["env", *(f"{k}={v}" for k, v in flag_control.items())]) + " " + command
     # Both Launchpad logs set UTF-8. OBS may reset the outer container's
     # locale in the chroot, so apply it directly to dpkg and its children.
     parser_locale = case_id == "launchpad-kinetic-arm64-amd64-haskell-ghc-lib-parser-94ab3d843965"
@@ -2415,7 +2424,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         "bootstrap_preinstall": bootstrap,
         **({"additional_setup_requirements": ["python3-pytest-runner"]} if setup_probe else {}),
         **({"additional_setup_requirements": ["libssl-dev"]} if ssl_dev else {}),
-        **({"build_flag_control": strip} if no_lto else {}),
+        **({"build_flag_control": flag_control} if flag_control else {}),
         "build_engine_override": build_engine,
         "bootstrap_reason": bootstrap_reason,
         "reproduction_conditions": conditions,
