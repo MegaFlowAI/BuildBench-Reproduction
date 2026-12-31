@@ -242,7 +242,8 @@ V=1
             self.assertEqual(source_history["reproduction_conditions"], {"build_user": "abuild"})
             self.assertNotIn("ulimit -n", (runtime / "input/buildbench-runtime").read_text())
 
-            affinity = {"paired-native-cpu0": "0", "paired-native-cpu0-1": "0-1"}
+            affinity = {"paired-native-cpu0": "0", "paired-native-cpu0-1": "0-1",
+                        "paired-native-cpu0-serial": "0"}
             for profile in ("paired-native", "paired-native-4", "paired-native-one-cpu", *affinity):
                 settings_by_side = []
                 for side in ("source", "target"):
@@ -261,7 +262,8 @@ V=1
                     self.assertEqual(detail["reproduction_conditions"].get("cpus"),
                                      1 if profile == "paired-native-one-cpu" else None)
                     self.assertEqual(detail["target_recorded_jobs"], historical["jobs"])
-                    self.assertEqual(detail["historical_jobs"], 4 if profile.endswith("-4") else historical["jobs"])
+                    jobs = {"paired-native-4": 4, "paired-native-cpu0-serial": 1}
+                    self.assertEqual(detail["historical_jobs"], jobs.get(profile, historical["jobs"]))
                     self.assertNotIn("ulimit -n", (runtime / "input/buildbench-runtime").read_text())
                     settings_by_side.append(detail)
                 self.assertEqual(*settings_by_side)
