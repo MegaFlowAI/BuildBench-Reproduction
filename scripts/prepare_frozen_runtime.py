@@ -2217,7 +2217,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
             "/sys/devices/system/cpu/cpu0/cache && " + command
         )
         conditions.update({"mask_cpu_cache": True})
-    elif replay_case == SDPA:
+    elif case_id == SDPA and side == "target":
         # OBS's debootstrap needs its fallback wget, but the recorded package
         # build did not have wget. Remove only its executable after bootstrap.
         command = "rm -f /usr/bin/wget /bin/wget && " + command
