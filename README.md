@@ -44,7 +44,7 @@
 | `paired-native-4` | 同上，但两端均使用四并行 | 改变历史并行度时单列为 `paired_parallelism_control` |
 | `paired-native-cpu0` | 双端容器均绑定到逻辑核 0，保留原始并行参数和测试命令。`paired-native-one-cpu` 只限制 CPU 时间，允许多核短时并发 | 用于验证调度敏感性。须在相同配置下分别核验目标诊断和源端产物 |
 | `paired-native-buildd` | 在两端按官方 User Environment 核实 buildd 的 UID、GID、语言、HOME、PATH 和并行度，用该普通用户运行原始构建 | 保留两端的身份与环境证据；不复制虚拟的 schroot 会话或 APT 配置 |
-| `paired-archive` | 对已核实的 Proposed 版本缺口，两端同时采用同期归档版本 | 通过时为 `paired_archive_control`，不计原始条件配对 |
+| `paired-archive` | 两端共同采用同期归档版本。有 `paired_pins` 的用例只替换列出的包，版本取自校验过摘要的源端成功日志，构建入口沿用目标端。例如 `python-cython-blis` 的 `cython3` | 通过时为 `paired_archive_control`，不计原始条件配对 |
 | `source-mode-probe` / `source-archive-probe` | 只在源端切换 `-b/-B` 或采用同期归档补缺 | 仅作对照 |
 | `source-full-probe` | 对有已校验源端日志的用例，恢复 `-b`、原始 .dsc 和历史源端依赖。新增、替换及未恢复的版本分别记入证据 | 仅作对照，详见 `source-dependencies.json` |
 | `source-native-probe` | 源端保留构建模式、并行度和版本锁，移除复现历史失败所用的调度、种子或资源限制等设置 | 单独标记运行条件变化，不计严格配对 |

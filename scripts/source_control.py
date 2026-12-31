@@ -481,7 +481,7 @@ def pool_pins(records, source, target, series, snapshot, scratch):
     return pins
 
 
-def common_archive(records, dest, target, series, snapshot, blocked):
+def common_archive(records, dest, target, series, snapshot, blocked, *, paired_pins=None):
     """Counterfactual only: roll a Proposed family back to the recorded Release pin.
 
     Keys are (series, source package, binary version without epoch). Native
@@ -504,6 +504,15 @@ def common_archive(records, dest, target, series, snapshot, blocked):
         ("resolute", "libselinux", "3.9-3"): "3.8.1-1build2",
     }
     jobs = []
+    if paired_pins:
+        # These explicit source-log controls must not pick up unrelated
+        # Proposed rollbacks, even if another family is present in the lock.
+        for name, (old, new) in paired_pins.items():
+            row, = [r for r in records if r["package"] == name and r["arch"] == target]
+            if row["version"] != old or not new or new == old:
+                raise ValueError("Unexpected paired version for " + name)
+            jobs.append((row, (name, new), dest / row["filename"]))
+        versions = {}
     for row in records:
         epoch, sep, v = row["version"].rpartition(":")
         if row["arch"] != target or not any(s == series and old == v for s, _, old in versions):
@@ -569,8 +578,18 @@ def extend(root, runtime, work):
         row.clear()
         row.update(item[0])
     elif state["runtime_profile"] in {"paired-archive", "paired-native-archive"}:
+        paired_pins = {}
+        ref = read_json(ROOT / "scripts/source-build-logs.json").get(cid, {})
+        if ref.get("paired_pins"):
+            history = read_json(ROOT / "cases/source-build-history.json")[cid]
+            if (ref["url"], ref["sha256"]) != (history["log_url"], history["log_sha256"]):
+                raise ValueError("Inconsistent source build references")
+            with tempfile.TemporaryDirectory(dir=runtime) as tmp:
+                pins = verified_source_pins(Path(tmp), ref, case, source, history["build_type"])
+            paired_pins = {name: (ref["target_versions"][name], pins[name]) for name in ref["paired_pins"]}
+            state["shared_pin_reference"] = {"url": ref["url"], "sha256": ref["sha256"]}
         state["archive_replacements"] = common_archive(
-            lock["dependencies"], dest, target, spec["series"], snapshot, blocked)
+            lock["dependencies"], dest, target, spec["series"], snapshot, blocked, paired_pins=paired_pins)
     with tempfile.TemporaryDirectory(dir=runtime) as scratch:
         pins = pool_pins(lock["dependencies"], source, target, spec["series"], snapshot, Path(scratch))
     if not pins and not state.get("archive_replacements"):
@@ -615,6 +634,14 @@ def full_build_pins(path, case, arch, build_type="binary"):
     return pins
 
 
+def verified_source_pins(directory, ref, case, source, build_type):
+    path = directory / "source.log.gz"
+    subprocess.run(["curl", "-fsSL", "--retry", "3", "--max-time", "90", "-o", path, ref["url"]], check=True)
+    if digest(path) != ref["sha256"]:
+        raise ValueError("Source log digest mismatch")
+    return full_build_pins(path, case, source, build_type)
+
+
 def restore_full_build(case, source, runtime, build, snapshot, lock, found, wanted, blocked, native_dir,
                        *, pins_only=False):
     # Only the full-build control may replace pins, and only with versions
@@ -622,11 +649,8 @@ def restore_full_build(case, source, runtime, build, snapshot, lock, found, want
     logs = read_json(ROOT / "scripts/source-build-logs.json")
     ref = logs[case["case_id"]]
     with tempfile.TemporaryDirectory(dir=runtime) as tmp:
-        path = Path(tmp) / "source.log.gz"
-        subprocess.run(["curl", "-fsSL", "--retry", "3", "--max-time", "90", "-o", path, ref["url"]], check=True)
-        if digest(path) != ref["sha256"]:
-            raise ValueError("Source log digest mismatch")
-        pins = full_build_pins(path, case, source, "any" if pins_only and source == "arm64" else "binary")
+        pins = verified_source_pins(Path(tmp), ref, case, source,
+                                    "any" if pins_only and source == "arm64" else "binary")
         if pins_only:
             # Only use versions actually installed in the pinned success.
             # Some old ABIs also require a different binary package name.

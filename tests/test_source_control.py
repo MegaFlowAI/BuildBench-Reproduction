@@ -110,6 +110,25 @@ class Controls(unittest.TestCase):
                          {"libreadline8t64": ("readline", "8.2-4build1")})
         self.assertFalse(pool_pins(*args, "20240101T000000Z", Path(".")))
 
+    def test_paired_logged_pin_checks_original_and_leaves_other_families_alone(self):
+        with tempfile.TemporaryDirectory() as tmp, patch("source_control.acquire") as fetch:
+            path = Path(tmp)
+            rows = [dict(package=name, filename=name+".deb", arch="amd64", version=version)
+                    for name, version in [("cython3", "3.1"), ("libselinux1", "3.9-3")]]
+            for row in rows:
+                (path / row["filename"]).touch()
+            args = rows, path, "amd64", "resolute", "20251101", set()
+            for old, new in (("3.2", "3.0"), ("3.1", "3.1")):
+                with self.assertRaises(ValueError):
+                    common_archive(*args, paired_pins={"cython3": (old, new)})
+            fetch.assert_not_called()
+            fetch.return_value = (dict(package="cython3", version="3.0", arch="amd64"), "url")
+            delta = common_archive(*args, paired_pins={"cython3": ("3.1", "3.0")})
+            self.assertEqual(fetch.call_args.args[0], ("cython3", "3.0"))
+            self.assertEqual(delta[0]["before"]["version"], "3.1")
+            self.assertEqual([r["version"] for r in rows], ["3.0", "3.9-3"])
+            self.assertTrue((path / "libselinux1.deb").exists())
+
     def test_common_release_preserves_epoch_and_rejects_incomplete_family(self):
         rows = [dict(package=name, filename=name+".deb", version=epoch+"2.39.3-9ubuntu10", arch="arm64")
                 for name, epoch in (("bsdutils", "1:"), ("mount", ""))]
