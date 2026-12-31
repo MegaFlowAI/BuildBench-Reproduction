@@ -403,7 +403,10 @@ def common_archive(records, dest, target, series, snapshot, blocked):
         if new:
             jobs.append((row, (row["package"], epoch + sep + new), path))
     if not jobs:
-        raise ValueError("No supported Proposed pins in this lock")
+        # Not every paired-archive control needs a rollback. Keep this a no-op
+        # so extend() can still add native sibling pins, then reject the
+        # control there if neither operation has work to do.
+        return []
     def fetch(job):
         _, key, path = job
         item = acquire(key, path, target, dest, snapshot, None, blocked)
@@ -680,8 +683,17 @@ def prepare(root, runtime, work):
                     found[key] = extra
                     names.add(dep)
                     abi_changes.append([name, dep, native["version"]])
-    missing = sorted(wanted.keys() - found.keys())
     exceptions = []
+    if runtime_profile == "auto":
+        # Some Ubuntu Proposed pins were published only for the target ISA.
+        # The exact version therefore cannot exist in the native source pool.
+        # Use the same dated snapshot's published native version as a clearly
+        # recorded counterfactual. Exact pins remain untouched whenever one
+        # was available.
+        automatic = archive_probe(wanted, found, dest, old, source, series, snapshot, blocked)
+        if automatic:
+            exceptions.append({"automatic_source_archive_fallback": automatic})
+    missing = sorted(wanted.keys() - found.keys())
     # Cross libc headers have Architecture: all but are specific to the
     # compiler's destination. Retain the existing set and add exact siblings.
     shared = {r["package"]: r for r in lock["dependencies"] if r["arch"] == "all"}

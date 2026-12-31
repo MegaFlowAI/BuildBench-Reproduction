@@ -87,6 +87,17 @@ class Controls(unittest.TestCase):
             self.assertEqual(delta[0]["before"]["version"], "1:2.39.3-9ubuntu10")
             self.assertEqual([r["version"] for r in rows], ["1:2.39.3-9ubuntu6", "2.39.3-9ubuntu6"])
 
+    def test_common_release_is_a_noop_when_the_lock_has_no_supported_pin(self):
+        rows = [dict(package="other", filename="other.deb", version="1", arch="arm64")]
+        with tempfile.TemporaryDirectory() as tmp, patch("source_control.fields") as fields:
+            fields.return_value = {"Source": "other", "Package": "other"}
+            (Path(tmp) / "other.deb").touch()
+            self.assertEqual(
+                common_archive(rows, Path(tmp), "arm64", "oracular", "20240814", set()),
+                [],
+            )
+            self.assertEqual(rows[0]["version"], "1")
+
     def test_paired_pool_preserves_existing_pin_and_requires_native_metadata(self):
         rows = [dict(package=p, version="1", arch="arm64") for p in ("libdrm-dev", "libdrm2")]
         args = ("amd64", "arm64", "questing", "20250807", Path("."))

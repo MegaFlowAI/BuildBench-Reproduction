@@ -1878,7 +1878,14 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     test_order_adjustment = None
     # Both native profiles retain dpkg flags and resolution but disable
     # target-specific test wrappers, test ordering and timing changes.
-    replay_case = None if native_probe else case_id
+    # A source-side auto run is the control architecture for an otherwise
+    # unchanged target experiment. Target-only test wrappers, seeds and
+    # scheduling perturbations must not be copied onto that second
+    # architecture. Keep the recorded environment: replay_case controls the
+    # additional wrappers, while historical resource values remain explicit
+    # in the settings and are compared with the target evidence.
+    source_auto = side == "source" and runtime_profile == "auto"
+    replay_case = None if native_probe or source_auto else case_id
     if runtime_profile == "source-tmpfs-probe":
         if case_id != "launchpad-questing-arm64-amd64-inetutils-4a8b233bde7d":
             raise ValueError("The filesystem control is scoped to inetutils")
@@ -2529,6 +2536,24 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
             if case_id == GRUB2_SIGNED else None
         ),
     }
+    if source_auto:
+        # The settings schema is intentionally kept identical to an ordinary
+        # target auto run. Only fields that describe helpers actually skipped
+        # above become null, so pair_controls can detect the changed
+        # conditions without treating every source auto run as a control.
+        for key in (
+            "runtime_aio_exhaustion",
+            "runtime_cpu_emulation",
+            "runtime_environment_perturbation",
+            "runtime_scheduler_perturbation",
+            "runtime_scheduler_probe",
+            "runtime_source_patch",
+            "runtime_statistical_repetition",
+            "runtime_test_order_adjustment",
+            "runtime_thread_priority_window",
+        ):
+            if details.get(key) is not None:
+                details[key] = None
     if native_probe:
         details = {key: val for key, val in details.items() if not key.startswith("runtime_")
                    or key in {"runtime_profile", "runtime_recipe_adjustment"}}

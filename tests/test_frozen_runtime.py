@@ -140,10 +140,23 @@ V=1
             self.assertNotIn("runtime_scheduler_perturbation", native)
             self.assertNotIn("ulimit -n", (runtime / "input/buildbench-runtime").read_text())
 
+            # A source-side auto run is the control architecture for a target
+            # experiment. It must not execute the target-only recorded-seed
+            # wrapper even though the profile name stays auto.
+            (runtime / "input/buildbench-runtime").unlink()
+            (runtime / "config/buildconfig").write_text("buildengine: debootstrap\n")
+            with patch.object(prepare_frozen_runtime, "read_json", side_effect=fake_read_json), \
+                    patch.object(prepare_frozen_runtime, "select_historical_versions", return_value=[]):
+                prepare_frozen_runtime.prepare(case_dir, runtime, settings_path, "auto", "source")
+            source_auto = json.loads(settings_path.read_text())
+            self.assertIsNone(source_auto["runtime_scheduler_perturbation"])
+            self.assertFalse((runtime / "input/buildbench-runtime").exists())
+
             for profile in ("paired-native", "paired-native-4"):
                 settings_by_side = []
                 for side in ("source", "target"):
-                    (runtime / "input/buildbench-runtime").unlink()
+                    if (runtime / "input/buildbench-runtime").exists():
+                        (runtime / "input/buildbench-runtime").unlink()
                     (runtime / "config/buildconfig").write_text("buildengine: debootstrap\n")
                     manifest["build"]["jobs"] = 2
                     with patch.object(prepare_frozen_runtime, "read_json", side_effect=fake_read_json), \
