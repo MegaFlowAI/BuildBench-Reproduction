@@ -318,6 +318,45 @@ def cowsql_command(runtime, command, nofile):
     return "/usr/src/packages/SOURCES/buildbench-runtime"
 
 
+def launchpad_builder(reference, jobs):
+    # Only allow known sbuild metadata, never execute values from a build log.
+    expected = {
+        "DEB_BUILD_OPTIONS": f"parallel={jobs}",
+        "HOME": "/sbuild-nonexistent", "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8",
+        "LOGNAME": "buildd", "USER": "buildd", "SHELL": "/bin/sh",
+        "TERM": "unknown", "V": "1",
+        "PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games",
+        "SCHROOT_UID": "2001", "SCHROOT_GID": "2501",
+        "SCHROOT_USER": "buildd", "SCHROOT_GROUP": "buildd",
+    }
+    with reference.open("rb") as log:
+        if not any(line.strip() == b"User Environment" for line in log):
+            raise ValueError("No Launchpad user environment")
+        header = {next(log, b"").strip() for _ in range(24)}
+    if not all(f"{k}={v}".encode() in header for k, v in expected.items()):
+        raise ValueError("Launchpad build identity or environment differs from the proposed control")
+    return expected
+
+
+def launchpad_user_command(runtime, command, env):
+    # This script runs only inside the disposable OBS build root.
+    helper = runtime / "input/buildbench-runtime"
+    with helper.open("x", encoding="utf-8") as script:
+        script.write(
+            "#!/bin/sh\nset -eu\n"
+            "groupadd -g 2501 buildd\n"
+            "useradd -u 2001 -g 2501 -M -d /sbuild-nonexistent -s /bin/sh buildd\n"
+            "chown -R buildd:buildd /usr/src/packages/BUILD\n"
+            "chown buildd:buildd /usr/src/packages\n"
+            "cd /usr/src/packages/BUILD\n"
+            "exec runuser -u buildd -- " + shlex.join(["env", "-i", *(f"{k}={v}" for k, v in env.items())])
+            + " /bin/sh -ec " + shlex.quote(
+                'test "$(id -u)" = 2001 && test "$(id -g)" = 2501 || exit 1\n'
+                'id\nexec ' + command) + "\n")
+    helper.chmod(0o755)
+    return "/usr/src/packages/SOURCES/buildbench-runtime"
+
+
 def as_build_user(command):
     return (
         "chown -R abuild:abuild /usr/src/packages/BUILD\n"
@@ -1904,7 +1943,8 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     mode_probe = runtime_profile in {"source-mode-probe", "source-pins-mode-probe",
                                      "source-archive-mode-probe"} or full_probe or recipe_probe
     builder_probe = runtime_profile == "source-builder-probe"
-    paired_native = runtime_profile in {"paired-native", "paired-native-4"}
+    buildd = runtime_profile == "paired-native-buildd"
+    paired_native = buildd or runtime_profile in {"paired-native", "paired-native-4"}
     serial_probe = runtime_profile == "source-serial-probe"
     source_native = runtime_profile in {"source-native-probe", "source-archive-native-probe",
                                         "source-tmpfs-probe"} or builder_probe or serial_probe
@@ -2010,7 +2050,11 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     if native_probe and case_id == HTML_XML_UTILS:
         bootstrap = ["coreutils-from-uutils", "rust-coreutils"]
         build_engine = "none"
-    if native_probe and case_id in {GNOME_SHELL, QTORGANIZER_EDS, COWSQL, RECEPTOR}:
+    if buildd:
+        builder_env = launchpad_builder(case_dir / "logs/target-failure.log", jobs)
+        command = launchpad_user_command(runtime, command, builder_env)
+        conditions["build_user"] = "buildd"
+    elif native_probe and case_id in {GNOME_SHELL, QTORGANIZER_EDS, COWSQL, RECEPTOR}:
         command = unprivileged_build_command(runtime, command)
         conditions["build_user"] = "abuild"
     if (builder_probe or paired_native) and case_id == RECEPTOR:
@@ -2020,8 +2064,9 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         build_engine = "none"
         # Keep the ordinary builder account used by the mail tests, but
         # never rewrite the ATF fixture in the paired experiment.
-        command = unprivileged_build_command(runtime, "env V=1 TERM=unknown " + command)
-        conditions["build_user"] = "abuild"
+        if not buildd:
+            command = unprivileged_build_command(runtime, "env V=1 TERM=unknown " + command)
+            conditions["build_user"] = "abuild"
     if replay_case == GNOME_SHELL:
         conditions["build_user"] = "abuild"
     if replay_case == MLMMJ:
@@ -2421,6 +2466,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         **({"changes_distribution": suite} if suite else {}),
         **({"dpkg_locale": "C.UTF-8"} if parser_locale else {}),
         "runtime_profile": runtime_profile,
+        **({"launchpad_user_environment": builder_env} if buildd else {}),
         "bootstrap_preinstall": bootstrap,
         **({"additional_setup_requirements": ["python3-pytest-runner"]} if setup_probe else {}),
         **({"additional_setup_requirements": ["libssl-dev"]} if ssl_dev else {}),

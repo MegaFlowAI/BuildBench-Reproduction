@@ -36,7 +36,7 @@ run_validator() {
     local recorded_go_test_runtime
     recorded_go_test_runtime=$(jq -r --arg id "$(basename "$root")" '.[$id].env.go_test_runtime // empty' cases.json)
     local biopython_case=launchpad-focal-arm64-amd64-python-biopython-46662840e6ac
-    if [[ ${BUILD_SIDE:-target} == source || ${RUNTIME_PROFILE:-auto} == paired-native || ${RUNTIME_PROFILE:-auto} == paired-native-4 ]]; then
+    if [[ ${BUILD_SIDE:-target} == source || ${RUNTIME_PROFILE:-auto} == paired-native* ]]; then
         : # Do not put an x86 emulator in a native arm64 control.
     elif [[ "$recorded_go_test_runtime" == qemu10-no-fma-bmi2 || "$(basename "$root")" == "$biopython_case" ]]; then
         if [[ ! -x "$workspace/go-test-runtime/qemu-x86_64" ]]; then

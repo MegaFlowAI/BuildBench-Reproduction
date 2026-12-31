@@ -10,6 +10,35 @@ import prepare_frozen_runtime
 
 
 class HistoricalTestRuntimeTests(unittest.TestCase):
+    def test_buildd_requires_recorded_nonroot_identity_and_parallelism(self):
+        header = """User Environment
+----------------
+DEB_BUILD_OPTIONS=parallel=8
+HOME=/sbuild-nonexistent
+LANG=C.UTF-8
+LC_ALL=C.UTF-8
+LOGNAME=buildd
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games
+SCHROOT_GID=2501
+SCHROOT_GROUP=buildd
+SCHROOT_UID=2001
+SCHROOT_USER=buildd
+SHELL=/bin/sh
+TERM=unknown
+USER=buildd
+V=1
+"""
+        with tempfile.TemporaryDirectory() as root:
+            log = Path(root) / "build.log"
+            log.write_text(header + "UNRELATED=value\n")
+            env = prepare_frozen_runtime.launchpad_builder(log, 8)
+            self.assertNotIn("UNRELATED", env)
+            with self.assertRaises(ValueError):
+                prepare_frozen_runtime.launchpad_builder(log, 4)
+            log.write_text(header.replace("UID=2001", "UID=0"))
+            with self.assertRaises(ValueError):
+                prepare_frozen_runtime.launchpad_builder(log, 8)
+
     def test_upload_suite_requires_matching_launchpad_distribution(self):
         with tempfile.TemporaryDirectory() as root:
             log = Path(root) / "build.log"
