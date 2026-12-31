@@ -644,7 +644,8 @@ def prepare(root, runtime, work):
         # cross package's Build-Depends. Recover the same dated native curl
         # provider from the donor lock so OBS can expand the Preinstall set.
         for row in donor_lock["dependencies"]:
-            if row["arch"] == source and row["package"] == "libcurl3t64-gnutls":
+            if row["arch"] == source and row["package"] in {
+                    "libcurl3t64-gnutls", "libcurl4t64", "libgit2-1.8", "libssh2-1t64"}:
                 key = row["package"], row["version"]
                 if key not in wanted:
                     wanted[key] = None
