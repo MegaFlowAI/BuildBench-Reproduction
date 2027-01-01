@@ -150,11 +150,11 @@ def assess(cid, source, target):
     else:
         outcome = "paired"
     installation = compare(from_folder(source, s), from_folder(target, t), source_lock, target_lock, ss)
-    if outcome == "paired" and ss.get("shared_toolchains"):
+    if outcome == "paired" and (ss.get("shared_toolchains") or ss.get("shared_install")):
         if installation["status"] == "unverified":
             outcome = "missing_evidence"
             equal = False
-        elif installation["missing_toolchains"]:
+        elif installation["missing_toolchains"] or installation["missing_required"]:
             outcome = "conditions_differ"
             equal = False
     return dict(case_id=cid, direction=src+"->"+dst, outcome=outcome,

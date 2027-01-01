@@ -11,7 +11,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from pair_controls import assess, build_command, profile_digest, verified_rebuild
 from collect_evidence import source_diagnostics
-from source_control import rebuilt_pins, shared_toolchains
+from source_control import rebuilt_pins, require_shared, shared_toolchains
 from rebuild_pins import PLANS, build_recipe, recipe_for, source_files
 from source_control import check_native_pool, full_build_pins, logged_siblings, pool_digest
 from fix_frozen_case import make_stub
@@ -22,6 +22,17 @@ from source_control import (archive_probe, common_archive, exact_repairs, kineti
 
 
 class Controls(unittest.TestCase):
+    def test_install_only_exact_pins_available_on_current_machine(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "config"
+            path.write_text("original\n")
+            records = [dict(package="libpciaccess0", version="0.17-2")]
+            for bad in ({"libpciaccess0": "0.17-3"}, {"missing": "1"}, {}):
+                with self.assertRaises(ValueError):
+                    require_shared(bad, records, path)
+            require_shared({"libpciaccess0": "0.17-2"}, records, path)
+            self.assertEqual(path.read_text(), "Required: libpciaccess0\noriginal\n")
+
     def test_shared_toolchains_require_the_union_on_both_builders(self):
         rows = [{"package": p} for p in ("libobjc-13-dev", "libobjc-14-dev", "llvm-13",
                                          "libobjc4", "libreadline8t64")]

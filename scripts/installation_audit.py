@@ -103,6 +103,8 @@ def compare(left, right, source_lock, target_lock, settings):
     diff = sorted(n for n in sp & tp if a.get(n) != b.get(n))
     required = settings.get("shared_toolchains", [])
     unconfirmed = [n for n in required if n not in a or n not in b]
+    missing = [n for n, version in settings.get("shared_install", {}).items()
+               if a.get(n) != version or b.get(n) != version]
     contract = settings.get("native_closure", {})
     edges = []
     for parent, version, child, pin in contract.get("requires", []):
@@ -111,9 +113,9 @@ def compare(left, right, source_lock, target_lock, settings):
                           target_parent=b.get(parent), target_dependency=b.get(child)))
     def digest(packages):
         return hashlib.sha256(json.dumps(packages, sort_keys=True).encode()).hexdigest()
-    result.update(status="common_pins_differ" if diff or unconfirmed else "common_pins_aligned",
+    result.update(status="common_pins_differ" if diff or unconfirmed or missing else "common_pins_aligned",
                   source_count=len(a), target_count=len(b), common_count=len(a.keys() & b.keys()),
                   source_only=sorted(a.keys() - b.keys()), target_only=sorted(b.keys() - a.keys()),
                   source_digest=digest(a), target_digest=digest(b), common_pin_differences=diff,
-                  missing_toolchains=unconfirmed, native_edges=edges)
+                  missing_toolchains=unconfirmed, missing_required=missing, native_edges=edges)
     return result

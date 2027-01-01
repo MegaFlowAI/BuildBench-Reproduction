@@ -112,6 +112,7 @@ jobs:
       CASE_ID: ${{ matrix.case }}
       PATCH_PR: ${{ inputs.patch_pr }}
       RUNTIME_PROFILE: ${{ matrix.profile || inputs.runtime_profile || 'auto' }}
+      NATIVE_REPLAY: ${{ inputs.runtime_profile == 'native-replay' }}
     steps:
       - uses: actions/checkout@v4
         with:

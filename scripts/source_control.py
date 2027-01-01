@@ -653,6 +653,29 @@ def shared_toolchains(records, additions):
     return sorted(required)
 
 
+def require_shared(pins, records, config):
+    available = {r["package"]: r["version"] for r in records}
+    if not pins or any(not re.fullmatch(r"[a-z0-9][a-z0-9+.-]+", name)
+                       or available.get(name) != version for name, version in pins.items()):
+        raise ValueError("Shared installation requires exact pins in both native locks")
+    config.write_text("Required: " + " ".join(sorted(pins)) + "\n" + config.read_text())
+
+
+def install(root, runtime, work):
+    """Explicit native-replay opt-in. No new downloads or replacements."""
+    cid = read_json(root / "case.json")["case_id"]
+    pins = read_json(ROOT / "scripts/shared-install.json").get(cid)
+    if pins is None:
+        return
+    build = read_json(runtime / "manifest.json")["build"]
+    lock = read_json(runtime / build["dependency_lock"])
+    if lock["case_id"] != cid:
+        raise ValueError("Unexpected dependency lock")
+    require_shared(pins, lock["dependencies"], runtime / build["buildconfig"])
+    settings = work / "runtime-settings.json"
+    save(settings, {**read_json(settings), "shared_install": pins})
+
+
 def extend(root, runtime, work):
     """Build the same extended target pool before either native build."""
     case = read_json(root / "case.json")
@@ -1207,4 +1230,5 @@ def verify(root, output, work):
 
 
 if __name__ == "__main__":
-    sys.exit({"prepare": prepare, "verify": verify, "extend": extend}[sys.argv[1]](*map(Path, sys.argv[2:])))
+    sys.exit({"prepare": prepare, "verify": verify, "extend": extend,
+              "install": install}[sys.argv[1]](*map(Path, sys.argv[2:])))

@@ -63,6 +63,9 @@ run_validator() {
     if [[ ${BUILD_SIDE:-target} == source ]]; then
         python3 scripts/source_control.py prepare "$root" "$runtime_case" "$workspace" >&2
     fi
+    if [[ ${NATIVE_REPLAY:-false} == true ]]; then
+        python3 scripts/source_control.py install "$root" "$runtime_case" "$workspace" >&2
+    fi
     cp "$workspace/runtime-settings.json" "$workspace/runtime-settings-$label.json"
     cp "$runtime_case/manifest.json" "$workspace/effective-manifest-$label.json"
     cp "$runtime_case/config/dependency-lock.json" "$workspace/effective-lock-$label.json"
