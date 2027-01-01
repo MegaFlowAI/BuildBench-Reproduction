@@ -271,6 +271,10 @@ elif runtime_profile in {"source-mode-probe", "source-archive-probe", "source-fu
                        "source-gnat-link-probe", "source-history-auto", "source-history-builder-rebuild"}:
     if side != "source":
         raise SystemExit("Source probes are restricted to source controls")
+elif runtime_profile == "paired-native-meson":
+    from prepare_frozen_runtime import GNOME_SHELL, LIBGOVIRT
+    if set(selected_ids) - {GNOME_SHELL, LIBGOVIRT}:
+        raise SystemExit("No paired Meson seed control for this selection")
 elif runtime_profile not in {"auto", "paired-pool", "paired-archive", *REBUILD_PROFILES, "paired-native", "paired-native-4",
                              "paired-native-buildd", "paired-native-archive", "paired-native-one-cpu",
                              "paired-native-cpu0", "paired-native-cpu0-1", "paired-native-cpu0-2",

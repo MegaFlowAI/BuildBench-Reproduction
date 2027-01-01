@@ -1515,6 +1515,43 @@ int main(void) {
             with self.assertRaisesRegex(ValueError, "one recorded GLib seed"):
                 prepare_frozen_runtime.glib_meson_command(runtime, "dpkg-buildpackage", log)
 
+    def test_native_meson_preserves_parallelism_and_runs_once_on_both_sides(self):
+        for cid in (prepare_frozen_runtime.GNOME_SHELL, prepare_frozen_runtime.LIBGOVIRT):
+            original = pilot.case_path(cid)
+            with self.subTest(case=cid), tempfile.TemporaryDirectory() as temp:
+                root = Path(temp)
+                case = root / "case"
+                (case / "logs").mkdir(parents=True)
+                (case / "logs/target-failure.log").write_bytes(
+                    pilot.reference_bytes(original / "logs/target-failure.log.gz"))
+                shutil.copyfile(original / "manifest.json", case / "manifest.json")
+                evidence = []
+                for side in ("source", "target"):
+                    runtime = root / side
+                    (runtime / "input").mkdir(parents=True)
+                    shutil.copytree(original / "config", runtime / "config")
+                    settings = runtime / "settings.json"
+                    prepare_frozen_runtime.prepare(case, runtime, settings, "paired-native-meson", side)
+                    data = pilot.read_json(settings)
+                    helper = (runtime / "input/buildbench-runtime").read_text()
+                    self.assertNotIn("LD_PRELOAD", helper)
+                    env = data["meson_test_environment"]
+                    if cid == prepare_frozen_runtime.GNOME_SHELL:
+                        self.assertEqual(data["reproduction_conditions"], {"build_user": "abuild"})
+                        self.assertEqual(env["recorded_perturb"], {"basic": 105, "closeWithActiveWindows": 227})
+                        driver = (runtime / "input/buildbench-meson.py").read_text()
+                        self.assertIn("buildbench-meson.py", helper)
+                        self.assertIn("random.seed(146316)", driver)
+                        self.assertIn("full_suite_repeats = 0", driver)
+                        self.assertIn("targeted_repeats = 0", driver)
+                        self.assertIn("slowdown_factor = None", driver)
+                    else:
+                        self.assertFalse(data["reproduction_conditions"])
+                        self.assertIn("--test-args=--seed=" + env["glib_seed"], helper)
+                        self.assertIn("export MALLOC_PERTURB_=246", helper)
+                    evidence.append((data, helper))
+                self.assertEqual(*evidence)
+
     def test_libgovirt_scheduler_race_is_recorded_without_source_edit(self):
         cid = "launchpad-plucky-amd64-arm64-libgovirt-627f7c04c776"
         original = pilot.case_path(cid)

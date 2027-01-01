@@ -1791,7 +1791,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     builder_probe = runtime_profile == "source-builder-probe"
     buildd = runtime_profile in {"paired-native-buildd", "paired-native-archive"}
     paired_native = buildd or runtime_profile in {
-        "paired-native-rebuild", "paired-native-seed",
+        "paired-native-rebuild", "paired-native-seed", "paired-native-meson",
         "paired-native", "paired-native-4", "paired-native-one-cpu", "paired-native-cpu0",
         "paired-native-cpu0-1", "paired-native-cpu0-2", "paired-native-glib", "paired-native-cpu0-serial",
         "paired-native-two-cores", "paired-native-layout", "paired-native-batch"}
@@ -1975,12 +1975,27 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         if case_id != DQLITE:
             raise ValueError("Expected the dqlite integration suite")
         command, integration_seed = native_munit_seed(runtime, case_dir / "logs/target-failure.log", command)
-    glib_settings = None
-    if runtime_profile == "paired-native-glib":
+    meson_settings = None
+    meson_control = runtime_profile == "paired-native-meson"
+    if meson_control and case_id == GNOME_SHELL:
+        # These are the two recorded draws, not evidence of the original seed.
+        reference = (case_dir / "logs/target-failure.log").read_bytes()
+        draws = re.findall(
+            rb"^test:\s+gnome-shell:shell / (basic|closeWithActiveWindows)\r?$"
+            rb"(?:(?!^test:).)*?^command:[^\r\n]*?\bMALLOC_PERTURB_=(\d+)\b",
+            reference, re.M | re.S)
+        if draws != [(b"basic", b"105"), (b"closeWithActiveWindows", b"227")]:
+            raise ValueError("Unexpected recorded GNOME Shell allocator values")
+        meson_settings = {"experimental_meson_seed": 146316,
+                          "recorded_perturb": {k.decode(): int(v) for k, v in draws}}
+        command = meson_seed_command(runtime, command, seed=146316, nonroot=True)
+        conditions["build_user"] = "abuild"
+    elif runtime_profile == "paired-native-glib" or meson_control:
         if case_id != LIBGOVIRT:
             raise ValueError("Expected the single GLib Meson suite")
-        conditions.update(variants[runtime_profile])
-        command, glib_settings = glib_meson_command(runtime, command, case_dir / "logs/target-failure.log")
+        if not meson_control:
+            conditions.update(variants[runtime_profile])
+        command, meson_settings = glib_meson_command(runtime, command, case_dir / "logs/target-failure.log")
     if source_history_auto and case_id in {
         FENICS, COWSQL, GNOME_SHELL, QTORGANIZER_EDS, RECEPTOR, CONTAINERS_STORAGE, PYTHON_APT,
     }:
@@ -2007,7 +2022,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         builder_env = launchpad_builder(case_dir / "logs/target-failure.log", jobs)
         command = launchpad_user_command(runtime, command, builder_env)
         conditions["build_user"] = "buildd"
-    elif native_probe and case_id in {GNOME_SHELL, QTORGANIZER_EDS, COWSQL, RECEPTOR, EZTRACE}:
+    elif native_probe and not meson_control and case_id in {GNOME_SHELL, QTORGANIZER_EDS, COWSQL, RECEPTOR, EZTRACE}:
         command = unprivileged_build_command(runtime, command)
         conditions["build_user"] = "abuild"
         if case_id == EZTRACE:
@@ -2474,7 +2489,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         **({"dpkg_locale": "C.UTF-8"} if parser_locale else {}),
         "runtime_profile": runtime_profile,
         **({"integration_munit_seed": integration_seed} if integration_seed else {}),
-        **({"meson_test_environment": glib_settings} if glib_settings else {}),
+        **({"meson_test_environment": meson_settings} if meson_settings else {}),
         **({"launchpad_user_environment": builder_env, "builder_packages": ["passwd"]} if buildd else {}),
         "bootstrap_preinstall": bootstrap,
         **({"additional_setup_requirements": [setup_tool]} if setup_tool else {}),
