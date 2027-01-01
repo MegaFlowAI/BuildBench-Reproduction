@@ -139,6 +139,30 @@ class Controls(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "archive key"):
                     source_files(PLANS["unwind"], Path(tmp) / "bad", True)
 
+    def test_alternate_ubuntu_builder_reads_original_signed_source_index(self):
+        import lzma
+        from hashlib import sha256
+        files = {"rocm-hipamd_5.7.1-3.dsc": b"dsc", "rocm-hipamd_5.7.1.orig.tar.gz": b"tar"}
+        plan = dict(PLANS["hip57"], sha256=sha256(b"dsc").hexdigest())
+        index = lzma.compress(("Package: rocm-hipamd\nVersion: 5.7.1-3\n"
+                               "Directory: pool/universe/r/rocm-hipamd\nChecksums-Sha256:\n" +
+                               "".join(f" {sha256(b).hexdigest()} {len(b)} {n}\n"
+                                       for n, b in files.items())).encode())
+        release = f" {sha256(index).hexdigest()} {len(index)} universe/source/Sources.xz\n"
+        def fetch(cmd, check):
+            self.assertTrue(check)
+            if cmd[0] == "gpgv":
+                self.assertEqual(cmd[2], "/usr/share/keyrings/ubuntu-archive-keyring.gpg")
+                return
+            self.assertIn("/ubuntu/" + plan["snapshot"] + "/", cmd[-3])
+            path = Path(cmd[-1])
+            path.write_bytes({"InRelease": release.encode(), "Sources.xz": index, **files}[path.name])
+        with tempfile.TemporaryDirectory() as tmp, patch("rebuild_pins.subprocess.run", side_effect=fetch):
+            source_files(plan, Path(tmp) / "original", True)
+            files["rocm-hipamd_5.7.1.orig.tar.gz"] = b"changed"
+            with self.assertRaisesRegex(ValueError, "checksum mismatch"):
+                source_files(plan, Path(tmp) / "corrupt", True)
+
     def test_dependency_builder_preserves_inputs_and_checks_actual_gcc(self):
         plan = PLANS["unwind"]
         alt = build_recipe(plan, "paired-builder-rebuild")
