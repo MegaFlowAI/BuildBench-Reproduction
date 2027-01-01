@@ -249,6 +249,10 @@ if runtime_profile == "native-replay":
                 (entry["profile"] == "native-750m" and "native-750m" not in (CASES[cid].get("variants") or {})) or
                 not isinstance(entry.get("source_run"), int) or entry["source_run"] <= 0):
             raise SystemExit(f"Invalid native replay entry: {cid}")
+elif runtime_profile in {"paired-snapshot", "source-snapshot-mode"}:
+    snapshots = read_json(ROOT / "scripts/snapshot-controls.json")
+    if set(selected_ids) - snapshots.keys() or (runtime_profile == "source-snapshot-mode" and side != "source"):
+        raise SystemExit("Expected a recorded archive control and a valid build side")
 elif runtime_profile == "paired-revision":
     revisions = read_json(ROOT / "scripts/packaging-revisions.json")
     for cid in selected_ids:

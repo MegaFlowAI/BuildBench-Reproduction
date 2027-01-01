@@ -1749,7 +1749,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     full_probe = runtime_profile == "source-full-probe"
     recipe_probe = runtime_profile == "source-recipe-probe"
     mode_probe = runtime_profile in {"source-mode-probe", "source-pins-mode-probe",
-                                     "source-archive-mode-probe"} or full_probe or recipe_probe
+                                     "source-archive-mode-probe", "source-snapshot-mode"} or full_probe or recipe_probe
     builder_probe = runtime_profile == "source-builder-probe"
     buildd = runtime_profile in {"paired-native-buildd", "paired-native-archive"}
     paired_native = buildd or runtime_profile in {
@@ -1780,7 +1780,8 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     if full_probe and historical["mode"] != "-B":
         raise ValueError("A full build probe requires an arch-only target")
     custom = not source_probe and not paired_native and runtime_profile not in (
-        "auto", "paired-pool", "paired-archive", "paired-revision", "paired-binary-probe", "paired-rebuild", "paired-builder-rebuild")
+        "auto", "paired-pool", "paired-archive", "paired-revision", "paired-snapshot",
+        "paired-binary-probe", "paired-rebuild", "paired-builder-rebuild")
     if custom and runtime_profile not in variants:
         raise ValueError(f"unknown runtime profile for {case_id}: {runtime_profile}")
     jobs = historical["jobs"]

@@ -723,6 +723,33 @@ def revision_binary(revision, arch, dest, blocked):
     return item
 
 
+def snapshot_binaries(control, arch, dest, blocked):
+    """Explicit archive control. Hashes come from the signed, dated Packages indexes."""
+    root = "https://snapshot.debian.org/archive/debian/" + control["snapshot"]
+    result, depends = {}, {}
+    for name, pin in control["packages"].items():
+        version, src = pin["version"], pin["source"]
+        filename = f"{name}_{version.split(':')[-1]}_{arch}.deb"
+        size, sha = pin[arch]
+        if sha in blocked:
+            raise ValueError("Blocked archive binary")
+        prefix = src[:4] if src.startswith("lib") else src[0]
+        url = f"{root}/pool/main/{prefix}/{src}/{filename}"
+        path = download(dict(file=filename, origin=url, sha256=sha, bytes=size), dest, filename)
+        meta = fields(path, "Package", "Version", "Architecture", "Source", "Depends")
+        if (meta["Package"], meta["Version"], meta["Architecture"],
+                meta.get("Source", name).split()[0]) != (name, version, arch, src):
+            raise ValueError("Wrong archive binary: " + filename)
+        depends[name] = meta["Depends"]
+        result[name, version] = (dict(package=name, version=version, filename=filename,
+                                      arch=arch, sha256=sha), url)
+    for name, pin in control["packages"].items():
+        if "original" not in pin and not re.search(
+                rf"(?:^|,\s*){re.escape(name)}(?:\s|,|$)", depends[pin["required_by"]]):
+            raise ValueError("Missing recorded dependency edge for " + name)
+    return result
+
+
 def extend(root, runtime, work):
     """Build the same extended target pool before either native build."""
     case = read_json(root / "case.json")
@@ -739,6 +766,31 @@ def extend(root, runtime, work):
                if not r.get("replacement")}
     settings = work / "runtime-settings.json"
     state = read_json(settings)
+    if state["runtime_profile"] in {"paired-snapshot", "source-snapshot-mode"}:
+        control = read_json(ROOT / "scripts/snapshot-controls.json")[cid]
+        old = {r["package"]: r for r in lock["dependencies"]}
+        pins = {n: p["version"] for n, p in control["packages"].items()}
+        for name, pin in control["packages"].items():
+            row = old.get(name)
+            if "original" in pin:
+                if not row or (row["arch"], row["version"], row["sha256"]) != (
+                        target, pin["version"], pin["original"]):
+                    raise ValueError("Unexpected original pin: " + name)
+            elif row:
+                raise ValueError("Additional dependency already present: " + name)
+        replacements = snapshot_binaries(control, target, dest, blocked)
+        state["archive_replacements"] = []
+        for (name, _), (row, url) in replacements.items():
+            state["archive_replacements"].append(dict(before=old.get(name), after=row, url=url))
+            old[name] = row
+        lock["dependencies"] = list(old.values())
+        lock["dependency_count"] = len(old)
+        save(path, lock)
+        config = runtime / build["buildconfig"]
+        require_shared(pins, lock["dependencies"], config)
+        save(settings, dict(state, snapshot_control=control, shared_install=pins,
+                            inventory_sha256=inventory(runtime, config)))
+        return
     contract = None
     if state["runtime_profile"] == "paired-pool":
         contract = read_json(ROOT / "scripts/native-closures.json").get(cid)
@@ -1067,6 +1119,14 @@ def prepare(root, runtime, work):
         return acquire(key, original, source, dest, snapshot, hashes.get(key), blocked, src)
     # A single transient 429/5xx can otherwise invalidate an entire pool.
     settings = read_json(work / "runtime-settings.json")
+    if settings.get("runtime_profile") in {"paired-snapshot", "source-snapshot-mode"}:
+        control = read_json(ROOT / "scripts/snapshot-controls.json")[cid]
+        if settings.get("snapshot_control") != control:
+            raise ValueError("Inconsistent snapshot control")
+        rows = snapshot_binaries(control, source, dest, blocked)
+        if not rows.keys() <= wanted.keys():
+            raise ValueError("Unequal snapshot pools")
+        found.update(rows)
     if settings.get("runtime_profile") == "paired-revision":
         revision = settings["packaging_revision"]
         key = revision["package"], revision["after"]
@@ -1123,6 +1183,7 @@ def prepare(root, runtime, work):
     arch_omissions = []
     explicit_pin_profiles = {
         *REBUILD_PROFILES,
+        "paired-snapshot", "source-snapshot-mode",
         "paired-revision",
         "source-full-probe", "source-pins-probe", "source-pins-mode-probe",
         "source-archive-probe", "source-archive-native-probe", "source-archive-mode-probe",
@@ -1196,7 +1257,7 @@ def prepare(root, runtime, work):
                                     pins_only=pins_only)
         exceptions.append({("source_pins_probe" if pins_only else "full_build_probe"): detail})
     if settings.get("runtime_profile") in ("paired-binary-probe", "source-mode-probe", "source-full-probe", "source-pins-mode-probe",
-                                           "source-archive-mode-probe", "source-recipe-probe"):
+                                           "source-archive-mode-probe", "source-recipe-probe", "source-snapshot-mode"):
         exceptions.append({"build_mode_probe": [settings["recorded_build_mode"], settings["build_mode"]]})
     if settings.get("source_historical_build_mode"):
         exceptions.append({"source_historical_build_mode": settings["source_historical_build_mode"]})

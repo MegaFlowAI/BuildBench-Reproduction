@@ -1,0 +1,36 @@
+{
+  "launchpad-jammy-arm64-amd64-libgpuarray-194a45f1bd40": {
+    "snapshot": "20211021T204912Z",
+    "suite": "sid",
+    "inrelease_sha256": "c386e4d94684721b9617f121e9e989926f20dae0ee22989a7e9c1bbe792863b6",
+    "index_sha256": {
+      "amd64": "52e32fd87a6d24afad4773c90f4c14924fa06796686cedb8e01c8ee7f605bbaf",
+      "arm64": "cc0125ce6c26fb0e99ba0bcc3e89c2e4f0ef58770bbdb14d3fffaa193971df71"
+    },
+    "packages": {
+      "libclang-cpp12": {
+        "source": "llvm-toolchain-12", "version": "1:12.0.1-13",
+        "original": "47ff6975cf075363fd8b309b4efc26ea1f99d2dde36fe7c8edfd5479e409bbee",
+        "amd64": [9849640, "1e7b9eedb01ab179c0be127e2b8a432b4f4cc1ac1a27c6826bcc13b2d2e3d8c4"],
+        "arm64": [8480072, "6b69790e5babf09273491fce5ab0befa4272ad0f02a62f199bd2166232d6b8fe"]
+      },
+      "libclang1-12": {
+        "source": "llvm-toolchain-12", "version": "1:12.0.1-13",
+        "original": "0e2f1b854f4224acf6acb1897350c78f04770c33b46d3a0f4babe7e7a984ac81",
+        "amd64": [5593320, "912d12209cb4d89aebe44e70d1a22cc3603f746317615d5197cf734445d4b9f3"],
+        "arm64": [4818608, "e8ea9aa98b3ebb6c051f8174cd6115f0d935d6df5dd2884b3a7e0a13dc1d5ad1"]
+      },
+      "libllvm12": {
+        "source": "llvm-toolchain-12", "version": "1:12.0.1-13",
+        "original": "47df376beed63a7a2ce6994c44797a795027fb152ea2fd0b2a408729dc9050a5",
+        "amd64": [19342520, "b52ac5de5ccd00ceaa9e1ba062868906f7fc41739a51142fca933e9bda25238c"],
+        "arm64": [16484796, "dba1f34dc2924cb4d312797c330b8c6ee0a4bec00f1310f5977a2841df173a84"]
+      },
+      "libz3-4": {
+        "source": "z3", "version": "4.8.12-1+b1", "required_by": "libllvm12",
+        "amd64": [6996716, "b415b863678625dee3f3c75bd48b1b9e3b6e11279ebec337904d7f09630d107f"],
+        "arm64": [6165388, "7a33472e9733a62da0ad1109d0018307701fd68245b87ac0acac262afaf01dc9"]
+      }
+    }
+  }
+}
