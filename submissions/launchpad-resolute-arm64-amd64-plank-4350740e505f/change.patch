@@ -1,0 +1,11 @@
+--- a/docs/Makefile.in
++++ b/docs/Makefile.in
+@@ -379,7 +379,7 @@
+ @HAVE_VALADOC_TRUE@	*.css \
+ @HAVE_VALADOC_TRUE@	*.devhelp2 \
+ @HAVE_VALADOC_TRUE@	*.html \
+-@HAVE_VALADOC_TRUE@	*.png \
++@HAVE_VALADOC_TRUE@	*.svg \
+ @HAVE_VALADOC_TRUE@	$(NULL)
+ 
+ @HAVE_VALADOC_TRUE@doc_DATA = \

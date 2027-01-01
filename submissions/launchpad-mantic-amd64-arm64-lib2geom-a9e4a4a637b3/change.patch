@@ -1,0 +1,59 @@
+--- a/src/2geom/ellipse.cpp
++++ b/src/2geom/ellipse.cpp
+@@ -31,6 +31,9 @@
+  * the specific language governing rights and limitations.
+  */
+ 
++#include <algorithm>
++#include <cmath>
++
+ #include <2geom/conicsec.h>
+ #include <2geom/ellipse.h>
+ #include <2geom/elliptical-arc.h>
+@@ -633,16 +636,44 @@
+     /// Discriminant within this radius of 0 will be considered zero.
+     static Coord const discriminant_precision = 1e-10;
+ 
+-    for (Coord candidate_mu : mus) {
++    // The discriminant of the degenerate conic is zero in exact arithmetic, so
++    // the tolerance must be relative to the magnitude of the terms involved.
++    // A fixed absolute tolerance is not scale invariant and makes the result
++    // depend on the rounding of the cubic root (which differs between
++    // architectures, e.g. x86_64 vs aarch64).
++    auto const is_degenerate = [&](Coord candidate_mu) -> bool {
+         Coord const aa = std::fma(candidate_mu, A, a);
+         Coord const bb = std::fma(candidate_mu, B, b);
+         Coord const cc = std::fma(candidate_mu, C, c);
+         Coord const delta = sqr(bb) - 4*aa*cc;
+-        if (delta < -discriminant_precision) {
++        Coord const scale = std::max(sqr(bb), std::fabs(4*aa*cc));
++        return delta >= -discriminant_precision * std::max(scale, Coord(1));
++    };
++
++    for (Coord candidate_mu : mus) {
++        if (!is_degenerate(candidate_mu)) {
+             continue;
+         }
+         mu = candidate_mu;
+         break;
++    }
++
++    // If none of the roots was accepted due to numerical noise, fall back to
++    // the root with the smallest relative discriminant.
++    if (mu == infinity() && !mus.empty()) {
++        Coord best = infinity();
++        for (Coord candidate_mu : mus) {
++            Coord const aa = std::fma(candidate_mu, A, a);
++            Coord const bb = std::fma(candidate_mu, B, b);
++            Coord const cc = std::fma(candidate_mu, C, c);
++            Coord const delta = sqr(bb) - 4*aa*cc;
++            Coord const scale = std::max(sqr(bb), std::fabs(4*aa*cc));
++            Coord const rel = std::fabs(delta) / std::max(scale, Coord(1));
++            if (rel < best) {
++                best = rel;
++                mu = candidate_mu;
++            }
++        }
+     }
+ 
+     // if no suitable mu was found, there are no intersections

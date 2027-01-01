@@ -1,0 +1,19 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -15,7 +15,16 @@
+ 	./configure -g
+ 
+ execute_after_dh_auto_build:
++ifeq ($(DEB_HOST_ARCH),$(DEB_BUILD_ARCH))
+ 	help2man --version-string=$(DEB_VERSION_UPSTREAM) --name="Kissat Satisfiability Solver" -N -o kissat.1 build/kissat
++else
++	# Cross-compiling: the freshly built binary can not be executed on the
++	# build host, so build a host binary in a scratch directory and use it
++	# to generate the manual page.
++	rm -rf build-host && mkdir build-host && \
++	  (cd build-host && ../configure -g && $(MAKE) kissat) && \
++	  help2man --version-string=$(DEB_VERSION_UPSTREAM) --name="Kissat Satisfiability Solver" -N -o kissat.1 build-host/kissat
++endif
+ 
+ override_dh_auto_test:
+ ifeq (,$(filter, nocheck,$(DEB_BUILD_OPTIONS)))

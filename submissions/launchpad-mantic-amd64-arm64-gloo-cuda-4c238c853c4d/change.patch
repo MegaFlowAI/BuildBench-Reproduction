@@ -1,0 +1,24 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -6,6 +6,13 @@
+ ifneq (,$(shell command -v nvcc))
+ export CC = cuda-gcc
+ export CXX = cuda-g++
++# nvcc's cudafe++ frontend cannot parse the SVE/NEON vector types that
++# glibc's <bits/math-vector.h> declares on aarch64, which breaks the
++# CMake CUDA compiler identification step.  Use the host compiler for
++# the CUDA host code instead of nvcc on that architecture.
++ifneq (,$(filter aarch64 arm64,$(DEB_HOST_ARCH)))
++export CUDAHOSTCXX = cuda-g++
++endif
+ endif
+ 
+ %:
+@@ -24,6 +31,7 @@
+ 		-DUSE_LIBUV=OFF \
+ 		-DUSE_CUDA=ON \
+         -DGLOO_USE_CUDA_TOOLKIT=ON \
++		$(if $(filter aarch64 arm64,$(DEB_HOST_ARCH)),-DCMAKE_CUDA_HOST_COMPILER=cuda-g++) \
+ 		-DUSE_NCCL=ON \
+ 		-DUSE_ROCM=OFF \
+ 		-DUSE_RCCL=OFF \

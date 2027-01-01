@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -314,7 +314,12 @@
+ 		$(CONFFLAGS) $(FULLFLAGS) $(UCRTFLAGS) $(FLAGS64)
+ endif
+ 
+-override_dh_auto_build-arch: $(top_dir)/bin/gnat
++override_dh_auto_build-arch:
++	# Ensure target compiler flags do not inherit host-only hardening flags
++	# (e.g. -mbranch-protection=standard on aarch64) which break the
++	# freshly built mingw cross compiler when configuring target libgcc.
++	export CFLAGS_FOR_TARGET = -g -O2
++	export CXXFLAGS_FOR_TARGET = -g -O2 $(top_dir)/bin/gnat
+ 	set -e; \
+ 	cp $(upstream_dir)/gcc/BASE-VER.orig $(upstream_dir)/gcc/BASE-VER; \
+ 	touch -r $(top_dir)/debian/changelog $(upstream_dir)/gcc/BASE-VER; \

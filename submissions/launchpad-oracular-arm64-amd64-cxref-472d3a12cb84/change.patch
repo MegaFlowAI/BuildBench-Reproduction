@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -36,7 +36,12 @@
+ 	GREP="/bin/grep" EGREP="$GREP -E" \
+ 	./configure --prefix=/usr --mandir=/usr/share/man --enable-us-paper \
+ 		--datadir=/etc
+-	! [ -e debian/cxref-cpp-supplement.defines.$(DEB_HOST_ARCH) ] || cp debian/cxref-cpp-supplement.defines.$(DEB_HOST_ARCH) debian/cxref-cpp-supplement.defines
++	rm -f debian/cxref-cpp-supplement.defines
++	for f in debian/cxref-cpp-supplement.defines.$(DEB_HOST_ARCH) \
++	         debian/cxref-cpp-supplemental.$(DEB_HOST_ARCH) \
++	         debian/cxref-cpp-supplemental.defines.$(DEB_HOST_ARCH); do \
++	  if [ -e "$$f" ]; then cp "$$f" debian/cxref-cpp-supplement.defines; break; fi; \
++	done
+ 	$(MAKE) 
+ 
+ 	touch build-stamp

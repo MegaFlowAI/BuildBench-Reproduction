@@ -1,0 +1,17 @@
+--- a/setup.py
++++ b/setup.py
+@@ -254,6 +254,14 @@
+                 # Ensure that symbols are visible to aid debugging and profiling.
+                 spec["flags"] = [
+                     f for f in spec["flags"] if "visibility=hidden" not in f
++                ]
++                # Drop flags that newer compilers no longer accept. GCC 15
++                # removed the -mavx512pf option (and the -march=knl target),
++                # which the vendored KNL kernels still request.
++                spec["flags"] = [
++                    f
++                    for f in spec["flags"]
++                    if f not in ("-mavx512pf", "-march=knl")
+                 ]
+                 objects.append(self.build_object(env=env, **spec))
+         return objects

@@ -1,0 +1,33 @@
+--- a/debian/fix-fiat-includes.cmake
++++ b/debian/fix-fiat-includes.cmake
+@@ -0,0 +1,19 @@
++# The fiat CMake package installed on some architectures exports a Fortran
++# module include directory that does not exist on the build machine (e.g.
++# /usr/lib/<multiarch>/fortran/<triplet>-gfortran-13/fiat).  CMake treats
++# non-existent entries in an imported target's INTERFACE_INCLUDE_DIRECTORIES
++# as a fatal error at generate time, so drop any such stale entries here.
++if( TARGET fiat )
++  get_target_property( _fiat_inc fiat INTERFACE_INCLUDE_DIRECTORIES )
++  if( _fiat_inc )
++    set( _fiat_inc_clean "" )
++    foreach( _dir IN LISTS _fiat_inc )
++      if( EXISTS "${_dir}" )
++        list( APPEND _fiat_inc_clean "${_dir}" )
++      else()
++        message( STATUS "Dropping non-existent fiat include directory: ${_dir}" )
++      endif()
++    endforeach()
++    set_target_properties( fiat PROPERTIES INTERFACE_INCLUDE_DIRECTORIES "${_fiat_inc_clean}" )
++  endif()
++endif()
+--- a/debian/rules
++++ b/debian/rules
+@@ -37,7 +37,7 @@
+ 	dh $@ --buildsystem=ecbuild --builddir=debian/build --with fortran_mod
+ 
+ override_dh_auto_configure:
+-	dh_auto_configure -- ${BUILD_FLAGS} 
++	dh_auto_configure -- ${BUILD_FLAGS} -DCMAKE_PROJECT_ectrans_INCLUDE=${CURDIR}/debian/fix-fiat-includes.cmake
+ 
+ override_dh_auto_test:
+ ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))

@@ -1,0 +1,51 @@
+--- a/libls/cmp.c
++++ b/libls/cmp.c
+@@ -67,6 +67,16 @@
+   return (strcmp (a->fts_name, b->fts_name));
+ }
+ 
++/* Comparison used when sorting is disabled (-f).  It must not reorder
++   entries, so that the original (directory) order is preserved.  */
++int
++nosortcmp (const FTSENT *a, const FTSENT *b)
++{
++  (void) a;
++  (void) b;
++  return 0;
++}
++
+ int
+ revnamecmp (const FTSENT *a, const FTSENT *b)
+ {
+--- a/libls/extern.h
++++ b/libls/extern.h
+@@ -50,6 +50,7 @@
+ int modcmp (const FTSENT *, const FTSENT *);
+ int revmodcmp (const FTSENT *, const FTSENT *);
+ int namecmp (const FTSENT *, const FTSENT *);
++int nosortcmp (const FTSENT *, const FTSENT *);
+ int revnamecmp (const FTSENT *, const FTSENT *);
+ int statcmp (const FTSENT *, const FTSENT *);
+ int revstatcmp (const FTSENT *, const FTSENT *);
+--- a/libls/ls.c
++++ b/libls/ls.c
+@@ -291,7 +291,9 @@
+     }
+ 
+   /* Select a sort function. */
+-  if (f_reversesort)
++  if (f_nosort)
++    sortfcn = nosortcmp;
++  else if (f_reversesort)
+     {
+       switch (sortkey)
+ 	{
+@@ -364,7 +366,7 @@
+   FTSENT *p, *chp;
+   int ch_options;
+ 
+-  ftsp = fts_open (argv, options, f_nosort ? NULL : mastercmp);
++  ftsp = fts_open (argv, options, mastercmp);
+   if (ftsp == NULL)
+     {
+       fprintf (stderr, "%s: fts_open: %s", argv[0], strerror (errno));

@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -65,6 +65,11 @@
+ 	find $(destdir) -name RECORD -exec sed -i '/\/direct_url.json,/d' {} +
+ 
+ install-python-%:
++	# Each interpreter must build its own extension modules from a clean
++	# setuptools build tree, otherwise artifacts of a previously built
++	# interpreter (e.g. cp313 .so files) leak into this wheel and the
++	# wheel build fails.
++	rm -rf src/build src/selinux.egg-info
+ 	$(MAKE) install-pywrap $(extra_make_args) PYTHON=python$* DESTDIR=$(destdir) DEB_PYTHON_INSTALL_LAYOUT=deb
+ 
+ install-ruby-%:

@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,5 +4,11 @@
+ DEB_DEFAULT_COMPILER = ghc
+ DEB_ENABLE_TESTS = yes
+ 
++# GHC cannot link LTO objects produced by the default dpkg-buildflags
++# LDFLAGS (-flto=auto -ffat-lto-objects): the dynamic library link fails
++# with "requires dynamic R_X86_64_PC32 reloc ... recompile with -fPIC".
++# Drop the LTO flags before they are passed to GHC as -optl-* options.
++DEB_BUILD_MAINT_OPTIONS = optimize=-lto
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk

@@ -1,0 +1,26 @@
+--- a/tests/Makefile.am
++++ b/tests/Makefile.am
+@@ -240,8 +240,8 @@
+ aarch64_test_frame_record_SOURCES = aarch64-test-frame-record.c
+ 
+ if COMPILER_SUPPORTS_MARCH_ARMV8_A_SVE
+- Garm64_test_sve_signal_CFLAGS = -fno-inline -march=armv8-a+sve
+- Larm64_test_sve_signal_CFLAGS = -fno-inline -march=armv8-a+sve
++ Garm64_test_sve_signal_CFLAGS = -fno-inline
++ Larm64_test_sve_signal_CFLAGS = -fno-inline
+ endif
+ XFAIL_TESTS += Garm64-test-sve-signal Larm64-test-sve-signal
+ 
+--- a/tests/Makefile.in
++++ b/tests/Makefile.in
+@@ -1124,8 +1124,8 @@
+ Larm64_test_sve_signal_SOURCES = Larm64-test-sve-signal.c
+ aarch64_test_plt_SOURCES = aarch64-test-plt.c
+ aarch64_test_frame_record_SOURCES = aarch64-test-frame-record.c
+-@COMPILER_SUPPORTS_MARCH_ARMV8_A_SVE_TRUE@Garm64_test_sve_signal_CFLAGS = -fno-inline -march=armv8-a+sve
+-@COMPILER_SUPPORTS_MARCH_ARMV8_A_SVE_TRUE@Larm64_test_sve_signal_CFLAGS = -fno-inline -march=armv8-a+sve
++@COMPILER_SUPPORTS_MARCH_ARMV8_A_SVE_TRUE@Garm64_test_sve_signal_CFLAGS = -fno-inline
++@COMPILER_SUPPORTS_MARCH_ARMV8_A_SVE_TRUE@Larm64_test_sve_signal_CFLAGS = -fno-inline
+ Gtest_init_SOURCES = Gtest-init.cxx
+ Ltest_init_SOURCES = Ltest-init.cxx
+ Ltest_cxx_exceptions_SOURCES = Ltest-cxx-exceptions.cxx

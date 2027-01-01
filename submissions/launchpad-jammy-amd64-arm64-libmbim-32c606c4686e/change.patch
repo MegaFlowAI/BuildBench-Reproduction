@@ -1,0 +1,26 @@
+--- a/debian/control
++++ b/debian/control
+@@ -13,8 +13,8 @@
+                help2man,
+                libgirepository1.0-dev,
+                libglib2.0-dev (>= 2.56),
+-Build-Depends-Indep: gtk-doc-tools <!nodoc>,
+-                     libglib2.0-doc <!nodoc>
++               gtk-doc-tools <!nodoc>,
++Build-Depends-Indep: libglib2.0-doc <!nodoc>
+ Standards-Version: 4.6.0
+ Rules-Requires-Root: no
+ Vcs-Git: https://salsa.debian.org/DebianOnMobile-team/libmbim.git
+--- a/debian/rules
++++ b/debian/rules
+@@ -8,6 +8,10 @@
+ 
+ ifeq ($(filter libmbim-glib-doc,$(shell dh_listpackages)),)
+ configure_flags += --disable-gtk-doc --disable-gtk-doc-html
++# gtk-doc-tools is not installed in arch-only/nodoc builds, so don't let
++# dh_autoreconf run gtkdocize (the generated gtk-doc.make is shipped anyway).
++override_dh_autoreconf:
++	dh_autoreconf --as-needed
+ else
+ configure_flags += --enable-gtk-doc --enable-gtk-doc-html
+ endif

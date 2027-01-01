@@ -1,0 +1,26 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -50,11 +50,23 @@
+ 	install -m 0644 csim/csim.6 $(SIMULATOR).6
+ 	perl -pi -e 's/csim/$(SIMULATOR)/g' $(SIMULATOR).6
+ 
++# ogamesim-www is Architecture: all, so it is only built in the
++# binary-indep stage.  Guard the www-specific steps so that the
++# binary-arch stage (which excludes arch:all packages) does not fail.
++ifneq (,$(filter binary-indep,$(DH_OPTIONS)))
++WWW_INSTALL = yes
++endif
++ifneq (,$(filter binary-indep,$(MAKECMDGOALS)))
++WWW_INSTALL = yes
++endif
++
+ override_dh_install:
+ 	dh_install
++ifeq (yes,$(WWW_INSTALL))
+ 	dh_install -pogamesim-www www/template/lang/*.po usr/share/ogamesim-www/template/lang
+ 	mv debian/ogamesim-www/usr/share/ogamesim-www/template/lang/sp.po debian/ogamesim-www/usr/share/ogamesim-www/template/lang/es.po
+ 	dh_link -pogamesim-www usr/share/ogamesim-www/template/sim.sp.html usr/share/ogamesim-www/template/sim.es.html
++endif
+ 
+ override_dh_auto_clean:
+ 	rm -fr $(CURDIR)/template

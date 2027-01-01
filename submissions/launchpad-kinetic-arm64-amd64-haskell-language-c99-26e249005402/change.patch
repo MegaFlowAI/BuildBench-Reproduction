@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,5 +5,14 @@
+ DEB_CABAL_PACKAGE = language-c99
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# GHC cannot link its dynamic libraries when the linker is invoked with
++# LTO flags (-flto=auto / -ffat-lto-objects) coming from dpkg-buildflags:
++# the resulting objects require dynamic R_X86_64_PC32 relocations that
++# overflow at runtime.  Drop the LTO flags from LDFLAGS.
++DEB_BUILD_MAINT_OPTIONS = optimize=-lto
++export DEB_BUILD_MAINT_OPTIONS
++LDFLAGS := $(shell dpkg-buildflags --get LDFLAGS | sed -e 's/-flto=auto//g' -e 's/-ffat-lto-objects//g')
++export LDFLAGS
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk

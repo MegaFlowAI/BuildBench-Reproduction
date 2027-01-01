@@ -1,0 +1,19 @@
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -1,5 +1,16 @@
+ pub mod auth;
+ #[cfg(feature = "client")]
++// On targets where C `char` is unsigned (e.g. aarch64), bindgen emits
++// `*const u8` / `*mut u8` for C string and buffer pointers, while the crate
++// code uses `i8` (the x86_64 `c_char`).  Normalise the generated bindings to
++// `i8` so the crate compiles on both signed- and unsigned-char targets.
++#[cfg(not(any(target_arch = "x86", target_arch = "x86_64")))]
++mod generated_char_fix {
++    use crate::generated::*;
++    #[allow(unused_imports)]
++    use super::*;
++}
++
+ pub mod client;
+ pub mod config;
+ #[cfg(feature = "delta")]

@@ -1,0 +1,19 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -284,7 +284,15 @@
+ 	rm -f testsuite/tests/misc-unsafe/almabench.ml
+ endif
+ ifeq (,$(DEB_TEST_BUILD_PREFIX))
+-	make tests $(IGNORE_TESTS_FAILURE)
++# Ubuntu enables -flto=auto in the default build flags.  The OCaml testsuite
++# compiles C stubs and links them against the runtime, and LTO both emits
++# -Wlto-type-mismatch warnings (which break the "compiler output must be
++# empty" checks) and drops the runtime's assembly-defined symbols.  Strip the
++# LTO flags for the test run.
++	env -u CFLAGS -u LDFLAGS -u DEB_CFLAGS_MAINT_APPEND -u DEB_LDFLAGS_MAINT_APPEND \
++	  CFLAGS="$(filter-out -flto%,$(CFLAGS))" \
++	  LDFLAGS="$(filter-out -flto%,$(LDFLAGS))" \
++	  make tests $(IGNORE_TESTS_FAILURE)
+ endif
+ endif
+ 

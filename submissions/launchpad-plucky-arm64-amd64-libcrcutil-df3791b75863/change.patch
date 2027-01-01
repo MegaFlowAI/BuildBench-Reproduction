@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -20,6 +20,13 @@
+             pdflatex crc.tex && bibtex crc        ;\
+             pdflatex crc.tex && pdflatex crc.tex
+ 
++override_dh_auto_test:
++	## Run the functional tests only; the default run also executes a
++	## long-running performance benchmark suite that never finishes
++	## within the build timeout.
++	$(MAKE) check_PROGRAMS=crcutil_ut crcutil_ut
++	./crcutil_ut --noperf
++
+ override_dh_auto_install:
+ 	dh_auto_install --arch --destdir=$(CURDIR)/debian/tmp
+ 

@@ -1,0 +1,22 @@
+--- a/setup.py
++++ b/setup.py
+@@ -30,7 +30,7 @@
+ 
+ libdir = os.path.realpath("/usr/lib")
+ incdir = os.path.realpath("/usr/include")
+-libs = ["eccodes", "MagPlus"]
++libs = ["eccodes", "MagPlus", "eckit", "odc"]
+ 
+ 
+ # https://docs.python.org/3/distutils/apiref.html
+--- a/debian/control
++++ b/debian/control
+@@ -10,6 +10,8 @@
+   libeccodes-dev,
+   python3-findlibs,
+   libmagics++-dev,
++  libeckit-dev,
++  libodc-dev,
+   chrpath
+ Standards-Version: 4.6.2
+ Homepage: https://github.com/ecmwf/ecmwflibs/

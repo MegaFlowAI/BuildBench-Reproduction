@@ -1,0 +1,19 @@
+--- a/tests/test_lp659438.py
++++ b/tests/test_lp659438.py
+@@ -64,7 +64,15 @@
+     def tearDown(self):
+         # this resets the rootdir apt_pkg.config to ensure it does not
+         # "pollute" the later tests
+-        apt.cache.Cache(rootdir="/")
++        try:
++            apt.cache.Cache(rootdir="/")
++        except PermissionError:
++            # Running as an unprivileged user: we cannot create the
++            # required files below /etc/apt, so just reset the config
++            # the same way the Cache constructor would have done.
++            apt_pkg.config.set("Dir", "/")
++            apt_pkg.config.set("Dir::State::status", "/var/lib/dpkg/status")
++            apt_pkg.init_system()
+         shutil.rmtree(self.chroot_path)
+ 
+     def test_survive_reqreinst(self):

@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,9 +1,8 @@
+ #!/usr/bin/make -f
+-
+-export FPCVERSION:=$(shell fpc -iV)
+ 
+ %:
+ 	dh $@
+ 
+-override_dh_auto_install:
+-	# No 'install' target in Makefile, dependencies handled by dh_install via debian/install.
++override_dh_auto_build:
++	mkdir -p units/$(DEB_HOST_GNU_TYPE)/gtk3
++	$(MAKE) FPC=/usr/bin/ppc$(shell dpkg-architecture -qDEB_HOST_ARCH_CPU | sed 's/x86_64/x64/;s/aarch64/a64/;s/arm64/a64/')

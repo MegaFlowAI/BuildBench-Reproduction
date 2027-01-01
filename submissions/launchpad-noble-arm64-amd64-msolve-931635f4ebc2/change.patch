@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -20,6 +20,13 @@
+ override_dh_auto_test:
+ endif
+ 
++# The upstream test suite is extremely long-running (it exceeds the build
++# daemon's inactivity timeout on the buildds), so run only a small, fast
++# subset of the tests during the build.  The full suite is still available
++# via the autopkgtest.
++override_dh_auto_test:
++	$(MAKE) check TESTS="neogb_io test/diff/diff_nf_8.sh" VERBOSE=1
++
+ execute_after_dh_auto_install:
+ # shared libraries are private, so we remove the files that are usually
+ # included in a -dev package

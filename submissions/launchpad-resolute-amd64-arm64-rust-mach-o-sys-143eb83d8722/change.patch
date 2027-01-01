@@ -1,0 +1,144 @@
+--- a/src/arch.rs
++++ b/src/arch.rs
+@@ -3,7 +3,8 @@
+ #![allow(dead_code,
+          non_camel_case_types,
+          non_upper_case_globals,
+-         non_snake_case)]
++         non_snake_case,
++         overflowing_literals)]
+ pub const __WORDSIZE: ::std::os::raw::c_uchar = 64;
+ pub const __DARWIN_ONLY_64_BIT_INO_T: ::std::os::raw::c_uchar = 0;
+ pub const __DARWIN_ONLY_VERS_1050: ::std::os::raw::c_uchar = 0;
+--- a/src/compact_unwind_encoding.rs
++++ b/src/compact_unwind_encoding.rs
+@@ -3,7 +3,8 @@
+ #![allow(dead_code,
+          non_camel_case_types,
+          non_upper_case_globals,
+-         non_snake_case)]
++         non_snake_case,
++         overflowing_literals)]
+ pub const __WORDSIZE: ::std::os::raw::c_uchar = 64;
+ pub const __DARWIN_ONLY_64_BIT_INO_T: ::std::os::raw::c_uchar = 0;
+ pub const __DARWIN_ONLY_VERS_1050: ::std::os::raw::c_uchar = 0;
+--- a/src/dyld.rs
++++ b/src/dyld.rs
+@@ -3,7 +3,8 @@
+ #![allow(dead_code,
+          non_camel_case_types,
+          non_upper_case_globals,
+-         non_snake_case)]
++         non_snake_case,
++         overflowing_literals)]
+ pub const __WORDSIZE: ::std::os::raw::c_uchar = 64;
+ pub const __DARWIN_ONLY_64_BIT_INO_T: ::std::os::raw::c_uchar = 0;
+ pub const __DARWIN_ONLY_VERS_1050: ::std::os::raw::c_uchar = 0;
+--- a/src/fat.rs
++++ b/src/fat.rs
+@@ -3,7 +3,8 @@
+ #![allow(dead_code,
+          non_camel_case_types,
+          non_upper_case_globals,
+-         non_snake_case)]
++         non_snake_case,
++         overflowing_literals)]
+ pub const __WORDSIZE: ::std::os::raw::c_uchar = 64;
+ pub const __DARWIN_ONLY_64_BIT_INO_T: ::std::os::raw::c_uchar = 0;
+ pub const __DARWIN_ONLY_VERS_1050: ::std::os::raw::c_uchar = 0;
+--- a/src/getsect.rs
++++ b/src/getsect.rs
+@@ -3,7 +3,8 @@
+ #![allow(dead_code,
+          non_camel_case_types,
+          non_upper_case_globals,
+-         non_snake_case)]
++         non_snake_case,
++         overflowing_literals)]
+ pub const __WORDSIZE: ::std::os::raw::c_uchar = 64;
+ pub const __DARWIN_ONLY_64_BIT_INO_T: ::std::os::raw::c_uchar = 0;
+ pub const __DARWIN_ONLY_VERS_1050: ::std::os::raw::c_uchar = 0;
+--- a/src/ldsyms.rs
++++ b/src/ldsyms.rs
+@@ -3,7 +3,8 @@
+ #![allow(dead_code,
+          non_camel_case_types,
+          non_upper_case_globals,
+-         non_snake_case)]
++         non_snake_case,
++         overflowing_literals)]
+ pub const __WORDSIZE: ::std::os::raw::c_uchar = 64;
+ pub const __DARWIN_ONLY_64_BIT_INO_T: ::std::os::raw::c_uchar = 0;
+ pub const __DARWIN_ONLY_VERS_1050: ::std::os::raw::c_uchar = 0;
+--- a/src/loader.rs
++++ b/src/loader.rs
+@@ -3,7 +3,8 @@
+ #![allow(dead_code,
+          non_camel_case_types,
+          non_upper_case_globals,
+-         non_snake_case)]
++         non_snake_case,
++         overflowing_literals)]
+ pub const __WORDSIZE: ::std::os::raw::c_uchar = 64;
+ pub const __DARWIN_ONLY_64_BIT_INO_T: ::std::os::raw::c_uchar = 0;
+ pub const __DARWIN_ONLY_VERS_1050: ::std::os::raw::c_uchar = 0;
+--- a/src/nlist.rs
++++ b/src/nlist.rs
+@@ -3,7 +3,8 @@
+ #![allow(dead_code,
+          non_camel_case_types,
+          non_upper_case_globals,
+-         non_snake_case)]
++         non_snake_case,
++         overflowing_literals)]
+ pub const __WORDSIZE: ::std::os::raw::c_uchar = 64;
+ pub const __DARWIN_ONLY_64_BIT_INO_T: ::std::os::raw::c_uchar = 0;
+ pub const __DARWIN_ONLY_VERS_1050: ::std::os::raw::c_uchar = 0;
+--- a/src/ranlib.rs
++++ b/src/ranlib.rs
+@@ -3,7 +3,8 @@
+ #![allow(dead_code,
+          non_camel_case_types,
+          non_upper_case_globals,
+-         non_snake_case)]
++         non_snake_case,
++         overflowing_literals)]
+ pub const __WORDSIZE: ::std::os::raw::c_uchar = 64;
+ pub const __DARWIN_ONLY_64_BIT_INO_T: ::std::os::raw::c_uchar = 0;
+ pub const __DARWIN_ONLY_VERS_1050: ::std::os::raw::c_uchar = 0;
+--- a/src/reloc.rs
++++ b/src/reloc.rs
+@@ -3,7 +3,8 @@
+ #![allow(dead_code,
+          non_camel_case_types,
+          non_upper_case_globals,
+-         non_snake_case)]
++         non_snake_case,
++         overflowing_literals)]
+ pub const __WORDSIZE: ::std::os::raw::c_uchar = 64;
+ pub const __DARWIN_ONLY_64_BIT_INO_T: ::std::os::raw::c_uchar = 0;
+ pub const __DARWIN_ONLY_VERS_1050: ::std::os::raw::c_uchar = 0;
+--- a/src/swap.rs
++++ b/src/swap.rs
+@@ -3,7 +3,8 @@
+ #![allow(dead_code,
+          non_camel_case_types,
+          non_upper_case_globals,
+-         non_snake_case)]
++         non_snake_case,
++         overflowing_literals)]
+ pub const __WORDSIZE: ::std::os::raw::c_uchar = 64;
+ pub const __DARWIN_ONLY_64_BIT_INO_T: ::std::os::raw::c_uchar = 0;
+ pub const __DARWIN_ONLY_VERS_1050: ::std::os::raw::c_uchar = 0;
+--- a/src/i386/swap.rs
++++ b/src/i386/swap.rs
+@@ -3,7 +3,8 @@
+ #![allow(dead_code,
+          non_camel_case_types,
+          non_upper_case_globals,
+-         non_snake_case)]
++         non_snake_case,
++         overflowing_literals)]
+ pub const __WORDSIZE: ::std::os::raw::c_uchar = 64;
+ pub const __DARWIN_ONLY_64_BIT_INO_T: ::std::os::raw::c_uchar = 0;
+ pub const __DARWIN_ONLY_VERS_1050: ::std::os::raw::c_uchar = 0;

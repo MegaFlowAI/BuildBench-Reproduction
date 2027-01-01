@@ -1,0 +1,13 @@
+--- a/include/xsimd/arch/xsimd_neon.hpp
++++ b/include/xsimd/arch/xsimd_neon.hpp
+@@ -2795,8 +2795,8 @@
+         template <class A, class T, detail::enable_sized_t<T, 8> = 0>
+         XSIMD_INLINE bool any(batch_bool<T, A> const& arg, requires_arch<neon>) noexcept
+         {
+-            uint32x2_t tmp = vqmovn_u64(arg);
+-            return vget_lane_u64(vreinterpret_u64_u32(tmp), 0) != 0;
++            uint64x1_t tmp = vorr_u64(vget_low_u64(arg), vget_high_u64(arg));
++            return vget_lane_u64(tmp, 0) != 0;
+         }
+ 
+         template <class A, class T, detail::enable_sized_t<T, 1> = 0>

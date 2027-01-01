@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,4 +1,10 @@
+ #!/usr/bin/make -f
++
++# Disable LTO: GHC does not emit LTO-compatible objects, and passing
++# -flto=auto (from dpkg-buildflags) to the linker breaks the shared
++# library link with "requires dynamic R_X86_64_PC32 reloc ... recompile
++# with -fPIC".
++export DEB_BUILD_MAINT_OPTIONS = optimize=-lto
+ 
+ # Standard way of building Haskell libraries .
+ include /usr/share/cdbs/1/rules/debhelper.mk

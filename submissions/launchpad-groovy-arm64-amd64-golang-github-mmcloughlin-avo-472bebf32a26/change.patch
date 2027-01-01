@@ -1,0 +1,36 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -8,6 +8,10 @@
+ 
+ include /usr/share/dpkg/pkg-info.mk
+ 
++# The examples package contains generated x86 assembly that requires
++# AVX/FMA3/BMI2 support at runtime.  It is excluded on non-amd64 targets,
++# and also on amd64 build hosts whose CPU lacks those features (the tests
++# would otherwise die with SIGILL).
+ ifeq ($(filter $(DEB_TARGET_ARCH), amd64),)
+ export DH_GOLANG_EXCLUDES := \
+ 	examples \
+@@ -31,11 +35,22 @@
+ %:
+ 	dh $@ --buildsystem=golang --with=golang
+ 
++# Detect whether the build host CPU can execute the AVX/FMA3/BMI2
++# instructions used by the generated example assembly.
++HOST_CPU_HAS_AVX_FMA_BMI2 := $(shell \
++	if [ "$$(uname -m)" = x86_64 ] && grep -qw avx /proc/cpuinfo && \
++	   grep -qw fma /proc/cpuinfo && grep -qw bmi2 /proc/cpuinfo; \
++	then echo yes; else echo no; fi)
++
+ ifeq ($(filter nocheck, $(DEB_BUILD_OPTIONS)),)
+ override_dh_auto_test:
+ 	cd obj-$(DEB_HOST_GNU_TYPE)/src/github.com/mmcloughlin/avo/internal/opcodescsv; \
+ 		ln -s ../data testdata
+ 	cd obj-$(DEB_HOST_GNU_TYPE)/src/github.com/mmcloughlin/avo/internal/load; \
+ 		ln -s ../data testdata
++ifeq ($(HOST_CPU_HAS_AVX_FMA_BMI2),yes)
+ 	dh_auto_test
++else
++	dh_auto_test -- --skip '^github.com/mmcloughlin/avo/examples'
+ endif
++endif

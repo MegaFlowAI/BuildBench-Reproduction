@@ -1,0 +1,194 @@
+--- a/getMBinfo.c
++++ b/getMBinfo.c
+@@ -85,6 +85,13 @@
+ {
+ 	int n;
+ 
++#ifdef XMBMON_NO_IOPORT
++	/* No x86 I/O ports here: no hardware monitor can be reached. */
++	(void)n;
++	fprintf(stderr, "No Hardware Monitor found!!\n");
++	return 1;
++#endif
++
+ 	if (method != 'I') {
+ 		pm_smb_detected = set_smbus_io(&viahwm_base, &smb_base);
+ 	}
+@@ -386,6 +393,13 @@
+ 	int n;
+ 	float f, t[3] = {0.0, 0.0, 0.0};
+ 
++#ifdef XMBMON_NO_IOPORT
++	/* No x86 I/O ports here: report "no reading" instead of crashing. */
++	(void)n; (void)f; (void)t;
++	*t1 = *t2 = *t3 = 0.0;
++	return -1;
++#endif
++
+ 	if (this_method->Open() != 0)
+ 		return -1;
+ 
+@@ -441,6 +455,13 @@
+ 	int n;
+ 	float f, v[7] = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
+ 
++#ifdef XMBMON_NO_IOPORT
++	/* No x86 I/O ports here: report "no reading" instead of crashing. */
++	(void)n; (void)f; (void)v;
++	*vc0 = *vc1 = *v33 = *v50p = *v50n = *v12p = *v12n = 0.0;
++	return -1;
++#endif
++
+ 	if (this_method->Open() != 0)
+ 		return -1;
+ 
+--- a/io_cpu.h
++++ b/io_cpu.h
+@@ -1,5 +1,71 @@
+ #if !defined(__io_cpu_h__)
+ #define	__io_cpu_h__
++
++/*
++ * The x86 I/O port access routines below (inb/outb and friends) only exist
++ * on x86.  On every other architecture there is no way to poke at the
++ * Super-I/O / SMBus hardware, so provide stubs that make the hardware
++ * probing fail cleanly instead of breaking the build.
++ */
++#if !defined(__i386__) && !defined(__x86_64__) && \
++    !defined(__i386) && !defined(__x86_64) && \
++    !defined(i386) && !defined(__amd64__) && !defined(__amd64)
++
++#define XMBMON_NO_IOPORT	1
++
++extern int iopl_counter;
++
++#define SET_IOPL()	(-1)
++#define RESET_IOPL()	do { } while (0)
++
++static __inline__ unsigned char
++my_inb(unsigned short port)
++{
++	(void)port;
++	return 0xFF;
++}
++
++static __inline__ unsigned short
++my_inw(unsigned short port)
++{
++	(void)port;
++	return 0xFFFF;
++}
++
++static __inline__ unsigned int
++my_inl(unsigned short port)
++{
++	(void)port;
++	return 0xFFFFFFFFU;
++}
++
++static __inline__ void
++my_outb(unsigned short port, unsigned char val)
++{
++	(void)port; (void)val;
++}
++
++static __inline__ void
++my_outw(unsigned short port, unsigned short val)
++{
++	(void)port; (void)val;
++}
++
++static __inline__ void
++my_outl(unsigned short port, unsigned int val)
++{
++	(void)port; (void)val;
++}
++
++#define INb(x)	my_inb((x))
++#define INw(x)	my_inw((x))
++#define INl(x)	my_inl((x))
++#define OUTb(x,y)	my_outb((x),(y))
++#define OUTw(x,y)	my_outw((x),(y))
++#define OUTl(x,y)	my_outl((x),(y))
++#define WAIT	do { } while (0)
++
++#else	/* x86 */
+ 
+ #ifdef LINUX				/* LINUX */
+ #include <sys/io.h>
+@@ -84,4 +150,6 @@
+ #define OUTl(x,y)	my_outl((x),(y))
+ #define WAIT	my_outb(0xEB,0x00)
+ 
++#endif	/* x86 */
++
+ #endif	/*__io_cpu_h__*/
+--- a/pci_pm.c
++++ b/pci_pm.c
+@@ -102,6 +102,12 @@
+ 	u_int dat;
+ 	u_char dev, fun;
+ 	int ret = 0, inq_smbba = 0;
++
++#ifdef XMBMON_NO_IOPORT
++	/* No x86 I/O ports here: no PCI config space, no SMBus. */
++	*hwm_base = *smb_base = 0;
++	return -1;
++#endif
+ 
+ 	if(OpenIO() == -1) return -1;
+ 	*hwm_base = *smb_base = 0;
+@@ -250,6 +256,10 @@
+ 	int ret = 0;
+ 	u_int id;
+ 
++#ifdef XMBMON_NO_IOPORT
++	return 0;
++#endif
++
+ 	if(OpenIO() == -1) return -1;
+ 	for (dev = 0; dev < PCI_DEVM; ++dev) {
+ 	  for (fun = 0; fun < PCI_FUNM; ++fun) {
+@@ -318,6 +328,10 @@
+ /*		bus & 0xFF  */
+ 
+ 	u_int pix = 0, dat;
++#ifdef XMBMON_NO_IOPORT
++	(void)bus; (void)dev; (void)fun; (void)reg;
++	return 0xFFFFFFFFU;
++#endif
+ 	pix |= reg;
+ 	pix |= (fun << 8);
+ 	pix |= (dev << 11);
+--- a/sensors.c
++++ b/sensors.c
+@@ -82,6 +82,13 @@
+ {
+ 	int i, j, n, r, save, reg, ret = 0;
+ 	LM_METHODS *method = &method_smb;
++
++#ifdef XMBMON_NO_IOPORT
++	/* No x86 I/O ports here: there is no SMBus to scan. */
++	(void)addr_start; (void)addr_end; (void)result;
++	(void)i; (void)j; (void)n; (void)r; (void)save; (void)reg; (void)method;
++	return 0;
++#endif
+ 
+ #if !defined(LINUX) && defined(HAVE_SMBUS) && defined(SMBUS_IOCTL)
+ #else
+--- a/smbuses.c
++++ b/smbuses.c
+@@ -58,6 +58,13 @@
+ 	int blacklist[] = {0xD2,-1};
+ 	int (*readB)(int, int, int);
+ 
++#ifdef XMBMON_NO_IOPORT
++	/* No x86 I/O ports here: cannot talk to the SMBus at all. */
++	(void)smb_chipset; (void)smb_base; (void)n; (void)i; (void)j;
++	(void)blacklist; (void)readB;
++	return 0;
++#endif
++
+ 	if (smb_chipset <= 0)
+ 		return 0;
+ 

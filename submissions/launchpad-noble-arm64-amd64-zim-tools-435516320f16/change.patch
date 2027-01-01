@@ -1,0 +1,55 @@
+--- a/src/metadata.cpp
++++ b/src/metadata.cpp
+@@ -73,19 +73,32 @@
+ 
+   virtual bool checkMetadata(const Metadata& m) const = 0;
+ 
+-  static const MetadataComplexCheckBase* getLastCheck() { return last; }
++  static const MetadataComplexCheckBase* getLastCheck();
+ 
+ private: // functions
+-  static const MetadataComplexCheckBase* last;
++  static const MetadataComplexCheckBase*& lastCheckRef();
+ };
+ 
+-const MetadataComplexCheckBase* MetadataComplexCheckBase::last = nullptr;
++// The list of registered checks is kept in a function-local static so that it
++// is guaranteed to be initialized before first use, independently of the
++// (unspecified) order of dynamic initialization of namespace-scope objects in
++// this translation unit.
++const MetadataComplexCheckBase*& MetadataComplexCheckBase::lastCheckRef()
++{
++  static const MetadataComplexCheckBase* last = nullptr;
++  return last;
++}
++
++const MetadataComplexCheckBase* MetadataComplexCheckBase::getLastCheck()
++{
++  return lastCheckRef();
++}
+ 
+ MetadataComplexCheckBase::MetadataComplexCheckBase(const std::string& desc)
+   : description(desc)
+-  , prev(last)
+-{
+-  last = this;
++  , prev(lastCheckRef())
++{
++  lastCheckRef() = this;
+ }
+ 
+ MetadataComplexCheckBase::~MetadataComplexCheckBase()
+@@ -233,6 +246,13 @@
+   return errors;
+ }
+ 
++// The complex checks are registered by the static objects defined in
++// metadata_constraints.cpp (included above).  The registration list is kept
++// in a function-local static (see MetadataComplexCheckBase::lastCheckRef())
++// so that it is always initialized before the first check object registers
++// itself, regardless of the order of dynamic initialization of the
++// namespace-scope objects in this translation unit.
++
+ Metadata::Errors Metadata::check() const
+ {
+   const Errors e1 = checkMandatoryMetadata();

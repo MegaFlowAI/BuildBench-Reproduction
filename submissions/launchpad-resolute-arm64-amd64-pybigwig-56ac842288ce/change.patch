@@ -1,0 +1,40 @@
+--- a/setup.py
++++ b/setup.py
+@@ -4,11 +4,28 @@
+ from pathlib import Path
+ import subprocess
+ import glob
++import os
+ import sys
+ 
+ srcs = ["pyBigWig.c"]
+ 
+-libs=["BigWig", "m", "z"]
++libs=["m", "z"]
++
++# Link against the shared libBigWig explicitly.  Using "-lBigWig" can pick up
++# the static libBigWig.a (built without -fPIC), which cannot be linked into a
++# shared object.  Prefer the shared library if it is available.
++_bigwig_shared = None
++for _d in ("/usr/lib/x86_64-linux-gnu", "/usr/lib/aarch64-linux-gnu",
++           "/usr/lib", "/usr/local/lib"):
++    _cand = os.path.join(_d, "libBigWig.so")
++    if os.path.exists(_cand):
++        _bigwig_shared = _cand
++        break
++if _bigwig_shared is not None:
++    _bigwig_link = [_bigwig_shared]
++else:
++    _bigwig_link = []
++    libs.insert(0, "BigWig")
+ 
+ # do not link to python on mac, see https://github.com/deeptools/pyBigWig/issues/58
+ if 'dynamic_lookup' not in (sysconfig.get_config_var('LDSHARED') or ''):
+@@ -60,6 +77,7 @@
+                     sources = srcs,
+                     libraries = libs,
+                     library_dirs = additional_libs, 
++                    extra_objects = _bigwig_link,
+                     define_macros = defines,
+                     include_dirs = include_dirs)
+ 
