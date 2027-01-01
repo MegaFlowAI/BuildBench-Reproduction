@@ -535,6 +535,30 @@ class InputTests(unittest.TestCase):
                 if cid.endswith("libinsane-d2cacbf5f310"):
                     self.assertEqual(conditions["cpus"], 1)
 
+    def test_auto_replays_same_resources_and_test_schedule_on_native_source(self):
+        for cid in (prepare_frozen_runtime.MSOLVE, prepare_frozen_runtime.LIBINSANE,
+                    prepare_frozen_runtime.PYFFTW):
+            with self.subTest(case=cid), tempfile.TemporaryDirectory() as temp:
+                root = Path(temp)
+                original = pilot.case_path(cid)
+                (root / "logs").mkdir()
+                (root / "logs/target-failure.log").write_bytes(
+                    pilot.reference_bytes(original / "logs/target-failure.log.gz"))
+                shutil.copyfile(original / "manifest.json", root / "manifest.json")
+                profiles = []
+                for side in ("target", "source"):
+                    run = root / side
+                    (run / "input").mkdir(parents=True)
+                    shutil.copytree(original / "config", run / "config")
+                    prepare_frozen_runtime.prepare(root, run, run / "settings.json", "auto", side)
+                    profiles.append((pilot.read_json(run / "settings.json"),
+                                     next((run / "config").glob("*buildconfig")).read_bytes(),
+                                     {p.name: p.read_bytes() for p in (run / "input").iterdir()}))
+                self.assertEqual(*profiles)
+                if cid == prepare_frozen_runtime.MSOLVE:
+                    self.assertIn("buildbench-msolve.mk", profiles[1][2])
+                    self.assertIn("buildbench-msolve-seed.c", profiles[1][2])
+
     def test_qtpim_deterministically_recreates_its_recorded_timeout(self):
         cid = prepare_frozen_runtime.QTPIM
         original = pilot.case_path(cid)

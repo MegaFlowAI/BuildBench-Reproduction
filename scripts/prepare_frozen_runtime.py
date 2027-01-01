@@ -1879,6 +1879,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     share_controls = replay_case is not None or runtime_profile == "auto"
     shared_layout = share_controls and case_id in {HIPPOMOCKS, XSIMD}
     shared_zim = share_controls and case_id == ZIM_TOOLS
+    shared_msolve = share_controls and case_id == MSOLVE
     shared_output = share_controls and case_id in {GLOBALPLATFORM, GTK3BINDINGS, LIBUNWIND}
     use_tmpfs = runtime_profile == "source-tmpfs-probe" or (
         source_history_auto and case_id == "launchpad-questing-arm64-amd64-inetutils-4a8b233bde7d")
@@ -2050,7 +2051,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         command = (eztrace_schedule(runtime, command) if side == "target"
                    else unprivileged_build_command(runtime, command))
         conditions.update({"build_user": "abuild", "timeout": 3600, "attempts": 1})
-    elif replay_case == MSOLVE:
+    elif shared_msolve:
         command = msolve_test_order_command(runtime, command)
         conditions["attempts"] = 1
     elif shared_output:
@@ -2153,7 +2154,9 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         "launchpad-resolute-amd64-arm64-html-xml-utils-fe68b3f14b84",
     }:
         conditions["attempts"] = max(int(conditions.get("attempts", 1)), 5)
-    if replay_case == PYFFTW:
+    # Keep the same target retry policy in both manifests. Source verification
+    # still runs exactly once, before the target retry loop in run_frozen_case.
+    if share_controls and case_id == PYFFTW:
         conditions["attempts"] = max(int(conditions.get("attempts", 1)), 20)
     if replay_case == QTPIM:
         # Disable address randomization and align the manager with the first
@@ -2169,7 +2172,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         command = v2ray_startup_command(runtime, command)
         conditions.update(historical["variants"]["two-go-threads"])
         conditions.update({"vars": {"GOMAXPROCS": "4"}, "attempts": 1})
-    if replay_case == LIBINSANE:
+    if share_controls and case_id == LIBINSANE:
         # The parallel link saw a partially written object.
         conditions.update({"cpus": 1, "attempts": 20, "timeout": 3600})
     if shared_zim:
@@ -2599,9 +2602,9 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
             "runtime_test_order_adjustment",
             "runtime_thread_priority_window",
         ):
-            if key == "runtime_scheduler_perturbation" and (shared_layout or shared_output):
+            if key == "runtime_scheduler_perturbation" and (shared_layout or shared_output or shared_msolve):
                 continue
-            if key == "runtime_environment_perturbation" and shared_zim:
+            if key == "runtime_environment_perturbation" and (shared_zim or shared_msolve):
                 continue
             if details.get(key) is not None:
                 details[key] = None
