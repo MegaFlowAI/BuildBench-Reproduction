@@ -27,30 +27,34 @@ class Controls(unittest.TestCase):
         spec, = controls.values()
         parent = dict(package=spec["base"], version=spec["base_version"])
         old = dict(package=spec["tool"], filename="old.deb", sha256=spec["before_sha256"], arch="all")
-        extra = next(row for row in spec["packages"] if row["package"] != old["package"])
-        with tempfile.TemporaryDirectory() as tmp, patch("source_control.digest", return_value=old["sha256"]), \
+        extra = next(row for row in spec["packages"] if row["package"] != old["package"] and "original" not in row)
+        previous = [dict(package=p["package"], filename=p["package"]+".deb", arch="all", sha256=p["original"])
+                    for p in spec["packages"] if "original" in p]
+        with tempfile.TemporaryDirectory() as tmp, patch("source_control.digest", side_effect=lambda p: p.read_text()), \
                 patch("source_control.acquire_indexed") as get, patch("source_control.fields") as metadata:
             path = Path(tmp)
-            (path / "old.deb").touch()
+            for row in [old, *previous]:
+                (path / row["filename"]).write_text(row["sha256"])
             def run(rows):
                 return setup_pool(spec, spec["snapshot"], rows, path, set())
             with self.assertRaises(ValueError):
-                run([old, dict(parent, version="other")])
+                run([old, dict(parent, version="other"), *previous])
             with self.assertRaises(ValueError):
-                run([old, parent, extra])
+                run([old, parent, extra, *previous])
             get.assert_not_called()
             get.side_effect = lambda name, version, pin, *_: dict(package=name, version=version,
                                                                    filename=name, sha256=pin["SHA256"])
             metadata.return_value = {"Depends": "other"}
             with self.assertRaises(ValueError):
-                run([old, parent])
+                run([old, parent, *previous])
             self.assertTrue((path / "old.deb").exists())
             metadata.return_value = {"Depends": f"{parent['package']} (= {parent['version']})"}
-            rows = [old, parent]
+            rows = [old, parent, *previous]
             changes = run(rows)
             self.assertIn(parent, rows)
             self.assertNotIn(old, rows)
-            self.assertEqual(len(changes["shared_pool_additions"]), len(spec["packages"]) - 1)
+            self.assertEqual(len(changes["archive_replacements"]), len(previous) + 1)
+            self.assertEqual(len(changes["shared_pool_additions"]), len(spec["packages"]) - 1 - len(previous))
 
     def test_hip_installation_is_required_before_both_native_builds(self):
         plan = build_recipe(PLANS["hip57"], "paired-builder-rebuild")

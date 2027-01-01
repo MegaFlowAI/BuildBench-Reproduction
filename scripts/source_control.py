@@ -772,14 +772,17 @@ def setup_pool(control, snapshot, records, shared, blocked):
     """Restore a setup plugin at the exact version of its installed parent."""
     tool, base = control["tool"], control["base"]
     by_name = {r["package"]: r for r in records}
-    before = by_name[tool]
     parent = by_name[base]["version"]
     pins = {r["package"]: r for r in control["packages"]}
+    originals = {name: pin["original"] for name, pin in pins.items() if "original" in pin}
+    originals[tool] = control["before_sha256"]
     if (snapshot != control["snapshot"] or parent != control["base_version"]
-            or before["arch"] != "all" or before["sha256"] != control["before_sha256"]
-            or digest(shared / before["filename"]) != before["sha256"]
-            or pins[tool]["version"] != parent or set(pins) & by_name.keys() != {tool}):
+            or pins[tool]["version"] != parent or set(pins) & by_name.keys() != originals.keys()):
         raise ValueError("Unexpected setup tool or dependency pins")
+    for name, sha in originals.items():
+        old = by_name[name]
+        if old["arch"] != "all" or old["sha256"] != sha or digest(shared / old["filename"]) != sha:
+            raise ValueError("Unexpected frozen package: " + name)
     updated = {}
     for name, pin in pins.items():
         if pin["sha256"] in blocked or not pin["path"].startswith("pool/"):
@@ -792,11 +795,15 @@ def setup_pool(control, snapshot, records, shared, blocked):
     depends = fields(shared / updated[tool]["filename"], "Depends", "Pre-Depends")["Depends"]
     if f"{base} (= {parent})" not in depends.split(", "):
         raise ValueError("Plugin does not depend on the recorded parent")
-    (shared / before["filename"]).unlink()
-    records.remove(before)
+    replaced = []
+    for name in originals:
+        before = by_name[name]
+        (shared / before["filename"]).unlink()
+        records.remove(before)
+        replaced.append(dict(before=before, after=updated[name]))
     records.extend(updated.values())
-    return {"archive_replacements": [dict(before=before, after=updated[tool])],
-            "shared_pool_additions": [r for k, r in updated.items() if k != tool],
+    return {"archive_replacements": replaced,
+            "shared_pool_additions": [r for k, r in updated.items() if k not in originals],
             "setup_reference": control["reference_run"], "setup_depends": depends}
 
 
@@ -824,7 +831,7 @@ def extend(root, runtime, work):
             shared = next(runtime / d for d in build["dependency_dirs"] if d.endswith("-all"))
             state.update(setup_pool(control, snapshot, lock["dependencies"], shared, blocked))
             # The wheel now builds, but the unchanged binary-arch target
-            # also runs pytest. Require its declared, already frozen package.
+            # also runs pytest. Require its declared version from the source build.
             if test := control.get("test_tool"):
                 if test not in state["omitted_independent_build_deps"]:
                     raise ValueError("Test tool is not declared in Build-Depends-Indep")
