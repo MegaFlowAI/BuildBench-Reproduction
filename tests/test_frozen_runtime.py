@@ -258,7 +258,7 @@ V=1
                         "paired-native-cpu0-2": "0-2", "paired-native-cpu0-serial": "0",
                         "paired-native-two-cores": "0,3"}
             for profile in ("paired-native", "paired-native-4", "paired-native-one-cpu",
-                            "paired-native-layout", *affinity):
+                            "paired-native-layout", "paired-native-batch", *affinity):
                 settings_by_side = []
                 for side in ("source", "target"):
                     if (runtime / "input/buildbench-runtime").exists():
@@ -278,6 +278,9 @@ V=1
                     self.assertEqual(detail["target_recorded_jobs"], historical["jobs"])
                     jobs = {"paired-native-4": 4, "paired-native-cpu0-serial": 1}
                     self.assertEqual(detail["historical_jobs"], jobs.get(profile, historical["jobs"]))
+                    self.assertEqual("/usr/bin/chrt --batch 0 /usr/src/packages/SOURCES/" in
+                                     (runtime / "config/buildconfig").read_text(),
+                                     profile == "paired-native-batch")
                     if profile == "paired-native-layout":
                         arch = "aarch64" if side == "source" else "x86_64"
                         self.assertIn(f"/usr/bin/setarch {arch} -R /usr/src/packages/SOURCES/",

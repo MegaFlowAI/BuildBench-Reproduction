@@ -68,6 +68,7 @@
 | `source-ssl-dev-probe` | 在同期归档对照中，按原生 libssl3t64 版本从同日 main 索引核验并安装 libssl-dev | 补充未声明的开发依赖，仅作对照 |
 | `source-ssl-dev-rebuild` | 仅源端。使用原版重建依赖，再按原生 libssl3t64 版本补充 libssl-dev。ARM64 的 ktorrent 对照使用 libunwind8 1.8.1-0.1，重建该依赖时使用 `-mno-outline-atomics` | [首次重建](https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/53082135427)与[独立复建](https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/53101121996)的二进制摘要相同。仅作对照，仍有额外开发包和依赖编译选项差异 |
 | `paired-native-layout` | 在 `paired-native` 基础上，两端仅给原生构建命令加 `setarch <native> -R`，固定进程地址布局 | 两端都要重跑，分别核对失败签名和原生产物 |
+| `paired-native-batch` | 在 `paired-native` 基础上，双端以 `chrt --batch 0` 执行整个构建和测试 | 用普通批处理调度检查时序敏感性，保留原始并行度。调度设置失败时不回退 |
 | `source-archive-native-probe` | 同期归档补缺，并去除目标端调度、种子或资源限制 | 仅作对照，原锁缺口仍会列出 |
 | `source-recipe-probe` | 切换 `-b/-B`，同步调整 OBS 对 `Build-Depends-Indep` 的解析范围 | 仅作模式与依赖范围对照 |
 | `source-setup-probe` | python-hug 的清理步骤需要冻结池中的 pytest-runner，单独要求安装该包 | 仅作额外安装依赖对照 |

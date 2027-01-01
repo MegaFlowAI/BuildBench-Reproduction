@@ -1756,7 +1756,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         "paired-native-rebuild",
         "paired-native", "paired-native-4", "paired-native-one-cpu", "paired-native-cpu0",
         "paired-native-cpu0-1", "paired-native-cpu0-2", "paired-native-glib", "paired-native-cpu0-serial",
-        "paired-native-two-cores", "paired-native-layout"}
+        "paired-native-two-cores", "paired-native-layout", "paired-native-batch"}
     serial_probe = runtime_profile == "source-serial-probe"
     source_native = runtime_profile in {"source-native-probe", "source-archive-native-probe",
                                         "source-tmpfs-probe"} or builder_probe or serial_probe
@@ -2360,6 +2360,9 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         if machine not in {"x86_64", "aarch64"}:
             raise ValueError("Unexpected layout control architecture")
         command = f"/usr/bin/setarch {machine} -R " + command
+    if runtime_profile == "paired-native-batch":
+        # SCHED_BATCH is inherited by the entire build, including all tests.
+        command = "/usr/bin/chrt --batch 0 " + command
     overrides = ["Substitute: dsc:build_cmd " + command]
     if buildd:
         # OBS installs only the recipe closure, even when the frozen pool
