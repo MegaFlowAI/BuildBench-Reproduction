@@ -612,6 +612,12 @@ def pool_digest(records):
 
 
 def check_native_pool(contract, records, arch, directory):
+    return native_pool_evidence(contract, records, arch, lambda row: fields(
+        directory / row["filename"], "Depends", "Pre-Depends"))
+
+
+def native_pool_evidence(contract, records, arch, control_fields):
+    """Apply the same pin and mandatory-dependency checks to live and archived controls."""
     """Reject drift before building. Keep additional ABI dependencies in the verdict."""
     if pool_digest(records) != contract["pool_sha256"][arch]:
         raise ValueError(f"{arch} dependency pool differs from the frozen native closure")
@@ -636,7 +642,9 @@ def check_native_pool(contract, records, arch, directory):
         row = packages[parent]
         if row["version"] != version:
             raise ValueError(f"Wrong parent pin for {parent}")
-        control = fields(directory / row["filename"], "Depends", "Pre-Depends")
+        control = control_fields(row)
+        if not isinstance(control, dict) or set(control) - {"Depends", "Pre-Depends"}:
+            raise ValueError("Invalid control fields")
         groups = ", ".join(control.values()).split(",")
         mandatory = any("|" not in g and re.match(r"^\s*" + re.escape(child) + r"(?=[:\s(]|$)", g)
                         for g in groups)

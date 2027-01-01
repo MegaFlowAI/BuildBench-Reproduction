@@ -7,8 +7,8 @@ from pathlib import Path
 import re
 import sys
 
-from pilot import case_path, read_json
-from source_control import ARCH, plan
+from pilot import ROOT, case_path, read_json
+from source_control import ARCH, native_pool_evidence, plan
 from installation_audit import compare, from_folder
 from rebuild_pins import PLANS, REBUILD_PROFILES, build_recipe
 
@@ -110,6 +110,38 @@ def diagnostic_counts(raw):
                 and not raw.get("unexpected_diagnostics")) if known else None)
 
 
+def native_audit(contract, exceptions, installation, pools):
+    """Explain ABI additions without changing the pair outcome."""
+    if (installation["status"] != "common_pins_aligned" or not contract.get("requires")
+            or any(installation["architecture_counts"][side] != installation[side + "_count"]
+                   for side in ("source", "target"))):
+        return "inventory_incomplete"
+    expected = sorted([p, c, v] for p, _, c, v in contract["requires"] if c in contract["amd64_only"])
+    if (len(exceptions) != 1 or not isinstance(exceptions[0], dict)
+            or set(exceptions[0]) != {"additional_abi_dependencies"}
+            or sorted(exceptions[0]["additional_abi_dependencies"]) != expected):
+        return "unexplained_exceptions"
+    try:
+        for arch in ("amd64", "arm64"):
+            lock, evidence = pools[arch]
+            fields = {e["parent"]: e["fields"] for e in evidence["dependencies"] if "fields" in e}
+            checked = native_pool_evidence(contract, lock["dependencies"], arch,
+                                           lambda row: fields[row["package"]])
+            if evidence != checked:
+                return "control_mismatch"
+    except (KeyError, ValueError, TypeError):
+        return "control_mismatch"
+    if len(installation["native_edges"]) != len(contract["requires"]):
+        return "installation_mismatch"
+    for edge, (parent, version, child, pin) in zip(installation["native_edges"], contract["requires"]):
+        target_parent = version if any(r["package"] == parent for r in pools["arm64"][0]["dependencies"]) else None
+        target_child = None if child in contract["amd64_only"] else pin
+        if (not edge["source_installed"] or (edge["parent"], edge["dependency"], edge["version"]) != (parent, child, pin)
+                or (edge["target_parent"], edge["target_dependency"]) != (target_parent, target_child)):
+            return "installation_mismatch"
+    return "verified"
+
+
 def assess(cid, source, target):
     case = read_json(case_path(cid) / "case.json")
     spec = case["platform"]
@@ -169,6 +201,19 @@ def assess(cid, source, target):
     else:
         outcome = "paired"
     installation = compare(from_folder(source, s), from_folder(target, t), source_lock, target_lock, ss)
+    abi_status = None
+    if ss.get("native_closure") or ts.get("native_closure"):
+        contract = read_json(ROOT / "scripts/native-closures.json").get(cid)
+        history = read_json(ROOT / "cases/source-build-history.json").get(cid, {})
+        ref = dict(url=history.get("log_url"), sha256=history.get("log_sha256"))
+        abi_status = "contract_mismatch"
+        if (contract and history.get("status") == "successful" and ss.get("inventory_sha256")
+                and ss == ts and (src, dst) == ("amd64", "arm64")
+                and ss.get("native_closure") == {**contract, "reference": ref}
+                and target_lock == load(source, "target-version-pins.json") and proof.get("unresolved") == 0):
+            abi_status = native_audit(contract, proof.get("exceptions", []), installation, {
+                src: (source_lock, load(source, "native-dependencies.json")),
+                dst: (target_lock, load(target, "native-dependencies.json"))})
     if (outcome in {"paired", "paired_archive_control", "paired_dependency_builder_control",
                     "paired_dependency_compiler_control"}
             and (ss.get("shared_toolchains") or ss.get("shared_install"))):
@@ -179,7 +224,7 @@ def assess(cid, source, target):
             outcome = "conditions_differ"
             equal = False
     return dict(case_id=cid, direction=src+"->"+dst, outcome=outcome,
-                installation=installation,
+                installation=installation, native_dependency_audit=abi_status,
                 source_native_success=bool(source_ok), target_matched=target_ok,
                 target_raw=raw.get("status"), conditions_aligned=equal,
                 build_commands_aligned=commands_aligned,
@@ -229,6 +274,11 @@ def main(source, target, dest):
     print("\n### 构建前安装记录核对（两端冻结池中共有的包）\n")
     for status, count in Counter(r["installation"]["status"] for r in rows).items():
         print(f"- {status}: {count}")
+    audits = Counter(r["native_dependency_audit"] for r in rows if r["native_dependency_audit"])
+    if audits:
+        print("\n### 架构特有依赖核验（独立记录，保留原配对判定）\n")
+        for status, count in audits.items():
+            print(f"- {status}: {count}")
 
 
 if __name__ == "__main__":

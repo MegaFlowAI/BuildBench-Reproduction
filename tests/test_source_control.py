@@ -9,7 +9,7 @@ from unittest.mock import patch
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from pair_controls import assess, build_command, diagnostic_counts, profile_digest, verified_rebuild
+from pair_controls import assess, build_command, diagnostic_counts, native_audit, profile_digest, verified_rebuild
 from collect_evidence import source_diagnostics
 from source_control import install_rebuilt, inventory, rebuilt_pins, require_shared, revision_binary, shared_toolchains
 from rebuild_pins import PLANS, build_recipe, recipe_for, source_files
@@ -331,6 +331,35 @@ class Controls(unittest.TestCase):
             for drift in (source[:-1], source + source[:1], source[:-1] + [dict(source[-1], sha256="a"*64)]):
                 with self.assertRaisesRegex(ValueError, "differs"):
                     check_native_pool(spec, drift, "amd64", Path("."))
+
+    def test_abi_review_rechecks_the_raw_control_fields_and_the_installed_child(self):
+        source = [dict(package=name, arch="amd64", filename=name, version="1", sha256="0" * 64)
+                  for name in ["parent", "extra"]]
+        target = [dict(source[0], arch="arm64")]
+        spec = dict(pool_sha256={"amd64": pool_digest(source), "arm64": pool_digest(target)},
+                    amd64_only={"extra": {"sha256": "0" * 64}}, requires=[["parent", "1", "extra", "1"]])
+        pools = {}
+        for arch, lock, dep in [("amd64", source, "extra (>= 1)"), ("arm64", target, "other")]:
+            with patch("source_control.fields", return_value={"Depends": dep}):
+                pools[arch] = ({"dependencies": lock}, check_native_pool(spec, lock, arch, Path(".")))
+        edge = dict(parent="parent", dependency="extra", version="1", source_installed=True,
+                    target_parent="1", target_dependency=None)
+        inventory = dict(status="common_pins_aligned", source_count=2, target_count=1,
+                         architecture_counts=dict(source=2, target=1), native_edges=[edge])
+        exceptions = [{"additional_abi_dependencies": [["parent", "extra", "1"]]}]
+        def audit():
+            return native_audit(spec, exceptions, inventory, pools)
+        self.assertEqual(audit(), "verified")
+        exceptions.append("drift")
+        self.assertEqual(audit(), "unexplained_exceptions")
+        exceptions.pop()
+        edge["source_installed"] = False
+        self.assertEqual(audit(), "installation_mismatch")
+        edge["source_installed"] = True
+        pools["amd64"][1]["dependencies"][0]["fields"]["Depends"] = "extra | other"
+        self.assertEqual(audit(), "control_mismatch")
+        inventory["architecture_counts"]["target"] = 0
+        self.assertEqual(audit(), "inventory_incomplete")
 
     def test_logged_siblings_require_new_package_and_verified_version(self):
         ref = {"native_siblings": {"libexample1": "example", "tool": "toolchain"},
