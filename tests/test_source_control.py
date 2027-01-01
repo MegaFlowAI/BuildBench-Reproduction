@@ -11,7 +11,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from pair_controls import assess, build_command, profile_digest, verified_rebuild
 from collect_evidence import source_diagnostics
-from source_control import rebuilt_pins
+from source_control import rebuilt_pins, shared_toolchains
 from rebuild_pins import PLANS, build_recipe, recipe_for, source_files
 from source_control import check_native_pool, full_build_pins, logged_siblings, pool_digest
 from fix_frozen_case import make_stub
@@ -22,6 +22,13 @@ from source_control import (archive_probe, common_archive, exact_repairs, kineti
 
 
 class Controls(unittest.TestCase):
+    def test_shared_toolchains_require_the_union_on_both_builders(self):
+        rows = [{"package": p} for p in ("libobjc-13-dev", "libobjc-14-dev", "llvm-13",
+                                         "libobjc4", "libreadline8t64")]
+        self.assertEqual(shared_toolchains(rows, rows[1:2]), ["libobjc-13-dev", "libobjc-14-dev"])
+        self.assertEqual(shared_toolchains(rows, rows[2:]), ["llvm-13"])
+        self.assertFalse(shared_toolchains(rows, rows[3:]))
+
     def test_profile_digest_compares_same_side_runs_and_rejects_incomplete_inputs(self):
         host = dict(machine="aarch64", runner_image="ubuntu24-arm64")
         a = dict(package="a", version="1", arch="arm64", sha256="a"*64)

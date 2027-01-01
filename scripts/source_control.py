@@ -641,6 +641,18 @@ def check_native_pool(contract, records, arch, directory):
             raise ValueError(f"Unexpected {arch} dependency edge: {parent} -> {child}")
 
 
+def shared_toolchains(records, additions):
+    """Install both sides of a split compiler dependency, not just the pool."""
+    added = {r["package"] for r in additions}
+    required = set()
+    if "llvm-13" in added:
+        required.add("llvm-13")
+    if "libobjc-14-dev" in added:
+        required.update(r["package"] for r in records
+                        if re.fullmatch(r"libobjc-\d+-dev", r["package"]))
+    return sorted(required)
+
+
 def extend(root, runtime, work):
     """Build the same extended target pool before either native build."""
     case = read_json(root / "case.json")
@@ -748,6 +760,11 @@ def extend(root, runtime, work):
         config = runtime / build["buildconfig"]
         config.write_text("Prefer: " + " ".join(providers) + "\n" + config.read_text())
         state["shared_pool_prefer"] = providers
+    required = shared_toolchains(lock["dependencies"], additions)
+    if required:
+        config = runtime / build["buildconfig"]
+        config.write_text("Required: " + " ".join(required) + "\n" + config.read_text())
+        state["shared_toolchains"] = required
     save(settings, {**state, "shared_pool_additions": additions})
 
 
