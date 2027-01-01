@@ -1839,6 +1839,15 @@ def rocm_documentation_env(case, dependencies, mode):
             "ROCM_DOCS_SKIP_UPDATE_THEME_CONFIGS": "1", "google_site_verification": ""}
 
 
+def rocm_documentation_command(runtime, environment, command):
+    # OBS strips trailing '=' from empty assignments in Substitute directives.
+    helper = runtime / "input/buildbench-rocm-env"
+    assignments = shlex.join([k + "=" + v for k, v in environment.items()])
+    helper.write_text('#!/bin/sh\nset -eu\nexec env ' + assignments + ' "$@"\n', encoding="utf-8")
+    helper.chmod(0o755)
+    return "/usr/src/packages/SOURCES/buildbench-rocm-env " + command
+
+
 def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     manifest = read_json(case_dir / "manifest.json")
     case_id = manifest["case_id"]
@@ -2499,7 +2508,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         docs_environment = rocm_documentation_env(
             read_json(case_dir / "case.json"), read_json(runtime / build["dependency_lock"])["dependencies"],
             effective_mode)
-        command = shlex.join(["env", *(k + "=" + v for k, v in docs_environment.items())]) + " " + command
+        command = rocm_documentation_command(runtime, docs_environment, command)
     overrides = ["Substitute: dsc:build_cmd " + command]
     if buildd:
         # OBS installs only the recipe closure, even when the frozen pool

@@ -21,6 +21,16 @@ class HistoricalTestRuntimeTests(unittest.TestCase):
         self.assertEqual(env["rocm_data_versions"], "rocm:6.4.3")
         self.assertEqual(set(env), {"rocm_data_versions", "ROCM_DOCS_SKIP_UPDATE_THEME_CONFIGS",
                                     "google_site_verification"})
+        with tempfile.TemporaryDirectory() as root:
+            runtime = Path(root)
+            (runtime / "input").mkdir()
+            cmd = "dpkg-buildpackage --sanitize-env -b"
+            entry = prepare_frozen_runtime.rocm_documentation_command(runtime, env, cmd)
+            self.assertEqual(entry, "/usr/src/packages/SOURCES/buildbench-rocm-env " + cmd)
+            process = subprocess.run([runtime / "input/buildbench-rocm-env", "sh", "-uc",
+                                      'printf "%s|%s|%s|" "$rocm_data_versions" "$google_site_verification" "$1"; exit 17',
+                                      "test", "two words"], capture_output=True, text=True)
+            self.assertEqual((process.returncode, process.stdout), (17, "rocm:6.4.3||two words|"))
         for args in [(case, [tool], "-B"), (dict(case, case_id="other"), [tool], "-b"),
                      (case, [], "-b"), (case, [dict(tool, sha256="bad")], "-b")]:
             with self.assertRaises(ValueError):
