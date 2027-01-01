@@ -1863,7 +1863,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     batch_cpu0 = runtime_profile == "paired-native-batch-cpu0"
     paired_native = buildd or batch_cpu0 or runtime_profile in {
         "paired-native-rebuild", "paired-native-seed", "paired-native-meson", "paired-native-tmpfs",
-        "paired-native", "paired-native-4", "paired-native-one-cpu", "paired-native-cpu0",
+        "paired-native", "paired-native-2", "paired-native-4", "paired-native-one-cpu", "paired-native-cpu0",
         "paired-native-cpu0-1", "paired-native-cpu0-2", "paired-native-glib", "paired-native-cpu0-serial",
         "paired-native-two-cores", "paired-native-layout", "paired-native-batch", "paired-native-rocm-docs"}
     serial_probe = runtime_profile == "source-serial-probe"
@@ -1896,8 +1896,8 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     jobs = historical["jobs"]
     if serial_probe or runtime_profile == "paired-native-cpu0-serial":
         jobs = 1
-    if runtime_profile == "paired-native-4":
-        jobs = 4
+    if runtime_profile in {"paired-native-2", "paired-native-4"}:
+        jobs = int(runtime_profile.rsplit("-", 1)[1])
     if gnat_link:
         # The four-vCPU runner was oversubscribed by the recorded -j8. Keep
         # one compiler job per hardware thread for this multi-target GCC build.

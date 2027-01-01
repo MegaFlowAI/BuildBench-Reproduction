@@ -83,6 +83,7 @@
 | `paired-native-layout` | 在 `paired-native` 基础上，两端仅给原生构建命令加 `setarch <native> -R`，固定进程地址布局 | 两端都要重跑，分别核对失败签名和原生产物 |
 | `paired-native-rocm-docs` | hiprand 双端保持完整 `-b` 和冻结的 python3-rocm-docs。按 debian/watch 使用上游 ROCm 6.4.3 标签，设置离线主题版本、关闭在线公告更新并置空站点验证信息 | 设置保存在 documentation_environment。核对 Sphinx 输出、测试和原生包。该对照不代表历史构建机设置 |
 | `paired-native-batch` | 在 `paired-native` 基础上，双端以 `chrt --batch 0` 执行整个构建和测试 | 用普通批处理调度检查时序敏感性，保留原始并行度。调度设置失败时不回退 |
+| `paired-native-2` | 将双端原生构建的并行任务数设为 2，保留完整构建范围与常规调度 | 检查并发冲突，记录原始并行度。与官方并行度不同的对照单独标注 |
 | `paired-native-batch-cpu0` | 两端使用 SCHED_BATCH 和 CPU 0，保留原始构建并行度。libgovirt 还固定官方 GLib 种子及分配器参数 | libgovirt 与 `paired-native-glib` 对比，其他包与 `paired-native-cpu0` 对比。完整构建一次，不注入延时 |
 | `source-archive-native-probe` | 同期归档补缺，并去除目标端调度、种子或资源限制 | 仅作对照，原锁缺口仍会列出 |
 | `source-recipe-probe` | 切换 `-b/-B`，同步调整 OBS 对 `Build-Depends-Indep` 的解析范围 | 仅作模式与依赖范围对照 |
