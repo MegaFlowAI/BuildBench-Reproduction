@@ -11,7 +11,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from pair_controls import assess, build_command, diagnostic_counts, profile_digest, verified_rebuild
 from collect_evidence import source_diagnostics
-from source_control import inventory, rebuilt_pins, require_shared, revision_binary, shared_toolchains
+from source_control import install_rebuilt, inventory, rebuilt_pins, require_shared, revision_binary, shared_toolchains
 from rebuild_pins import PLANS, build_recipe, recipe_for, source_files
 from source_control import check_native_pool, full_build_pins, logged_siblings, pool_digest
 from fix_frozen_case import make_stub
@@ -22,6 +22,24 @@ from source_control import (archive_probe, common_archive, exact_repairs, kineti
 
 
 class Controls(unittest.TestCase):
+    def test_hip_installation_is_required_before_both_native_builds(self):
+        plan = build_recipe(PLANS["hip57"], "paired-builder-rebuild")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "input").mkdir()
+            path = root / "buildconfig"
+            path.write_text("Substitute: dsc:build_cmd dpkg-buildpackage -b\n")
+            records = [dict(package="libamdhip64-5", version="5.7.1-3")]
+            with self.assertRaisesRegex(ValueError, "exact pins"):
+                install_rebuilt(plan, [], root, path)
+            with self.assertRaisesRegex(ValueError, "outside"):
+                install_rebuilt(dict(plan, require_installed=["other"]), records, root, path)
+            settings = install_rebuilt(plan, records, root, path)
+            self.assertEqual(settings["shared_install"], {"libamdhip64-5": "5.7.1-3"})
+            self.assertRegex(settings["inventory_sha256"], r"^[a-f0-9]{64}$")
+            self.assertIn("Required: libamdhip64-5\n", path.read_text())
+            self.assertIn("buildbench-inventory dpkg-buildpackage -b", path.read_text())
+
     def test_count_audit_preserves_extra_repetitions_and_missing_evidence(self):
         raw = dict(status="matched", reference_diagnostics=1, replay_diagnostics=1,
                    missing_diagnostics={}, extra_diagnostics=0)

@@ -680,6 +680,19 @@ def inventory(runtime, config):
     return digest(query)
 
 
+def install_rebuilt(recipe, records, runtime, config):
+    # Some MPI stacks pull in HIP on only one architecture. Require the
+    # same library in both chroots before testing the package itself.
+    names = recipe.get("require_installed", [])
+    if not names:
+        return {}
+    if not set(names) <= set(recipe["pins"]):
+        raise ValueError("Installation requested outside the rebuild plan")
+    pins = {name: recipe["version"] for name in names}
+    require_shared(pins, records, config)
+    return {"shared_install": pins, "inventory_sha256": inventory(runtime, config)}
+
+
 def install(root, runtime, work):
     """Explicit native-replay opt-in. No new downloads or replacements."""
     cid = read_json(root / "case.json")["case_id"]
@@ -804,6 +817,7 @@ def extend(root, runtime, work):
         if source != recipe["arch"]:
             raise ValueError("Unexpected native rebuild direction")
         state["rebuilt_dependency_source"] = recipe["sha256"]
+        state.update(install_rebuilt(recipe, lock["dependencies"], runtime, runtime / build["buildconfig"]))
         if "builder" in recipe:
             state["dependency_builder"] = recipe["builder"]
         if "compiler_control" in recipe:

@@ -169,7 +169,8 @@ def assess(cid, source, target):
     else:
         outcome = "paired"
     installation = compare(from_folder(source, s), from_folder(target, t), source_lock, target_lock, ss)
-    if (outcome in {"paired", "paired_archive_control"}
+    if (outcome in {"paired", "paired_archive_control", "paired_dependency_builder_control",
+                    "paired_dependency_compiler_control"}
             and (ss.get("shared_toolchains") or ss.get("shared_install"))):
         if installation["status"] == "unverified":
             outcome = "missing_evidence"

@@ -130,6 +130,7 @@
     "jobs": 4
   },
   "hip57": {
+    "require_installed": ["libamdhip64-5"],
     "alternate_builder": {
       "suite": "oracular", "gcc_major": "14", "snapshot": "20240731T123000Z",
       "proposed": true,
