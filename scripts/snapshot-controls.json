@@ -1,4 +1,96 @@
 {
+  "launchpad-plucky-arm64-amd64-libopaque-928b8559372e": {
+    "snapshot": "20250322T125821Z",
+    "suite": "plucky",
+    "archive": "ubuntu",
+    "inrelease_sha256": "4d0ccd2c13b2ea92ff23c12f41ede112d810d8a5e4b00d48028c7a3010f602c6",
+    "index_sha256": {
+      "main/binary-amd64/Packages.xz": "cf35603fa40c1dfd4db3821f0824fd0ff7c0331c300ea78c8b1c7aa7ac1454a8",
+      "main/binary-arm64/Packages.xz": "822951cc9f53dfcf0af6a95f6ddc1abdda2e7794041854ece1c2aeebc8b35377"
+    },
+    "tool": "python3-setuptools",
+    "base": "python3",
+    "base_version": "3.13.2-2",
+    "architecture": "all",
+    "packages": {
+      "python3-autocommand": {
+        "source": "python-autocommand",
+        "component": "main",
+        "version": "2.2.2-3",
+        "required_by": "python3-pkg-resources",
+        "all": [13784, "a8dfb00d38d617ac5c20fc42c7382ce85aa563faaac9f6e7ba2a90ad04e06d69"]
+      },
+      "python3-inflect": {
+        "source": "python-inflect",
+        "component": "main",
+        "version": "7.3.1-2",
+        "required_by": "python3-pkg-resources",
+        "all": [33342, "f0c8dbb03547a21c9cf9f4fcdd77a7f9fedc59b9cc382805e992314c1d5d6804"]
+      },
+      "python3-jaraco.context": {
+        "source": "jaraco.context",
+        "component": "main",
+        "version": "6.0.1-1",
+        "required_by": "python3-pkg-resources",
+        "all": [8272, "315f7335827d6059d879ccb3f1c41bb42f607380644acae6618f6f9ba88dc045"]
+      },
+      "python3-jaraco.functools": {
+        "source": "python-jaraco.functools",
+        "component": "main",
+        "version": "4.1.0-1",
+        "required_by": "python3-pkg-resources",
+        "all": [11836, "febcf8a025e6947eaf357e8afb452d0244c18296f82df1946b92559f104d824b"]
+      },
+      "python3-jaraco.text": {
+        "source": "jaraco.text",
+        "component": "main",
+        "version": "4.0.0-1",
+        "required_by": "python3-setuptools",
+        "all": [11530, "948086d278c565ad8549587b01156ee9f09dadff9623de121dcb5dafe3ddb6cc"]
+      },
+      "python3-more-itertools": {
+        "source": "more-itertools",
+        "component": "main",
+        "version": "10.6.0-1",
+        "required_by": "python3-setuptools",
+        "all": [57670, "0528c67191b9703bc80aab118f12df8ca5a9e22df78b6b72f5143e0a8fed8e27"]
+      },
+      "python3-pkg-resources": {
+        "source": "setuptools",
+        "component": "main",
+        "version": "75.8.0-1",
+        "required_by": "python3-setuptools",
+        "all": [143558, "622e329e94b6d80900c0770dbe337e8ea66cf4b40f5f962b9ee174a1bbefa689"]
+      },
+      "python3-setuptools": {
+        "source": "setuptools",
+        "component": "main",
+        "version": "75.8.0-1",
+        "all": [647932, "d17243ee8a5ae9a7db44d2b51bd19b651de73c6a3719c7827ca7643d8a86fd00"]
+      },
+      "python3-typeguard": {
+        "source": "python-typeguard",
+        "component": "main",
+        "version": "4.4.2-1",
+        "required_by": "python3-setuptools",
+        "all": [29200, "28ff19b5be5e02393cbfe13a6068d0b52f270b511c7a7fb69f15d417415fa1ae"]
+      },
+      "python3-typing-extensions": {
+        "source": "python-typing-extensions",
+        "component": "main",
+        "version": "4.12.2-2",
+        "required_by": "python3-setuptools",
+        "all": [66002, "3e2c7f01d654ec6a77327d9dc9f3b4572250fb95985db711e8389d0c6ec54018"]
+      },
+      "python3-zipp": {
+        "source": "python-zipp",
+        "component": "main",
+        "version": "3.21.0-1",
+        "required_by": "python3-setuptools",
+        "all": [10202, "f940bd4def06760555cde9c8d27207eb536d1a32211dd8c54223100b0f0242f5"]
+      }
+    }
+  },
   "launchpad-resolute-arm64-amd64-plank-4350740e505f": {
     "snapshot": "20260318T092122Z",
     "suite": "resolute",

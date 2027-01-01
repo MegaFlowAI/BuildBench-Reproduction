@@ -746,11 +746,15 @@ def check_snapshot_tool(control, version, series, stamp, reference):
     if (control.get("archive"), control["suite"], control["snapshot"]) != ("ubuntu", series, stamp):
         raise ValueError("Supplement must match the frozen Ubuntu snapshot")
     tool = control["tool"]
-    if not version or control["packages"][tool]["version"] != version:
+    if not version or control.get("base_version", control["packages"][tool]["version"]) != version:
         raise ValueError("Missing or inconsistent library version for " + tool)
-    if tool != "graphviz" or not all(token in reference for token in (
-            b"dpkg-query: no packages found matching graphviz",
-            b'Error: Layout type: "dot" not recognized.', b'Error: Format: "png" not recognized.')):
+    diagnostics = {
+        "graphviz": (b"dpkg-query: no packages found matching graphviz",
+                     b'Error: Layout type: "dot" not recognized.', b'Error: Format: "png" not recognized.'),
+        "python3-setuptools": (b"from setuptools import setup, find_packages",
+                               b"ModuleNotFoundError: No module named 'setuptools'"),
+    }
+    if tool not in diagnostics or not all(token in reference for token in diagnostics[tool]):
         raise ValueError("No matching tool diagnostics")
     for name in control["packages"]:
         visited = set()
@@ -764,6 +768,8 @@ def check_snapshot_tool(control, version, series, stamp, reference):
 def snapshot_binaries(control, arch, dest, blocked):
     """Explicit archive control. Hashes come from the signed, dated Packages indexes."""
     ubuntu = control.get("archive") == "ubuntu"
+    if control.get("architecture", arch) != arch:
+        raise ValueError("Incorrect snapshot package architecture")
     root = (SNAPSHOT + "/" if ubuntu else "https://snapshot.debian.org/archive/debian/") + control["snapshot"]
     result, depends = {}, {}
     for name, pin in control["packages"].items():
@@ -787,13 +793,25 @@ def snapshot_binaries(control, arch, dest, blocked):
                                       arch=arch, sha256=sha), url)
     for name, pin in control["packages"].items():
         if ubuntu and name == control["tool"]:
-            if not re.search(r"(?:^|,\s*)" + re.escape(control["base"]) + r"(?:\s|,|$)", depends[name]):
+            if not re.search(r"(?:^|,\s*)" + re.escape(control["base"]) + r"(?::any)?(?:\s|,|$)", depends[name]):
                 raise ValueError("Missing tool dependency on frozen library")
             continue
         if "original" not in pin and not re.search(
                 rf"(?:^|,\s*){re.escape(name)}(?:\s|,|$)", depends[pin["required_by"]]):
             raise ValueError("Missing recorded dependency edge for " + name)
     return result
+
+
+def verify_snapshot_shared(control, records, shared):
+    by_name = {row["package"]: row for row in records if row["arch"] == "all"}
+    for name, pin in control["packages"].items():
+        row = by_name.get(name)
+        filename = f"{name}_{pin['version'].split(':')[-1]}_all.deb"
+        size, sha = pin["all"]
+        if (not row or row["version"] != pin["version"] or row["sha256"] != sha
+                or row["filename"] != filename or (shared / filename).stat().st_size != size
+                or digest(shared / filename) != sha):
+            raise ValueError("Inconsistent shared snapshot package " + name)
 
 
 def setup_pool(control, snapshot, records, shared, blocked):
@@ -913,7 +931,9 @@ def extend(root, runtime, work):
                     raise ValueError("Unexpected original pin: " + name)
             elif row:
                 raise ValueError("Additional dependency already present: " + name)
-        replacements = snapshot_binaries(control, target, dest, blocked)
+        if control.get("architecture") == "all":
+            dest = next(runtime / d for d in build["dependency_dirs"] if d.endswith("-all"))
+        replacements = snapshot_binaries(control, control.get("architecture", target), dest, blocked)
         state["archive_replacements"] = []
         for (name, _), (row, url) in replacements.items():
             state["archive_replacements"].append(dict(before=old.get(name), after=row, url=url))
@@ -1269,10 +1289,15 @@ def prepare(root, runtime, work):
         control = read_json(ROOT / "scripts/snapshot-controls.json")[cid]
         if settings.get("snapshot_control") != control:
             raise ValueError("Inconsistent snapshot control")
-        rows = snapshot_binaries(control, source, dest, blocked)
-        if not rows.keys() <= wanted.keys():
-            raise ValueError("Unequal snapshot pools")
-        found.update(rows)
+        if control.get("architecture") == "all":
+            # The common pool is retained when the native directory changes.
+            shared = next(runtime / d for d in build["dependency_dirs"] if d.endswith("-all"))
+            verify_snapshot_shared(control, lock["dependencies"], shared)
+        else:
+            rows = snapshot_binaries(control, source, dest, blocked)
+            if not rows.keys() <= wanted.keys():
+                raise ValueError("Unequal snapshot pools")
+            found.update(rows)
     if settings.get("runtime_profile") == "paired-revision":
         revision = settings["packaging_revision"]
         key = revision["package"], revision["after"]

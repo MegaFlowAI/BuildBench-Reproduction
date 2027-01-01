@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from source_control import check_snapshot_tool, snapshot_binaries
+from source_control import check_snapshot_tool, snapshot_binaries, verify_snapshot_shared
 
 
 class SnapshotControl(unittest.TestCase):
@@ -20,7 +20,7 @@ class SnapshotControl(unittest.TestCase):
                     self.assertNotIn(name, cases[cid]["packages"])
                     if name != control.get("tool"):
                         self.assertIn(pin["required_by"], control["packages"])
-                for arch in ("amd64", "arm64"):
+                for arch in (["all"] if control.get("architecture") == "all" else ["amd64", "arm64"]):
                     self.assertRegex(pin[arch][1], "^[a-f0-9]{64}$")
                     self.assertGreater(pin[arch][0], 0)
 
@@ -42,6 +42,31 @@ class SnapshotControl(unittest.TestCase):
         plan["packages"]["libgd3"]["required_by"] = "libgd3"
         with self.assertRaisesRegex(ValueError, "reachable"):
             check_snapshot_tool(plan, *args)
+
+    def test_shared_tool_requires_identical_all_package(self):
+        import gzip
+        import hashlib
+        import tempfile
+        from pilot import case_path
+        control = json.loads((ROOT / "scripts/snapshot-controls.json").read_text())
+        cid, = [key for key, spec in control.items() if spec.get("architecture") == "all"]
+        plan = control[cid]
+        log = gzip.decompress((case_path(cid) / "logs/target-failure.log.gz").read_bytes())
+        case = json.loads((ROOT / "cases.json").read_text())[cid]
+        check_snapshot_tool(plan, case["packages"]["python3"], "plucky", case["snapshot"], log)
+        with self.assertRaisesRegex(ValueError, "architecture"):
+            snapshot_binaries(plan, "arm64", None, set())
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            sha = hashlib.sha256(b"ok").hexdigest()
+            pin = {"packages": {"pkg": {"version": "1", "all": [2, sha]}}}
+            row = dict(package="pkg", filename="pkg_1_all.deb", arch="all", version="1", sha256=sha)
+            file = directory / row["filename"]
+            file.write_bytes(b"ok")
+            verify_snapshot_shared(pin, [row], directory)
+            file.write_bytes(b"no")
+            with self.assertRaisesRegex(ValueError, "Inconsistent shared"):
+                verify_snapshot_shared(pin, [row], directory)
 
     def test_rejects_unverified_arch_and_extra_dependency(self):
         plan = dict(snapshot="20211021T204912Z", packages={
