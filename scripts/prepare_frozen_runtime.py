@@ -1763,7 +1763,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     native_probe = paired_native or source_native
     setup_probe = runtime_profile == "source-setup-probe"
     no_lto = runtime_profile == "source-no-lto-probe"
-    ssl_dev = runtime_profile == "source-ssl-dev-probe"
+    ssl_dev = runtime_profile in {"source-ssl-dev-probe", "source-ssl-dev-rebuild"}
     gnat_link = runtime_profile == "source-gnat-link-probe"
     source_history_auto = runtime_profile == "source-history-auto"
     source_probe = mode_probe or source_native or setup_probe or no_lto or ssl_dev or gnat_link or runtime_profile in (

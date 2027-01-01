@@ -1148,7 +1148,7 @@ def prepare(root, runtime, work):
         exceptions.append({"additional_setup_requirements": settings["additional_setup_requirements"]})
     if settings.get("build_flag_control"):
         exceptions.append({"build_flag_control": settings["build_flag_control"]})
-    if settings["runtime_profile"] == "source-ssl-dev-probe":
+    if settings["runtime_profile"] in {"source-ssl-dev-probe", "source-ssl-dev-rebuild"}:
         # The development package must match the installed runtime exactly.
         version, = [v for name, v in found if name == "libssl3t64"]
         key = ("libssl-dev", version)

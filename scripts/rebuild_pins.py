@@ -8,7 +8,8 @@ import sys
 from pathlib import Path
 
 PLANS = json.loads(Path(__file__).with_name("rebuild-pins.json").read_text())
-REBUILD_PROFILES = {"paired-rebuild", "paired-native-rebuild", "paired-builder-rebuild"}
+REBUILD_PROFILES = {"paired-rebuild", "paired-native-rebuild", "paired-builder-rebuild",
+                    "source-ssl-dev-rebuild"}
 
 
 def build_recipe(plan, profile):

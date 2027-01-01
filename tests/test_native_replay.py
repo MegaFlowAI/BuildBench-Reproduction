@@ -23,6 +23,15 @@ def matrix(side, profile):
 
 
 class NativeReplayTests(unittest.TestCase):
+    def test_source_ssl_rebuild_never_selects_a_target_job(self):
+        case = "launchpad-questing-arm64-amd64-ktorrent-2fd1a05c0635"
+        cmd = [sys.executable, "scripts/select_cases.py", case, "auto", "source-ssl-dev-rebuild"]
+        data = json.loads(subprocess.check_output(cmd + ["source"], cwd=ROOT))
+        self.assertEqual(data["include"][0]["recipe"], "unwind")
+        target = subprocess.run(cmd + ["target"], cwd=ROOT, capture_output=True)
+        self.assertNotEqual(target.returncode, 0)
+        self.assertIn(b"restricted to source", target.stderr)
+
     def test_full_binary_control_only_expands_arch_only_builds(self):
         history = json.loads((ROOT / "cases/source-build-history.json").read_text())
         cases = json.loads((ROOT / "cases.json").read_text())
