@@ -106,6 +106,7 @@ runuser -u builder -- bash -ec '
             echo "MinGW $flag host unchanged, target before: $before"
             echo "MinGW $flag target after: $after"
         done
+    elif [[ "$2" == -D__HIP_ENABLE_PCH=OFF ]]; then
         # HIP exposes this option for building without the embedded device PCH.
         # Use the initial CMake cache only for this dependency build.
         export CMAKE_TOOLCHAIN_FILE="$HOME/hip-options.cmake"

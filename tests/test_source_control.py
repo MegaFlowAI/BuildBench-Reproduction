@@ -22,6 +22,37 @@ from source_control import (archive_probe, common_archive, exact_repairs, kineti
 
 
 class Controls(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("bash"), "requires bash")
+    def test_dependency_compiler_environments_are_isolated(self):
+        script = (Path(__file__).resolve().parents[1] / "scripts/rebuild_pins.sh").read_text()
+        setup = script.split("    cd src\n", 1)[1].split("    if dpkg-buildpackage", 1)[0]
+        probe = r"""
+        set -eu
+        dpkg-buildflags() {
+            if [[ ${DEB_BUILD_MAINT_OPTIONS:-} == hardening=-all* ]]; then
+                local key=DEB_${2}_STRIP
+                if [[ ${!key:-} == -mbranch-protection=none ]]; then
+                    echo -O2
+                else
+                    echo -O2 -mbranch-protection=none
+                fi
+            else
+                echo "-O2 ${DEB_CFLAGS_APPEND:-}"
+            fi
+        }
+        """ + setup + r"""
+        echo "${DEB_CFLAGS_APPEND:-}|${DEB_CFLAGS_STRIP:-}|${CMAKE_TOOLCHAIN_FILE:-}"
+        """
+        hip = "-D__HIP_ENABLE_PCH=OFF"
+        for control, expected in [("default", "||"), (hip, "||./hip-options.cmake"),
+                                  ("strip-target-mbranch-protection-none", "|-mbranch-protection=none|"),
+                                  ("-mno-outline-atomics", "-mno-outline-atomics||")]:
+            with self.subTest(control=control), tempfile.TemporaryDirectory() as tmp:
+                result = subprocess.run([shutil.which("bash"), "-c", probe, "--", "4", control],
+                                        cwd=tmp, env={"HOME": "."}, capture_output=True, text=True, check=True)
+                self.assertEqual(result.stdout.splitlines()[-1], expected)
+                self.assertEqual((Path(tmp) / "hip-options.cmake").exists(), control == hip)
+
     def test_locked_native_run_keeps_missing_version_and_original_command(self):
         from source_control import prepare
         cid = "launchpad-focal-arm64-amd64-python-biopython-46662840e6ac"
