@@ -119,6 +119,13 @@
   },
   "unwind": {
     "alternate_builder": {"suite": "focal", "gcc_major": "9"},
+    "source_mirror": "trixie",
+    "ubuntu_files": {
+      "libunwind_1.8.1-0.1.dsc": "4b071876adf07c089437947f1a7241409527ed9a0558ee1efa3812eab0104309",
+      "libunwind_1.8.1.orig.tar.gz": "ddf0e32dd5fafe5283198d37e4bf9decf7ba1770b6e7e006c33e6df79e6a6157",
+      "libunwind_1.8.1.orig.tar.gz.asc": "880fdf506d8982aa2d6d96c56fa1fb46be8897a3951005126a800d1d2da497b8",
+      "libunwind_1.8.1-0.1.debian.tar.xz": "e4f20e08b1ef9e9bb6a95c2580118ec326d431e5e46401ef7484d156d3e9bce9"
+    },
     "snapshot": "20250311T120946Z",
     "suite": "plucky",
     "component": "main",

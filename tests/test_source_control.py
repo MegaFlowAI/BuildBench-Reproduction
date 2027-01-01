@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from pair_controls import assess, build_command, verified_rebuild
 from collect_evidence import source_diagnostics
 from source_control import rebuilt_pins
-from rebuild_pins import PLANS, build_recipe, recipe_for
+from rebuild_pins import PLANS, build_recipe, recipe_for, source_files
 from source_control import check_native_pool, full_build_pins, logged_siblings, pool_digest
 from fix_frozen_case import make_stub
 from pilot import case_path, read_json
@@ -22,6 +22,14 @@ from source_control import (archive_probe, common_archive, exact_repairs, kineti
 
 
 class Controls(unittest.TestCase):
+    def test_mirror_rejects_unpinned_recipes_and_changed_keys(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaisesRegex(ValueError, "verified mirror"):
+                source_files(PLANS["utils"], Path(tmp) / "unknown", True)
+            with patch("rebuild_pins.subprocess.check_output", return_value=b"wrong key"):
+                with self.assertRaisesRegex(ValueError, "archive key"):
+                    source_files(PLANS["unwind"], Path(tmp) / "bad", True)
+
     def test_dependency_builder_preserves_inputs_and_checks_actual_gcc(self):
         plan = PLANS["unwind"]
         alt = build_recipe(plan, "paired-builder-rebuild")

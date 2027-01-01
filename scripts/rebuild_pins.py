@@ -30,19 +30,44 @@ def recipe_for(case):
     return hits[0]
 
 
-def source_files(plan, folder):
-    """Verify both the Ubuntu signature and the exact dsc digest before unpacking."""
+def trixie_keyring(folder):
+    """Pin all signing keys instead of trusting the download server."""
+    keys = {
+        "archive-key-12": "c2a9a16fde95e037bafd0fa6b7e31f41b4ff1e85851de5558f19a2a2f0e955e2",
+        "archive-key-13": "6f1d277429dd7ffedcc6f8688a7ad9a458859b1139ffa026d1eeaadcbffb0da7",
+        "release-13": "4d097bb93f83d731f475c5b92a0c2fcf108cfce1d4932792fca72d00b48d198b",
+    }
+    data = b""
+    for key, digest in keys.items():
+        blob = subprocess.check_output(["curl", "-fsSL", "--retry", "3", "--max-time", "60",
+                                        f"https://ftp-master.debian.org/keys/{key}.asc"])
+        if hashlib.sha256(blob).hexdigest() != digest:
+            raise ValueError("Unexpected archive key: " + key)
+        data += blob
+    path = folder / "debian.gpg"
+    path.write_bytes(subprocess.check_output(["gpg", "--dearmor"], input=data))
+    return path.resolve()
+
+
+def source_files(plan, folder, alternate=False):
+    """Verify the signed index and the original Ubuntu dsc digest before unpacking."""
     root = "https://snapshot.ubuntu.com/ubuntu/" + plan["snapshot"]
     suite = plan["suite"] + "-proposed"
     index = plan["component"] + "/source/Sources.xz"
     folder.mkdir()
+    keyring = "/usr/share/keyrings/ubuntu-archive-keyring.gpg"
+    if alternate:
+        if plan.get("source_mirror") != "trixie":
+            raise ValueError("No independently verified mirror for this recipe")
+        root, suite = "https://deb.debian.org/debian", "trixie"
+        keyring = trixie_keyring(folder)
     def fetch(relative, name):
         path = folder / name
         subprocess.run(["curl", "-fsSL", "--retry", "4", "--max-time", "240",
                         root + "/" + relative, "-o", path], check=True)
         return path
     release = fetch(f"dists/{suite}/InRelease", "InRelease")
-    subprocess.run(["gpgv", "--keyring", "/usr/share/keyrings/ubuntu-archive-keyring.gpg", release], check=True)
+    subprocess.run(["gpgv", "--keyring", keyring, release], check=True)
     data = fetch(f"dists/{suite}/{index}", "Sources.xz")
     sha = hashlib.sha256(data.read_bytes()).hexdigest()
     if not re.search(rf"^ {sha}\s+{data.stat().st_size}\s+{re.escape(index)}$",
@@ -55,6 +80,8 @@ def source_files(plan, folder):
     entries = re.findall(r"^ ([a-f0-9]{64}) +\d+ ([-a-zA-Z0-9.+~_]+)$", record, re.MULTILINE)
     if (plan["sha256"], f"{name}_{version}.dsc") not in entries or len(entries) < 2:
         raise ValueError("Unexpected source record")
+    if alternate and {f: h for h, f in entries} != plan["ubuntu_files"]:
+        raise ValueError("Mirror source differs from the Ubuntu source manifest")
     for sha, filename in entries:
         if not filename.startswith(name + "_"):
             raise ValueError("Unexpected source file")
@@ -66,4 +93,4 @@ def source_files(plan, folder):
 
 
 if __name__ == "__main__":
-    source_files(PLANS[sys.argv[1]], Path(sys.argv[2]))
+    source_files(PLANS[sys.argv[1]], Path(sys.argv[2]), sys.argv[3:] == ["paired-builder-rebuild"])

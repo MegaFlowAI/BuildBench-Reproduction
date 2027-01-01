@@ -14,6 +14,8 @@ jobs=$(jq -r .jobs <<< "$plan")
 control=$(jq -r '.compiler_control // "default"' <<< "$plan")
 if [[ ${REBUILD_PROFILE:-} == paired-builder-rebuild ]]; then
     suite=$(jq -er '.alternate_builder.suite' <<< "$plan")
+    # Only the original release pocket, no updates or security overlays.
+    snapshot=https://ports.ubuntu.com/ubuntu-ports
     control=default
 fi
 case "$arch:$source:$control" in
@@ -23,7 +25,7 @@ esac
 keyring=/usr/share/keyrings/ubuntu-archive-keyring.gpg
 mkdir -p "$out"
 tmp=$(mktemp -d)
-python3 scripts/rebuild_pins.py "$recipe" "$tmp/inputs"
+python3 scripts/rebuild_pins.py "$recipe" "$tmp/inputs" "${REBUILD_PROFILE:-}"
 cd "$tmp"
 cp inputs/SHA256SUMS "$out/source.sha256"
 sudo apt-get -qq update

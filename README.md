@@ -43,6 +43,7 @@
 | `paired-rebuild` | 两端保持被测项目的构建命令和冻结版本。源端缺少原生二进制时，按[重建清单](scripts/rebuild-pins.json) 在独立原生 job 中用 `dpkg-buildpackage -B` 构建所需依赖。每个版本只构建一次 | 用 Ubuntu 签名索引校验源码，用 `.buildinfo`、包控制字段及 SHA256 核实产物。重建包与官方发布包分开标注。`rebuilt_pins` 统计进入依赖池的包，实际安装看 `build.log`。依赖单独调整编译选项时，即使验证通过也归入 `paired_dependency_compiler_control` |
 | `source-history-auto` | 仅限有源端成功记录的用例。按原生历史日志选择 `-B` 或 `-b`，同步解析对应依赖，按可用记录恢复版本和构建用户 | 作为历史对照单列。汇总的 `native_build_succeeded` 统计已验证的原生包成功例数，`matched` 仅统计无例外通过数 |
 | `paired-pool` | 两端同时补齐同版 LLVM、PCI 或 t64 等原生依赖，不覆盖旧版本。另对[按架构冻结的依赖](scripts/native-closures.json)核实两端各自的完整依赖锁和必需依赖关系 | 需两端重跑并通过原有配对检查。仅 AMD64 需要的额外依赖仍计入 `conditions_differ` |
+| `paired-builder-rebuild` | 为 `libkdegames` 单独使用 Ubuntu Focal 原始发行仓和 GCC 9 构建 ARM64 的 libunwind。两端被测项目仍在 Plucky 构建 | 校验 Debian Trixie 签名索引，所有源码文件须与[此前 Ubuntu 签名索引核实的清单](https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/53082135427)逐项同名同摘要。保存工具链版本并将通过结果单列为 `paired_dependency_builder_control` |
 | `paired-native-rebuild` | 两端沿用冻结版本并重建源端缺失依赖，关闭重放用的调度和测试辅助设置 | 用于检查去掉干预后目标错误能否自然重现。例如 `qtcontacts-sqlite` 在两端均不加载延时库 |
 | `paired-native` | 沿用冻结版本、历史构建模式和并行度，两端均移除目标端调度、资源限制和测试辅助设置 | 必须重新验证目标错误。目标端成功属于 `unexpected_success` |
 | `paired-native-glib` | `libgovirt` 双端绑定到逻辑核 0，将官方日志的 GLib 种子和 `MALLOC_PERTURB_` 传给唯一的 Meson 测试套件 | 保留所有测试和原始并行度，不干预监听线程 |
