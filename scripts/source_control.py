@@ -671,7 +671,11 @@ def extend(root, runtime, work):
     if companions.keys() & pins.keys():
         raise ValueError("Duplicate shared pin source")
     pins.update(companions)
-    if not pins and not state.get("archive_replacements") and not contract:
+    if state["runtime_profile"] == "paired-rebuild":
+        if (spec["series"], source, target) != ("oracular", "amd64", "arm64"):
+            raise ValueError("Unexpected native rebuild direction")
+        state["rebuilt_dependency_source"] = REBUILD_DSC
+    elif not pins and not state.get("archive_replacements") and not contract:
         raise ValueError("No supported pool extension for this case")
     additions = []
     for name, (src, version) in sorted(pins.items()):
@@ -821,6 +825,41 @@ def restore_full_build(case, source, runtime, build, snapshot, lock, found, want
         return dict(reference=ref, added=added, removed=removed, not_in_pool=missing)
 
 
+REBUILD_DSC = "f39e51f19b09d679909840be5ba368cfa253693b48a6cffdf499245d5be635ec"
+
+
+def rebuilt_pins(directory, missing, dest, blocked):
+    """Import only native pins missing from the official pool, from this workflow's source build."""
+    version = "2.39.3-9ubuntu10"
+    dsc = f"util-linux_{version}.dsc"
+    if f"{REBUILD_DSC}  {dsc}" not in (directory / "source.sha256").read_text().splitlines():
+        raise ValueError("Unexpected source digest for rebuilt packages")
+    info = (directory / f"util-linux_{version}_amd64.buildinfo").read_text().splitlines()
+    if "Source: util-linux" not in info or f"Version: {version}" not in info:
+        raise ValueError("Incorrect source build metadata")
+    allowed = set("bsdextrautils bsdutils libblkid-dev libblkid1 libfdisk1 libmount-dev libmount1 "
+                  "libsmartcols1 libuuid1 mount util-linux uuid-dev uuid-runtime".split())
+    found = {}
+    for name, pin in sorted(missing):
+        if name not in allowed or pin != ("1:" if name == "bsdutils" else "") + version:
+            continue
+        filename = f"{name}_{version}_amd64.deb"
+        path = directory / filename
+        checksum = digest(path)
+        if checksum in blocked or f" {checksum} {path.stat().st_size} {filename}" not in info:
+            raise ValueError("Rebuilt package not verified by buildinfo: " + filename)
+        meta = fields(path, "Source", "Package", "Architecture", "Version")
+        if (meta.get("Source", meta["Package"]).split()[0] != "util-linux" or
+                (meta["Package"], meta["Architecture"], meta["Version"]) != (name, "amd64", pin)):
+            raise ValueError("Unexpected rebuilt package: " + filename)
+        shutil.copyfile(path, dest / filename)
+        found[name, pin] = (dict(package=name, version=pin, arch="amd64", filename=filename,
+                                 sha256=checksum), "rebuilt:" + dsc)
+    if not found:
+        raise ValueError("No missing util-linux pins for this control")
+    return found
+
+
 def prepare(root, runtime, work):
     case = read_json(root / "case.json")
     cid = case["case_id"]
@@ -863,6 +902,12 @@ def prepare(root, runtime, work):
         return acquire(key, original, source, dest, snapshot, hashes.get(key), blocked, src)
     # A single transient 429/5xx can otherwise invalidate an entire pool.
     settings = read_json(work / "runtime-settings.json")
+    if settings.get("runtime_profile") == "paired-rebuild":
+        if source != "amd64" or series != "oracular" or settings.get("rebuilt_dependency_source") != REBUILD_DSC:
+            raise ValueError("Unexpected dependency rebuild")
+        rebuilt = rebuilt_pins(work / "oracular-pins", wanted.keys() - found.keys(), dest, blocked)
+        save(work / "rebuilt-dependencies.json", [item for item, _ in rebuilt.values()])
+        found.update(rebuilt)
     probe = settings.get("runtime_profile") in {
         "source-archive-probe", "source-archive-native-probe", "source-archive-mode-probe",
         "source-ssl-dev-probe"}
@@ -904,6 +949,7 @@ def prepare(root, runtime, work):
     archive_resolved = set()
     arch_omissions = []
     explicit_pin_profiles = {
+        "paired-rebuild",
         "source-full-probe", "source-pins-probe", "source-pins-mode-probe",
         "source-archive-probe", "source-archive-native-probe", "source-archive-mode-probe",
     }

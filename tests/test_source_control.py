@@ -11,6 +11,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from pair_controls import assess, build_command
 from collect_evidence import source_diagnostics
+from source_control import rebuilt_pins, REBUILD_DSC
 from source_control import check_native_pool, full_build_pins, logged_siblings, pool_digest
 from fix_frozen_case import make_stub
 from pilot import case_path, read_json
@@ -20,6 +21,36 @@ from source_control import (archive_probe, common_archive, exact_repairs, kineti
 
 
 class Controls(unittest.TestCase):
+    def test_rebuilt_packages_require_full_pin_and_buildinfo(self):
+        from hashlib import sha256
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            dest = root / "pool"
+            dest.mkdir()
+            version = "2.39.3-9ubuntu10"
+            key = ("bsdutils", "1:" + version)
+            filename = f"bsdutils_{version}_amd64.deb"
+            binary = root / filename
+            binary.write_bytes(b"test")
+            checksum = sha256(b"test").hexdigest()
+            (root / "source.sha256").write_text(f"{REBUILD_DSC}  util-linux_{version}.dsc\n")
+            info = root / f"util-linux_{version}_amd64.buildinfo"
+            info.write_text(f"Source: util-linux\nVersion: {version}\nChecksums-Sha256:\n {checksum} 4 {filename}\n")
+            with self.assertRaises(ValueError):
+                rebuilt_pins(root, {("bsdutils", version)}, dest, set())
+            meta = dict(Source="util-linux (" + version + ")", Package="bsdutils",
+                        Architecture="amd64", Version=key[1])
+            with patch("source_control.fields", return_value=meta):
+                pins = rebuilt_pins(root, {key, ("other", version)}, dest, set())
+                self.assertEqual(set(pins), {key})
+                self.assertEqual((dest / filename).read_bytes(), b"test")
+                meta["Architecture"] = "arm64"
+                with self.assertRaisesRegex(ValueError, "Unexpected rebuilt package"):
+                    rebuilt_pins(root, {key}, dest, set())
+                binary.write_bytes(b"edit")
+                with self.assertRaisesRegex(ValueError, "not verified"):
+                    rebuilt_pins(root, {key}, dest, set())
+
     def test_rules_failure_requires_actual_build_and_nonzero_exit(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

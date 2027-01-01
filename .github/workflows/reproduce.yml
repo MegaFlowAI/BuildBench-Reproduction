@@ -68,6 +68,17 @@ jobs:
             [[ "$PATCH_PR" =~ ^[1-9][0-9]*$ ]]
           fi
           printf 'matrix=%s\n' "$matrix" >> "$GITHUB_OUTPUT"
+      - name: 从 Ubuntu 签名快照重建缺失的 AMD64 依赖
+        if: inputs.side == 'source' && inputs.source_run == '' && inputs.runtime_profile == 'paired-rebuild'
+        timeout-minutes: 45
+        run: bash scripts/rebuild_oracular.sh "$RUNNER_TEMP/oracular-pins"
+      - uses: actions/upload-artifact@v4
+        if: inputs.side == 'source' && inputs.source_run == '' && inputs.runtime_profile == 'paired-rebuild'
+        with:
+          name: oracular-pins-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/oracular-pins
+          if-no-files-found: error
+          retention-days: 30
   build:
     name: build (${{ matrix.case }})
     needs: select
@@ -93,6 +104,11 @@ jobs:
           python-version: '3.12'
       - name: 恢复带版本冒号的官方源码文件
         run: tar -xzf cases/source-epoch-files.tar.gz -C cases
+      - uses: actions/download-artifact@v4
+        if: inputs.side == 'source' && inputs.runtime_profile == 'paired-rebuild'
+        with:
+          name: oracular-pins-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/buildbench-work/oracular-pins
       - name: 记录机器环境并校验官方输入
         env:
           BUNDLE: ${{ runner.temp }}/buildbench-bundle

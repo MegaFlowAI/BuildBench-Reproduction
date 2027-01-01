@@ -97,6 +97,7 @@ def assess(cid, source, target):
                 target_raw=raw.get("status"), conditions_aligned=equal,
                 build_commands_aligned=commands_aligned,
                 source_category=s.get("category"), missing_pins=proof.get("unresolved"),
+                rebuilt_pins=len(load(source, "rebuilt-dependencies.json")),
                 source_diagnostics=s.get("source_failure_comparison", {}).get("comparison"),
                 source_profile=ss.get("runtime_profile"), target_profile=ts.get("runtime_profile"),
                 source_mode=ss.get("build_mode"), target_mode=ts.get("build_mode"),
