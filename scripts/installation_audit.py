@@ -18,7 +18,7 @@ def installation(stream, pins):
         line = re.sub(r"^\[\s*\d+s\] ", "", raw.decode("utf-8", "replace").rstrip())
         if line.startswith("dpkg-buildpackage:"):
             break
-        step = re.fullmatch(r"\[(\d+)/(\d+)\] installing (\S+)", line)
+        step = re.fullmatch(r"\[(\d+)/(\d+)\] (?:installing|keeping) (\S+)", line)
         if step:
             total = int(step[2])
             if int(step[1]) != len(seq) + 1 or step[3] not in obs:

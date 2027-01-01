@@ -20,6 +20,13 @@ LOCK = {"dependencies": [dict(package=n, version=v) for n, v in PINS.items()]}
 
 
 class InstallationTests(unittest.TestCase):
+    def test_existing_dpkg_is_a_numbered_step_with_a_version(self):
+        data = OBS.replace(b"1/1] installing", b"1/2] installing").replace(
+            b"[    6s]", b"[    5s] [2/2] keeping dpkg-1.21.1ubuntu1\n[    6s]")
+        pins = dict(PINS, dpkg="1.21.1ubuntu1")
+        self.assertTrue(installation(io.BytesIO(data), pins)["complete"])
+        self.assertFalse(installation(io.BytesIO(data), dict(pins, dpkg="1.20"))["complete"])
+
     def test_distinguish_bootstrap_from_configured_packages(self):
         row = installation(io.BytesIO(OBS + INNER), PINS)
         self.assertTrue(row["complete"])
