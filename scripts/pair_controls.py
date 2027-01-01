@@ -9,6 +9,7 @@ import sys
 
 from pilot import case_path, read_json
 from source_control import ARCH, plan
+from installation_audit import compare, from_folder
 from rebuild_pins import PLANS, REBUILD_PROFILES, build_recipe
 
 
@@ -148,7 +149,16 @@ def assess(cid, source, target):
         outcome = "paired_parallelism_control"
     else:
         outcome = "paired"
+    installation = compare(from_folder(source, s), from_folder(target, t), source_lock, target_lock, ss)
+    if outcome == "paired" and ss.get("shared_toolchains"):
+        if installation["status"] == "unverified":
+            outcome = "missing_evidence"
+            equal = False
+        elif installation["missing_toolchains"]:
+            outcome = "conditions_differ"
+            equal = False
     return dict(case_id=cid, direction=src+"->"+dst, outcome=outcome,
+                installation=installation,
                 source_native_success=bool(source_ok), target_matched=target_ok,
                 target_raw=raw.get("status"), conditions_aligned=equal,
                 build_commands_aligned=commands_aligned,
@@ -189,6 +199,9 @@ def main(source, target, dest):
     print("### 双向验证\n")
     for direction, statuses in counts.items():
         print(f"- {direction}: {statuses.get('paired', 0)}/{sum(statuses.values())} 配对通过，{statuses}")
+    print("\n### 构建前安装记录核对（两端冻结池中共有的包）\n")
+    for status, count in Counter(r["installation"]["status"] for r in rows).items():
+        print(f"- {status}: {count}")
 
 
 if __name__ == "__main__":

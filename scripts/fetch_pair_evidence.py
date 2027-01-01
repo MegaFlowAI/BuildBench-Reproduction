@@ -11,6 +11,11 @@ import tempfile
 import time
 import zipfile
 
+if __package__:
+    from .installation_audit import audit
+else:
+    from installation_audit import audit
+
 
 FILES = {"case.json", "report.json", "host.json", "input-audit.json", "runtime-settings.json",
          "effective-lock-baseline-1.json", "source-verdict.json", "baseline-verdict.json",
@@ -38,10 +43,13 @@ def extract(stream, artifact, cid, run_url, mode, dest):
     with zipfile.ZipFile(stream) as archive:
         data = {name: archive.read(name) for name in archive.namelist()
                 if name in FILES or re.fullmatch(r"effective-buildconfig-baseline-[1-9][0-9]*\.txt", name)}
-    report = json.loads(data["report.json"])
-    if (report["case_id"] != cid or report.get("mode") != mode or report.get("run_url") != run_url
-            or report.get("commit") != artifact["workflow_run"]["head_sha"]):
-        raise ValueError(f"Unexpected run, commit, mode or case for {cid}")
+        report = json.loads(data["report.json"])
+        if (report["case_id"] != cid or report.get("mode") != mode or report.get("run_url") != run_url
+                or report.get("commit") != artifact["workflow_run"]["head_sha"]):
+            raise ValueError(f"Unexpected run, commit, mode or case for {cid}")
+        setup = audit(archive.namelist(), archive.open, report)
+        if setup["status"] != "missing":
+            data["installation-audit.json"] = json.dumps(setup).encode()
     folder = dest / cid
     folder.mkdir(exist_ok=True)
     for name, content in data.items():

@@ -1,0 +1,58 @@
+import gzip
+import io
+import json
+import unittest
+
+from scripts.installation_audit import audit, compare, installation
+
+
+OBS = b"""[    2s] [1/1] preinstalling libx...
+[    4s] [1/1] installing libx-1:2.0-3
+[    6s] now finalizing build dir...
+"""
+INNER = b"""[   11s] I: Retrieving libx 1:2.0-3
+[   12s] I: Retrieving libx-dev 1:2.0-3
+[   16s] I: Configuring libx-dev:amd64...
+[   18s] I: Base system installed successfully.
+"""
+PINS = {"libx": "1:2.0-3", "libx-dev": "1:2.0-3"}
+LOCK = {"dependencies": [dict(package=n, version=v) for n, v in PINS.items()]}
+
+
+class InstallationTests(unittest.TestCase):
+    def test_distinguish_bootstrap_from_configured_packages(self):
+        row = installation(io.BytesIO(OBS + INNER), PINS)
+        self.assertTrue(row["complete"])
+        self.assertEqual(row["installed"], {"libx-dev": "1:2.0-3"})
+        self.assertEqual(row["unconfirmed"], ["libx"])
+        for broken in (INNER[:-16], INNER.replace(b"1:2", b"2:3"),
+                       OBS.replace(b"1/1", b"1/2"), OBS.replace(b"1:2", b"1:3")):
+            self.assertFalse(installation(io.BytesIO(broken), PINS)["complete"])
+
+    def test_archives_gzip_and_retries(self):
+        data = {"result-baseline-1-a/build.log.gz": gzip.compress(OBS),
+                "effective-lock-baseline-1.json": json.dumps(LOCK).encode()}
+        def run(count):
+            report = {"timings": {f"timing-baseline-{i+1}": {} for i in range(count)}}
+            return audit(data.keys(), lambda name: io.BytesIO(data[name]), report)
+        first = run(1)
+        self.assertEqual(first["status"], "verified")
+        self.assertEqual(run(2)["status"], "missing")
+        data.update({"result-baseline-2-b/build.log": OBS + INNER,
+                     "effective-lock-baseline-2.json": json.dumps(LOCK).encode()})
+        self.assertEqual(run(2)["status"], "changed_between_attempts")
+        data["result-baseline-1-b/build.log"] = OBS
+        self.assertEqual(run(2)["status"], "ambiguous")
+
+    def test_equal_lock_does_not_prove_installed_state(self):
+        def side(raw):
+            return dict(status="verified", attempts={"1": installation(io.BytesIO(raw), PINS)})
+        s, t = side(OBS), side(OBS + INNER)
+        meta = {"shared_toolchains": ["libx"], "native_closure": {
+            "requires": [["libx", PINS["libx"], "libx-dev", PINS["libx-dev"]]]}}
+        check = compare(s, t, LOCK, LOCK, meta)
+        self.assertEqual(check["common_pin_differences"], ["libx", "libx-dev"])
+        self.assertEqual(check["missing_toolchains"], ["libx"])
+        self.assertFalse(check["native_edges"][0]["source_installed"])
+        self.assertEqual(compare(s, s, LOCK, LOCK, meta)["status"], "common_pins_aligned")
+        self.assertEqual(compare(s, dict(status="missing"), LOCK, LOCK, meta)["status"], "unverified")
