@@ -1740,6 +1740,20 @@ exec env PATH="$tools:$PATH" """ + command + "\n", encoding="utf-8")
     return "/usr/src/packages/SOURCES/buildbench-runtime"
 
 
+def independent_tool(reference, omitted, lock_packages):
+    """Test one declared tool needed before the architecture-only build."""
+    log = reference.read_bytes()
+    patterns = {
+        "gtk-doc-tools": rb'Can.t exec "gtkdocize": No such file',
+        "python3-pytest-runner": rb"CalledProcessError: [^\n]+['\"]wheel['\"][^\n]+['\"]pytest-runner",
+        "pybuild-plugin-pyproject": rb"PEP517 plugin dependencies are not available.*pybuild-plugin-pyproject",
+    }
+    hits = [p for p, pattern in patterns.items() if p in omitted and re.search(pattern, log)]
+    if len(hits) != 1 or hits[0] not in lock_packages:
+        raise ValueError("Expected a single missing setup tool in the frozen pool")
+    return hits[0]
+
+
 def native_munit_seed(runtime, reference, command):
     """Use the logged integration seed, preserving the original parallel suite."""
     seeds = re.findall(rb"^Running test suite with seed (0x[0-9a-fA-F]{8})\.\.\.\r?$",
@@ -1805,7 +1819,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         raise ValueError("A full build probe requires an arch-only target")
     custom = not source_probe and not paired_native and runtime_profile not in (
         "auto", "paired-pool", "paired-archive", "paired-revision", "paired-snapshot",
-        "paired-binary-probe", "paired-rebuild", "paired-builder-rebuild")
+        "paired-binary-probe", "paired-rebuild", "paired-builder-rebuild", "paired-setup-probe")
     if custom and runtime_profile not in variants:
         raise ValueError(f"unknown runtime profile for {case_id}: {runtime_profile}")
     jobs = historical["jobs"]
@@ -2413,13 +2427,20 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         if "libssl3t64" not in lock_packages or "libssl-dev" in lock_packages:
             raise ValueError("OpenSSL control requires the runtime only")
         overrides.append("Required: libssl-dev")
+    setup_tool = None
+    if runtime_profile == "paired-setup-probe":
+        if effective_mode != "-B" or not recipe_adjustment:
+            raise ValueError("Requires an arch-only recipe omitting independent dependencies")
+        setup_tool = independent_tool(case_dir / "logs/target-failure.log", ignored_indep, lock_packages)
     if setup_probe:
         # setup.py needs pytest-runner even for clean, although the .dsc
         # lists it only under Build-Depends-Indep. Retain all -B targets.
         if (case_id != "launchpad-jammy-amd64-arm64-python-hug-c0ae7695bec4"
                 or "python3-pytest-runner" not in lock_packages.intersection(ignored_indep)):
             raise ValueError("No confirmed independent setup requirement in the frozen pool")
-        overrides.append("Required: python3-pytest-runner")
+        setup_tool = "python3-pytest-runner"
+    if setup_tool:
+        overrides.append("Required: " + setup_tool)
     if bootstrap:
         overrides.append("Preinstall: " + " ".join(bootstrap))
         overrides.append("ExpandFlags: preinstallexpand")
@@ -2456,7 +2477,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         **({"meson_test_environment": glib_settings} if glib_settings else {}),
         **({"launchpad_user_environment": builder_env, "builder_packages": ["passwd"]} if buildd else {}),
         "bootstrap_preinstall": bootstrap,
-        **({"additional_setup_requirements": ["python3-pytest-runner"]} if setup_probe else {}),
+        **({"additional_setup_requirements": [setup_tool]} if setup_tool else {}),
         **({"additional_setup_requirements": ["libssl-dev"]} if ssl_dev else {}),
         **({"build_flag_control": flag_control} if flag_control else {}),
         "build_engine_override": build_engine,

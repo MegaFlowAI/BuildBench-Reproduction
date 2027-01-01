@@ -12,6 +12,23 @@ from collect_evidence import distinct_cores
 
 
 class HistoricalTestRuntimeTests(unittest.TestCase):
+    def test_setup_tool_requires_a_unique_diagnostic_omitted_declaration_and_lock(self):
+        check = prepare_frozen_runtime.independent_tool
+        with tempfile.TemporaryDirectory() as temp:
+            log = Path(temp) / "log"
+            tools = {"gtk-doc-tools", "python3-pytest-runner"}
+            log.write_text("Build-Depends-Indep: python3-pytest-runner\n")
+            with self.assertRaises(ValueError):
+                check(log, tools, tools)
+            log.write_text("""Can't exec "gtkdocize": No such file or directory""")
+            self.assertEqual(check(log, tools, tools), "gtk-doc-tools")
+            for args in (([], tools), (tools, [])):
+                with self.assertRaises(ValueError):
+                    check(log, *args)
+            log.write_text(log.read_text() + "\nCalledProcessError: pip 'wheel', 'pytest-runner'")
+            with self.assertRaises(ValueError):
+                check(log, tools, tools)
+
     def test_native_munit_seed_only_changes_the_logged_integration_invocation(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
