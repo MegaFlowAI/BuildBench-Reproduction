@@ -12,7 +12,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from pilot import ROOT, audit, case_path, digest, pilots, read_json
+from pilot import PAIRED_CPUS, ROOT, audit, case_path, digest, pilots, read_json
 import rejudge_receptor
 
 
@@ -23,8 +23,9 @@ def write(path, value):
 
 def distinct_cores(topology):
     """lscpu emits strings on Jammy and typed JSON on Noble."""
-    selected = [v for v in topology.get("cpus", []) if str(v.get("cpu")) in {"0", "2"}]
-    return (len(selected) == 2 and {str(v["cpu"]) for v in selected} == {"0", "2"}
+    wanted = set(map(str, PAIRED_CPUS))
+    selected = [v for v in topology.get("cpus", []) if str(v.get("cpu")) in wanted]
+    return (len(selected) == 2 and {str(v["cpu"]) for v in selected} == wanted
             and all(str(v.get("online")).lower() in {"true", "yes"}
                     and str(v.get("core")).isdigit() and str(v.get("socket")).isdigit()
                     for v in selected)
@@ -280,8 +281,8 @@ def main():
     if env.get("RUNTIME_PROFILE") == "paired-native-two-cores":
         path = args.work / "host-topology.json"
         if (not path.is_file() or not distinct_cores(read_json(path))
-                or not {0, 2}.issubset(os.sched_getaffinity(0))):
-            raise SystemExit("CPUs 0 and 2 must be available on two separate cores in one socket")
+                or not set(PAIRED_CPUS).issubset(os.sched_getaffinity(0))):
+            raise SystemExit(f"CPUs {PAIRED_CPUS} must be available on two separate cores in one socket")
     expired = check_counter_window(args.case_id, reading, env)
     if expired:
         write(args.work / "host-window-expired.json", expired)

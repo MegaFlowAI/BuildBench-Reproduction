@@ -10,6 +10,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / "pilots/isa-10.json"
+# Both 0,0,1,1 and 0,1,0,1 occur in the four-vCPU x86 runner pool.
+PAIRED_CPUS = (0, 3)
 
 
 def read_json(path):

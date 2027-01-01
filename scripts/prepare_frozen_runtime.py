@@ -10,7 +10,7 @@ import shutil
 import sys
 import tarfile
 from pathlib import Path
-from pilot import case_path, pilots
+from pilot import PAIRED_CPUS, case_path, pilots
 from run_baseline import historical_limit, historical_package_time
 
 
@@ -1944,7 +1944,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         conditions["cpus"] = 1
     if runtime_profile == "paired-native-two-cores":
         # collect_evidence.start checks the core topology before fetching any inputs.
-        conditions["cpuset"] = "0,2"
+        conditions["cpuset"] = ",".join(map(str, PAIRED_CPUS))
     if runtime_profile == "paired-native-cpu0-serial":
         # Compare against paired-native-cpu0 with the same CPU affinity.
         conditions["cpuset"] = "0"

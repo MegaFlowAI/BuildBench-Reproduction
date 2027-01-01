@@ -51,7 +51,7 @@
 | `paired-native-glib` | `libgovirt` 双端绑定到逻辑核 0，将官方日志的 GLib 种子和 `MALLOC_PERTURB_` 传给唯一的 Meson 测试套件 | 保留所有测试和原始并行度，不干预监听线程 |
 | `grub-uefi-44`、`grub-uefi-44-2` | 仅限 Focal 的 `grub2-signed`。两端安装包均固定在 `2.04-1ubuntu44.2`，分别用前一版 1.167 的 UEFI 输入或对应架构的 focal-proposed 44.2 发布文件运行原始构建 | 记录参与 `make check` 的两个文件摘要。两版实验均标记为输入对照，默认重放保持原有版本选择 |
 | `paired-native-cpu0-serial` | 与 `paired-native-cpu0` 同样绑定逻辑核 0，双端并行度均降至 1，保留所有构建步骤和测试 | 若历史并行度发生变化，只能作并行度对照 |
-| `paired-native-two-cores` | 双端固定逻辑核 0 和 2，保留原始并行度、原生编译与测试 | 构建前核对可用 CPU 集合与 `lscpu` 记录，要求两核在线且位于同一插槽的两个不同核心。虚拟机外的物理资源分配不可见 |
+| `paired-native-two-cores` | 双端固定逻辑核 0 和 3，保留原始并行度、原生编译与测试 | 构建前核对可用 CPU 集合与 `lscpu` 记录，要求两核在线且位于同一插槽的两个不同核心。虚拟机外的物理资源分配不可见 |
 | `paired-native-4` | 在 `paired-native` 基础上两端均使用四并行 | 改变历史并行度时单列为 `paired_parallelism_control` |
 | `paired-native-cpu0`、`paired-native-cpu0-1`、`paired-native-cpu0-2` | 双端容器分别使用相同的 1、2 或 3 个逻辑核，保留原始并行参数和测试命令。`paired-native-one-cpu` 只限制 CPU 时间，允许多核短时并发 | 用于验证调度敏感性。按 `host-topology.json` 检查实际核分布，相同逻辑核数仍可能对应不同物理核数 |
 | `paired-native-buildd` | 在两端按官方 User Environment 核实 buildd 的 UID、GID、语言、HOME、PATH 和并行度，用该普通用户运行原始构建 | 保留两端的身份与环境证据；不复制虚拟的 schroot 会话或 APT 配置 |
