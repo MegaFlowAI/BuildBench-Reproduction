@@ -94,6 +94,7 @@
     "jobs": 4
   },
   "hip52": {
+    "compiler_control": "-D__HIP_ENABLE_PCH=OFF",
     "snapshot": "20240214T000000Z",
     "suite": "noble",
     "component": "universe",
@@ -105,6 +106,7 @@
     "jobs": 4
   },
   "hip57": {
+    "compiler_control": "-D__HIP_ENABLE_PCH=OFF",
     "snapshot": "20240410T130000Z",
     "suite": "noble",
     "component": "universe",

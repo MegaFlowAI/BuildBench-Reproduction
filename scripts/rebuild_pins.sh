@@ -12,7 +12,10 @@ source=$(jq -r .source <<< "$plan")
 version=$(jq -r .version <<< "$plan")
 jobs=$(jq -r .jobs <<< "$plan")
 control=$(jq -r '.compiler_control // "default"' <<< "$plan")
-[[ "$control" == default || ("$control" == -mno-outline-atomics && "$arch" == arm64 && "$source" == libunwind) ]]
+case "$arch:$source:$control" in
+    *:*:default|arm64:libunwind:-mno-outline-atomics|arm64:rocm-hipamd:-D__HIP_ENABLE_PCH=OFF) ;;
+    *) echo "Unexpected dependency compiler control" >&2; exit 1 ;;
+esac
 keyring=/usr/share/keyrings/ubuntu-archive-keyring.gpg
 mkdir -p "$out"
 tmp=$(mktemp -d)
@@ -33,12 +36,20 @@ runuser -u builder -- bash -ec '
     cd "$HOME"
     dpkg-source -x ./*.dsc src
     cd src
-    if [[ "$2" != default ]]; then
+    if [[ "$2" == -mno-outline-atomics ]]; then
         # Inline atomics in this dependency only. The evaluated project runs in a separate job.
         export DEB_CFLAGS_APPEND="$2" DEB_CXXFLAGS_APPEND="$2"
         dpkg-buildflags --get CFLAGS | grep -F -- "$2"
+    elif [[ "$2" == -D__HIP_ENABLE_PCH=OFF ]]; then
+        # HIP exposes this option for building without the embedded device PCH.
+        # Use the initial CMake cache only for this dependency build.
+        export CMAKE_TOOLCHAIN_FILE="$HOME/hip-options.cmake"
+        echo "set(__HIP_ENABLE_PCH OFF CACHE BOOL \"Build without embedded device PCH\")" > "$CMAKE_TOOLCHAIN_FILE"
     fi
     dpkg-buildpackage -B -us -uc -j"$1"
+    if [[ "$2" == -D__HIP_ENABLE_PCH=OFF ]]; then
+        grep -Fx "__HIP_ENABLE_PCH:BOOL=OFF" obj-aarch64-linux-gnu/CMakeCache.txt
+    fi
 ' -- "$1" "$2"
 SH
 sudo mmdebstrap --variant=buildd --include=ca-certificates,fakeroot,passwd,util-linux \
@@ -53,3 +64,6 @@ while read -r name; do
 done < <(jq -r '.pins[]' <<< "$plan")
 (cd "$out" && sha256sum *.deb > packages.sha256)
 printf '%s\n' "$control" > "$out/compiler-control.txt"
+if [[ "$control" == -D__HIP_ENABLE_PCH=OFF ]]; then
+    sudo cp root/home/builder/hip-options.cmake "$out/"
+fi

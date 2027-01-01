@@ -22,6 +22,17 @@ from source_control import (archive_probe, common_archive, exact_repairs, kineti
 
 
 class Controls(unittest.TestCase):
+    def test_hip_compiler_control_requires_explicit_audit(self):
+        for key in ("hip52", "hip57"):
+            plan = PLANS[key]
+            self.assertEqual((plan["arch"], plan["source"], plan["compiler_control"]),
+                             ("arm64", "rocm-hipamd", "-D__HIP_ENABLE_PCH=OFF"))
+            with tempfile.TemporaryDirectory() as temp:
+                folder = Path(temp)
+                (folder / "compiler-control.txt").write_text("default\n")
+                with self.assertRaisesRegex(ValueError, "Incorrect compiler control"):
+                    rebuilt_pins(folder, set(), folder, set(), plan)
+
     def test_rebuild_is_locked_to_native_arch_and_version(self):
         for key, plan in PLANS.items():
             case = dict(packages={plan["pins"][0]: plan["version"]},
