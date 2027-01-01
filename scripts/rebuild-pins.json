@@ -98,6 +98,7 @@
     "suite": "plucky",
     "component": "main",
     "source": "libunwind",
+    "compiler_control": "-mno-outline-atomics",
     "version": "1.8.1-0.1",
     "arch": "arm64",
     "sha256": "4b071876adf07c089437947f1a7241409527ed9a0558ee1efa3812eab0104309",

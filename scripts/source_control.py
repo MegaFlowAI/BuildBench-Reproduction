@@ -677,6 +677,8 @@ def extend(root, runtime, work):
         if source != recipe["arch"]:
             raise ValueError("Unexpected native rebuild direction")
         state["rebuilt_dependency_source"] = recipe["sha256"]
+        if "compiler_control" in recipe:
+            state["dependency_compiler_control"] = recipe["compiler_control"]
     elif not pins and not state.get("archive_replacements") and not contract:
         raise ValueError("No supported pool extension for this case")
     additions = []
@@ -830,6 +832,8 @@ def restore_full_build(case, source, runtime, build, snapshot, lock, found, want
 def rebuilt_pins(directory, missing, dest, blocked, recipe):
     """Import only native pins missing from the official pool, from this workflow's source build."""
     source, version, arch = recipe["source"], recipe["version"], recipe["arch"]
+    if "compiler_control" in recipe and (directory / "compiler-control.txt").read_text().strip() != recipe["compiler_control"]:
+        raise ValueError("Incorrect compiler control for rebuilt packages")
     dsc = f"{source}_{version}.dsc"
     if f"{recipe['sha256']}  {dsc}" not in (directory / "source.sha256").read_text().splitlines():
         raise ValueError("Unexpected source digest for rebuilt packages")

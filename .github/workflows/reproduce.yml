@@ -118,16 +118,16 @@ jobs:
           python-version: '3.12'
       - name: 恢复带版本冒号的官方源码文件
         run: tar -xzf cases/source-epoch-files.tar.gz -C cases
-      - uses: actions/download-artifact@v4
-        if: inputs.side == 'source' && inputs.runtime_profile == 'paired-rebuild'
-        with:
-          name: pins-${{ matrix.recipe }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/buildbench-work/rebuilt-pins
       - name: 记录机器环境并校验官方输入
         env:
           BUNDLE: ${{ runner.temp }}/buildbench-bundle
           WORK: ${{ runner.temp }}/buildbench-work
         run: python3 scripts/collect_evidence.py start "$CASE_ID" "$WORK" "$BUNDLE"
+      - uses: actions/download-artifact@v4
+        if: inputs.side == 'source' && inputs.runtime_profile == 'paired-rebuild'
+        with:
+          name: pins-${{ matrix.recipe }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/buildbench-work/rebuilt-pins
       - name: 对齐 eztrace 进程追踪策略
         if: matrix.case == 'launchpad-noble-arm64-amd64-eztrace-6704f0f70e95'
         run: |

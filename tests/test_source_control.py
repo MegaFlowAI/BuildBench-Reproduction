@@ -63,6 +63,11 @@ class Controls(unittest.TestCase):
                 save(root / "rebuilt-dependencies.json", [row])
                 save(root / "source-dependencies.json", {"origins": {filename: origin}})
                 self.assertEqual(verified_rebuild(root, settings, lock), 1)
+                control = PLANS["unwind"]["compiler_control"]
+                self.assertIsNone(verified_rebuild(root, dict(settings, dependency_compiler_control=control), lock))
+                (root / "compiler-control.txt").write_text("default\n")
+                with self.assertRaisesRegex(ValueError, "Incorrect compiler control"):
+                    rebuilt_pins(root, {key}, dest, set(), dict(recipe, compiler_control=control))
                 row["sha256"] = "0" * 64
                 self.assertIsNone(verified_rebuild(root, settings, lock))
                 meta["Architecture"] = "arm64"

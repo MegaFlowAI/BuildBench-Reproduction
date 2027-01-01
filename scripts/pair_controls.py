@@ -46,7 +46,8 @@ def verified_rebuild(folder, settings, lock):
     if settings.get("runtime_profile") != "paired-rebuild":
         return 0 if not rebuilt else None
     recipe = next((p for p in PLANS.values() if p["sha256"] == settings.get("rebuilt_dependency_source")), None)
-    if not isinstance(rebuilt, list) or not rebuilt or not recipe:
+    if (not isinstance(rebuilt, list) or not rebuilt or not recipe or
+            recipe.get("compiler_control") != settings.get("dependency_compiler_control")):
         return None
     origins = load(folder, "source-dependencies.json").get("origins", {})
     expected = {name for name, value in origins.items() if value.startswith("rebuilt:")}
@@ -109,6 +110,8 @@ def assess(cid, source, target):
         outcome = "conditions_differ"
     elif raw.get("status") != "matched":
         outcome = "target_special_review"
+    elif ss.get("dependency_compiler_control"):
+        outcome = "paired_dependency_compiler_control"
     elif ss.get("archive_replacements") or ss.get("runtime_profile") in {"paired-archive", "paired-native-archive"}:
         outcome = "paired_archive_control"
     elif ss.get("target_recorded_jobs", ss.get("historical_jobs")) != ss.get("historical_jobs"):
@@ -121,6 +124,7 @@ def assess(cid, source, target):
                 build_commands_aligned=commands_aligned,
                 source_category=s.get("category"), missing_pins=proof.get("unresolved"),
                 rebuilt_pins=rebuilt,
+                dependency_compiler_control=ss.get("dependency_compiler_control"),
                 source_diagnostics=s.get("source_failure_comparison", {}).get("comparison"),
                 source_profile=ss.get("runtime_profile"), target_profile=ts.get("runtime_profile"),
                 source_mode=ss.get("build_mode"), target_mode=ts.get("build_mode"),

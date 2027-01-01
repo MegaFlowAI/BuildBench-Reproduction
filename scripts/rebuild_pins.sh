@@ -11,6 +11,8 @@ suite=$(jq -r .suite <<< "$plan")
 source=$(jq -r .source <<< "$plan")
 version=$(jq -r .version <<< "$plan")
 jobs=$(jq -r .jobs <<< "$plan")
+control=$(jq -r '.compiler_control // "default"' <<< "$plan")
+[[ "$control" == default || ("$control" == -mno-outline-atomics && "$arch" == arm64 && "$source" == libunwind) ]]
 keyring=/usr/share/keyrings/ubuntu-archive-keyring.gpg
 mkdir -p "$out"
 tmp=$(mktemp -d)
@@ -31,17 +33,23 @@ runuser -u builder -- bash -ec '
     cd "$HOME"
     dpkg-source -x ./*.dsc src
     cd src
+    if [[ "$2" != default ]]; then
+        # Inline atomics in this dependency only. The evaluated project runs in a separate job.
+        export DEB_CFLAGS_APPEND="$2" DEB_CXXFLAGS_APPEND="$2"
+        dpkg-buildflags --get CFLAGS | grep -F -- "$2"
+    fi
     dpkg-buildpackage -B -us -uc -j"$1"
-' -- "$1"
+' -- "$1" "$2"
 SH
 sudo mmdebstrap --variant=buildd --include=ca-certificates,fakeroot,passwd,util-linux \
     --components=main,universe --architectures="$arch" --keyring="$keyring" \
     --aptopt='Acquire::Retries "4"' --aptopt='Acquire::Languages "none"' \
     --customize-hook="copy-in $tmp/inputs /tmp" \
-    --customize-hook="chroot \"\$1\" bash /tmp/inputs/build.sh $jobs" \
+    --customize-hook="chroot \"\$1\" bash /tmp/inputs/build.sh $jobs $control" \
     "$suite" "$tmp/root" "$snapshot"
 sudo cp root/var/lib/build-packages.tsv "root/home/builder/${source}_${version}_${arch}."{buildinfo,changes} "$out/"
 while read -r name; do
     sudo cp "root/home/builder/${name}_${version}_${arch}.deb" "$out/"
 done < <(jq -r '.pins[]' <<< "$plan")
 (cd "$out" && sha256sum *.deb > packages.sha256)
+printf '%s\n' "$control" > "$out/compiler-control.txt"
