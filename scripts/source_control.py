@@ -823,6 +823,16 @@ def extend(root, runtime, work):
                 raise ValueError("Unexpected setup requirement")
             shared = next(runtime / d for d in build["dependency_dirs"] if d.endswith("-all"))
             state.update(setup_pool(control, snapshot, lock["dependencies"], shared, blocked))
+            # The wheel now builds, but the unchanged binary-arch target
+            # also runs pytest. Require its declared, already frozen package.
+            if test := control.get("test_tool"):
+                if test not in state["omitted_independent_build_deps"]:
+                    raise ValueError("Test tool is not declared in Build-Depends-Indep")
+                pin, = [r["version"] for r in lock["dependencies"] if r["package"] == test]
+                require_shared({test: pin}, lock["dependencies"], runtime / build["buildconfig"])
+                state["additional_setup_requirements"].append(test)
+                state["shared_install"] = {test: pin}
+                state["setup_test_evidence"] = control["test_evidence"]
             lock["dependency_count"] = len(lock["dependencies"])
             save(path, lock)
         state["inventory_sha256"] = inventory(runtime, runtime / build["buildconfig"], architecture=True)
