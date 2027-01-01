@@ -1,4 +1,25 @@
 {
+  "launchpad-oracular-arm64-amd64-python-pyppmd-2779251761a8": {
+    "paired_only": true,
+    "paired_pins": ["python3-hypothesis"],
+    "target_versions": {"python3-hypothesis": "6.98.15-1"},
+    "url": "https://launchpad.net/ubuntu/+source/python-pyppmd/1.1.0+ds-2/+build/28290708/+files/buildlog_ubuntu-oracular-arm64.python-pyppmd_1.1.0+ds-2_BUILDING.txt.gz",
+    "sha256": "814b59c3ad9abc1c8d67fe3d5a5236cc909fded41c869b574f4d5ace0bcfe13f"
+  },
+  "launchpad-resolute-arm64-amd64-dnscap-1198fcbd04b6": {
+    "paired_only": true,
+    "paired_pins": ["rust-coreutils"],
+    "target_versions": {"rust-coreutils": "0.5.0-0ubuntu2"},
+    "url": "https://launchpad.net/ubuntu/+source/dnscap/2.5.1-1/+build/32194868/+files/buildlog_ubuntu-resolute-arm64.dnscap_2.5.1-1_BUILDING.txt.gz",
+    "sha256": "3b564e950e2fa4b44901b9841ea1380deced8e8076dbdcd779eb0d6d5f1d696e"
+  },
+  "launchpad-questing-amd64-arm64-mlmmj-67f08081ad07": {
+    "paired_only": true,
+    "paired_pins": ["libatf-c-1", "libatf-c++-2", "libatf-dev", "atf-sh"],
+    "target_versions": {"libatf-c-1": "0.22-3", "libatf-c++-2": "0.22-3", "libatf-dev": "0.22-3", "atf-sh": "0.22-3"},
+    "url": "https://launchpad.net/ubuntu/+source/mlmmj/1.5.0-1/+build/30672924/+files/buildlog_ubuntu-questing-amd64.mlmmj_1.5.0-1_BUILDING.txt.gz",
+    "sha256": "3f59dd6f22e569d9e00743f06b4ee20907cdf899a1d221dbfb9ef3d716a2b71a"
+  },
   "launchpad-oracular-amd64-arm64-libapache2-mod-auth-openidc-c9b2ba1cd30f": {
     "paired_pins": ["libcjose-dev", "libcjose0"],
     "target_versions": {

@@ -1118,6 +1118,12 @@ def verified_source_pins(directory, ref, case, source, build_type):
     return full_build_pins(path, case, source, build_type)
 
 
+def history_restore_reference(cid):
+    """Paired test controls must leave existing source-history runs unchanged."""
+    ref = read_json(ROOT / "scripts/source-build-logs.json").get(cid)
+    return None if ref and ref.get("paired_only") else ref
+
+
 def restore_full_build(case, source, runtime, build, snapshot, lock, found, wanted, blocked, native_dir,
                        *, pins_only=False):
     # Only the full-build control may replace pins, and only with versions
@@ -1450,7 +1456,7 @@ def prepare(root, runtime, work):
         config.write_text(config.read_text().replace("buildengine: debootstrap", "buildengine: none"))
         exceptions.append("native OBS bootstrap for Python 3.11 with libssl3t64")
     history = settings.get("source_historical_build_mode")
-    restore = (read_json(ROOT / "scripts/source-build-logs.json").get(cid)
+    restore = (history_restore_reference(cid)
                if history and settings["runtime_profile"] != "source-history-builder-rebuild" else None)
     if restore and (restore["sha256"] != history["log_sha256"] or restore["url"] != history["log_url"]):
         raise ValueError("Source dependency pins and build mode refer to different logs")

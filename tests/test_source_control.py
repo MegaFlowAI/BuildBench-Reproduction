@@ -460,6 +460,18 @@ class Controls(unittest.TestCase):
                     self.assertNotIn(new, cases[cid]["packages"])
                     self.assertIn(new, ref["native_siblings"])
 
+    def test_paired_only_pins_leave_source_history_unchanged(self):
+        from source_control import history_restore_reference
+        logs = json.loads((Path(__file__).resolve().parents[1] / "scripts/source-build-logs.json").read_text())
+        self.assertTrue(any(ref.get("paired_only") for ref in logs.values()))
+        for cid, ref in logs.items():
+            with self.subTest(case=cid):
+                if ref.get("paired_only"):
+                    self.assertTrue(ref["paired_pins"])
+                    self.assertIsNone(history_restore_reference(cid))
+                else:
+                    self.assertEqual(history_restore_reference(cid), ref)
+
     def test_shared_archive_routes_all_and_abi_pins_without_cross_arch_copy(self):
         with tempfile.TemporaryDirectory() as tmp, patch("source_control.acquire") as fetch:
             native, shared = Path(tmp) / "amd64", Path(tmp) / "all"
