@@ -95,6 +95,14 @@ class Controls(unittest.TestCase):
             with self.assertRaises(ValueError):
                 recipe_for({**case, "packages": {plan["pins"][0]: "other-version"}})
 
+    def test_repeated_native_builds_pin_every_output(self):
+        for name in ("utils", "fmt", "selinux2", "selinux3"):
+            plan = PLANS[name]
+            expected = {f"{pkg}_{plan['version']}_{plan['arch']}.deb" for pkg in plan["pins"]}
+            self.assertEqual(set(plan["binary_sha256"]), expected)
+            for sha in plan["binary_sha256"].values():
+                self.assertRegex(sha, r"^[a-f0-9]{64}$")
+
     def test_rebuilt_packages_require_full_pin_and_buildinfo(self):
         from hashlib import sha256
         with tempfile.TemporaryDirectory() as tmp:
@@ -115,7 +123,11 @@ class Controls(unittest.TestCase):
                 rebuilt_pins(root, {("bsdutils", version)}, dest, set(), recipe)
             meta = dict(Source="util-linux (" + version + ")", Package="bsdutils",
                         Architecture="amd64", Version=key[1])
-            with patch("source_control.fields", return_value=meta):
+            # A matching self-reported buildinfo cannot override the committed hash.
+            with self.assertRaisesRegex(ValueError, "frozen binary"):
+                rebuilt_pins(root, {key}, dest, set(), recipe)
+            recipe = dict(recipe, binary_sha256={filename: checksum})
+            with patch("source_control.fields", return_value=meta), patch.dict(PLANS, utils=recipe):
                 pins = rebuilt_pins(root, {key, ("other", version)}, dest, set(), recipe)
                 self.assertEqual(set(pins), {key})
                 self.assertEqual((dest / filename).read_bytes(), b"test")
@@ -132,6 +144,8 @@ class Controls(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "Incorrect compiler control"):
                     rebuilt_pins(root, {key}, dest, set(), dict(recipe, compiler_control=control))
                 row["sha256"] = "0" * 64
+                self.assertIsNone(verified_rebuild(root, settings, lock))
+                save(root / "rebuilt-dependencies.json", [row])
                 self.assertIsNone(verified_rebuild(root, settings, lock))
                 meta["Architecture"] = "arm64"
                 with self.assertRaisesRegex(ValueError, "Unexpected rebuilt package"):

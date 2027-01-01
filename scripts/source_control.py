@@ -900,6 +900,8 @@ def rebuilt_pins(directory, missing, dest, blocked, recipe):
         checksum = digest(path)
         if checksum in blocked or f" {checksum} {path.stat().st_size} {filename}" not in info:
             raise ValueError("Rebuilt package not verified by buildinfo: " + filename)
+        if "binary_sha256" in recipe and recipe["binary_sha256"].get(filename) != checksum:
+            raise ValueError("Rebuilt package differs from the frozen binary: " + filename)
         meta = fields(path, "Source", "Package", "Architecture", "Version")
         if (meta.get("Source", meta["Package"]).split()[0] != source or
                 (meta["Package"], meta["Architecture"], meta["Version"]) != (name, arch, pin)):

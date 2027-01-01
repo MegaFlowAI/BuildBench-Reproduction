@@ -63,6 +63,8 @@ def verified_rebuild(folder, settings, lock):
         if (row not in lock.get("dependencies", []) or row.get("arch") != recipe["arch"] or
                 row.get("package") not in recipe["pins"] or
                 not re.fullmatch("[0-9a-f]{64}", row.get("sha256", "")) or
+                ("binary_sha256" in recipe and
+                 recipe["binary_sha256"].get(row["filename"]) != row["sha256"]) or
                 origins[row["filename"]] != f"rebuilt:{recipe['source']}_{recipe['version']}.dsc"):
             return None
     return len(rebuilt)

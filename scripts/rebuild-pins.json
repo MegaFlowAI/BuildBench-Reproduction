@@ -1,5 +1,20 @@
 {
   "utils": {
+    "binary_sha256": {
+      "bsdextrautils_2.39.3-9ubuntu10_amd64.deb": "5cc00efd197701602aac510c7b05cafc3a11629840bab635c7b76b6e854132a7",
+      "bsdutils_2.39.3-9ubuntu10_amd64.deb": "f51d518e82ffa800d187103f1d4d1983aca485ca9a1792937001a4fed214d611",
+      "libblkid-dev_2.39.3-9ubuntu10_amd64.deb": "991b1719f6c5aca32f93bffea505160141537d6a51b3e418834c17d2c657fcfe",
+      "libblkid1_2.39.3-9ubuntu10_amd64.deb": "dc7d0f03f5508883348b84c40bbd783daa54957b8cf0d557fcc2fa45a19b5f67",
+      "libfdisk1_2.39.3-9ubuntu10_amd64.deb": "c468a37b7fdcc41870b888cad7068716f996d6a6301e5dc957698e5325460304",
+      "libmount-dev_2.39.3-9ubuntu10_amd64.deb": "e48ea16f8304cb0884aa9c18f07a7daeade1dcb849ef9371379373952a598bcf",
+      "libmount1_2.39.3-9ubuntu10_amd64.deb": "82a066bb37bee49929218a4f38730d16394df8eee7617114deff714a369caad6",
+      "libsmartcols1_2.39.3-9ubuntu10_amd64.deb": "227bcd01d43302810b706d3fc9e9358ce633b8d6867a422490dbf8a9b1c025ef",
+      "libuuid1_2.39.3-9ubuntu10_amd64.deb": "2fc37747834b6504b716885b371fb86ea5e5a413e269147c5f95f7272b2638f1",
+      "mount_2.39.3-9ubuntu10_amd64.deb": "513754405b67c4aaf481aacd1e456a10a926d47ee09503751150e1d2deab7ab4",
+      "util-linux_2.39.3-9ubuntu10_amd64.deb": "4e64ae9957b2a62b60cec95086136b3133262e349c2c6b41b21981308f18124d",
+      "uuid-dev_2.39.3-9ubuntu10_amd64.deb": "cece0fc070daff48d94942ac31729f90cdee842f2c985a93d0ff084c6dbbc1d8",
+      "uuid-runtime_2.39.3-9ubuntu10_amd64.deb": "005529e6b6346fe836b9329924bf43fdff0c052e9dbf4814f9b2964bea49cae6"
+    },
     "snapshot": "20240814T031050Z",
     "suite": "oracular",
     "component": "main",
@@ -25,6 +40,9 @@
     "jobs": 4
   },
   "fmt": {
+    "binary_sha256": {
+      "libfmt9_9.1.0+ds1-2build1_amd64.deb": "587a2ee10e95ee9e41fdcef53a1ef0b3ba58b8be301ae1d70d555ee550dfa550"
+    },
     "snapshot": "20240421T210901Z",
     "suite": "noble",
     "component": "universe",
@@ -55,6 +73,9 @@
     "jobs": 4
   },
   "selinux2": {
+    "binary_sha256": {
+      "libselinux1_3.9-2_amd64.deb": "3af97f5e858398054cb042f3e794cf9aea3d390203f466ba8141aa2e00cbf4b2"
+    },
     "snapshot": "20251116T201851Z",
     "suite": "resolute",
     "component": "main",
@@ -68,6 +89,9 @@
     "jobs": 1
   },
   "selinux3": {
+    "binary_sha256": {
+      "libselinux1_3.9-3_amd64.deb": "d113cfa40e376436f3b18b6c09314a36da7c727299b5de4d3bfd6c361f63940b"
+    },
     "snapshot": "20251124T204809Z",
     "suite": "resolute",
     "component": "main",

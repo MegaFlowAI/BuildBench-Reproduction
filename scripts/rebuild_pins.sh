@@ -70,6 +70,10 @@ while read -r name; do
     sudo cp "root/home/builder/${name}_${version}_${arch}.deb" "$out/"
 done < <(jq -r '.pins[]' <<< "$plan")
 (cd "$out" && sha256sum *.deb > packages.sha256)
+if jq -e 'has("binary_sha256")' <<< "$plan" >/dev/null; then
+    jq -r '.binary_sha256 | to_entries[] | "\(.value)  \(.key)"' <<< "$plan" |
+        (cd "$out" && sha256sum --strict --check -)
+fi
 printf '%s\n' "$control" > "$out/compiler-control.txt"
 if [[ "$control" == -D__HIP_ENABLE_PCH=OFF ]]; then
     sudo cp root/home/builder/hip-options.cmake "$out/"
