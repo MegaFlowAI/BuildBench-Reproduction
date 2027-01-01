@@ -28,6 +28,7 @@ class Controls(unittest.TestCase):
         setup = script.split("    cd src\n", 1)[1].split("    if dpkg-buildpackage", 1)[0]
         probe = r"""
         set -eu
+        sleep() { return 1; }  # No background progress loop for this environment-only test.
         dpkg-buildflags() {
             if [[ ${DEB_BUILD_MAINT_OPTIONS:-} == hardening=-all* ]]; then
                 local key=DEB_${2}_STRIP

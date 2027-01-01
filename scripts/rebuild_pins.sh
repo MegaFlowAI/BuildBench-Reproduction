@@ -67,6 +67,12 @@ if [[ -f proposed.pins ]]; then
     apt-get -y --no-install-recommends "${extra[@]}" install "${pins[@]}"
 fi
 apt-get -y --no-install-recommends --arch-only "${extra[@]}" build-dep ./*.dsc
+if [[ "$2" == native-gcc12-c-cxx ]]; then
+    # The fixincludes check uses autogen even when only the native
+    # frontends are requested. It is absent in the minimal buildd image.
+    apt-get -y --no-install-recommends install autogen
+    autogen --version
+fi
 if [[ -f proposed.pins ]]; then
     for pin in "${pins[@]}"; do
         actual=$(dpkg-query -W -f='${Version}' "${pin%%=*}")
@@ -89,6 +95,18 @@ if [[ "$2" == native-gcc12-c-cxx ]]; then
         trap 'umount /dev/ptmx; umount /dev/pts' EXIT
     fi
     runuser -u builder -- expect -c 'spawn /usr/bin/true; exit [lindex [wait] 3]'
+    # Exercise a real native debug session before an expensive GCC build.
+    # Fail closed on a timeout, or if GDB cannot launch the program.
+    runuser -u builder -- bash -ec '
+        cd "$HOME"
+        export DEBUGINFOD_URLS=""
+        gdb --version
+        echo "int main() { return 0; }" | g++ -g -x c++ - -o check-gdb
+        timeout -k 5 45 gdb -nx -nw -quiet -batch -ex start -ex continue ./check-gdb \
+            > check-gdb.log 2>&1 || { cat check-gdb.log; exit 1; }
+        cat check-gdb.log
+        grep -F "exited normally" check-gdb.log
+    '
 fi
 runuser -u builder -- bash -ec '
     cd "$HOME"
@@ -103,6 +121,19 @@ runuser -u builder -- bash -ec '
         # Keep checks enabled. Only C, C++ and their runtimes feed the two GHC builds.
         export DEB_BUILD_OPTIONS="nostrap nolang=ada,go,d,fortran,objc,m2,jit nonvptx nogcn"
         echo "GCC 12 dependency build options: $DEB_BUILD_OPTIONS"
+        export DEBUGINFOD_URLS=""
+        # DejaGNU buffers the test summaries. Retain progress if a runner
+        # reaches its limit, without terminating or replacing any test.
+        (
+            while sleep 180 >/dev/null 2>&1; do
+                date -u
+                ps -C gdb,runtest,expect -o pid,stat,etime,comm,wchan:24 || true
+                find build -type f \( -name g++.log -o -name gcc.log -o -name libstdc++.log \) \
+                    -mmin -5 -print -exec tail -n 2 {} \; | cut -c 1-200 || true
+            done
+        ) &
+        monitor=$!
+        trap "kill $monitor 2>/dev/null || true" EXIT
         df -h .
     elif [[ "$2" == strip-target-mbranch-protection-none ]]; then
         # debian/rules requests hardening=-all for MinGW target libraries.
