@@ -783,15 +783,17 @@ def setup_pool(control, snapshot, records, shared, blocked):
         old = by_name[name]
         if old["arch"] != "all" or old["sha256"] != sha or digest(shared / old["filename"]) != sha:
             raise ValueError("Unexpected frozen package: " + name)
-    updated = {}
-    for name, pin in pins.items():
+    def fetch_setup(name):
+        pin = pins[name]
         if pin["sha256"] in blocked or not pin["path"].startswith("pool/"):
             raise ValueError("Invalid setup package")
         record = dict(Architecture="all", Filename=pin["path"], SHA256=pin["sha256"])
         row = acquire_indexed(name, pin["version"], record, SNAPSHOT + "/" + snapshot, shared, "all")
         if not row or row["sha256"] != pin["sha256"]:
             raise ValueError("Could not verify " + name)
-        updated[name] = row
+        return name, row
+    with ThreadPoolExecutor(max_workers=4) as workers:
+        updated = dict(workers.map(fetch_setup, pins))
     depends = fields(shared / updated[tool]["filename"], "Depends", "Pre-Depends")["Depends"]
     if f"{base} (= {parent})" not in depends.split(", "):
         raise ValueError("Plugin does not depend on the recorded parent")
@@ -830,15 +832,36 @@ def extend(root, runtime, work):
                 raise ValueError("Unexpected setup requirement")
             shared = next(runtime / d for d in build["dependency_dirs"] if d.endswith("-all"))
             state.update(setup_pool(control, snapshot, lock["dependencies"], shared, blocked))
+            if native := control.get("native"):
+                name = native["package"]
+                old, = [r for r in lock["dependencies"] if r["package"] == name]
+                if (old["arch"] != target or old["sha256"] != native["original"]
+                        or native[target] in blocked or digest(dest / old["filename"]) != old["sha256"]):
+                    raise ValueError("Unexpected native setup dependency")
+                spec_pin = dict(Architecture=target, Filename=native["path"], SHA256=native[target])
+                row = acquire_indexed(name, native["version"], spec_pin, SNAPSHOT + "/" + snapshot, dest, target)
+                if not row:
+                    raise ValueError("Missing setup dependency " + name)
+                state["archive_replacements"].append(dict(before=old.copy(), after=row))
+                (dest / old["filename"]).unlink()
+                old.update(row)
+                state["setup_native"] = native
             # The wheel now builds, but the unchanged binary-arch target
             # also runs pytest. Require its declared version from the source build.
             if test := control.get("test_tool"):
                 if test not in state["omitted_independent_build_deps"]:
                     raise ValueError("Test tool is not declared in Build-Depends-Indep")
-                pin, = [r["version"] for r in lock["dependencies"] if r["package"] == test]
-                require_shared({test: pin}, lock["dependencies"], runtime / build["buildconfig"])
-                state["additional_setup_requirements"].append(test)
-                state["shared_install"] = {test: pin}
+                names = [test]
+                if control.get("documentation_evidence"):
+                    # override_dh_sphinxdoc is also invoked by binary-arch.
+                    # Keep the original -B scope and all declared tools.
+                    names = sorted(set(state["omitted_independent_build_deps"]) - {control["tool"]})
+                    state["setup_documentation_evidence"] = control["documentation_evidence"]
+                versions = {r["package"]: r["version"] for r in lock["dependencies"]}
+                required = {name: versions[name] for name in names}
+                require_shared(required, lock["dependencies"], runtime / build["buildconfig"])
+                state["additional_setup_requirements"].extend(names)
+                state["shared_install"] = {**required, control["tool"]: control["base_version"]}
                 state["setup_test_evidence"] = control["test_evidence"]
             lock["dependency_count"] = len(lock["dependencies"])
             save(path, lock)
@@ -1202,6 +1225,13 @@ def prepare(root, runtime, work):
         return acquire(key, original, source, dest, snapshot, hashes.get(key), blocked, src)
     # A single transient 429/5xx can otherwise invalidate an entire pool.
     settings = read_json(work / "runtime-settings.json")
+    if native_setup := settings.get("setup_native"):
+        key = native_setup["package"], native_setup["version"]
+        if key not in wanted or not wanted[key] or wanted[key]["sha256"] != native_setup[target]:
+            raise ValueError("Unexpected target setup pin")
+        hashes[key] = {native_setup[source]}
+        if key in found and found[key][0]["sha256"] != native_setup[source]:
+            raise ValueError("Wrong reused native setup dependency")
     if settings.get("runtime_profile") in {"paired-snapshot", "source-snapshot-mode"}:
         control = read_json(ROOT / "scripts/snapshot-controls.json")[cid]
         if settings.get("snapshot_control") != control:
@@ -1235,6 +1265,10 @@ def prepare(root, runtime, work):
             for k, pair in zip(missing, pool.map(fetch, missing)):
                 if pair:
                     found[k] = pair
+    if native_setup:
+        key = native_setup["package"], native_setup["version"]
+        if key not in found or found[key][0]["sha256"] != native_setup[source]:
+            raise ValueError("Native setup dependency not verified")
     drift = archive_probe(wanted, found, dest, old, source, series, snapshot, blocked) if probe else []
     # During Noble's time_t transition some binaries changed ABI on only one
     # architecture. Follow the actual dependency edge and keep the difference explicit.
