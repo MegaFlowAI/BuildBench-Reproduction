@@ -49,6 +49,7 @@
 | `paired-native-rebuild` | 两端沿用冻结版本并重建源端缺失依赖，关闭重放用的调度和测试辅助设置 | 用于检查去掉干预后目标错误能否自然重现。例如 `qtcontacts-sqlite` 在两端均不加载延时库 |
 | `paired-native` | 沿用冻结版本、历史构建模式和并行度，两端均移除目标端调度、资源限制和测试辅助设置 | 必须重新验证目标错误。目标端成功属于 `unexpected_success` |
 | `paired-native-glib` | `libgovirt` 双端绑定到逻辑核 0，将官方日志的 GLib 种子和 `MALLOC_PERTURB_` 传给唯一的 Meson 测试套件 | 保留所有测试和原始并行度，不干预监听线程 |
+| `grub-uefi-44`、`grub-uefi-44-2` | 仅限 Focal 的 `grub2-signed`。两端安装包均固定在 `2.04-1ubuntu44.2`，分别用前一版 1.167 的 UEFI 输入或对应架构的 focal-proposed 44.2 发布文件运行原始构建 | 记录参与 `make check` 的两个文件摘要。两版实验均标记为输入对照，默认重放保持原有版本选择 |
 | `paired-native-cpu0-serial` | 与 `paired-native-cpu0` 同样绑定逻辑核 0，双端并行度均降至 1，保留所有构建步骤和测试 | 若历史并行度发生变化，只能作并行度对照 |
 | `paired-native-4` | 在 `paired-native` 基础上两端均使用四并行 | 改变历史并行度时单列为 `paired_parallelism_control` |
 | `paired-native-cpu0`、`paired-native-cpu0-1`、`paired-native-cpu0-2` | 双端容器分别使用相同的 1、2 或 3 个逻辑核，保留原始并行参数和测试命令。`paired-native-one-cpu` 只限制 CPU 时间，允许多核短时并发 | 用于验证调度敏感性。按 `host-topology.json` 检查实际核分布，相同逻辑核数仍可能对应不同物理核数 |

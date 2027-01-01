@@ -20,6 +20,8 @@ RELEASE = "https://github.com/MegaFlowAI/BuildBench-Reproduction/releases/downlo
 RUNNERS = {"amd64": "ubuntu-24.04", "arm64": "ubuntu-24.04-arm"}
 GRUB_ARM = "https://ports.ubuntu.com/ubuntu-ports/dists/focal-proposed/main/uefi/grub2-arm64/2.04-1ubuntu44.2/"
 GRUB_ARM_SUMS = "06fc2c5c975cff62ab7b3e538f8ad5760e241c8269bf88d2946a20cbdef0e36a"
+GRUB_AMD = "https://archive.ubuntu.com/ubuntu/dists/focal-proposed/main/uefi/grub2-amd64/2.04-1ubuntu44.2/"
+GRUB_AMD_SUMS = "cad038dc3fb6342d9ef60cf10cb2d12fb7ab7ee48244d3e7ccfb07a89cf82056"
 
 
 def frozen_cases():
@@ -256,32 +258,62 @@ def extract_runtime_assets(record, case_root, work):
     return destination
 
 
-def fetch_grub_arm_inputs(case_root, work):
+def fetch_grub_publication(case_root, work, arch):
     """Fetch the independent UEFI publication, never the resulting signed .deb."""
-    sizes = {"version": 17, "control/uefi.crt": 4795,
-             "grubaa64.efi": 1871872, "grubaa64.efi.signed": 1873792,
-             "gcdaa64.efi": 1589248, "gcdaa64.efi.signed": 1591168,
-             "grubnetaa64.efi": 1609728, "grubnetaa64.efi.signed": 1611648}
+    base, checksum, length, images = {
+        "arm64": (GRUB_ARM, GRUB_ARM_SUMS, 656,
+                  {"grubaa64": 1871872, "gcdaa64": 1589248, "grubnetaa64": 1609728}),
+        "amd64": (GRUB_AMD, GRUB_AMD_SUMS, 650,
+                  {"grubx64": 1732608, "gcdx64": 1470464, "grubnetx64": 1490944}),
+    }[arch]
+    sizes = {"version": 17, "control/uefi.crt": 4795}
+    for stem, size in images.items():
+        sizes[stem + ".efi"] = size
+        sizes[stem + ".efi.signed"] = size + 1920
     output = case_root / "runtime-assets/grub2-signed"
     output.mkdir(parents=True, exist_ok=False)
     def fetch_one(name, size, digest):
-        local = "grub-arm64-" + Path(name).name.lower()
-        record = dict(file=local, bytes=size, sha256=digest, origin=GRUB_ARM + name)
+        local = f"grub-{arch}-" + Path(name).name.lower()
+        record = dict(file=local, bytes=size, sha256=digest, origin=base + name)
         path = download(record, work, local)
         dest = output / name
         dest.parent.mkdir(parents=True, exist_ok=True)
         path.replace(dest)
         return dest
-    sums = fetch_one("SHA256SUMS", 656, GRUB_ARM_SUMS)
+    sums = fetch_one("SHA256SUMS", length, checksum)
     for line in sums.read_text(encoding="ascii").splitlines():
         digest, name = line.split(" *")
         fetch_one(name, sizes.pop(name), digest)
     if sizes or (output / "version").read_text().strip() != "2.04-1ubuntu44.2":
-        raise ValueError("Incomplete or wrong focal arm64 UEFI publication")
-    print("Verified UEFI inputs", GRUB_ARM, GRUB_ARM_SUMS, flush=True)
+        raise ValueError(f"Incomplete or wrong focal {arch} UEFI publication")
+    print("Verified UEFI inputs", base, checksum, flush=True)
 
 
-def fetch_bundle(case, work, side="target"):
+def fetch_previous_grub_arm(case_root, work):
+    """Reconstruct the older 1.167 publication, distinct from the tested 1.167.1."""
+    output = case_root / "runtime-assets/grub2-signed"
+    output.mkdir(parents=True, exist_ok=False)
+    for key, name, size, checksum, directory, suffix in (
+        (526209387, "grub-efi-arm64-bin_2.04-1ubuntu44_arm64.deb", 625768,
+         "5b8a7991c87bc5bf4d6e29d556642a0e9bf0f1e13911fb5940908761eef35520", "arm64-efi/monolithic", ""),
+        (528551503, "grub-efi-arm64-signed_1.167+2.04-1ubuntu44_arm64.deb", 459396,
+         "8ab1bd5e6ff03a070ebbad3da58da1719defaa8ea92e81abf7f2e03738c0c7ac", "arm64-efi-signed", ".signed"),
+    ):
+        origin = f"https://launchpadlibrarian.net/{key}/{name}"
+        file = download(dict(file=name, origin=origin, bytes=size, sha256=checksum), work, name)
+        unpack = work / str(key)
+        subprocess.run(["dpkg-deb", "-x", file, unpack], check=True)
+        for stem in ("grubaa64", "gcdaa64", "grubnetaa64"):
+            path = unpack / "usr/lib/grub" / directory / (stem + ".efi" + suffix)
+            if path.is_symlink() or not path.is_file():
+                raise ValueError(f"Invalid old UEFI input: {path.name}")
+            shutil.copyfile(path, output / path.name)
+    (output / "version").write_text("2.04-1ubuntu44\n", encoding="ascii")
+    sums = "".join(f"{sha256(p)} *{p.name}\n" for p in sorted(output.iterdir()))
+    (output / "SHA256SUMS").write_text(sums, encoding="ascii")
+
+
+def fetch_bundle(case, work, side="target", profile="auto"):
     arch, metadata = frozen_cases()[case]
     work = work.resolve()
     work.mkdir(parents=True, exist_ok=False)
@@ -291,8 +323,11 @@ def fetch_bundle(case, work, side="target"):
     for path in metadata.parent.rglob("*"):
         if path.is_file() and path != metadata:
             verify_metadata_file(path, case_root, metadata.parent)
-    if side == "source" and case == "launchpad-focal-arm64-amd64-grub2-signed-cfe07d1b84a1":
-        fetch_grub_arm_inputs(case_root, work)
+    grub = case == "launchpad-focal-arm64-amd64-grub2-signed-cfe07d1b84a1"
+    if grub and side == "source" and profile == "grub-uefi-44":
+        fetch_previous_grub_arm(case_root, work)
+    elif grub and (side == "source" or profile == "grub-uefi-44-2"):
+        fetch_grub_publication(case_root, work, "arm64" if side == "source" else "amd64")
     else:
         for asset in json.loads(metadata.read_text()).get("runtime_assets", []):
             extract_runtime_assets(asset, case_root, work)
@@ -301,8 +336,8 @@ def fetch_bundle(case, work, side="target"):
     return arch, case_root
 
 
-def fetch(case, work, side="target"):
-    arch, root = fetch_bundle(case, work, side)
+def fetch(case, work, side="target", profile="auto"):
+    arch, root = fetch_bundle(case, work, side, profile)
     if side == "source":
         platform = json.loads((root / "case.json").read_text())["platform"]
         arch = {"x86_64": "amd64", "aarch64": "arm64"}[platform["source_arch"]]
@@ -327,11 +362,12 @@ def main():
     fetch_case.add_argument("case")
     fetch_case.add_argument("work", type=Path)
     fetch_case.add_argument("--side", choices=["source", "target"], default="target")
+    fetch_case.add_argument("--profile", default="auto")
     args = parser.parse_args()
     if args.command == "matrix":
         select(args.selection, args.release_assets)
     else:
-        fetch(args.case, args.work, args.side)
+        fetch(args.case, args.work, args.side, args.profile)
 
 
 if __name__ == "__main__":

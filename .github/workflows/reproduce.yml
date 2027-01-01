@@ -147,7 +147,7 @@ jobs:
           WORK: ${{ runner.temp }}/buildbench-work
         run: |
           set -euo pipefail
-          python3 scripts/frozen_release.py fetch "$CASE_ID" "$BUNDLE" --side "$BUILD_SIDE" 2>&1 | tee "$WORK/validator-prepare.log"
+          python3 scripts/frozen_release.py fetch "$CASE_ID" "$BUNDLE" --side "$BUILD_SIDE" --profile "$RUNTIME_PROFILE" 2>&1 | tee "$WORK/validator-prepare.log"
           docker image inspect "$(cat "$BUNDLE/runtime-image.txt")" > "$WORK/runtime-image.json"
       - name: 原始构建（完整日志）与可选补丁验证
         env:

@@ -1107,7 +1107,9 @@ def prepare(root, runtime, work):
         exceptions.append("target runtime modifies source")
     if "-python-biopython-" in cid or settings["reproduction_conditions"].get("go_test_runtime"):
         exceptions.append("target x86 emulator cannot be used on arm64")
-    if "-grub2-signed-" in cid:
+    if "-grub2-signed-" in cid and settings.get("runtime_profile") in {"grub-uefi-44", "grub-uefi-44-2"}:
+        exceptions.append({"uefi_publication_control": settings["runtime_build_assets"]})
+    elif "-grub2-signed-" in cid:
         exceptions.append("arm64 UEFI publication 2.04-1ubuntu44.2 differs from amd64 2.04-1ubuntu44")
     report = dict(source_arch=source, target_arch=target, snapshot=snapshot, changes=changes,
                   unresolved=missing, exceptions=exceptions, origins={r["filename"]: url for r, url in found.values()})

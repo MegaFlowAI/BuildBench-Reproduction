@@ -641,6 +641,10 @@
   "launchpad-focal-arm64-amd64-grub2-signed-cfe07d1b84a1": {
     "architecture": "amd64",
     "distribution": "focal-proposed",
+    "variants": {
+      "grub-uefi-44": {},
+      "grub-uefi-44-2": {}
+    },
     "handover_status": "matched_diagnostics",
     "jobs": 4,
     "mode": "-b",

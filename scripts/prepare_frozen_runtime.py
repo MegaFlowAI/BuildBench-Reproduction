@@ -2004,7 +2004,13 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
             "env PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games "
             + command
         )
-    elif replay_case == GRUB2_SIGNED:
+    elif case_id == GRUB2_SIGNED and (replay_case or source_auto):
+        # The frozen publication supplies a required build input on both architectures.
+        if runtime_profile in {"grub-uefi-44", "grub-uefi-44-2"}:
+            version = (case_dir / "runtime-assets/grub2-signed/version").read_text().strip()
+            expected = "2.04-1ubuntu44" if runtime_profile == "grub-uefi-44" else "2.04-1ubuntu44.2"
+            if version != expected:
+                raise ValueError("Wrong GRUB UEFI control publication")
         command = grub2_signed_command(case_dir, runtime, command)
     elif conditions.get("go_test_runtime") == "qemu10-no-fma-bmi2" and side == "target":
         command = go_test_command(runtime, command)
@@ -2565,6 +2571,8 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
             if case_id == OPENTELEMETRY_CPP else None
         ),
         "runtime_build_assets": (
+            f"GRUB UEFI input control {version}, original package check"
+            if case_id == GRUB2_SIGNED and runtime_profile in {"grub-uefi-44", "grub-uefi-44-2"} else
             "focal-proposed arm64 UEFI 2.04-1ubuntu44.2 from ports.ubuntu.com, SHA256SUMS verified"
             if case_id == GRUB2_SIGNED and side == "source" else
             "frozen focal GRUB UEFI artifacts verified against SHA256SUMS"

@@ -900,6 +900,23 @@ int main(void) {
             self.assertIn("/usr/src/packages/BUILD/download-signed", helper)
             self.assertIn("frozen focal GRUB UEFI artifacts", pilot.read_json(root / "settings.json")["runtime_build_assets"])
             self.assertIn("Substitute: dsc:build_cmd /usr/src/packages/SOURCES/buildbench-runtime", command)
+            for side, profile, version in (
+                ("source", "auto", "2.04-1ubuntu44.2"),
+                ("source", "grub-uefi-44", "2.04-1ubuntu44"),
+                ("target", "grub-uefi-44-2", "2.04-1ubuntu44.2"),
+            ):
+                run = root / profile
+                (run / "input").mkdir(parents=True)
+                shutil.copytree(original / "config", run / "config")
+                (assets / "version").write_text(version + "\n")
+                if profile != "auto":
+                    (assets / "version").write_text("wrong\n")
+                    with self.assertRaisesRegex(ValueError, "Wrong GRUB"):
+                        prepare_frozen_runtime.prepare(case, run, root / "settings.json", profile, side)
+                    (assets / "version").write_text(version + "\n")
+                prepare_frozen_runtime.prepare(case, run, root / "settings.json", profile, side)
+                self.assertTrue((run / "input/buildbench-grub2-download").is_file())
+                self.assertIn(version, pilot.read_json(root / "settings.json")["runtime_build_assets"])
 
     def test_qtorganizer_recurrence_race_retries_independently(self):
         cid = "launchpad-oracular-arm64-amd64-qtorganizer-eds-3a12a7097a09"
