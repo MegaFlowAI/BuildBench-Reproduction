@@ -66,6 +66,8 @@
 | `source-no-lto-probe` | 用 dpkg 的用户构建参数移除 `-flto=auto -ffat-lto-objects`，保留原测试 | 仅作编译选项对照 |
 | `source-gnat-link-probe` | 保留 GCC 15 原 GNAT 工具链接参数，追加 `-no-pie` 与宿主对象的 `-fno-PIE` 对齐 | 仅作宿主工具链接对照 |
 | `source-ssl-dev-probe` | 在同期归档对照中，按原生 libssl3t64 版本从同日 main 索引核验并安装 libssl-dev | 补充未声明的开发依赖，仅作对照 |
+| `source-ssl-dev-rebuild` | 仅源端。使用原版重建依赖，再按原生 libssl3t64 版本补充 libssl-dev。ARM64 的 ktorrent 对照使用 libunwind8 1.8.1-0.1，重建该依赖时使用 `-mno-outline-atomics` | [首次重建](https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/53082135427)与[独立复建](https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/53101121996)的二进制摘要相同。仅作对照，仍有额外开发包和依赖编译选项差异 |
+| `paired-native-layout` | 在 `paired-native` 基础上，两端仅给原生构建命令加 `setarch <native> -R`，固定进程地址布局 | 两端都要重跑，分别核对失败签名和原生产物 |
 | `source-archive-native-probe` | 同期归档补缺，并去除目标端调度、种子或资源限制 | 仅作对照，原锁缺口仍会列出 |
 | `source-recipe-probe` | 切换 `-b/-B`，同步调整 OBS 对 `Build-Depends-Indep` 的解析范围 | 仅作模式与依赖范围对照 |
 | `source-setup-probe` | python-hug 的清理步骤需要冻结池中的 pytest-runner，单独要求安装该包 | 仅作额外安装依赖对照 |
@@ -75,6 +77,16 @@
 统计源端成功时，核对 `source-verdict.json` 的 `native_build_succeeded`、两个退出码和原生包架构。若 `runtime-settings.json` 记录了 `runtime_source_patch`，不能作为未改源码的成功证据。按 case ID 去重，分别报告原始全量、后续同条件配对和仅在对照中成功的用例。例如，源端换回旧 CMake 后构建通过，说明依赖版本值得排查，不能把这次构建与使用新 CMake 的目标端拼成严格配对。
 
 仅对支持相应依赖的用例选择非默认依赖池。双端补包和归档替换明细见 `runtime-settings.json` 中的 `shared_pool_additions`、`archive_replacements`。锁中含 Lintian 时，私有 Launchpad 构建机邮箱由包内维护者信息替代；原参数与实际生效参数均保留。
+
+### 核对实际安装的依赖
+
+先按 `pairs.json` 中的 `outcome` 检查原生包、目标错误、输入、命令和依赖锁，再读每行的 `installation`。冻结池里存在同版本的包，构建工具仍可能只在一端选择它。安装核查覆盖每次基线尝试，包含压缩日志。任一尝试缺日志、版本不符或各次安装清单不同，都会留下未核实状态。
+
+- `common_pins_aligned` 表示两个池共有包的安装记录一致。另看 `source_only`、`target_only` 和 `native_edges` 核对架构限定包。这个结果本身不能证明迁移失败由指令集造成。
+- `common_pins_differ` 时，查看 `common_pin_differences` 和 `missing_required`。历史记录没有内层配置消息，只能认定缺少安装证据。
+- `unverified` 时，查看每端的状态、错误和原始日志。若目标仍在运行，等其结束后使用同一批 `source_run`、`target_run` 重新汇总，无须重新构建。
+
+`native-replay` 对[指定公共包](scripts/shared-install.json)在双端校验冻结版本、声明安装要求，并在原构建命令执行前用 `dpkg-query` 读取 chroot 内的安装状态。日志中 `BBDEP` 行可与有效锁核对。其他运行优先采用 debootstrap 内层的下载版本和配置完成记录，无内层时核对 OBS 的安装、保留和初始化完成记录。仅下载或预解包不计入安装。新增安装要求未确认时不能判为配对成功。
 
 ## 环境条件
 
