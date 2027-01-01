@@ -102,6 +102,7 @@ class NativeReplayTests(unittest.TestCase):
         logs = json.loads((ROOT / "scripts/source-build-logs.json").read_text())
         cases = json.loads((ROOT / "cases.json").read_text())
         closures = json.loads((ROOT / "scripts/native-closures.json").read_text())
+        revisions = json.loads((ROOT / "scripts/packaging-revisions.json").read_text())
         for cid, closure in closures.items():
             self.assertEqual(catalog[cid]["profile"], "paired-pool")
             self.assertEqual(history[cid]["status"], "successful")
@@ -119,7 +120,7 @@ class NativeReplayTests(unittest.TestCase):
                 self.assertEqual(row["runner"], auto[cid]["runner"])
                 self.assertNotIn("profile", auto[cid])
                 expected = catalog.get(cid, {}).get("profile", "auto")
-                if side == "target" and expected not in {"paired-pool", "native-750m", "paired-rebuild"}:
+                if side == "target" and expected not in {"paired-pool", "native-750m", "paired-rebuild", "paired-revision"}:
                     expected = "auto"
                 self.assertEqual(row["profile"], expected)
                 self.assertNotIn("recipe", auto[cid])
@@ -143,6 +144,11 @@ class NativeReplayTests(unittest.TestCase):
                     self.assertNotEqual(row["profile"], "native-750m")
                 if cid in closures:
                     self.assertEqual(row["profile"], "paired-pool")
+                if expected == "paired-revision":
+                    rev = revisions[cid]
+                    self.assertEqual(cases[cid]["packages"][rev["package"]], rev["before"])
+                    self.assertEqual(set(rev["binary_sha256"]), {"amd64", "arm64"})
+                    self.assertNotIn(cid, json.loads((ROOT / "scripts/shared-install.json").read_text()))
                 if expected in {"source-history-auto", "source-pins-probe"}:
                     self.assertEqual(history[cid]["status"], "successful")
                 if expected == "source-pins-probe":
