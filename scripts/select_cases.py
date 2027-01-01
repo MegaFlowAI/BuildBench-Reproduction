@@ -271,6 +271,10 @@ elif runtime_profile in {"source-mode-probe", "source-archive-probe", "source-fu
                        "source-gnat-link-probe", "source-history-auto", "source-history-builder-rebuild"}:
     if side != "source":
         raise SystemExit("Source probes are restricted to source controls")
+elif runtime_profile == "paired-native-tmpfs":
+    from prepare_frozen_runtime import TMPFS_BUILD_CASES
+    if set(selected_ids) - TMPFS_BUILD_CASES:
+        raise SystemExit("No audited scratch size for this selection")
 elif runtime_profile == "paired-native-meson":
     from prepare_frozen_runtime import GNOME_SHELL, LIBGOVIRT
     if set(selected_ids) - {GNOME_SHELL, LIBGOVIRT}:

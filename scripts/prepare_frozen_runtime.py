@@ -361,6 +361,48 @@ def launchpad_user_command(runtime, command, env):
     return "/usr/src/packages/SOURCES/buildbench-runtime"
 
 
+TMPFS_BUILD_CASES = {DNSCAP, HTML_XML_UTILS, LIBSELINUX}
+
+
+def tmpfs_build_command(runtime, case_id, command):
+    """Change only the filesystem backing the unpacked build tree."""
+    if case_id not in TMPFS_BUILD_CASES:
+        raise ValueError("No audited scratch size for this package")
+    helper = runtime / "input/buildbench-tree"
+    # Keep the path and parent directory intact. dpkg writes the resulting
+    # .deb and .changes to the parent, outside both private mounts.
+    with helper.open("x", encoding="utf-8") as script:
+        script.write(r"""#!/bin/sh
+set -eu
+tree=/usr/src/packages/BUILD
+test "$(pwd -P)" = "$tree"
+test -f debian/rules
+cd ..
+scratch=$(mktemp -d /tmp/buildbench-tree.XXXXXXXX)
+mounted=0
+bound=0
+cleanup() {
+    cd /usr/src/packages
+    if [ "$bound" = 1 ]; then umount "$tree"; fi
+    if [ "$mounted" = 1 ]; then umount "$scratch"; fi
+    rmdir "$scratch"
+}
+trap cleanup EXIT
+mount -t tmpfs -o size=1g,nosuid,nodev tmpfs "$scratch"
+mounted=1
+cp -a "$tree" "$scratch/"
+diff -qr --no-dereference "$tree" "$scratch/BUILD"
+mount --bind "$scratch/BUILD" "$tree"
+bound=1
+cd "$tree"
+test "$(stat -f -c %T .)" = tmpfs
+echo "[buildbench-tree] verified copy on tmpfs at $tree"
+"$@"
+""")
+    helper.chmod(0o755)
+    return "/usr/src/packages/SOURCES/buildbench-tree " + command
+
+
 def as_build_user(command):
     return (
         "chown -R abuild:abuild /usr/src/packages/BUILD\n"
@@ -1791,7 +1833,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     builder_probe = runtime_profile == "source-builder-probe"
     buildd = runtime_profile in {"paired-native-buildd", "paired-native-archive"}
     paired_native = buildd or runtime_profile in {
-        "paired-native-rebuild", "paired-native-seed", "paired-native-meson",
+        "paired-native-rebuild", "paired-native-seed", "paired-native-meson", "paired-native-tmpfs",
         "paired-native", "paired-native-4", "paired-native-one-cpu", "paired-native-cpu0",
         "paired-native-cpu0-1", "paired-native-cpu0-2", "paired-native-glib", "paired-native-cpu0-serial",
         "paired-native-two-cores", "paired-native-layout", "paired-native-batch"}
@@ -2421,6 +2463,8 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
             config_text = config_text.replace("\nMacros:", "\n" + preference + "\nMacros:", 1)
         else:
             config_text += "\n" + preference
+    if runtime_profile == "paired-native-tmpfs":
+        command = tmpfs_build_command(runtime, case_id, command)
     if runtime_profile == "paired-native-layout":
         # Apply to the complete native command, including any ordinary build-user
         # launcher. Do not add compiler flags or intercept application calls.
@@ -2701,6 +2745,8 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
             details["omitted_target_probe"] = "native source without target replay helpers or resource overrides"
     if case_id == "launchpad-questing-arm64-amd64-inetutils-4a8b233bde7d":
         details["temporary_filesystem"] = "runner default" if native_probe else "seeded ext4"
+    if runtime_profile == "paired-native-tmpfs":
+        details["build_tree_filesystem"] = {"type": "tmpfs", "size_limit_mib": 1024}
     if use_tmpfs:
         details["temporary_filesystem"] = "tmpfs"
         details["omitted_target_probe"] = "native source with tmpfs instead of the target filesystem"

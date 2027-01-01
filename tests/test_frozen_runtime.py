@@ -12,6 +12,24 @@ from collect_evidence import distinct_cores
 
 
 class HistoricalTestRuntimeTests(unittest.TestCase):
+    def test_native_tmpfs_keeps_command_and_parent_outside_scratch(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            runtime = Path(tmp)
+            (runtime / "input").mkdir()
+            control = prepare_frozen_runtime.tmpfs_build_command
+            with self.assertRaises(ValueError):
+                control(runtime, "unmeasured", "false")
+            command = "dpkg-buildpackage -us -uc -b -rfakeroot"
+            self.assertEqual(control(runtime, prepare_frozen_runtime.LIBSELINUX, command),
+                             "/usr/src/packages/SOURCES/buildbench-tree " + command)
+            helper = runtime / "input/buildbench-tree"
+            subprocess.run(["sh", "-n", helper], check=True)
+            body = helper.read_text()
+            self.assertIn("tree=/usr/src/packages/BUILD\n", body)
+            self.assertLess(body.index("diff -qr"), body.index("mount --bind"))
+            self.assertIn("trap cleanup EXIT", body)
+            self.assertTrue(body.endswith('"$@"\n'))
+
     def test_setup_tool_requires_a_unique_diagnostic_omitted_declaration_and_lock(self):
         check = prepare_frozen_runtime.independent_tool
         with tempfile.TemporaryDirectory() as temp:
