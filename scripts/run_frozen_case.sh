@@ -66,7 +66,8 @@ run_validator() {
     if [[ ${BUILD_SIDE:-target} == source ]]; then
         python3 scripts/source_control.py prepare "$root" "$runtime_case" "$workspace" >&2
     fi
-    if [[ ${NATIVE_REPLAY:-false} == true ]]; then
+    if [[ ${NATIVE_REPLAY:-false} == true || ${RUNTIME_PROFILE:-auto} == paired-native-path ||
+          ${RUNTIME_PROFILE:-auto} == paired-native-buildd-path ]]; then
         python3 scripts/source_control.py install "$root" "$runtime_case" "$workspace" >&2
     fi
     cp "$workspace/runtime-settings.json" "$workspace/runtime-settings-$label.json"

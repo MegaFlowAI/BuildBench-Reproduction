@@ -709,7 +709,7 @@ def install_rebuilt(recipe, records, runtime, config):
 
 
 def install(root, runtime, work):
-    """Explicit native-replay opt-in. No new downloads or replacements."""
+    """Shared pins for native replay and recorded-path controls. Never fetch or replace."""
     cid = read_json(root / "case.json")["case_id"]
     pins = read_json(ROOT / "scripts/shared-install.json").get(cid)
     if pins is None:
@@ -722,7 +722,8 @@ def install(root, runtime, work):
     settings = work / "runtime-settings.json"
     state = read_json(settings)
     if not state.get("inventory_sha256"):
-        state["inventory_sha256"] = inventory(runtime, runtime / build["buildconfig"])
+        state["inventory_sha256"] = inventory(runtime, runtime / build["buildconfig"],
+                                             architecture=bool(state.get("recorded_build_directory")))
     elif digest(runtime / "input/buildbench-inventory") != state["inventory_sha256"]:
         raise ValueError("Inventory script changed during setup")
     save(settings, {**state, "shared_install": pins})

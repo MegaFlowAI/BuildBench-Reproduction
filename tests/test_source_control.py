@@ -11,7 +11,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from pair_controls import assess, build_command, diagnostic_counts, native_audit, profile_digest, verified_rebuild
 from collect_evidence import source_diagnostics
-from source_control import install_rebuilt, inventory, rebuilt_pins, require_shared, revision_binary, shared_toolchains
+from source_control import install, install_rebuilt, inventory, rebuilt_pins, require_shared, revision_binary, shared_toolchains
 from rebuild_pins import PLANS, build_recipe, recipe_for, source_files
 from source_control import check_native_pool, full_build_pins, logged_siblings, pool_digest, setup_pool
 from fix_frozen_case import make_stub
@@ -22,6 +22,26 @@ from source_control import (archive_probe, common_archive, exact_repairs, kineti
 
 
 class Controls(unittest.TestCase):
+    def test_path_control_installs_common_qt_pins_and_records_architecture(self):
+        cid = "launchpad-oracular-arm64-amd64-qtorganizer-eds-3a12a7097a09"
+        pins = {"dmidecode": "3.6-1", "libpciaccess0": "0.17-3build1"}
+        for arch in ("amd64", "arm64"):
+            with tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                (root / "input").mkdir()
+                save(root / "case.json", {"case_id": cid})
+                save(root / "manifest.json", {"build": {"dependency_lock": "lock", "buildconfig": "config"}})
+                save(root / "runtime-settings.json", {"recorded_build_directory": "/build/test/qt"})
+                save(root / "lock", {"case_id": cid, "dependencies": [
+                    dict(package=k, version=v, arch=arch) for k, v in pins.items()]})
+                config = root / "config"
+                config.write_text("Substitute: dsc:build_cmd /usr/src/packages/SOURCES/buildbench-path /build/test/qt dpkg-buildpackage -b\n")
+                install(root, root, root)
+                self.assertEqual(read_json(root / "runtime-settings.json")["shared_install"], pins)
+                self.assertIn("Required: dmidecode libpciaccess0\n", config.read_text())
+                self.assertIn("buildbench-inventory /usr/src/packages/SOURCES/buildbench-path", config.read_text())
+                self.assertIn("${Architecture}", (root / "input/buildbench-inventory").read_text())
+
     def test_setup_control_must_follow_the_frozen_parent_and_cannot_replace_other_packages(self):
         controls = read_json(Path(__file__).resolve().parents[1] / "scripts/setup-pins.json")
         spec, = controls.values()
