@@ -218,7 +218,38 @@ def kinetic_ghc_pins(series, source, snapshot, names):
     return {n: pair for n, pair in pins.items() if n not in names}
 
 
-def native_edges(found, wanted_pins, dest, source, series, snapshot, blocked):
+def frozen_edges(contract, required, missing, found, dest, source, snapshot, blocked):
+    """Restore mandatory native-only packages without consulting today's Packages index."""
+    pins = contract["amd64_only"]
+    if source != "amd64" or set(pins) != missing:
+        raise ValueError("Native requirements differ from frozen AMD64-only pins")
+    changes = []
+    for name, pin in pins.items():
+        parent = required[name]
+        (parent_version, version), = [(v, b) for p, v, child, b in contract["requires"]
+                                     if (p, child) == (parent, name)]
+        sha = pin["sha256"]
+        if (parent, parent_version) not in found or sha in blocked or not re.fullmatch("[0-9a-f]{64}", sha):
+            raise ValueError("Invalid frozen dependency or parent: " + name)
+        if snapshot < "20230301":
+            item = acquire((name, version), None, source, dest, snapshot, {sha}, blocked, pin["source"])
+        else:
+            filename = pin["filename"]
+            expected = f"{name}_{version.split(':')[-1]}_{source}.deb"
+            if (not re.fullmatch(r"pool/(main|universe|multiverse)/[a-z0-9]+/[a-z0-9][-a-z0-9+.]+/"
+                                 + re.escape(expected), filename)):
+                raise ValueError("Invalid native archive path: " + name)
+            record = dict(Architecture=source, SHA256=sha, Filename=filename)
+            row = acquire_indexed(name, version, record, f"{SNAPSHOT}/{snapshot}", dest, source)
+            item = (row, row["url"]) if row else None
+        if not item or item[0]["sha256"] != sha:
+            raise ValueError("Cannot verify frozen AMD64 dependency: " + name)
+        found[name, version] = item
+        changes.append([parent, name, version])
+    return changes
+
+
+def native_edges(found, wanted_pins, dest, source, series, snapshot, blocked, contract=None):
     """Resolve additional ISA-only Depends from the same dated Ubuntu index.
 
     Never substitute a different version for a missing common pin. Report extra
@@ -245,6 +276,8 @@ def native_edges(found, wanted_pins, dest, source, series, snapshot, blocked):
             if match and "|" not in group and match[1] in candidates[parent]:
                 required[match[1]] = parent
     missing = required.keys() - {p for p, _ in wanted_pins}
+    if contract:
+        return frozen_edges(contract, required, missing, found, dest, source, snapshot, blocked)
     if not missing:
         return []
     changes = []
@@ -582,6 +615,16 @@ def check_native_pool(contract, records, arch, directory):
     if pool_digest(records) != contract["pool_sha256"][arch]:
         raise ValueError(f"{arch} dependency pool differs from the frozen native closure")
     packages = {r["package"]: r for r in records if r["arch"] == arch}
+    if "amd64_only" in contract:
+        pins = contract["amd64_only"]
+        children = {child for _, _, child, _ in contract["requires"]}
+        if not pins.keys() <= children:
+            raise ValueError("Unexplained AMD64-only package")
+        if arch == "arm64" and children - packages.keys() != pins.keys():
+            raise ValueError("Unexpected ARM64 dependency coverage")
+        if arch == "amd64" and any(packages.get(n, {}).get("sha256") != p["sha256"]
+                                   for n, p in pins.items()):
+            raise ValueError("Frozen AMD64-only digest mismatch")
     for parent, version, child, pin in contract["requires"]:
         if child in packages and packages[child]["version"] != pin:
             raise ValueError(f"Wrong pin for {child}")
@@ -933,7 +976,8 @@ def prepare(root, runtime, work):
     drift = archive_probe(wanted, found, dest, old, source, series, snapshot, blocked) if probe else []
     # During Noble's time_t transition some binaries changed ABI on only one
     # architecture. Follow the actual dependency edge and keep the difference explicit.
-    abi_changes = native_edges(found, wanted, dest, source, series, snapshot, blocked)
+    abi_changes = native_edges(found, wanted, dest, source, series, snapshot, blocked,
+                               settings.get("native_closure"))
     abi_changes.extend(["ghc", name, v] for name, (_, v) in ghc_pins.items() if (name, v) in found)
     if case["platform"]["series"] == "noble":
         names = {r["package"] for r in lock["dependencies"]}

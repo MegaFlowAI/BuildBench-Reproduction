@@ -22,6 +22,32 @@ from source_control import (archive_probe, common_archive, exact_repairs, kineti
 
 
 class Controls(unittest.TestCase):
+    def test_pinned_edges_require_real_parent_and_exact_file_without_live_index(self):
+        pin = dict(filename="pool/main/i/intel-processor-trace/libipt2_1_amd64.deb", sha256="1"*64)
+        contract = dict(amd64_only={"libipt2": pin}, requires=[["gdb", "2", "libipt2", "1"]])
+        def restore(blocked=(), arch="amd64"):
+            found = {("gdb", "2"): (dict(filename="gdb.deb"), "donor")}
+            return native_edges(found, list(found), Path("."), arch, "resolute",
+                                "20260315T010444Z", blocked, contract)
+        with patch("source_control.fields", return_value={"Depends": "libipt2 (>= 1)"}) as control, \
+                patch("source_control.snapshot_index", side_effect=AssertionError), \
+                patch("source_control.acquire_indexed", return_value=dict(sha256="1"*64, url="u")) as get:
+            self.assertEqual(restore(), [["gdb", "libipt2", "1"]])
+            self.assertEqual(get.call_args.args[2]["SHA256"], pin["sha256"])
+            with self.assertRaises(ValueError):
+                restore(arch="arm64")
+            with self.assertRaises(ValueError):
+                restore({pin["sha256"]})
+            get.return_value["sha256"] = "0"*64
+            with self.assertRaisesRegex(ValueError, "Cannot verify"):
+                restore()
+            pin["filename"] = "pool/main/i/intel-processor-trace/libipt2_2_amd64.deb"
+            with self.assertRaisesRegex(ValueError, "archive path"):
+                restore()
+            control.return_value = {"Depends": "libipt2 | alternative"}
+            with self.assertRaisesRegex(ValueError, "Native requirements"):
+                restore()
+
     def test_mirror_rejects_unpinned_recipes_and_changed_keys(self):
         with tempfile.TemporaryDirectory() as tmp:
             with self.assertRaisesRegex(ValueError, "verified mirror"):

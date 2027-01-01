@@ -1,5 +1,11 @@
 {
   "launchpad-jammy-amd64-arm64-libcvd-a731cdae1c71": {
+    "amd64_only": {
+      "libmfx1": {
+        "sha256": "e96dd02e49076837ba254ea2ce220b89063b4757ca0732290eabdee6a010142b",
+        "source": "intel-mediasdk"
+      }
+    },
     "source_run": 52917124827,
     "target_run": 52917124642,
     "pool_sha256": {
@@ -11,6 +17,28 @@
     ]
   },
   "launchpad-mantic-amd64-arm64-gloo-cuda-4c238c853c4d": {
+    "amd64_only": {
+      "libpsm-infinipath1": {
+        "sha256": "6e2d74017bd76df0a7b32800dec7aa30500b3af4ffc25c20d912188d9b1d588c",
+        "filename": "pool/universe/i/infinipath-psm/libpsm-infinipath1_3.3+20.604758e7-6.2_amd64.deb"
+      },
+      "libpsm2-2": {
+        "sha256": "cc90da2c70e0a402220c5d0fd92720db6c7fabc27f7c5003b24623b71cc22daf",
+        "filename": "pool/universe/libp/libpsm2/libpsm2-2_11.2.185-2_amd64.deb"
+      },
+      "libaccinj64-12.0": {
+        "sha256": "693e43c815aca818f0cd5f7f9f376837fc3060fbd725680dcb465e66e1bb32f6",
+        "filename": "pool/multiverse/n/nvidia-cuda-toolkit/libaccinj64-12.0_12.0.146~12.0.1-2_amd64.deb"
+      },
+      "libcuinj64-12.0": {
+        "sha256": "1083867c986657888c781711825e4b1ef0ba39a039aef9100ddd9f8011845c69",
+        "filename": "pool/multiverse/n/nvidia-cuda-toolkit/libcuinj64-12.0_12.0.146~12.0.1-2_amd64.deb"
+      },
+      "nvidia-profiler": {
+        "sha256": "2dfadd841fee1535e73979ddbee4a99acbf81d367922b36c5dd2b1c1404dae0c",
+        "filename": "pool/multiverse/n/nvidia-cuda-toolkit/nvidia-profiler_12.0.146~12.0.1-2_amd64.deb"
+      }
+    },
     "source_run": 52917124827,
     "target_run": 52917124642,
     "pool_sha256": {
@@ -26,6 +54,12 @@
     ]
   },
   "launchpad-noble-amd64-arm64-obs-time-source-04ee01f2e706": {
+    "amd64_only": {
+      "libvpl2": {
+        "sha256": "4c5a516490ae18219d938ef8717c4099003f17c1ae2360ba12deb11190eadd33",
+        "filename": "pool/universe/o/onevpl/libvpl2_2023.3.0-1_amd64.deb"
+      }
+    },
     "source_run": 52917124827,
     "target_run": 52917124642,
     "pool_sha256": {
@@ -38,6 +72,12 @@
     ]
   },
   "launchpad-resolute-amd64-arm64-debugedit-dd6b18a03257": {
+    "amd64_only": {
+      "libipt2": {
+        "sha256": "0113f73b628f0fdeb00bb0099268088e5bbbbd231d03d65d2dac60edb3cb57ea",
+        "filename": "pool/main/i/intel-processor-trace/libipt2_2.1.2-3_amd64.deb"
+      }
+    },
     "source_run": 52917124827,
     "target_run": 52917124642,
     "pool_sha256": {
@@ -49,6 +89,16 @@
     ]
   },
   "launchpad-resolute-amd64-arm64-sdpa-be248a545b17": {
+    "amd64_only": {
+      "libpsm2-2": {
+        "sha256": "7fbe20de69b19920a1e704b8a67ef49a75a1d5670d3db6a6cbfca9e7f15eb666",
+        "filename": "pool/universe/libp/libpsm2/libpsm2-2_11.2.185-2.1_amd64.deb"
+      },
+      "libze1": {
+        "sha256": "35f374c37c594ea407806a2cec68e3df8445a51b3c40524f5230f1b4752a4ca1",
+        "filename": "pool/universe/l/level-zero/libze1_1.26.2-1_amd64.deb"
+      }
+    },
     "source_run": 53030801177,
     "target_run": 53030782783,
     "pool_sha256": {
