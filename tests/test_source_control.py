@@ -333,13 +333,44 @@ class Controls(unittest.TestCase):
 
     def test_rebuild_is_locked_to_native_arch_and_version(self):
         for key, plan in PLANS.items():
-            case = dict(packages={plan["pins"][0]: plan["version"]},
+            case = dict(packages={plan["pins"][0]: plan.get("binary_version", plan["version"])},
                         architecture="arm64" if plan["arch"] == "amd64" else "amd64")
             self.assertEqual(recipe_for(case), key)
             with self.assertRaises(ValueError):
                 recipe_for({**case, "architecture": plan["arch"]})
             with self.assertRaises(ValueError):
                 recipe_for({**case, "packages": {plan["pins"][0]: "other-version"}})
+
+    def test_mingw_buildinfo_uses_source_version_and_binaries_use_gcc_version(self):
+        from hashlib import sha256
+        plan = PLANS["mingw28"]
+        case = read_json(Path(__file__).resolve().parents[1] / "cases.json")[
+            "launchpad-resolute-arm64-amd64-gdb-mingw-w64-3586e57f81c1"]
+        self.assertEqual(recipe_for(case), "mingw28")
+        self.assertEqual(plan["binary_version"], plan["builder_packages"]["gcc-15-source"] + "+28.3")
+        for name in plan["pins"]:
+            self.assertEqual(case["packages"][name], plan["binary_version"])
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            dest = root / "pool"
+            dest.mkdir()
+            (root / "source.sha256").write_text(f"{plan['sha256']}  gcc-mingw-w64_28.3.dsc\n")
+            (root / "compiler-control.txt").write_text("default\n")
+            (root / "build-packages.tsv").write_text("".join(
+                f"{name}\t{v}\n" for name, v in plan["builder_packages"].items()))
+            key = "gcc-mingw-w64-base", plan["binary_version"]
+            filename = f"{key[0]}_{key[1]}_arm64.deb"
+            (root / filename).write_bytes(b"test")
+            checksum = sha256(b"test").hexdigest()
+            (root / "gcc-mingw-w64_28.3_arm64.buildinfo").write_text(
+                f"Source: gcc-mingw-w64\nVersion: 28.3\nChecksums-Sha256:\n {checksum} 4 {filename}\n")
+            meta = dict(Source="gcc-mingw-w64 (28.2)", Package=key[0], Architecture="arm64", Version=key[1])
+            with patch("source_control.fields", return_value=meta):
+                with self.assertRaisesRegex(ValueError, "Unexpected rebuilt package"):
+                    rebuilt_pins(root, {key}, dest, set(), plan)
+                meta["Source"] = "gcc-mingw-w64 (28.3)"
+                pins = rebuilt_pins(root, {key}, dest, set(), plan)
+            self.assertEqual(pins[key][1], "rebuilt:gcc-mingw-w64_28.3.dsc")
 
     def test_repeated_native_builds_pin_every_output(self):
         for name in ("utils", "fmt", "selinux2", "selinux3", "unwind"):

@@ -703,7 +703,7 @@ def install_rebuilt(recipe, records, runtime, config):
         return {}
     if not set(names) <= set(recipe["pins"]):
         raise ValueError("Installation requested outside the rebuild plan")
-    pins = {name: recipe["version"] for name in names}
+    pins = {name: recipe.get("binary_version", recipe["version"]) for name in names}
     require_shared(pins, records, config)
     return {"shared_install": pins, "inventory_sha256": inventory(runtime, config)}
 
@@ -1250,11 +1250,12 @@ def rebuilt_pins(directory, missing, dest, blocked, recipe):
     if f"Source: {source}" not in info or f"Version: {version}" not in info:
         raise ValueError("Incorrect source build metadata")
     allowed = set(recipe["pins"])
+    binary_version = recipe.get("binary_version", version)
     found = {}
     for name, pin in sorted(missing):
-        if name not in allowed or pin != ("1:" if name == "bsdutils" else "") + version:
+        if name not in allowed or pin != ("1:" if name == "bsdutils" else "") + binary_version:
             continue
-        filename = f"{name}_{version}_{arch}.deb"
+        filename = f"{name}_{binary_version}_{arch}.deb"
         path = directory / filename
         checksum = digest(path)
         if checksum in blocked or f" {checksum} {path.stat().st_size} {filename}" not in info:
@@ -1263,6 +1264,7 @@ def rebuilt_pins(directory, missing, dest, blocked, recipe):
             raise ValueError("Rebuilt package differs from the frozen binary: " + filename)
         meta = fields(path, "Source", "Package", "Architecture", "Version")
         if (meta.get("Source", meta["Package"]).split()[0] != source or
+                (binary_version != version and meta.get("Source") != f"{source} ({version})") or
                 (meta["Package"], meta["Architecture"], meta["Version"]) != (name, arch, pin)):
             raise ValueError("Unexpected rebuilt package: " + filename)
         shutil.copyfile(path, dest / filename)

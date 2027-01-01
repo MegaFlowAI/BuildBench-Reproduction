@@ -10,9 +10,13 @@ snapshot=https://snapshot.ubuntu.com/ubuntu/$(jq -r .snapshot <<< "$plan")
 suite=$(jq -r .suite <<< "$plan")
 source=$(jq -r .source <<< "$plan")
 version=$(jq -r .version <<< "$plan")
+binary_version=$(jq -r '.binary_version // .version' <<< "$plan")
 jobs=$(jq -r .jobs <<< "$plan")
 control=$(jq -r '.compiler_control // "default"' <<< "$plan")
 proposed=none
+if jq -e '.proposed == true' <<< "$plan" >/dev/null; then
+    proposed=$suite-proposed
+fi
 if [[ ${REBUILD_PROFILE:-} == paired-builder-rebuild || ${REBUILD_PROFILE:-} == source-history-builder-rebuild ]]; then
     suite=$(jq -er '.alternate_builder.suite' <<< "$plan")
     if jq -e '.alternate_builder.snapshot' <<< "$plan" >/dev/null; then
@@ -36,7 +40,7 @@ tmp=$(mktemp -d)
 python3 scripts/rebuild_pins.py "$recipe" "$tmp/inputs" "${REBUILD_PROFILE:-}"
 if [[ "$proposed" != none ]]; then
     printf 'deb %s %s main universe\n' "$snapshot" "$proposed" > "$tmp/inputs/proposed.list"
-    jq -er '.alternate_builder.packages | to_entries[] | "\(.key)=\(.value)"' \
+    jq -er '(.alternate_builder.packages // .builder_packages) | to_entries[] | "\(.key)=\(.value)"' \
         <<< "$plan" > "$tmp/inputs/proposed.pins"
 fi
 cd "$tmp"
@@ -83,7 +87,18 @@ runuser -u builder -- bash -ec '
         export CMAKE_TOOLCHAIN_FILE="$HOME/hip-options.cmake"
         echo "set(__HIP_ENABLE_PCH OFF CACHE BOOL \"Build without embedded device PCH\")" > "$CMAKE_TOOLCHAIN_FILE"
     fi
-    dpkg-buildpackage -B -us -uc -j"$1"
+    if dpkg-buildpackage -B -us -uc -j"$1"; then
+        :
+    else
+        status=$?
+        # Keep the compiler probe diagnostic even if mmdebstrap removes the failed chroot.
+        for file in build/*/*/libgcc/config.log; do
+            [[ -f "$file" ]] || continue
+            echo "=== $file ==="
+            grep -F -B 4 -A 25 "checking for suffix of object files" "$file" || true
+        done
+        exit "$status"
+    fi
     if [[ "$2" == -D__HIP_ENABLE_PCH=OFF ]]; then
         grep -Fx "__HIP_ENABLE_PCH:BOOL=OFF" obj-aarch64-linux-gnu/CMakeCache.txt
     fi
@@ -97,7 +112,7 @@ sudo mmdebstrap --variant=buildd --include=ca-certificates,fakeroot,passwd,util-
     "$suite" "$tmp/root" "$snapshot"
 sudo cp root/var/lib/{build-packages.tsv,actual-builder.txt} "root/home/builder/${source}_${version}_${arch}."{buildinfo,changes} "$out/"
 while read -r name; do
-    sudo cp "root/home/builder/${name}_${version}_${arch}.deb" "$out/"
+    sudo cp "root/home/builder/${name}_${binary_version}_${arch}.deb" "$out/"
 done < <(jq -r '.pins[]' <<< "$plan")
 (cd "$out" && sha256sum *.deb > packages.sha256)
 if jq -e 'has("binary_sha256")' <<< "$plan" >/dev/null; then

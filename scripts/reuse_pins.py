@@ -48,7 +48,8 @@ def unpack(stream, digest, plan, binaries, dest):
     prefix = plan["source"] + suffix
     allowed = {"actual-builder.txt", "compiler-control.txt", "build-packages.tsv",
                "source.sha256", "packages.sha256", prefix + ".buildinfo", prefix + ".changes"}
-    allowed.update(name + suffix + ".deb" for name in plan["pins"])
+    binary_version = plan.get("binary_version", plan["version"])
+    allowed.update(f"{name}_{binary_version}_{plan['arch']}.deb" for name in plan["pins"])
     with zipfile.ZipFile(stream) as archive:
         names = archive.namelist()
         if ("rebuild-origin.json" in names or len(names) != len(set(names))

@@ -30,7 +30,7 @@ def build_recipe(plan, profile):
 def recipe_for(case):
     hits = [key for key, plan in PLANS.items()
             if plan["arch"] != case["architecture"]
-            and case["packages"].get(plan["pins"][0]) == plan["version"]]
+            and case["packages"].get(plan["pins"][0]) == plan.get("binary_version", plan["version"])]
     if len(hits) != 1:
         raise ValueError(f"Expected exactly one dependency rebuild recipe, found {hits}")
     return hits[0]
