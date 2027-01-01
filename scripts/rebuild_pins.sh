@@ -31,7 +31,7 @@ if [[ ${REBUILD_PROFILE:-} == paired-builder-rebuild || ${REBUILD_PROFILE:-} == 
     control=default
 fi
 case "$arch:$source:$control" in
-    *:*:default|arm64:libunwind:-mno-outline-atomics|arm64:rocm-hipamd:-D__HIP_ENABLE_PCH=OFF) ;;
+    *:*:default|arm64:libunwind:-mno-outline-atomics|arm64:rocm-hipamd:-D__HIP_ENABLE_PCH=OFF|arm64:gcc-mingw-w64:strip-target-mbranch-protection-none) ;;
     *) echo "Unexpected dependency compiler control" >&2; exit 1 ;;
 esac
 keyring=/usr/share/keyrings/ubuntu-archive-keyring.gpg
@@ -81,7 +81,31 @@ runuser -u builder -- bash -ec '
         # Inline atomics in this dependency only. The evaluated project runs in a separate job.
         export DEB_CFLAGS_APPEND="$2" DEB_CXXFLAGS_APPEND="$2"
         dpkg-buildflags --get CFLAGS | grep -F -- "$2"
-    elif [[ "$2" == -D__HIP_ENABLE_PCH=OFF ]]; then
+    elif [[ "$2" == strip-target-mbranch-protection-none ]]; then
+        # debian/rules requests hardening=-all for MinGW target libraries.
+        # Only ARM dpkg emits this negative switch, which xgcc cannot parse.
+        # Check all host flags remain identical and the target loses exactly that token.
+        host_options="hardening=+all,-format,-pie"
+        target_options="hardening=-all qa=-bug-implicit-func,-elfpackagemetadata"
+        bad=-mbranch-protection=none
+        for flag in CFLAGS CPPFLAGS CXXFLAGS FCFLAGS FFLAGS LDFLAGS; do
+            host=$(DEB_BUILD_MAINT_OPTIONS="$host_options" dpkg-buildflags --get "$flag")
+            before=$(DEB_BUILD_MAINT_OPTIONS="$target_options" dpkg-buildflags --get "$flag")
+            if [[ "$flag" == CFLAGS ]]; then
+                [[ " $before " == *" $bad "* ]] || exit 1
+            fi
+            export "DEB_${flag}_STRIP=$bad"
+            [[ "$host" == "$(DEB_BUILD_MAINT_OPTIONS="$host_options" dpkg-buildflags --get "$flag")" ]] || exit 1
+            after=$(DEB_BUILD_MAINT_OPTIONS="$target_options" dpkg-buildflags --get "$flag")
+            expected=()
+            read -ra tokens <<< "$before"
+            for token in "${tokens[@]}"; do
+                if [[ "$token" != "$bad" ]]; then expected+=("$token"); fi
+            done
+            [[ "${expected[*]}" == "$after" ]] || exit 1
+            echo "MinGW $flag host unchanged, target before: $before"
+            echo "MinGW $flag target after: $after"
+        done
         # HIP exposes this option for building without the embedded device PCH.
         # Use the initial CMake cache only for this dependency build.
         export CMAKE_TOOLCHAIN_FILE="$HOME/hip-options.cmake"

@@ -355,7 +355,7 @@ class Controls(unittest.TestCase):
             dest = root / "pool"
             dest.mkdir()
             (root / "source.sha256").write_text(f"{plan['sha256']}  gcc-mingw-w64_28.3.dsc\n")
-            (root / "compiler-control.txt").write_text("default\n")
+            (root / "compiler-control.txt").write_text(plan["compiler_control"] + "\n")
             (root / "build-packages.tsv").write_text("".join(
                 f"{name}\t{v}\n" for name, v in plan["builder_packages"].items()))
             key = "gcc-mingw-w64-base", plan["binary_version"]
