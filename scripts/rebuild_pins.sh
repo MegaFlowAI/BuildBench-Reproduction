@@ -36,6 +36,8 @@ tmp=$(mktemp -d)
 python3 scripts/rebuild_pins.py "$recipe" "$tmp/inputs" "${REBUILD_PROFILE:-}"
 if [[ "$proposed" != none ]]; then
     printf 'deb %s %s main universe\n' "$snapshot" "$proposed" > "$tmp/inputs/proposed.list"
+    jq -er '.alternate_builder.packages | to_entries[] | "\(.key)=\(.value)"' \
+        <<< "$plan" > "$tmp/inputs/proposed.pins"
 fi
 cd "$tmp"
 cp inputs/SHA256SUMS "$out/source.sha256"
@@ -50,8 +52,19 @@ if [[ "$3" != none ]]; then
     cp proposed.list /etc/apt/sources.list.d/rebuild-proposed.list
     apt-get update
     extra=(-t "$3")
+    # build-dep accepts the preinstalled release libc even when the record
+    # requires its proposed revision. Install the exact versions explicitly.
+    mapfile -t pins < proposed.pins
+    apt-get -y --no-install-recommends "${extra[@]}" install "${pins[@]}"
 fi
 apt-get -y --no-install-recommends --arch-only "${extra[@]}" build-dep ./*.dsc
+if [[ "$3" != none ]]; then
+    for pin in "${pins[@]}"; do
+        actual=$(dpkg-query -W -f='${Version}' "${pin%%=*}")
+        printf 'Builder pin %s=%s\n' "${pin%%=*}" "$actual"
+        [[ "$actual" == "${pin#*=}" ]]
+    done
+fi
 useradd -m builder
 dpkg-query -W > /var/lib/build-packages.tsv
 (. /etc/os-release; printf '%s\n' "$VERSION_CODENAME"; gcc -dumpfullversion) > /var/lib/actual-builder.txt
