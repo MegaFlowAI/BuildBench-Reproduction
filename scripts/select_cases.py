@@ -240,7 +240,7 @@ if runtime_profile == "native-replay":
     shared_profiles = {"paired-pool", "native-750m", "paired-rebuild"}
     allowed = shared_profiles | {"paired-archive", "source-history-auto",
                "source-serial-probe", "source-setup-probe", "source-native-probe",
-               "source-ssl-dev-probe", "source-no-lto-probe", "source-pins-probe",
+               "source-ssl-dev-probe", "source-ssl-dev-rebuild", "source-no-lto-probe", "source-pins-probe",
                "source-gnat-link-probe"}
     for cid, entry in replay.items():
         if (cid not in CASES or entry["profile"] not in allowed or
@@ -291,7 +291,11 @@ for case in selected_ids:
         row["recipe"] = recipe_for(CASES[case])
         build_recipe(PLANS[row["recipe"]], row.get("profile", runtime_profile))
         if runtime_profile == "native-replay" and PLANS[row["recipe"]].get("compiler_control"):
-            raise SystemExit(f"Dependency compiler controls require explicit selection: {case}")
+            plan = PLANS[row["recipe"]]
+            if not (side == "source" and row["profile"] == "source-ssl-dev-rebuild"
+                    and replay[case].get("dependency_compiler_control") == plan["compiler_control"]
+                    and plan.get("binary_sha256")):
+                raise SystemExit(f"Dependency compiler controls require explicit selection: {case}")
     matrix.append(row)
 if len(matrix) > 256:
     raise SystemExit("矩阵超过 GitHub Actions 256 个 job 的上限")

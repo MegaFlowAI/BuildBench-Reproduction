@@ -114,6 +114,7 @@ class Controls(unittest.TestCase):
         plan = PLANS["unwind"]
         alt = build_recipe(plan, "paired-builder-rebuild")
         self.assertNotIn("compiler_control", alt)
+        self.assertNotIn("binary_sha256", alt)
         self.assertEqual(plan["compiler_control"], "-mno-outline-atomics")
         for name in ("snapshot", "suite", "sha256", "pins", "arch", "version"):
             self.assertEqual(plan[name], alt[name])
@@ -150,7 +151,7 @@ class Controls(unittest.TestCase):
                 recipe_for({**case, "packages": {plan["pins"][0]: "other-version"}})
 
     def test_repeated_native_builds_pin_every_output(self):
-        for name in ("utils", "fmt", "selinux2", "selinux3"):
+        for name in ("utils", "fmt", "selinux2", "selinux3", "unwind"):
             plan = PLANS[name]
             expected = {f"{pkg}_{plan['version']}_{plan['arch']}.deb" for pkg in plan["pins"]}
             self.assertEqual(set(plan["binary_sha256"]), expected)

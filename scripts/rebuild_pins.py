@@ -19,6 +19,8 @@ def build_recipe(plan, profile):
         raise ValueError("No alternate builder recorded for this dependency")
     recipe = dict(plan, builder=plan["alternate_builder"])
     recipe.pop("compiler_control", None)
+    # The Plucky control and the separate Focal compiler produce different bytes.
+    recipe.pop("binary_sha256", None)
     return recipe
 
 

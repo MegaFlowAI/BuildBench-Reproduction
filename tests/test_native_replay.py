@@ -123,7 +123,13 @@ class NativeReplayTests(unittest.TestCase):
                     expected = "auto"
                 self.assertEqual(row["profile"], expected)
                 self.assertNotIn("recipe", auto[cid])
-                if expected == "paired-rebuild":
+                if expected == "source-ssl-dev-rebuild":
+                    self.assertEqual(side, "source")
+                    plan = json.loads((ROOT / "scripts/rebuild-pins.json").read_text())[row["recipe"]]
+                    self.assertEqual(plan["compiler_control"], catalog[cid]["dependency_compiler_control"])
+                    self.assertTrue(plan["binary_sha256"])
+                    self.assertEqual(plan["arch"], cid.split("-")[2])
+                elif expected == "paired-rebuild":
                     plan = json.loads((ROOT / "scripts/rebuild-pins.json").read_text())[row["recipe"]]
                     self.assertNotIn("compiler_control", plan)
                     self.assertEqual(plan["arch"], cid.split("-")[2])
