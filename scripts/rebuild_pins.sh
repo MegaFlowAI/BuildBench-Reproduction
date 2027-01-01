@@ -94,7 +94,13 @@ if [[ "$2" == native-gcc12-c-cxx ]]; then
         mount --bind /dev/pts/ptmx /dev/ptmx
         trap 'umount /dev/ptmx; umount /dev/pts' EXIT
     fi
-    runuser -u builder -- expect -c 'spawn /usr/bin/true; exit [lindex [wait] 3]'
+    runuser -u builder -- expect -c '
+        if {[catch {spawn /bin/true; set status [wait]} why]} {
+            puts stderr $why
+            exit 1
+        }
+        exit [lindex $status 3]
+    '
     # Exercise a real native debug session before an expensive GCC build.
     # Fail closed on a timeout, or if GDB cannot launch the program.
     runuser -u builder -- bash -ec '
@@ -185,15 +191,19 @@ runuser -u builder -- bash -ec '
 SH
 builder=(mmdebstrap)
 include=ca-certificates,fakeroot,passwd,util-linux
+enter='chroot "$1"'
 if [[ "$control" == native-gcc12-c-cxx ]]; then
     builder=(unshare --mount --propagation private mmdebstrap)
     include+=,mount
+    # mmdebstrap presents a read-only procfs. GDB cannot place a breakpoint
+    # in its own child there. Mount procfs for only this build's PID namespace.
+    enter='unshare --mount --pid --fork --propagation private --mount-proc="$1/proc" chroot "$1"'
 fi
 sudo "${builder[@]}" --variant=buildd --include="$include" \
     --components=main,universe --architectures="$arch" --keyring="$keyring" \
     --aptopt='Acquire::Retries "4"' --aptopt='Acquire::Languages "none"' \
     --customize-hook="copy-in $tmp/inputs /tmp" \
-    --customize-hook="chroot \"\$1\" bash /tmp/inputs/build.sh $jobs $control $proposed" \
+    --customize-hook="$enter bash /tmp/inputs/build.sh $jobs $control $proposed" \
     "$suite" "$tmp/root" "$snapshot"
 sudo cp root/var/lib/{build-packages.tsv,actual-builder.txt} "root/home/builder/${source}_${version}_${arch}."{buildinfo,changes} "$out/"
 while read -r name; do
