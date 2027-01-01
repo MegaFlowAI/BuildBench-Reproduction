@@ -20,6 +20,10 @@ on:
         description: "仅重新配对时填写已有源端运行 ID。须选 source 并填写 target_run，不启动构建。"
         type: string
         required: false
+      rebuild_run:
+        description: "单例 source 对照可复用 main 上已核验的同一组重建依赖。填原始重建运行 ID。"
+        type: string
+        required: false
       patch_pr:
         description: "可选：公开 PR 编号（只填数字，例如 12），要求上面的 selection 只填一个 case ID。"
         type: string
@@ -53,6 +57,7 @@ jobs:
         env:
           SELECTION: ${{ inputs.selection || 'all-200' }}
           SOURCE_RUN: ${{ inputs.source_run }}
+          REBUILD_RUN: ${{ inputs.rebuild_run }}
           TARGET_RUN: ${{ inputs.target_run }}
           PATCH_PR: ${{ inputs.patch_pr }}
           RUNNER_UBUNTU: ${{ inputs.runner_ubuntu || 'auto' }}
@@ -64,6 +69,10 @@ jobs:
             bash -n "$script"
           done
           matrix=$(python3 scripts/select_cases.py "$SELECTION" "$RUNNER_UBUNTU" "$RUNTIME_PROFILE" "$BUILD_SIDE")
+          if [[ -n "$REBUILD_RUN" ]]; then
+            [[ "$BUILD_SIDE" == source && -z "$SOURCE_RUN" && -z "$PATCH_PR" && "$REBUILD_RUN" =~ ^[1-9][0-9]*$ ]]
+            jq -e --arg cid "$SELECTION" '(.include | length == 1) and .include[0].case == $cid and .include[0].recipe' <<< "$matrix"
+          fi
           if [[ -n "$SOURCE_RUN" ]]; then
             [[ "$BUILD_SIDE" == source && "$SOURCE_RUN" =~ ^[1-9][0-9]*$ && "$TARGET_RUN" =~ ^[1-9][0-9]*$ ]]
           fi
@@ -76,6 +85,9 @@ jobs:
           printf 'rebuilds=%s\n' "$rebuilds" >> "$GITHUB_OUTPUT"
           printf 'has_rebuilds=%s\n' "$(jq '.include | length > 0' <<< "$rebuilds")" >> "$GITHUB_OUTPUT"
   rebuild:
+    permissions:
+      contents: read
+      actions: read
     needs: select
     if: inputs.side == 'source' && inputs.source_run == '' && needs.select.outputs.has_rebuilds == 'true'
     strategy:
@@ -88,10 +100,19 @@ jobs:
         with:
           persist-credentials: false
       - name: 从 Ubuntu 签名快照重建缺失的同版原生依赖
+        if: inputs.rebuild_run == ''
         env:
           RECIPE: ${{ matrix.recipe }}
           REBUILD_PROFILE: ${{ inputs.runtime_profile }}
         run: bash scripts/rebuild_pins.sh "$RECIPE" "$RUNNER_TEMP/rebuilt-pins"
+      - name: 核验并复用原运行的重建依赖
+        if: inputs.rebuild_run != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REBUILD_RUN: ${{ inputs.rebuild_run }}
+          MATRIX: ${{ needs.select.outputs.matrix }}
+          REBUILD_PROFILE: ${{ inputs.runtime_profile }}
+        run: python3 scripts/reuse_pins.py "$RUNNER_TEMP/rebuilt-pins"
       - uses: actions/upload-artifact@v4
         with:
           name: pins-${{ matrix.recipe }}-${{ github.run_attempt }}

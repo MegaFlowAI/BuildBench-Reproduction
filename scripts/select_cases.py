@@ -267,6 +267,13 @@ elif runtime_profile in {"source-mode-probe", "source-archive-probe", "source-fu
                        "source-gnat-link-probe", "source-history-auto", "source-history-builder-rebuild"}:
     if side != "source":
         raise SystemExit("Source probes are restricted to source controls")
+    if runtime_profile == "source-history-builder-rebuild":
+        history = read_json(ROOT / "cases/source-build-history.json")
+        for cid in selected_ids:
+            entry = history.get(cid, {})
+            if (entry.get("status") != "successful" or entry.get("mode") != "-B"
+                    or CASES[cid]["mode"] != "-b"):
+                raise SystemExit(f"Expected successful arch-only source and full target: {cid}")
 elif runtime_profile not in {"auto", "paired-pool", "paired-archive", *REBUILD_PROFILES, "paired-native", "paired-native-4",
                              "paired-native-buildd", "paired-native-archive", "paired-native-one-cpu",
                              "paired-native-cpu0", "paired-native-cpu0-1", "paired-native-cpu0-2",

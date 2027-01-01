@@ -170,6 +170,9 @@ def check_counter_window(case_id, reading, env):
 def collect(case_id, work, bundle):
     dest = work / "evidence"
     dest.mkdir(exist_ok=True)
+    origin = work / "rebuilt-pins/rebuild-origin.json"
+    if origin.is_file():
+        shutil.copyfile(origin, dest / origin.name)
     for pattern in ("*.json", "*.exit", "validator-*.log", "effective-buildconfig-*.txt", "effective-recipe-*.dsc", "go-test-runtime.txt"):
         for path in work.glob(pattern):
             shutil.copyfile(path, dest / path.name)

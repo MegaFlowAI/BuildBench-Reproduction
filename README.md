@@ -47,6 +47,8 @@
 | `source-history-auto` | 仅限有源端成功记录的用例。按原生历史日志选择 `-B` 或 `-b`，同步解析对应依赖，按可用记录恢复版本和构建用户 | 作为历史对照单列。汇总的 `native_build_succeeded` 统计已验证的原生包成功例数，`matched` 仅统计无例外通过数 |
 | `paired-pool` | 两端同时补齐同版 LLVM、PCI 或 t64 等原生依赖，不覆盖旧版本。[按架构冻结的依赖](scripts/native-closures.json)记录完整依赖池摘要、必需依赖关系和 AMD64 专属包的 SHA256。专属包直接按锁下载，核对版本、架构和父包控制字段，不实时查询 Packages 索引 | 需两端重跑并通过原有配对检查。仅 AMD64 需要的额外依赖仍计入 `conditions_differ` |
 | `paired-builder-rebuild` | 为 `libkdegames` 单独使用 Ubuntu Focal 原始发行仓和 GCC 9 构建 ARM64 的 libunwind。两端被测项目仍在 Plucky 构建 | 校验 Debian Trixie 签名索引，所有源码文件须与[此前 Ubuntu 签名索引核实的清单](https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/53082135427)逐项同名同摘要。保存工具链版本并将通过结果单列为 `paired_dependency_builder_control` |
+| `paired-builder-rebuild` 用于 mpi4py | 从 Noble 签名索引取 HIP 5.7.1-3 源码，在 Oracular 20240731T123000Z 快照重建 ARM64 包。核实 GCC、Clang、libc6-dev 版本和两端 chroot 实装版本 | [ARM64](https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/53111088290) 和 [AMD64](https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/53111083762) 完整构建均在生成文档时失败 |
+| `source-history-builder-rebuild` | 使用原始 .dsc 和同一重建方案，按[官方源端记录](https://launchpad.net/ubuntu/+source/mpi4py/3.1.5-6/+build/28428394)运行 `-B` | 仅作范围对照。单例 source 可填 `rebuild_run` 复用同一用例在 main 首次尝试中已验证安装的重建包。检查工作流来源、构建器、证据、包摘要并保存 `rebuild-origin.json`。原始产物过期或不一致时停止，不自动替换 |
 | `paired-native-rebuild` | 两端沿用冻结版本并重建源端缺失依赖，关闭重放用的调度和测试辅助设置 | 用于检查去掉干预后目标错误能否自然重现。例如 `qtcontacts-sqlite` 在两端均不加载延时库 |
 | `paired-native` | 沿用冻结版本、历史构建模式和并行度，两端均移除目标端调度、资源限制和测试辅助设置 | 必须重新验证目标错误。目标端成功属于 `unexpected_success` |
 | `paired-native-glib` | `libgovirt` 双端绑定到逻辑核 0，将官方日志的 GLib 种子和 `MALLOC_PERTURB_` 传给唯一的 Meson 测试套件 | 保留所有测试和原始并行度，不干预监听线程 |
