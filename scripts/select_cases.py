@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 
 from pilot import ROOT, pilots, case_path, read_json
+from rebuild_pins import recipe_for
 
 CASES = json.loads((ROOT / "cases.json").read_text(encoding="utf-8"))
 RUNNERS = {
@@ -246,12 +247,6 @@ if runtime_profile == "native-replay":
                 (entry["profile"] == "native-750m" and "native-750m" not in (CASES[cid].get("variants") or {})) or
                 not isinstance(entry.get("source_run"), int) or entry["source_run"] <= 0):
             raise SystemExit(f"Invalid native replay entry: {cid}")
-elif runtime_profile == "paired-rebuild":
-    for cid in selected_ids:
-        case = CASES[cid]
-        if (case["suite"] != "oracular" or case["architecture"] != "arm64" or
-                case["packages"].get("util-linux") != "2.39.3-9ubuntu10"):
-            raise SystemExit("Expected the missing Oracular AMD64 utility binaries")
 elif runtime_profile == "paired-binary-probe":
     history = read_json(ROOT / "cases/source-build-history.json")
     for cid in selected_ids:
@@ -265,7 +260,7 @@ elif runtime_profile in {"source-mode-probe", "source-archive-probe", "source-fu
                        "source-gnat-link-probe", "source-history-auto"}:
     if side != "source":
         raise SystemExit("Source probes are restricted to source controls")
-elif runtime_profile not in {"auto", "paired-pool", "paired-archive", "paired-native", "paired-native-4",
+elif runtime_profile not in {"auto", "paired-pool", "paired-archive", "paired-rebuild", "paired-native", "paired-native-4",
                              "paired-native-buildd", "paired-native-archive", "paired-native-one-cpu",
                              "paired-native-cpu0", "paired-native-cpu0-1", "paired-native-cpu0-2",
                              "paired-native-cpu0-serial"}:
@@ -287,6 +282,8 @@ for case in selected_ids:
             raise SystemExit(f"Inconsistent migration direction: {case}")
         arch = native[platform["source_arch"]]
     row = {"case": case, "runner": RUNNERS[ubuntu][arch]}
+    if runtime_profile == "paired-rebuild":
+        row["recipe"] = recipe_for(CASES[case])
     if runtime_profile == "native-replay":
         profile = replay.get(case, {}).get("profile", "auto")
         # Share additive ABI siblings and the verified CPU quota. Archive replacements, source

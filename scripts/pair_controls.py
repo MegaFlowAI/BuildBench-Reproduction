@@ -7,7 +7,8 @@ import re
 import sys
 
 from pilot import case_path, read_json
-from source_control import ARCH, REBUILD_DSC, plan
+from source_control import ARCH, plan
+from rebuild_pins import PLANS
 
 
 def load(folder, name):
@@ -44,17 +45,18 @@ def verified_rebuild(folder, settings, lock):
     rebuilt = load(folder, "rebuilt-dependencies.json")
     if settings.get("runtime_profile") != "paired-rebuild":
         return 0 if not rebuilt else None
-    if (not isinstance(rebuilt, list) or not rebuilt or
-            settings.get("rebuilt_dependency_source") != REBUILD_DSC):
+    recipe = next((p for p in PLANS.values() if p["sha256"] == settings.get("rebuilt_dependency_source")), None)
+    if not isinstance(rebuilt, list) or not rebuilt or not recipe:
         return None
     origins = load(folder, "source-dependencies.json").get("origins", {})
     expected = {name for name, value in origins.items() if value.startswith("rebuilt:")}
     if len(expected) != len(rebuilt) or expected != {r.get("filename") for r in rebuilt}:
         return None
     for row in rebuilt:
-        if (row not in lock.get("dependencies", []) or row.get("arch") != "amd64" or
+        if (row not in lock.get("dependencies", []) or row.get("arch") != recipe["arch"] or
+                row.get("package") not in recipe["pins"] or
                 not re.fullmatch("[0-9a-f]{64}", row.get("sha256", "")) or
-                origins[row["filename"]] != "rebuilt:util-linux_2.39.3-9ubuntu10.dsc"):
+                origins[row["filename"]] != f"rebuilt:{recipe['source']}_{recipe['version']}.dsc"):
             return None
     return len(rebuilt)
 

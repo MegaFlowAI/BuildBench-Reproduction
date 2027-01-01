@@ -16,6 +16,7 @@ from urllib.request import Request, urlopen
 
 from frozen_release import download, frozen_cases
 from pilot import ROOT, digest, read_json
+from rebuild_pins import PLANS, recipe_for
 from ubuntu_archive import LAUNCHPAD, SNAPSHOT, snapshot_index, acquire as acquire_indexed
 
 ARCH = {"x86_64": "amd64", "aarch64": "arm64"}
@@ -672,9 +673,10 @@ def extend(root, runtime, work):
         raise ValueError("Duplicate shared pin source")
     pins.update(companions)
     if state["runtime_profile"] == "paired-rebuild":
-        if (spec["series"], source, target) != ("oracular", "amd64", "arm64"):
+        recipe = PLANS[recipe_for(read_json(ROOT / "cases.json")[cid])]
+        if source != recipe["arch"]:
             raise ValueError("Unexpected native rebuild direction")
-        state["rebuilt_dependency_source"] = REBUILD_DSC
+        state["rebuilt_dependency_source"] = recipe["sha256"]
     elif not pins and not state.get("archive_replacements") and not contract:
         raise ValueError("No supported pool extension for this case")
     additions = []
@@ -825,38 +827,34 @@ def restore_full_build(case, source, runtime, build, snapshot, lock, found, want
         return dict(reference=ref, added=added, removed=removed, not_in_pool=missing)
 
 
-REBUILD_DSC = "f39e51f19b09d679909840be5ba368cfa253693b48a6cffdf499245d5be635ec"
-
-
-def rebuilt_pins(directory, missing, dest, blocked):
+def rebuilt_pins(directory, missing, dest, blocked, recipe):
     """Import only native pins missing from the official pool, from this workflow's source build."""
-    version = "2.39.3-9ubuntu10"
-    dsc = f"util-linux_{version}.dsc"
-    if f"{REBUILD_DSC}  {dsc}" not in (directory / "source.sha256").read_text().splitlines():
+    source, version, arch = recipe["source"], recipe["version"], recipe["arch"]
+    dsc = f"{source}_{version}.dsc"
+    if f"{recipe['sha256']}  {dsc}" not in (directory / "source.sha256").read_text().splitlines():
         raise ValueError("Unexpected source digest for rebuilt packages")
-    info = (directory / f"util-linux_{version}_amd64.buildinfo").read_text().splitlines()
-    if "Source: util-linux" not in info or f"Version: {version}" not in info:
+    info = (directory / f"{source}_{version}_{arch}.buildinfo").read_text().splitlines()
+    if f"Source: {source}" not in info or f"Version: {version}" not in info:
         raise ValueError("Incorrect source build metadata")
-    allowed = set("bsdextrautils bsdutils libblkid-dev libblkid1 libfdisk1 libmount-dev libmount1 "
-                  "libsmartcols1 libuuid1 mount util-linux uuid-dev uuid-runtime".split())
+    allowed = set(recipe["pins"])
     found = {}
     for name, pin in sorted(missing):
         if name not in allowed or pin != ("1:" if name == "bsdutils" else "") + version:
             continue
-        filename = f"{name}_{version}_amd64.deb"
+        filename = f"{name}_{version}_{arch}.deb"
         path = directory / filename
         checksum = digest(path)
         if checksum in blocked or f" {checksum} {path.stat().st_size} {filename}" not in info:
             raise ValueError("Rebuilt package not verified by buildinfo: " + filename)
         meta = fields(path, "Source", "Package", "Architecture", "Version")
-        if (meta.get("Source", meta["Package"]).split()[0] != "util-linux" or
-                (meta["Package"], meta["Architecture"], meta["Version"]) != (name, "amd64", pin)):
+        if (meta.get("Source", meta["Package"]).split()[0] != source or
+                (meta["Package"], meta["Architecture"], meta["Version"]) != (name, arch, pin)):
             raise ValueError("Unexpected rebuilt package: " + filename)
         shutil.copyfile(path, dest / filename)
-        found[name, pin] = (dict(package=name, version=pin, arch="amd64", filename=filename,
+        found[name, pin] = (dict(package=name, version=pin, arch=arch, filename=filename,
                                  sha256=checksum), "rebuilt:" + dsc)
     if not found:
-        raise ValueError("No missing util-linux pins for this control")
+        raise ValueError(f"No missing {source} pins for this control")
     return found
 
 
@@ -903,9 +901,10 @@ def prepare(root, runtime, work):
     # A single transient 429/5xx can otherwise invalidate an entire pool.
     settings = read_json(work / "runtime-settings.json")
     if settings.get("runtime_profile") == "paired-rebuild":
-        if source != "amd64" or series != "oracular" or settings.get("rebuilt_dependency_source") != REBUILD_DSC:
+        recipe = PLANS[recipe_for(read_json(ROOT / "cases.json")[cid])]
+        if source != recipe["arch"] or settings.get("rebuilt_dependency_source") != recipe["sha256"]:
             raise ValueError("Unexpected dependency rebuild")
-        rebuilt = rebuilt_pins(work / "oracular-pins", wanted.keys() - found.keys(), dest, blocked)
+        rebuilt = rebuilt_pins(work / "rebuilt-pins", wanted.keys() - found.keys(), dest, blocked, recipe)
         save(work / "rebuilt-dependencies.json", [item for item, _ in rebuilt.values()])
         found.update(rebuilt)
     probe = settings.get("runtime_profile") in {

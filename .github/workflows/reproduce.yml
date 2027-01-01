@@ -43,6 +43,7 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       matrix: ${{ steps.cases.outputs.matrix }}
+      rebuilds: ${{ steps.cases.outputs.rebuilds }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -68,21 +69,34 @@ jobs:
             [[ "$PATCH_PR" =~ ^[1-9][0-9]*$ ]]
           fi
           printf 'matrix=%s\n' "$matrix" >> "$GITHUB_OUTPUT"
-      - name: 从 Ubuntu 签名快照重建缺失的 AMD64 依赖
-        if: inputs.side == 'source' && inputs.source_run == '' && inputs.runtime_profile == 'paired-rebuild'
-        timeout-minutes: 45
-        run: bash scripts/rebuild_oracular.sh "$RUNNER_TEMP/oracular-pins"
-      - uses: actions/upload-artifact@v4
-        if: inputs.side == 'source' && inputs.source_run == '' && inputs.runtime_profile == 'paired-rebuild'
+          rebuilds=$(jq -c '{"include": [.include[] | select(.recipe) | {recipe, runner}] | unique_by(.recipe)}' <<< "$matrix")
+          printf 'rebuilds=%s\n' "$rebuilds" >> "$GITHUB_OUTPUT"
+  rebuild:
+    needs: select
+    if: inputs.side == 'source' && inputs.source_run == '' && inputs.runtime_profile == 'paired-rebuild'
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.select.outputs.rebuilds) }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
         with:
-          name: oracular-pins-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/oracular-pins
+          persist-credentials: false
+      - name: 从 Ubuntu 签名快照重建缺失的同版原生依赖
+        env:
+          RECIPE: ${{ matrix.recipe }}
+        run: bash scripts/rebuild_pins.sh "$RECIPE" "$RUNNER_TEMP/rebuilt-pins"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pins-${{ matrix.recipe }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/rebuilt-pins
           if-no-files-found: error
           retention-days: 30
   build:
     name: build (${{ matrix.case }})
-    needs: select
-    if: inputs.source_run == ''
+    needs: [select, rebuild]
+    if: "!cancelled() && needs.select.result == 'success' && inputs.source_run == ''"
     strategy:
       fail-fast: false
       max-parallel: 20
@@ -107,8 +121,8 @@ jobs:
       - uses: actions/download-artifact@v4
         if: inputs.side == 'source' && inputs.runtime_profile == 'paired-rebuild'
         with:
-          name: oracular-pins-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/buildbench-work/oracular-pins
+          name: pins-${{ matrix.recipe }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/buildbench-work/rebuilt-pins
       - name: 记录机器环境并校验官方输入
         env:
           BUNDLE: ${{ runner.temp }}/buildbench-bundle
