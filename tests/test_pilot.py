@@ -1420,6 +1420,30 @@ int main(void) {
                 results.append(settings)
             self.assertEqual(*results)
 
+    def test_mpi_rebuild_uses_same_unprivileged_builder_without_injection(self):
+        original = pilot.case_path(prepare_frozen_runtime.EZTRACE)
+        results = []
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            case = root / "case"
+            (case / "logs").mkdir(parents=True)
+            (case / "logs/target-failure.log").write_bytes(pilot.reference_bytes(original / "logs/target-failure.log.gz"))
+            shutil.copyfile(original / "manifest.json", case / "manifest.json")
+            for side in ("source", "target"):
+                runtime = root / side
+                (runtime / "input").mkdir(parents=True)
+                shutil.copytree(original / "config", runtime / "config")
+                path = runtime / "settings.json"
+                prepare_frozen_runtime.prepare(case, runtime, path, "paired-native-rebuild", side)
+                settings = pilot.read_json(path)
+                self.assertEqual(settings["reproduction_conditions"], {"build_user": "abuild", "timeout": 3600})
+                self.assertNotIn("runtime_scheduler_probe", settings)
+                wrapper = (runtime / "input/buildbench-runtime").read_text()
+                self.assertNotIn("LD_PRELOAD", wrapper)
+                self.assertNotIn("BUILDBENCH_EZTRACE_TARGET", wrapper)
+                results.append((wrapper, settings))
+            self.assertEqual(*results)
+
     def test_libgovirt_replays_only_recorded_seeds_in_native_control(self):
         original = pilot.case_path(prepare_frozen_runtime.LIBGOVIRT)
         with tempfile.TemporaryDirectory() as temp:

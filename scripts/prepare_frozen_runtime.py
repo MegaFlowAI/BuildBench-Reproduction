@@ -1954,9 +1954,11 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         builder_env = launchpad_builder(case_dir / "logs/target-failure.log", jobs)
         command = launchpad_user_command(runtime, command, builder_env)
         conditions["build_user"] = "buildd"
-    elif native_probe and case_id in {GNOME_SHELL, QTORGANIZER_EDS, COWSQL, RECEPTOR}:
+    elif native_probe and case_id in {GNOME_SHELL, QTORGANIZER_EDS, COWSQL, RECEPTOR, EZTRACE}:
         command = unprivileged_build_command(runtime, command)
         conditions["build_user"] = "abuild"
+        if case_id == EZTRACE:
+            conditions["timeout"] = 3600
     if (builder_probe or paired_native or source_history_auto) and case_id == RECEPTOR:
         conditions["sysctls"] = {"net.ipv4.ip_unprivileged_port_start": 1024}
     if paired_native and case_id == MLMMJ:
