@@ -104,6 +104,7 @@ class NativeReplayTests(unittest.TestCase):
             auto = matrix(side, "auto")
             replay = matrix(side, "native-replay")
             self.assertEqual(len(replay), 200)
+            self.assertTrue(any(r.get("recipe") for r in replay.values()))
             self.assertEqual(set(auto), set(replay))
             for cid, row in replay.items():
                 self.assertEqual(row["runner"], auto[cid]["runner"])

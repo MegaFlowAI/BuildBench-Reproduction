@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 from pilot import ROOT, pilots, case_path, read_json
-from rebuild_pins import REBUILD_PROFILES, recipe_for
+from rebuild_pins import PLANS, REBUILD_PROFILES, recipe_for
 
 CASES = json.loads((ROOT / "cases.json").read_text(encoding="utf-8"))
 RUNNERS = {
@@ -289,6 +289,8 @@ for case in selected_ids:
         row["profile"] = profile if side == "source" or profile in shared_profiles else "auto"
     if row.get("profile", runtime_profile) in REBUILD_PROFILES:
         row["recipe"] = recipe_for(CASES[case])
+        if runtime_profile == "native-replay" and PLANS[row["recipe"]].get("compiler_control"):
+            raise SystemExit(f"Dependency compiler controls require explicit selection: {case}")
     matrix.append(row)
 if len(matrix) > 256:
     raise SystemExit("矩阵超过 GitHub Actions 256 个 job 的上限")

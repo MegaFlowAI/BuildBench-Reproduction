@@ -60,7 +60,9 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m unittest discover -s tests -v
-          bash -n scripts/run_frozen_case.sh scripts/prepare_go_test_runtime.sh
+          for script in scripts/run_frozen_case.sh scripts/prepare_go_test_runtime.sh scripts/rebuild_pins.sh; do
+            bash -n "$script"
+          done
           matrix=$(python3 scripts/select_cases.py "$SELECTION" "$RUNNER_UBUNTU" "$RUNTIME_PROFILE" "$BUILD_SIDE")
           if [[ -n "$SOURCE_RUN" ]]; then
             [[ "$BUILD_SIDE" == source && "$SOURCE_RUN" =~ ^[1-9][0-9]*$ && "$TARGET_RUN" =~ ^[1-9][0-9]*$ ]]
