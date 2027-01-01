@@ -1934,7 +1934,8 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     # source-side auto run, while source auto deliberately skips target-only
     # test wrappers.  The dependency policy must still select an engine that
     # does not ask debootstrap for the removed package.
-    python_bootstrap = paired_native and paired_python_bootstrap(case_id, initial_lock)
+    python_control = paired_native or runtime_profile == "historical-test-order"
+    python_bootstrap = python_control and paired_python_bootstrap(case_id, initial_lock)
     native_bootstrap = case_id in AMD64_NATIVE_BOOTSTRAP or case_id == PYTHON_INTBITSET or python_bootstrap
     build_engine = "none" if native_bootstrap else None
     conditions = {} if native_probe or source_history_auto else dict(historical.get("env") or {})

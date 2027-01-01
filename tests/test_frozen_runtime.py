@@ -402,6 +402,23 @@ V=1
             self.assertTrue((runtime / "input/sitecustomize.py").is_file())
             self.assertFalse((runtime / "input/buildbench-urwid-test-order").exists())
 
+            for side in ("target", "source"):
+                (runtime / "config/buildconfig").write_text("buildengine: debootstrap\n")
+                (runtime / "input/sitecustomize.py").unlink()
+                lock = {"dependencies": [
+                    dict(package=name, version="1", arch="amd64")
+                    for name in ("libpython3.11-minimal", "libssl3t64")
+                ]}
+                def paired_json(path):
+                    return lock if Path(path).name == "dependency-lock.json" else fake_read_json(path)
+                with patch.object(prepare_frozen_runtime, "read_json", side_effect=paired_json), \
+                        patch.object(prepare_frozen_runtime, "build_flags", return_value=([], "test")), \
+                        patch.object(prepare_frozen_runtime, "select_historical_versions", return_value=[]):
+                    prepare_frozen_runtime.prepare(case_dir, runtime, settings_path, "historical-test-order", side)
+                settings = json.loads(settings_path.read_text())
+                self.assertEqual(settings["build_engine_override"], "none")
+                self.assertTrue((runtime / "input/sitecustomize.py").is_file())
+
 
 if __name__ == "__main__":
     unittest.main()
