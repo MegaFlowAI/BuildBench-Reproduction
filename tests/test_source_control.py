@@ -159,15 +159,21 @@ class Controls(unittest.TestCase):
                     rebuilt_pins(d, set(), d, set(), alt)
 
     def test_hip_compiler_control_requires_explicit_audit(self):
-        for key in ("hip52", "hip57"):
-            plan = PLANS[key]
-            self.assertEqual((plan["arch"], plan["source"], plan["compiler_control"]),
-                             ("arm64", "rocm-hipamd", "-D__HIP_ENABLE_PCH=OFF"))
-            with tempfile.TemporaryDirectory() as temp:
-                folder = Path(temp)
-                (folder / "compiler-control.txt").write_text("default\n")
-                with self.assertRaisesRegex(ValueError, "Incorrect compiler control"):
-                    rebuilt_pins(folder, set(), folder, set(), plan)
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            (folder / "compiler-control.txt").write_text("default\n")
+            with self.assertRaisesRegex(ValueError, "Incorrect compiler control"):
+                rebuilt_pins(folder, set(), folder, set(), PLANS["hip57"])
+            plan = PLANS["hip52"]
+            self.assertNotIn("compiler_control", plan)
+            versions = folder / "build-packages.tsv"
+            versions.write_text("libc6-dev:arm64\t2.38-3ubuntu1\n")
+            with self.assertRaisesRegex(ValueError, "Unexpected build dependency: libc6-dev"):
+                rebuilt_pins(folder, set(), folder, set(), plan)
+            versions.write_text("libc6-dev:arm64\t2.38-1ubuntu6\nclang-15\t1:15.0.7-10\n")
+            (folder / "compiler-control.txt").write_text("-D__HIP_ENABLE_PCH=OFF\n")
+            with self.assertRaisesRegex(ValueError, "Unexpected dependency compiler options"):
+                rebuilt_pins(folder, set(), folder, set(), plan)
 
     def test_rebuild_is_locked_to_native_arch_and_version(self):
         for key, plan in PLANS.items():

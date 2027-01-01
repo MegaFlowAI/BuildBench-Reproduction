@@ -118,8 +118,8 @@
     "jobs": 4
   },
   "hip52": {
-    "compiler_control": "-D__HIP_ENABLE_PCH=OFF",
-    "snapshot": "20240214T000000Z",
+    "snapshot": "20231115T123000Z",
+    "builder_packages": {"libc6-dev": "2.38-1ubuntu6", "clang-15": "1:15.0.7-10"},
     "suite": "noble",
     "component": "universe",
     "source": "rocm-hipamd",

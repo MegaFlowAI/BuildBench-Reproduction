@@ -966,6 +966,14 @@ def restore_full_build(case, source, runtime, build, snapshot, lock, found, want
 def rebuilt_pins(directory, missing, dest, blocked, recipe):
     """Import only native pins missing from the official pool, from this workflow's source build."""
     source, version, arch = recipe["source"], recipe["version"], recipe["arch"]
+    if recipe.get("builder_packages"):
+        installed = dict(line.split("\t") for line in
+                         (directory / "build-packages.tsv").read_text().splitlines())
+        for package, expected in recipe["builder_packages"].items():
+            if installed.get(f"{package}:{arch}", installed.get(package)) != expected:
+                raise ValueError("Unexpected build dependency: " + package)
+        if (directory / "compiler-control.txt").read_text().strip() != recipe.get("compiler_control", "default"):
+            raise ValueError("Unexpected dependency compiler options")
     if "builder" in recipe:
         suite, compiler = (directory / "actual-builder.txt").read_text().splitlines()
         if (suite != recipe["builder"]["suite"] or compiler.split(".")[0] != recipe["builder"]["gcc_major"]
