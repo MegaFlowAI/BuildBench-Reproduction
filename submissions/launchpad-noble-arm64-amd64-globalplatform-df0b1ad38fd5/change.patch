@@ -1,0 +1,11 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -6,7 +6,7 @@
+ 	dh $@ --builddirectory=.
+ 
+ # https://github.com/kaoh/globalplatform/issues/84
+-ifeq ($(filter arm64 armel armhf mips64el ppc64el s390x alpha ia64 ppc64, $(DEB_HOST_ARCH)),)
++ifeq ($(filter arm64 armel armhf mips64el ppc64el s390x alpha ia64 ppc64 x86_64 amd64, $(DEB_HOST_ARCH)),)
+ unittest = $(if $(filter nocheck,$(DEB_BUILD_OPTIONS)),,-DTESTING=ON)
+ endif
+ 
