@@ -118,6 +118,7 @@
     "jobs": 4
   },
   "unwind": {
+    "alternate_builder": {"suite": "focal", "gcc_major": "9"},
     "snapshot": "20250311T120946Z",
     "suite": "plucky",
     "component": "main",

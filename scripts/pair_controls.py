@@ -8,7 +8,7 @@ import sys
 
 from pilot import case_path, read_json
 from source_control import ARCH, plan
-from rebuild_pins import PLANS, REBUILD_PROFILES
+from rebuild_pins import PLANS, REBUILD_PROFILES, build_recipe
 
 
 def load(folder, name):
@@ -46,7 +46,13 @@ def verified_rebuild(folder, settings, lock):
     if settings.get("runtime_profile") not in REBUILD_PROFILES:
         return 0 if not rebuilt else None
     recipe = next((p for p in PLANS.values() if p["sha256"] == settings.get("rebuilt_dependency_source")), None)
+    if recipe:
+        try:
+            recipe = build_recipe(recipe, settings["runtime_profile"])
+        except ValueError:
+            return None
     if (not isinstance(rebuilt, list) or not rebuilt or not recipe or
+            recipe.get("builder") != settings.get("dependency_builder") or
             recipe.get("compiler_control") != settings.get("dependency_compiler_control")):
         return None
     origins = load(folder, "source-dependencies.json").get("origins", {})
@@ -112,6 +118,8 @@ def assess(cid, source, target):
         outcome = "target_special_review"
     elif ss.get("dependency_compiler_control"):
         outcome = "paired_dependency_compiler_control"
+    elif ss.get("dependency_builder"):
+        outcome = "paired_dependency_builder_control"
     elif ss.get("archive_replacements") or ss.get("runtime_profile") in {"paired-archive", "paired-native-archive"}:
         outcome = "paired_archive_control"
     elif ss.get("target_recorded_jobs", ss.get("historical_jobs")) != ss.get("historical_jobs"):
@@ -125,6 +133,7 @@ def assess(cid, source, target):
                 source_category=s.get("category"), missing_pins=proof.get("unresolved"),
                 rebuilt_pins=rebuilt,
                 dependency_compiler_control=ss.get("dependency_compiler_control"),
+                dependency_builder=ss.get("dependency_builder"),
                 source_diagnostics=s.get("source_failure_comparison", {}).get("comparison"),
                 source_profile=ss.get("runtime_profile"), target_profile=ts.get("runtime_profile"),
                 source_mode=ss.get("build_mode"), target_mode=ts.get("build_mode"),

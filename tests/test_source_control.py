@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from pair_controls import assess, build_command, verified_rebuild
 from collect_evidence import source_diagnostics
 from source_control import rebuilt_pins
-from rebuild_pins import PLANS, recipe_for
+from rebuild_pins import PLANS, build_recipe, recipe_for
 from source_control import check_native_pool, full_build_pins, logged_siblings, pool_digest
 from fix_frozen_case import make_stub
 from pilot import case_path, read_json
@@ -22,6 +22,24 @@ from source_control import (archive_probe, common_archive, exact_repairs, kineti
 
 
 class Controls(unittest.TestCase):
+    def test_dependency_builder_preserves_inputs_and_checks_actual_gcc(self):
+        plan = PLANS["unwind"]
+        alt = build_recipe(plan, "paired-builder-rebuild")
+        self.assertNotIn("compiler_control", alt)
+        self.assertEqual(plan["compiler_control"], "-mno-outline-atomics")
+        for name in ("snapshot", "suite", "sha256", "pins", "arch", "version"):
+            self.assertEqual(plan[name], alt[name])
+        with self.assertRaises(ValueError):
+            build_recipe(PLANS["utils"], "paired-builder-rebuild")
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            for actual, flag in (("focal\n14.1.0", "default"), ("plucky\n9.3.0", "default"),
+                                 ("focal\n9.3.0", "-mno-outline-atomics")):
+                (d / "actual-builder.txt").write_text(actual)
+                (d / "compiler-control.txt").write_text(flag)
+                with self.assertRaisesRegex(ValueError, "toolchain"):
+                    rebuilt_pins(d, set(), d, set(), alt)
+
     def test_hip_compiler_control_requires_explicit_audit(self):
         for key in ("hip52", "hip57"):
             plan = PLANS[key]

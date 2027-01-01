@@ -12,6 +12,10 @@ source=$(jq -r .source <<< "$plan")
 version=$(jq -r .version <<< "$plan")
 jobs=$(jq -r .jobs <<< "$plan")
 control=$(jq -r '.compiler_control // "default"' <<< "$plan")
+if [[ ${REBUILD_PROFILE:-} == paired-builder-rebuild ]]; then
+    suite=$(jq -er '.alternate_builder.suite' <<< "$plan")
+    control=default
+fi
 case "$arch:$source:$control" in
     *:*:default|arm64:libunwind:-mno-outline-atomics|arm64:rocm-hipamd:-D__HIP_ENABLE_PCH=OFF) ;;
     *) echo "Unexpected dependency compiler control" >&2; exit 1 ;;
@@ -31,6 +35,7 @@ export DEBIAN_FRONTEND=noninteractive
 apt-get -y --no-install-recommends --arch-only build-dep ./*.dsc
 useradd -m builder
 dpkg-query -W > /var/lib/build-packages.tsv
+(. /etc/os-release; printf '%s\n' "$VERSION_CODENAME"; gcc -dumpfullversion) > /var/lib/actual-builder.txt
 cp -- *.dsc *.tar.* /home/builder/
 runuser -u builder -- bash -ec '
     cd "$HOME"
@@ -58,7 +63,7 @@ sudo mmdebstrap --variant=buildd --include=ca-certificates,fakeroot,passwd,util-
     --customize-hook="copy-in $tmp/inputs /tmp" \
     --customize-hook="chroot \"\$1\" bash /tmp/inputs/build.sh $jobs $control" \
     "$suite" "$tmp/root" "$snapshot"
-sudo cp root/var/lib/build-packages.tsv "root/home/builder/${source}_${version}_${arch}."{buildinfo,changes} "$out/"
+sudo cp root/var/lib/{build-packages.tsv,actual-builder.txt} "root/home/builder/${source}_${version}_${arch}."{buildinfo,changes} "$out/"
 while read -r name; do
     sudo cp "root/home/builder/${name}_${version}_${arch}.deb" "$out/"
 done < <(jq -r '.pins[]' <<< "$plan")

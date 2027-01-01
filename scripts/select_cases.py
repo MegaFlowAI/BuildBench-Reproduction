@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 from pilot import ROOT, pilots, case_path, read_json
-from rebuild_pins import PLANS, REBUILD_PROFILES, recipe_for
+from rebuild_pins import PLANS, REBUILD_PROFILES, build_recipe, recipe_for
 
 CASES = json.loads((ROOT / "cases.json").read_text(encoding="utf-8"))
 RUNNERS = {
@@ -289,6 +289,7 @@ for case in selected_ids:
         row["profile"] = profile if side == "source" or profile in shared_profiles else "auto"
     if row.get("profile", runtime_profile) in REBUILD_PROFILES:
         row["recipe"] = recipe_for(CASES[case])
+        build_recipe(PLANS[row["recipe"]], row.get("profile", runtime_profile))
         if runtime_profile == "native-replay" and PLANS[row["recipe"]].get("compiler_control"):
             raise SystemExit(f"Dependency compiler controls require explicit selection: {case}")
     matrix.append(row)

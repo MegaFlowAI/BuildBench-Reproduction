@@ -16,7 +16,7 @@ from urllib.request import Request, urlopen
 
 from frozen_release import download, frozen_cases
 from pilot import ROOT, digest, read_json
-from rebuild_pins import PLANS, REBUILD_PROFILES, recipe_for
+from rebuild_pins import PLANS, REBUILD_PROFILES, build_recipe, recipe_for
 from ubuntu_archive import LAUNCHPAD, SNAPSHOT, snapshot_index, acquire as acquire_indexed
 
 ARCH = {"x86_64": "amd64", "aarch64": "arm64"}
@@ -673,10 +673,12 @@ def extend(root, runtime, work):
         raise ValueError("Duplicate shared pin source")
     pins.update(companions)
     if state["runtime_profile"] in REBUILD_PROFILES:
-        recipe = PLANS[recipe_for(read_json(ROOT / "cases.json")[cid])]
+        recipe = build_recipe(PLANS[recipe_for(read_json(ROOT / "cases.json")[cid])], state["runtime_profile"])
         if source != recipe["arch"]:
             raise ValueError("Unexpected native rebuild direction")
         state["rebuilt_dependency_source"] = recipe["sha256"]
+        if "builder" in recipe:
+            state["dependency_builder"] = recipe["builder"]
         if "compiler_control" in recipe:
             state["dependency_compiler_control"] = recipe["compiler_control"]
     elif not pins and not state.get("archive_replacements") and not contract:
@@ -832,6 +834,11 @@ def restore_full_build(case, source, runtime, build, snapshot, lock, found, want
 def rebuilt_pins(directory, missing, dest, blocked, recipe):
     """Import only native pins missing from the official pool, from this workflow's source build."""
     source, version, arch = recipe["source"], recipe["version"], recipe["arch"]
+    if "builder" in recipe:
+        suite, compiler = (directory / "actual-builder.txt").read_text().splitlines()
+        if (suite != recipe["builder"]["suite"] or compiler.split(".")[0] != recipe["builder"]["gcc_major"]
+                or (directory / "compiler-control.txt").read_text().strip() != "default"):
+            raise ValueError("Unexpected dependency toolchain")
     if "compiler_control" in recipe and (directory / "compiler-control.txt").read_text().strip() != recipe["compiler_control"]:
         raise ValueError("Incorrect compiler control for rebuilt packages")
     dsc = f"{source}_{version}.dsc"
@@ -905,7 +912,7 @@ def prepare(root, runtime, work):
     # A single transient 429/5xx can otherwise invalidate an entire pool.
     settings = read_json(work / "runtime-settings.json")
     if settings.get("runtime_profile") in REBUILD_PROFILES:
-        recipe = PLANS[recipe_for(read_json(ROOT / "cases.json")[cid])]
+        recipe = build_recipe(PLANS[recipe_for(read_json(ROOT / "cases.json")[cid])], settings["runtime_profile"])
         if source != recipe["arch"] or settings.get("rebuilt_dependency_source") != recipe["sha256"]:
             raise ValueError("Unexpected dependency rebuild")
         rebuilt = rebuilt_pins(work / "rebuilt-pins", wanted.keys() - found.keys(), dest, blocked, recipe)

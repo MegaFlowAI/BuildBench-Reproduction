@@ -8,7 +8,17 @@ import sys
 from pathlib import Path
 
 PLANS = json.loads(Path(__file__).with_name("rebuild-pins.json").read_text())
-REBUILD_PROFILES = {"paired-rebuild", "paired-native-rebuild"}
+REBUILD_PROFILES = {"paired-rebuild", "paired-native-rebuild", "paired-builder-rebuild"}
+
+
+def build_recipe(plan, profile):
+    if profile != "paired-builder-rebuild":
+        return plan
+    if not plan.get("alternate_builder"):
+        raise ValueError("No alternate builder recorded for this dependency")
+    recipe = dict(plan, builder=plan["alternate_builder"])
+    recipe.pop("compiler_control", None)
+    return recipe
 
 
 def recipe_for(case):

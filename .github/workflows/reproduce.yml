@@ -90,6 +90,7 @@ jobs:
       - name: 从 Ubuntu 签名快照重建缺失的同版原生依赖
         env:
           RECIPE: ${{ matrix.recipe }}
+          REBUILD_PROFILE: ${{ inputs.runtime_profile }}
         run: bash scripts/rebuild_pins.sh "$RECIPE" "$RUNNER_TEMP/rebuilt-pins"
       - uses: actions/upload-artifact@v4
         with:
