@@ -153,10 +153,12 @@ runuser -u builder -- bash -ec '
 ' -- "$1" "$2"
 SH
 builder=(mmdebstrap)
+include=ca-certificates,fakeroot,passwd,util-linux
 if [[ "$control" == native-gcc12-c-cxx ]]; then
     builder=(unshare --mount --propagation private mmdebstrap)
+    include+=,mount
 fi
-sudo "${builder[@]}" --variant=buildd --include=ca-certificates,fakeroot,passwd,util-linux \
+sudo "${builder[@]}" --variant=buildd --include="$include" \
     --components=main,universe --architectures="$arch" --keyring="$keyring" \
     --aptopt='Acquire::Retries "4"' --aptopt='Acquire::Languages "none"' \
     --customize-hook="copy-in $tmp/inputs /tmp" \
