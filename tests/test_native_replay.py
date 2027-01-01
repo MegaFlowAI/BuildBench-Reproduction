@@ -152,7 +152,7 @@ class NativeReplayTests(unittest.TestCase):
                 expected = catalog.get(cid, {}).get("profile", "auto")
                 if side == "target" and expected == "source-history-builder-rebuild":
                     expected = "paired-builder-rebuild"
-                elif side == "target" and expected not in {"paired-pool", "native-750m", "paired-rebuild", "paired-revision"}:
+                elif side == "target" and expected not in {"paired-pool", "native-750m", "paired-rebuild", "paired-revision", "paired-archive"}:
                     expected = "auto"
                 self.assertEqual(row["profile"], expected)
                 self.assertNotIn("recipe", auto[cid])

@@ -238,8 +238,8 @@ if runtime_profile == "native-replay":
     # Pin one recipe before the job starts. Never switch recipes on failure.
     replay = read_json(ROOT / "scripts/native-replay.json")
     revisions = read_json(ROOT / "scripts/packaging-revisions.json")
-    shared_profiles = {"paired-pool", "native-750m", "paired-rebuild", "paired-revision"}
-    allowed = shared_profiles | {"paired-archive", "source-history-auto", "source-history-builder-rebuild",
+    shared_profiles = {"paired-pool", "native-750m", "paired-rebuild", "paired-revision", "paired-archive"}
+    allowed = shared_profiles | {"source-history-auto", "source-history-builder-rebuild",
                "source-serial-probe", "source-setup-probe", "source-native-probe",
                "source-ssl-dev-probe", "source-ssl-dev-rebuild", "source-no-lto-probe", "source-pins-probe",
                "source-gnat-link-probe"}
