@@ -13,6 +13,21 @@ from collect_evidence import distinct_cores
 
 
 class HistoricalTestRuntimeTests(unittest.TestCase):
+    def test_buildd_keeps_recorded_path_after_switching_user(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "input").mkdir()
+            cwd = "/build/demo-b24kZI/demo-1.2"
+            prepare_frozen_runtime.launchpad_user_command(
+                root, "dpkg-buildpackage -b", {"DEB_BUILD_OPTIONS": "parallel=4"}, directory=cwd)
+            script = root / "input/buildbench-runtime"
+            subprocess.run(["sh", "-n", script], check=True)
+            text = script.read_text()
+            self.assertIn("cd -P " + cwd + "\nexec runuser", text)
+            self.assertIn('test "$(pwd -P)" = ' + cwd, text)
+            self.assertIn("DEB_BUILD_OPTIONS=parallel=4", text)
+            self.assertIn("exec dpkg-buildpackage -b", text)
+
     def test_recorded_build_path_validates_sbuild_header_and_unprivileged_cwd(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

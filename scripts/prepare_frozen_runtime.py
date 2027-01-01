@@ -341,7 +341,7 @@ def launchpad_builder(reference, jobs):
     return expected
 
 
-def launchpad_user_command(runtime, command, env):
+def launchpad_user_command(runtime, command, env, *, directory="/usr/src/packages/BUILD"):
     # This script runs only inside the disposable OBS build root.
     helper = runtime / "input/buildbench-runtime"
     with helper.open("x", encoding="utf-8") as script:
@@ -352,10 +352,11 @@ def launchpad_user_command(runtime, command, env):
             "useradd -u 2001 -g 2501 -M -d /sbuild-nonexistent -s /bin/sh buildd\n"
             "chown -R buildd:buildd /usr/src/packages/BUILD\n"
             "chown buildd:buildd /usr/src/packages\n"
-            "cd /usr/src/packages/BUILD\n"
+            f"cd -P {shlex.quote(directory)}\n"
             "exec runuser -u buildd -- " + shlex.join(["env", "-i", *(f"{k}={v}" for k, v in env.items())])
             + " /bin/sh -ec " + shlex.quote(
                 'test "$(id -u)" = 2001 && test "$(id -g)" = 2501 || exit 1\n'
+                f'test "$(pwd -P)" = {shlex.quote(directory)} || exit 1\n'
                 'id\nexec ' + command) + "\n")
     helper.chmod(0o755)
     return "/usr/src/packages/SOURCES/buildbench-runtime"
@@ -1915,7 +1916,8 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     mode_probe = runtime_profile in {"source-mode-probe", "source-pins-mode-probe",
                                      "source-archive-mode-probe", "source-snapshot-mode"} or full_probe or recipe_probe
     builder_probe = runtime_profile == "source-builder-probe"
-    buildd = runtime_profile in {"paired-native-buildd", "paired-native-archive"}
+    buildd = runtime_profile in {"paired-native-buildd", "paired-native-archive", "paired-native-buildd-path"}
+    recorded_path = runtime_profile in {"paired-native-path", "paired-native-buildd-path"}
     batch_cpu0 = runtime_profile == "paired-native-batch-cpu0"
     paired_native = buildd or batch_cpu0 or runtime_profile in {
         "paired-native-rebuild", "paired-native-seed", "paired-native-meson", "paired-native-tmpfs",
@@ -1924,7 +1926,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         "paired-native-two-cores", "paired-native-layout", "paired-native-batch", "paired-native-rocm-docs",
         "paired-native-path"}
     tree_dir = "/usr/src/packages/BUILD"
-    if runtime_profile == "paired-native-path":
+    if recorded_path:
         tree_dir = recorded_build_path(case_dir / "logs/target-failure.log",
                                        read_json(case_dir / "case.json")["package"]["name"])
     serial_probe = runtime_profile == "source-serial-probe"
@@ -2152,7 +2154,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         build_engine = "none"
     if buildd:
         builder_env = launchpad_builder(case_dir / "logs/target-failure.log", jobs)
-        command = launchpad_user_command(runtime, command, builder_env)
+        command = launchpad_user_command(runtime, command, builder_env, directory=tree_dir)
         conditions["build_user"] = "buildd"
     elif native_probe and not meson_control and case_id in {GNOME_SHELL, QTORGANIZER_EDS, COWSQL, RECEPTOR, EZTRACE}:
         command = unprivileged_build_command(runtime, command, directory=tree_dir)
@@ -2555,7 +2557,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
             config_text += "\n" + preference
     if runtime_profile == "paired-native-tmpfs":
         command = tmpfs_build_command(runtime, case_id, command)
-    if runtime_profile == "paired-native-path":
+    if recorded_path:
         command = launchpad_path_command(runtime, tree_dir, command)
     if runtime_profile == "paired-native-layout":
         # Apply to the complete native command, including any ordinary build-user
@@ -2845,7 +2847,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         details["temporary_filesystem"] = "runner default" if native_probe else "seeded ext4"
     if runtime_profile == "paired-native-tmpfs":
         details["build_tree_filesystem"] = {"type": "tmpfs", "size_limit_mib": 1024}
-    if runtime_profile == "paired-native-path":
+    if recorded_path:
         details["recorded_build_directory"] = tree_dir
         details["build_path_launcher_sha256"] = hashlib.sha256((runtime / "input/buildbench-path").read_bytes()).hexdigest()
     if use_tmpfs:

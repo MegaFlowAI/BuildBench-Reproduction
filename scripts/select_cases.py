@@ -288,7 +288,7 @@ elif runtime_profile == "paired-native-meson":
         raise SystemExit("No paired Meson seed control for this selection")
 elif runtime_profile not in {"auto", "paired-pool", "paired-archive", *REBUILD_PROFILES, "paired-native",
                              "paired-native-2", "paired-native-4",
-                             "paired-native-buildd", "paired-native-archive", "paired-native-one-cpu",
+                             "paired-native-buildd", "paired-native-buildd-path", "paired-native-archive", "paired-native-one-cpu",
                              "paired-native-cpu0", "paired-native-cpu0-1", "paired-native-cpu0-2",
                              "paired-native-cpu0-serial", "paired-native-two-cores", "paired-native-layout", "paired-native-path",
                              "paired-native-batch", "paired-native-batch-cpu0", "paired-native-seed", "paired-setup-probe"}:
