@@ -13,7 +13,7 @@ version=$(jq -r .version <<< "$plan")
 jobs=$(jq -r .jobs <<< "$plan")
 control=$(jq -r '.compiler_control // "default"' <<< "$plan")
 proposed=none
-if [[ ${REBUILD_PROFILE:-} == paired-builder-rebuild ]]; then
+if [[ ${REBUILD_PROFILE:-} == paired-builder-rebuild || ${REBUILD_PROFILE:-} == source-history-builder-rebuild ]]; then
     suite=$(jq -er '.alternate_builder.suite' <<< "$plan")
     if jq -e '.alternate_builder.snapshot' <<< "$plan" >/dev/null; then
         snapshot=https://snapshot.ubuntu.com/ubuntu/$(jq -er '.alternate_builder.snapshot' <<< "$plan")

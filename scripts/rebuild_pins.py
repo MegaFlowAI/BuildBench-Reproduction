@@ -8,12 +8,13 @@ import sys
 from pathlib import Path
 
 PLANS = json.loads(Path(__file__).with_name("rebuild-pins.json").read_text())
-REBUILD_PROFILES = {"paired-rebuild", "paired-native-rebuild", "paired-builder-rebuild",
+BUILDER_PROFILES = {"paired-builder-rebuild", "source-history-builder-rebuild"}
+REBUILD_PROFILES = {"paired-rebuild", "paired-native-rebuild", *BUILDER_PROFILES,
                     "source-ssl-dev-rebuild"}
 
 
 def build_recipe(plan, profile):
-    if profile != "paired-builder-rebuild":
+    if profile not in BUILDER_PROFILES:
         return plan
     if not plan.get("alternate_builder"):
         raise ValueError("No alternate builder recorded for this dependency")
@@ -99,4 +100,4 @@ def source_files(plan, folder, alternate=False):
 
 
 if __name__ == "__main__":
-    source_files(PLANS[sys.argv[1]], Path(sys.argv[2]), sys.argv[3:] == ["paired-builder-rebuild"])
+    source_files(PLANS[sys.argv[1]], Path(sys.argv[2]), len(sys.argv) > 3 and sys.argv[3] in BUILDER_PROFILES)

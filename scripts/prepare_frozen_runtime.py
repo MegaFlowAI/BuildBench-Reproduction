@@ -1765,9 +1765,10 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     no_lto = runtime_profile == "source-no-lto-probe"
     ssl_dev = runtime_profile in {"source-ssl-dev-probe", "source-ssl-dev-rebuild"}
     gnat_link = runtime_profile == "source-gnat-link-probe"
-    source_history_auto = runtime_profile == "source-history-auto"
-    source_probe = mode_probe or source_native or setup_probe or no_lto or ssl_dev or gnat_link or runtime_profile in (
-        "source-archive-probe", "source-pins-probe", "source-history-auto")
+    history_rebuild = runtime_profile == "source-history-builder-rebuild"
+    source_history_auto = runtime_profile == "source-history-auto" or history_rebuild
+    source_probe = (mode_probe or source_native or setup_probe or no_lto or ssl_dev or gnat_link
+                    or source_history_auto or runtime_profile in ("source-archive-probe", "source-pins-probe"))
     if source_probe and side != "source":
         raise ValueError("A source probe cannot run as a target baseline")
     # This shared control can only expand scope. Never drop indep packages
@@ -1872,7 +1873,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     # architecture. Keep the recorded environment: replay_case controls the
     # additional wrappers, while historical resource values remain explicit
     # in the settings and are compared with the target evidence.
-    source_auto = side == "source" and runtime_profile in ("auto", "source-history-auto")
+    source_auto = side == "source" and (runtime_profile == "auto" or source_history_auto)
     replay_case = None if native_probe or source_auto else case_id
     # These controls apply equally to both native process trees. No test
     # launcher, emulator or fault condition is involved.
@@ -2036,7 +2037,8 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         # The frozen gRPC CMake export points to /include, which is absent in
         # the OBS chroot. Expose the existing headers at that recorded path.
         command = "ln -s /usr/include /include && " + command
-    elif case_id == MPI4PY and runtime_profile in {"source-mode-probe", "source-history-auto"}:
+    elif case_id == MPI4PY and (runtime_profile in {"source-mode-probe", "paired-builder-rebuild"}
+                                or source_history_auto):
         # The Launchpad binary-arch build runs five MPI ranks as the builder.
         # OBS defaults to root, which OpenMPI refuses before starting any rank.
         # All ranks share one host. testJoin resolves socket.gethostname()
@@ -2327,7 +2329,9 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     recipe_adjustment = None
     # Native history follows the recorded dpkg scope, including independent
     # dependencies for -b. Mode-only probes deliberately keep OBS fixed.
-    resolution_mode = effective_mode if recipe_probe or source_history_auto else historical["mode"]
+    # For the rebuild comparison keep the complete target pool and original
+    # .dsc. Only dpkg should apply the recorded source build scope.
+    resolution_mode = effective_mode if recipe_probe or (source_history_auto and not history_rebuild) else historical["mode"]
     if resolution_mode == "-B" and not full_probe:
         recipe = case_dir / build["recipe"]
         if not recipe.is_file():

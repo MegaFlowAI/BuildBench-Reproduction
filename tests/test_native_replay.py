@@ -25,6 +25,15 @@ def matrix(side, profile):
 
 
 class NativeReplayTests(unittest.TestCase):
+    def test_history_builder_is_only_a_source_control(self):
+        case = "launchpad-oracular-arm64-amd64-mpi4py-5fd5bd9111dc"
+        cmd = [sys.executable, "scripts/select_cases.py", case, "auto", "source-history-builder-rebuild"]
+        row, = json.loads(subprocess.check_output(cmd + ["source"], cwd=ROOT))["include"]
+        self.assertEqual(row["recipe"], "hip57")
+        target = subprocess.run(cmd + ["target"], cwd=ROOT, capture_output=True)
+        self.assertNotEqual(target.returncode, 0)
+        self.assertIn(b"restricted to source", target.stderr)
+
     @patch("scripts.fetch_pair_evidence.time.sleep")
     @patch("scripts.fetch_pair_evidence.subprocess.check_output")
     def test_concurrent_target_uploads_and_bounded_wait(self, query, sleep):
