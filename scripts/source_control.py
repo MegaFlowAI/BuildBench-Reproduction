@@ -741,9 +741,30 @@ def revision_binary(revision, arch, dest, blocked):
     return item
 
 
+def check_snapshot_tool(control, version, series, stamp, reference):
+    """Only supplement a missing tool from the same suite, date and library version."""
+    if (control.get("archive"), control["suite"], control["snapshot"]) != ("ubuntu", series, stamp):
+        raise ValueError("Supplement must match the frozen Ubuntu snapshot")
+    tool = control["tool"]
+    if not version or control["packages"][tool]["version"] != version:
+        raise ValueError("Missing or inconsistent library version for " + tool)
+    if tool != "graphviz" or not all(token in reference for token in (
+            b"dpkg-query: no packages found matching graphviz",
+            b'Error: Layout type: "dot" not recognized.', b'Error: Format: "png" not recognized.')):
+        raise ValueError("No matching tool diagnostics")
+    for name in control["packages"]:
+        visited = set()
+        while name != tool:
+            if name in visited or name not in control["packages"]:
+                raise ValueError("Dependency is not reachable from " + tool)
+            visited.add(name)
+            name = control["packages"][name].get("required_by")
+
+
 def snapshot_binaries(control, arch, dest, blocked):
     """Explicit archive control. Hashes come from the signed, dated Packages indexes."""
-    root = "https://snapshot.debian.org/archive/debian/" + control["snapshot"]
+    ubuntu = control.get("archive") == "ubuntu"
+    root = (SNAPSHOT + "/" if ubuntu else "https://snapshot.debian.org/archive/debian/") + control["snapshot"]
     result, depends = {}, {}
     for name, pin in control["packages"].items():
         version, src = pin["version"], pin["source"]
@@ -752,7 +773,10 @@ def snapshot_binaries(control, arch, dest, blocked):
         if sha in blocked:
             raise ValueError("Blocked archive binary")
         prefix = src[:4] if src.startswith("lib") else src[0]
-        url = f"{root}/pool/main/{prefix}/{src}/{filename}"
+        component = pin["component"] if ubuntu else "main"
+        if component not in {"main", "universe"}:
+            raise ValueError("Unexpected archive component")
+        url = f"{root}/pool/{component}/{prefix}/{src}/{filename}"
         path = download(dict(file=filename, origin=url, sha256=sha, bytes=size), dest, filename)
         meta = fields(path, "Package", "Version", "Architecture", "Source", "Depends")
         if (meta["Package"], meta["Version"], meta["Architecture"],
@@ -762,6 +786,10 @@ def snapshot_binaries(control, arch, dest, blocked):
         result[name, version] = (dict(package=name, version=version, filename=filename,
                                       arch=arch, sha256=sha), url)
     for name, pin in control["packages"].items():
+        if ubuntu and name == control["tool"]:
+            if not re.search(r"(?:^|,\s*)" + re.escape(control["base"]) + r"(?:\s|,|$)", depends[name]):
+                raise ValueError("Missing tool dependency on frozen library")
+            continue
         if "original" not in pin and not re.search(
                 rf"(?:^|,\s*){re.escape(name)}(?:\s|,|$)", depends[pin["required_by"]]):
             raise ValueError("Missing recorded dependency edge for " + name)
@@ -871,6 +899,11 @@ def extend(root, runtime, work):
     if state["runtime_profile"] in {"paired-snapshot", "source-snapshot-mode"}:
         control = read_json(ROOT / "scripts/snapshot-controls.json")[cid]
         old = {r["package"]: r for r in lock["dependencies"]}
+        if control.get("tool"):
+            if state["runtime_profile"] != "paired-snapshot" or old.keys() & control["packages"].keys():
+                raise ValueError("Expected a paired supplement with no replacements")
+            check_snapshot_tool(control, old.get(control["base"], {}).get("version"),
+                                spec["series"], snapshot, (root / "logs/target-failure.log").read_bytes())
         pins = {n: p["version"] for n, p in control["packages"].items()}
         for name, pin in control["packages"].items():
             row = old.get(name)

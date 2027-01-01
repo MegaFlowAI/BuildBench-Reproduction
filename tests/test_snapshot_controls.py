@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from source_control import snapshot_binaries
+from source_control import check_snapshot_tool, snapshot_binaries
 
 
 class SnapshotControl(unittest.TestCase):
@@ -18,10 +18,30 @@ class SnapshotControl(unittest.TestCase):
                     self.assertEqual(cases[cid]["packages"][name], pin["version"])
                 else:
                     self.assertNotIn(name, cases[cid]["packages"])
-                    self.assertIn(pin["required_by"], control["packages"])
+                    if name != control.get("tool"):
+                        self.assertIn(pin["required_by"], control["packages"])
                 for arch in ("amd64", "arm64"):
                     self.assertRegex(pin[arch][1], "^[a-f0-9]{64}$")
                     self.assertGreater(pin[arch][0], 0)
+
+    def test_tool_supplement_requires_historical_log_library_and_edges(self):
+        import gzip
+        from pilot import case_path
+        cases = json.loads((ROOT / "cases.json").read_text())
+        controls = json.loads((ROOT / "scripts/snapshot-controls.json").read_text())
+        cid, = [key for key, spec in controls.items() if spec.get("tool") == "graphviz"]
+        plan = controls[cid]
+        log = gzip.decompress((case_path(cid) / "logs/target-failure.log.gz").read_bytes())
+        args = [cases[cid]["packages"][plan["base"]], plan["suite"], cases[cid]["snapshot"], log]
+        check_snapshot_tool(plan, *args)
+        for index, invalid in enumerate(["0", "foreign", "20200101T000000Z", b""]):
+            wrong = args.copy()
+            wrong[index] = invalid
+            with self.assertRaises(ValueError):
+                check_snapshot_tool(plan, *wrong)
+        plan["packages"]["libgd3"]["required_by"] = "libgd3"
+        with self.assertRaisesRegex(ValueError, "reachable"):
+            check_snapshot_tool(plan, *args)
 
     def test_rejects_unverified_arch_and_extra_dependency(self):
         plan = dict(snapshot="20211021T204912Z", packages={

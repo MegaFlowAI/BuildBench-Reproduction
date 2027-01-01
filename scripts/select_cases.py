@@ -253,6 +253,8 @@ elif runtime_profile in {"paired-snapshot", "source-snapshot-mode"}:
     snapshots = read_json(ROOT / "scripts/snapshot-controls.json")
     if set(selected_ids) - snapshots.keys() or (runtime_profile == "source-snapshot-mode" and side != "source"):
         raise SystemExit("Expected a recorded archive control and a valid build side")
+    if runtime_profile == "source-snapshot-mode" and any(snapshots[c].get("tool") for c in selected_ids):
+        raise SystemExit("An additional tool requires the same build scope on both sides")
 elif runtime_profile == "paired-revision":
     revisions = read_json(ROOT / "scripts/packaging-revisions.json")
     for cid in selected_ids:

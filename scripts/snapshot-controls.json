@@ -1,4 +1,123 @@
 {
+  "launchpad-resolute-arm64-amd64-plank-4350740e505f": {
+    "snapshot": "20260318T092122Z",
+    "suite": "resolute",
+    "archive": "ubuntu",
+    "inrelease_sha256": "961de9700ff63218a03721d7feb61c460def50ab04c91c4dc8bcbe79ab3c4ba6",
+    "index_sha256": {
+      "main/binary-amd64/Packages.xz": "a64b29bc71f7624f8ffdff906c1c88280f6047e25eda88bdb4d1e6fba0c56583",
+      "universe/binary-amd64/Packages.xz": "19c090cf6128f88f6eb7a47fc37e139896b9c4a7b9c3c7f4dd306fda521950e9",
+      "main/binary-arm64/Packages.xz": "b2bf7b3330cdb027e8a130ac88b82f9d2e016e8cc24869333ce50364375c185c",
+      "universe/binary-arm64/Packages.xz": "372ec0f12a07a38c6d0280fd97dbc284a2300c2e37ea622ed1a2f412a0627f41"
+    },
+    "tool": "graphviz",
+    "base": "libgvc7",
+    "packages": {
+      "libdeflate0": {
+        "source": "libdeflate",
+        "component": "main",
+        "version": "1.23-2ubuntu1",
+        "required_by": "libtiff6",
+        "amd64": [51702, "40ee517cffd3730405be6ae30826533bec0ddf8773bb7ac2cccd22a57acafc25"],
+        "arm64": [46906, "34335dd181a647b3e73104593d770b74c0e4963f8ddeabf1075017854001c6c9"]
+      },
+      "libgd3": {
+        "source": "libgd2",
+        "component": "main",
+        "version": "2.3.3-13ubuntu2",
+        "required_by": "libgvplugin-gd8",
+        "amd64": [129548, "1a50c33b68c378003223cc30c8eaea2e17e113e7a65ed7cb6baef72983b739a9"],
+        "arm64": [122464, "f0911cbe5ab911d4e744c2b5466d5f158d9956564cfabc6f8e44f4eadf50e9e4"]
+      },
+      "libimagequant0": {
+        "source": "libimagequant",
+        "component": "main",
+        "version": "4.4.1-1",
+        "required_by": "libgd3",
+        "amd64": [264352, "da65f428985ce4cf9ee3cd4f845749812f006909ba6c130bd6c9fa7d1d491988"],
+        "arm64": [240880, "9bcdad6ba44f28d6932375d2cda5b586e4b8d21e40e1a12acdeb02ec02f65f71"]
+      },
+      "libjbig0": {
+        "source": "jbigkit",
+        "component": "main",
+        "version": "2.1-6.1ubuntu3",
+        "required_by": "libtiff6",
+        "amd64": [30028, "bb2ffa4e359ee7a29dab9902b45e5c85de06f019272700cb2538e4762f141ee8"],
+        "arm64": [29174, "fa390eabb2ff3e247cc0104ee5b2a5b33003a8270730c50008815425a6eeef52"]
+      },
+      "libjpeg-turbo8": {
+        "source": "libjpeg-turbo",
+        "component": "main",
+        "version": "2.1.5-4ubuntu3",
+        "required_by": "libjpeg8",
+        "amd64": [156182, "ba0c0ed5a063aecb36ba3d1500139ebb366c214311279d126f7eec35cf393064"],
+        "arm64": [160716, "35054f7bc398e0470749978a785c87b37bcb799c5bfb1d37a9c4ef6f41a7430a"]
+      },
+      "libjpeg8": {
+        "source": "libjpeg8-empty",
+        "component": "main",
+        "version": "8c-2ubuntu12",
+        "required_by": "libgd3",
+        "amd64": [2142, "1403d44d2c2d3eba6a7a8aea97fab0bac2e89e144a3bf600adfdd3ecdc3d9394"],
+        "arm64": [2142, "295ec4d6072c71e33eb3a1746d1f7fc0dc75c15352c4166f814ca8e5f14b85c5"]
+      },
+      "liblerc4": {
+        "source": "lerc",
+        "component": "main",
+        "version": "4.0.0+ds-5ubuntu2",
+        "required_by": "libtiff6",
+        "amd64": [206718, "29051d37d010a7a0e3b5648f73f30d35eb1e313061137c88f3a2c2078925a36d"],
+        "arm64": [173676, "e8a9b9854e127b0d3cacf88e221666cc32e4d79b78ace17ec6dcf3b6b6d99ed8"]
+      },
+      "libtiff6": {
+        "source": "tiff",
+        "component": "main",
+        "version": "4.7.0-3ubuntu4",
+        "required_by": "libgd3",
+        "amd64": [208806, "67bea9f8bbe05d3b4a827d447a9bb2849a7195c4ddecd83644cd57aa7871d594"],
+        "arm64": [196032, "911693e0375318a33391ae42762dff6f7b81caac9909ef798cee7efd34b482bb"]
+      },
+      "libwebp7": {
+        "source": "libwebp",
+        "component": "main",
+        "version": "1.5.0-0.1build1",
+        "required_by": "libgd3",
+        "amd64": [263542, "0a846cf63522d9c1f28d31bdd53e35e223d590a0971bb6927b3ee5092934ce9d"],
+        "arm64": [205416, "aca21b829ef323edfc017b35e26c41e3841cf938494d4177e520dc8c11bb029a"]
+      },
+      "graphviz": {
+        "source": "graphviz",
+        "component": "universe",
+        "version": "14.1.2-1ubuntu1",
+        "amd64": [58550, "deeba1629fdd86ce789329b287621b94575af7babf47aa37343a718dddb84aa6"],
+        "arm64": [58666, "78f72f363f85f0d13373ef0c31d6158730ab3e120be1fd0a5f7d9be3cba9614c"]
+      },
+      "libgvplugin-gd8": {
+        "source": "graphviz",
+        "component": "universe",
+        "version": "14.1.2-1ubuntu1",
+        "required_by": "graphviz",
+        "amd64": [26448, "f6fe1fa7c0f7ffb2cf9e467cb08c62a2b5ee631df3359c132ee804e55e873a1c"],
+        "arm64": [25842, "36ea0d1bd6affb38e942b9aff046483c33cd60201ecc4b59f5fd19073a8987fe"]
+      },
+      "libgvplugin-pango8": {
+        "source": "graphviz",
+        "component": "universe",
+        "version": "14.1.2-1ubuntu1",
+        "required_by": "graphviz",
+        "amd64": [24626, "597df2cf4cfb57dbe249d4c2af91619ebc732f917b8e625a89aa2f903a1ad180"],
+        "arm64": [23014, "84c55a2fe395322baf6f4aec307d2c64e57b0777f1a426079e519f007165772b"]
+      },
+      "libgvpr2": {
+        "source": "graphviz",
+        "component": "universe",
+        "version": "14.1.2-1ubuntu1",
+        "required_by": "graphviz",
+        "amd64": [127396, "6741105b40426d0e83eef6ceca161502d23b1ff530c0b1a739462d300dfbf753"],
+        "arm64": [122276, "37807da004b9ee30b874624acb215cdea637dc5386533760df8dcabcf2a5e005"]
+      }
+    }
+  },
   "launchpad-jammy-arm64-amd64-libgpuarray-194a45f1bd40": {
     "snapshot": "20211021T204912Z",
     "suite": "sid",
