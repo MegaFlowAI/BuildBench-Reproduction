@@ -403,22 +403,78 @@ echo "[buildbench-tree] verified copy on tmpfs at $tree"
     return "/usr/src/packages/SOURCES/buildbench-tree " + command
 
 
-def as_build_user(command):
+def recorded_build_path(reference, package):
+    """Recover the in-chroot path from the sbuild log-filter announcement."""
+    with reference.open("rb") as stream:
+        header = stream.read(1024 * 1024)
+    matches = re.findall(rb"^I: NOTICE: Log filtering will replace '([^'\r\n]+)' with '<<PKGBUILDDIR>>'\r?$",
+                         header, re.M)
+    if len(matches) != 1 or not re.fullmatch(r"[a-z0-9][a-z0-9+.-]+", package):
+        raise ValueError("Expected one sbuild package directory")
+    path = matches[0].decode("ascii")
+    name = re.escape(package)
+    if not re.fullmatch(rf"build/{name}-[A-Za-z0-9_]{{6}}/{name}-[A-Za-z0-9][A-Za-z0-9.+~:-]*", path):
+        raise ValueError("Unexpected sbuild directory for " + package)
+    return "/" + path
+
+
+def launchpad_path_command(runtime, directory, command):
+    """Bind the original tree and output directory under their recorded names."""
+    helper = runtime / "input/buildbench-path"
+    with helper.open("x", encoding="utf-8") as script:
+        script.write("""#!/bin/sh
+set -eu
+pkg=$1
+shift
+parent=${pkg%/*}
+test "$(pwd -P)" = /usr/src/packages/BUILD
+test -f debian/rules
+mkdir -p /build
+mkdir "$parent"
+outer=0
+inner=0
+created=0
+cleanup() {
+    cd /usr/src/packages
+    if [ "$inner" = 1 ]; then umount "$pkg"; fi
+    if [ "$created" = 1 ]; then rmdir "$pkg"; fi
+    if [ "$outer" = 1 ]; then umount "$parent"; fi
+    rmdir "$parent"
+}
+trap cleanup EXIT
+mount --bind /usr/src/packages "$parent"
+outer=1
+mkdir "$pkg"
+created=1
+mount --bind /usr/src/packages/BUILD "$pkg"
+inner=1
+cd -P "$pkg"
+test "$(pwd -P)" = "$pkg"
+test . -ef /usr/src/packages/BUILD
+test .. -ef /usr/src/packages
+echo "[buildbench-path] verified $pkg"
+"$@"
+""")
+    helper.chmod(0o755)
+    return "/usr/src/packages/SOURCES/buildbench-path " + shlex.quote(directory) + " " + command
+
+
+def as_build_user(command, directory="/usr/src/packages/BUILD"):
     return (
         "chown -R abuild:abuild /usr/src/packages/BUILD\n"
         "chown abuild:abuild /usr/src/packages\n"
         "exec su -s /bin/sh abuild -c " + shlex.quote(
-            "cd /usr/src/packages/BUILD && "
+            "cd " + shlex.quote(directory) + " && "
             "env HOME=/sbuild-nonexistent LC_ALL=C.UTF-8 LANG=C.UTF-8 " + command
         ) + "\n"
     )
 
 
-def unprivileged_build_command(runtime, command, *, before_su=""):
+def unprivileged_build_command(runtime, command, *, before_su="", directory="/usr/src/packages/BUILD"):
     """Run a historical non-root build in OBS's normally root-owned source tree."""
     helper = runtime / "input/buildbench-runtime"
     with helper.open("x", encoding="utf-8") as script:
-        script.write("#!/bin/sh\nset -eu\n" + before_su + as_build_user(command))
+        script.write("#!/bin/sh\nset -eu\n" + before_su + as_build_user(command, directory))
     helper.chmod(0o755)
     return "/usr/src/packages/SOURCES/buildbench-runtime"
 
@@ -1865,7 +1921,12 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         "paired-native-rebuild", "paired-native-seed", "paired-native-meson", "paired-native-tmpfs",
         "paired-native", "paired-native-2", "paired-native-4", "paired-native-one-cpu", "paired-native-cpu0",
         "paired-native-cpu0-1", "paired-native-cpu0-2", "paired-native-glib", "paired-native-cpu0-serial",
-        "paired-native-two-cores", "paired-native-layout", "paired-native-batch", "paired-native-rocm-docs"}
+        "paired-native-two-cores", "paired-native-layout", "paired-native-batch", "paired-native-rocm-docs",
+        "paired-native-path"}
+    tree_dir = "/usr/src/packages/BUILD"
+    if runtime_profile == "paired-native-path":
+        tree_dir = recorded_build_path(case_dir / "logs/target-failure.log",
+                                       read_json(case_dir / "case.json")["package"]["name"])
     serial_probe = runtime_profile == "source-serial-probe"
     source_native = runtime_profile in {"source-native-probe", "source-archive-native-probe",
                                         "source-tmpfs-probe"} or builder_probe or serial_probe
@@ -2094,7 +2155,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         command = launchpad_user_command(runtime, command, builder_env)
         conditions["build_user"] = "buildd"
     elif native_probe and not meson_control and case_id in {GNOME_SHELL, QTORGANIZER_EDS, COWSQL, RECEPTOR, EZTRACE}:
-        command = unprivileged_build_command(runtime, command)
+        command = unprivileged_build_command(runtime, command, directory=tree_dir)
         conditions["build_user"] = "abuild"
         if case_id == EZTRACE:
             conditions["timeout"] = 3600
@@ -2106,7 +2167,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         # Keep the ordinary builder account used by the mail tests, but
         # never rewrite the ATF fixture in the paired experiment.
         if not buildd:
-            command = unprivileged_build_command(runtime, "env V=1 TERM=unknown " + command)
+            command = unprivileged_build_command(runtime, "env V=1 TERM=unknown " + command, directory=tree_dir)
             conditions["build_user"] = "abuild"
     if replay_case == GNOME_SHELL:
         conditions["build_user"] = "abuild"
@@ -2494,6 +2555,8 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
             config_text += "\n" + preference
     if runtime_profile == "paired-native-tmpfs":
         command = tmpfs_build_command(runtime, case_id, command)
+    if runtime_profile == "paired-native-path":
+        command = launchpad_path_command(runtime, tree_dir, command)
     if runtime_profile == "paired-native-layout":
         # Apply to the complete native command, including any ordinary build-user
         # launcher. Do not add compiler flags or intercept application calls.
@@ -2782,6 +2845,9 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         details["temporary_filesystem"] = "runner default" if native_probe else "seeded ext4"
     if runtime_profile == "paired-native-tmpfs":
         details["build_tree_filesystem"] = {"type": "tmpfs", "size_limit_mib": 1024}
+    if runtime_profile == "paired-native-path":
+        details["recorded_build_directory"] = tree_dir
+        details["build_path_launcher_sha256"] = hashlib.sha256((runtime / "input/buildbench-path").read_bytes()).hexdigest()
     if use_tmpfs:
         details["temporary_filesystem"] = "tmpfs"
         details["omitted_target_probe"] = "native source with tmpfs instead of the target filesystem"

@@ -1,4 +1,5 @@
 import json
+import shlex
 import subprocess
 import sys
 from pathlib import Path
@@ -12,6 +13,30 @@ from collect_evidence import distinct_cores
 
 
 class HistoricalTestRuntimeTests(unittest.TestCase):
+    def test_recorded_build_path_validates_sbuild_header_and_unprivileged_cwd(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "input").mkdir()
+            ref = root / "target.log"
+            parse = prepare_frozen_runtime.recorded_build_path
+            path = "build/foo-bar-Ak_Z4n/foo-bar-5.0~git.1+dfsg1"
+            line = "I: NOTICE: Log filtering will replace '{}' with '<<PKGBUILDDIR>>'\n"
+            for text in ("", line.format(path) * 2, line.format(path + "/.."),
+                         line.format(path + ";true"), line.format(path.replace("foo-bar", "other"))):
+                ref.write_text(text)
+                with self.assertRaises(ValueError):
+                    parse(ref, "foo-bar")
+            ref.write_text(line.format(path))
+            cwd = parse(ref, "foo-bar")
+            self.assertEqual(cwd, "/" + path)
+            inner = prepare_frozen_runtime.unprivileged_build_command(root, "dpkg-buildpackage -B", directory=cwd)
+            outer = prepare_frozen_runtime.launchpad_path_command(root, cwd, inner)
+            su = (root / "input/buildbench-runtime").read_text().splitlines()[-1]
+            self.assertEqual(shlex.split(shlex.split(su)[-1])[:3], ["cd", cwd, "&&"])
+            self.assertEqual(shlex.split(outer), ["/usr/src/packages/SOURCES/buildbench-path", cwd, inner])
+            subprocess.run(["sh", "-n", root / "input/buildbench-path"], check=True)
+            self.assertIn('test .. -ef /usr/src/packages', (root / "input/buildbench-path").read_text())
+
     def test_rocm_documentation_environment_requires_release_and_shared_tool(self):
         case = dict(case_id=prepare_frozen_runtime.HIPRAND, package=dict(name="hiprand", version="6.4.3-1~exp1"))
         tool = dict(package="python3-rocm-docs", version="1.31.1-3", arch="all",
