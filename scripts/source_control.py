@@ -1239,7 +1239,7 @@ def rebuilt_pins(directory, missing, dest, blocked, recipe):
     if "builder" in recipe:
         suite, compiler = (directory / "actual-builder.txt").read_text().splitlines()
         if (suite != recipe["builder"]["suite"] or compiler.split(".")[0] != recipe["builder"]["gcc_major"]
-                or (directory / "compiler-control.txt").read_text().strip() != "default"):
+                or (directory / "compiler-control.txt").read_text().strip() != recipe.get("compiler_control", "default")):
             raise ValueError("Unexpected dependency toolchain")
     if "compiler_control" in recipe and (directory / "compiler-control.txt").read_text().strip() != recipe["compiler_control"]:
         raise ValueError("Incorrect compiler control for rebuilt packages")

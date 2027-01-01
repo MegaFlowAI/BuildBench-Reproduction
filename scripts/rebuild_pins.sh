@@ -31,6 +31,7 @@ if [[ ${REBUILD_PROFILE:-} == paired-builder-rebuild || ${REBUILD_PROFILE:-} == 
     control=default
 fi
 case "$arch:$source:$control" in
+    arm64:gcc-12:native-gcc12-c-cxx) ;;
     *:*:default|arm64:libunwind:-mno-outline-atomics|arm64:rocm-hipamd:-D__HIP_ENABLE_PCH=OFF|arm64:gcc-mingw-w64:strip-target-mbranch-protection-none) ;;
     *) echo "Unexpected dependency compiler control" >&2; exit 1 ;;
 esac
@@ -40,6 +41,8 @@ tmp=$(mktemp -d)
 python3 scripts/rebuild_pins.py "$recipe" "$tmp/inputs" "${REBUILD_PROFILE:-}"
 if [[ "$proposed" != none ]]; then
     printf 'deb %s %s main universe\n' "$snapshot" "$proposed" > "$tmp/inputs/proposed.list"
+fi
+if [[ "$proposed" != none || "$control" == native-gcc12-c-cxx ]]; then
     jq -er '(.alternate_builder.packages // .builder_packages) | to_entries[] | "\(.key)=\(.value)"' \
         <<< "$plan" > "$tmp/inputs/proposed.pins"
 fi
@@ -56,13 +59,15 @@ if [[ "$3" != none ]]; then
     cp proposed.list /etc/apt/sources.list.d/rebuild-proposed.list
     apt-get update
     extra=(-t "$3")
+fi
+if [[ -f proposed.pins ]]; then
     # build-dep accepts the preinstalled release libc even when the record
     # requires its proposed revision. Install the exact versions explicitly.
     mapfile -t pins < proposed.pins
     apt-get -y --no-install-recommends "${extra[@]}" install "${pins[@]}"
 fi
 apt-get -y --no-install-recommends --arch-only "${extra[@]}" build-dep ./*.dsc
-if [[ "$3" != none ]]; then
+if [[ -f proposed.pins ]]; then
     for pin in "${pins[@]}"; do
         actual=$(dpkg-query -W -f='${Version}' "${pin%%=*}")
         printf 'Builder pin %s=%s\n' "${pin%%=*}" "$actual"
@@ -81,6 +86,12 @@ runuser -u builder -- bash -ec '
         # Inline atomics in this dependency only. The evaluated project runs in a separate job.
         export DEB_CFLAGS_APPEND="$2" DEB_CXXFLAGS_APPEND="$2"
         dpkg-buildflags --get CFLAGS | grep -F -- "$2"
+    elif [[ "$2" == native-gcc12-c-cxx ]]; then
+        # Use the original GCC packaging options for a single native build.
+        # Keep checks enabled. Only C, C++ and their runtimes feed the two GHC builds.
+        export DEB_BUILD_OPTIONS="nostrap nolang=ada,go,d,fortran,objc,m2,jit nonvptx nogcn"
+        echo "GCC 12 dependency build options: $DEB_BUILD_OPTIONS"
+        df -h .
     elif [[ "$2" == strip-target-mbranch-protection-none ]]; then
         # debian/rules requests hardening=-all for MinGW target libraries.
         # Only ARM dpkg emits this negative switch, which xgcc cannot parse.

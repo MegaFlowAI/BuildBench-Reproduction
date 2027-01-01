@@ -98,12 +98,12 @@ jobs:
       fail-fast: false
       matrix: ${{ fromJSON(needs.select.outputs.rebuilds) }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: ${{ matrix.recipe == 'mingw28' && 350 || 55 }}
+    timeout-minutes: ${{ (matrix.recipe == 'mingw28' || matrix.recipe == 'gcc12kinetic') && 350 || 55 }}
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: 从 Ubuntu 签名快照重建缺失的同版原生依赖
+      - name: 核验 Ubuntu 源包并重建缺失的同版原生依赖
         if: inputs.rebuild_run == ''
         env:
           RECIPE: ${{ matrix.recipe }}

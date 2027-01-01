@@ -1,4 +1,33 @@
 {
+  "gcc12kinetic": {
+    "source": "gcc-12",
+    "version": "12.1.0-7ubuntu1",
+    "arch": "arm64",
+    "jobs": 4,
+    "snapshot": "20240701T000000Z",
+    "suite": "jammy",
+    "component": "main",
+    "builder": {"suite": "jammy", "gcc_major": "11"},
+    "compiler_control": "native-gcc12-c-cxx",
+    "builder_packages": {
+      "gcc-11": "11.2.0-19ubuntu1",
+      "g++-11": "11.2.0-19ubuntu1",
+      "libc6-dev": "2.35-0ubuntu3",
+      "binutils": "2.38-3ubuntu1"
+    },
+    "sha256": "94d5ca249357b89639cf5f5e0a0884b9c45c5be94ca9577acf8aad69d2082c28",
+    "source_publication": 13816532,
+    "librarian": {
+      "gcc-12_12.1.0-7ubuntu1.dsc": 613599144,
+      "gcc-12_12.1.0.orig.tar.gz": 613599141,
+      "gcc-12_12.1.0-7ubuntu1.debian.tar.xz": 613599143
+    },
+    "pins": [
+      "cpp-12", "g++-12", "gcc-12", "gcc-12-base", "libasan8", "libatomic1",
+      "libcc1-0", "libgcc-12-dev", "libgcc-s1", "libgomp1", "libhwasan0",
+      "libitm1", "liblsan0", "libstdc++-12-dev", "libstdc++6", "libtsan2", "libubsan1"
+    ]
+  },
   "mingw28": {
     "source": "gcc-mingw-w64",
     "compiler_control": "strip-target-mbranch-protection-none",

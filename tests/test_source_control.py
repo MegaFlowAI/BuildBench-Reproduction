@@ -45,6 +45,7 @@ class Controls(unittest.TestCase):
         """
         hip = "-D__HIP_ENABLE_PCH=OFF"
         for control, expected in [("default", "||"), (hip, "||./hip-options.cmake"),
+                                  ("native-gcc12-c-cxx", "||"),
                                   ("strip-target-mbranch-protection-none", "|-mbranch-protection=none|"),
                                   ("-mno-outline-atomics", "-mno-outline-atomics||")]:
             with self.subTest(control=control), tempfile.TemporaryDirectory() as tmp:
@@ -52,6 +53,35 @@ class Controls(unittest.TestCase):
                                         cwd=tmp, env={"HOME": "."}, capture_output=True, text=True, check=True)
                 self.assertEqual(result.stdout.splitlines()[-1], expected)
                 self.assertEqual((Path(tmp) / "hip-options.cmake").exists(), control == hip)
+                if control == "native-gcc12-c-cxx":
+                    self.assertIn("nostrap", result.stdout)
+                    self.assertNotIn("nocheck", result.stdout)
+
+    def test_kinetic_upload_verifies_both_archives_against_the_pinned_dsc(self):
+        from hashlib import sha256
+        plan = PLANS["gcc12kinetic"].copy()
+        self.assertEqual(len(set(plan["pins"])), 17)
+        cases = read_json(Path(__file__).resolve().parents[1] / "cases.json")
+        for case in ("launchpad-kinetic-arm64-amd64-haskell-language-c99-26e249005402",
+                     "launchpad-kinetic-arm64-amd64-haskell-lift-type-cf0a729ae586"):
+            self.assertEqual(recipe_for(cases[case]), "gcc12kinetic")
+        files = {n: n.encode() for n in plan["librarian"] if not n.endswith(".dsc")}
+        dsc = ("Source: gcc-12\nVersion: 12.1.0-7ubuntu1\nChecksums-Sha256:\n" +
+               "".join(f" {sha256(b).hexdigest()} {len(b)} {n}\n" for n, b in files.items())).encode()
+        plan["sha256"] = sha256(dsc).hexdigest()
+        files["gcc-12_12.1.0-7ubuntu1.dsc"] = dsc
+        def fetch(cmd, check):
+            self.assertTrue(check)
+            path = Path(cmd[-1])
+            self.assertEqual(cmd[-3], f"https://launchpadlibrarian.net/{plan['librarian'][path.name]}/{path.name}")
+            path.write_bytes(files[path.name])
+        with tempfile.TemporaryDirectory() as tmp, patch("rebuild_pins.subprocess.run", side_effect=fetch):
+            root = Path(tmp)
+            source_files(plan, root / "valid")
+            self.assertEqual(len((root / "valid/SHA256SUMS").read_text().splitlines()), 3)
+            for i, name in enumerate(files):
+                with patch.dict(files, {name: b"wrong"}), self.assertRaisesRegex(ValueError, "checksum mismatch"):
+                    source_files(plan, root / str(i))
 
     def test_locked_native_run_keeps_missing_version_and_original_command(self):
         from source_control import prepare

@@ -55,12 +55,48 @@ def trixie_keyring(folder):
     return path.resolve()
 
 
+def librarian_files(plan, folder):
+    """For pre-snapshot uploads verify the pinned Launchpad dsc, then both archives."""
+    files = plan["librarian"]
+    name = plan["source"]
+    dsc = f"{name}_{plan['version']}.dsc"
+    def verified(filename, digest, size=None):
+        if (not re.fullmatch(re.escape(name) + r"_[-A-Za-z0-9.+~]+", filename)
+                or type(files[filename]) is not int):
+            raise ValueError("Invalid Launchpad source file")
+        url = f"https://launchpadlibrarian.net/{files[filename]}/{filename}"
+        path = folder / filename
+        subprocess.run(["curl", "-fsSL", "--retry", "4", "--max-time", "360", url, "-o", path], check=True)
+        with path.open("rb") as stream:
+            actual = hashlib.sha256()
+            for chunk in iter(lambda: stream.read(1048576), b""):
+                actual.update(chunk)
+            if (actual.hexdigest() != digest
+                    or (size is not None and path.stat().st_size != int(size))):
+                raise ValueError("Launchpad source checksum mismatch: " + filename)
+        return path
+
+    data = verified(dsc, plan["sha256"]).read_text().splitlines()
+    if f"Source: {name}" not in data or f"Version: {plan['version']}" not in data:
+        raise ValueError("Unexpected Launchpad source metadata")
+    hashes = [f"{plan['sha256']}  {dsc}\n"]
+    entries = re.findall(r"^ ([a-f0-9]{64}) +(\d+) +(\S+)$", "\n".join(data), re.M)
+    if (len(entries) != 2 or {f for _, _, f in entries} != set(files) - {dsc}):
+        raise ValueError("Unexpected Launchpad source inventory")
+    for sha, size, filename in entries:
+        verified(filename, sha, size)
+        hashes.append(f"{sha}  {filename}\n")
+    (folder / "SHA256SUMS").write_text("".join(hashes))
+
+
 def source_files(plan, folder, alternate=False):
     """Verify the signed index and the original Ubuntu dsc digest before unpacking."""
     root = "https://snapshot.ubuntu.com/ubuntu/" + plan["snapshot"]
     suite = plan["suite"] + "-proposed"
     index = plan["component"] + "/source/Sources.xz"
     folder.mkdir()
+    if "librarian" in plan and not alternate:
+        return librarian_files(plan, folder)
     keyring = "/usr/share/keyrings/ubuntu-archive-keyring.gpg"
     mirror = alternate and not plan.get("alternate_builder", {}).get("snapshot")
     if mirror:
