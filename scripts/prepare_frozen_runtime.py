@@ -2715,7 +2715,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
             f"experimental srand seed {MSOLVE_CHGVAR_SEED} for time-seeded msolve "
             "in diff_reals_dim0-chgvar.sh only; historical seed unknown"
             if case_id == MSOLVE else
-            "Hypothesis 6.98.15 experimental seed 136; terminate partial output lines after 5 s; "
+            "Hypothesis experimental seed 136; terminate partial output lines after 5 s; "
             "retain original 9000 s inactivity threshold"
             if case_id == PYPPMD else
             "experimental Meson seed 146316 targeting basic=105 and closeWithActiveWindows=227"

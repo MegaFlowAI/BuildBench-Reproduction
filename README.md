@@ -59,6 +59,7 @@
 | `paired-native-glib` | `libgovirt` 双端绑定到逻辑核 0，将官方日志的 GLib 种子和 `MALLOC_PERTURB_` 传给唯一的 Meson 测试套件 | 保留所有测试和原始并行度，不干预监听线程 |
 | `paired-native-meson` | `libgovirt` 沿用上述两个值并解除绑核。`gnome-shell` 用实验种子 146316 重建官方 basic 和 closeWithActiveWindows 两项测试的分配器参数 105 和 227 | 两端都只跑一次原套件，不改变动画速度。GNOME 的原始种子未知，实际参数查 `[buildbench-meson]` |
 | `paired-native-meson-path` | 在 `paired-native-buildd-path` 的官方目录和 buildd 环境内使用上述 Meson 参数 | 两端保留完整套件和原并行度，核对运行用户、实际路径和两端启动脚本摘要。GNOME 的种子仍是实验值 |
+| 测试依赖对照 | `paired-native-archive` 对 dnscap 换用源端日志中的 rust-coreutils，对 mlmmj 换用源端的四个 ATF 包。`paired-archive` 对 python-pyppmd 换用源端的 python3-hypothesis，仍使用实验种子 136 | [清单](scripts/source-build-logs.json) 中的 `paired_only` 保留原有 `source-history-auto` 依赖。核对两端 `BBDEP` 实装版本、`archive_replacements` 和原始日志，归档对照单列。同一种子在不同 Hypothesis 版本下生成的样本可能不同 |
 | `grub-uefi-44`、`grub-uefi-44-2` | 仅限 Focal 的 `grub2-signed`。两端安装包均固定在 `2.04-1ubuntu44.2`，分别用前一版 1.167 的 UEFI 输入或对应架构的 focal-proposed 44.2 发布文件运行原始构建 | 记录参与 `make check` 的两个文件摘要。两版实验均标记为输入对照，默认重放保持原有版本选择 |
 | `paired-native-cpu0-serial` | 与 `paired-native-cpu0` 同样绑定逻辑核 0，双端并行度均降至 1，保留所有构建步骤和测试 | 若历史并行度发生变化，只能作并行度对照 |
 | `paired-native-two-cores` | 双端固定逻辑核 0 和 3，保留原始并行度、原生编译与测试 | 构建前核对可用 CPU 集合与 `lscpu` 记录，要求两核在线且位于同一插槽的两个不同核心。虚拟机外的物理资源分配不可见 |
