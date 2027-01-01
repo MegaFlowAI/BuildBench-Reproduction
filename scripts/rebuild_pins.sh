@@ -12,10 +12,17 @@ source=$(jq -r .source <<< "$plan")
 version=$(jq -r .version <<< "$plan")
 jobs=$(jq -r .jobs <<< "$plan")
 control=$(jq -r '.compiler_control // "default"' <<< "$plan")
+proposed=none
 if [[ ${REBUILD_PROFILE:-} == paired-builder-rebuild ]]; then
     suite=$(jq -er '.alternate_builder.suite' <<< "$plan")
-    # Only the original release pocket, no updates or security overlays.
-    snapshot=https://ports.ubuntu.com/ubuntu-ports
+    if jq -e '.alternate_builder.snapshot' <<< "$plan" >/dev/null; then
+        snapshot=https://snapshot.ubuntu.com/ubuntu/$(jq -er '.alternate_builder.snapshot' <<< "$plan")
+        if jq -e '.alternate_builder.proposed' <<< "$plan" >/dev/null; then
+            proposed=$suite-proposed
+        fi
+    else
+        snapshot=https://ports.ubuntu.com/ubuntu-ports
+    fi
     plan=$(jq -c 'del(.binary_sha256)' <<< "$plan")
     control=default
 fi
@@ -27,6 +34,9 @@ keyring=/usr/share/keyrings/ubuntu-archive-keyring.gpg
 mkdir -p "$out"
 tmp=$(mktemp -d)
 python3 scripts/rebuild_pins.py "$recipe" "$tmp/inputs" "${REBUILD_PROFILE:-}"
+if [[ "$proposed" != none ]]; then
+    printf 'deb %s %s main universe\n' "$snapshot" "$proposed" > "$tmp/inputs/proposed.list"
+fi
 cd "$tmp"
 cp inputs/SHA256SUMS "$out/source.sha256"
 sudo apt-get -qq update
@@ -35,7 +45,13 @@ cat >inputs/build.sh <<'SH'
 set -euo pipefail
 cd /tmp/inputs
 export DEBIAN_FRONTEND=noninteractive
-apt-get -y --no-install-recommends --arch-only build-dep ./*.dsc
+extra=()
+if [[ "$3" != none ]]; then
+    cp proposed.list /etc/apt/sources.list.d/rebuild-proposed.list
+    apt-get update
+    extra=(-t "$3")
+fi
+apt-get -y --no-install-recommends --arch-only "${extra[@]}" build-dep ./*.dsc
 useradd -m builder
 dpkg-query -W > /var/lib/build-packages.tsv
 (. /etc/os-release; printf '%s\n' "$VERSION_CODENAME"; gcc -dumpfullversion) > /var/lib/actual-builder.txt
@@ -64,7 +80,7 @@ sudo mmdebstrap --variant=buildd --include=ca-certificates,fakeroot,passwd,util-
     --components=main,universe --architectures="$arch" --keyring="$keyring" \
     --aptopt='Acquire::Retries "4"' --aptopt='Acquire::Languages "none"' \
     --customize-hook="copy-in $tmp/inputs /tmp" \
-    --customize-hook="chroot \"\$1\" bash /tmp/inputs/build.sh $jobs $control" \
+    --customize-hook="chroot \"\$1\" bash /tmp/inputs/build.sh $jobs $control $proposed" \
     "$suite" "$tmp/root" "$snapshot"
 sudo cp root/var/lib/{build-packages.tsv,actual-builder.txt} "root/home/builder/${source}_${version}_${arch}."{buildinfo,changes} "$out/"
 while read -r name; do

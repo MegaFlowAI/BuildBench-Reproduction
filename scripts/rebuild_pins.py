@@ -18,6 +18,8 @@ def build_recipe(plan, profile):
     if not plan.get("alternate_builder"):
         raise ValueError("No alternate builder recorded for this dependency")
     recipe = dict(plan, builder=plan["alternate_builder"])
+    if recipe["builder"].get("packages"):
+        recipe["builder_packages"] = recipe["builder"]["packages"]
     recipe.pop("compiler_control", None)
     # The Plucky control and the separate Focal compiler produce different bytes.
     recipe.pop("binary_sha256", None)
@@ -59,7 +61,7 @@ def source_files(plan, folder, alternate=False):
     index = plan["component"] + "/source/Sources.xz"
     folder.mkdir()
     keyring = "/usr/share/keyrings/ubuntu-archive-keyring.gpg"
-    if alternate:
+    if alternate and not plan.get("alternate_builder", {}).get("snapshot"):
         if plan.get("source_mirror") != "trixie":
             raise ValueError("No independently verified mirror for this recipe")
         root, suite = "https://deb.debian.org/debian", "trixie"

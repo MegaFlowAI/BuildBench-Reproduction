@@ -159,6 +159,14 @@ class Controls(unittest.TestCase):
                     rebuilt_pins(d, set(), d, set(), alt)
 
     def test_hip_compiler_control_requires_explicit_audit(self):
+        alt = build_recipe(PLANS["hip57"], "paired-builder-rebuild")
+        self.assertEqual(alt["builder"]["suite"], "oracular")
+        self.assertTrue(alt["builder"]["proposed"])
+        self.assertNotIn("compiler_control", alt)
+        self.assertEqual(alt["builder_packages"]["clang-17"], "1:17.0.6-14")
+        self.assertEqual(alt["suite"], "noble")
+        self.assertEqual(alt["version"], "5.7.1-3")
+        self.assertEqual(alt["sha256"], PLANS["hip57"]["sha256"])
         with tempfile.TemporaryDirectory() as temp:
             folder = Path(temp)
             (folder / "compiler-control.txt").write_text("default\n")
