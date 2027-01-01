@@ -141,7 +141,7 @@ def reuse(want, source, dest, blocked):
                 if r["arch"] == source and r["sha256"] not in blocked and (r["package"], r["version"]) in want}
         donors[case] = read_json(asset), hits
     found = {}
-    for _ in range(3):
+    for _ in range(min(3, len(donors))):
         def score(c):
             record, hits = donors[c]
             return len(hits.keys() - found.keys()) / (1 + record["bytes"] / 3e8)
@@ -709,24 +709,27 @@ def install_rebuilt(recipe, records, runtime, config):
 
 
 def install(root, runtime, work):
-    """Shared pins for native replay and recorded-path controls. Never fetch or replace."""
+    """Record the chroot inventory. Only apply shared pins for profiles that request them."""
     cid = read_json(root / "case.json")["case_id"]
+    settings = work / "runtime-settings.json"
+    state = read_json(settings)
+    observe_only = state.get("runtime_profile") == "paired-native-locked"
     pins = read_json(ROOT / "scripts/shared-install.json").get(cid)
-    if pins is None:
+    if pins is None and not observe_only:
         return
     build = read_json(runtime / "manifest.json")["build"]
     lock = read_json(runtime / build["dependency_lock"])
     if lock["case_id"] != cid:
         raise ValueError("Unexpected dependency lock")
-    require_shared(pins, lock["dependencies"], runtime / build["buildconfig"])
-    settings = work / "runtime-settings.json"
-    state = read_json(settings)
+    if not observe_only:
+        require_shared(pins, lock["dependencies"], runtime / build["buildconfig"])
+        state["shared_install"] = pins
     if not state.get("inventory_sha256"):
         state["inventory_sha256"] = inventory(runtime, runtime / build["buildconfig"],
-                                             architecture=bool(state.get("recorded_build_directory")))
+                                             architecture=observe_only or bool(state.get("recorded_build_directory")))
     elif digest(runtime / "input/buildbench-inventory") != state["inventory_sha256"]:
         raise ValueError("Inventory script changed during setup")
-    save(settings, {**state, "shared_install": pins})
+    save(settings, state)
 
 
 def revision_binary(revision, arch, dest, blocked):
@@ -1270,6 +1273,13 @@ def rebuilt_pins(directory, missing, dest, blocked, recipe):
     return found
 
 
+def target_emulator_exception(cid, settings):
+    # Auto source runs omit the target helper. Native pairs omit it on *both* runners.
+    if settings.get("runtime_profile", "").startswith("paired-native"):
+        return False
+    return "-python-biopython-" in cid or bool(settings["reproduction_conditions"].get("go_test_runtime"))
+
+
 def prepare(root, runtime, work):
     case = read_json(root / "case.json")
     cid = case["case_id"]
@@ -1392,6 +1402,7 @@ def prepare(root, runtime, work):
     arch_omissions = []
     explicit_pin_profiles = {
         *REBUILD_PROFILES,
+        "paired-native-locked",
         "paired-snapshot", "source-snapshot-mode",
         "paired-revision",
         "source-full-probe", "source-pins-probe", "source-pins-mode-probe",
@@ -1494,7 +1505,7 @@ def prepare(root, runtime, work):
         exceptions.append({"additional_abi_dependencies": abi_changes})
     if settings.get("runtime_source_patch"):
         exceptions.append("target runtime modifies source")
-    if "-python-biopython-" in cid or settings["reproduction_conditions"].get("go_test_runtime"):
+    if target_emulator_exception(cid, settings):
         exceptions.append("target x86 emulator cannot be used on arm64")
     if "-grub2-signed-" in cid and settings.get("runtime_profile") in {"grub-uefi-44", "grub-uefi-44-2"}:
         exceptions.append({"uefi_publication_control": settings["runtime_build_assets"]})

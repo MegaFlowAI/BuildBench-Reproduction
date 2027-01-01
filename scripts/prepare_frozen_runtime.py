@@ -1931,7 +1931,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         "paired-native", "paired-native-2", "paired-native-4", "paired-native-one-cpu", "paired-native-cpu0",
         "paired-native-cpu0-1", "paired-native-cpu0-2", "paired-native-glib", "paired-native-cpu0-serial",
         "paired-native-two-cores", "paired-native-layout", "paired-native-batch", "paired-native-rocm-docs",
-        "paired-native-path"}
+        "paired-native-path", "paired-native-locked"}
     tree_dir = "/usr/src/packages/BUILD"
     if recorded_path:
         tree_dir = recorded_build_path(case_dir / "logs/target-failure.log",

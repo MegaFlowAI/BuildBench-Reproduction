@@ -22,6 +22,45 @@ from source_control import (archive_probe, common_archive, exact_repairs, kineti
 
 
 class Controls(unittest.TestCase):
+    def test_locked_native_run_keeps_missing_version_and_original_command(self):
+        from source_control import prepare
+        cid = "launchpad-focal-arm64-amd64-python-biopython-46662840e6ac"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "input").mkdir()
+            (root / "ubuntu-amd64").mkdir()
+            save(root / "case.json", dict(case_id=cid, platform=dict(
+                source_arch="aarch64", target_arch="x86_64", series="focal")))
+            save(root / "manifest.json", {"build": dict(architecture="x86_64",
+                dependency_dirs=["ubuntu-amd64"], dependency_lock="lock", buildconfig="config")})
+            save(root / "lock", dict(case_id=cid, target_arch="x86_64", dependencies=[
+                dict(package="libfabric1", version="1.6.2-3", arch="amd64", filename="fabric.deb")]))
+            save(root / "runtime-settings.json", dict(runtime_profile="paired-native-locked",
+                                                     reproduction_conditions={}))
+            config = root / "config"
+            config.write_text("Substitute: dsc:build_cmd dpkg-buildpackage -us -uc -b -rfakeroot\n")
+            with patch("source_control.platform.machine", return_value="aarch64"), \
+                 patch("source_control.frozen_cases", return_value={}), \
+                 patch("source_control.acquire", return_value=None), \
+                 patch("source_control.source_archive_fallback") as fallback:
+                prepare(root, root, root)
+                fallback.assert_not_called()
+            evidence = read_json(root / "source-dependencies.json")
+            self.assertEqual(evidence["unresolved"], [["libfabric1", "1.6.2-3"]])
+            self.assertEqual(evidence["exceptions"], [])
+            install(root, root, root)
+            self.assertNotIn("Required:", config.read_text())
+            self.assertIn("buildbench-inventory dpkg-buildpackage -us -uc -b -rfakeroot", config.read_text())
+            self.assertIn("${Architecture}", (root / "input/buildbench-inventory").read_text())
+
+    def test_native_emulator_exception_distinguishes_target_profile(self):
+        from source_control import target_emulator_exception
+        cid = "launchpad-focal-arm64-amd64-python-biopython-46662840e6ac"
+        for profile in ("auto", "source-history-auto", "source-native-probe"):
+            self.assertTrue(target_emulator_exception(cid, dict(runtime_profile=profile)))
+        for profile in ("paired-native", "paired-native-locked", "paired-native-buildd-path"):
+            self.assertFalse(target_emulator_exception(cid, dict(runtime_profile=profile)))
+
     def test_path_control_installs_common_qt_pins_and_records_architecture(self):
         cid = "launchpad-oracular-arm64-amd64-qtorganizer-eds-3a12a7097a09"
         pins = {"dmidecode": "3.6-1", "libpciaccess0": "0.17-3build1"}

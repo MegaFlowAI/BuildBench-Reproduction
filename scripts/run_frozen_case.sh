@@ -68,6 +68,7 @@ run_validator() {
     fi
     if [[ ${NATIVE_REPLAY:-false} == true || ${RUNTIME_PROFILE:-auto} == paired-native-path ||
           ${RUNTIME_PROFILE:-auto} == paired-native-buildd-path ||
+          ${RUNTIME_PROFILE:-auto} == paired-native-locked ||
           ${RUNTIME_PROFILE:-auto} == paired-native-meson-path ]]; then
         python3 scripts/source_control.py install "$root" "$runtime_case" "$workspace" >&2
     fi
