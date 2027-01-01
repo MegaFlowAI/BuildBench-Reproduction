@@ -1,0 +1,42 @@
+{
+  "launchpad-oracular-amd64-arm64-python-msgspec-6f918d331f35": {
+    "tool": "pybuild-plugin-pyproject",
+    "base": "dh-python",
+    "base_version": "6.20240603",
+    "before_sha256": "317724e3928ea72943d62ab842c1c038d8b7c7000012bef85876a01ac1327dc8",
+    "snapshot": "20240808T113746Z",
+    "reference_run": 52938360661,
+    "packages": [
+      {
+        "package": "pybuild-plugin-pyproject",
+        "version": "6.20240603",
+        "sha256": "63288a148f0761fb044d7ac75eb854c6a8e43f550c687772960d0e1e1d0d7ca4",
+        "path": "pool/universe/d/dh-python/pybuild-plugin-pyproject_6.20240603_all.deb"
+      },
+      {
+        "package": "python3-build",
+        "version": "1.2.1-1",
+        "sha256": "1a5b84f0a40aa9c7142d427f043e4d694f447c990d4dfcc69892b9e6f93ea27c",
+        "path": "pool/universe/p/python-build/python3-build_1.2.1-1_all.deb"
+      },
+      {
+        "package": "python3-installer",
+        "version": "0.7.0+dfsg1-3",
+        "sha256": "82898bfb78198ba06d3a3b9168f76c38ae881731d761f2952305051e37f308b4",
+        "path": "pool/universe/p/python-installer/python3-installer_0.7.0+dfsg1-3_all.deb"
+      },
+      {
+        "package": "python3-pyproject-hooks",
+        "version": "1.1.0-2",
+        "sha256": "cf3eef853f54976386dc338df8a51a1b03e30c37b02b6b426700cb28d7485803",
+        "path": "pool/universe/p/python-pyproject-hooks/python3-pyproject-hooks_1.1.0-2_all.deb"
+      },
+      {
+        "package": "python3-wheel",
+        "version": "0.43.0-1",
+        "sha256": "770c24ccb6b265ec466a10377b3db5baa898f19206228d8b4ae8f9cbad73023d",
+        "path": "pool/universe/w/wheel/python3-wheel_0.43.0-1_all.deb"
+      }
+    ]
+  }
+}

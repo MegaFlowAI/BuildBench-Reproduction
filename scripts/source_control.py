@@ -768,6 +768,38 @@ def snapshot_binaries(control, arch, dest, blocked):
     return result
 
 
+def setup_pool(control, snapshot, records, shared, blocked):
+    """Restore a setup plugin at the exact version of its installed parent."""
+    tool, base = control["tool"], control["base"]
+    by_name = {r["package"]: r for r in records}
+    before = by_name[tool]
+    parent = by_name[base]["version"]
+    pins = {r["package"]: r for r in control["packages"]}
+    if (snapshot != control["snapshot"] or parent != control["base_version"]
+            or before["arch"] != "all" or before["sha256"] != control["before_sha256"]
+            or digest(shared / before["filename"]) != before["sha256"]
+            or pins[tool]["version"] != parent or set(pins) & by_name.keys() != {tool}):
+        raise ValueError("Unexpected setup tool or dependency pins")
+    updated = {}
+    for name, pin in pins.items():
+        if pin["sha256"] in blocked or not pin["path"].startswith("pool/"):
+            raise ValueError("Invalid setup package")
+        record = dict(Architecture="all", Filename=pin["path"], SHA256=pin["sha256"])
+        row = acquire_indexed(name, pin["version"], record, SNAPSHOT + "/" + snapshot, shared, "all")
+        if not row or row["sha256"] != pin["sha256"]:
+            raise ValueError("Could not verify " + name)
+        updated[name] = row
+    depends = fields(shared / updated[tool]["filename"], "Depends", "Pre-Depends")["Depends"]
+    if f"{base} (= {parent})" not in depends.split(", "):
+        raise ValueError("Plugin does not depend on the recorded parent")
+    (shared / before["filename"]).unlink()
+    records.remove(before)
+    records.extend(updated.values())
+    return {"archive_replacements": [dict(before=before, after=updated[tool])],
+            "shared_pool_additions": [r for k, r in updated.items() if k != tool],
+            "setup_reference": control["reference_run"], "setup_depends": depends}
+
+
 def extend(root, runtime, work):
     """Build the same extended target pool before either native build."""
     case = read_json(root / "case.json")
@@ -784,6 +816,18 @@ def extend(root, runtime, work):
                if not r.get("replacement")}
     settings = work / "runtime-settings.json"
     state = read_json(settings)
+    if state["runtime_profile"] == "paired-setup-probe":
+        control = read_json(ROOT / "scripts/setup-pins.json").get(cid)
+        if control:
+            if state.get("additional_setup_requirements") != [control["tool"]]:
+                raise ValueError("Unexpected setup requirement")
+            shared = next(runtime / d for d in build["dependency_dirs"] if d.endswith("-all"))
+            state.update(setup_pool(control, snapshot, lock["dependencies"], shared, blocked))
+            lock["dependency_count"] = len(lock["dependencies"])
+            save(path, lock)
+        state["inventory_sha256"] = inventory(runtime, runtime / build["buildconfig"], architecture=True)
+        save(settings, state)
+        return
     if state["runtime_profile"] in {"paired-snapshot", "source-snapshot-mode"}:
         control = read_json(ROOT / "scripts/snapshot-controls.json")[cid]
         old = {r["package"]: r for r in lock["dependencies"]}

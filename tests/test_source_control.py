@@ -13,7 +13,7 @@ from pair_controls import assess, build_command, diagnostic_counts, native_audit
 from collect_evidence import source_diagnostics
 from source_control import install_rebuilt, inventory, rebuilt_pins, require_shared, revision_binary, shared_toolchains
 from rebuild_pins import PLANS, build_recipe, recipe_for, source_files
-from source_control import check_native_pool, full_build_pins, logged_siblings, pool_digest
+from source_control import check_native_pool, full_build_pins, logged_siblings, pool_digest, setup_pool
 from fix_frozen_case import make_stub
 from pilot import case_path, read_json
 from source_control import (archive_probe, common_archive, exact_repairs, kinetic_ghc_pins,
@@ -22,6 +22,36 @@ from source_control import (archive_probe, common_archive, exact_repairs, kineti
 
 
 class Controls(unittest.TestCase):
+    def test_setup_control_must_follow_the_frozen_parent_and_cannot_replace_other_packages(self):
+        controls = read_json(Path(__file__).resolve().parents[1] / "scripts/setup-pins.json")
+        spec, = controls.values()
+        parent = dict(package=spec["base"], version=spec["base_version"])
+        old = dict(package=spec["tool"], filename="old.deb", sha256=spec["before_sha256"], arch="all")
+        extra = next(row for row in spec["packages"] if row["package"] != old["package"])
+        with tempfile.TemporaryDirectory() as tmp, patch("source_control.digest", return_value=old["sha256"]), \
+                patch("source_control.acquire_indexed") as get, patch("source_control.fields") as metadata:
+            path = Path(tmp)
+            (path / "old.deb").touch()
+            def run(rows):
+                return setup_pool(spec, spec["snapshot"], rows, path, set())
+            with self.assertRaises(ValueError):
+                run([old, dict(parent, version="other")])
+            with self.assertRaises(ValueError):
+                run([old, parent, extra])
+            get.assert_not_called()
+            get.side_effect = lambda name, version, pin, *_: dict(package=name, version=version,
+                                                                   filename=name, sha256=pin["SHA256"])
+            metadata.return_value = {"Depends": "other"}
+            with self.assertRaises(ValueError):
+                run([old, parent])
+            self.assertTrue((path / "old.deb").exists())
+            metadata.return_value = {"Depends": f"{parent['package']} (= {parent['version']})"}
+            rows = [old, parent]
+            changes = run(rows)
+            self.assertIn(parent, rows)
+            self.assertNotIn(old, rows)
+            self.assertEqual(len(changes["shared_pool_additions"]), len(spec["packages"]) - 1)
+
     def test_hip_installation_is_required_before_both_native_builds(self):
         plan = build_recipe(PLANS["hip57"], "paired-builder-rebuild")
         with tempfile.TemporaryDirectory() as tmp:
