@@ -1,4 +1,5 @@
 import json
+import subprocess
 import sys
 from pathlib import Path
 import tempfile
@@ -11,6 +12,29 @@ from collect_evidence import distinct_cores
 
 
 class HistoricalTestRuntimeTests(unittest.TestCase):
+    def test_native_munit_seed_only_changes_the_logged_integration_invocation(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "input").mkdir()
+            reference = root / "log"
+            line = "Running test suite with seed 0xdb5e5b3c...\n"
+            for bad in ("", line * 2, line.replace("db5e", "0000")):
+                reference.write_text(bad)
+                with self.assertRaises(ValueError):
+                    prepare_frozen_runtime.native_munit_seed(root, reference, "build")
+            reference.write_text(line)
+            cmd, seed = prepare_frozen_runtime.native_munit_seed(root, reference, "build")
+            self.assertTrue(cmd.endswith(" build"))
+            for name in ("integration-test", "raft-uv-integration-test", "unit-test"):
+                tool = root / name
+                tool.write_text('#!/bin/sh\nprintf "%s\\n" "$@"\nexit 17\n')
+                tool.chmod(0o755)
+                run = subprocess.run([root / "input/buildbench-munit-seed", tool, "a b"],
+                                     capture_output=True, text=True)
+                self.assertEqual(run.returncode, 17)
+                expected = ["--seed", seed] if name == "integration-test" else []
+                self.assertEqual(run.stdout.splitlines(), ["a b"] + expected)
+
     def test_noble_paired_bootstrap_needs_both_locked_packages(self):
         check = prepare_frozen_runtime.paired_python_bootstrap
         cid = prepare_frozen_runtime.URWID

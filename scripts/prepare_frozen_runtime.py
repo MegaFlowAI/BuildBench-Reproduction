@@ -1740,6 +1740,23 @@ exec env PATH="$tools:$PATH" """ + command + "\n", encoding="utf-8")
     return "/usr/src/packages/SOURCES/buildbench-runtime"
 
 
+def native_munit_seed(runtime, reference, command):
+    """Use the logged integration seed, preserving the original parallel suite."""
+    seeds = re.findall(rb"^Running test suite with seed (0x[0-9a-fA-F]{8})\.\.\.\r?$",
+                       reference.read_bytes(), re.M)
+    if len(seeds) != 1 or int(seeds[0], 16) != DQLITE_RECORDED_SEED:
+        raise ValueError("Missing or ambiguous historical integration seed")
+    seed = seeds[0].decode("ascii")
+    launcher = runtime / "input/buildbench-munit-seed"
+    launcher.write_text(
+        "#!/bin/sh\nset -eu\n"
+        'case "${1##*/}" in\n'
+        f'  integration-test) exec "$@" --seed {seed} ;;\n'
+        '  *) exec "$@" ;;\nesac\n', encoding="utf-8")
+    launcher.chmod(0o755)
+    return "env LOG_COMPILER=/usr/src/packages/SOURCES/buildbench-munit-seed " + command, seed
+
+
 def paired_python_bootstrap(case_id, lock):
     # Noble's ARM64 bootstrap cannot resolve the old Python runtime during
     # the t64 transition. Keep the two paired chroots on the same OBS engine.
@@ -1760,7 +1777,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     builder_probe = runtime_profile == "source-builder-probe"
     buildd = runtime_profile in {"paired-native-buildd", "paired-native-archive"}
     paired_native = buildd or runtime_profile in {
-        "paired-native-rebuild",
+        "paired-native-rebuild", "paired-native-seed",
         "paired-native", "paired-native-4", "paired-native-one-cpu", "paired-native-cpu0",
         "paired-native-cpu0-1", "paired-native-cpu0-2", "paired-native-glib", "paired-native-cpu0-serial",
         "paired-native-two-cores", "paired-native-layout", "paired-native-batch"}
@@ -1939,6 +1956,11 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     native_bootstrap = case_id in AMD64_NATIVE_BOOTSTRAP or case_id == PYTHON_INTBITSET or python_bootstrap
     build_engine = "none" if native_bootstrap else None
     conditions = {} if native_probe or source_history_auto else dict(historical.get("env") or {})
+    integration_seed = None
+    if runtime_profile == "paired-native-seed":
+        if case_id != DQLITE:
+            raise ValueError("Expected the dqlite integration suite")
+        command, integration_seed = native_munit_seed(runtime, case_dir / "logs/target-failure.log", command)
     glib_settings = None
     if runtime_profile == "paired-native-glib":
         if case_id != LIBGOVIRT:
@@ -2430,6 +2452,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         **({"changes_distribution": suite} if suite else {}),
         **({"dpkg_locale": "C.UTF-8"} if parser_locale else {}),
         "runtime_profile": runtime_profile,
+        **({"integration_munit_seed": integration_seed} if integration_seed else {}),
         **({"meson_test_environment": glib_settings} if glib_settings else {}),
         **({"launchpad_user_environment": builder_env, "builder_packages": ["passwd"]} if buildd else {}),
         "bootstrap_preinstall": bootstrap,
