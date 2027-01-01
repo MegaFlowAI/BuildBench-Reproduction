@@ -78,6 +78,18 @@ useradd -m builder
 dpkg-query -W > /var/lib/build-packages.tsv
 (. /etc/os-release; printf '%s\n' "$VERSION_CODENAME"; gcc -dumpfullversion) > /var/lib/actual-builder.txt
 cp -- *.dsc *.tar.* /home/builder/
+if [[ "$2" == native-gcc12-c-cxx ]]; then
+    # GCC checks expect as the ordinary user before configure. Keep both
+    # ends of each PTY in a private devpts instance inside the builder.
+    mkdir -p /dev/pts
+    mount -t devpts -o newinstance,ptmxmode=0666,mode=0620,gid=5 devpts /dev/pts
+    trap 'umount /dev/pts' EXIT
+    if [[ ! -L /dev/ptmx ]]; then
+        mount --bind /dev/pts/ptmx /dev/ptmx
+        trap 'umount /dev/ptmx; umount /dev/pts' EXIT
+    fi
+    runuser -u builder -- expect -c 'spawn /usr/bin/true; exit [lindex [wait] 3]'
+fi
 runuser -u builder -- bash -ec '
     cd "$HOME"
     dpkg-source -x ./*.dsc src
@@ -140,7 +152,11 @@ runuser -u builder -- bash -ec '
     fi
 ' -- "$1" "$2"
 SH
-sudo mmdebstrap --variant=buildd --include=ca-certificates,fakeroot,passwd,util-linux \
+builder=(mmdebstrap)
+if [[ "$control" == native-gcc12-c-cxx ]]; then
+    builder=(unshare --mount --propagation private mmdebstrap)
+fi
+sudo "${builder[@]}" --variant=buildd --include=ca-certificates,fakeroot,passwd,util-linux \
     --components=main,universe --architectures="$arch" --keyring="$keyring" \
     --aptopt='Acquire::Retries "4"' --aptopt='Acquire::Languages "none"' \
     --customize-hook="copy-in $tmp/inputs /tmp" \
