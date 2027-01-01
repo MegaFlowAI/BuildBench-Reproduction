@@ -178,6 +178,8 @@ V=1
                     return manifest
                 if Path(path).name == "cases.json":
                     return {prepare_frozen_runtime.COWSQL: historical}
+                if Path(path).name == "case.json":
+                    return {"platform": {"source_arch": "aarch64", "target_arch": "x86_64"}}
                 return {"dependencies": []}
 
             with patch.object(prepare_frozen_runtime, "read_json", side_effect=fake_read_json), \
@@ -255,7 +257,8 @@ V=1
             affinity = {"paired-native-cpu0": "0", "paired-native-cpu0-1": "0-1",
                         "paired-native-cpu0-2": "0-2", "paired-native-cpu0-serial": "0",
                         "paired-native-two-cores": "0,3"}
-            for profile in ("paired-native", "paired-native-4", "paired-native-one-cpu", *affinity):
+            for profile in ("paired-native", "paired-native-4", "paired-native-one-cpu",
+                            "paired-native-layout", *affinity):
                 settings_by_side = []
                 for side in ("source", "target"):
                     if (runtime / "input/buildbench-runtime").exists():
@@ -275,6 +278,10 @@ V=1
                     self.assertEqual(detail["target_recorded_jobs"], historical["jobs"])
                     jobs = {"paired-native-4": 4, "paired-native-cpu0-serial": 1}
                     self.assertEqual(detail["historical_jobs"], jobs.get(profile, historical["jobs"]))
+                    if profile == "paired-native-layout":
+                        arch = "aarch64" if side == "source" else "x86_64"
+                        self.assertIn(f"/usr/bin/setarch {arch} -R /usr/src/packages/SOURCES/",
+                                      (runtime / "config/buildconfig").read_text())
                     self.assertNotIn("ulimit -n", (runtime / "input/buildbench-runtime").read_text())
                     settings_by_side.append(detail)
                 self.assertEqual(*settings_by_side)

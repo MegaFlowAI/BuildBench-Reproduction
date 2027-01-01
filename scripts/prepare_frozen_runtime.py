@@ -1756,7 +1756,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         "paired-native-rebuild",
         "paired-native", "paired-native-4", "paired-native-one-cpu", "paired-native-cpu0",
         "paired-native-cpu0-1", "paired-native-cpu0-2", "paired-native-glib", "paired-native-cpu0-serial",
-        "paired-native-two-cores"}
+        "paired-native-two-cores", "paired-native-layout"}
     serial_probe = runtime_profile == "source-serial-probe"
     source_native = runtime_profile in {"source-native-probe", "source-archive-native-probe",
                                         "source-tmpfs-probe"} or builder_probe or serial_probe
@@ -2353,6 +2353,13 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
             config_text = config_text.replace("\nMacros:", "\n" + preference + "\nMacros:", 1)
         else:
             config_text += "\n" + preference
+    if runtime_profile == "paired-native-layout":
+        # Apply to the complete native command, including any ordinary build-user
+        # launcher. Do not add compiler flags or intercept application calls.
+        machine = read_json(case_dir / "case.json")["platform"][side + "_arch"]
+        if machine not in {"x86_64", "aarch64"}:
+            raise ValueError("Unexpected layout control architecture")
+        command = f"/usr/bin/setarch {machine} -R " + command
     overrides = ["Substitute: dsc:build_cmd " + command]
     if buildd:
         # OBS installs only the recipe closure, even when the frozen pool
