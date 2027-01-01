@@ -109,9 +109,14 @@ class NativeReplayTests(unittest.TestCase):
                 self.assertEqual(row["runner"], auto[cid]["runner"])
                 self.assertNotIn("profile", auto[cid])
                 expected = catalog.get(cid, {}).get("profile", "auto")
-                if side == "target" and expected != "paired-pool":
+                if side == "target" and expected not in {"paired-pool", "native-750m"}:
                     expected = "auto"
                 self.assertEqual(row["profile"], expected)
+                if "-libcrcutil-" in cid:
+                    self.assertEqual(row["profile"], "native-750m")
+                    self.assertEqual(cases[cid]["variants"][expected], {"cpus": "0.75"})
+                else:
+                    self.assertNotEqual(row["profile"], "native-750m")
                 if cid in closures:
                     self.assertEqual(row["profile"], "paired-pool")
                 if expected in {"source-history-auto", "source-pins-probe"}:

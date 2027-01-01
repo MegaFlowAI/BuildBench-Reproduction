@@ -36,3 +36,7 @@ Ubuntu Plucky 的 `libcrcutil 1.0-5.4` 从 ARM64 迁移至 AMD64。官方日志�
 目标主机开始时计数器已为 5,413,527,340,818，高 32 位为 1,260。根据首尾两次读数估算频率为 2.445 GHz，窗口在准备环境之前约 457 秒就已关闭。这轮无法检验配额对窗口内进度的影响。
 
 后续仅在无补丁的 `native-750m` 目标实验中检查初值。如果高 32 位已达到 1,000，保留主机读数并终止准备，报告 `host_window_expired`，不算构建失败或匹配。无法读取计数器时照常构建。默认重放、补丁和源端构建均不受影响。
+
+提交 `28fc721` 的[目标端](https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/53058346736)初始高位为 51，计数频率约 2.300 GHz，估算窗口在初次读数后 1,770.08 至 1,771.95 秒。构建日志在本节第 4、8、16 字节行分别记录构建开始后 1,752、1,753、1,754 秒，随后静默 9,000.668 秒。主机读数早于构建日志起点。此轮前三行的累计估算为 0.848，最小耗时没有涵盖 CPU 配额引起的等待，不能单靠这一估算预测停止位置。
+
+[同提交源端](https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/53058487545)验证了两个 ARM64 包，依赖无缺口。[重新配对](https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/53078889155)核实原始判定、运行设置和构建命令，结果为 `paired`。因此 `native-replay` 在两端选用该配额。当前证据只支持这次配对，不保证所有主机都能重现。

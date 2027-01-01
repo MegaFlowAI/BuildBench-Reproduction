@@ -39,7 +39,7 @@
 | runtime_profile | 适用范围 | 如何统计 |
 | --- | --- | --- |
 | `auto` | 默认冻结环境，源端沿用目标构建入口。xsimd 和 hippomocks 两端均固定原生进程地址布局。zim-tools 两端采用同一 Meson 种子及 8 MiB 软栈限制，复现日志记录的 `MALLOC_PERTURB_=159`。栈限制来自实验，官方未记录 | 按逐例证据核验 |
-| `native-replay` | 两端均选择此模式，按 [逐例配置](scripts/native-replay.json) 在启动前选定一次构建方案。两端共享 `paired-pool` 的增补，其余配置仅应用于源端。未列出的用例沿用 `auto` | `source_run` 只记录选取配置时参考的源端运行编号。每次均重新构建，失败后不切换配置。实际配置见 `runtime-settings.json`，严格通过只看本轮 `pairs.json` 的 `paired` |
+| `native-replay` | 两端均选择此模式，按 [逐例配置](scripts/native-replay.json) 在启动前选定一次构建方案。两端共享 `paired-pool` 的增补和 libcrcutil 的 `native-750m` 配额，其余配置仅应用于源端。未列出的用例沿用 `auto` | `source_run` 只记录选取配置时参考的源端运行编号。每次均重新构建，失败后不切换配置。实际配置见 `runtime-settings.json`，严格通过只看本轮 `pairs.json` 的 `paired` |
 | `source-history-auto` | 仅限有源端成功记录的用例。按原生历史日志选择 `-B` 或 `-b`，同步解析对应依赖，按可用记录恢复版本和构建用户 | 作为历史对照单列。汇总的 `native_build_succeeded` 统计已验证的原生包成功例数，`matched` 仅统计无例外通过数 |
 | `paired-pool` | 两端同时补齐同版 LLVM、PCI 或 t64 等原生依赖，不覆盖旧版本。另对[按架构冻结的依赖](scripts/native-closures.json)核实两端各自的完整依赖锁和必需依赖关系 | 需两端重跑并通过原有配对检查。仅 AMD64 需要的额外依赖仍计入 `conditions_differ` |
 | `paired-native` | 沿用冻结版本、历史构建模式和并行度，两端均移除目标端调度、资源限制和测试辅助设置 | 必须重新验证目标错误。目标端成功属于 `unexpected_success` |

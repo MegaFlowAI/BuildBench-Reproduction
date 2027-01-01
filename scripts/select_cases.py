@@ -236,12 +236,14 @@ replay = {}
 if runtime_profile == "native-replay":
     # Pin one recipe before the job starts. Never switch recipes on failure.
     replay = read_json(ROOT / "scripts/native-replay.json")
-    allowed = {"paired-pool", "paired-archive", "source-history-auto",
+    shared_profiles = {"paired-pool", "native-750m"}
+    allowed = shared_profiles | {"paired-archive", "source-history-auto",
                "source-serial-probe", "source-setup-probe", "source-native-probe",
                "source-ssl-dev-probe", "source-no-lto-probe", "source-pins-probe",
                "source-gnat-link-probe"}
     for cid, entry in replay.items():
         if (cid not in CASES or entry["profile"] not in allowed or
+                (entry["profile"] == "native-750m" and "native-750m" not in (CASES[cid].get("variants") or {})) or
                 not isinstance(entry.get("source_run"), int) or entry["source_run"] <= 0):
             raise SystemExit(f"Invalid native replay entry: {cid}")
 elif runtime_profile == "paired-binary-probe":
@@ -281,9 +283,9 @@ for case in selected_ids:
     row = {"case": case, "runner": RUNNERS[ubuntu][arch]}
     if runtime_profile == "native-replay":
         profile = replay.get(case, {}).get("profile", "auto")
-        # Share additive ABI siblings only. Archive replacements, source
+        # Share additive ABI siblings and the verified CPU quota. Archive replacements, source
         # build modes and other controls must never change the target.
-        row["profile"] = profile if side == "source" or profile == "paired-pool" else "auto"
+        row["profile"] = profile if side == "source" or profile in shared_profiles else "auto"
     matrix.append(row)
 if len(matrix) > 256:
     raise SystemExit("矩阵超过 GitHub Actions 256 个 job 的上限")
