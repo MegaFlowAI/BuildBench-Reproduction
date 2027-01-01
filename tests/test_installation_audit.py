@@ -20,6 +20,20 @@ LOCK = {"dependencies": [dict(package=n, version=v) for n, v in PINS.items()]}
 
 
 class InstallationTests(unittest.TestCase):
+    def test_native_inventory_checks_arch_including_arch_independent_packages(self):
+        lock = {"dependencies": [dict(package="libx", version="1", arch="arm64"),
+                                 dict(package="doc", version="2", arch="all")]}
+        raw = (b"[buildbench] dpkg inventory begin\nBBDEP libx 1 installed arm64\n"
+               b"BBDEP doc 2 installed all\n[buildbench] dpkg inventory end\n")
+        def check(body):
+            files = {"effective-lock-baseline-1.json": json.dumps(lock).encode(),
+                     "result-baseline-1-test/build.log": body}
+            return audit(files, lambda name: io.BytesIO(files[name]), {}, True)
+        self.assertEqual(check(raw)["status"], "verified")
+        for wrong in (raw.replace(b"arm64", b"amd64"), raw.replace(b" all", b""),
+                      raw.replace(b" all", b" arm64")):
+            self.assertEqual(check(wrong)["status"], "incomplete")
+
     def test_dpkg_inventory_supersedes_incomplete_bootstrap_messages(self):
         raw = (OBS + INNER + b"[   20s] [buildbench] dpkg inventory begin\n"
                b"[   20s] BBDEP libx 1:2.0-3 installed\n"

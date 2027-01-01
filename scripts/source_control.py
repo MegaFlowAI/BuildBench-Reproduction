@@ -625,10 +625,12 @@ def check_native_pool(contract, records, arch, directory):
         if arch == "amd64" and any(packages.get(n, {}).get("sha256") != p["sha256"]
                                    for n, p in pins.items()):
             raise ValueError("Frozen AMD64-only digest mismatch")
+    evidence = []
     for parent, version, child, pin in contract["requires"]:
         if child in packages and packages[child]["version"] != pin:
             raise ValueError(f"Wrong pin for {child}")
         if parent not in packages and arch == "arm64" and parent in X86_ONLY:
+            evidence.append(dict(parent=parent, child=child, parent_absent=True))
             continue
         row = packages[parent]
         if row["version"] != version:
@@ -639,6 +641,9 @@ def check_native_pool(contract, records, arch, directory):
                         for g in groups)
         if mandatory != (arch == "amd64") or (mandatory and child not in packages):
             raise ValueError(f"Unexpected {arch} dependency edge: {parent} -> {child}")
+        evidence.append(dict(parent=parent, version=version, parent_sha256=row["sha256"],
+                             child=child, mandatory=mandatory, fields=control))
+    return dict(architecture=arch, pool_sha256=pool_digest(records), dependencies=evidence)
 
 
 def shared_toolchains(records, additions):
@@ -661,7 +666,7 @@ def require_shared(pins, records, config):
     config.write_text("Required: " + " ".join(sorted(pins)) + "\n" + config.read_text())
 
 
-def inventory(runtime, config):
+def inventory(runtime, config, *, architecture=False):
     """Read the final chroot database. Keep the original command and argv visible."""
     text, count = re.subn(r"^Substitute: dsc:build_cmd (?=\S)",
                           "Substitute: dsc:build_cmd /usr/src/packages/SOURCES/buildbench-inventory ",
@@ -669,10 +674,11 @@ def inventory(runtime, config):
     if count != 1:
         raise ValueError("Expected a single build command for inventory")
     query = runtime / "input/buildbench-inventory"
+    extra = " ${Architecture}" if architecture else ""
     with query.open("x") as script:
         script.write("#!/bin/sh\nset -eu\n"
                      "echo '[buildbench] dpkg inventory begin'\n"
-                     "dpkg-query -W -f='BBDEP ${Package} ${Version} ${db:Status-Status}\\n'\n"
+                     "dpkg-query -W -f='BBDEP ${Package} ${Version} ${db:Status-Status}" + extra + "\\n'\n"
                      "echo '[buildbench] dpkg inventory end'\n"
                      'exec "$@"\n')
     query.chmod(0o755)
@@ -706,7 +712,10 @@ def install(root, runtime, work):
     require_shared(pins, lock["dependencies"], runtime / build["buildconfig"])
     settings = work / "runtime-settings.json"
     state = read_json(settings)
-    state["inventory_sha256"] = inventory(runtime, runtime / build["buildconfig"])
+    if not state.get("inventory_sha256"):
+        state["inventory_sha256"] = inventory(runtime, runtime / build["buildconfig"])
+    elif digest(runtime / "input/buildbench-inventory") != state["inventory_sha256"]:
+        raise ValueError("Inventory script changed during setup")
     save(settings, {**state, "shared_install": pins})
 
 
@@ -888,7 +897,9 @@ def extend(root, runtime, work):
         additions.append(row)
     lock["dependencies"].extend(additions)
     if contract:
-        check_native_pool(contract, lock["dependencies"], target, dest)
+        evidence = check_native_pool(contract, lock["dependencies"], target, dest)
+        save(work / "native-dependencies.json", evidence)
+        state["inventory_sha256"] = inventory(runtime, runtime / build["buildconfig"], architecture=True)
     lock["dependency_count"] = len(lock["dependencies"])
     save(path, lock)
     # t64 packages also provide the original name. Without a preference
@@ -1299,7 +1310,8 @@ def prepare(root, runtime, work):
     lock["dependency_count"] = len(lock["dependencies"])
     lock["target_arch"] = build["architecture"] = source_cpu
     if settings.get("native_closure"):
-        check_native_pool(settings["native_closure"], lock["dependencies"], source, dest)
+        evidence = check_native_pool(settings["native_closure"], lock["dependencies"], source, dest)
+        save(work / "native-dependencies.json", evidence)
     build["dependency_dirs"] = [str(dest.relative_to(runtime)) if runtime / d == old else d
                                 for d in build["dependency_dirs"]]
     shutil.rmtree(old)

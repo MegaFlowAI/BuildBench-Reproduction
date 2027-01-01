@@ -19,7 +19,8 @@ else:
 
 FILES = {"case.json", "report.json", "host.json", "input-audit.json", "runtime-settings.json",
          "effective-lock-baseline-1.json", "source-verdict.json", "baseline-verdict.json",
-         "target-version-pins.json", "rebuilt-dependencies.json", "source-dependencies.json"}
+         "target-version-pins.json", "rebuilt-dependencies.json", "source-dependencies.json",
+         "native-dependencies.json"}
 
 
 def select(pages, cases):

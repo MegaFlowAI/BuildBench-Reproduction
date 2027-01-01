@@ -316,14 +316,18 @@ class Controls(unittest.TestCase):
         spec = dict(pool_sha256={"amd64": pool_digest(source), "arm64": pool_digest(target)},
                     requires=[["parent", "1", "extra", "1"]])
         with patch("source_control.fields", return_value={"Depends": "libc, extra (>= 1)"}) as meta:
-            check_native_pool(spec, list(reversed(source)), "amd64", Path("."))
+            evidence = check_native_pool(spec, list(reversed(source)), "amd64", Path("."))
+            self.assertEqual(evidence["pool_sha256"], pool_digest(source))
+            self.assertEqual(evidence["dependencies"][0]["fields"]["Depends"], "libc, extra (>= 1)")
+            self.assertTrue(evidence["dependencies"][0]["mandatory"])
             with self.assertRaisesRegex(ValueError, "dependency edge"):
                 check_native_pool(spec, target, "arm64", Path("."))
             for dep in ("extra | fallback", "extra-tools", "other"):
                 meta.return_value = {"Depends": dep}
                 with self.assertRaisesRegex(ValueError, "dependency edge"):
                     check_native_pool(spec, source, "amd64", Path("."))
-            check_native_pool(spec, target, "arm64", Path("."))
+            evidence = check_native_pool(spec, target, "arm64", Path("."))
+            self.assertFalse(evidence["dependencies"][0]["mandatory"])
             for drift in (source[:-1], source + source[:1], source[:-1] + [dict(source[-1], sha256="a"*64)]):
                 with self.assertRaisesRegex(ValueError, "differs"):
                     check_native_pool(spec, drift, "amd64", Path("."))

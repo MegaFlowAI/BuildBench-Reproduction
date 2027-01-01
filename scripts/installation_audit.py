@@ -15,6 +15,7 @@ def installation(stream, pins, inventory=False):
     total = 0
     finalized = inner = done = False
     database, started, finished = {}, False, False
+    architectures = {}
     for raw in stream:
         line = re.sub(r"^\[\s*\d+s\] ", "", raw.decode("utf-8", "replace").rstrip())
         if line.startswith("dpkg-buildpackage:"):
@@ -28,7 +29,7 @@ def installation(stream, pins, inventory=False):
                 finished = True
                 break
             elif started:
-                record = re.fullmatch(r"BBDEP (\S+) (\S+) (\S+)", line)
+                record = re.fullmatch(r"BBDEP (\S+) (\S+) (\S+)(?: (\S+))?", line)
                 if not record:
                     errors.append(line)
                 elif record[3] == "installed":
@@ -36,6 +37,8 @@ def installation(stream, pins, inventory=False):
                     if name in database or pins.get(name) != version:
                         errors.append(line)
                     database[name] = version
+                    if record[4]:
+                        architectures[name] = record[4]
             continue
         step = re.fullmatch(r"\[(\d+)/(\d+)\] (?:installing|keeping) (\S+)", line)
         if step:
@@ -61,7 +64,7 @@ def installation(stream, pins, inventory=False):
             break
     if inventory:
         return dict(engine="dpkg-query", complete=bool(database and finished and not errors),
-                    installed=database, unconfirmed=[], errors=errors)
+                    installed=database, architectures=architectures, unconfirmed=[], errors=errors)
     if inner:
         names = configured
         errors.extend(sorted(n for n in names if n not in pins or retrieved.get(n) != pins[n]))
@@ -98,11 +101,19 @@ def audit(names, opener, report, inventory=False):
                     row = installation(unzipped, pins, inventory)
             else:
                 row = installation(fh, pins, inventory)
+        if row.get("architectures"):
+            expected_arch = {r["package"]: r.get("arch") for r in records}
+            conflicts = [n for n in row["installed"]
+                         if row["architectures"].get(n) != expected_arch.get(n)]
+            if conflicts:
+                row["errors"].extend("architecture: " + n for n in conflicts)
+                row["complete"] = False
         attempts[number] = row
     status = "verified"
     if not all(a["complete"] for a in attempts.values()):
         status = "incomplete"
-    elif any(a["installed"] != attempts["1"]["installed"] for a in attempts.values()):
+    elif any(a["installed"] != attempts["1"]["installed"]
+             or a.get("architectures") != attempts["1"].get("architectures") for a in attempts.values()):
         status = "changed_between_attempts"
     return dict(status=status, attempts=attempts)
 
@@ -127,6 +138,9 @@ def compare(left, right, source_lock, target_lock, settings):
     if (left["status"], right["status"]) != ("verified", "verified"):
         return result
     a, b = (item["attempts"]["1"]["installed"] for item in (left, right))
+    result["architecture_counts"] = {
+        side: len(item["attempts"]["1"].get("architectures", {}))
+        for side, item in (("source", left), ("target", right))}
     sp, tp = ({r["package"] for r in lock["dependencies"]} for lock in (source_lock, target_lock))
     diff = sorted(n for n in sp & tp if a.get(n) != b.get(n))
     required = settings.get("shared_toolchains", [])
