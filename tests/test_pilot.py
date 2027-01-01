@@ -1511,6 +1511,20 @@ int main(void) {
                 self.assertFalse((runtime / "input/buildbench-libgovirt-race.c").exists())
                 evidence.append((data, helper))
             self.assertEqual(*evidence)
+            for side in ("source", "target"):
+                runtime = root / ("batch-" + side)
+                (runtime / "input").mkdir(parents=True)
+                shutil.copytree(original / "config", runtime / "config")
+                settings = runtime / "settings.json"
+                prepare_frozen_runtime.prepare(case, runtime, settings, "paired-native-batch-cpu0", side)
+                data = pilot.read_json(settings)
+                self.assertEqual(data["reproduction_conditions"], {"cpuset": "0"})
+                self.assertEqual(data["meson_test_environment"], evidence[0][0]["meson_test_environment"])
+                self.assertEqual(data["historical_jobs"], evidence[0][0]["historical_jobs"])
+                self.assertEqual((runtime / "input/buildbench-runtime").read_text(), evidence[0][1])
+                config = pilot.read_json(runtime / "manifest.json")["build"]["buildconfig"]
+                self.assertIn("dsc:build_cmd /usr/bin/chrt --batch 0 /usr/src/packages/SOURCES/buildbench-runtime",
+                              (runtime / config).read_text())
             log.write_bytes(log.read_bytes() * 2)
             with self.assertRaisesRegex(ValueError, "one recorded GLib seed"):
                 prepare_frozen_runtime.glib_meson_command(runtime, "dpkg-buildpackage", log)

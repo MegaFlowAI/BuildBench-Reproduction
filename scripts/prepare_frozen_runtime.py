@@ -1860,7 +1860,8 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
                                      "source-archive-mode-probe", "source-snapshot-mode"} or full_probe or recipe_probe
     builder_probe = runtime_profile == "source-builder-probe"
     buildd = runtime_profile in {"paired-native-buildd", "paired-native-archive"}
-    paired_native = buildd or runtime_profile in {
+    batch_cpu0 = runtime_profile == "paired-native-batch-cpu0"
+    paired_native = buildd or batch_cpu0 or runtime_profile in {
         "paired-native-rebuild", "paired-native-seed", "paired-native-meson", "paired-native-tmpfs",
         "paired-native", "paired-native-4", "paired-native-one-cpu", "paired-native-cpu0",
         "paired-native-cpu0-1", "paired-native-cpu0-2", "paired-native-glib", "paired-native-cpu0-serial",
@@ -2046,7 +2047,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
             raise ValueError("Expected the dqlite integration suite")
         command, integration_seed = native_munit_seed(runtime, case_dir / "logs/target-failure.log", command)
     meson_settings = None
-    meson_control = runtime_profile == "paired-native-meson"
+    meson_control = runtime_profile == "paired-native-meson" or (batch_cpu0 and case_id == LIBGOVIRT)
     if meson_control and case_id == GNOME_SHELL:
         # These are the two recorded draws, not evidence of the original seed.
         reference = (case_dir / "logs/target-failure.log").read_bytes()
@@ -2079,7 +2080,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     if runtime_profile == "paired-native-two-cores":
         # collect_evidence.start checks the core topology before fetching any inputs.
         conditions["cpuset"] = ",".join(map(str, PAIRED_CPUS))
-    if runtime_profile == "paired-native-cpu0-serial":
+    if runtime_profile == "paired-native-cpu0-serial" or batch_cpu0:
         # Compare against paired-native-cpu0 with the same CPU affinity.
         conditions["cpuset"] = "0"
     if runtime_profile in {"paired-native-cpu0", "paired-native-cpu0-1", "paired-native-cpu0-2"}:
@@ -2500,7 +2501,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         if machine not in {"x86_64", "aarch64"}:
             raise ValueError("Unexpected layout control architecture")
         command = f"/usr/bin/setarch {machine} -R " + command
-    if runtime_profile == "paired-native-batch":
+    if runtime_profile == "paired-native-batch" or batch_cpu0:
         # SCHED_BATCH is inherited by the entire build, including all tests.
         command = "/usr/bin/chrt --batch 0 " + command
     docs_environment = None
