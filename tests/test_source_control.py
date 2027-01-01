@@ -9,7 +9,7 @@ from unittest.mock import patch
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from pair_controls import assess, build_command
+from pair_controls import assess, build_command, verified_rebuild
 from collect_evidence import source_diagnostics
 from source_control import rebuilt_pins, REBUILD_DSC
 from source_control import check_native_pool, full_build_pins, logged_siblings, pool_digest
@@ -44,6 +44,15 @@ class Controls(unittest.TestCase):
                 pins = rebuilt_pins(root, {key, ("other", version)}, dest, set())
                 self.assertEqual(set(pins), {key})
                 self.assertEqual((dest / filename).read_bytes(), b"test")
+                settings = dict(runtime_profile="paired-rebuild", rebuilt_dependency_source=REBUILD_DSC)
+                row, origin = pins[key]
+                lock = dict(dependencies=[row])
+                self.assertIsNone(verified_rebuild(root, settings, lock))
+                save(root / "rebuilt-dependencies.json", [row])
+                save(root / "source-dependencies.json", {"origins": {filename: origin}})
+                self.assertEqual(verified_rebuild(root, settings, lock), 1)
+                row["sha256"] = "0" * 64
+                self.assertIsNone(verified_rebuild(root, settings, lock))
                 meta["Architecture"] = "arm64"
                 with self.assertRaisesRegex(ValueError, "Unexpected rebuilt package"):
                     rebuilt_pins(root, {key}, dest, set())

@@ -7,7 +7,7 @@ import re
 import sys
 
 from pilot import case_path, read_json
-from source_control import ARCH, plan
+from source_control import ARCH, REBUILD_DSC, plan
 
 
 def load(folder, name):
@@ -39,6 +39,26 @@ def build_command(folder, machine, report):
     return commands.pop() if len(commands) == 1 else None
 
 
+def verified_rebuild(folder, settings, lock):
+    """Require the rebuilt rows to be identical to the effective source pool."""
+    rebuilt = load(folder, "rebuilt-dependencies.json")
+    if settings.get("runtime_profile") != "paired-rebuild":
+        return 0 if not rebuilt else None
+    if (not isinstance(rebuilt, list) or not rebuilt or
+            settings.get("rebuilt_dependency_source") != REBUILD_DSC):
+        return None
+    origins = load(folder, "source-dependencies.json").get("origins", {})
+    expected = {name for name, value in origins.items() if value.startswith("rebuilt:")}
+    if len(expected) != len(rebuilt) or expected != {r.get("filename") for r in rebuilt}:
+        return None
+    for row in rebuilt:
+        if (row not in lock.get("dependencies", []) or row.get("arch") != "amd64" or
+                not re.fullmatch("[0-9a-f]{64}", row.get("sha256", "")) or
+                origins[row["filename"]] != "rebuilt:util-linux_2.39.3-9ubuntu10.dsc"):
+            return None
+    return len(rebuilt)
+
+
 def assess(cid, source, target):
     case = read_json(case_path(cid) / "case.json")
     spec = case["platform"]
@@ -64,7 +84,8 @@ def assess(cid, source, target):
     target_ok = (t.get("mode") == "baseline" and t.get("status") == "matched"
                  and t.get("category") in ("historical_failure_reproduced", "isa_failure_reproduced")
                  and t.get("reference_sha256") == ta.get("reference_sha256") and bool(ta))
-    equal = bool(commands_aligned and sa and sa == ta and ss and ss == ts and target_lock and
+    rebuilt = verified_rebuild(source, ss, source_lock)
+    equal = bool(rebuilt is not None and commands_aligned and sa and sa == ta and ss and ss == ts and target_lock and
                  sh.get("machine") == spec["source_arch"] and th.get("machine") == spec["target_arch"]
                  and source_lock.get("target_arch") == spec["source_arch"]
                  and target_lock.get("target_arch") == spec["target_arch"]
@@ -80,7 +101,7 @@ def assess(cid, source, target):
         outcome = "target_not_matched"
     elif not source_ok:
         outcome = s.get("category") if s.get("category", "").startswith("source_") and s.get("category") != "source_succeeded" else "source_unverified"
-    elif commands_aligned is None:
+    elif commands_aligned is None or rebuilt is None:
         outcome = "missing_evidence"
     elif not equal or s.get("category") != "source_succeeded":
         outcome = "conditions_differ"
@@ -97,7 +118,7 @@ def assess(cid, source, target):
                 target_raw=raw.get("status"), conditions_aligned=equal,
                 build_commands_aligned=commands_aligned,
                 source_category=s.get("category"), missing_pins=proof.get("unresolved"),
-                rebuilt_pins=len(load(source, "rebuilt-dependencies.json")),
+                rebuilt_pins=rebuilt,
                 source_diagnostics=s.get("source_failure_comparison", {}).get("comparison"),
                 source_profile=ss.get("runtime_profile"), target_profile=ts.get("runtime_profile"),
                 source_mode=ss.get("build_mode"), target_mode=ts.get("build_mode"),
