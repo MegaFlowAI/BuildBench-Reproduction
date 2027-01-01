@@ -239,7 +239,7 @@ if runtime_profile == "native-replay":
     replay = read_json(ROOT / "scripts/native-replay.json")
     revisions = read_json(ROOT / "scripts/packaging-revisions.json")
     shared_profiles = {"paired-pool", "native-750m", "paired-rebuild", "paired-revision"}
-    allowed = shared_profiles | {"paired-archive", "source-history-auto",
+    allowed = shared_profiles | {"paired-archive", "source-history-auto", "source-history-builder-rebuild",
                "source-serial-probe", "source-setup-probe", "source-native-probe",
                "source-ssl-dev-probe", "source-ssl-dev-rebuild", "source-no-lto-probe", "source-pins-probe",
                "source-gnat-link-probe"}
@@ -267,13 +267,6 @@ elif runtime_profile in {"source-mode-probe", "source-archive-probe", "source-fu
                        "source-gnat-link-probe", "source-history-auto", "source-history-builder-rebuild"}:
     if side != "source":
         raise SystemExit("Source probes are restricted to source controls")
-    if runtime_profile == "source-history-builder-rebuild":
-        history = read_json(ROOT / "cases/source-build-history.json")
-        for cid in selected_ids:
-            entry = history.get(cid, {})
-            if (entry.get("status") != "successful" or entry.get("mode") != "-B"
-                    or CASES[cid]["mode"] != "-b"):
-                raise SystemExit(f"Expected successful arch-only source and full target: {cid}")
 elif runtime_profile not in {"auto", "paired-pool", "paired-archive", *REBUILD_PROFILES, "paired-native", "paired-native-4",
                              "paired-native-buildd", "paired-native-archive", "paired-native-one-cpu",
                              "paired-native-cpu0", "paired-native-cpu0-1", "paired-native-cpu0-2",
@@ -302,11 +295,17 @@ for case in selected_ids:
         # Only explicitly shared controls can change a target. Packaging
         # revisions remain archive controls even when both builds agree.
         row["profile"] = profile if side == "source" or profile in shared_profiles else "auto"
+        if profile == "source-history-builder-rebuild" and side == "target":
+            row["profile"] = "paired-builder-rebuild"
+    if row.get("profile", runtime_profile) == "source-history-builder-rebuild":
+        entry = read_json(ROOT / "cases/source-build-history.json").get(case, {})
+        if (entry.get("status") != "successful" or entry.get("mode") != "-B"
+                or CASES[case]["mode"] != "-b"):
+            raise SystemExit(f"Expected successful arch-only source and full target: {case}")
     if row.get("profile", runtime_profile) in REBUILD_PROFILES:
         row["recipe"] = recipe_for(CASES[case])
-        build_recipe(PLANS[row["recipe"]], row.get("profile", runtime_profile))
-        if runtime_profile == "native-replay" and PLANS[row["recipe"]].get("compiler_control"):
-            plan = PLANS[row["recipe"]]
+        plan = build_recipe(PLANS[row["recipe"]], row.get("profile", runtime_profile))
+        if runtime_profile == "native-replay" and plan.get("compiler_control"):
             if not (side == "source" and row["profile"] == "source-ssl-dev-rebuild"
                     and replay[case].get("dependency_compiler_control") == plan["compiler_control"]
                     and plan.get("binary_sha256")):

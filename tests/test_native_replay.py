@@ -150,7 +150,9 @@ class NativeReplayTests(unittest.TestCase):
                 self.assertEqual(row["runner"], auto[cid]["runner"])
                 self.assertNotIn("profile", auto[cid])
                 expected = catalog.get(cid, {}).get("profile", "auto")
-                if side == "target" and expected not in {"paired-pool", "native-750m", "paired-rebuild", "paired-revision"}:
+                if side == "target" and expected == "source-history-builder-rebuild":
+                    expected = "paired-builder-rebuild"
+                elif side == "target" and expected not in {"paired-pool", "native-750m", "paired-rebuild", "paired-revision"}:
                     expected = "auto"
                 self.assertEqual(row["profile"], expected)
                 self.assertNotIn("recipe", auto[cid])
@@ -160,6 +162,14 @@ class NativeReplayTests(unittest.TestCase):
                     self.assertEqual(plan["compiler_control"], catalog[cid]["dependency_compiler_control"])
                     self.assertTrue(plan["binary_sha256"])
                     self.assertEqual(plan["arch"], cid.split("-")[2])
+                elif expected in {"source-history-builder-rebuild", "paired-builder-rebuild"}:
+                    plan = json.loads((ROOT / "scripts/rebuild-pins.json").read_text())[row["recipe"]]
+                    self.assertEqual(history[cid]["mode"], "-B")
+                    self.assertEqual(cases[cid]["mode"], "-b")
+                    self.assertTrue(plan["alternate_builder"]["packages"])
+                    self.assertEqual(plan["arch"], cid.split("-")[2])
+                    self.assertEqual(plan["version"], cases[cid]["packages"][plan["pins"][0]])
+                    self.assertGreater(catalog[cid]["target_run"], 0)
                 elif expected == "paired-rebuild":
                     plan = json.loads((ROOT / "scripts/rebuild-pins.json").read_text())[row["recipe"]]
                     self.assertNotIn("compiler_control", plan)

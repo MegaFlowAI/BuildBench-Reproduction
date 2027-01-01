@@ -81,10 +81,14 @@ jobs:
             [[ "$PATCH_PR" =~ ^[1-9][0-9]*$ ]]
           fi
           printf 'matrix=%s\n' "$matrix" >> "$GITHUB_OUTPUT"
-          rebuilds=$(jq -c '{"include": [.include[] | select(.recipe) | {recipe, runner}] | unique_by(.recipe)}' <<< "$matrix")
+          rebuilds=$(jq -ce --arg profile "$RUNTIME_PROFILE" '
+            [.include[] | select(.recipe) | {recipe, runner, profile: (.profile // $profile)}]
+            | group_by(.recipe) | map(if (map(.profile) | unique | length) == 1
+              then .[0] else error("conflicting rebuild profiles") end) | {include: .}' <<< "$matrix")
           printf 'rebuilds=%s\n' "$rebuilds" >> "$GITHUB_OUTPUT"
           printf 'has_rebuilds=%s\n' "$(jq '.include | length > 0' <<< "$rebuilds")" >> "$GITHUB_OUTPUT"
   rebuild:
+    name: rebuild (${{ matrix.recipe }}, ${{ matrix.runner }})
     permissions:
       contents: read
       actions: read
@@ -103,8 +107,12 @@ jobs:
         if: inputs.rebuild_run == ''
         env:
           RECIPE: ${{ matrix.recipe }}
-          REBUILD_PROFILE: ${{ inputs.runtime_profile }}
+          REBUILD_PROFILE: ${{ matrix.profile }}
         run: bash scripts/rebuild_pins.sh "$RECIPE" "$RUNNER_TEMP/rebuilt-pins"
+      - uses: actions/setup-python@v6
+        if: inputs.rebuild_run != '' && startsWith(matrix.runner, 'ubuntu-22.04')
+        with:
+          python-version: '3.12'
       - name: 核验并复用原运行的重建依赖
         if: inputs.rebuild_run != ''
         env:
