@@ -9,7 +9,9 @@ import tempfile
 import unittest
 import zipfile
 
-from scripts.fetch_pair_evidence import extract, select
+from unittest.mock import patch
+
+from scripts.fetch_pair_evidence import available, extract, select
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,6 +25,25 @@ def matrix(side, profile):
 
 
 class NativeReplayTests(unittest.TestCase):
+    @patch("scripts.fetch_pair_evidence.time.sleep")
+    @patch("scripts.fetch_pair_evidence.subprocess.check_output")
+    def test_concurrent_target_uploads_and_bounded_wait(self, query, sleep):
+        pending = b'[{"artifacts":[]}]'
+        ready = b'[{"artifacts":[{"name":"evidence-c1-attempt-1","expired":false}]}]'
+        running = b'{"status":"in_progress"}'
+        query.side_effect = [pending, running, ready]
+        self.assertIn("c1", available("run", {"c1"}, "target")[1])
+        sleep.assert_called_once_with(10)
+        sleep.reset_mock()
+        query.side_effect = [pending, b'{"status":"completed"}', ready, pending, ready]
+        self.assertIn("c1", available("run", {"c1"}, "target")[1])
+        self.assertEqual(available("run", {"c1"}, "source"), (1, {}))
+        self.assertIn("c1", available("run", {"c1"}, "target")[1])
+        sleep.assert_not_called()
+        query.side_effect = [pending] + [running, pending] * 5
+        self.assertEqual(available("run", {"c1"}, "target"), (1, {}))
+        self.assertEqual(sum(c.args[0] for c in sleep.call_args_list), 180)
+
     def test_source_ssl_rebuild_never_selects_a_target_job(self):
         case = "launchpad-questing-arm64-amd64-ktorrent-2fd1a05c0635"
         cmd = [sys.executable, "scripts/select_cases.py", case, "auto", "source-ssl-dev-rebuild"]

@@ -57,17 +57,39 @@ def extract(stream, artifact, cid, run_url, mode, dest):
         (folder / name).write_bytes(content)
 
 
+def available(run_api, cases, side):
+    """Allow a concurrent target to finish uploading without rerunning either build."""
+    endpoint = f"{run_api}/artifacts?per_page=100"
+    def listed():
+        return json.loads(subprocess.check_output(["gh", "api", "--paginate", "--slurp", endpoint]))
+
+    pages = listed()
+    selected = select(pages, cases)
+    if side == "target":
+        for delay in (10, 20, 40, 50, 60):
+            if selected.keys() == cases:
+                break
+            status = json.loads(subprocess.check_output(["gh", "api", run_api]))["status"]
+            if status != "completed":
+                print(f"Target {status}, waiting {delay}s for {len(cases) - len(selected)} artifacts", flush=True)
+                time.sleep(delay)
+            # The target can finish between the artifact listing and the status query.
+            pages = listed()
+            selected = select(pages, cases)
+            if status == "completed":
+                break
+    return len(pages), selected
+
+
 def main(run, side, dest):
     if not re.fullmatch(r"[1-9][0-9]*", run) or side not in {"source", "target"}:
         raise ValueError("Expected numeric Actions run ID and source or target")
     repo = os.environ["GITHUB_REPOSITORY"]
     run_url = f"https://github.com/{repo}/actions/runs/{run}"
     cases = {item["case"] for item in json.loads(os.environ["MATRIX"])["include"]}
-    endpoint = f"repos/{repo}/actions/runs/{run}/artifacts?per_page=100"
-    pages = json.loads(subprocess.check_output(["gh", "api", "--paginate", "--slurp", endpoint]))
-    selected = select(pages, cases)
+    count, selected = available(f"repos/{repo}/actions/runs/{run}", cases, side)
     dest.mkdir(parents=True, exist_ok=True)
-    print(f"Run {run}: {len(pages)} pages, {len(selected)}/{len(cases)} selected")
+    print(f"Run {run}: {count} pages, {len(selected)}/{len(cases)} selected")
     for cid in sorted(cases - selected.keys()):
         print(f"Missing {side} evidence: {cid}")
 
