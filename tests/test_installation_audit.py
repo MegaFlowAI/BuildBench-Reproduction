@@ -87,6 +87,8 @@ class InstallationTests(unittest.TestCase):
         self.assertEqual(check["missing_toolchains"], ["libx"])
         self.assertFalse(check["native_edges"][0]["source_installed"])
         self.assertEqual(compare(s, s, LOCK, LOCK, meta)["status"], "common_pins_aligned")
+        strict = dict(meta, inventory_sha256="inventory-with-architectures")
+        self.assertEqual(compare(s, s, LOCK, LOCK, strict)["status"], "unverified")
         for version in ("1:2.0-3", "other"):
             checked = compare(s, s, LOCK, LOCK, {"shared_install": {"libx-dev": version}})
             self.assertEqual(checked["missing_required"], ["libx-dev"])

@@ -2,6 +2,7 @@
 import gzip
 import hashlib
 import json
+import os
 import platform
 import re
 import shutil
@@ -898,7 +899,9 @@ def extend(root, runtime, work):
     lock["dependencies"].extend(additions)
     if contract:
         evidence = check_native_pool(contract, lock["dependencies"], target, dest)
-        save(work / "native-dependencies.json", evidence)
+        filename = ("target-native-dependencies.json" if os.environ.get("BUILD_SIDE") == "source"
+                    else "native-dependencies.json")
+        save(work / filename, evidence)
         state["inventory_sha256"] = inventory(runtime, runtime / build["buildconfig"], architecture=True)
     lock["dependency_count"] = len(lock["dependencies"])
     save(path, lock)

@@ -11,6 +11,15 @@ from collect_evidence import distinct_cores
 
 
 class HistoricalTestRuntimeTests(unittest.TestCase):
+    def test_noble_paired_bootstrap_needs_both_locked_packages(self):
+        check = prepare_frozen_runtime.paired_python_bootstrap
+        cid = prepare_frozen_runtime.URWID
+        deps = [dict(package=name) for name in ("libpython3.11-minimal", "libssl3t64")]
+        self.assertTrue(check(cid, dict(dependencies=deps)))
+        self.assertFalse(check(cid.replace("noble", "jammy"), dict(dependencies=deps)))
+        for item in deps:
+            self.assertFalse(check(cid, dict(dependencies=[item])))
+
     def test_two_cores_rejects_smt_siblings_and_unknown_placement(self):
         one = dict(cpu="0", core="0", socket="0", online="yes")
         two = dict(cpu=3, core=1, socket=0, online=True)

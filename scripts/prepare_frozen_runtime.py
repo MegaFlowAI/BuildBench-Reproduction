@@ -1740,6 +1740,13 @@ exec env PATH="$tools:$PATH" """ + command + "\n", encoding="utf-8")
     return "/usr/src/packages/SOURCES/buildbench-runtime"
 
 
+def paired_python_bootstrap(case_id, lock):
+    # Noble's ARM64 bootstrap cannot resolve the old Python runtime during
+    # the t64 transition. Keep the two paired chroots on the same OBS engine.
+    return (case_id.startswith("launchpad-noble-arm64-amd64-")
+            and {"libssl3t64", "libpython3.11-minimal"} <= {r["package"] for r in lock["dependencies"]})
+
+
 def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     manifest = read_json(case_dir / "manifest.json")
     case_id = manifest["case_id"]
@@ -1802,7 +1809,8 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         raise ValueError("Invalid historical build parallelism")
     flags, command_source = build_flags(case_dir / "logs/target-failure.log", historical["mode"])
     recorded_flags = flags.copy()
-    flags = replay_maintainer(flags, read_json(runtime / build["dependency_lock"]))
+    initial_lock = read_json(runtime / build["dependency_lock"])
+    flags = replay_maintainer(flags, initial_lock)
     use_package_maintainer = flags != recorded_flags
     suite = None
     if case_id == QTPIM or case_id == "launchpad-questing-arm64-amd64-libkcddb-c1c0a8830320":
@@ -1926,7 +1934,8 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     # source-side auto run, while source auto deliberately skips target-only
     # test wrappers.  The dependency policy must still select an engine that
     # does not ask debootstrap for the removed package.
-    native_bootstrap = case_id in AMD64_NATIVE_BOOTSTRAP or case_id == PYTHON_INTBITSET
+    python_bootstrap = paired_native and paired_python_bootstrap(case_id, initial_lock)
+    native_bootstrap = case_id in AMD64_NATIVE_BOOTSTRAP or case_id == PYTHON_INTBITSET or python_bootstrap
     build_engine = "none" if native_bootstrap else None
     conditions = {} if native_probe or source_history_auto else dict(historical.get("env") or {})
     glib_settings = None
@@ -2297,6 +2306,8 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         "debootstrap requires a missing or incompatible transitional package in the frozen pool"
         if native_bootstrap else None
     )
+    if python_bootstrap:
+        bootstrap_reason = "paired native OBS bootstrap for Python 3.11 with libssl3t64"
     providers = (("coreutils-from-uutils", "rust-coreutils"),
                  ("coreutils-from-gnu", "gnu-coreutils"))
     provider = next((pair for pair in providers if set(pair) <= lock_packages), None)

@@ -141,6 +141,12 @@ def compare(left, right, source_lock, target_lock, settings):
     result["architecture_counts"] = {
         side: len(item["attempts"]["1"].get("architectures", {}))
         for side, item in (("source", left), ("target", right))}
+    if settings.get("native_closure") and settings.get("inventory_sha256"):
+        for side, item in (("source", left), ("target", right)):
+            first = item["attempts"]["1"]
+            if not first["installed"] or first.get("architectures", {}).keys() != first["installed"].keys():
+                result[side + "_errors"].append("incomplete native package architectures")
+                return result
     sp, tp = ({r["package"] for r in lock["dependencies"]} for lock in (source_lock, target_lock))
     diff = sorted(n for n in sp & tp if a.get(n) != b.get(n))
     required = settings.get("shared_toolchains", [])
