@@ -109,9 +109,17 @@ class NativeReplayTests(unittest.TestCase):
                 self.assertEqual(row["runner"], auto[cid]["runner"])
                 self.assertNotIn("profile", auto[cid])
                 expected = catalog.get(cid, {}).get("profile", "auto")
-                if side == "target" and expected not in {"paired-pool", "native-750m"}:
+                if side == "target" and expected not in {"paired-pool", "native-750m", "paired-rebuild"}:
                     expected = "auto"
                 self.assertEqual(row["profile"], expected)
+                self.assertNotIn("recipe", auto[cid])
+                if expected == "paired-rebuild":
+                    plan = json.loads((ROOT / "scripts/rebuild-pins.json").read_text())[row["recipe"]]
+                    self.assertNotIn("compiler_control", plan)
+                    self.assertEqual(plan["arch"], cid.split("-")[2])
+                    self.assertEqual(plan["version"], cases[cid]["packages"][plan["pins"][0]])
+                else:
+                    self.assertNotIn("recipe", row)
                 if "-libcrcutil-" in cid:
                     self.assertEqual(row["profile"], "native-750m")
                     self.assertEqual(cases[cid]["variants"][expected], {"cpus": "0.75"})

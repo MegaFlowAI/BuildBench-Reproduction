@@ -1287,6 +1287,16 @@ int main(void) {
                           effective["runtime_scheduler_perturbation"])
             self.assertIn("fromUri call", (runtime / "input/buildbench-qtcontacts-race.cpp").read_text())
             self.assertIn("LD_PRELOAD", (runtime / "input/buildbench-runtime").read_text())
+            for side in ("source", "target"):
+                clean = root / side
+                (clean / "input").mkdir(parents=True)
+                shutil.copytree(original / "config", clean / "config")
+                prepare_frozen_runtime.prepare(case, clean, settings, "paired-native-rebuild", side)
+                control = pilot.read_json(settings)
+                self.assertNotIn("runtime_scheduler_probe", control)
+                self.assertEqual(control["build_mode"], effective["build_mode"])
+                self.assertFalse((clean / "input/buildbench-qtcontacts-race.cpp").exists())
+                self.assertFalse((clean / "input/buildbench-runtime").exists())
 
     def test_lua_luv_flaky_failure_gets_ten_attempts(self):
         cid = "launchpad-noble-arm64-amd64-lua-luv-e9dbd90452a8"

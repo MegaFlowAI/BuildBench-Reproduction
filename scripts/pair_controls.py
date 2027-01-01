@@ -8,7 +8,7 @@ import sys
 
 from pilot import case_path, read_json
 from source_control import ARCH, plan
-from rebuild_pins import PLANS
+from rebuild_pins import PLANS, REBUILD_PROFILES
 
 
 def load(folder, name):
@@ -43,7 +43,7 @@ def build_command(folder, machine, report):
 def verified_rebuild(folder, settings, lock):
     """Require the rebuilt rows to be identical to the effective source pool."""
     rebuilt = load(folder, "rebuilt-dependencies.json")
-    if settings.get("runtime_profile") != "paired-rebuild":
+    if settings.get("runtime_profile") not in REBUILD_PROFILES:
         return 0 if not rebuilt else None
     recipe = next((p for p in PLANS.values() if p["sha256"] == settings.get("rebuilt_dependency_source")), None)
     if (not isinstance(rebuilt, list) or not rebuilt or not recipe or

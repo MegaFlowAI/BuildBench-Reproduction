@@ -16,7 +16,7 @@ from urllib.request import Request, urlopen
 
 from frozen_release import download, frozen_cases
 from pilot import ROOT, digest, read_json
-from rebuild_pins import PLANS, recipe_for
+from rebuild_pins import PLANS, REBUILD_PROFILES, recipe_for
 from ubuntu_archive import LAUNCHPAD, SNAPSHOT, snapshot_index, acquire as acquire_indexed
 
 ARCH = {"x86_64": "amd64", "aarch64": "arm64"}
@@ -672,7 +672,7 @@ def extend(root, runtime, work):
     if companions.keys() & pins.keys():
         raise ValueError("Duplicate shared pin source")
     pins.update(companions)
-    if state["runtime_profile"] == "paired-rebuild":
+    if state["runtime_profile"] in REBUILD_PROFILES:
         recipe = PLANS[recipe_for(read_json(ROOT / "cases.json")[cid])]
         if source != recipe["arch"]:
             raise ValueError("Unexpected native rebuild direction")
@@ -904,7 +904,7 @@ def prepare(root, runtime, work):
         return acquire(key, original, source, dest, snapshot, hashes.get(key), blocked, src)
     # A single transient 429/5xx can otherwise invalidate an entire pool.
     settings = read_json(work / "runtime-settings.json")
-    if settings.get("runtime_profile") == "paired-rebuild":
+    if settings.get("runtime_profile") in REBUILD_PROFILES:
         recipe = PLANS[recipe_for(read_json(ROOT / "cases.json")[cid])]
         if source != recipe["arch"] or settings.get("rebuilt_dependency_source") != recipe["sha256"]:
             raise ValueError("Unexpected dependency rebuild")
@@ -952,7 +952,7 @@ def prepare(root, runtime, work):
     archive_resolved = set()
     arch_omissions = []
     explicit_pin_profiles = {
-        "paired-rebuild",
+        *REBUILD_PROFILES,
         "source-full-probe", "source-pins-probe", "source-pins-mode-probe",
         "source-archive-probe", "source-archive-native-probe", "source-archive-mode-probe",
     }

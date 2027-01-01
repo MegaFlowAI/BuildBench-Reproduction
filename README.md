@@ -39,9 +39,11 @@
 | runtime_profile | 适用范围 | 如何统计 |
 | --- | --- | --- |
 | `auto` | 默认冻结环境，源端沿用目标构建入口。xsimd 和 hippomocks 两端均固定原生进程地址布局。zim-tools 两端采用同一 Meson 种子及 8 MiB 软栈限制，复现日志记录的 `MALLOC_PERTURB_=159`。栈限制来自实验，官方未记录 | 按逐例证据核验 |
-| `native-replay` | 两端均选择此模式，按 [逐例配置](scripts/native-replay.json) 在启动前选定一次构建方案。两端共享 `paired-pool` 的增补和 libcrcutil 的 `native-750m` 配额，其余配置仅应用于源端。未列出的用例沿用 `auto` | `source_run` 只记录选取配置时参考的源端运行编号。每次均重新构建，失败后不切换配置。实际配置见 `runtime-settings.json`，严格通过只看本轮 `pairs.json` 的 `paired` |
+| `native-replay` | 两端按[逐例配置](scripts/native-replay.json) 共享 `paired-pool`、`paired-rebuild` 或 libcrcutil 的 `native-750m` 配额。其他配置仅用于源端，未列出的用例沿用 `auto` | 清单中的 `source_run` 记录配置依据。构建失败后不切换配置。按本轮 `pairs.json` 的 `paired` 核对，并单列使用重建依赖的用例 |
+| `paired-rebuild` | 两端保持被测项目的构建命令和冻结版本。源端缺少原生二进制时，按[重建清单](scripts/rebuild-pins.json) 在独立原生 job 中用 `dpkg-buildpackage -B` 构建所需依赖。每个版本只构建一次 | 用 Ubuntu 签名索引校验源码，用 `.buildinfo`、包控制字段及 SHA256 核实产物。重建包与官方发布包分开标注。`rebuilt_pins` 统计进入依赖池的包，实际安装看 `build.log`。依赖单独调整编译选项时，即使验证通过也归入 `paired_dependency_compiler_control` |
 | `source-history-auto` | 仅限有源端成功记录的用例。按原生历史日志选择 `-B` 或 `-b`，同步解析对应依赖，按可用记录恢复版本和构建用户 | 作为历史对照单列。汇总的 `native_build_succeeded` 统计已验证的原生包成功例数，`matched` 仅统计无例外通过数 |
 | `paired-pool` | 两端同时补齐同版 LLVM、PCI 或 t64 等原生依赖，不覆盖旧版本。另对[按架构冻结的依赖](scripts/native-closures.json)核实两端各自的完整依赖锁和必需依赖关系 | 需两端重跑并通过原有配对检查。仅 AMD64 需要的额外依赖仍计入 `conditions_differ` |
+| `paired-native-rebuild` | 两端沿用冻结版本并重建源端缺失依赖，关闭重放用的调度和测试辅助设置 | 用于检查去掉干预后目标错误能否自然重现。例如 `qtcontacts-sqlite` 在两端均不加载延时库 |
 | `paired-native` | 沿用冻结版本、历史构建模式和并行度，两端均移除目标端调度、资源限制和测试辅助设置 | 必须重新验证目标错误。目标端成功属于 `unexpected_success` |
 | `paired-native-glib` | `libgovirt` 双端绑定到逻辑核 0，将官方日志的 GLib 种子和 `MALLOC_PERTURB_` 传给唯一的 Meson 测试套件 | 保留所有测试和原始并行度，不干预监听线程 |
 | `paired-native-cpu0-serial` | 与 `paired-native-cpu0` 同样绑定逻辑核 0，双端并行度均降至 1，保留所有构建步骤和测试 | 若历史并行度发生变化，只能作并行度对照 |

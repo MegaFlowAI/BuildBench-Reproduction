@@ -1753,6 +1753,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     builder_probe = runtime_profile == "source-builder-probe"
     buildd = runtime_profile in {"paired-native-buildd", "paired-native-archive"}
     paired_native = buildd or runtime_profile in {
+        "paired-native-rebuild",
         "paired-native", "paired-native-4", "paired-native-one-cpu", "paired-native-cpu0",
         "paired-native-cpu0-1", "paired-native-cpu0-2", "paired-native-glib", "paired-native-cpu0-serial"}
     serial_probe = runtime_profile == "source-serial-probe"

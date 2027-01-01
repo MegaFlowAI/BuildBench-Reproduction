@@ -44,6 +44,7 @@ jobs:
     outputs:
       matrix: ${{ steps.cases.outputs.matrix }}
       rebuilds: ${{ steps.cases.outputs.rebuilds }}
+      has_rebuilds: ${{ steps.cases.outputs.has_rebuilds }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -71,9 +72,10 @@ jobs:
           printf 'matrix=%s\n' "$matrix" >> "$GITHUB_OUTPUT"
           rebuilds=$(jq -c '{"include": [.include[] | select(.recipe) | {recipe, runner}] | unique_by(.recipe)}' <<< "$matrix")
           printf 'rebuilds=%s\n' "$rebuilds" >> "$GITHUB_OUTPUT"
+          printf 'has_rebuilds=%s\n' "$(jq '.include | length > 0' <<< "$rebuilds")" >> "$GITHUB_OUTPUT"
   rebuild:
     needs: select
-    if: inputs.side == 'source' && inputs.source_run == '' && inputs.runtime_profile == 'paired-rebuild'
+    if: inputs.side == 'source' && inputs.source_run == '' && needs.select.outputs.has_rebuilds == 'true'
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.select.outputs.rebuilds) }}
@@ -124,7 +126,7 @@ jobs:
           WORK: ${{ runner.temp }}/buildbench-work
         run: python3 scripts/collect_evidence.py start "$CASE_ID" "$WORK" "$BUNDLE"
       - uses: actions/download-artifact@v4
-        if: inputs.side == 'source' && inputs.runtime_profile == 'paired-rebuild'
+        if: inputs.side == 'source' && matrix.recipe
         with:
           name: pins-${{ matrix.recipe }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/buildbench-work/rebuilt-pins

@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 from pilot import ROOT, pilots, case_path, read_json
-from rebuild_pins import recipe_for
+from rebuild_pins import REBUILD_PROFILES, recipe_for
 
 CASES = json.loads((ROOT / "cases.json").read_text(encoding="utf-8"))
 RUNNERS = {
@@ -237,7 +237,7 @@ replay = {}
 if runtime_profile == "native-replay":
     # Pin one recipe before the job starts. Never switch recipes on failure.
     replay = read_json(ROOT / "scripts/native-replay.json")
-    shared_profiles = {"paired-pool", "native-750m"}
+    shared_profiles = {"paired-pool", "native-750m", "paired-rebuild"}
     allowed = shared_profiles | {"paired-archive", "source-history-auto",
                "source-serial-probe", "source-setup-probe", "source-native-probe",
                "source-ssl-dev-probe", "source-no-lto-probe", "source-pins-probe",
@@ -260,7 +260,7 @@ elif runtime_profile in {"source-mode-probe", "source-archive-probe", "source-fu
                        "source-gnat-link-probe", "source-history-auto"}:
     if side != "source":
         raise SystemExit("Source probes are restricted to source controls")
-elif runtime_profile not in {"auto", "paired-pool", "paired-archive", "paired-rebuild", "paired-native", "paired-native-4",
+elif runtime_profile not in {"auto", "paired-pool", "paired-archive", *REBUILD_PROFILES, "paired-native", "paired-native-4",
                              "paired-native-buildd", "paired-native-archive", "paired-native-one-cpu",
                              "paired-native-cpu0", "paired-native-cpu0-1", "paired-native-cpu0-2",
                              "paired-native-cpu0-serial"}:
@@ -282,13 +282,13 @@ for case in selected_ids:
             raise SystemExit(f"Inconsistent migration direction: {case}")
         arch = native[platform["source_arch"]]
     row = {"case": case, "runner": RUNNERS[ubuntu][arch]}
-    if runtime_profile == "paired-rebuild":
-        row["recipe"] = recipe_for(CASES[case])
     if runtime_profile == "native-replay":
         profile = replay.get(case, {}).get("profile", "auto")
         # Share additive ABI siblings and the verified CPU quota. Archive replacements, source
         # build modes and other controls must never change the target.
         row["profile"] = profile if side == "source" or profile in shared_profiles else "auto"
+    if row.get("profile", runtime_profile) in REBUILD_PROFILES:
+        row["recipe"] = recipe_for(CASES[case])
     matrix.append(row)
 if len(matrix) > 256:
     raise SystemExit("矩阵超过 GitHub Actions 256 个 job 的上限")
