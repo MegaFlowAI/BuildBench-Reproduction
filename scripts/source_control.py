@@ -1070,6 +1070,10 @@ def extend(root, runtime, work):
         filename = ("target-native-dependencies.json" if os.environ.get("BUILD_SIDE") == "source"
                     else "native-dependencies.json")
         save(work / filename, evidence)
+    # An archive pin in the pool is not proof that OBS installed it.
+    # Observe both chroots without forcing any extra package into the build.
+    if contract or (state["runtime_profile"] in {"paired-archive", "paired-native-archive"}
+                    and state.get("archive_replacements")):
         state["inventory_sha256"] = inventory(runtime, runtime / build["buildconfig"], architecture=True)
     lock["dependency_count"] = len(lock["dependencies"])
     save(path, lock)

@@ -64,7 +64,7 @@
 | `paired-native-4` | 在 `paired-native` 基础上两端均使用四并行 | 改变历史并行度时单列为 `paired_parallelism_control` |
 | `paired-native-cpu0`、`paired-native-cpu0-1`、`paired-native-cpu0-2` | 双端容器分别使用相同的 1、2 或 3 个逻辑核，保留原始并行参数和测试命令。`paired-native-one-cpu` 只限制 CPU 时间，允许多核短时并发 | 用于验证调度敏感性。按 `host-topology.json` 检查实际核分布，相同逻辑核数仍可能对应不同物理核数 |
 | `paired-native-buildd` | 在两端按官方 User Environment 核实 buildd 的 UID、GID、语言、HOME、PATH 和并行度，用该普通用户运行原始构建 | 保留两端的身份与环境证据；不复制虚拟的 schroot 会话或 APT 配置 |
-| `paired-archive` | 两端共同采用同期归档版本。有 `paired_pins` 的用例只替换列出的包，版本取自校验过摘要的源端成功日志，构建入口沿用目标端。例如 `python-cython-blis` 的 `cython3` | 通过时为 `paired_archive_control`，不计原始条件配对 |
+| `paired-archive` | 两端共同采用同期归档版本。有 `paired_pins` 的用例只替换列出的包，版本取自校验过摘要的源端成功日志，构建入口沿用目标端。例如 `python-cython-blis` 的 `cython3`。发生替换时，两端在执行原命令前通过 `dpkg-query` 记录包名、版本、安装状态和架构，可在构建日志中查找 `BBDEP` 核对实装清单 | 通过时为 `paired_archive_control`，不计原始条件配对 |
 | `paired-binary-probe` | 仅限官方目标为 `-B` 且源端有 `-b` 成功记录的用例。两端均改为 `-b` 增加架构无关包，保持原 OBS 依赖解析和并行度 | 用于判断失败是否依赖构建范围。保留 `build_mode_probe` 例外，不计原始条件配对 |
 | `source-mode-probe` / `source-archive-probe` | 只在源端切换 `-b/-B` 或采用同期归档补缺 | 仅作对照 |
 | `source-full-probe` | 对有已校验源端日志的用例，恢复 `-b`、原始 .dsc 和历史源端依赖。新增、替换及未恢复的版本分别记入证据 | 仅作对照，详见 `source-dependencies.json` |

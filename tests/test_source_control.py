@@ -119,6 +119,19 @@ class Controls(unittest.TestCase):
             self.assertIn("BBDEP dpkg ", result.stdout)
             self.assertTrue(result.stdout.endswith("[buildbench] dpkg inventory end\ntwo words\n"))
 
+    @unittest.skipUnless(shutil.which("dpkg-query"), "requires dpkg")
+    def test_archive_inventory_reports_installed_architecture(self):
+        with tempfile.TemporaryDirectory() as temp:
+            runtime = Path(temp)
+            (runtime / "input").mkdir()
+            config = runtime / "buildconfig"
+            config.write_text("Substitute: dsc:build_cmd dpkg-buildpackage -B\n")
+            inventory(runtime, config, architecture=True)
+            arch = subprocess.check_output(["dpkg-query", "-W", "-f=${Architecture}", "dpkg"], text=True)
+            result = subprocess.check_output([runtime / "input/buildbench-inventory", "true"], text=True)
+            self.assertRegex(result, rf"(?m)^BBDEP dpkg \S+ installed {arch}$")
+            self.assertNotIn("Required:", config.read_text())
+
     def test_install_only_exact_pins_available_on_current_machine(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "config"
