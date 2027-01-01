@@ -1470,7 +1470,8 @@ def prepare(root, runtime, work):
         exceptions.append("native OBS bootstrap for Python 3.11 with libssl3t64")
     history = settings.get("source_historical_build_mode")
     restore = (history_restore_reference(cid)
-               if history and settings["runtime_profile"] != "source-history-builder-rebuild" else None)
+               if history and settings["runtime_profile"] not in {"source-history-builder-rebuild", "source-history-rebuild"}
+               else None)
     if restore and (restore["sha256"] != history["log_sha256"] or restore["url"] != history["log_url"]):
         raise ValueError("Source dependency pins and build mode refer to different logs")
     if restore or settings.get("runtime_profile") in ("source-full-probe", "source-pins-probe", "source-pins-mode-probe"):

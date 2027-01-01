@@ -59,6 +59,7 @@ run_validator() {
           ${RUNTIME_PROFILE:-auto} == paired-native-archive || ${RUNTIME_PROFILE:-auto} == paired-rebuild ||
           ${RUNTIME_PROFILE:-auto} == paired-native-rebuild || ${RUNTIME_PROFILE:-auto} == paired-builder-rebuild ||
           ${RUNTIME_PROFILE:-auto} == source-history-builder-rebuild || ${RUNTIME_PROFILE:-auto} == paired-setup-probe ||
+          ${RUNTIME_PROFILE:-auto} == source-history-rebuild ||
           ${RUNTIME_PROFILE:-auto} == paired-snapshot || ${RUNTIME_PROFILE:-auto} == source-snapshot-mode ||
           ${RUNTIME_PROFILE:-auto} == source-ssl-dev-rebuild || ${RUNTIME_PROFILE:-auto} == paired-revision ]]; then
         python3 scripts/source_control.py extend "$root" "$runtime_case" "$workspace" >&2

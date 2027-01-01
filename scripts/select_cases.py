@@ -274,7 +274,8 @@ elif runtime_profile in {"source-mode-probe", "source-archive-probe", "source-fu
                        "source-archive-native-probe", "source-archive-mode-probe", "source-recipe-probe", "source-tmpfs-probe",
                        "source-builder-probe", "source-pins-probe", "source-pins-mode-probe", "source-setup-probe",
                        "source-serial-probe", "source-no-lto-probe", "source-ssl-dev-probe", "source-ssl-dev-rebuild",
-                       "source-gnat-link-probe", "source-history-auto", "source-history-builder-rebuild"}:
+                       "source-gnat-link-probe", "source-history-auto", "source-history-builder-rebuild",
+                       "source-history-rebuild"}:
     if side != "source":
         raise SystemExit("Source probes are restricted to source controls")
 elif runtime_profile == "paired-native-rocm-docs":
@@ -320,7 +321,7 @@ for case in selected_ids:
         row["profile"] = profile if side == "source" or profile in shared_profiles else "auto"
         if profile == "source-history-builder-rebuild" and side == "target":
             row["profile"] = "paired-builder-rebuild"
-    if row.get("profile", runtime_profile) == "source-history-builder-rebuild":
+    if row.get("profile", runtime_profile) in {"source-history-builder-rebuild", "source-history-rebuild"}:
         entry = read_json(ROOT / "cases/source-build-history.json").get(case, {})
         if (entry.get("status") != "successful" or entry.get("mode") != "-B"
                 or CASES[case]["mode"] != "-b"):

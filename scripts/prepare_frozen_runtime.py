@@ -1944,7 +1944,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     no_lto = runtime_profile == "source-no-lto-probe"
     ssl_dev = runtime_profile in {"source-ssl-dev-probe", "source-ssl-dev-rebuild"}
     gnat_link = runtime_profile == "source-gnat-link-probe"
-    history_rebuild = runtime_profile == "source-history-builder-rebuild"
+    history_rebuild = runtime_profile in {"source-history-builder-rebuild", "source-history-rebuild"}
     source_history_auto = runtime_profile == "source-history-auto" or history_rebuild
     source_probe = (mode_probe or source_native or setup_probe or no_lto or ssl_dev or gnat_link
                     or source_history_auto or runtime_profile in ("source-archive-probe", "source-pins-probe"))
