@@ -11,7 +11,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from pair_controls import assess, build_command, profile_digest, verified_rebuild
 from collect_evidence import source_diagnostics
-from source_control import inventory, rebuilt_pins, require_shared, shared_toolchains
+from source_control import inventory, rebuilt_pins, require_shared, revision_binary, shared_toolchains
 from rebuild_pins import PLANS, build_recipe, recipe_for, source_files
 from source_control import check_native_pool, full_build_pins, logged_siblings, pool_digest
 from fix_frozen_case import make_stub
@@ -22,6 +22,20 @@ from source_control import (archive_probe, common_archive, exact_repairs, kineti
 
 
 class Controls(unittest.TestCase):
+    def test_packaging_revision_keeps_upstream_and_checks_native_digest(self):
+        plan = dict(package="libfoo", source="foo", before="1.2-1", after="1.2-2",
+                    binary_sha256={"amd64": "a"*64, "arm64": "b"*64}, snapshot="20250105T140318Z")
+        with patch("source_control.acquire") as get:
+            with self.assertRaises(ValueError):
+                revision_binary(dict(plan, after="1.3-1"), "arm64", Path("."), set())
+            get.assert_not_called()
+            get.return_value = ({"sha256": "a"*64}, "archive")
+            with self.assertRaises(ValueError):
+                revision_binary(plan, "arm64", Path("."), set())
+            self.assertEqual(revision_binary(plan, "amd64", Path("."), set()), get.return_value)
+            get.assert_called_with(("libfoo", "1.2-2"), None, "amd64", Path("."), plan["snapshot"],
+                                   {"a"*64}, set(), "foo")
+
     @unittest.skipUnless(shutil.which("dpkg-query"), "requires dpkg")
     def test_inventory_passes_original_arguments_and_exit(self):
         with tempfile.TemporaryDirectory() as temp:

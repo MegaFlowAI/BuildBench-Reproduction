@@ -697,6 +697,19 @@ def install(root, runtime, work):
     save(settings, {**state, "shared_install": pins})
 
 
+def revision_binary(revision, arch, dest, blocked):
+    """Use the audited Ubuntu revision on both machines, never a nearby version."""
+    old, new = revision["before"], revision["after"]
+    if old == new or old.rsplit("-", 1)[0] != new.rsplit("-", 1)[0]:
+        raise ValueError("Expected only a packaging revision")
+    sha = revision["binary_sha256"][arch]
+    item = acquire((revision["package"], new), None, arch, dest, revision["snapshot"],
+                   {sha}, blocked, revision["source"])
+    if not item or item[0]["sha256"] != sha:
+        raise ValueError("Missing verified revision for " + arch)
+    return item
+
+
 def extend(root, runtime, work):
     """Build the same extended target pool before either native build."""
     case = read_json(root / "case.json")
@@ -744,6 +757,21 @@ def extend(root, runtime, work):
         prior.unlink()
         row.clear()
         row.update(item[0])
+    elif state["runtime_profile"] == "paired-revision":
+        revision = read_json(ROOT / "scripts/packaging-revisions.json")[cid]
+        row, = [r for r in lock["dependencies"] if r["package"] == revision["package"]]
+        if (row["arch"] != target or row["version"] != revision["before"]
+                or row["sha256"] != revision["before_sha256"]
+                or revision["suite"] != spec["series"] + "-proposed"):
+            raise ValueError("Unexpected original package for revision control")
+        replacement, _ = revision_binary(revision, target, dest, blocked)
+        state["archive_replacements"] = [{"before": row.copy(), "after": replacement}]
+        state["packaging_revision"] = revision
+        state["shared_install"] = {revision["package"]: revision["after"]}
+        state["inventory_sha256"] = inventory(runtime, runtime / build["buildconfig"])
+        (dest / row["filename"]).unlink()
+        row.clear()
+        row.update(replacement)
     elif state["runtime_profile"] in {"paired-archive", "paired-native-archive"}:
         paired_pins = {}
         ref = read_json(ROOT / "scripts/source-build-logs.json").get(cid, {})
@@ -1017,6 +1045,12 @@ def prepare(root, runtime, work):
         return acquire(key, original, source, dest, snapshot, hashes.get(key), blocked, src)
     # A single transient 429/5xx can otherwise invalidate an entire pool.
     settings = read_json(work / "runtime-settings.json")
+    if settings.get("runtime_profile") == "paired-revision":
+        revision = settings["packaging_revision"]
+        key = revision["package"], revision["after"]
+        if key not in wanted:
+            raise ValueError("Shared revision missing from target lock")
+        found[key] = revision_binary(revision, source, dest, blocked)
     if settings.get("runtime_profile") in REBUILD_PROFILES:
         recipe = build_recipe(PLANS[recipe_for(read_json(ROOT / "cases.json")[cid])], settings["runtime_profile"])
         if source != recipe["arch"] or settings.get("rebuilt_dependency_source") != recipe["sha256"]:
@@ -1067,6 +1101,7 @@ def prepare(root, runtime, work):
     arch_omissions = []
     explicit_pin_profiles = {
         *REBUILD_PROFILES,
+        "paired-revision",
         "source-full-probe", "source-pins-probe", "source-pins-mode-probe",
         "source-archive-probe", "source-archive-native-probe", "source-archive-mode-probe",
     }

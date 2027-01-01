@@ -247,6 +247,11 @@ if runtime_profile == "native-replay":
                 (entry["profile"] == "native-750m" and "native-750m" not in (CASES[cid].get("variants") or {})) or
                 not isinstance(entry.get("source_run"), int) or entry["source_run"] <= 0):
             raise SystemExit(f"Invalid native replay entry: {cid}")
+elif runtime_profile == "paired-revision":
+    revisions = read_json(ROOT / "scripts/packaging-revisions.json")
+    for cid in selected_ids:
+        if cid not in revisions:
+            raise SystemExit(f"No audited packaging revision for {cid}")
 elif runtime_profile == "paired-binary-probe":
     history = read_json(ROOT / "cases/source-build-history.json")
     for cid in selected_ids:
