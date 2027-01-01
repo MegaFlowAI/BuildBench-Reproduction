@@ -792,7 +792,7 @@ def snapshot_binaries(control, arch, dest, blocked):
         result[name, version] = (dict(package=name, version=version, filename=filename,
                                       arch=arch, sha256=sha), url)
     for name, pin in control["packages"].items():
-        if ubuntu and name == control["tool"]:
+        if ubuntu and name == control.get("tool"):
             if not re.search(r"(?:^|,\s*)" + re.escape(control["base"]) + r"(?::any)?(?:\s|,|$)", depends[name]):
                 raise ValueError("Missing tool dependency on frozen library")
             continue
@@ -800,6 +800,22 @@ def snapshot_binaries(control, arch, dest, blocked):
                 rf"(?:^|,\s*){re.escape(name)}(?:\s|,|$)", depends[pin["required_by"]]):
             raise ValueError("Missing recorded dependency edge for " + name)
     return result
+
+
+def retire_snapshot_version(directory, prior, replacement):
+    """Keep OBS from preferring a superseded .deb in this disposable pool."""
+    name, arch = prior["package"], prior["arch"]
+    filename = f"{name}_{prior['version'].split(':')[-1]}_{arch}.deb"
+    updated = f"{name}_{replacement['version'].split(':')[-1]}_{arch}.deb"
+    if (Path(filename).name != filename or prior["filename"] != filename or
+            Path(updated).name != updated or replacement["filename"] != updated or
+            replacement["package"] != name or replacement["arch"] != arch or
+            prior["version"] == replacement["version"] or
+            replacement["filename"] == filename or
+            digest(directory / filename) != prior["sha256"] or
+            digest(directory / replacement["filename"]) != replacement["sha256"]):
+        raise ValueError("Unverified snapshot version change")
+    (directory / filename).unlink()
 
 
 def verify_snapshot_shared(control, records, shared):
@@ -925,9 +941,14 @@ def extend(root, runtime, work):
         pins = {n: p["version"] for n, p in control["packages"].items()}
         for name, pin in control["packages"].items():
             row = old.get(name)
+            if "original_version" in pin and (
+                    "original" not in pin or state["runtime_profile"] != "paired-snapshot"
+                    or control["suite"] != spec["series"] or control["snapshot"] != snapshot
+                    or control.get("archive") != "ubuntu"):
+                raise ValueError("Version control requires a paired, same-day Ubuntu snapshot")
             if "original" in pin:
                 if not row or (row["arch"], row["version"], row["sha256"]) != (
-                        target, pin["version"], pin["original"]):
+                        target, pin.get("original_version", pin["version"]), pin["original"]):
                     raise ValueError("Unexpected original pin: " + name)
             elif row:
                 raise ValueError("Additional dependency already present: " + name)
@@ -936,6 +957,8 @@ def extend(root, runtime, work):
         replacements = snapshot_binaries(control, control.get("architecture", target), dest, blocked)
         state["archive_replacements"] = []
         for (name, _), (row, url) in replacements.items():
+            if "original_version" in control["packages"][name]:
+                retire_snapshot_version(dest, old[name], row)
             state["archive_replacements"].append(dict(before=old.get(name), after=row, url=url))
             old[name] = row
         lock["dependencies"] = list(old.values())

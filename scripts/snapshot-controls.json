@@ -1,4 +1,51 @@
 {
+  "launchpad-resolute-arm64-amd64-libzmf-238041c6f9fb": {
+    "snapshot": "20251207T125809Z",
+    "suite": "resolute",
+    "archive": "ubuntu",
+    "inrelease_sha256": "0b4d3ac37f5f3fc57bbd4e08e4ccde581e60973717dffad3d6c34e8c9da91b2f",
+    "index_sha256": {
+      "main/binary-amd64/Packages.xz": "b8ee68b6b92af4d0f26eff4e3f7ff7b36d1f280dda10c259c03b6039b8ea5e05",
+      "universe/binary-amd64/Packages.xz": "596c6200a4100aa824ec685c7a72b8477d432d0f5d687e5fc8ddda3f5d78a364",
+      "main/binary-arm64/Packages.xz": "3f5c78a7ced9a2b7eb4a672b782cbf4a4f64aa651fa89b11b938ed77124f6a70",
+      "universe/binary-arm64/Packages.xz": "eac65c25fcdfeb2b9e0adc5e2eb4364335ca6991e0cf799c19bd984ed149f569"
+    },
+    "packages": {
+      "libclang-cpp20": {
+        "source": "llvm-toolchain-20",
+        "component": "main",
+        "version": "1:20.1.8-0ubuntu6",
+        "required_by": "doxygen",
+        "amd64": [14189402, "d64f06e4e59d0474b825eaa95378acf303db4c1be97c824e45d95062b00fdddd"],
+        "arm64": [13864348, "27c59c03ab3c75500a535a4447d19eb17b0b800e756678584ded30e8ee27d3c8"]
+      },
+      "libclang1-20": {
+        "source": "llvm-toolchain-20",
+        "component": "main",
+        "version": "1:20.1.8-0ubuntu6",
+        "required_by": "doxygen",
+        "amd64": [8268694, "35294332f0178d91e9b59d209db0cebffa6ed45c60f8e3db085f741051fcd881"],
+        "arm64": [8046382, "b9e1b7cff945f01dc2903096a33fbc6fdcbd5782caefc91e4330342239e88e9d"]
+      },
+      "libllvm20": {
+        "source": "llvm-toolchain-20",
+        "component": "main",
+        "version": "1:20.1.8-0ubuntu6",
+        "required_by": "doxygen",
+        "amd64": [30381252, "9a8584bb1dadf96d4af39ff1758d0893b8e8ad80c7f599aa831d3d72b16ea2b9"],
+        "arm64": [29077698, "f99b0572cd59b74f2ccc4a6e3dc3238394b65ba94de2975e9bd1182d1339fdf3"]
+      },
+      "doxygen": {
+        "source": "doxygen",
+        "component": "universe",
+        "version": "1.9.8+ds-2.1build1",
+        "amd64": [5940590, "a9049dd64bb753a74e7ca07b126e7df3e15288851fb8c242e9d597237665fe20"],
+        "arm64": [5044052, "44b107564e954def2036656b2bc1ae150393ffc30e77c4e088a90b281b0ff1a8"],
+        "original": "3a720370f877fa4336d8a60c06f33a7c9fc68b392d76c353dcafabe73077cc4b",
+        "original_version": "1.15.0+ds1-1"
+      }
+    }
+  },
   "launchpad-plucky-arm64-amd64-libopaque-928b8559372e": {
     "snapshot": "20250322T125821Z",
     "suite": "plucky",
