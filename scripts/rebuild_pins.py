@@ -61,7 +61,8 @@ def source_files(plan, folder, alternate=False):
     index = plan["component"] + "/source/Sources.xz"
     folder.mkdir()
     keyring = "/usr/share/keyrings/ubuntu-archive-keyring.gpg"
-    if alternate and not plan.get("alternate_builder", {}).get("snapshot"):
+    mirror = alternate and not plan.get("alternate_builder", {}).get("snapshot")
+    if mirror:
         if plan.get("source_mirror") != "trixie":
             raise ValueError("No independently verified mirror for this recipe")
         root, suite = "https://deb.debian.org/debian", "trixie"
@@ -85,7 +86,7 @@ def source_files(plan, folder, alternate=False):
     entries = re.findall(r"^ ([a-f0-9]{64}) +\d+ ([-a-zA-Z0-9.+~_]+)$", record, re.MULTILINE)
     if (plan["sha256"], f"{name}_{version}.dsc") not in entries or len(entries) < 2:
         raise ValueError("Unexpected source record")
-    if alternate and {f: h for h, f in entries} != plan["ubuntu_files"]:
+    if mirror and {f: h for h, f in entries} != plan["ubuntu_files"]:
         raise ValueError("Mirror source differs from the Ubuntu source manifest")
     for sha, filename in entries:
         if not filename.startswith(name + "_"):
