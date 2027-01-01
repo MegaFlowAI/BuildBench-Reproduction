@@ -9,7 +9,7 @@ from unittest.mock import patch
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from pair_controls import assess, build_command, verified_rebuild
+from pair_controls import assess, build_command, profile_digest, verified_rebuild
 from collect_evidence import source_diagnostics
 from source_control import rebuilt_pins
 from rebuild_pins import PLANS, build_recipe, recipe_for, source_files
@@ -22,6 +22,26 @@ from source_control import (archive_probe, common_archive, exact_repairs, kineti
 
 
 class Controls(unittest.TestCase):
+    def test_profile_digest_compares_same_side_runs_and_rejects_incomplete_inputs(self):
+        host = dict(machine="aarch64", runner_image="ubuntu24-arm64")
+        a = dict(package="a", version="1", arch="arm64", sha256="a"*64)
+        b = dict(a, package="b", arch="all")
+        def digest(rows, command="build", jobs=2, audit="one", **extra):
+            return profile_digest(dict(host, **extra), command, {"dependencies": rows},
+                                  {"jobs": jobs}, {"ref": audit} if audit else {})
+        ref = digest([a, b])
+        self.assertRegex(ref, r"^[0-9a-f]{64}$")
+        self.assertEqual(ref, digest([b, a], run_url="another"))
+        for changed in (dict(a, sha256="b"*64), dict(a, version="2"), dict(a, arch="all")):
+            self.assertNotEqual(ref, digest([changed, b]))
+        for change in (dict(command="other"), dict(jobs=4), dict(audit="two"),
+                       dict(machine="x86_64"), dict(runner_image="ubuntu22-arm64")):
+            self.assertNotEqual(ref, digest([a, b], **change))
+        self.assertIsNone(digest([a, b], audit=None))
+        self.assertIsNone(digest([a, b], command=None))
+        self.assertIsNone(digest([]))
+        self.assertIsNone(digest([a, dict(b, sha256="")]))
+
     def test_pinned_edges_require_real_parent_and_exact_file_without_live_index(self):
         pin = dict(filename="pool/main/i/intel-processor-trace/libipt2_1_amd64.deb", sha256="1"*64)
         contract = dict(amd64_only={"libipt2": pin}, requires=[["gdb", "2", "libipt2", "1"]])

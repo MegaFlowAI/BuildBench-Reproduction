@@ -1,6 +1,7 @@
 """Join two independent evidence sets. Never infer a successful build from CI job color."""
 from collections import Counter
 import csv
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -38,6 +39,25 @@ def build_command(folder, machine, report):
             command = "/usr/bin/setarch <native> -R " + command[layout.end():]
         commands.add(command)
     return commands.pop() if len(commands) == 1 else None
+
+
+def profile_digest(host, command, lock, settings, inputs):
+    """Compare repeated builds of one side, independent of CI IDs and lock ordering."""
+    rows = lock.get("dependencies")
+    if not (host.get("machine") and host.get("runner_image") and command and settings and inputs
+            and isinstance(rows, list) and rows):
+        return None
+    pool = []
+    for row in rows:
+        if not isinstance(row, dict):
+            return None
+        item = tuple(row.get(key) for key in ("package", "version", "arch", "sha256"))
+        if not all(isinstance(v, str) and v for v in item) or not re.fullmatch("[0-9a-f]{64}", item[-1]):
+            return None
+        pool.append(item)
+    profile = ["buildbench-profile-v1", host["machine"], host["runner_image"],
+               command, sorted(pool), settings, inputs]
+    return hashlib.sha256(json.dumps(profile, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
 def verified_rebuild(folder, settings, lock):
@@ -138,6 +158,8 @@ def assess(cid, source, target):
                 dependency_builder=ss.get("dependency_builder"),
                 source_diagnostics=s.get("source_failure_comparison", {}).get("comparison"),
                 source_profile=ss.get("runtime_profile"), target_profile=ts.get("runtime_profile"),
+                source_profile_sha256=profile_digest(sh, source_cmd, source_lock, ss, sa),
+                target_profile_sha256=profile_digest(th, target_cmd, target_lock, ts, ta),
                 source_mode=ss.get("build_mode"), target_mode=ts.get("build_mode"),
                 different_settings=sorted(k for k in ss.keys() | ts.keys() if ss.get(k) != ts.get(k)) if ss and ts else None,
                 source_exceptions=[next(iter(e)) if isinstance(e, dict) and e else e

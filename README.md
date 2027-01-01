@@ -30,6 +30,8 @@
 2. 再运行 `side=source`，把上一步的数字填入 `target_run`。源端使用原生 runner，核对未打补丁的构建结果及原生二进制包。汇总读取目标运行第 1 次尝试的证据。
 3. 查看 `reproduction-summary-attempt-1` 内的 `pairs.csv` 和 `pairs.json`。仅 `paired` 表示两端输入、映射后的版本锁和运行设置一致、源端原生构建成功、目标端原始诊断匹配。`target_special_review` 和 `missing_evidence` 单列。配对通过不等同于证明失败只由指令集引起。
 
+跨轮复查时，按同一用例、同一侧比较 `source_profile_sha256` 或 `target_profile_sha256`。摘要覆盖机器架构、runner 镜像系列、构建命令、首次有效依赖锁中的包名、版本、架构和 SHA256，以及运行设置和输入审计。关键字段缺失时留空。两侧架构不同，不能直接比较源端与目标端摘要。摘要相同仍需核实每轮判定，CPU 型号、内核、镜像小版本和调度时序可能不同。
+
 配对时还会从每次尝试的 `effective-buildconfig-baseline-*.txt` 核对 OBS 的 `dsc:build_cmd`。只有两端各自使用本机架构的 `setarch -R` 时才统一架构名。命令不同会记录为 `build_commands_aligned=false`，缺少命令、同轮多次尝试的命令不一致或无法唯一解析时该字段为空。两种情况都不能通过严格配对。此项仅检查构建入口，无法单独证明外部脚本与实际硬件行为一致。
 
 若源端构建失败，`report.json` 中的 `source_failure_comparison` 会比较源端日志与官方目标日志提取出的诊断及出现次数。两边具有完全相同的非空诊断时记为 `same_diagnostics`。这个字段只用来排查两个架构共同发生的错误，不参与目标复现或配对评分。缺失日志、存在多个构建尝试或官方诊断为空时不判相同。
