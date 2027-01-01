@@ -11,7 +11,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from pair_controls import assess, build_command, profile_digest, verified_rebuild
 from collect_evidence import source_diagnostics
-from source_control import rebuilt_pins, require_shared, shared_toolchains
+from source_control import inventory, rebuilt_pins, require_shared, shared_toolchains
 from rebuild_pins import PLANS, build_recipe, recipe_for, source_files
 from source_control import check_native_pool, full_build_pins, logged_siblings, pool_digest
 from fix_frozen_case import make_stub
@@ -22,6 +22,22 @@ from source_control import (archive_probe, common_archive, exact_repairs, kineti
 
 
 class Controls(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("dpkg-query"), "requires dpkg")
+    def test_inventory_passes_original_arguments_and_exit(self):
+        with tempfile.TemporaryDirectory() as temp:
+            runtime = Path(temp)
+            (runtime / "input").mkdir()
+            config = runtime / "buildconfig"
+            command = "env LANG=C dpkg-buildpackage -B -rfakeroot"
+            config.write_text("Substitute: dsc:build_cmd " + command + "\n")
+            self.assertRegex(inventory(runtime, config), r"^[a-f0-9]{64}$")
+            self.assertTrue(config.read_text().endswith("buildbench-inventory " + command + "\n"))
+            result = subprocess.run([runtime / "input/buildbench-inventory", "sh", "-c",
+                                     'echo "$1"; exit 31', "sh", "two words"], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 31)
+            self.assertIn("BBDEP dpkg ", result.stdout)
+            self.assertTrue(result.stdout.endswith("[buildbench] dpkg inventory end\ntwo words\n"))
+
     def test_install_only_exact_pins_available_on_current_machine(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "config"

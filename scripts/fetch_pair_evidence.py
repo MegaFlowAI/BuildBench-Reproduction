@@ -47,7 +47,8 @@ def extract(stream, artifact, cid, run_url, mode, dest):
         if (report["case_id"] != cid or report.get("mode") != mode or report.get("run_url") != run_url
                 or report.get("commit") != artifact["workflow_run"]["head_sha"]):
             raise ValueError(f"Unexpected run, commit, mode or case for {cid}")
-        setup = audit(archive.namelist(), archive.open, report)
+        inventory = bool(json.loads(data.get("runtime-settings.json", "{}")).get("inventory_sha256"))
+        setup = audit(archive.namelist(), archive.open, report, inventory)
         if setup["status"] != "missing":
             data["installation-audit.json"] = json.dumps(setup).encode()
     folder = dest / cid

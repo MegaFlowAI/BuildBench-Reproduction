@@ -8,16 +8,35 @@ LOG = re.compile(r"result-baseline-([1-9]\d*)-[\w-]+/build\.log(\.gz)?")
 LOCK = re.compile(r"effective-lock-baseline-([1-9]\d*)\.json")
 
 
-def installation(stream, pins):
+def installation(stream, pins, inventory=False):
     """Use debootstrap's inner root when present; don't merge in OBS bootstrap packages."""
     obs = {f"{n}-{v}": n for n, v in pins.items()}
     seq, errors, retrieved, configured = [], [], {}, set()
     total = 0
     finalized = inner = done = False
+    database, started, finished = {}, False, False
     for raw in stream:
         line = re.sub(r"^\[\s*\d+s\] ", "", raw.decode("utf-8", "replace").rstrip())
         if line.startswith("dpkg-buildpackage:"):
             break
+        if inventory:
+            if line == "[buildbench] dpkg inventory begin":
+                if started:
+                    errors.append(line)
+                started = True
+            elif started and line == "[buildbench] dpkg inventory end":
+                finished = True
+                break
+            elif started:
+                record = re.fullmatch(r"BBDEP (\S+) (\S+) (\S+)", line)
+                if not record:
+                    errors.append(line)
+                elif record[3] == "installed":
+                    name, version = record[1], record[2]
+                    if name in database or pins.get(name) != version:
+                        errors.append(line)
+                    database[name] = version
+            continue
         step = re.fullmatch(r"\[(\d+)/(\d+)\] (?:installing|keeping) (\S+)", line)
         if step:
             total = int(step[2])
@@ -40,6 +59,9 @@ def installation(stream, pins):
         if line == "I: Base system installed successfully.":
             done = inner = True
             break
+    if inventory:
+        return dict(engine="dpkg-query", complete=bool(database and finished and not errors),
+                    installed=database, unconfirmed=[], errors=errors)
     if inner:
         names = configured
         errors.extend(sorted(n for n in names if n not in pins or retrieved.get(n) != pins[n]))
@@ -52,7 +74,7 @@ def installation(stream, pins):
                 unconfirmed=sorted(retrieved.keys() - configured), errors=errors)
 
 
-def audit(names, opener, report):
+def audit(names, opener, report, inventory=False):
     logs, locks = {}, {}
     for name in names:
         match = LOG.fullmatch(name) or LOCK.fullmatch(name)
@@ -73,9 +95,9 @@ def audit(names, opener, report):
         with opener(path) as fh:
             if path.endswith(".gz"):
                 with gzip.GzipFile(fileobj=fh) as unzipped:
-                    row = installation(unzipped, pins)
+                    row = installation(unzipped, pins, inventory)
             else:
-                row = installation(fh, pins)
+                row = installation(fh, pins, inventory)
         attempts[number] = row
     status = "verified"
     if not all(a["complete"] for a in attempts.values()):
@@ -91,11 +113,17 @@ def from_folder(folder, report):
         return json.loads(cached.read_bytes())
     names = [p.relative_to(folder).as_posix() for p in folder.glob("result-baseline-*/build.log*")]
     names.extend(p.name for p in folder.glob("effective-lock-baseline-*.json"))
-    return audit(names, lambda name: (folder / name).open("rb"), report)
+    settings = folder / "runtime-settings.json"
+    inventory = bool(settings.is_file() and json.loads(settings.read_bytes()).get("inventory_sha256"))
+    return audit(names, lambda name: (folder / name).open("rb"), report, inventory)
 
 
 def compare(left, right, source_lock, target_lock, settings):
     result = {"source": left["status"], "target": right["status"], "status": "unverified"}
+    for side, item in (("source", left), ("target", right)):
+        result[side + "_engine"] = item.get("attempts", {}).get("1", {}).get("engine")
+        result[side + "_errors"] = [error for attempt in item.get("attempts", {}).values()
+                                    for error in attempt.get("errors", [])][:5]
     if (left["status"], right["status"]) != ("verified", "verified"):
         return result
     a, b = (item["attempts"]["1"]["installed"] for item in (left, right))

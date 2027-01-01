@@ -661,6 +661,25 @@ def require_shared(pins, records, config):
     config.write_text("Required: " + " ".join(sorted(pins)) + "\n" + config.read_text())
 
 
+def inventory(runtime, config):
+    """Read the final chroot database. Keep the original command and argv visible."""
+    text, count = re.subn(r"^Substitute: dsc:build_cmd (?=\S)",
+                          "Substitute: dsc:build_cmd /usr/src/packages/SOURCES/buildbench-inventory ",
+                          config.read_text(), flags=re.M)
+    if count != 1:
+        raise ValueError("Expected a single build command for inventory")
+    query = runtime / "input/buildbench-inventory"
+    with query.open("x") as script:
+        script.write("#!/bin/sh\nset -eu\n"
+                     "echo '[buildbench] dpkg inventory begin'\n"
+                     "dpkg-query -W -f='BBDEP ${Package} ${Version} ${db:Status-Status}\\n'\n"
+                     "echo '[buildbench] dpkg inventory end'\n"
+                     'exec "$@"\n')
+    query.chmod(0o755)
+    config.write_text(text)
+    return digest(query)
+
+
 def install(root, runtime, work):
     """Explicit native-replay opt-in. No new downloads or replacements."""
     cid = read_json(root / "case.json")["case_id"]
@@ -673,7 +692,9 @@ def install(root, runtime, work):
         raise ValueError("Unexpected dependency lock")
     require_shared(pins, lock["dependencies"], runtime / build["buildconfig"])
     settings = work / "runtime-settings.json"
-    save(settings, {**read_json(settings), "shared_install": pins})
+    state = read_json(settings)
+    state["inventory_sha256"] = inventory(runtime, runtime / build["buildconfig"])
+    save(settings, {**state, "shared_install": pins})
 
 
 def extend(root, runtime, work):

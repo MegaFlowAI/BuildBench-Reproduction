@@ -20,6 +20,17 @@ LOCK = {"dependencies": [dict(package=n, version=v) for n, v in PINS.items()]}
 
 
 class InstallationTests(unittest.TestCase):
+    def test_dpkg_inventory_supersedes_incomplete_bootstrap_messages(self):
+        raw = (OBS + INNER + b"[   20s] [buildbench] dpkg inventory begin\n"
+               b"[   20s] BBDEP libx 1:2.0-3 installed\n"
+               b"[   20s] [buildbench] dpkg inventory end\n")
+        item = installation(io.BytesIO(raw), PINS, True)
+        self.assertTrue(item["complete"])
+        self.assertEqual(item["installed"], {"libx": PINS["libx"]})
+        for data in (OBS + INNER, raw[:-8], raw.replace(b"BBDEP libx", b"BBDEP extra"),
+                     raw.replace(b"1:2.0-3 installed", b"1:3.0-3 installed")):
+            self.assertFalse(installation(io.BytesIO(data), PINS, True)["complete"])
+
     def test_existing_dpkg_is_a_numbered_step_with_a_version(self):
         data = OBS.replace(b"1/1] installing", b"1/2] installing").replace(
             b"[    6s]", b"[    5s] [2/2] keeping dpkg-1.21.1ubuntu1\n[    6s]")
