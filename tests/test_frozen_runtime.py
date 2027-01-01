@@ -7,9 +7,19 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import prepare_frozen_runtime
+from collect_evidence import distinct_cores
 
 
 class HistoricalTestRuntimeTests(unittest.TestCase):
+    def test_two_cores_rejects_smt_siblings_and_unknown_placement(self):
+        one = dict(cpu="0", core="0", socket="0", online="yes")
+        two = dict(cpu=2, core=1, socket=0, online=True)
+        self.assertTrue(distinct_cores({"cpus": [one, two]}))
+        for change in (dict(core=0), dict(core=None), dict(cpu=1), dict(socket=1),
+                       dict(cpu=0), dict(online="no")):
+            self.assertFalse(distinct_cores({"cpus": [one, dict(two, **change)]}))
+        self.assertFalse(distinct_cores({}))
+
     def test_python_intbitset_uses_native_bootstrap_even_when_source_auto_skips_wrappers(self):
         # prepare() removes this pool's nonhistorical fallback wget while
         # source auto suppresses target-only replay wrappers. The engine
@@ -240,7 +250,8 @@ V=1
             self.assertNotIn("ulimit -n", (runtime / "input/buildbench-runtime").read_text())
 
             affinity = {"paired-native-cpu0": "0", "paired-native-cpu0-1": "0-1",
-                        "paired-native-cpu0-2": "0-2", "paired-native-cpu0-serial": "0"}
+                        "paired-native-cpu0-2": "0-2", "paired-native-cpu0-serial": "0",
+                        "paired-native-two-cores": "0,2"}
             for profile in ("paired-native", "paired-native-4", "paired-native-one-cpu", *affinity):
                 settings_by_side = []
                 for side in ("source", "target"):

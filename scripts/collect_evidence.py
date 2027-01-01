@@ -21,6 +21,17 @@ def write(path, value):
     path.write_text(json.dumps(value, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
+def distinct_cores(topology):
+    """lscpu emits strings on Jammy and typed JSON on Noble."""
+    selected = [v for v in topology.get("cpus", []) if str(v.get("cpu")) in {"0", "2"}]
+    return (len(selected) == 2 and {str(v["cpu"]) for v in selected} == {"0", "2"}
+            and all(str(v.get("online")).lower() in {"true", "yes"}
+                    and str(v.get("core")).isdigit() and str(v.get("socket")).isdigit()
+                    for v in selected)
+            and len({int(v["socket"]) for v in selected}) == 1
+            and len({int(v["core"]) for v in selected}) == 2)
+
+
 def patch_verdict(work):
     """Classify the optional patched build from its explicit result evidence."""
     result_path = work / "patched-result.json"
@@ -266,6 +277,11 @@ def main():
                                   text=True, capture_output=True)
         if topology.returncode == 0:
             (args.work / "host-topology.json").write_text(topology.stdout, encoding="utf-8")
+    if env.get("RUNTIME_PROFILE") == "paired-native-two-cores":
+        path = args.work / "host-topology.json"
+        if (not path.is_file() or not distinct_cores(read_json(path))
+                or not {0, 2}.issubset(os.sched_getaffinity(0))):
+            raise SystemExit("CPUs 0 and 2 must be available on two separate cores in one socket")
     expired = check_counter_window(args.case_id, reading, env)
     if expired:
         write(args.work / "host-window-expired.json", expired)

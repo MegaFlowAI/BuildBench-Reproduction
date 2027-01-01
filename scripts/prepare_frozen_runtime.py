@@ -1755,7 +1755,8 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     paired_native = buildd or runtime_profile in {
         "paired-native-rebuild",
         "paired-native", "paired-native-4", "paired-native-one-cpu", "paired-native-cpu0",
-        "paired-native-cpu0-1", "paired-native-cpu0-2", "paired-native-glib", "paired-native-cpu0-serial"}
+        "paired-native-cpu0-1", "paired-native-cpu0-2", "paired-native-glib", "paired-native-cpu0-serial",
+        "paired-native-two-cores"}
     serial_probe = runtime_profile == "source-serial-probe"
     source_native = runtime_profile in {"source-native-probe", "source-archive-native-probe",
                                         "source-tmpfs-probe"} or builder_probe or serial_probe
@@ -1941,6 +1942,9 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     if runtime_profile == "paired-native-one-cpu":
         # Bound available CPU time while retaining the historical make -j and all tests.
         conditions["cpus"] = 1
+    if runtime_profile == "paired-native-two-cores":
+        # collect_evidence.start checks the core topology before fetching any inputs.
+        conditions["cpuset"] = "0,2"
     if runtime_profile == "paired-native-cpu0-serial":
         # Compare against paired-native-cpu0 with the same CPU affinity.
         conditions["cpuset"] = "0"
