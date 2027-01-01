@@ -285,7 +285,7 @@ elif runtime_profile == "paired-native-tmpfs":
     from prepare_frozen_runtime import TMPFS_BUILD_CASES
     if set(selected_ids) - TMPFS_BUILD_CASES:
         raise SystemExit("No audited scratch size for this selection")
-elif runtime_profile == "paired-native-meson":
+elif runtime_profile in {"paired-native-meson", "paired-native-meson-path"}:
     from prepare_frozen_runtime import GNOME_SHELL, LIBGOVIRT
     if set(selected_ids) - {GNOME_SHELL, LIBGOVIRT}:
         raise SystemExit("No paired Meson seed control for this selection")

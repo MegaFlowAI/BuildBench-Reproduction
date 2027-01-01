@@ -343,7 +343,13 @@ def launchpad_builder(reference, jobs):
 
 def launchpad_user_command(runtime, command, env, *, directory="/usr/src/packages/BUILD"):
     # This script runs only inside the disposable OBS build root.
-    helper = runtime / "input/buildbench-runtime"
+    # A nested Meson launcher must run after switching users so that its
+    # temporary tools and the package build run under the same account.
+    name = ("buildbench-buildd" if command == "/usr/src/packages/SOURCES/buildbench-runtime"
+            else "buildbench-runtime")
+    helper = runtime / "input" / name
+    if name == "buildbench-buildd" and not (runtime / "input/buildbench-runtime").is_file():
+        raise ValueError("Missing inner build launcher")
     with helper.open("x", encoding="utf-8") as script:
         script.write(
             "#!/bin/sh\nset -eu\n"
@@ -359,7 +365,7 @@ def launchpad_user_command(runtime, command, env, *, directory="/usr/src/package
                 f'test "$(pwd -P)" = {shlex.quote(directory)} || exit 1\n'
                 'id\nexec ' + command) + "\n")
     helper.chmod(0o755)
-    return "/usr/src/packages/SOURCES/buildbench-runtime"
+    return "/usr/src/packages/SOURCES/" + name
 
 
 TMPFS_BUILD_CASES = {DNSCAP, HTML_XML_UTILS, LIBSELINUX}
@@ -1916,8 +1922,9 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     mode_probe = runtime_profile in {"source-mode-probe", "source-pins-mode-probe",
                                      "source-archive-mode-probe", "source-snapshot-mode"} or full_probe or recipe_probe
     builder_probe = runtime_profile == "source-builder-probe"
-    buildd = runtime_profile in {"paired-native-buildd", "paired-native-archive", "paired-native-buildd-path"}
-    recorded_path = runtime_profile in {"paired-native-path", "paired-native-buildd-path"}
+    meson_path = runtime_profile == "paired-native-meson-path"
+    buildd = meson_path or runtime_profile in {"paired-native-buildd", "paired-native-archive", "paired-native-buildd-path"}
+    recorded_path = meson_path or runtime_profile in {"paired-native-path", "paired-native-buildd-path"}
     batch_cpu0 = runtime_profile == "paired-native-batch-cpu0"
     paired_native = buildd or batch_cpu0 or runtime_profile in {
         "paired-native-rebuild", "paired-native-seed", "paired-native-meson", "paired-native-tmpfs",
@@ -2110,7 +2117,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
             raise ValueError("Expected the dqlite integration suite")
         command, integration_seed = native_munit_seed(runtime, case_dir / "logs/target-failure.log", command)
     meson_settings = None
-    meson_control = runtime_profile == "paired-native-meson" or (batch_cpu0 and case_id == LIBGOVIRT)
+    meson_control = meson_path or runtime_profile == "paired-native-meson" or (batch_cpu0 and case_id == LIBGOVIRT)
     if meson_control and case_id == GNOME_SHELL:
         # These are the two recorded draws, not evidence of the original seed.
         reference = (case_dir / "logs/target-failure.log").read_bytes()
@@ -2122,8 +2129,9 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
             raise ValueError("Unexpected recorded GNOME Shell allocator values")
         meson_settings = {"experimental_meson_seed": 146316,
                           "recorded_perturb": {k.decode(): int(v) for k, v in draws}}
-        command = meson_seed_command(runtime, command, seed=146316, nonroot=True)
-        conditions["build_user"] = "abuild"
+        command = meson_seed_command(runtime, command, seed=146316, nonroot=not buildd)
+        if not buildd:
+            conditions["build_user"] = "abuild"
     elif runtime_profile == "paired-native-glib" or meson_control:
         if case_id != LIBGOVIRT:
             raise ValueError("Expected the single GLib Meson suite")
@@ -2850,6 +2858,11 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     if recorded_path:
         details["recorded_build_directory"] = tree_dir
         details["build_path_launcher_sha256"] = hashlib.sha256((runtime / "input/buildbench-path").read_bytes()).hexdigest()
+    if meson_path:
+        details["meson_launcher_sha256"] = {
+            tool.name: hashlib.sha256(tool.read_bytes()).hexdigest()
+            for tool in (runtime / "input/buildbench-buildd", runtime / "input/buildbench-runtime",
+                         runtime / "input/buildbench-meson.py") if tool.is_file()}
     if use_tmpfs:
         details["temporary_filesystem"] = "tmpfs"
         details["omitted_target_probe"] = "native source with tmpfs instead of the target filesystem"

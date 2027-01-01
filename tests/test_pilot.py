@@ -3,6 +3,7 @@ import gzip
 import io
 import json
 from pathlib import Path
+import shlex
 import shutil
 import subprocess
 import sys
@@ -1565,6 +1566,44 @@ int main(void) {
                         self.assertIn("export MALLOC_PERTURB_=246", helper)
                     evidence.append((data, helper))
                 self.assertEqual(*evidence)
+
+    def test_meson_path_switches_to_buildd_before_starting_meson(self):
+        for cid in (prepare_frozen_runtime.GNOME_SHELL, prepare_frozen_runtime.LIBGOVIRT):
+            original = pilot.case_path(cid)
+            with self.subTest(case=cid), tempfile.TemporaryDirectory() as temp:
+                case = Path(temp) / "case"
+                (case / "logs").mkdir(parents=True)
+                (case / "logs/target-failure.log").write_bytes(
+                    pilot.reference_bytes(original / "logs/target-failure.log.gz"))
+                for name in ("manifest.json", "case.json"):
+                    shutil.copyfile(original / name, case / name)
+                rows = []
+                for side in ("source", "target"):
+                    runtime = Path(temp) / side
+                    (runtime / "input").mkdir(parents=True)
+                    shutil.copytree(original / "config", runtime / "config")
+                    settings = runtime / "settings.json"
+                    prepare_frozen_runtime.prepare(case, runtime, settings, "paired-native-meson-path", side)
+                    row = pilot.read_json(settings)
+                    self.assertEqual(row["reproduction_conditions"], {"build_user": "buildd"})
+                    user = (runtime / "input/buildbench-buildd").read_text()
+                    self.assertIn("runuser -u buildd", user)
+                    self.assertIn("exec /usr/src/packages/SOURCES/buildbench-runtime", user)
+                    self.assertIn(row["recorded_build_directory"], user)
+                    inner = (runtime / "input/buildbench-runtime").read_text()
+                    self.assertIn("dpkg-buildpackage", inner)
+                    self.assertNotIn("abuild", inner)
+                    self.assertNotIn("LD_PRELOAD", inner)
+                    config = pilot.read_json(runtime / "manifest.json")["build"]["buildconfig"]
+                    line = next(s for s in (runtime / config).read_text().splitlines()
+                                if s.startswith("Substitute: dsc:build_cmd "))
+                    self.assertEqual(shlex.split(line)[2:], ["/usr/src/packages/SOURCES/buildbench-path",
+                                                             row["recorded_build_directory"],
+                                                             "/usr/src/packages/SOURCES/buildbench-buildd"])
+                    self.assertEqual(len(row["meson_launcher_sha256"]),
+                                     3 if cid == prepare_frozen_runtime.GNOME_SHELL else 2)
+                    rows.append(row)
+                self.assertEqual(*rows)
 
     def test_libgovirt_scheduler_race_is_recorded_without_source_edit(self):
         cid = "launchpad-plucky-amd64-arm64-libgovirt-627f7c04c776"
