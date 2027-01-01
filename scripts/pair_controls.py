@@ -91,6 +91,25 @@ def verified_rebuild(folder, settings, lock):
     return len(rebuilt)
 
 
+def diagnostic_counts(raw):
+    """Report differences independently of the validator's failure-chain verdict."""
+    for record in (raw, raw.get("thread_priority_failure_chain", {})):
+        if "historical_full_diagnostics" in record and "replay_full_diagnostics" in record:
+            a, b = (Counter(record[k]) for k in ("historical_full_diagnostics", "replay_full_diagnostics"))
+            return dict(diagnostic_basis="full_fingerprints", diagnostic_reference=sum(a.values()),
+                        diagnostic_replay=sum(b.values()), diagnostic_missing=sum((a-b).values()),
+                        diagnostic_extra=sum((b-a).values()), diagnostic_equal=bool(a) and a == b)
+    a, b = raw.get("reference_diagnostics"), raw.get("replay_diagnostics")
+    missing, extra = raw.get("missing_diagnostics"), raw.get("extra_diagnostics")
+    known = bool(a and b is not None and isinstance(missing, dict) and extra is not None)
+    return dict(diagnostic_basis=raw.get("diagnostic_scope") or raw.get("diagnostic_normalization")
+                or ("validator_fingerprints" if known else "unavailable"),
+                diagnostic_reference=a, diagnostic_replay=b,
+                diagnostic_missing=sum(missing.values()) if isinstance(missing, dict) else None,
+                diagnostic_extra=extra, diagnostic_equal=(a == b and not missing and not extra
+                and not raw.get("unexpected_diagnostics")) if known else None)
+
+
 def assess(cid, source, target):
     case = read_json(case_path(cid) / "case.json")
     spec = case["platform"]
@@ -176,7 +195,7 @@ def assess(cid, source, target):
                 source_exceptions=[next(iter(e)) if isinstance(e, dict) and e else e
                                    for e in proof.get("exceptions", [])],
                 source_commit=s.get("commit"), target_commit=t.get("commit"),
-                source_run=s.get("run_url"), target_run=t.get("run_url"))
+                source_run=s.get("run_url"), target_run=t.get("run_url"), **diagnostic_counts(raw))
 
 def main(source, target, dest):
     def index(parent):
@@ -200,6 +219,12 @@ def main(source, target, dest):
     print("### 双向验证\n")
     for direction, statuses in counts.items():
         print(f"- {direction}: {statuses.get('paired', 0)}/{sum(statuses.values())} 配对通过，{statuses}")
+    print("\n### 已配对项目的诊断次数复核（独立于原始判定）\n")
+    for row in rows:
+        if row["outcome"] == "paired" and row["diagnostic_equal"] is not True:
+            print(f"- {row['case_id']} ({row['diagnostic_basis']}) " +
+                  ("无通用计数，须核对专项证据" if row["diagnostic_equal"] is None else
+                   f"缺少 {row['diagnostic_missing']}，多出 {row['diagnostic_extra']}"))
     print("\n### 构建前安装记录核对（两端冻结池中共有的包）\n")
     for status, count in Counter(r["installation"]["status"] for r in rows).items():
         print(f"- {status}: {count}")

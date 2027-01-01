@@ -84,6 +84,8 @@
 
 先按 `pairs.json` 中的 `outcome` 检查原生包、目标错误、输入、命令和依赖锁，再读每行的 `installation`。冻结池里存在同版本的包，构建工具仍可能只在一端选择它。安装核查覆盖每次基线尝试，包含压缩日志。任一尝试缺日志、版本不符或各次安装清单不同，都会留下未核实状态。
 
+另查 `diagnostic_equal` 和 `diagnostic_basis`。有完整诊断表时比较各项及其次数，否则在判定器的提取范围内比较。即使 `outcome=paired`，同一诊断重复次数也可能有差异，此时核对 `diagnostic_missing` 和 `diagnostic_extra`。空值表示无可比计数，例如静默超时和完整 GTest 汇总，需检查对应专项证据。计数相同不代表全部日志逐字相同。
+
 - `common_pins_aligned` 表示两个池共有包的安装记录一致。另看 `source_only`、`target_only` 和 `native_edges` 核对架构限定包。这个结果本身不能证明迁移失败由指令集造成。
 - `common_pins_differ` 时，查看 `common_pin_differences` 和 `missing_required`。历史记录没有内层配置消息，只能认定缺少安装证据。
 - `unverified` 时，查看每端的状态、错误和原始日志。若目标仍在运行，等其结束后使用同一批 `source_run`、`target_run` 重新汇总，无须重新构建。

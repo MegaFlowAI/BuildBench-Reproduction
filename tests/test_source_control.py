@@ -9,7 +9,7 @@ from unittest.mock import patch
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from pair_controls import assess, build_command, profile_digest, verified_rebuild
+from pair_controls import assess, build_command, diagnostic_counts, profile_digest, verified_rebuild
 from collect_evidence import source_diagnostics
 from source_control import inventory, rebuilt_pins, require_shared, revision_binary, shared_toolchains
 from rebuild_pins import PLANS, build_recipe, recipe_for, source_files
@@ -22,6 +22,21 @@ from source_control import (archive_probe, common_archive, exact_repairs, kineti
 
 
 class Controls(unittest.TestCase):
+    def test_count_audit_preserves_extra_repetitions_and_missing_evidence(self):
+        raw = dict(status="matched", reference_diagnostics=1, replay_diagnostics=1,
+                   missing_diagnostics={}, extra_diagnostics=0)
+        self.assertTrue(diagnostic_counts(raw)["diagnostic_equal"])
+        self.assertFalse(diagnostic_counts(dict(raw, extra_diagnostics=6))["diagnostic_equal"])
+        for key in (None, "thread_priority_failure_chain"):
+            full = dict(historical_full_diagnostics={"a": 2, "b": 1},
+                        replay_full_diagnostics={"a": 1, "b": 2})
+            counts = diagnostic_counts({**raw, **({key: full} if key else full)})
+            self.assertFalse(counts["diagnostic_equal"])
+            self.assertEqual((counts["diagnostic_missing"], counts["diagnostic_extra"]), (1, 1))
+        for evidence in ({}, {"diagnostic_scope": "complete_gtest_summary"},
+                         dict(raw, reference_diagnostics=0, replay_diagnostics=0)):
+            self.assertIsNone(diagnostic_counts(evidence)["diagnostic_equal"])
+
     def test_packaging_revision_keeps_upstream_and_checks_native_digest(self):
         plan = dict(package="libfoo", source="foo", before="1.2-1", after="1.2-2",
                     binary_sha256={"amd64": "a"*64, "arm64": "b"*64}, snapshot="20250105T140318Z")
