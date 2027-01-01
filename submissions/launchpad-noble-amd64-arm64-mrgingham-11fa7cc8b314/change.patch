@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -21,9 +21,13 @@
+ # because the build system will see it's done already
+ override_dh_auto_build:
+ 	export VERSION=$(shell echo $(DEB_VERSION) | sed "s/-.*//");	\
++	NUMPY_INCLUDE=$$(python3 -c 'import numpy; print(numpy.get_include())'); \
+ 	for v in `py3versions -s | sed s/python//g`; do			\
+ 	  rm -f *pywrap*.o;						\
+-	  PYTHON_VERSION_FOR_EXTENSIONS=$$v dh_auto_build;		\
++	  PYTHON_VERSION_FOR_EXTENSIONS=$$v				\
++	  CFLAGS="$$CFLAGS -I$$NUMPY_INCLUDE"				\
++	  CCXXFLAGS="$$CCXXFLAGS -I$$NUMPY_INCLUDE"			\
++	  dh_auto_build;						\
+ 	done
+ 
+ # Similarly, I install everything, looping through all the available python

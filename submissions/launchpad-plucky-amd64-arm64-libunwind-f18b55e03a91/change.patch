@@ -1,0 +1,19 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,6 +5,16 @@
+ #export DH_VERBOSE=1
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=-all,+format
++
++# On aarch64, GCC's default -moutline-atomics emits calls to hidden libgcc
++# helpers (e.g. __aarch64_cas8_acq_rel) from the shared libunwind objects.
++# Those hidden symbols cannot be referenced from a DSO, so the link of the
++# test programs fails with "hidden symbol ... is referenced by DSO".
++# Disable outline-atomics so the atomics are expanded inline.
++ifneq (,$(filter $(DEB_HOST_ARCH), arm64))
++  DEB_CFLAGS_MAINT_APPEND += -mno-outline-atomics
++  DEB_CXXFLAGS_MAINT_APPEND += -mno-outline-atomics
++endif
+ 
+ ifneq (,$(filter $(DEB_HOST_ARCH), amd64 i386))
+   CXX_EXCEPTIONS=--enable-cxx-exceptions

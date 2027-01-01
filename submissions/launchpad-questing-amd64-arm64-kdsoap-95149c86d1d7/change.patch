@@ -1,0 +1,10 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -7,4 +7,6 @@
+ 	dh_auto_configure -- \
+ 		-DKDSoap_QT6=ON \
+ 		-DKDSoap_EXAMPLES=OFF \
+-		-DKDSoap_DOCS=$(if $(filter libkdsoap-doc, $(shell dh_listpackages)),ON,OFF)
++		-DKDSoap_DOCS=$(if $(filter libkdsoap-doc, $(shell dh_listpackages)),ON,OFF) \
++		-DCMAKE_SHARED_LINKER_FLAGS="-Wl,--no-fatal-warnings" \
++		-DCMAKE_MODULE_LINKER_FLAGS="-Wl,--no-fatal-warnings"

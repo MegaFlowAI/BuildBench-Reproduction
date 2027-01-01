@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,5 +2,11 @@
+ 
+ # DEB_ENABLE_TESTS = yes
+ 
++# GHC's dynamic objects are not built with -fPIC on x86_64, so linking them
++# with LTO enabled (as Ubuntu's default LDFLAGS do) fails with
++# "requires dynamic R_X86_64_PC32 reloc ... recompile with -fPIC".
++# Strip the LTO flags from the linker options passed to GHC.
++DEB_SETUP_GHC_CONFIGURE_ARGS += $(shell dpkg-buildflags --get LDFLAGS | sed -e 's/-flto=[^ ]*//g' -e 's/-ffat-lto-objects//g' -e 's/^ *//' -e 's/ *$$//' | sed -e 's/\([^ ]*\)/--ghc-option=-optl\1/g')
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk

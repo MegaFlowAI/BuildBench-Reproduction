@@ -1,0 +1,75 @@
+--- a/setup.py
++++ b/setup.py
+@@ -5,17 +5,31 @@
+ import sys
+ from itertools import product
+ 
+-import torch
+ from setuptools import find_packages, setup
+-from torch.__config__ import parallel_info
+-from torch.utils.cpp_extension import (CUDA_HOME, BuildExtension, CppExtension,
+-                                       CUDAExtension)
++
++try:
++    import torch
++    from torch.__config__ import parallel_info
++    from torch.utils.cpp_extension import (CUDA_HOME, BuildExtension,
++                                           CppExtension, CUDAExtension)
++except ImportError:
++    # `import torch` can fail when the current working directory shadows the
++    # installed `torch` package (e.g. during `setup.py clean`). Fall back to
++    # a minimal, torch-free configuration so that metadata-only commands work.
++    torch = None
++    CUDA_HOME = None
++    BuildExtension = None
++    CppExtension = None
++    CUDAExtension = None
++
++    def parallel_info():
++        return ''
+ 
+ __version__ = '2.1.1'
+ URL = 'https://github.com/rusty1s/pytorch_scatter'
+ 
+ WITH_CUDA = False
+-if torch.cuda.is_available():
++if torch is not None and torch.cuda.is_available():
+     WITH_CUDA = CUDA_HOME is not None or torch.version.hip
+ suffices = ['cpu', 'cuda'] if WITH_CUDA else ['cpu']
+ if os.getenv('FORCE_CUDA', '0') == '1':
+@@ -31,6 +45,9 @@
+ 
+ def get_extensions():
+     extensions = []
++
++    if torch is None:
++        return extensions
+ 
+     extensions_dir = osp.join('csrc')
+     main_files = glob.glob(osp.join(extensions_dir, '*.cpp'))
+@@ -114,7 +131,7 @@
+ 
+ # work-around hipify abs paths
+ include_package_data = True
+-if torch.cuda.is_available() and torch.version.hip:
++if torch is not None and torch.cuda.is_available() and torch.version.hip:
+     include_package_data = False
+ 
+ setup(
+@@ -132,10 +149,12 @@
+         'test': test_requires,
+     },
+     ext_modules=get_extensions() if not BUILD_DOCS else [],
+-    cmdclass={
+-        'build_ext':
+-        BuildExtension.with_options(no_python_abi_suffix=True, use_ninja=False)
+-    },
++    cmdclass=(
++        {
++            'build_ext':
++            BuildExtension.with_options(no_python_abi_suffix=True,
++                                        use_ninja=False)
++        } if BuildExtension is not None else {}),
+     packages=find_packages(),
+     include_package_data=include_package_data,
+ )

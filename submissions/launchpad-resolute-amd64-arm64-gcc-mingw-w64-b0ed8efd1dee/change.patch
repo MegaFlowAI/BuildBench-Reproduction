@@ -1,0 +1,23 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -108,8 +108,19 @@
+ CXXFLAGS_FOR_TARGET += -Wall
+ LDFLAGS_FOR_TARGET += -Wl,--as-needed
+ 
++# The target compilers are MinGW-w64 cross compilers, so they must not be
++# given the host architecture's hardening flags (e.g. -mbranch-protection,
++# -mno-omit-leaf-frame-pointer on arm64, which the x86 MinGW targets reject).
++# Strip any -m* option coming from the host dpkg-buildflags out of the
++# *_FOR_TARGET variables.
++strip_host_mflags = $(filter-out -m%,$(1))
++CFLAGS_FOR_TARGET := $(call strip_host_mflags,$(CFLAGS_FOR_TARGET))
++CXXFLAGS_FOR_TARGET := $(call strip_host_mflags,$(CXXFLAGS_FOR_TARGET))
++FCFLAGS_FOR_TARGET := $(call strip_host_mflags,$(FCFLAGS_FOR_TARGET))
++FFLAGS_FOR_TARGET := $(call strip_host_mflags,$(FFLAGS_FOR_TARGET))
++
+ # libgfortran doesn't handle FCFLAGS_FOR_TARGET, override FCFLAGS
+-FCFLAGS := $(shell $(dpkg_buildflags_target) --get FCFLAGS)
++FCFLAGS := $(call strip_host_mflags,$(shell $(dpkg_buildflags_target) --get FCFLAGS))
+ 
+ # Number of jobs to run for build
+ ifeq (no,$(USE_NJOBS))

@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -19,3 +19,9 @@
+ 
+ override_dh_dwz:
+ 	dh_dwz -Xusr/share/cargo/registry
++
++# The crate ships a prebuilt x86_64 ELF test fixture under tests/examples/,
++# which is installed into the -dev package. It cannot be stripped on other
++# architectures, so exclude the vendored registry from dh_strip.
++override_dh_strip:
++	dh_strip -Xusr/share/cargo/registry

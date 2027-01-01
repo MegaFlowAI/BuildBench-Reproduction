@@ -1,0 +1,31 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -35,10 +35,14 @@
+ 	dh_auto_clean
+ 	dh_auto_clean -- distclean
+ 
++# $(psource) and $(dkmssource) are Architecture: all packages, so plain
++# dh_install -p<pkg> skips them when running for binary-arch (as happens in a
++# cross build).  Pass -a -i so they are populated for both binary-arch and
++# binary-indep.
+ execute_after_dh_install:
+-	dh_install -p$(psource) mconfig usr/src/modules/$(sname)/
+-	dh_install -p$(psource) extensions/Kbuild extensions/xt_*.c usr/src/modules/$(sname)/extensions/
+-	dh_install -p$(psource) debian/changelog debian/copyright debian/clean debian/modules/* usr/src/modules/$(sname)/debian/
++	dh_install -a -i -p$(psource) mconfig usr/src/modules/$(sname)/
++	dh_install -a -i -p$(psource) extensions/Kbuild extensions/xt_*.c usr/src/modules/$(sname)/extensions/
++	dh_install -a -i -p$(psource) debian/changelog debian/copyright debian/clean debian/modules/* usr/src/modules/$(sname)/debian/
+ 	tar c \
+ 		-C debian/$(psource)/usr/src \
+ 		--numeric-owner --owner=0 --group=0 \
+@@ -51,8 +55,8 @@
+ 	tar tfv debian/$(psource)/usr/src/$(sname).tar.bz2
+ 
+ 	# DKMS
+-	dh_install -p$(dkmssource) mconfig usr/src/$(dkmssname)/
+-	dh_install -p$(dkmssource) extensions/Kbuild extensions/xt_*.c usr/src/$(dkmssname)/extensions/
++	dh_install -a -i -p$(dkmssource) mconfig usr/src/$(dkmssname)/
++	dh_install -a -i -p$(dkmssource) extensions/Kbuild extensions/xt_*.c usr/src/$(dkmssname)/extensions/
+ 	echo 'ccflags-y += -I$${XTABLESDIR}/extensions' >> debian/$(dkmssource)/usr/src/$(dkmssname)/extensions/Kbuild
+ 
+ override_dh_auto_test:

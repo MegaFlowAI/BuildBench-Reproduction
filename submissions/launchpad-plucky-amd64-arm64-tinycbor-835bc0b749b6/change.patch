@@ -1,0 +1,31 @@
+--- a/src/cbortojson.c
++++ b/src/cbortojson.c
+@@ -636,11 +636,23 @@
+             status->flags |= r == FP_NAN ? NumberWasNaN :
+                                            NumberWasInfinite | (val < 0 ? NumberWasNegative : 0);
+         } else {
+-            uint64_t ival = (uint64_t)fabs(val);
+-            if ((double)ival == fabs(val)) {
+-                /* print as integer so we get the full precision */
+-                r = fprintf(out, "%s%" PRIu64, val < 0 ? "-" : "", ival);
+-                status->flags |= TypeWasNotNative;   /* mark this integer number as a double */
++            double aval = fabs(val);
++            /*
++             * Only convert to an integer if the value is representable as a
++             * uint64_t. Converting an out-of-range double to an integer is
++             * undefined behaviour and produces different results on different
++             * architectures (e.g. 2^64 saturates to UINT64_MAX on aarch64).
++             */
++            if (aval < 18446744073709551616.0) {    /* 2^64 */
++                uint64_t ival = (uint64_t)aval;
++                if ((double)ival == aval) {
++                    /* print as integer so we get the full precision */
++                    r = fprintf(out, "%s%" PRIu64, val < 0 ? "-" : "", ival);
++                    status->flags |= TypeWasNotNative;   /* mark this integer number as a double */
++                } else {
++                    /* this number is definitely not a 64-bit integer */
++                    r = fprintf(out, "%." DBL_DECIMAL_DIG_STR "g", val);
++                }
+             } else {
+                 /* this number is definitely not a 64-bit integer */
+                 r = fprintf(out, "%." DBL_DECIMAL_DIG_STR "g", val);

@@ -1,0 +1,34 @@
+--- a/tests/test-thread.lua
++++ b/tests/test-thread.lua
+@@ -162,12 +162,19 @@
+     assert(type(uv.constants.THREAD_PRIORITY_BELOW_NORMAL)=='number')
+     assert(type(uv.constants.THREAD_PRIORITY_LOWEST)=='number')
+ 
+-    local thread = uv.new_thread(function()
++    -- Keep the child thread alive until the main thread is done querying and
++    -- updating its priority.  Otherwise the thread may exit (and its handle be
++    -- released) while the main thread is still using it, which crashes.
++    local keepalive = uv.new_async(function() end)
++
++    local thread = uv.new_thread(function(keepalive)
+       local _uv = require('luv')
+       local self = _uv.thread_self()
+       local priority = assert(self:getpriority())
+       print('priority in thread', priority)
+-    end)
++      -- wait for the main thread to signal that it is done
++      keepalive:recv()
++    end, keepalive)
+ 
+     local priority = assert(thread:getpriority())
+     print('default priority', priority)
+@@ -175,6 +182,9 @@
+     assert(thread:setpriority(uv.constants.THREAD_PRIORITY_LOWEST))
+     priority = assert(thread:getpriority())
+     print('priority after change', priority)
++
++    keepalive:send()
+     thread:join()
++    keepalive:close()
+   end, "1.48.0")
+ end)

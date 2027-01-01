@@ -1,0 +1,46 @@
+--- a/src/ksw2pp/KSW2Aligner.cpp
++++ b/src/ksw2pp/KSW2Aligner.cpp
+@@ -219,6 +219,7 @@
+   int8_t e = config_.gape;
+   int w = config_.bandwidth;
+   int z = config_.dropoff;
++#if defined(__x86_64__) || defined(__i386__)
+   if (haveSSE41) {
+     ksw_extz2_sse41(kalloc_allocator_.get(), qlen, query_.data(), tlen,
+                 target_.data(), config_.alphabetSize, mat_.data(), q, e, w, z,
+@@ -232,6 +233,13 @@
+              target_.data(), config_.alphabetSize, mat_.data(), q, e, w, z,
+              config_.flag, ez);
+   }
++#else
++  /* On non-x86 targets the SIMD kernels are built through SIMDe and only
++     provide the generic entry point (no SSE2/SSE4.1 dispatch). */
++  ksw_extz2_sse(kalloc_allocator_.get(), qlen, query_.data(), tlen,
++                target_.data(), config_.alphabetSize, mat_.data(), q, e, w, z,
++                config_.end_bonus, config_.flag, ez);
++#endif
+   return ez->score;
+ }
+ 
+@@ -354,6 +362,7 @@
+   int8_t e = config_.gape;
+   int w = config_.bandwidth;
+   int z = config_.dropoff;
++#if defined(__x86_64__) || defined(__i386__)
+   if (haveSSE41) {
+     ksw_extz2_sse41(kalloc_allocator_.get(), qlen, query_, tlen, target_,
+                 config_.alphabetSize, mat_.data(), q, e, w, z, config_.end_bonus, config_.flag,
+@@ -367,6 +376,13 @@
+                    config_.alphabetSize, mat_.data(), q, e, w, z, config_.flag,
+                    ez);
+   }
++#else
++  /* On non-x86 targets the SIMD kernels are built through SIMDe and only
++     provide the generic entry point (no SSE2/SSE4.1 dispatch). */
++  ksw_extz2_sse(kalloc_allocator_.get(), qlen, query_, tlen, target_,
++                config_.alphabetSize, mat_.data(), q, e, w, z, config_.end_bonus, config_.flag,
++                ez);
++#endif
+   return ez->score;
+ }
+ 

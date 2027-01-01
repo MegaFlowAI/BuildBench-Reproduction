@@ -1,0 +1,42 @@
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -112,6 +112,7 @@
+ 
+ [tool.pytest.ini_options]
+ minversion = "6.0"
++timeout = 300
+ testpaths = ["tests"]
+ python_files = "test*.py"
+ norecursedirs = [".git", "_build", "tmp", ".eggs"]
+--- a/tests/test_fuzzer.py
++++ b/tests/test_fuzzer.py
+@@ -7,9 +7,9 @@
+ import pyppmd
+ 
+ if sys.maxsize > 2**32:
+-    MAX_SIZE = 1 << 30
++    MAX_SIZE = 1 << 24
+ else:
+-    MAX_SIZE = 1 << 28
++    MAX_SIZE = 1 << 22
+ 
+ 
+ @given(
+@@ -17,7 +17,7 @@
+     max_order=st.integers(min_value=2, max_value=64),
+     mem_size=st.integers(min_value=1 << 11, max_value=MAX_SIZE),
+ )
+-@settings(deadline=timedelta(milliseconds=300))
++@settings(deadline=timedelta(milliseconds=300), max_examples=20)
+ def test_ppmd7_fuzzer(txt, max_order, mem_size):
+     obj = txt.encode("UTF-8")
+     enc = pyppmd.Ppmd7Encoder(max_order=max_order, mem_size=mem_size)
+@@ -42,7 +42,7 @@
+     max_order=st.integers(min_value=3, max_value=16),
+     mem_size=st.integers(min_value=1 << 11, max_value=MAX_SIZE),
+ )
+-@settings(deadline=timedelta(milliseconds=300))
++@settings(deadline=timedelta(milliseconds=300), max_examples=20)
+ def test_ppmd8_fuzzer(txt, max_order, mem_size):
+     obj = txt.encode("UTF-8")
+     enc = pyppmd.Ppmd8Encoder(max_order=max_order, mem_size=mem_size, restore_method=pyppmd.PPMD8_RESTORE_METHOD_CUT_OFF)

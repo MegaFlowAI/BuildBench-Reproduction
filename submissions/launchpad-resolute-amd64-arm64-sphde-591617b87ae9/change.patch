@@ -1,0 +1,10 @@
+--- a/src/sasatom_generic.h
++++ b/src/sasatom_generic.h
+@@ -134,6 +134,7 @@
+   int success = 0;
+ 
+   do {
++     oldval = 0;
+      success = __atomic_compare_exchange_n (lock, &oldval, newval, 1,
+     		 __ATOMIC_ACQUIRE, __ATOMIC_RELAXED);
+   } while (!success);

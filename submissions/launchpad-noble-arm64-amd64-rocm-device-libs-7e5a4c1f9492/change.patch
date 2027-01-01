@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,5 +1,9 @@
+ #!/usr/bin/make -f
+-export DEB_BUILD_MAINT_OPTIONS = hardening=-all
++# This package only builds LLVM bitcode for the amdgcn target; no host code is
++# compiled. Disable hardening features without emitting the "-fno-*" negation
++# flags (e.g. -fno-cf-protection), which are not understood by every compiler
++# (GCC 13 on amd64 rejects -fno-cf-protection).
++export DEB_BUILD_MAINT_OPTIONS = hardening=+none
+ 
+ ifneq ($(filter $(DEB_HOST_ARCH),armel mipsel powerpc),)
+ CMAKEFLAGS += -DCMAKE_CXX_STANDARD_LIBRARIES=-latomic

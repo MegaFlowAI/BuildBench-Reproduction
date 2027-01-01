@@ -1,0 +1,20 @@
+--- a/cvd_src/convolution.cc
++++ b/cvd_src/convolution.cc
+@@ -227,6 +227,17 @@
+ 	assert(in.size() == out.size());
+ 	const int w = in.size().x;
+ 	const int h = in.size().y;
++
++	// The recursive filter below requires at least 4 pixels in each
++	// direction (it processes 4 pixels at a time and reads one pixel
++	// beyond the end of the row/column for the boundary condition).
++	// For smaller images, fall back to a direct (FIR) convolution.
++	if(w < 4 || h < 4)
++	{
++		convolveGaussian_fir(in, out, 1.0, 3.0);
++		return;
++	}
++
+ 
+ 	double M[3][3];
+ 	compute_triggs_M(b, M);

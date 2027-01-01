@@ -1,0 +1,9 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,4 +1,6 @@
+ #!/usr/bin/make -f
++# Ensure PIC objects for libcommon-target.a so gnattools can link shared libs
++
+ 
+ , := ,
+ space := $(EMPTY) $(EMPTY)

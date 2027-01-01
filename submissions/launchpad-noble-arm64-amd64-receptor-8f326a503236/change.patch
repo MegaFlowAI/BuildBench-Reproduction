@@ -1,0 +1,34 @@
+--- a/pkg/netceptor/ping_test.go
++++ b/pkg/netceptor/ping_test.go
+@@ -41,7 +41,15 @@
+ 
+ 	mockPacketConn.EXPECT().SubscribeUnreachable(gomock.Any()).Return(channel)
+ 	go func() {
+-		channel <- mockUnreachableNotification
++		// Keep sending until the notification is consumed, so that the
++		// notification is not lost if the consumer is not yet listening.
++		for {
++			select {
++			case channel <- mockUnreachableNotification:
++				return
++			case <-time.After(10 * time.Millisecond):
++			}
++		}
+ 	}()
+ }
+ 
+@@ -76,7 +84,13 @@
+ 			mockPacketConn.EXPECT().WriteTo(gomock.Any(), gomock.Any()).Return(testCase.returnWriteTo.packetLen, testCase.returnWriteTo.err).Times(testCase.returnWriteTo.times)
+ 		},
+ 		"ReadFromReturn": func() {
+-			mockPacketConn.EXPECT().ReadFrom(gomock.Any()).Return(0, testCase.returnReadFrom.address, testCase.returnReadFrom.err).MaxTimes(testCase.returnReadFrom.times)
++			mockPacketConn.EXPECT().ReadFrom(gomock.Any()).DoAndReturn(func([]byte) (int, net.Addr, error) {
++				// Give the caller time to reach its select statement so that
++				// the result is never dropped.
++				time.Sleep(100 * time.Millisecond)
++
++				return 0, testCase.returnReadFrom.address, testCase.returnReadFrom.err
++			}).MaxTimes(testCase.returnReadFrom.times)
+ 		},
+ 		"ReadFromDo": func() {
+ 			mockPacketConn.EXPECT().ReadFrom(gomock.Any()).Do(func([]byte) {

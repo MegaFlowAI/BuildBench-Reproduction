@@ -1,0 +1,11 @@
+--- a/include/jellyfish/mer_dna.hpp
++++ b/include/jellyfish/mer_dna.hpp
+@@ -332,8 +332,6 @@
+       c2 = _data[i+2] >> wshift;   _data[i+2] = (_data[i+2] << 2) | c1;
+       c1 = _data[i+3] >> wshift;   _data[i+3] = (_data[i+3] << 2) | c2;
+     }
+-    c2 = c1;
+-
+     switch(nb_words() - i) {
+     case 3: c2 = _data[i] >> wshift;   _data[i] = (_data[i] << 2) | c1;   ++i;
+     case 2: c1 = _data[i] >> wshift;   _data[i] = (_data[i] << 2) | c2;   ++i;

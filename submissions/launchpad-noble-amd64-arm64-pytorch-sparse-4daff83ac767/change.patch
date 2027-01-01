@@ -1,0 +1,72 @@
+--- a/setup.py
++++ b/setup.py
+@@ -5,21 +5,28 @@
+ import sys
+ from itertools import product
+ 
+-import torch
+ from setuptools import find_packages, setup
+-from torch.__config__ import parallel_info
+-from torch.utils.cpp_extension import (
+-    CUDA_HOME,
+-    BuildExtension,
+-    CppExtension,
+-    CUDAExtension,
+-)
++
++# Importing torch is only needed to build the extensions.  Avoid it for
++# commands such as `clean` (run by pybuild during `debian/rules clean`),
++# where a broken/unavailable torch installation must not break the build.
++if 'clean' in sys.argv or '--help' in sys.argv or '-h' in sys.argv:
++    torch = None
++else:
++    import torch
++    from torch.__config__ import parallel_info
++    from torch.utils.cpp_extension import (
++        CUDA_HOME,
++        BuildExtension,
++        CppExtension,
++        CUDAExtension,
++    )
+ 
+ __version__ = '0.6.18'
+ URL = 'https://github.com/rusty1s/pytorch_sparse'
+ 
+ WITH_CUDA = False
+-if torch.cuda.is_available():
++if torch is not None and torch.cuda.is_available():
+     WITH_CUDA = CUDA_HOME is not None or torch.version.hip
+ suffices = ['cpu', 'cuda'] if WITH_CUDA else ['cpu']
+ if os.getenv('FORCE_CUDA', '0') == '1':
+@@ -141,8 +148,17 @@
+ 
+ # work-around hipify abs paths
+ include_package_data = True
+-if torch.cuda.is_available() and torch.version.hip:
++if torch is not None and torch.cuda.is_available() and torch.version.hip:
+     include_package_data = False
++
++if torch is None:
++    ext_modules = []
++    cmdclass = {}
++else:
++    ext_modules = get_extensions() if not BUILD_DOCS else []
++    cmdclass = {
++        'build_ext': BuildExtension.with_options(no_python_abi_suffix=True)
++    }
+ 
+ setup(
+     name='torch_sparse',
+@@ -164,10 +180,8 @@
+     extras_require={
+         'test': test_requires,
+     },
+-    ext_modules=get_extensions() if not BUILD_DOCS else [],
+-    cmdclass={
+-        'build_ext': BuildExtension.with_options(no_python_abi_suffix=True)
+-    },
++    ext_modules=ext_modules,
++    cmdclass=cmdclass,
+     packages=find_packages(),
+     include_package_data=include_package_data,
+ )

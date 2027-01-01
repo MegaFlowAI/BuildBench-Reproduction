@@ -1,0 +1,22 @@
+--- a/debian/control
++++ b/debian/control
+@@ -19,7 +19,7 @@
+   gccgo-9,
+   gdc-9,
+   gm2-9 [!powerpc !ppc64 !x32], python3,
+-  gnat-9 [!m32r !sh3 !sh3eb !sh4eb],
++  gnat-9 [!m32r !sh3 !sh3eb !sh4eb !arm64 !armhf !armel],
+   xz-utils, zlib1g-dev, python3
+ Build-Conflicts: gcc-multilib,
+   libc6-amd64 [i386 x32], libc6-i386 [amd64 x32], libc6-x32 [amd64 i386]
+--- a/debian/control.source.in
++++ b/debian/control.source.in
+@@ -19,7 +19,7 @@
+   gccgo-GCC_VER,
+   gdc-GCC_VER,
+   gm2-GCC_VER [!powerpc !ppc64 !x32], python3,
+-  gnat-GCC_VER [!m32r !sh3 !sh3eb !sh4eb],
++  gnat-GCC_VER [!m32r !sh3 !sh3eb !sh4eb !arm64 !armhf !armel],
+   xz-utils, zlib1g-dev, python3
+ Build-Conflicts: gcc-multilib,
+   libc6-amd64 [i386 x32], libc6-i386 [amd64 x32], libc6-x32 [amd64 i386]

@@ -1,0 +1,18 @@
+--- a/Makefile
++++ b/Makefile
+@@ -15,7 +15,14 @@
+ 
+ ${UNITS_DIR}/%.ppu:%.pas ${SOURCES}
+ 	mkdir -p ${@D}
+-	fpc $(OPTIONS) $<
++	fpc $(OPTIONS) $< || fpc $(OPTIONS) $<
++
++# The Free Pascal compiler is not safe to run concurrently in the same
++# output directory: parallel invocations can clobber each other's
++# temporary assembler files and abort with an internal compiler error
++# ("Compilation raised exception internally" / "I/O error: File not
++# found").  Serialize the unit builds.
++.NOTPARALLEL:
+ 
+ install-binaries:
+ 	install -D -t ${PREFIX}/${UNITS_DIR} ${UNITS_DIR}/*

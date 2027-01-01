@@ -1,0 +1,13 @@
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -1,5 +1,10 @@
+ pub mod auth;
+ #[cfg(feature = "client")]
++// On some targets (e.g. aarch64) bindgen emits `c_char` as `u8` while the
++// hand-written wrappers use `i8`; the two are layout-compatible, so allow the
++// resulting pointer-type mismatches.
++#![allow(mismatched_types)]
++
+ pub mod client;
+ pub mod config;
+ #[cfg(feature = "delta")]

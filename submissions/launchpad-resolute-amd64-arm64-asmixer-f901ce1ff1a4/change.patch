@@ -1,0 +1,11 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -17,5 +17,8 @@
+ %:
+ 	dh $@
+ 
++override_dh_auto_build:
++	$(MAKE) CFLAGS="$(CFLAGS) -D_GNU_SOURCE -D_DEFAULT_SOURCE"
++
+ override_dh_auto_install:
+ 	$(MAKE) install DESTDIR=`pwd`/debian/asmixer BINDIR=/usr/bin

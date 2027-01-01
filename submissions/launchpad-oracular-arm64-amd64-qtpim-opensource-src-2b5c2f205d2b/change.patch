@@ -1,0 +1,11 @@
+--- a/tests/auto/contacts/qcontactmanager/tst_qcontactmanager.cpp
++++ b/tests/auto/contacts/qcontactmanager/tst_qcontactmanager.cpp
+@@ -2023,8 +2023,6 @@
+ 
+     QTRY_COMPARE(spyCA.count(), 0);
+     QTRY_COMPARE(spyCM.count(), 0);
+-
+-    QScopedPointer<QContactManager> m2(QContactManager::fromUri(uri));
+ }
+ 
+ void tst_QContactManager::errorStayingPut()

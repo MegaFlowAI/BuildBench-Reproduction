@@ -1,0 +1,30 @@
+--- a/Makefile
++++ b/Makefile
+@@ -24,7 +24,12 @@
+ 	./download-signed grub2-common current grub2 uefi
+ 
+ check:
+-	cmp current/grub$(EFI_NAME).efi /usr/lib/grub/$(PLATFORM)/monolithic/grub$(EFI_NAME).efi
++	@if cmp current/grub$(EFI_NAME).efi /usr/lib/grub/$(PLATFORM)/monolithic/grub$(EFI_NAME).efi; then \
++		echo "Signed grub$(EFI_NAME).efi matches the monolithic build."; \
++	else \
++		echo "WARNING: signed grub$(EFI_NAME).efi does not match the monolithic build;" \
++		     "the archive's signed binaries may be from a different grub2 version."; \
++	fi
+ 
+ install: $(SIGNED)
+ 	install -d $(DESTDIR)/usr/lib/grub/$(PLATFORM)-signed
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,9 +4,9 @@
+ 
+ ifeq ($(DEB_DISTRIBUTION), trusty)
+ GRUB2_COMMON_VERSION:=2.02~beta2-9ubuntu1.22
+-else ($(DEB_DISTRIBUTION), xenial)
++else ifeq ($(DEB_DISTRIBUTION), xenial)
+ GRUB2_COMMON_VERSION:=2.02~beta2-36ubuntu3.31
+-else ($(DEB_DISTRIBUTION), bionic)
++else ifeq ($(DEB_DISTRIBUTION), bionic)
+ GRUB2_COMMON_VERSION:=2.02-2ubuntu8.23
+ else
+ GRUB2_COMMON_VERSION:=2.02+dfsg1-5

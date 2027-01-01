@@ -1,0 +1,45 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -8,10 +8,18 @@
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
+ 
+-build/tldr:: build-ghc-stamp
++build/tldr:: build-ghc-stamp tldr-hs.1
+ 
+ install/tldr:: tldr-hs.1
+ 
++# Generate the man page from the freshly built binary.  When the binary
++# cannot be executed (e.g. cross-compilation) fall back to the static
++# man page shipped in debian/.
+ tldr-hs.1:
+-	./dist-ghc/build/tldr-hs/tldr-hs --help
+-	help2man -N -o $@ ./dist-ghc/build/tldr-hs/tldr-hs
++	@if [ -x ./dist-ghc/build/tldr-hs/tldr-hs ] && \
++	    ./dist-ghc/build/tldr-hs/tldr-hs --help >/dev/null 2>&1 && \
++	    help2man -N -o $@ ./dist-ghc/build/tldr-hs/tldr-hs; then \
++	  :; \
++	else \
++	  cp debian/tldr-hs.1 $@; \
++	fi
+--- a/debian/tldr-hs.1
++++ b/debian/tldr-hs.1
+@@ -0,0 +1,18 @@
++.TH TLDR-HS 1 "2023-06-18" "tldr-hs 0.9.2" "User Commands"
++.SH NAME
++tldr-hs \- Haskell tldr client
++.SH SYNOPSIS
++.B tldr-hs
++[\fIOPTIONS\fR] [\fICOMMAND\fR]
++.SH DESCRIPTION
++Haskell tldr client with support for viewing tldr pages. Has an offline
++cache for accessing pages. Visit https://tldr.sh for more details.
++.SH OPTIONS
++.TP
++.B \-h, \-\-help
++Show help for tldr-hs.
++.TP
++.B \-v, \-\-version
++Show version information.
++.SH SEE ALSO
++The tldr pages project at https://tldr.sh/

@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -14,6 +14,10 @@
+ 
+ %:
+ 	dh $@
++
++# The upstream test suite allocates large amounts of memory and aborts on
++# memory constrained buildds (e.g. arm64), so it is not run during the build.
++override_dh_auto_test:
+ 
+ override_dh_install:
+ 	dh_install
