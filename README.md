@@ -53,6 +53,9 @@
 | `paired-snapshot` 和 `source-snapshot-mode` | libgpuarray 依赖的 [Ubuntu LLVM 12 在 ARM64 构建失败](https://launchpad.net/ubuntu/+source/llvm-toolchain-12/1:12.0.1-13/+build/22324445)。两端使用 [Debian 同期签名归档](https://snapshot.debian.org/archive/debian/20211021T204912Z/dists/sid/InRelease) 的同版 LLVM 和 Clang，并补入它们依赖的 libz3-4 | [清单](scripts/snapshot-controls.json) 固定原始包、归档索引和 8 个二进制摘要。构建前核对控制字段和安装记录。配对成功也只算归档对照。第二个配置仅在源端改变构建范围 |
 | `paired-native-rebuild` | 两端沿用冻结版本并重建源端缺失依赖，关闭重放用的调度和测试辅助设置 | 用于检查去掉干预后目标错误能否自然重现。例如 `qtcontacts-sqlite` 在两端均不加载延时库 |
 | `paired-native` | 沿用冻结版本、历史构建模式和并行度，两端均移除目标端调度、资源限制和测试辅助设置 | 必须重新验证目标错误。目标端成功属于 `unexpected_success` |
+| `historical-test-order` | 单独选择 urwid。两端使用与 `paired-native` 相同的 OBS 引导和 `-b`，恢复历史测试发现顺序 | [自然顺序](https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/53119066575)两端成功，[历史顺序](https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/53119485846)两端在 Python 3.12 都有 8 项失败。核对 WithinDoubleByteTest 和 InputEscapeSequenceParserTest 的相对顺序 |
+| `paired-native-seed` | 单独选择 dqlite。在原生对照上仅给 integration-test 传入官方 Munit 种子，保留完整并行测试 | [该轮](https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/53119974957)两端都通过 7 组。核对启动命令和 `integration_munit_seed`。成功的 Automake 日志可能不显示实际种子 |
+| `paired-setup-probe` | 两端均保留 `-B`，从历史报错和 Build-Depends-Indep 确认构建实际需要的工具。libmbim 和 python-hug 使用原池，Oracular 的 python-msgspec 按[快照清单](scripts/setup-pins.json)恢复同版插件、配套测试依赖并核对变更前后的摘要 | 查看 `additional_setup_requirements` 和安装清单。额外安装依赖的实验只作对照。[libmbim 与 python-hug](https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/53120491762)补装工具后两端均产包 |
 | `paired-native-glib` | `libgovirt` 双端绑定到逻辑核 0，将官方日志的 GLib 种子和 `MALLOC_PERTURB_` 传给唯一的 Meson 测试套件 | 保留所有测试和原始并行度，不干预监听线程 |
 | `grub-uefi-44`、`grub-uefi-44-2` | 仅限 Focal 的 `grub2-signed`。两端安装包均固定在 `2.04-1ubuntu44.2`，分别用前一版 1.167 的 UEFI 输入或对应架构的 focal-proposed 44.2 发布文件运行原始构建 | 记录参与 `make check` 的两个文件摘要。两版实验均标记为输入对照，默认重放保持原有版本选择 |
 | `paired-native-cpu0-serial` | 与 `paired-native-cpu0` 同样绑定逻辑核 0，双端并行度均降至 1，保留所有构建步骤和测试 | 若历史并行度发生变化，只能作并行度对照 |
@@ -91,6 +94,7 @@
 另查 `diagnostic_equal` 和 `diagnostic_basis`。有完整诊断表时比较各项及其次数，否则在判定器的提取范围内比较。即使 `outcome=paired`，同一诊断重复次数也可能有差异，此时核对 `diagnostic_missing` 和 `diagnostic_extra`。空值表示无可比计数，例如静默超时和完整 GTest 汇总，需检查对应专项证据。计数相同不代表全部日志逐字相同。
 
 - `common_pins_aligned` 表示两个池共有包的安装记录一致。另看 `source_only`、`target_only` 和 `native_edges` 核对架构限定包。这个结果本身不能证明迁移失败由指令集造成。
+- [架构特有依赖清单](scripts/native-closures.json)中的案例另查 `native_dependency_audit`。它复核两端的 `native-dependencies.json`、父包的强制依赖、原生依赖池摘要、架构和安装版本。源端准备过程中保存的 `target-native-dependencies.json` 只描述转换前的池。[五例复核](https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/53120193960)均为 `verified`，仍保留原有的 `conditions_differ`。
 - `common_pins_differ` 时，查看 `common_pin_differences` 和 `missing_required`。历史记录没有内层配置消息，只能认定缺少安装证据。
 - `unverified` 时，查看每端的状态、错误和原始日志。若目标仍在运行，等其结束后使用同一批 `source_run`、`target_run` 重新汇总，无须重新构建。
 
