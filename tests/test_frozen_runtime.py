@@ -12,6 +12,20 @@ from collect_evidence import distinct_cores
 
 
 class HistoricalTestRuntimeTests(unittest.TestCase):
+    def test_rocm_documentation_environment_requires_release_and_shared_tool(self):
+        case = dict(case_id=prepare_frozen_runtime.HIPRAND, package=dict(name="hiprand", version="6.4.3-1~exp1"))
+        tool = dict(package="python3-rocm-docs", version="1.31.1-3", arch="all",
+                    sha256="652d8cc6d61d306020a11063d57df02dc73c2686791638d71d96c0e0ca6f7ebe")
+        configure = prepare_frozen_runtime.rocm_documentation_env
+        env = configure(case, [tool], "-b")
+        self.assertEqual(env["rocm_data_versions"], "rocm:6.4.3")
+        self.assertEqual(set(env), {"rocm_data_versions", "ROCM_DOCS_SKIP_UPDATE_THEME_CONFIGS",
+                                    "google_site_verification"})
+        for args in [(case, [tool], "-B"), (dict(case, case_id="other"), [tool], "-b"),
+                     (case, [], "-b"), (case, [dict(tool, sha256="bad")], "-b")]:
+            with self.assertRaises(ValueError):
+                configure(*args)
+
     def test_native_tmpfs_keeps_command_and_parent_outside_scratch(self):
         with tempfile.TemporaryDirectory() as tmp:
             runtime = Path(tmp)

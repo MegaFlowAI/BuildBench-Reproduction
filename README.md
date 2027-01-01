@@ -81,6 +81,7 @@
 | `paired-snapshot` 用于 plank | 依据官方缺少 graphviz 的诊断，按原 libgvc7 版本，从 [Resolute 签名快照](https://snapshot.ubuntu.com/ubuntu/20260318T092122Z/dists/resolute/InRelease) 给两端补装 graphviz 与其依赖 | 保留完整 -b 和原锁中的每个包，核对新增包的依赖关系和摘要，结果单列为归档对照 |
 | `paired-native-tmpfs` | 仅对 libselinux、dnscap、html-xml-utils，在两个架构上把解包后的 BUILD 目录放到 1 GiB tmpfs。复制后递归比对文件内容，保留路径和原有并行度 | 日志须出现 `[buildbench-tree] verified copy`。仅作文件系统对照，未确认历史主机使用 tmpfs |
 | `paired-native-layout` | 在 `paired-native` 基础上，两端仅给原生构建命令加 `setarch <native> -R`，固定进程地址布局 | 两端都要重跑，分别核对失败签名和原生产物 |
+| `paired-native-rocm-docs` | hiprand 双端保持完整 `-b` 和冻结的 python3-rocm-docs。按 debian/watch 使用上游 ROCm 6.4.3 标签，设置离线主题版本、关闭在线公告更新并置空站点验证信息 | 设置保存在 documentation_environment。核对 Sphinx 输出、测试和原生包。该对照不代表历史构建机设置 |
 | `paired-native-batch` | 在 `paired-native` 基础上，双端以 `chrt --batch 0` 执行整个构建和测试 | 用普通批处理调度检查时序敏感性，保留原始并行度。调度设置失败时不回退 |
 | `source-archive-native-probe` | 同期归档补缺，并去除目标端调度、种子或资源限制 | 仅作对照，原锁缺口仍会列出 |
 | `source-recipe-probe` | 切换 `-b/-B`，同步调整 OBS 对 `Build-Depends-Indep` 的解析范围 | 仅作模式与依赖范围对照 |

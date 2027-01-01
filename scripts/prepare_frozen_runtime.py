@@ -1820,6 +1820,25 @@ def paired_python_bootstrap(case_id, lock):
             and {"libssl3t64", "libpython3.11-minimal"} <= {r["package"] for r in lock["dependencies"]})
 
 
+HIPRAND = "launchpad-resolute-arm64-amd64-hiprand-5c5025feac2e"
+
+
+def rocm_documentation_env(case, dependencies, mode):
+    """Supply release metadata to the offline Sphinx theme, leaving docs and tests enabled."""
+    package = case["package"]
+    docs = [row for row in dependencies if row["package"] == "python3-rocm-docs"]
+    if (case["case_id"] != HIPRAND or package["name"] != "hiprand" or mode != "-b"
+            or package["version"] != "6.4.3-1~exp1" or len(docs) != 1
+            or docs[0]["version"] != "1.31.1-3" or docs[0]["arch"] != "all"
+            or docs[0]["sha256"] != "652d8cc6d61d306020a11063d57df02dc73c2686791638d71d96c0e0ca6f7ebe"):
+        raise ValueError("Unverified ROCm documentation control")
+    # debian/watch maps this upstream version to the rocm-* release tag.
+    # projects.py provides an offline switch for the live site banner. The
+    # HTML page context still parses rocm_data_versions independently.
+    return {"rocm_data_versions": "rocm:" + package["version"].split("-")[0],
+            "ROCM_DOCS_SKIP_UPDATE_THEME_CONFIGS": "1", "google_site_verification": ""}
+
+
 def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     manifest = read_json(case_dir / "manifest.json")
     case_id = manifest["case_id"]
@@ -1836,7 +1855,7 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
         "paired-native-rebuild", "paired-native-seed", "paired-native-meson", "paired-native-tmpfs",
         "paired-native", "paired-native-4", "paired-native-one-cpu", "paired-native-cpu0",
         "paired-native-cpu0-1", "paired-native-cpu0-2", "paired-native-glib", "paired-native-cpu0-serial",
-        "paired-native-two-cores", "paired-native-layout", "paired-native-batch"}
+        "paired-native-two-cores", "paired-native-layout", "paired-native-batch", "paired-native-rocm-docs"}
     serial_probe = runtime_profile == "source-serial-probe"
     source_native = runtime_profile in {"source-native-probe", "source-archive-native-probe",
                                         "source-tmpfs-probe"} or builder_probe or serial_probe
@@ -2475,6 +2494,12 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     if runtime_profile == "paired-native-batch":
         # SCHED_BATCH is inherited by the entire build, including all tests.
         command = "/usr/bin/chrt --batch 0 " + command
+    docs_environment = None
+    if runtime_profile == "paired-native-rocm-docs":
+        docs_environment = rocm_documentation_env(
+            read_json(case_dir / "case.json"), read_json(runtime / build["dependency_lock"])["dependencies"],
+            effective_mode)
+        command = shlex.join(["env", *(k + "=" + v for k, v in docs_environment.items())]) + " " + command
     overrides = ["Substitute: dsc:build_cmd " + command]
     if buildd:
         # OBS installs only the recipe closure, even when the frozen pool
@@ -2750,6 +2775,8 @@ def prepare(case_dir, runtime, settings, runtime_profile="auto", side="target"):
     if use_tmpfs:
         details["temporary_filesystem"] = "tmpfs"
         details["omitted_target_probe"] = "native source with tmpfs instead of the target filesystem"
+    if docs_environment:
+        details["documentation_environment"] = docs_environment
     write_json(settings, details)
     build["jobs"] = jobs
     build["recipe"] = "input/" + Path(build["recipe"]).name
