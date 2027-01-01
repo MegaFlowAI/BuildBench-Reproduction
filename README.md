@@ -83,6 +83,7 @@
 | `paired-native-layout` | 在 `paired-native` 基础上，两端仅给原生构建命令加 `setarch <native> -R`，固定进程地址布局 | 两端都要重跑，分别核对失败签名和原生产物 |
 | `paired-native-path` | 两端读取官方 sbuild 日志头中唯一的 `<<PKGBUILDDIR>>` 路径，绑定到原始源码和产物目录，保留原并行度和测试入口 | 核对 `[buildbench-path] verified`、编译路径及产物。缺少记录或包名不符时停止。两类路径实验与 native-replay 共用 [shared-install.json](scripts/shared-install.json)，列出的包须已存在于各自的版本锁中，执行前用 dpkg-query 核查 |
 | `paired-native-buildd-path` | 在官方构建目录内使用 `paired-native-buildd` 的构建用户和经核验的环境变量 | 切换到 buildd 后复查 uid、gid 和实际工作目录。两端都要求锁中的 passwd 包 |
+| `native-replay` 中的 urwid | 两端选用 `paired-native-buildd-path`，执行完整 `-b`，保留 Python 原生测试发现顺序 | [AMD64](https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/53139337664) 在 Python 3.12 报 8 个转义序列断言，[ARM64](https://github.com/MegaFlowAI/BuildBench-Reproduction/actions/runs/53139343587) 两个解释器均通过 278 项。核对 test_util 和 test_escapes 的先后顺序，前者可能留下全局 wide 编码。构建差异不能单独证明指令集导致故障 |
 | `paired-native-rocm-docs` | hiprand 双端保持完整 `-b` 和冻结的 python3-rocm-docs。按 debian/watch 使用上游 ROCm 6.4.3 标签，设置离线主题版本、关闭在线公告更新并置空站点验证信息 | 设置保存在 documentation_environment。核对 Sphinx 输出、测试和原生包。该对照不代表历史构建机设置 |
 | `paired-native-batch` | 在 `paired-native` 基础上，双端以 `chrt --batch 0` 执行整个构建和测试 | 用普通批处理调度检查时序敏感性，保留原始并行度。调度设置失败时不回退 |
 | `paired-native-2` | 将双端原生构建的并行任务数设为 2，保留完整构建范围与常规调度 | 检查并发冲突，记录原始并行度。与官方并行度不同的对照单独标注 |

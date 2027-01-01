@@ -152,9 +152,14 @@ class NativeReplayTests(unittest.TestCase):
                 expected = catalog.get(cid, {}).get("profile", "auto")
                 if side == "target" and expected == "source-history-builder-rebuild":
                     expected = "paired-builder-rebuild"
-                elif side == "target" and expected not in {"paired-pool", "native-750m", "paired-rebuild", "paired-revision", "paired-archive"}:
+                elif side == "target" and expected not in {"paired-pool", "native-750m", "paired-rebuild",
+                                                           "paired-revision", "paired-archive", "paired-native-buildd-path"}:
                     expected = "auto"
                 self.assertEqual(row["profile"], expected)
+                if cid == "launchpad-noble-arm64-amd64-urwid-51226e8a6f4a":
+                    self.assertEqual(row["profile"], "paired-native-buildd-path")
+                    self.assertGreater(catalog[cid]["target_run"], 0)
+                    self.assertEqual(cases[cid]["mode"], "-b")
                 self.assertNotIn("recipe", auto[cid])
                 if expected == "source-ssl-dev-rebuild":
                     self.assertEqual(side, "source")

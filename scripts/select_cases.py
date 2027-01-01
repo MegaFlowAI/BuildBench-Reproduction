@@ -238,7 +238,8 @@ if runtime_profile == "native-replay":
     # Pin one recipe before the job starts. Never switch recipes on failure.
     replay = read_json(ROOT / "scripts/native-replay.json")
     revisions = read_json(ROOT / "scripts/packaging-revisions.json")
-    shared_profiles = {"paired-pool", "native-750m", "paired-rebuild", "paired-revision", "paired-archive"}
+    shared_profiles = {"paired-pool", "native-750m", "paired-rebuild", "paired-revision",
+                       "paired-archive", "paired-native-buildd-path"}
     allowed = shared_profiles | {"source-history-auto", "source-history-builder-rebuild",
                "source-serial-probe", "source-setup-probe", "source-native-probe",
                "source-ssl-dev-probe", "source-ssl-dev-rebuild", "source-no-lto-probe", "source-pins-probe",
@@ -246,6 +247,8 @@ if runtime_profile == "native-replay":
     for cid, entry in replay.items():
         if (cid not in CASES or entry["profile"] not in allowed or
                 (entry["profile"] == "paired-revision" and cid not in revisions) or
+                (entry["profile"] == "paired-native-buildd-path" and
+                 (not isinstance(entry.get("target_run"), int) or entry["target_run"] <= 0)) or
                 (entry["profile"] == "native-750m" and "native-750m" not in (CASES[cid].get("variants") or {})) or
                 not isinstance(entry.get("source_run"), int) or entry["source_run"] <= 0):
             raise SystemExit(f"Invalid native replay entry: {cid}")
