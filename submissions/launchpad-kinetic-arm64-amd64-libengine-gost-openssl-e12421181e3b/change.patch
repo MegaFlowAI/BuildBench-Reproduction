@@ -1,0 +1,21 @@
+--- a/gost_prov.c
++++ b/gost_prov.c
+@@ -45,6 +45,8 @@
+ static void provider_ctx_free(PROV_CTX *ctx)
+ {
+     if (ctx != NULL) {
++        if (ctx->e != NULL)
++            ENGINE_finish(ctx->e);
+         ENGINE_free(ctx->e);
+         proverr_free_handle(ctx->proverr_handle);
+         OSSL_LIB_CTX_free(ctx->libctx);
+@@ -62,7 +64,8 @@
+         && (ctx->proverr_handle = proverr_new_handle(core, in)) != NULL
+         && (ctx->libctx = OSSL_LIB_CTX_new()) != NULL
+         && (ctx->e = ENGINE_new()) != NULL
+-        && populate_gost_engine(ctx->e)) {
++        && populate_gost_engine(ctx->e)
++        && ENGINE_init(ctx->e)) {
+         ctx->core_handle = core;
+ 
+         /* Ugly hack */
