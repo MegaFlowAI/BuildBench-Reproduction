@@ -1,0 +1,18 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -10,6 +10,15 @@
+ override_dh_auto_configure:
+ 	dh_auto_configure -- --with-pam-dir=/lib/$(DEB_HOST_MULTIARCH)/security 
+ 
++# The upstream tarball ships prebuilt object files from the maintainer's
++# build.  With --disable-dependency-tracking make considers them up to date
++# and links them, which breaks cross-architecture builds.  Remove them so
++# everything is rebuilt for the target architecture.
++override_dh_auto_build:
++	find . -name '*.o' -o -name '*.lo' -o -name '*.la' | xargs -r rm -f
++	rm -rf .libs
++	dh_auto_build
++
+ override_dh_fixperms:
+ 	dh_fixperms
+ 	chmod u+s debian/libpam-tmpdir/usr/libexec/pam-tmpdir/pam-tmpdir-helper
