@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,5 +5,12 @@
+ DEB_CABAL_PACKAGE = language-c99
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# On x86_64, GHC's dynamic objects contain R_X86_64_PC32 relocations that
++# ld.gold refuses to link ("requires dynamic R_X86_64_PC32 reloc ... which may
++# overflow at runtime; recompile with -fPIC").  Force the BFD linker instead.
++ifeq ($(DEB_HOST_ARCH),amd64)
++DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-option=-optl-fuse-ld=bfd
++endif
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
