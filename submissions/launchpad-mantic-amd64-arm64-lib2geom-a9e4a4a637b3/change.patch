@@ -1,0 +1,49 @@
+--- a/src/2geom/ellipse.cpp
++++ b/src/2geom/ellipse.cpp
+@@ -633,16 +633,45 @@
+     /// Discriminant within this radius of 0 will be considered zero.
+     static Coord const discriminant_precision = 1e-10;
+ 
++    // The coefficients of both conics have been rescaled to unit magnitude, so the
++    // discriminant of the degenerate conic is of order one.  The tolerance used to
++    // decide whether the conic really splits into two real lines must therefore be
++    // relative to the magnitude of the terms that are subtracted, otherwise a
++    // perfectly valid root can be rejected just because of a different rounding
++    // (e.g. FMA contraction on some architectures), which would make us report
++    // "no intersections" for two ellipses that do intersect.
++    Coord best_mu = infinity();
++    Coord best_delta = -infinity();
+     for (Coord candidate_mu : mus) {
+         Coord const aa = std::fma(candidate_mu, A, a);
+         Coord const bb = std::fma(candidate_mu, B, b);
+         Coord const cc = std::fma(candidate_mu, C, c);
+         Coord const delta = sqr(bb) - 4*aa*cc;
+-        if (delta < -discriminant_precision) {
++        Coord const scale = sqr(bb) + std::fabs(4*aa*cc);
++        Coord const tolerance = discriminant_precision * std::max(scale, Coord(1));
++        if (delta < -tolerance) {
+             continue;
+         }
+         mu = candidate_mu;
+         break;
++    }
++
++    // If every root was rejected by the tolerance above, fall back to the root with
++    // the largest (least negative) discriminant: a cubic always has a real root, so
++    // the corresponding conic is degenerate and its decomposition is still the best
++    // available approximation of the intersection points.
++    if (mu == infinity() && !mus.empty()) {
++        for (Coord candidate_mu : mus) {
++            Coord const aa = std::fma(candidate_mu, A, a);
++            Coord const bb = std::fma(candidate_mu, B, b);
++            Coord const cc = std::fma(candidate_mu, C, c);
++            Coord const delta = sqr(bb) - 4*aa*cc;
++            if (delta > best_delta) {
++                best_delta = delta;
++                best_mu = candidate_mu;
++            }
++        }
++        mu = best_mu;
+     }
+ 
+     // if no suitable mu was found, there are no intersections

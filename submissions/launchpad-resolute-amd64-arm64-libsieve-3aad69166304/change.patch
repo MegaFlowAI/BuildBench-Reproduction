@@ -1,0 +1,29 @@
+--- a/src/sv_parser/Makefile.am
++++ b/src/sv_parser/Makefile.am
+@@ -4,6 +4,10 @@
+ LFLAGS			= -s -olex.yy.c
+ YFLAGS			= -d -p$*
+ 
++# Generated parser headers must exist before any lexer/parser source is
++# compiled; otherwise parallel builds race against bison.
++BUILT_SOURCES           = addr.h sieve.h header.h
++
+ noinst_LTLIBRARIES      = libparser.la
+ libparser_la_SOURCES    = addr.y  addr-lex.l  sieve.y  sieve-lex.l  header.y  header-lex.l  comparator.c
+ libparser_la_LDFLAGS    = -no-undefined
+--- a/src/sv_parser/Makefile.in
++++ b/src/sv_parser/Makefile.in
+@@ -190,10 +190,12 @@
+ top_srcdir = @top_srcdir@
+ AUTOMAKE_OPTIONS = foreign
+ LFLAGS = -s -olex.yy.c
++BUILT_SOURCES = addr.h sieve.h header.h
+ noinst_LTLIBRARIES = libparser.la
+ libparser_la_SOURCES = addr.y  addr-lex.l  sieve.y  sieve-lex.l  header.y  header-lex.l  comparator.c
+ libparser_la_LDFLAGS = -no-undefined
+-all: all-am
++all: $(BUILT_SOURCES)
++	$(MAKE) $(AM_MAKEFLAGS) all-am
+ 
+ .SUFFIXES:
+ .SUFFIXES: .c .l .lo .o .obj .y

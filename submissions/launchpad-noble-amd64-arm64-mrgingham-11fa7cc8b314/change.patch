@@ -1,0 +1,15 @@
+--- a/Makefile
++++ b/Makefile
+@@ -109,7 +109,11 @@
+ # compiler to chill
+ mrgingham_pywrap.o: CFLAGS += -Wno-cast-function-type
+ 
+-mrgingham_pywrap.o: CCXXFLAGS += $(PY_MRBUILD_CFLAGS)
++# The numpy headers are not in the default python include path. Ask the
++# interpreter that we're building against (PYTHON_VERSION_FOR_EXTENSIONS, if
++# set) where they live, and add that to the compiler flags.
++PY_NUMPY_CFLAGS := $(shell python$(PYTHON_VERSION_FOR_EXTENSIONS) -c 'import numpy; print("-I" + numpy.get_include())' 2>/dev/null)
++mrgingham_pywrap.o: CCXXFLAGS += $(PY_MRBUILD_CFLAGS) $(PY_NUMPY_CFLAGS)
+ mrgingham_pywrap_cplusplus_bridge.o: CCXXFLAGS += -fPIC
+ mrgingham_pywrap.o: $(addsuffix .h,$(wildcard *.docstring))
+ 

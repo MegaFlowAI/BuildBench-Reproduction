@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -11,7 +11,11 @@
+ DEB_PYTHON_SITE_PKG=/usr/lib/python$(PY3DOTVERSION)/dist-packages
+ 
+ ## see README.md for furhter information (2023/09/18)
+-export IGRAPH_USE_PKG_CONFIG=1
++## Do not use the system libigraph via pkg-config: the Python interface
++## requires the C core API of igraph 0.11.x (e.g. igraph_radius_dijkstra),
++## while the distribution only provides libigraph 0.10.6. Let setup.py
++## build and link the bundled C core instead.
++export IGRAPH_USE_PKG_CONFIG=0
+ 
+ # Work around #920337. This is a temporary fix addressing a bug
+ # in python3-stdlib-extensions, should be removed as soon as it

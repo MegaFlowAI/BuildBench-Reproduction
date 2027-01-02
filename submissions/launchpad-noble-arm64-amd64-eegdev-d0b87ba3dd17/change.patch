@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -13,6 +13,13 @@
+ endif
+ export DEB_LDFLAGS_MAINT_APPEND=-Wl,-Bsymbolic-functions
+ export DEB_BUILD_MAINT_OPTIONS=hardening=-all,+format,+relro
++# dpkg-dev >= 1.22.5 emits -fno-cf-protection when the "cf" hardening feature
++# is disabled, but gcc does not understand that negated option. Strip it from
++# the computed flags so the compiler probe in configure succeeds.
++export DEB_CFLAGS_MAINT_STRIP=-fno-cf-protection
++export DEB_CPPFLAGS_MAINT_STRIP=-fno-cf-protection
++export DEB_CXXFLAGS_MAINT_STRIP=-fno-cf-protection
++export DEB_LDFLAGS_MAINT_STRIP=-fno-cf-protection
+ 
+ %:
+ 	dh  $@  --with movetousr

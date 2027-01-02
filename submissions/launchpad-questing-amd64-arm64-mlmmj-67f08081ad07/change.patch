@@ -1,0 +1,43 @@
+--- a/tests/fakesmtpd.c
++++ b/tests/fakesmtpd.c
+@@ -59,18 +59,35 @@
+ 	int mailnum = 0;
+ 
+ 	s = socket(AF_INET, SOCK_STREAM, 0);
+-	if (s < 0)
++	if (s < 0) {
++		warn("socket");
+ 		exit(1);
+-	if (setsockopt(s, SOL_SOCKET, SO_REUSEADDR, &(int) { 1 }, sizeof(int)) != 0)
++	}
++	if (setsockopt(s, SOL_SOCKET, SO_REUSEADDR, &(int) { 1 }, sizeof(int)) != 0) {
++		warn("setsockopt");
+ 		exit(2);
++	}
+ 	me.sin_family = AF_INET;
+ 	me.sin_addr.s_addr = inet_addr("127.0.0.1");
+ 	/* specific interface */
+ 	me.sin_port = htons(25678);
+-	if (bind(s, (struct sockaddr *) &me, sizeof(me)) == -1)
++	/*
++	 * A previous test case may have left a fakesmtpd instance behind
++	 * (e.g. when the test body timed out and the trap never ran), so the
++	 * port can still be busy for a short while.  Retry for a few seconds
++	 * instead of failing immediately.
++	 */
++	for (int tries = 0; bind(s, (struct sockaddr *) &me, sizeof(me)) == -1; tries++) {
++		if (tries >= 100) {
++			warn("bind");
++			exit(EXIT_FAILURE);
++		}
++		usleep(100000);
++	}
++	if (listen(s, 1) == -1) {
++		warn("listen");
+ 		exit(EXIT_FAILURE);
+-	if (listen(s, 1) == -1)
+-		exit(EXIT_FAILURE);
++	}
+ 
+ 	if (daemon(1, 0) != 0)
+ 		err(EXIT_FAILURE, "daemon");

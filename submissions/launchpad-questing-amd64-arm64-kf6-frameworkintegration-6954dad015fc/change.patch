@@ -1,0 +1,18 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,6 +2,15 @@
+ # -*- makefile -*-
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
++
++# On arm64 the toolchain emits "-z gcs" and the linker warns about every
++# dependency that lacks the GCS property note.  Those warnings are turned
++# into hard errors by the -Wl,--fatal-warnings flag that comes with
++# hardening=+all, which breaks the link of every shared object here.
++# Downgrade the GCS report on arm64 only, keeping all other warnings fatal.
++ifeq ($(DEB_HOST_ARCH),arm64)
++export DEB_LDFLAGS_MAINT_APPEND = -Wl,-z,gcs-report=none
++endif
+ 
+ %:
+ 	dh $@

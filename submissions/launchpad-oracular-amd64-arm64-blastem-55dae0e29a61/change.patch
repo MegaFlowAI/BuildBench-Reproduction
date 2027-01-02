@@ -1,0 +1,85 @@
+--- a/backend.c
++++ b/backend.c
+@@ -6,7 +6,7 @@
+ #include "backend.h"
+ #include <stdlib.h>
+ 
+-deferred_addr * defer_address(deferred_addr * old_head, uint32_t address, uint8_t *dest)
++deferred_addr * defer_address(deferred_addr * old_head, uint32_t address, code_ptr dest)
+ {
+ 	deferred_addr * new_head = malloc(sizeof(deferred_addr));
+ 	new_head->next = old_head;
+--- a/backend.h
++++ b/backend.h
+@@ -78,9 +78,9 @@
+ 	uint8_t            align_error_mask;
+ } cpu_options;
+ 
+-typedef uint8_t * (*native_addr_func)(void * context, uint32_t address);
++typedef code_ptr (*native_addr_func)(void * context, uint32_t address);
+ 
+-deferred_addr * defer_address(deferred_addr * old_head, uint32_t address, uint8_t *dest);
++deferred_addr * defer_address(deferred_addr * old_head, uint32_t address, code_ptr dest);
+ void remove_deferred_until(deferred_addr **head_ptr, deferred_addr * remove_to);
+ void process_deferred(deferred_addr ** head_ptr, void * context, native_addr_func get_native);
+ 
+--- a/z80_to_x86.c
++++ b/z80_to_x86.c
+@@ -2883,7 +2883,7 @@
+ }
+ 
+ 
+-uint8_t * z80_get_native_address(z80_context * context, uint32_t address)
++code_ptr z80_get_native_address(z80_context * context, uint32_t address)
+ {
+ 	z80_options *opts = context->options;
+ 	native_map_slot * native_code_map = opts->gen.native_code_map;
+@@ -3050,9 +3050,9 @@
+ 	}
+ }
+ 
+-uint8_t * z80_get_native_address_trans(z80_context * context, uint32_t address)
+-{
+-	uint8_t * addr = z80_get_native_address(context, address);
++code_ptr z80_get_native_address_trans(z80_context * context, uint32_t address)
++{
++	code_ptr addr = z80_get_native_address(context, address);
+ 	if (!addr) {
+ 		translate_z80_stream(context, address);
+ 		addr = z80_get_native_address(context, address);
+@@ -3098,7 +3098,7 @@
+ 		translate_z80inst(&instbuf, context, address, 0);
+ 		/*
+ 		if ((native_end - dst) <= orig_size) {
+-			uint8_t * native_next = z80_get_native_address(context, address + after-inst);
++			code_ptr native_next = z80_get_native_address(context, address + after-inst);
+ 			if (native_next && ((native_next == orig_start + orig_size) || (orig_size - (native_end - dst)) > 5)) {
+ 				remove_deferred_until(&opts->gen.deferred, orig_deferred);
+ 				native_end = translate_z80inst(&instbuf, orig_start, context, address, 0);
+@@ -3153,7 +3153,7 @@
+ 		z80inst inst;
+ 		dprintf("translating Z80 code at address %X\n", address);
+ 		do {
+-			uint8_t * existing = z80_get_native_address(context, address);
++			code_ptr existing = z80_get_native_address(context, address);
+ 			if (existing) {
+ 				jmp(&opts->gen.code, existing);
+ 				break;
+@@ -3858,7 +3858,7 @@
+ 		if (!context->bp_stub) {
+ 			zcreate_stub(context);
+ 		}
+-		uint8_t * native = z80_get_native_address(context, address);
++		code_ptr native = z80_get_native_address(context, address);
+ 		if (native) {
+ 			zbreakpoint_patch(context, address, native);
+ 		}
+@@ -3868,7 +3868,7 @@
+ void zremove_breakpoint(z80_context * context, uint16_t address)
+ {
+ 	context->breakpoint_flags[address / 8] &= ~(1 << (address % 8));
+-	uint8_t * native = z80_get_native_address(context, address);
++	code_ptr native = z80_get_native_address(context, address);
+ 	if (native) {
+ 		z80_options * opts = context->options;
+ 		code_info tmp_code = opts->gen.code;

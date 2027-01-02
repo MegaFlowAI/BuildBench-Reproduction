@@ -1,0 +1,106 @@
+--- a/tests/mock-httpd.c
++++ b/tests/mock-httpd.c
+@@ -26,6 +26,12 @@
+     gboolean disable_tls;
+ 
+     GHashTable *requests;
++
++    /* readiness handshake between the server thread and its starter */
++    GMutex mutex;
++    GCond cond;
++    gboolean started;
++    GError *start_error;
+ };
+ 
+ 
+@@ -116,7 +122,9 @@
+ 		cert = g_tls_certificate_new_from_files (abs_srcdir "/https-cert/server-cert.pem",
+ 							 abs_srcdir "/https-cert/server-key.pem",
+ 							 &error);
+-		g_assert_no_error (error);
++		if (cert == NULL) {
++			goto out_error;
++		}
+ 		server = soup_server_new ("server-header", "simple-soup-httpd ",
+ 					  "tls-certificate", cert,
+ 					  NULL);
+@@ -129,7 +137,9 @@
+ 					  NULL);
+ 		soup_server_listen_local (server, mock_httpd->port, 0, &error);
+ 	}
+-	g_assert_no_error (error);
++	if (error != NULL) {
++		goto out_error;
++	}
+ 
+ 	soup_server_add_handler (server, NULL,
+ 				 server_callback, mock_httpd, NULL);
+@@ -146,9 +156,27 @@
+ 
+ 	g_debug ("\nWaiting for requests...\n");
+ 
++	/* the server is bound and listening, let the starter know */
++	g_mutex_lock (&mock_httpd->mutex);
++	mock_httpd->started = TRUE;
++	g_cond_broadcast (&mock_httpd->cond);
++	g_mutex_unlock (&mock_httpd->mutex);
++
+ 	g_main_loop_run (mock_httpd->loop);
+ 	g_main_context_pop_thread_default (context);
+ 	g_object_unref (server);
++
++	return NULL;
++
++out_error:
++	/* report the failure to the starter instead of aborting in this thread */
++	g_mutex_lock (&mock_httpd->mutex);
++	mock_httpd->start_error = error;
++	mock_httpd->started = TRUE;
++	g_cond_broadcast (&mock_httpd->cond);
++	g_mutex_unlock (&mock_httpd->mutex);
++
++	g_main_context_pop_thread_default (context);
+ 
+ 	return NULL;
+ }
+@@ -170,6 +198,9 @@
+ 	mock_httpd->requests = g_hash_table_new_full (g_str_hash, g_str_equal,
+ 						      NULL,
+ 						     (GDestroyNotify) govirt_mock_htttpd_request_free);
++
++	g_mutex_init (&mock_httpd->mutex);
++	g_cond_init (&mock_httpd->cond);
+ 
+ 	return mock_httpd;
+ }
+@@ -216,6 +247,22 @@
+ 
+ 	mock_httpd->thread = g_thread_new ("simple-soup-httpd",
+ 					   govirt_httpd_run, mock_httpd);
++
++	/* wait until the server is actually listening, so that clients
++	 * connecting right after this call do not race with the bind */
++	g_mutex_lock (&mock_httpd->mutex);
++	while (!mock_httpd->started) {
++		g_cond_wait (&mock_httpd->cond, &mock_httpd->mutex);
++	}
++	g_mutex_unlock (&mock_httpd->mutex);
++
++	if (mock_httpd->start_error != NULL) {
++		GError *error = mock_httpd->start_error;
++		mock_httpd->start_error = NULL;
++		g_thread_join (mock_httpd->thread);
++		mock_httpd->thread = NULL;
++		g_error ("Failed to start mock httpd server: %s", error->message);
++	}
+ }
+ 
+ 
+@@ -250,5 +297,7 @@
+ 	g_thread_join (mock_httpd->thread);
+ 	g_hash_table_unref (mock_httpd->requests);
+ 	g_main_loop_unref (mock_httpd->loop);
++	g_cond_clear (&mock_httpd->cond);
++	g_mutex_clear (&mock_httpd->mutex);
+ 	g_free (mock_httpd);
+ }

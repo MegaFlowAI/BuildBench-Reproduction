@@ -1,0 +1,49 @@
+--- a/pkg/netceptor/ping.go
++++ b/pkg/netceptor/ping.go
+@@ -79,16 +79,45 @@
+ 	if err != nil {
+ 		return time.Since(startTime), s.NodeID(), err
+ 	}
++	// A plain select over all of these channels is non-deterministic when more
++	// than one case is ready at the same time (for example a reply that has
++	// already arrived while the netceptor context is also done). Prefer the
++	// actual result of the ping over the timeout/cancellation cases so the
++	// outcome does not depend on Go's random case selection.
++	timeout := time.NewTimer(10 * time.Second)
++	defer timeout.Stop()
+ 	select {
+ 	case errRes := <-errorChan:
+ 		return time.Since(startTime), errRes.fromNode, errRes.err
+ 	case remote := <-replyChan:
+ 		return time.Since(startTime), remote, nil
+-	case <-time.After(10 * time.Second):
++	case <-timeout.C:
++		// Give an already-available result a chance to win over the timeout.
++		select {
++		case errRes := <-errorChan:
++			return time.Since(startTime), errRes.fromNode, errRes.err
++		case remote := <-replyChan:
++			return time.Since(startTime), remote, nil
++		default:
++		}
+ 		return time.Since(startTime), "", fmt.Errorf("timeout")
+ 	case <-ctxPing.Done():
++		select {
++		case errRes := <-errorChan:
++			return time.Since(startTime), errRes.fromNode, errRes.err
++		case remote := <-replyChan:
++			return time.Since(startTime), remote, nil
++		default:
++		}
+ 		return time.Since(startTime), "", fmt.Errorf("user cancelled")
+ 	case <-s.Context().Done():
++		select {
++		case errRes := <-errorChan:
++			return time.Since(startTime), errRes.fromNode, errRes.err
++		case remote := <-replyChan:
++			return time.Since(startTime), remote, nil
++		default:
++		}
+ 		return time.Since(startTime), "", fmt.Errorf("netceptor shutdown")
+ 	}
+ }

@@ -1,0 +1,85 @@
+--- a/transport/internet/headers/http/linkedreadRequest.go
++++ b/transport/internet/headers/http/linkedreadRequest.go
+@@ -2,10 +2,78 @@
+ 
+ import (
+ 	"bufio"
++	"io"
+ 	"net/http"
+-
+-	_ "unsafe" // required to use //go:linkname
++	"net/textproto"
++	"net/url"
++	"strings"
+ )
+ 
+-//go:linkname readRequest net/http.readRequest
+-func readRequest(b *bufio.Reader, deleteHostHeader bool) (req *http.Request, err error)
++// readRequest parses an HTTP request header from b.
++//
++// It used to be implemented with //go:linkname to net/http.readRequest, but
++// the signature of that unexported function changed in Go 1.17 (it now takes
++// an extra *http.Request argument), which made the linked call return bogus
++// values (including a typed-nil error). Parse the header locally instead.
++func readRequest(b *bufio.Reader, deleteHostHeader bool) (req *http.Request, err error) {
++	tp := textproto.NewReader(b)
++
++	line, err := tp.ReadLine()
++	if err != nil {
++		if err == io.EOF {
++			err = io.ErrUnexpectedEOF
++		}
++		return nil, err
++	}
++
++	// Request line: METHOD SP REQUEST-URI SP HTTP-VERSION
++	s1 := strings.IndexByte(line, ' ')
++	if s1 < 0 {
++		return nil, newError("malformed HTTP request")
++	}
++	s2 := strings.IndexByte(line[s1+1:], ' ')
++	if s2 < 0 {
++		return nil, newError("malformed HTTP request")
++	}
++	s2 += s1 + 1
++
++	method, requestURI, proto := line[:s1], line[s1+1:s2], line[s2+1:]
++	if method == "" || requestURI == "" || !strings.HasPrefix(proto, "HTTP/") {
++		return nil, newError("malformed HTTP request")
++	}
++
++	header, err := tp.ReadMIMEHeader()
++	if err != nil {
++		if err == io.EOF {
++			err = io.ErrUnexpectedEOF
++		}
++		return nil, err
++	}
++
++	u, err := url.ParseRequestURI(requestURI)
++	if err != nil {
++		return nil, newError("malformed HTTP request")
++	}
++
++	req = &http.Request{
++		Method:     method,
++		Proto:      proto,
++		ProtoMajor: 1,
++		ProtoMinor: 1,
++		Header:     http.Header(header),
++		RequestURI: requestURI,
++		URL:        u,
++	}
++	if proto == "HTTP/1.0" {
++		req.ProtoMinor = 0
++	}
++
++	if deleteHostHeader {
++		req.Header.Del("Host")
++	}
++	if req.Host = req.Header.Get("Host"); req.Host == "" {
++		req.Host = req.URL.Host
++	}
++
++	return req, nil
++}

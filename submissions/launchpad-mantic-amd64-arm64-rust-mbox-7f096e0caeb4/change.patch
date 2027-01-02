@@ -1,0 +1,30 @@
+--- a/src/sentinel.rs
++++ b/src/sentinel.rs
+@@ -327,10 +327,13 @@
+ fn test_string() {
+     unsafe {
+         let src = gen_malloc::<c_char>(5).as_ptr();
+-        *src.offset(0) = 0x61;
+-        *src.offset(1) = -0x19;
+-        *src.offset(2) = -0x6c;
+-        *src.offset(3) = -0x4e;
++        // The bytes spell "a甲" in UTF-8: 0x61 0xE7 0x94 0xB2 0x00.
++        // They are written as raw bit patterns so that the test works whether
++        // `c_char` is signed (x86_64) or unsigned (aarch64).
++        *src.offset(0) = 0x61 as c_char;
++        *src.offset(1) = 0xE7u8 as c_char;
++        *src.offset(2) = 0x94u8 as c_char;
++        *src.offset(3) = 0xB2u8 as c_char;
+         *src.offset(4) = 0;
+ 
+         let string = MString::from_raw_unchecked(src);
+@@ -342,7 +345,8 @@
+ fn test_non_utf8_string() {
+     unsafe {
+         let src = gen_malloc::<c_char>(2).as_ptr();
+-        *src.offset(0) = -1;
++        // 0xFF is not valid UTF-8, regardless of the signedness of `c_char`.
++        *src.offset(0) = 0xFFu8 as c_char;
+         *src.offset(1) = 0;
+ 
+         let string = MString::from_raw(src);

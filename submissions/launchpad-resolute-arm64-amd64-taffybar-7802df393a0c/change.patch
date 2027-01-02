@@ -1,0 +1,18 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,6 +1,15 @@
+ #!/usr/bin/make -f
+ 
+ # https://launchpad.net/bugs/2144301
++# The LLVM backend is required here: the native code generator emits
++# non-PIC relocations for some of taffybar's CAF/closure symbols, which
++# breaks the shared-object link of the executable on x86_64.
++# Also make sure the distro LTO flags (which dpkg-buildflags injects into
++# LDFLAGS and haskell-devscripts forwards to GHC) do not reach the GHC
++# linker, since GHC cannot consume -flto objects.
++DEB_BUILD_MAINT_OPTIONS := optimize=-lto
++export DEB_BUILD_MAINT_OPTIONS
++
+ export DEB_SETUP_GHC_CONFIGURE_ARGS := --datasubdir=taffybar --ghc-options='-fllvm -optl -z -optl relro'
+ 
+ %:

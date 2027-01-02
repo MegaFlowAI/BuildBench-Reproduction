@@ -1,0 +1,16 @@
+--- a/Makefile
++++ b/Makefile
+@@ -8,6 +8,13 @@
+  -Fu${UNITS_DIR}\
+  -FU${UNITS_DIR}\
+  -FE.\
++
++# The pattern rule below lists every source file as a prerequisite, so each
++# top-level unit triggers a full recursive compilation of the whole unit graph
++# into the same output directory (-FU).  Running those compilations in parallel
++# makes concurrent fpc processes write the same .ppu/.o files, which makes the
++# compiler abort with "Fatal: I/O error: File not found".  Build serially.
++.NOTPARALLEL:
+ 
+ all:${UNITS_DIR}/gtk3.ppu ${UNITS_DIR}/pangocairo1.ppu
+ 

@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -90,6 +90,9 @@
+ 			--build=$(DEB_BUILD_GNU_TYPE) \
+ 			--host=$$target --target=$$target \
+ 			--disable-werror \
++			--disable-gdb --disable-sim --disable-libdecnumber \
++			--disable-readline --disable-gas --disable-ld --disable-binutils \
++			--disable-gprof --disable-gold --enable-gdbserver \
+ 			$(shell $(dpkg_buildflags_indep) --export=cmdline); \
+ 	done
+ 

@@ -1,0 +1,122 @@
+--- a/src/ksw2pp/KSW2Aligner.cpp
++++ b/src/ksw2pp/KSW2Aligner.cpp
+@@ -75,8 +75,15 @@
+ 
+   KSW2Aligner::KSW2Aligner(int8_t match, int8_t mismatch) {
+   unsigned int simd = x86_simd();
++#if defined(__x86_64__) || defined(__i386__)
+   haveSSE41 = (simd & SIMD_SSE4_1);
+   haveSSE2 = (simd & SIMD_SSE2);
++#else
++  /* The SSE dispatch variants are only built on x86; elsewhere the generic
++     (SIMDe-based) implementation is used. */
++  haveSSE41 = false;
++  haveSSE2 = false;
++#endif
+   query_.clear();
+   target_.clear();
+   kalloc_allocator_.reset(km_init());
+@@ -100,8 +107,13 @@
+ 
+ KSW2Aligner::KSW2Aligner(std::vector<int8_t> mat) {
+   unsigned int simd = x86_simd();
++#if defined(__x86_64__) || defined(__i386__)
+   haveSSE41 = (simd & SIMD_SSE4_1);
+   haveSSE2 = (simd & SIMD_SSE2);
++#else
++  haveSSE41 = false;
++  haveSSE2 = false;
++#endif
+   query_.clear();
+   target_.clear();
+   kalloc_allocator_.reset(km_init());
+@@ -228,9 +240,9 @@
+                   target_.data(), config_.alphabetSize, mat_.data(), q, e, w, z,
+                   config_.end_bonus, config_.flag, ez);
+   } else {
+-    ksw_extz(kalloc_allocator_.get(), qlen, query_.data(), tlen,
++    ksw_extz2_sse(kalloc_allocator_.get(), qlen, query_.data(), tlen,
+              target_.data(), config_.alphabetSize, mat_.data(), q, e, w, z,
+-             config_.flag, ez);
++             config_.end_bonus, config_.flag, ez);
+   }
+   return ez->score;
+ }
+@@ -363,9 +375,9 @@
+                   config_.alphabetSize, mat_.data(), q, e, w, z, config_.end_bonus, config_.flag,
+                   ez);
+   } else {
+-    ksw_extz(kalloc_allocator_.get(), qlen, query_, tlen, target_,
+-                   config_.alphabetSize, mat_.data(), q, e, w, z, config_.flag,
+-                   ez);
++    ksw_extz2_sse(kalloc_allocator_.get(), qlen, query_, tlen, target_,
++                   config_.alphabetSize, mat_.data(), q, e, w, z,
++                   config_.end_bonus, config_.flag, ez);
+   }
+   return ez->score;
+ }
+--- a/src/ksw2pp/ksw2_extd2_sse.c
++++ b/src/ksw2pp/ksw2_extd2_sse.c
+@@ -15,6 +15,20 @@
+ #else
+ void ksw_extd2_sse(void *km, int qlen, const uint8_t *query, int tlen, const uint8_t *target, int8_t m, const int8_t *mat,
+ 				   int8_t q, int8_t e, int8_t q2, int8_t e2, int w, int zdrop, int end_bonus, int flag, ksw_extz_t *ez)
++#endif
++#if !defined(__SSE4_1__) && !defined(__SSE2__)
++/* Portable (non-x86) build: provide the dispatch entry points expected by
++   KSW2Aligner.cpp as aliases of the generic implementation. */
++void ksw_extd2_sse41(void *km, int qlen, const uint8_t *query, int tlen, const uint8_t *target, int8_t m, const int8_t *mat,
++				   int8_t q, int8_t e, int8_t q2, int8_t e2, int w, int zdrop, int end_bonus, int flag, ksw_extz_t *ez)
++{
++	ksw_extd2_sse(km, qlen, query, tlen, target, m, mat, q, e, q2, e2, w, zdrop, end_bonus, flag, ez);
++}
++void ksw_extd2_sse2(void *km, int qlen, const uint8_t *query, int tlen, const uint8_t *target, int8_t m, const int8_t *mat,
++				   int8_t q, int8_t e, int8_t q2, int8_t e2, int w, int zdrop, int end_bonus, int flag, ksw_extz_t *ez)
++{
++	ksw_extd2_sse(km, qlen, query, tlen, target, m, mat, q, e, q2, e2, w, zdrop, end_bonus, flag, ez);
++}
+ #endif
+ {
+ #define __dp_code_block1 \
+--- a/src/ksw2pp/ksw2_extf2_sse.c
++++ b/src/ksw2pp/ksw2_extf2_sse.c
+@@ -10,6 +10,18 @@
+ void ksw_extf2_sse2(void *km, int qlen, const uint8_t *query, int tlen, const uint8_t *target, int8_t mch, int8_t mis, int8_t e, int w, int xdrop, ksw_extz_t *ez)
+ #else
+ void ksw_extf2_sse(void *km, int qlen, const uint8_t *query, int tlen, const uint8_t *target, int8_t mch, int8_t mis, int8_t e, int w, int xdrop, ksw_extz_t *ez)
++#endif
++#if !defined(__SSE4_1__) && !defined(__SSE2__)
++/* Portable (non-x86) build: provide the dispatch entry points expected by
++   KSW2Aligner.cpp as aliases of the generic implementation. */
++void ksw_extf2_sse41(void *km, int qlen, const uint8_t *query, int tlen, const uint8_t *target, int8_t mch, int8_t mis, int8_t e, int w, int xdrop, ksw_extz_t *ez)
++{
++	ksw_extf2_sse(km, qlen, query, tlen, target, mch, mis, e, w, xdrop, ez);
++}
++void ksw_extf2_sse2(void *km, int qlen, const uint8_t *query, int tlen, const uint8_t *target, int8_t mch, int8_t mis, int8_t e, int w, int xdrop, ksw_extz_t *ez)
++{
++	ksw_extf2_sse(km, qlen, query, tlen, target, mch, mis, e, w, xdrop, ez);
++}
+ #endif
+ {
+ 	int32_t r, t, tlen_, qlen_, last_st, last_en, H0 = 0, last_H0_t = 0;
+--- a/src/ksw2pp/ksw2_extz2_sse.c
++++ b/src/ksw2pp/ksw2_extz2_sse.c
+@@ -11,6 +11,18 @@
+ void ksw_extz2_sse2(void *km, int qlen, const uint8_t *query, int tlen, const uint8_t *target, int8_t m, const int8_t *mat, int8_t q, int8_t e, int w, int zdrop, int end_bonus, int flag, ksw_extz_t *ez)
+ #else
+ void ksw_extz2_sse(void *km, int qlen, const uint8_t *query, int tlen, const uint8_t *target, int8_t m, const int8_t *mat, int8_t q, int8_t e, int w, int zdrop, int end_bonus, int flag, ksw_extz_t *ez)
++#endif
++#if !defined(__SSE4_1__) && !defined(__SSE2__)
++/* Portable (non-x86) build: provide the dispatch entry points expected by
++   KSW2Aligner.cpp as aliases of the generic implementation. */
++void ksw_extz2_sse41(void *km, int qlen, const uint8_t *query, int tlen, const uint8_t *target, int8_t m, const int8_t *mat, int8_t q, int8_t e, int w, int zdrop, int end_bonus, int flag, ksw_extz_t *ez)
++{
++	ksw_extz2_sse(km, qlen, query, tlen, target, m, mat, q, e, w, zdrop, end_bonus, flag, ez);
++}
++void ksw_extz2_sse2(void *km, int qlen, const uint8_t *query, int tlen, const uint8_t *target, int8_t m, const int8_t *mat, int8_t q, int8_t e, int w, int zdrop, int end_bonus, int flag, ksw_extz_t *ez)
++{
++	ksw_extz2_sse(km, qlen, query, tlen, target, m, mat, q, e, w, zdrop, end_bonus, flag, ez);
++}
+ #endif
+ {
+ #define __dp_code_block1 \

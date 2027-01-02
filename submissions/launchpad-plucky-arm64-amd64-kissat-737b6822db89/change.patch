@@ -1,0 +1,10 @@
+--- a/src/options.c
++++ b/src/options.c
+@@ -279,6 +279,7 @@
+   check_table_sorted ();
+   format format;
+   memset (&format, 0, sizeof format);
++  format.pos = 0;
+ #define OPTION(N, V, L, H, D) \
+   do { \
+     const bool b = ((L) == 0 && (H) == 1); \

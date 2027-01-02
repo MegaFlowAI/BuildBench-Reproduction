@@ -1,0 +1,35 @@
+--- a/cmake/KDAB/modules/KDCompilerFlags.cmake
++++ b/cmake/KDAB/modules/KDCompilerFlags.cmake
+@@ -66,9 +66,29 @@
+    OR (CMAKE_CXX_COMPILER_ID MATCHES "Clang" AND NOT APPLE)
+    OR (CMAKE_CXX_COMPILER_ID STREQUAL "Intel" AND NOT WIN32)
+ )
+-    # Linker warnings should be treated as errors
+-    set(CMAKE_SHARED_LINKER_FLAGS "-Wl,--fatal-warnings ${CMAKE_SHARED_LINKER_FLAGS}")
+-    set(CMAKE_MODULE_LINKER_FLAGS "-Wl,--fatal-warnings ${CMAKE_MODULE_LINKER_FLAGS}")
++    # Linker warnings should be treated as errors.
++    # On architectures where the linker emits GCS (Guarded Control Stack) property
++    # note warnings for system libraries that are not yet GCS-marked (e.g. aarch64),
++    # those warnings cannot be fixed by this project and would abort the link when
++    # --fatal-warnings is in effect. Disable the GCS report there and only enable
++    # --fatal-warnings when the linker accepts the option.
++    include(CheckCXXSourceCompiles)
++    set(CMAKE_REQUIRED_QUIET TRUE)
++    set(CMAKE_REQUIRED_LINK_OPTIONS "-Wl,-z,gcs-report=none")
++    check_cxx_source_compiles("int main() { return 0; }" KDSOAP_LINKER_HAS_GCS_REPORT)
++    unset(CMAKE_REQUIRED_LINK_OPTIONS)
++    if(KDSOAP_LINKER_HAS_GCS_REPORT)
++        set(CMAKE_SHARED_LINKER_FLAGS "-Wl,-z,gcs-report=none ${CMAKE_SHARED_LINKER_FLAGS}")
++        set(CMAKE_MODULE_LINKER_FLAGS "-Wl,-z,gcs-report=none ${CMAKE_MODULE_LINKER_FLAGS}")
++    endif()
++
++    set(CMAKE_REQUIRED_LINK_OPTIONS "-Wl,--fatal-warnings")
++    check_cxx_source_compiles("int main() { return 0; }" KDSOAP_LINKER_HAS_FATAL_WARNINGS)
++    unset(CMAKE_REQUIRED_LINK_OPTIONS)
++    if(KDSOAP_LINKER_HAS_FATAL_WARNINGS)
++        set(CMAKE_SHARED_LINKER_FLAGS "-Wl,--fatal-warnings ${CMAKE_SHARED_LINKER_FLAGS}")
++        set(CMAKE_MODULE_LINKER_FLAGS "-Wl,--fatal-warnings ${CMAKE_MODULE_LINKER_FLAGS}")
++    endif()
+ 
+     string(TOUPPER "CMAKE_CXX_FLAGS_${CMAKE_BUILD_TYPE}" compileflags)
+     if("${CMAKE_CXX_FLAGS} ${${compileflags}}" MATCHES "-fsanitize")

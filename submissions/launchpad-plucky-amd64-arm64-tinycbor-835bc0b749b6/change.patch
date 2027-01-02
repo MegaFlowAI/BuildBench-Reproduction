@@ -1,0 +1,25 @@
+--- a/src/cbortojson.c
++++ b/src/cbortojson.c
+@@ -636,8 +636,20 @@
+             status->flags |= r == FP_NAN ? NumberWasNaN :
+                                            NumberWasInfinite | (val < 0 ? NumberWasNegative : 0);
+         } else {
+-            uint64_t ival = (uint64_t)fabs(val);
+-            if ((double)ival == fabs(val)) {
++            /* C11 6.3.1.4: converting a floating point value whose integral
++             * part cannot be represented by the integer type is undefined
++             * behaviour. UINT64_MAX cannot be represented exactly as a double,
++             * so the smallest double that does not fit in a uint64_t is 2^64
++             * (which is exactly representable). Check for that before
++             * converting, otherwise architectures that saturate the conversion
++             * (e.g. aarch64) would print 2^64 as UINT64_MAX. */
++            double absolute = fabs(val);
++            double supremum = -2.0 * INT64_MIN;     /* -2 * (-2^63) == 2^64 */
++            uint64_t ival = 0;
++            bool fits = absolute < supremum;
++            if (fits)
++                ival = (uint64_t)absolute;
++            if (fits && (double)ival == absolute) {
+                 /* print as integer so we get the full precision */
+                 r = fprintf(out, "%s%" PRIu64, val < 0 ? "-" : "", ival);
+                 status->flags |= TypeWasNotNative;   /* mark this integer number as a double */

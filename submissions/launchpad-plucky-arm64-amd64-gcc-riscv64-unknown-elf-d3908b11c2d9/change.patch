@@ -1,0 +1,19 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -32,6 +32,16 @@
+ build_dir=build
+ 
+ export DEB_BUILD_MAINT_OPTIONS=hardening=+all,-format
++# The riscv64-unknown-elf target compiler does not support -fcf-protection
++# (it is an x86-only control-flow protection option).  Ubuntu's hardening
++# flags add it to CFLAGS/CXXFLAGS, which GCC's build system propagates into
++# the target compiler's CFLAGS_FOR_TARGET/GCC_CFLAGS, making the cc1
++# self-test fail with "-fcf-protection=full is not supported for this target".
++# Strip it from the flags used to build the target compiler.
++DEB_CFLAGS_APPEND := $(filter-out -fcf-protection%,$(DEB_CFLAGS_APPEND))
++DEB_CXXFLAGS_APPEND := $(filter-out -fcf-protection%,$(DEB_CXXFLAGS_APPEND))
++export DEB_CFLAGS_APPEND
++export DEB_CXXFLAGS_APPEND
+ ifeq ($(DEB_BUILD_ARCH),mips64el)
+ export DEB_CFLAGS_APPEND=-mxgot
+ export DEB_CXXFLAGS_APPEND=-mxgot

@@ -1,0 +1,21 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -102,6 +102,18 @@
+ export $(BUILDFLAGS) $(patsubst %,%_FOR_TARGET,$(BUILDFLAGS))
+ $(foreach flag,$(BUILDFLAGS),$(eval $(flag) := $(shell $(dpkg_buildflags_host) --get $(flag))))
+ $(foreach flag,$(BUILDFLAGS),$(eval $(flag)_FOR_TARGET := $(shell $(dpkg_buildflags_target) --get $(flag))))
++# The host compiler flags are for the build machine only.  GCC's
++# top-level configure falls back to CFLAGS/CXXFLAGS for the target
++# libraries when CFLAGS_FOR_TARGET/CXXFLAGS_FOR_TARGET are empty, which
++# would feed host-only options (e.g. -mbranch-protection=standard on
++# arm64) to the freshly built cross compiler and break the libgcc
++# configure probe.  Drop the host-only hardening options from the host
++# flags and make sure the target flags are never empty.
++host_only_flags = -mbranch-protection=% -fstack-clash-protection -fstack-protector-strong -fcf-protection% -mshstk
++CFLAGS := $(filter-out $(host_only_flags),$(CFLAGS))
++CXXFLAGS := $(filter-out $(host_only_flags),$(CXXFLAGS))
++CFLAGS_FOR_TARGET := $(strip $(CFLAGS_FOR_TARGET)) -g -O2
++CXXFLAGS_FOR_TARGET := $(strip $(CXXFLAGS_FOR_TARGET)) -g -O2
+ CFLAGS += -Wall
+ CFLAGS_FOR_TARGET += -Wall
+ CXXFLAGS += -Wall

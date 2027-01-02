@@ -1,0 +1,72 @@
+--- a/gost_prov_cipher.c
++++ b/gost_prov_cipher.c
+@@ -54,6 +54,9 @@
+ {
+     GOST_CTX *gctx = vgctx;
+ 
++    if (gctx == NULL)
++        return;
++
+     /*
+      * We don't free gctx->cipher here.
+      * That will be done by the provider teardown, via
+@@ -74,6 +77,8 @@
+         gctx->descriptor = descriptor;
+         gctx->cipher = GOST_init_cipher(descriptor);
+         gctx->cctx = EVP_CIPHER_CTX_new();
++        if (gctx->cctx != NULL && provctx != NULL && provctx->libctx != NULL)
++            EVP_CIPHER_CTX_set0_libctx(gctx->cctx, provctx->libctx);
+ 
+         if (gctx->cipher == NULL || gctx->cctx == NULL) {
+             cipher_freectx(gctx);
+@@ -86,8 +91,12 @@
+ static void *cipher_dupctx(void *vsrc)
+ {
+     GOST_CTX *src = vsrc;
+-    GOST_CTX *dst =
+-        cipher_newctx(src->provctx, src->descriptor, src->known_params);
++    GOST_CTX *dst;
++
++    if (src == NULL)
++        return NULL;
++
++    dst = cipher_newctx(src->provctx, src->descriptor, src->known_params);
+ 
+     if (dst != NULL)
+         EVP_CIPHER_CTX_copy(dst->cctx, src->cctx);
+--- a/gost_prov_digest.c
++++ b/gost_prov_digest.c
+@@ -51,6 +51,9 @@
+ {
+     GOST_CTX *gctx = vgctx;
+ 
++    if (gctx == NULL)
++        return;
++
+     /*
+      * We don't free gctx->digest here.
+      * That will be done by the provider teardown, via
+@@ -71,6 +74,8 @@
+         gctx->descriptor = descriptor;
+         gctx->digest = GOST_init_digest(descriptor);
+         gctx->dctx = EVP_MD_CTX_new();
++        if (gctx->dctx != NULL && provctx != NULL && provctx->libctx != NULL)
++            EVP_MD_CTX_set0_libctx(gctx->dctx, provctx->libctx);
+ 
+         if (gctx->digest == NULL || gctx->dctx == NULL) {
+             digest_freectx(gctx);
+@@ -83,8 +88,12 @@
+ static void *digest_dupctx(void *vsrc)
+ {
+     GOST_CTX *src = vsrc;
+-    GOST_CTX *dst =
+-        digest_newctx(src->provctx, src->descriptor, src->known_params);
++    GOST_CTX *dst;
++
++    if (src == NULL)
++        return NULL;
++
++    dst = digest_newctx(src->provctx, src->descriptor, src->known_params);
+ 
+     if (dst != NULL)
+         EVP_MD_CTX_copy(dst->dctx, src->dctx);
