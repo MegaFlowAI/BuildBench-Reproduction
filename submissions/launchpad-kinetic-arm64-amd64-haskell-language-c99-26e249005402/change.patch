@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,5 +5,13 @@
+ DEB_CABAL_PACKAGE = language-c99
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# GHC compiles Haskell objects without -fPIC by default, so linking them with
++# the "-Wl,-Bsymbolic-functions" linker flag (added by dpkg-buildflags on some
++# architectures, e.g. amd64) fails with "requires dynamic R_X86_64_PC32 reloc
++# ... recompile with -fPIC".  Strip that flag from the linker flags that
++# hlibrary.mk passes on to GHC.
++DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic$(EMPTY)functions
++export DEB_LDFLAGS_MAINT_STRIP
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk

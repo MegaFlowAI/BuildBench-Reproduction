@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,6 +4,12 @@
+ DEB_CABAL_PACKAGE = tree-monad
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# GHC's shared libraries are not built with -fPIC on all architectures, so
++# linking them with -Wl,-Bsymbolic-functions makes ld.gold fail on amd64 with
++# "requires dynamic R_X86_64_PC32 reloc ... which may overflow at runtime".
++# Drop that flag from the linker flags handed to GHC.
++export DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
+ 

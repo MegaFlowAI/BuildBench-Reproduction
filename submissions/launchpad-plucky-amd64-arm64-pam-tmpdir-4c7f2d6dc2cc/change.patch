@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -10,6 +10,14 @@
+ override_dh_auto_configure:
+ 	dh_auto_configure -- --with-pam-dir=/lib/$(DEB_HOST_MULTIARCH)/security 
+ 
++# The upstream tarball ships prebuilt object files for the build
++# architecture; they must not be reused when building for another
++# architecture (ld: Relocations in generic ELF (EM: 62)).
++override_dh_auto_build:
++	find . -name '*.o' -o -name '*.lo' -o -name '*.la' | xargs -r rm -f
++	rm -rf .libs
++	dh_auto_build
++
+ override_dh_fixperms:
+ 	dh_fixperms
+ 	chmod u+s debian/libpam-tmpdir/usr/libexec/pam-tmpdir/pam-tmpdir-helper
