@@ -1,0 +1,25 @@
+--- a/test/lib/server.c
++++ b/test/lib/server.c
+@@ -1,3 +1,4 @@
++#include <fcntl.h>
+ #include <unistd.h>
+ 
+ #include "fs.h"
+@@ -14,6 +15,17 @@
+ 	strcpy(addr.sun_path + 1, address + 1);
+ 	*fd = socket(AF_UNIX, SOCK_STREAM, 0);
+ 	munit_assert_int(*fd, !=, -1);
++	/* The test suite opens many sockets concurrently (each server keeps
++	 * connections to all the others, plus clients). Make sure the
++	 * descriptor is not inherited by forked children, otherwise the
++	 * number of open descriptors can grow until socket(2) fails with
++	 * EMFILE. */
++	{
++		int flags = fcntl(*fd, F_GETFD);
++		if (flags != -1) {
++			fcntl(*fd, F_SETFD, flags | FD_CLOEXEC);
++		}
++	}
+ 	rv = connect(*fd, (struct sockaddr *)&addr,
+ 		     sizeof(sa_family_t) + strlen(address + 1) + 1);
+ 	return rv;

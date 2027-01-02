@@ -1,0 +1,43 @@
+--- a/doc/_templates/search.html
++++ b/doc/_templates/search.html
+@@ -9,7 +9,9 @@
+ #}
+ {%- extends "layout.html" %}
+ {% set title = _('Search') %}
++{% if script_files is defined %}
+ {% set script_files = script_files + ['_static/searchtools.js'] %}
++{% endif %}
+ {% block extrahead %}
+   <script type="text/javascript">
+     jQuery(function() { Search.loadIndex("{{ pathto('searchindex.js', 1) }}"); });
+--- a/doc/basic-bootstrap/layout.html
++++ b/doc/basic-bootstrap/layout.html
+@@ -96,16 +96,24 @@
+         SOURCELINK_SUFFIX:  '{{ sourcelink_suffix }}'
+       };
+     </script>
++    {%- if js_tag is defined %}
+     {%- for scriptfile in script_files %}
+     {{ js_tag(scriptfile) }}
+     {%- endfor %}
++    {%- else %}
++    {%- for js in script_files %}
++    {{ js|safe }}
++    {%- endfor %}
++    {%- endif %}
+ {%- endmacro %}
+ 
+ {%- macro css() %}
+-    <link rel="stylesheet" href="{{ pathto('_static/' + style, 1) }}" type="text/css" />
+-    <link rel="stylesheet" href="{{ pathto('_static/pygments.css', 1) }}" type="text/css" />
+-    {%- for cssfile in css_files %}
+-    <link rel="stylesheet" href="{{ pathto(cssfile, 1) }}" type="text/css" />
++    {%- for css in css_files %}
++    {%- if css|attr("filename") %}
++    {{ css|string }}
++    {%- else %}
++    <link rel="stylesheet" href="{{ pathto(css, 1) }}" type="text/css" />
++    {%- endif %}
+     {%- endfor %}
+ {%- endmacro %}
+ 

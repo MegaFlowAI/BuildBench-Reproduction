@@ -1,0 +1,40 @@
+--- a/pkg/netceptor/ping.go
++++ b/pkg/netceptor/ping.go
+@@ -39,17 +39,25 @@
+ 		err      error
+ 		fromNode string
+ 	}
+-	errorChan := make(chan errorResult)
++	// Buffered so that the reader/forwarder goroutines never block after
++	// SendPing has already returned its result.
++	errorChan := make(chan errorResult, 1)
+ 	go func() {
+ 		for msg := range unrCh {
+-			errorChan <- errorResult{
++			select {
++			case errorChan <- errorResult{
+ 				err:      fmt.Errorf(msg.Problem),
+ 				fromNode: msg.ReceivedFromNode,
++			}:
++			case <-ctxPing.Done():
++				return
++			case <-s.Context().Done():
++				return
+ 			}
+ 		}
+ 	}()
+ 	startTime := time.Now()
+-	replyChan := make(chan string)
++	replyChan := make(chan string, 1)
+ 	go func() {
+ 		buf := make([]byte, 8)
+ 		_, addr, err := pc.ReadFrom(buf)
+@@ -70,7 +78,7 @@
+ 				err:      err,
+ 				fromNode: fromNode,
+ 			}:
+-			case <-ctx.Done():
++			case <-ctxPing.Done():
+ 			case <-s.Context().Done():
+ 			}
+ 		}

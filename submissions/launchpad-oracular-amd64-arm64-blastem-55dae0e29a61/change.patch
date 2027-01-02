@@ -1,0 +1,20 @@
+--- a/backend.c
++++ b/backend.c
+@@ -11,7 +11,7 @@
+ 	deferred_addr * new_head = malloc(sizeof(deferred_addr));
+ 	new_head->next = old_head;
+ 	new_head->address = address & 0xFFFFFF;
+-	new_head->dest = dest;
++	new_head->dest = (code_ptr)dest;
+ 	return new_head;
+ }
+ 
+@@ -30,7 +30,7 @@
+ 	deferred_addr **last_next = head_ptr;
+ 	while(cur)
+ 	{
+-		code_ptr native = get_native(context, cur->address);//get_native_address(opts->native_code_map, cur->address);
++		code_ptr native = (code_ptr)get_native(context, cur->address);//get_native_address(opts->native_code_map, cur->address);
+ 		if (native) {
+ 			int32_t disp = native - (cur->dest + 4);
+ 			code_ptr out = cur->dest;

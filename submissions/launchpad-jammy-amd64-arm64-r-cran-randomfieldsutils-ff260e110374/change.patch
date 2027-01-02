@@ -1,0 +1,50 @@
+--- a/inst/include/zzz_RandomFieldsUtils.h
++++ b/inst/include/zzz_RandomFieldsUtils.h
+@@ -249,13 +249,21 @@
+ 	"=d"(s[3]):"a"(Blatt),"c"(0));					\
+       return s[Register] & (1 << (Bit));				\
+       }
++#elif defined __aarch64__ || defined __arm64__
++  /* Non-x86 architectures (e.g. arm64) have no cpuid instruction and
++     no x86 SIMD instruction sets; report all of them as unavailable. */
++  #define AVAILABLE_SIMD static inline bool				\
++      Available(unsigned VARIABLE_IS_NOT_USED B, int VARIABLE_IS_NOT_USED R, \
++		int VARIABLE_IS_NOT_USED Bit) {			\
++      return false;							\
++      }
+ #else
+   #define AVAILABLE_SIMD static inline bool				\
+       Available(unsigned VARIABLE_IS_NOT_USED B, int VARIABLE_IS_NOT_USED R, \
+ 		int VARIABLE_IS_NOT_USED Bit) {			\
+          ERR("SIMD checks are not available on your system (on MS systems only under Visual Studio). Use 'SERVER' on Linux systems and alike.");  \
+       return false;							\
+-      }						
++      }
+ #endif
+ 
+ 
+--- a/src/zzz_RandomFieldsUtils.h
++++ b/src/zzz_RandomFieldsUtils.h
+@@ -249,13 +249,21 @@
+ 	"=d"(s[3]):"a"(Blatt),"c"(0));					\
+       return s[Register] & (1 << (Bit));				\
+       }
++#elif defined __aarch64__ || defined __arm64__
++  /* Non-x86 architectures (e.g. arm64) have no cpuid instruction and
++     no x86 SIMD instruction sets; report all of them as unavailable. */
++  #define AVAILABLE_SIMD static inline bool				\
++      Available(unsigned VARIABLE_IS_NOT_USED B, int VARIABLE_IS_NOT_USED R, \
++		int VARIABLE_IS_NOT_USED Bit) {			\
++      return false;							\
++      }
+ #else
+   #define AVAILABLE_SIMD static inline bool				\
+       Available(unsigned VARIABLE_IS_NOT_USED B, int VARIABLE_IS_NOT_USED R, \
+ 		int VARIABLE_IS_NOT_USED Bit) {			\
+          ERR("SIMD checks are not available on your system (on MS systems only under Visual Studio). Use 'SERVER' on Linux systems and alike.");  \
+       return false;							\
+-      }						
++      }
+ #endif
+ 
+ 

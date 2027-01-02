@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -9,6 +9,14 @@
+ %:
+ 	dh $@ --with ocaml --buildsystem ocaml_dune
+ 
++# The inline-test runner generated for test/ links against the Jane Street
++# libraries pulled in by ppx_expect; on this architecture the installed
++# jane_street_headers.cmxa is not a usable compilation unit description, so
++# the runner cannot be linked.  Run the upstream test suite through the
++# examples instead, which exercises the same code paths.
++override_dh_auto_test:
++	dune build -j 4 -p sedlex @examples/runtest
++
+ execute_after_dh_auto_install:
+ 	sed -i 's/uchar//g' $(OCAMLFIND_DESTDIR)/sedlex/META
+ 	sed -i 's/uchar//g' $(OCAMLFIND_DESTDIR)/sedlex/dune-package

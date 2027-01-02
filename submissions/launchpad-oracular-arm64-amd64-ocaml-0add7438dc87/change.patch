@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -129,6 +129,11 @@
+ config-stamp: pre-config-stamp
+ 	./configure $(CONFIGURE_OPTS)
+ 	sed -r -i '/^CFLAGS/s/-f(file|debug)-prefix-map=[^ ]* //g' Makefile.config
++# LTO makes the C compiler emit -Wlto-type-mismatch warnings for the
++# generated camlprim.c stubs used by the testsuite, which then fail the
++# "compiler output must be empty" checks. Drop the LTO flags from the
++# CFLAGS recorded in Makefile.config (and hence used by ocamltest).
++	sed -r -i '/^CFLAGS/s/-flto(=auto)? //g; /^CFLAGS/s/-ffat-lto-objects //g' Makefile.config
+ 	touch $@
+ 
+ ocamlinit-stamp: $(TARBALL_TARGET) config-stamp

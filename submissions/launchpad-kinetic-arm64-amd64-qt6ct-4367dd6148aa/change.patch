@@ -1,0 +1,34 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -7,8 +7,10 @@
+ 
+ 
+ # Extra hardening flags with cmake
+-export DEB_CXXFLAGS_MAINT_APPEND = -fpie
+-export DEB_LDFLAGS_MAINT_APPEND  = -z relro -pie -fPIE
++# Note: do not force -fpie/-pie globally here: the Qt plugin modules
++# (libqt6ct-style.so, libqt6ct.so) must be built as PIC shared objects,
++# and a global -fPIE breaks their LTO link with R_X86_64_PC32 relocations.
++export DEB_LDFLAGS_MAINT_APPEND  = -z relro
+ 
+ 
+ # Move plugins for cross builds
+--- a/src/qt6ct-qtplugin/CMakeLists.txt
++++ b/src/qt6ct-qtplugin/CMakeLists.txt
+@@ -9,6 +9,7 @@
+ include_directories(${CMAKE_CURRENT_SOURCE_DIR}/../)
+ 
+ add_library(qt6ct-qtplugin MODULE ${app_SRCS})
++set_target_properties(qt6ct-qtplugin PROPERTIES POSITION_INDEPENDENT_CODE ON)
+ set_target_properties(qt6ct-qtplugin PROPERTIES OUTPUT_NAME qt6ct)
+ target_link_libraries(qt6ct-qtplugin PRIVATE Qt6::Widgets Qt6::GuiPrivate)
+ install(TARGETS qt6ct-qtplugin DESTINATION ${PLUGINDIR}/platformthemes)
+--- a/src/qt6ct-style/CMakeLists.txt
++++ b/src/qt6ct-style/CMakeLists.txt
+@@ -11,5 +11,6 @@
+ include_directories(${CMAKE_CURRENT_SOURCE_DIR}/../)
+ 
+ add_library(qt6ct-style MODULE ${app_SRCS})
++set_target_properties(qt6ct-style PROPERTIES POSITION_INDEPENDENT_CODE ON)
+ target_link_libraries(qt6ct-style PRIVATE Qt6::Widgets)
+ install(TARGETS qt6ct-style DESTINATION ${PLUGINDIR}/styles)

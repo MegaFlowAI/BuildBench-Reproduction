@@ -1,0 +1,19 @@
+--- a/HippoMocks/hippomocks.h
++++ b/HippoMocks/hippomocks.h
+@@ -290,6 +290,16 @@
+ 	  *(long long*)(horrible_cast<intptr_t>(origFunc) + 6) = (long long)(horrible_cast<intptr_t>(replacement));
+ 	}
+ #endif
++#elif defined(__aarch64__)
++	// AArch64: emit an absolute branch to the replacement function.
++	//   ldr  x16, #8        ; 0x58000050
++	//   br   x16            ; 0xD61F0200
++	//   .quad replacement
++	unsigned int *rawptr = (unsigned int *)((intptr_t)(origFunc) & (~3));
++	rawptr[0] = 0x58000050u;
++	rawptr[1] = 0xD61F0200u;
++	*(unsigned long long *)(rawptr + 2) = (unsigned long long)(intptr_t)replacement;
++	__clear_cache((char *)rawptr, (char *)rawptr + 16);
+ #elif defined(SOME_ARM)
+ 	unsigned int *rawptr = (unsigned int *)((intptr_t)(origFunc) & (~3));
+ 	if ((intptr_t)origFunc & 1) {

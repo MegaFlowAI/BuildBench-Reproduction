@@ -1,0 +1,18 @@
+--- a/tests/Makefile.am
++++ b/tests/Makefile.am
+@@ -34,6 +34,15 @@
+ 	$(LD) $(EFILDFLAGS) -nostdlib -L /usr/lib -L /usr/lib64 -L $(CRTPATH) -shared -Bsymbolic $(CRTPATH)/crt0-efi-$(EFI_ARCH).o -T elf_$(EFI_ARCH)_efi.lds $< -o $@ -lefi -lgnuefi
+ 
+ AM_CFLAGS=-fpic -I/usr/include/efi -I/usr/include/efi/$(EFI_ARCH)
++
++##
++# The test image is linked with the EFI linker script and then converted to
++# a PE/COFF binary with objcopy.  LTO bytecode objects cannot be handled by
++# objcopy, so make sure the test object is always compiled to real machine
++# code (dpkg-buildflags enables -flto=auto by default).
++##
++test_pecoff_CFLAGS = $(AM_CFLAGS) -fno-lto
++test_pecoff_LDFLAGS = -fno-lto
+ 
+ %.rsa: Makefile
+ 	openssl genrsa -out $@ 2048

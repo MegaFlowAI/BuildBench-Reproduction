@@ -1,0 +1,21 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -35,6 +35,10 @@
+ 	dh_auto_clean
+ 	dh_auto_clean -- distclean
+ 
++# The -source and -dkms packages are Architecture: all, so they are only
++# built for binary-indep (e.g. not for a `dpkg-buildpackage -B` arch-only
++# build).  Only populate them when they are actually being built.
++ifneq (,$(filter binary-indep,$(shell echo $(MAKECMDGOALS))))
+ execute_after_dh_install:
+ 	dh_install -p$(psource) mconfig usr/src/modules/$(sname)/
+ 	dh_install -p$(psource) extensions/Kbuild extensions/xt_*.c usr/src/modules/$(sname)/extensions/
+@@ -54,6 +58,7 @@
+ 	dh_install -p$(dkmssource) mconfig usr/src/$(dkmssname)/
+ 	dh_install -p$(dkmssource) extensions/Kbuild extensions/xt_*.c usr/src/$(dkmssname)/extensions/
+ 	echo 'ccflags-y += -I$${XTABLESDIR}/extensions' >> debian/$(dkmssource)/usr/src/$(dkmssname)/extensions/Kbuild
++endif
+ 
+ override_dh_auto_test:
+ 

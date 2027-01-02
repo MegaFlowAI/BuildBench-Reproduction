@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -65,6 +65,10 @@
+ 	find $(destdir) -name RECORD -exec sed -i '/\/direct_url.json,/d' {} +
+ 
+ install-python-%:
++	# Drop any setuptools build tree left over from a previous Python
++	# version, otherwise the wheel built here picks up foreign
++	# cpython-<other> extension modules and bdist_wheel fails.
++	rm -rf src/build src/selinux.egg-info
+ 	$(MAKE) install-pywrap $(extra_make_args) PYTHON=python$* DESTDIR=$(destdir) DEB_PYTHON_INSTALL_LAYOUT=deb
+ 
+ install-ruby-%:

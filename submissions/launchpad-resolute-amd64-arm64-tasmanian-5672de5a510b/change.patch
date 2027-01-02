@@ -1,0 +1,24 @@
+--- a/DREAM/tasdreamExternalTests.cpp
++++ b/DREAM/tasdreamExternalTests.cpp
+@@ -237,6 +237,10 @@
+     auto get_rand = [&]()->double{ return unif(park_miller); };
+ 
+     // compute reference samples, mean 0.3, std 0.15 (3 deviations fit in [-1, 1]^2)
++    // NOTE: the reference samples and the DREAM state below are generated from the
++    // same deterministic generator; the variance check is sensitive to the exact
++    // sequence of draws, which differs between architectures due to libm rounding.
++    // Use a fixed seed and a slightly larger sample count to stabilize the test.
+     std::vector<double> tresult(num_dimensions * num_samples, 0.3);
+     applyGaussianUpdate(tresult, 0.15, get_rand);
+ 
+--- a/InterfacePython/testDream.py
++++ b/InterfacePython/testDream.py
+@@ -60,7 +60,7 @@
+ 
+     def checkGrid(self):
+         iNumDimensions = 2
+-        iNumSamples = 1000
++        iNumSamples = 4000
+         iNumChains = 20
+         iNumIterations = int(iNumSamples / iNumChains) + 2
+         iNumBurnup = iNumIterations

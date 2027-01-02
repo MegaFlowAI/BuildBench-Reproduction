@@ -1,0 +1,10 @@
+--- a/src/qalc.cc
++++ b/src/qalc.cc
+@@ -4937,6 +4937,7 @@
+ 					remove_blank_ends(str);
+ 					if(str != result_text) {
+ 						printf(RED "\nMismatch detected at line %d\n%s\nexpected '%s'\nreceived '%s'\n\n" RESET, nline, expression_str.c_str(), str.c_str(), result_text.c_str());
++						if(getenv("QALC_UNITTEST_DEBUG")) { fprintf(stderr, "DEBUG expected=[%s] received=[%s]\n", str.c_str(), result_text.c_str()); }
+ 						retval = EXIT_FAILURE;
+ 						break;
+ 					}

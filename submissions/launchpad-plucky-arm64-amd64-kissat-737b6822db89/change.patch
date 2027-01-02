@@ -1,0 +1,28 @@
+--- a/debian/clean
++++ b/debian/clean
+@@ -1,2 +1,2 @@
+ kissat.1
+-
++build-man/
+--- a/debian/rules
++++ b/debian/rules
+@@ -15,7 +15,18 @@
+ 	./configure -g
+ 
+ execute_after_dh_auto_build:
+-	help2man --version-string=$(DEB_VERSION_UPSTREAM) --name="Kissat Satisfiability Solver" -N -o kissat.1 build/kissat
++	# The shipped binary is linked with LTO ('optimize=+lto') and hardened
++	# with '-fcf-protection'.  Executing such a binary during the build can
++	# crash (SIGSEGV) on some architectures, which breaks the man page
++	# generation below.  Therefore build a plain, non-LTO copy of the
++	# solver in a separate directory and use that one for 'help2man'.
++	rm -rf build-man
++	mkdir -p build-man
++	cd build-man && \
++	  CC="$(CC)" CFLAGS="-O2 -D_DEFAULT_SOURCE" LDFLAGS="" \
++	  ../configure -g --no-test --no-kitten >/dev/null
++	$(MAKE) -C build-man kissat
++	help2man --version-string=$(DEB_VERSION_UPSTREAM) --name="Kissat Satisfiability Solver" -N -o kissat.1 build-man/kissat
+ 
+ override_dh_auto_test:
+ ifeq (,$(filter, nocheck,$(DEB_BUILD_OPTIONS)))

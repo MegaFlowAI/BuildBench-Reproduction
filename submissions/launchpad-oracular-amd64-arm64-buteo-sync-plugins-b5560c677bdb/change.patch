@@ -1,0 +1,13 @@
+--- a/debian/buteo-syncfw-plugins.install
++++ b/debian/buteo-syncfw-plugins.install
+@@ -1,4 +1,4 @@
+ etc/buteo/plugins
+ etc/buteo/profiles
+ etc/buteo/xml
+-usr/lib/x86_64-linux-gnu/buteo-plugins-qt5
++usr/lib/*/buteo-plugins-qt5
+--- a/debian/libsyncmlcommon5-1.install
++++ b/debian/libsyncmlcommon5-1.install
+@@ -1 +1 @@
+-usr/lib/x86_64-linux-gnu/libsyncmlcommon5.so.*
++usr/lib/*/libsyncmlcommon5.so.*

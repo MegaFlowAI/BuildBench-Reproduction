@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,5 +4,10 @@
+ DEB_DEFAULT_COMPILER = ghc
+ DEB_ENABLE_TESTS = yes
+ 
++# Ensure dynamic objects are compiled as position independent code so that
++# linking the shared library succeeds with the gold linker on x86_64.
++DEB_GHC_EXTRA_OPTS = -fPIC
++DEB_SETUP_CONFIGURE_ARGS += --ghc-option=-fPIC
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk

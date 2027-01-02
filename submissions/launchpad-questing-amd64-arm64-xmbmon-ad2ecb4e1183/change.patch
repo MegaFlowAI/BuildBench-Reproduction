@@ -1,0 +1,116 @@
+--- a/io_cpu.h
++++ b/io_cpu.h
+@@ -1,7 +1,61 @@
+ #if !defined(__io_cpu_h__)
+ #define	__io_cpu_h__
+ 
+-#ifdef LINUX				/* LINUX */
++/*
++ * Direct port I/O (inb/outb and iopl()) is only available on x86.
++ * On other architectures the hardware monitor chips cannot be accessed
++ * through I/O ports at all, so provide stubs which make every access
++ * fail cleanly instead of breaking the build.
++ */
++#if defined(__i386__) || defined(__x86_64__) || defined(__i386) || defined(__x86_64)
++#define HAVE_PORT_IO 1
++#endif
++
++#ifndef HAVE_PORT_IO
++
++#define   SET_IOPL()	(-1)
++#define RESET_IOPL()	((void)0)
++
++static __inline__ unsigned char
++my_inb(unsigned short port)
++{
++	(void)port;
++	return (unsigned char)0xFF;
++}
++
++static __inline__ unsigned short
++my_inw(unsigned short port)
++{
++	(void)port;
++	return (unsigned short)0xFFFF;
++}
++
++static __inline__ unsigned int
++my_inl(unsigned short port)
++{
++	(void)port;
++	return (unsigned int)0xFFFFFFFF;
++}
++
++static __inline__ void
++my_outb(unsigned short port, unsigned char val)
++{
++	(void)port; (void)val;
++}
++
++static __inline__ void
++my_outw(unsigned short port, unsigned short val)
++{
++	(void)port; (void)val;
++}
++
++static __inline__ void
++my_outl(unsigned short port, unsigned int val)
++{
++	(void)port; (void)val;
++}
++
++#elif defined(LINUX)			/* LINUX */
+ #include <sys/io.h>
+ #define   SET_IOPL()	iopl(3)
+ #define RESET_IOPL()	iopl(0)
+@@ -29,6 +83,8 @@
+ #endif
+ 
+ extern int iopl_counter;
++
++#ifdef HAVE_PORT_IO
+ 
+ /*
+  * These assume GCC is being used with GAS.
+@@ -76,6 +132,8 @@
+ 	__asm__ __volatile__("outl %0,%1" : : "a" (val), "d" (port));
+ }
+ 
++#endif	/* HAVE_PORT_IO */
++
+ #define INb(x)	my_inb((x))
+ #define INw(x)	my_inw((x))
+ #define INl(x)	my_inl((x))
+--- a/smbuses.c
++++ b/smbuses.c
+@@ -22,6 +22,11 @@
+ {
+ 	int n;
+ 
++#ifndef HAVE_PORT_IO
++	/* No port I/O on this architecture: no SMBus chipset can be probed. */
++	*viahwm_base = *smb_base = 0;
++	return -1;
++#else
+ 	n = pci_pm_smb_prob(viahwm_base, smb_base);
+ #if !defined(LINUX) && defined(HAVE_SMBUS) && defined(SMBUS_IOCTL)
+ 	return n;
+@@ -40,6 +45,7 @@
+ 
+ 	return n;
+ #endif
++#endif	/* HAVE_PORT_IO */
+ }
+ 
+ /*	Blacklist slave addresses
+@@ -61,6 +67,10 @@
+ 	if (smb_chipset <= 0)
+ 		return 0;
+ 
++#ifndef HAVE_PORT_IO
++	/* No port I/O on this architecture. */
++	return 0;
++#else
+ #if !defined(LINUX) && defined(HAVE_SMBUS) && defined(SMBUS_IOCTL)
+ 	readB = smbioctl_readB;
+ #else
