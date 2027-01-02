@@ -49,6 +49,7 @@ jobs:
       matrix: ${{ steps.cases.outputs.matrix }}
       rebuilds: ${{ steps.cases.outputs.rebuilds }}
       has_rebuilds: ${{ steps.cases.outputs.has_rebuilds }}
+      gcc_parts: ${{ steps.cases.outputs.gcc_parts }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -65,7 +66,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m unittest discover -s tests -v
-          for script in scripts/run_frozen_case.sh scripts/prepare_go_test_runtime.sh scripts/rebuild_pins.sh; do
+          for script in scripts/run_frozen_case.sh scripts/prepare_go_test_runtime.sh scripts/rebuild_pins.sh scripts/gcc_checks.sh; do
             bash -n "$script"
           done
           matrix=$(python3 scripts/select_cases.py "$SELECTION" "$RUNNER_UBUNTU" "$RUNTIME_PROFILE" "$BUILD_SIDE")
@@ -87,13 +88,79 @@ jobs:
               then .[0] else error("conflicting rebuild profiles") end) | {include: .}' <<< "$matrix")
           printf 'rebuilds=%s\n' "$rebuilds" >> "$GITHUB_OUTPUT"
           printf 'has_rebuilds=%s\n' "$(jq '.include | length > 0' <<< "$rebuilds")" >> "$GITHUB_OUTPUT"
+          if [[ "$BUILD_SIDE" == source && -z "$SOURCE_RUN" && -z "$REBUILD_RUN" ]] &&
+              jq -e 'any(.include[]; .recipe == "gcc14plucky10")' <<< "$rebuilds" >/dev/null; then
+            echo "gcc_parts=$(python3 scripts/gcc_checks.py matrix)" >> "$GITHUB_OUTPUT"
+          fi
+  gcc_compile:
+    needs: select
+    if: needs.select.outputs.gcc_parts != ''
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 120
+    outputs:
+      tree: ${{ steps.compiler.outputs.tree }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: compiler
+        env:
+          GCC_CHECK_PART: compile
+        run: bash scripts/rebuild_pins.sh gcc14plucky10 "$RUNNER_TEMP/gcc-tree"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gcc-tree-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/gcc-tree/tree.tar.zst
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+  gcc_check:
+    needs: [select, gcc_compile]
+    if: needs.gcc_compile.result == 'success'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(needs.select.outputs.gcc_parts || '[]') }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: gcc-tree-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/gcc-tree
+      - name: 复用同一份编译器并执行分组自测
+        env:
+          GCC_CHECK_PART: ${{ matrix.part }}
+          GCC_TREE_SHA: ${{ needs.gcc_compile.outputs.tree }}
+        run: |
+          bash scripts/rebuild_pins.sh gcc14plucky10 "$RUNNER_TEMP/candidate"
+          python3 scripts/gcc_checks.py collect "$RUNNER_TEMP/candidate/checks" "$GCC_CHECK_PART"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gcc-check-${{ github.run_attempt }}-${{ matrix.part }}
+          path: ${{ runner.temp }}/candidate/checks
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: matrix.part == 'core-standard'
+        with:
+          name: gcc-candidate-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/candidate/*
+            !${{ runner.temp }}/candidate/checks
+          retention-days: 1
+          if-no-files-found: error
   rebuild:
     name: rebuild (${{ matrix.recipe }}, ${{ matrix.runner }})
     permissions:
       contents: read
       actions: read
-    needs: select
-    if: inputs.side == 'source' && inputs.source_run == '' && needs.select.outputs.has_rebuilds == 'true'
+    needs: [select, gcc_compile, gcc_check]
+    if: "!cancelled() && needs.select.result == 'success' && inputs.side == 'source' && inputs.source_run == '' && needs.select.outputs.has_rebuilds == 'true'"
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.select.outputs.rebuilds) }}
@@ -104,11 +171,29 @@ jobs:
         with:
           persist-credentials: false
       - name: 核验 Ubuntu 源包并重建缺失的同版原生依赖
-        if: inputs.rebuild_run == ''
+        if: inputs.rebuild_run == '' && matrix.recipe != 'gcc14plucky10'
         env:
           RECIPE: ${{ matrix.recipe }}
           REBUILD_PROFILE: ${{ matrix.profile }}
         run: bash scripts/rebuild_pins.sh "$RECIPE" "$RUNNER_TEMP/rebuilt-pins"
+      - name: 核验所有 GCC 自测分组和实装工具
+        if: inputs.rebuild_run == '' && matrix.recipe == 'gcc14plucky10'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECKS: ${{ needs.gcc_check.result }}
+          TREE: ${{ needs.gcc_compile.outputs.tree }}
+        run: |
+          set -euo pipefail
+          [[ "$CHECKS" == success ]]
+          for part in $(python3 scripts/gcc_checks.py matrix | jq -r '.[]'); do
+            gh run download "$GITHUB_RUN_ID" -n "gcc-check-$GITHUB_RUN_ATTEMPT-$part" -D "$RUNNER_TEMP/proof/$part"
+          done
+          python3 scripts/gcc_checks.py verify "$RUNNER_TEMP/proof" "$TREE" > "$RUNNER_TEMP/gcc-checks.json"
+          gh run download "$GITHUB_RUN_ID" -n "gcc-candidate-$GITHUB_RUN_ATTEMPT" -D "$RUNNER_TEMP/rebuilt-pins"
+          cp "$RUNNER_TEMP/gcc-checks.json" "$RUNNER_TEMP/rebuilt-pins/"
+          cd "$RUNNER_TEMP/rebuilt-pins"
+          sha256sum --strict -c packages.sha256
+          cmp "$RUNNER_TEMP/proof/core-standard/build-packages.tsv" build-packages.tsv
       - uses: actions/setup-python@v6
         if: inputs.rebuild_run != '' && startsWith(matrix.runner, 'ubuntu-22.04')
         with:

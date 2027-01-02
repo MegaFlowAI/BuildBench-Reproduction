@@ -31,7 +31,7 @@ if [[ ${REBUILD_PROFILE:-} == paired-builder-rebuild || ${REBUILD_PROFILE:-} == 
     control=default
 fi
 case "$arch:$source:$control" in
-    arm64:gcc-12:native-gcc12-c-cxx|arm64:gcc-14:native-gcc14-c-cxx|arm64:gcc-14:native-gcc14-j4-c-cxx) ;;
+    arm64:gcc-12:native-gcc12-c-cxx|arm64:gcc-14:native-gcc14-c-cxx|arm64:gcc-14:native-gcc14-matrix-c-cxx) ;;
     *:*:default|arm64:libunwind:-mno-outline-atomics|arm64:rocm-hipamd:-D__HIP_ENABLE_PCH=OFF|arm64:gcc-mingw-w64:strip-target-mbranch-protection-none) ;;
     *) echo "Unexpected dependency compiler control" >&2; exit 1 ;;
 esac
@@ -39,6 +39,19 @@ keyring=/usr/share/keyrings/ubuntu-archive-keyring.gpg
 mkdir -p "$out"
 tmp=$(mktemp -d)
 python3 scripts/rebuild_pins.py "$recipe" "$tmp/inputs" "${REBUILD_PROFILE:-}"
+part=${GCC_CHECK_PART:-none}
+if [[ "$control" == native-gcc14-matrix-c-cxx ]]; then
+    [[ "$part" == compile || "$part" =~ ^(core|c|cxx)-(standard|ssp)$ ]]
+    cp scripts/gcc_checks.sh "$tmp/inputs/"
+    python3 scripts/gcc_checks.py drivers > "$tmp/inputs/vector-drivers"
+    if [[ "$part" != compile ]]; then
+        [[ "$GCC_TREE_SHA" =~ ^[a-f0-9]{64}$ ]]
+        echo "$GCC_TREE_SHA  $RUNNER_TEMP/gcc-tree/tree.tar.zst" | sha256sum -c -
+        cp "$RUNNER_TEMP/gcc-tree/tree.tar.zst" "$tmp/inputs/"
+    fi
+else
+    [[ "$part" == none ]]
+fi
 if [[ "$proposed" != none ]]; then
     printf 'deb %s %s main universe\n' "$snapshot" "$proposed" > "$tmp/inputs/proposed.list"
 fi
@@ -71,6 +84,7 @@ if [[ "$2" == native-gcc*-c-cxx ]]; then
     # The fixincludes check uses autogen even when only the native
     # frontends are requested. It is absent in the minimal buildd image.
     apt-get -y --no-install-recommends install autogen gdb expect
+    if [[ "$4" != none ]]; then apt-get -y --no-install-recommends install zstd; fi
     autogen --version
 fi
 if [[ -f proposed.pins ]]; then
@@ -83,7 +97,9 @@ fi
 useradd -m builder
 dpkg-query -W > /var/lib/build-packages.tsv
 (. /etc/os-release; printf '%s\n' "$VERSION_CODENAME"; gcc -dumpfullversion) > /var/lib/actual-builder.txt
-cp -- *.dsc *.tar.* /home/builder/
+for file in *.dsc *.tar.*; do
+    if [[ "$file" != tree.tar.zst ]]; then cp -- "$file" /home/builder/; fi
+done
 if [[ "$2" == native-gcc*-c-cxx ]]; then
     # GCC checks expect as the ordinary user before configure. Keep both
     # ends of each PTY in a private devpts instance inside the builder.
@@ -116,7 +132,11 @@ if [[ "$2" == native-gcc*-c-cxx ]]; then
 fi
 runuser -u builder -- bash -ec '
     cd "$HOME"
-    dpkg-source -x ./*.dsc src
+    if [[ "$3" == none || "$3" == compile ]]; then
+        dpkg-source -x ./*.dsc src
+    else
+        tar --zstd -xf /tmp/inputs/tree.tar.zst
+    fi
     cd src
     if [[ "$2" == -mno-outline-atomics ]]; then
         # Inline atomics in this dependency only. The evaluated project runs in a separate job.
@@ -127,13 +147,6 @@ runuser -u builder -- bash -ec '
         # Keep checks enabled. Only C, C++ and their runtimes feed these builds.
         export DEB_BUILD_OPTIONS="nostrap nolang=ada,go,d,fortran,objc,m2,jit nonvptx nogcn"
         echo "$2 dependency build options: $DEB_BUILD_OPTIONS"
-        if [[ "$2" == native-gcc14-j4-c-cxx ]]; then
-            # gcc-14 debian/rules.defs:110 forces ARM64 tests to -j1 for
-            # buildd debugging. Keep the check target and every test board.
-            [[ "$1" == 4 ]]
-            export MAKEFLAGS="NJOBS_TESTS=-j4"
-            echo "GCC test parallelism: $MAKEFLAGS"
-        fi
         export DEBUGINFOD_URLS=""
         # DejaGNU buffers the test summaries. Retain progress if a runner
         # reaches its limit, without terminating or replacing any test.
@@ -179,6 +192,10 @@ runuser -u builder -- bash -ec '
         export CMAKE_TOOLCHAIN_FILE="$HOME/hip-options.cmake"
         echo "set(__HIP_ENABLE_PCH OFF CACHE BOOL \"Build without embedded device PCH\")" > "$CMAKE_TOOLCHAIN_FILE"
     fi
+    if [[ "$3" != none ]]; then
+        bash /tmp/inputs/gcc_checks.sh "$3"
+        exit 0
+    fi
     if dpkg-buildpackage -B -us -uc -j"$1"; then
         :
     else
@@ -194,7 +211,7 @@ runuser -u builder -- bash -ec '
     if [[ "$2" == -D__HIP_ENABLE_PCH=OFF ]]; then
         grep -Fx "__HIP_ENABLE_PCH:BOOL=OFF" obj-aarch64-linux-gnu/CMakeCache.txt
     fi
-' -- "$1" "$2"
+' -- "$1" "$2" "$4"
 SH
 builder=(mmdebstrap)
 include=ca-certificates,fakeroot,passwd,util-linux
@@ -210,8 +227,17 @@ sudo "${builder[@]}" --variant=buildd --include="$include" \
     --components=main,universe --architectures="$arch" --keyring="$keyring" \
     --aptopt='Acquire::Retries "4"' --aptopt='Acquire::Languages "none"' \
     --customize-hook="copy-in $tmp/inputs /tmp" \
-    --customize-hook="$enter bash /tmp/inputs/build.sh $jobs $control $proposed" \
+    --customize-hook="$enter bash /tmp/inputs/build.sh $jobs $control $proposed $part" \
     "$suite" "$tmp/root" "$snapshot"
+if [[ "$part" == compile ]]; then
+    sudo cp root/home/builder/tree.tar.zst "$out/"
+    sha256sum "$out/tree.tar.zst" | awk '{print "tree=" $1}' >> "$GITHUB_OUTPUT"
+    exit 0
+elif [[ "$part" != none ]]; then
+    sudo cp -r root/home/builder/checks "$out/"
+    printf '%s\n' "$GCC_TREE_SHA" | sudo tee "$out/checks/tree.sha256" >/dev/null
+    if [[ "$part" != core-standard ]]; then exit 0; fi
+fi
 sudo cp root/var/lib/{build-packages.tsv,actual-builder.txt} "root/home/builder/${source}_${version}_${arch}."{buildinfo,changes} "$out/"
 while read -r name; do
     sudo cp "root/home/builder/${name}_${binary_version}_${arch}.deb" "$out/"
