@@ -1,0 +1,45 @@
+--- a/src/libmaus2/arch/CacheLineSize.cpp
++++ b/src/libmaus2/arch/CacheLineSize.cpp
+@@ -47,9 +47,21 @@
+ 	fp = fopen("/sys/devices/system/cpu/cpu0/cache/index0/coherency_line_size", "r");
+ 	uint64_t i = 0;
+ 	if(fp){
+-		fscanf(fp, "%d", &i);
++		if ( fscanf(fp, "%lu", &i) != 1 )
++			i = 0;
+ 		fclose(fp);
+ 	}
++
++	/*
++	 * The value obtained from sysfs may be missing or unusable (e.g. when
++	 * /sys is not mounted or not readable, as is frequently the case in
++	 * build sandboxes). The value is used as an alignment for aligned
++	 * allocation, so it has to be a power of two and a multiple of the
++	 * pointer size. Fall back to a conservative default otherwise.
++	 */
++	if ( i < sizeof(void *) || (i & (i-1)) != 0 || (i % sizeof(void *)) != 0 )
++		i = 64;
++
+ 	return i;
+ }
+ #elif defined(_WIN32)
+@@ -114,11 +126,17 @@
+ 
+ 	if ( ! cachelinesizeinitcomplete.load() )
+ 	{
+-		cachelinesize.store(getCacheLineSizeLocal());
++		uint64_t const v = getCacheLineSizeLocal();
++		/* guard against unusable values (0, non power of two, ...) */
++		cachelinesize.store(
++			( v >= sizeof(void *) && (v & (v-1)) == 0 && (v % sizeof(void *)) == 0 )
++				? static_cast<unsigned int>(v)
++				: 64u
++		);
+ 		cachelinesizeinitcomplete.store(1);
+ 	}
+ 
+ 	std::size_t const lcachelinesize = cachelinesize.load();
+ 
+-	return lcachelinesize;
++	return lcachelinesize ? lcachelinesize : 64;
+ }

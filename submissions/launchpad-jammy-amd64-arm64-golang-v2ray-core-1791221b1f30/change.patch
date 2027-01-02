@@ -1,0 +1,12 @@
+--- a/transport/internet/headers/http/http_test.go
++++ b/transport/internet/headers/http/http_test.go
+@@ -70,6 +70,9 @@
+ 	if err != nil && !(strings.HasPrefix(err.Error(), "invalid") || strings.HasPrefix(err.Error(), "malformed")) {
+ 		t.Error("unknown error ", err)
+ 	}
++	// A nil error is acceptable here: the header ending may be detected within
++	// the buffer, in which case Read returns (nil, nil). Guard against
++	// dereferencing a nil error above.
+ }
+ 
+ func TestConnection(t *testing.T) {

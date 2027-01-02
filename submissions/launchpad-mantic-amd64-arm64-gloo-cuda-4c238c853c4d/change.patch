@@ -1,0 +1,31 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,9 +3,16 @@
+ export DEB_CXXFLAGS_MAINT_APPEND = -lpthread
+ export DEB_LDFLAGS_MAINT_APPEND  = -Wl,--as-needed
+ #export DPKG_GENSYMBOLS_CHECK_LEVEL = 0
+-ifneq (,$(shell command -v nvcc))
+-export CC = cuda-gcc
+-export CXX = cuda-g++
++# The CUDA toolkit (nvcc/cudafe++) cannot parse the glibc vector headers
++# (bits/math-vector.h, SVE/NEON types) on non-x86 architectures, so the
++# CUDA enabled build is only attempted on amd64.  On other architectures
++# fall back to the plain CPU build.
++ifneq (,$(filter amd64,$(DEB_HOST_ARCH)))
++  ifneq (,$(shell command -v nvcc))
++    export CC = cuda-gcc
++    export CXX = cuda-g++
++    GLOO_WITH_CUDA = 1
++  endif
+ endif
+ 
+ %:
+@@ -14,7 +21,7 @@
+ override_dh_auto_configure:
+ 	mkdir third-party
+ 	cd third-party; ln -s /usr/src/googletest googletest
+-ifneq (,$(shell command -v nvcc))
++ifneq (,$(GLOO_WITH_CUDA))
+ 	# CUDA
+ 	dh_auto_configure -- \
+ 		-DCMAKE_BUILD_TYPE=RelWithDebInfo \

@@ -1,0 +1,138 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,6 +1,10 @@
+ #!/usr/bin/make -f
+ 
+-ifneq (,$(filter $(DEB_HOST_ARCH), armel armhf))
++# The x86-only port I/O helpers in src/RawImp.c are guarded at compile time,
++# but keep the implicit-function-declaration workaround for all non-x86
++# architectures where <sys/io.h> is unavailable.
++ifneq (,$(filter $(DEB_HOST_ARCH), amd64 i386 x32))
++else
+ export DEB_CFLAGS_MAINT_STRIP = -Werror=implicit-function-declaration
+ endif
+ 
+--- a/src/RawImp.c
++++ b/src/RawImp.c
+@@ -77,6 +77,7 @@
+ #include <errno.h>
+ #if defined (__amd64__) || defined(__i386__)
+ #include <sys/io.h>
++#define RXTX_HAVE_PORT_IO 1
+ #endif
+ #include <sys/ioctl.h>
+ #include <sys/param.h>
+@@ -128,10 +129,16 @@
+ 	jint ciAddress 
+ 	)
+ {
++#ifdef RXTX_HAVE_PORT_IO
+ 	if(ioperm(ciAddress, 3, 1))
+ 		goto fail;
+ 	return (0);
+ fail:
++#else
++	/* Direct port I/O is only available on x86; report it as unsupported. */
++	(void) ciAddress;
++	errno = ENOSYS;
++#endif
+ 	throw_java_exception( env, IO_EXCEPTION, "open", strerror( errno ) );
+ 	return -1;
+ }
+@@ -149,10 +156,15 @@
+ {
+ 	int ciAddress = get_java_var( env, jobj,"ciAddress","I" );
+ 
++#ifdef RXTX_HAVE_PORT_IO
+ 	if(ioperm(ciAddress, 3, 0))
+ 		goto fail;
+ 	return(0);
+ fail:
++#else
++	(void) ciAddress;
++	errno = ENOSYS;
++#endif
+ 	throw_java_exception( env, IO_EXCEPTION, "close", "failed" );
+ 	return -1;
+ }
+@@ -168,7 +180,13 @@
+ JNIEXPORT jint JNICALL Java_Bus_read8
+   (JNIEnv * env, jobject poObj, jint piPort)
+ {
++#ifdef RXTX_HAVE_PORT_IO
+ 	return (jint) inb((unsigned) piPort);
++#else
++	/* Direct port I/O is only available on x86. */
++	(void) env; (void) poObj; (void) piPort;
++	return -1;
++#endif
+ }
+ 
+ /*----------------------------------------------------------
+@@ -182,7 +200,12 @@
+ JNIEXPORT void JNICALL Java_Bus_write8
+   (JNIEnv * env, jobject poObj, jint piData, jint piPort)
+ {
++#ifdef RXTX_HAVE_PORT_IO
+ 	outb((unsigned char) piData ,(unsigned) piPort);
++#else
++	/* Direct port I/O is only available on x86. */
++	(void) env; (void) poObj; (void) piData; (void) piPort;
++#endif
+ }
+ 
+ /*----------------------------------------------------------
+@@ -196,7 +219,13 @@
+ JNIEXPORT jint JNICALL Java_Bus_read16
+   (JNIEnv * env, jobject poObj, jint piPort)
+ {
++#ifdef RXTX_HAVE_PORT_IO
+ 	return (jint) inw((unsigned) piPort);
++#else
++	/* Direct port I/O is only available on x86. */
++	(void) env; (void) poObj; (void) piPort;
++	return -1;
++#endif
+ }
+ /*----------------------------------------------------------
+ RawPort.Java_Bus_write16
+@@ -209,7 +238,12 @@
+ JNIEXPORT void JNICALL Java_Bus_write16
+   (JNIEnv * env, jobject poObj, jint piPort, jint piData)
+ {
++#ifdef RXTX_HAVE_PORT_IO
+ 	outb((unsigned short) piData ,(unsigned) piPort);
++#else
++	/* Direct port I/O is only available on x86. */
++	(void) env; (void) poObj; (void) piData; (void) piPort;
++#endif
+ }
+ 
+ /*----------------------------------------------------------
+@@ -223,7 +257,13 @@
+ JNIEXPORT jint JNICALL Java_Bus_read32
+   (JNIEnv * env, jobject poObj, jint piPort)
+ {
++#ifdef RXTX_HAVE_PORT_IO
+ 	return (jint) inl((unsigned) piPort);
++#else
++	/* Direct port I/O is only available on x86. */
++	(void) env; (void) poObj; (void) piPort;
++	return -1;
++#endif
+ }
+ 
+ 
+@@ -239,7 +279,12 @@
+ JNIEXPORT void JNICALL Java_Bus_write32
+   (JNIEnv * env, jobject poObj, jint piPort, jint piData)
+ {
++#ifdef RXTX_HAVE_PORT_IO
+ 	outl((unsigned) piData ,(unsigned) piPort);
++#else
++	/* Direct port I/O is only available on x86. */
++	(void) env; (void) poObj; (void) piData; (void) piPort;
++#endif
+ }
+ 
+ /* these need implementation or stumping.  Happy coding */

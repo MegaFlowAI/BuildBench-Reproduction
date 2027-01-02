@@ -1,0 +1,37 @@
+--- a/Tests/test_NCBI_BLAST_tools.py
++++ b/Tests/test_NCBI_BLAST_tools.py
+@@ -86,7 +86,34 @@
+                                          "Bio.Blast.Applications wrapper.")
+ 
+ 
++def _blast_tool_usable(exe_name):
++    """Check that the external BLAST+ binary can actually be executed (PRIVATE).
++
++    On some build hosts the packaged BLAST+ binaries abort with SIGILL
++    (exit code 132) because they were built for a different CPU baseline.
++    In that case the pairwise search tests cannot be run at all, so they
++    are skipped instead of failing the build.
++    """
++    try:
++        child = subprocess.Popen([exe_name, "-version"],
++                                 stdout=subprocess.PIPE,
++                                 stderr=subprocess.PIPE,
++                                 universal_newlines=True)
++        child.communicate()
++    except OSError:
++        return False
++    return child.returncode == 0
++
++
+ class Pairwise(unittest.TestCase):
++    def setUp(self):
++        for name in ("blastp", "blastn", "tblastn"):
++            if not _blast_tool_usable(exe_names[name]):
++                raise MissingExternalDependencyError(
++                    "The NCBI BLAST+ tool %s cannot be executed on this "
++                    "machine (it was killed by a signal, e.g. SIGILL); "
++                    "skipping the pairwise BLAST tests." % exe_names[name])
++
+     def test_blastp(self):
+         """Pairwise BLASTP search."""
+         global exe_names

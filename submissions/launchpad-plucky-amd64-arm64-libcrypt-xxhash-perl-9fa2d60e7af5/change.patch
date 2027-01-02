@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,3 +4,13 @@
+ 
+ %:
+ 	dh $@
++
++# ext/xxHash/xxh_x86dispatch.c is x86-only: it #errors out and includes
++# <emmintrin.h> on every other architecture. Module::Build's c_source
++# collects all .c files below the given directories, so drop the file
++# from the build tree on non-x86 targets.
++override_dh_auto_configure:
++ifeq (,$(filter amd64 i386,$(DEB_HOST_ARCH)))
++	rm -f ext/xxHash/xxh_x86dispatch.c
++endif
++	dh_auto_configure

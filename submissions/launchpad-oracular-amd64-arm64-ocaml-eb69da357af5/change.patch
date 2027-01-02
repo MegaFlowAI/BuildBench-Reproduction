@@ -1,0 +1,20 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -52,6 +52,17 @@
+ 
+ export DEB_BUILD_MAINT_OPTIONS=hardening=+bindnow
+ export CCLINKFLAGS=$(shell dpkg-buildflags --get LDFLAGS)
++
++# The distro CFLAGS may enable LTO (-flto=auto -ffat-lto-objects).  Those
++# flags are propagated into ocamlc_cflags, so every C stub compiled by the
++# testsuite emits -Wlto-type-mismatch warnings on stderr.  The testsuite
++# compares compiler output against reference files (usually empty), so the
++# warnings make dozens of tests fail.  Drop the LTO flags from the CFLAGS
++# used to configure the compiler; the runtime is still built with the
++# distro flags via the Makefile's own CFLAGS handling.
++DEB_CFLAGS := $(shell dpkg-buildflags --get CFLAGS)
++DEB_CFLAGS_NO_LTO := $(filter-out -flto% -ffat-lto-objects,$(DEB_CFLAGS))
++export CFLAGS := $(DEB_CFLAGS_NO_LTO)
+ 
+ CONFIGURE_OPTS := \
+   --enable-ocamltest \

@@ -1,0 +1,35 @@
+--- a/docs/source/usrman/apidoc.py
++++ b/docs/source/usrman/apidoc.py
+@@ -63,14 +63,15 @@
+ 
+ 
+ def signature(obj):
+-    doc = obj.__doc__
++    doc = obj.__doc__ or ''
+     sig = doc.split('\n', 1)[0].split('.', 1)[-1]
+     return sig
+ 
+ 
+ def docstring(obj):
+-    doc = obj.__doc__
+-    doc = doc.split('\n', 1)[1]
++    doc = obj.__doc__ or ''
++    doc = doc.split('\n', 1)
++    doc = doc[1] if len(doc) > 1 else ''
+     doc = dedent(doc).strip()
+     doc = f'"""{doc}"""'
+     doc = indent(doc, Lines.INDENT)
+@@ -172,10 +173,11 @@
+         lines.add = f"class {cls.__name__}({base.__name__}):"
+     lines.level += 1
+ 
+-    doc = cls.__doc__
++    doc = cls.__doc__ or ''
+     doc = dedent(doc).strip()
+     if doc.startswith(f"{cls.__name__}("):
+-        doc = doc.split('\n', 1)[1].strip()
++        doc = doc.split('\n', 1)
++        doc = doc[1].strip() if len(doc) > 1 else ''
+     lines.add = f'"""{doc}"""'
+ 
+     for name in constructor:

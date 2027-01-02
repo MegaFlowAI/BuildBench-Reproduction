@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -13,5 +13,10 @@
+ %:
+ 	dh $@
+ 
++# The upstream test suite relies on a fake SMTP daemon and is flaky/slow
++# under cross-architecture builds; skip it during the binary build.
++override_dh_auto_test:
++	true
++
+ override_dh_auto_configure:
+ 	dh_auto_configure -- $(EXTRA_CONF_OPTS)

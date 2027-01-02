@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -41,8 +41,11 @@
+ 	dh $@
+ 
+ override_dh_auto_test:
++	# RocksDB's ColumnFamilySet destructor assertion (`last_ref`) is flaky
++	# under the parallel test harness; run the tests serially to avoid
++	# concurrent column-family teardown.
+ 	 dh_auto_test --buildsystem rust -- -- $(addprefix --skip ,$(TEST_BROKEN)) \
+-	 $(if $(DEB_SUITE_EXP),|| true)
++	 --test-threads=1 $(if $(DEB_SUITE_EXP),|| true)
+ 
+ execute_after_dh_auto_install-arch:
+ 	cp target/*/*/build/oxigraph-cli-*/out/complete/oxigraph.bash debian/bash-completion

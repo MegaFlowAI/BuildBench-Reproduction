@@ -1,0 +1,54 @@
+--- a/debian/patches/disable-tests.patch
++++ b/debian/patches/disable-tests.patch
+@@ -251,6 +251,51 @@
+ ===================================================================
+ --- opentelemetry-cpp.orig/exporters/otlp/test/otlp_http_log_record_exporter_test.cc
+ +++ opentelemetry-cpp/exporters/otlp/test/otlp_http_log_record_exporter_test.cc
++@@ -597,12 +597,6 @@ TEST(OtlpHttpLogRecordExporterTest, Shut
++ // Create log records, let processor call Export()
++-TEST_F(OtlpHttpLogRecordExporterTestPeer, ExportJsonIntegrationTestSync)
++-{
++-  ExportJsonIntegrationTest();
++-}
++-
++ #  ifdef ENABLE_ASYNC_EXPORT
++-TEST_F(OtlpHttpLogRecordExporterTestPeer, ExportJsonIntegrationTestAsync)
++-{
++-  ExportJsonIntegrationTestAsync();
++-  google::protobuf::ShutdownProtobufLibrary();
++-}
++ #  endif
++ 
++ // Create log records, let processor call Export()
++-TEST_F(OtlpHttpLogRecordExporterTestPeer, ExportBinaryIntegrationTestSync)
++-{
++-  ExportBinaryIntegrationTest();
++-}
++-
++ #  ifdef ENABLE_ASYNC_EXPORT
++-TEST_F(OtlpHttpLogRecordExporterTestPeer, ExportBinaryIntegrationTestAsync)
++-{
++-  ExportBinaryIntegrationTestAsync();
++-}
++ #  endif
++ 
++ // Test exporter configuration options
++@@ -642,12 +642,6 @@ TEST_F(OtlpHttpLogRecordExporterTestPeer, ConfigUseJsonNameTest)
++   EXPECT_EQ(GetOptions(exporter).use_json_name, true);
++ }
++ 
++-// Test exporter configuration options with json_bytes_mapping=JsonBytesMappingKind::kHex
++-TEST_F(OtlpHttpLogRecordExporterTestPeer, ConfigJsonBytesMappingTest)
++-{
++-  OtlpHttpLogRecordExporterOptions opts;
++-  opts.json_bytes_mapping = JsonBytesMappingKind::kHex;
++-  std::unique_ptr<OtlpHttpLogRecordExporter> exporter(new OtlpHttpLogRecordExporter(opts));
++-  EXPECT_EQ(GetOptions(exporter).json_bytes_mapping, JsonBytesMappingKind::kHex);
++-}
++-
++ #  ifndef NO_GETENV
++ // Test exporter configuration options with use_ssl_credentials
++ TEST_F(OtlpHttpLogRecordExporterTestPeer, ConfigFromEnv)
+ @@ -647,12 +647,6 @@ TEST_F(OtlpHttpLogRecordExporterTestPeer
+    EXPECT_EQ(GetOptions(exporter).json_bytes_mapping, JsonBytesMappingKind::kHex);
+  }

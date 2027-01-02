@@ -1,0 +1,19 @@
+--- a/src/io-sim.c
++++ b/src/io-sim.c
+@@ -518,8 +518,14 @@
+ 		      || 0 == sp->bytes_per_line))
+ 		return TRUE;
+ 
+-	samples_per_line = sp->bytes_per_line;
+-	padding = 0;
++	/* In libzvbi 0.2.x bytes_per_line is the stride in bytes, not
++	   the number of samples.  The noise is added to the luma
++	   samples only, so use the sample count here. */
++	samples_per_line = SAMPLES_PER_LINE (sp);
++	if (unlikely (0 == samples_per_line))
++		return TRUE;
++
++	padding = sp->bytes_per_line - samples_per_line;
+ #else
+ 	if (unlikely (0 == amplitude
+ 		      || 0 == n_lines

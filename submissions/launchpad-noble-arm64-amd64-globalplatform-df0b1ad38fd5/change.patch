@@ -1,0 +1,44 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,10 +5,7 @@
+ %:
+ 	dh $@ --builddirectory=.
+ 
+-# https://github.com/kaoh/globalplatform/issues/84
+-ifeq ($(filter arm64 armel armhf mips64el ppc64el s390x alpha ia64 ppc64, $(DEB_HOST_ARCH)),)
+ unittest = $(if $(filter nocheck,$(DEB_BUILD_OPTIONS)),,-DTESTING=ON)
+-endif
+ 
+ override_dh_auto_configure:
+ 	dh_auto_configure -- \
+--- a/globalplatform/cmake_modules/AddMockedTest.cmake
++++ b/globalplatform/cmake_modules/AddMockedTest.cmake
+@@ -41,6 +41,7 @@
+   CMAKE_PUSH_CHECK_STATE()
+   SET(CMAKE_REQUIRED_FLAGS "-Wl,--wrap=malloc")
+   CHECK_C_COMPILER_FLAG("" WRAP_SUPPORTED)
++  CMAKE_POP_CHECK_STATE()
+   IF(WRAP_SUPPORTED)
+     # create link flags for mocks
+     set(link_flags "")
+@@ -50,7 +51,6 @@
+   ELSE()
+ 	MESSAGE(WARNING "--wrap linker flag not supported, mocked test not supported.")
+   ENDIF()
+-  CMAKE_POP_CHECK_STATE()
+ 	
+   # define test
+   add_cmocka_test(${name}
+@@ -60,6 +60,12 @@
+                   LINK_LIBRARIES ${ADD_MOCKED_TEST_LINK_LIBRARIES}
+                   LINK_OPTIONS ${link_flags} ${ADD_MOCKED_TEST_LINK_OPTIONS})
+ 
++  # make sure the --wrap link options are really passed to the linker
++  # (LINK_FLAGS is a string property, so a list would be mangled)
++  if (link_flags)
++    set_property(TARGET ${name} APPEND_STRING PROPERTY LINK_FLAGS " ${link_flags}")
++  endif()
++
+   # allow using includes from src/ directory
+   target_include_directories(${name} PRIVATE ${CMAKE_SOURCE_DIR}/src)
+ endfunction(add_mocked_test)

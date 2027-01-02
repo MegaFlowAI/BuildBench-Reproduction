@@ -1,0 +1,35 @@
+--- a/build.rs
++++ b/build.rs
+@@ -21,6 +21,10 @@
+         .allowlist_file(".*/svn_.*.h")
+         .blocklist_type("apr_.*")
+         .derive_default(true)
++        // Emit `c_char` instead of a target-specific `i8`/`u8` so that the
++        // generated bindings match the hand-written FFI code on every
++        // architecture (c_char is i8 on x86_64 and u8 on aarch64).
++        .raw_line("pub use ::std::os::raw::c_char;")
+         .clang_args(
+             include_paths
+                 .iter()
+--- a/src/dirent.rs
++++ b/src/dirent.rs
+@@ -3,7 +3,7 @@
+ use crate::Error;
+ use apr::pool::Pooled;
+ 
+-pub struct Dirent<'a>(*const i8, std::marker::PhantomData<&'a ()>);
++pub struct Dirent<'a>(*const std::ffi::c_char, std::marker::PhantomData<&'a ()>);
+ 
+ impl ToString for Dirent<'_> {
+     fn to_string(&self) -> String {
+--- a/src/uri.rs
++++ b/src/uri.rs
+@@ -3,7 +3,7 @@
+ use crate::Error;
+ use apr::pool::Pooled;
+ 
+-pub struct Uri<'a>(*const i8, std::marker::PhantomData<&'a ()>);
++pub struct Uri<'a>(*const std::ffi::c_char, std::marker::PhantomData<&'a ()>);
+ 
+ impl ToString for Uri<'_> {
+     fn to_string(&self) -> String {

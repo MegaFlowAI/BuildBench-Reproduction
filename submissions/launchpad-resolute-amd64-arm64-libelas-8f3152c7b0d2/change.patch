@@ -1,0 +1,331 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -1,5 +1,5 @@
+ # project
+-cmake_minimum_required (VERSION 2.6)
++cmake_minimum_required (VERSION 3.5)
+ project (libelas)
+ 
+ # directories
+--- a/src/elas.cpp
++++ b/src/elas.cpp
+@@ -658,6 +658,7 @@
+   free(temp2);
+ }
+ 
++#if ELAS_USE_SSE
+ inline void Elas::Elas::updatePosteriorMinimum(__m128i* I2_block_addr,const int32_t &d,const int32_t &w,
+                                          const __m128i &xmm1,__m128i &xmm2,int32_t &val,int32_t &min_val,int32_t &min_d) {
+   xmm2 = _mm_load_si128(I2_block_addr);
+@@ -679,6 +680,32 @@
+     min_d   = d;
+   }
+ }
++#else
++// portable fallback: sum of absolute differences over the 16 byte descriptor
++inline void Elas::Elas::updatePosteriorMinimum(const uint8_t* I2_block_addr,const int32_t &d,const int32_t &w,
++                                         const uint8_t* I1_block_addr,int32_t &val,int32_t &min_val,int32_t &min_d) {
++  int32_t sum = 0;
++  for (int32_t i=0; i<16; i++)
++    sum += abs((int32_t)I1_block_addr[i]-(int32_t)I2_block_addr[i]);
++  val = sum+w;
++  if (val<min_val) {
++    min_val = val;
++    min_d   = d;
++  }
++}
++
++inline void Elas::Elas::updatePosteriorMinimum(const uint8_t* I2_block_addr,const int32_t &d,
++                                         const uint8_t* I1_block_addr,int32_t &val,int32_t &min_val,int32_t &min_d) {
++  int32_t sum = 0;
++  for (int32_t i=0; i<16; i++)
++    sum += abs((int32_t)I1_block_addr[i]-(int32_t)I2_block_addr[i]);
++  val = sum;
++  if (val<min_val) {
++    min_val = val;
++    min_d   = d;
++  }
++}
++#endif
+ 
+ inline void Elas::Elas::findMatch(int32_t &u,int32_t &v,float &plane_a,float &plane_b,float &plane_c,
+                             int32_t* disparity_grid,int32_t *grid_dims,uint8_t* I1_desc,uint8_t* I2_desc,
+@@ -734,6 +761,7 @@
+   int32_t d_curr, u_warp, val;
+   int32_t min_val = 10000;
+   int32_t min_d   = -1;
++#if ELAS_USE_SSE
+   __m128i xmm1    = _mm_load_si128((__m128i*)I1_block_addr);
+   __m128i xmm2;
+ 
+@@ -773,6 +801,44 @@
+       updatePosteriorMinimum((__m128i*)(I2_line_addr+16*u_warp),d_curr,valid?*(P+abs(d_curr-d_plane)):0,xmm1,xmm2,val,min_val,min_d);
+     }
+   }
++#else
++  // left image
++  if (!right_image) { 
++    for (int32_t i=0; i<num_grid; i++) {
++      d_curr = d_grid[i];
++      if (d_curr<d_plane_min || d_curr>d_plane_max) {
++        u_warp = u-d_curr;
++        if (u_warp<window_size || u_warp>=width-window_size)
++          continue;
++        updatePosteriorMinimum(I2_line_addr+16*u_warp,d_curr,I1_block_addr,val,min_val,min_d);
++      }
++    }
++    for (d_curr=d_plane_min; d_curr<=d_plane_max; d_curr++) {
++      u_warp = u-d_curr;
++      if (u_warp<window_size || u_warp>=width-window_size)
++        continue;
++      updatePosteriorMinimum(I2_line_addr+16*u_warp,d_curr,valid?*(P+abs(d_curr-d_plane)):0,I1_block_addr,val,min_val,min_d);
++    }
++    
++  // right image
++  } else {
++    for (int32_t i=0; i<num_grid; i++) {
++      d_curr = d_grid[i];
++      if (d_curr<d_plane_min || d_curr>d_plane_max) {
++        u_warp = u+d_curr;
++        if (u_warp<window_size || u_warp>=width-window_size)
++          continue;
++        updatePosteriorMinimum(I2_line_addr+16*u_warp,d_curr,I1_block_addr,val,min_val,min_d);
++      }
++    }
++    for (d_curr=d_plane_min; d_curr<=d_plane_max; d_curr++) {
++      u_warp = u+d_curr;
++      if (u_warp<window_size || u_warp>=width-window_size)
++        continue;
++      updatePosteriorMinimum(I2_line_addr+16*u_warp,d_curr,valid?*(P+abs(d_curr-d_plane)):0,I1_block_addr,val,min_val,min_d);
++    }
++  }
++#endif
+ 
+   // set disparity value
+   if (min_d>=0) *(D+d_addr) = min_d; // MAP value (min neg-Log probability)
+@@ -1308,16 +1374,20 @@
+     }
+   }
+   
++#if ELAS_USE_SSE
+   __m128 xconst0 = _mm_set1_ps(0);
+   __m128 xconst4 = _mm_set1_ps(4);
+   __m128 xval,xweight1,xweight2,xfactor1,xfactor2;
++#endif
+   
+   float *val     = (float *)_mm_malloc(8*sizeof(float),16);
+   float *weight  = (float*)_mm_malloc(4*sizeof(float),16);
+   float *factor  = (float*)_mm_malloc(4*sizeof(float),16);
+   
++#if ELAS_USE_SSE
+   // set absolute mask
+   __m128 xabsmask = _mm_set1_ps(0x7FFFFFFF);
++#endif
+   
+   // when doing subsampling: 4 pixel bilateral filter width
+   if (param.subsampling) {
+@@ -1336,6 +1406,7 @@
+         float val_curr = *(D_copy+v*D_width+(u-1));
+         val[u%4] = *(D_copy+v*D_width+u);
+ 
++#if ELAS_USE_SSE
+         xval     = _mm_load_ps(val);      
+         xweight1 = _mm_sub_ps(xval,_mm_set1_ps(val_curr));
+         xweight1 = _mm_and_ps(xweight1,xabsmask);
+@@ -1345,6 +1416,14 @@
+ 
+         _mm_store_ps(weight,xweight1);
+         _mm_store_ps(factor,xfactor1);
++#else
++        for (int32_t i=0; i<4; i++) {
++          float w = 4.0f-fabsf(val[i]-val_curr);
++          if (w<0.0f) w = 0.0f;
++          weight[i] = w;
++          factor[i] = val[i]*w;
++        }
++#endif
+ 
+         float weight_sum = weight[0]+weight[1]+weight[2]+weight[3];
+         float factor_sum = factor[0]+factor[1]+factor[2]+factor[3];
+@@ -1370,6 +1449,7 @@
+         float val_curr = *(D_tmp+(v-1)*D_width+u);
+         val[v%4] = *(D_tmp+v*D_width+u);
+ 
++#if ELAS_USE_SSE
+         xval     = _mm_load_ps(val);      
+         xweight1 = _mm_sub_ps(xval,_mm_set1_ps(val_curr));
+         xweight1 = _mm_and_ps(xweight1,xabsmask);
+@@ -1379,6 +1459,14 @@
+ 
+         _mm_store_ps(weight,xweight1);
+         _mm_store_ps(factor,xfactor1);
++#else
++        for (int32_t i=0; i<4; i++) {
++          float w = 4.0f-fabsf(val[i]-val_curr);
++          if (w<0.0f) w = 0.0f;
++          weight[i] = w;
++          factor[i] = val[i]*w;
++        }
++#endif
+ 
+         float weight_sum = weight[0]+weight[1]+weight[2]+weight[3];
+         float factor_sum = factor[0]+factor[1]+factor[2]+factor[3];
+@@ -1408,6 +1496,7 @@
+         float val_curr = *(D_copy+v*D_width+(u-3));
+         val[u%8] = *(D_copy+v*D_width+u);
+ 
++#if ELAS_USE_SSE
+         xval     = _mm_load_ps(val);      
+         xweight1 = _mm_sub_ps(xval,_mm_set1_ps(val_curr));
+         xweight1 = _mm_and_ps(xweight1,xabsmask);
+@@ -1427,6 +1516,16 @@
+ 
+         _mm_store_ps(weight,xweight1);
+         _mm_store_ps(factor,xfactor1);
++#else
++        for (int32_t i=0; i<4; i++) {
++          float w1 = 4.0f-fabsf(val[i]-val_curr);
++          if (w1<0.0f) w1 = 0.0f;
++          float w2 = 4.0f-fabsf(val[i+4]-val_curr);
++          if (w2<0.0f) w2 = 0.0f;
++          weight[i] = w1+w2;
++          factor[i] = val[i]*w1+val[i+4]*w2;
++        }
++#endif
+ 
+         float weight_sum = weight[0]+weight[1]+weight[2]+weight[3];
+         float factor_sum = factor[0]+factor[1]+factor[2]+factor[3];
+@@ -1452,6 +1551,7 @@
+         float val_curr = *(D_tmp+(v-3)*D_width+u);
+         val[v%8] = *(D_tmp+v*D_width+u);
+ 
++#if ELAS_USE_SSE
+         xval     = _mm_load_ps(val);      
+         xweight1 = _mm_sub_ps(xval,_mm_set1_ps(val_curr));
+         xweight1 = _mm_and_ps(xweight1,xabsmask);
+@@ -1471,6 +1571,16 @@
+ 
+         _mm_store_ps(weight,xweight1);
+         _mm_store_ps(factor,xfactor1);
++#else
++        for (int32_t i=0; i<4; i++) {
++          float w1 = 4.0f-fabsf(val[i]-val_curr);
++          if (w1<0.0f) w1 = 0.0f;
++          float w2 = 4.0f-fabsf(val[i+4]-val_curr);
++          if (w2<0.0f) w2 = 0.0f;
++          weight[i] = w1+w2;
++          factor[i] = val[i]*w1+val[i+4]*w2;
++        }
++#endif
+ 
+         float weight_sum = weight[0]+weight[1]+weight[2]+weight[3];
+         float factor_sum = factor[0]+factor[1]+factor[2]+factor[3];
+--- a/src/elas.h
++++ b/src/elas.h
+@@ -29,7 +29,15 @@
+ #include <string.h>
+ #include <stdlib.h>
+ #include <vector>
+-#include <emmintrin.h>
++
++// The SSE2/SSE3 code paths are only available on x86. On other
++// architectures (e.g. aarch64) portable scalar fallbacks are used.
++#if defined(__SSE2__) || defined(_M_X64) || (defined(_M_IX86_FP) && _M_IX86_FP >= 2)
++  #define ELAS_USE_SSE 1
++  #include <emmintrin.h>
++#else
++  #define ELAS_USE_SSE 0
++#endif
+ 
+ // define fixed-width datatypes for Visual Studio projects
+ #ifndef _MSC_VER
+@@ -200,10 +208,17 @@
+   void createGrid (std::vector<support_pt> p_support,int32_t* disparity_grid,int32_t* grid_dims,bool right_image);
+ 
+   // matching
++#if ELAS_USE_SSE
+   inline void updatePosteriorMinimum (__m128i* I2_block_addr,const int32_t &d,const int32_t &w,
+                                       const __m128i &xmm1,__m128i &xmm2,int32_t &val,int32_t &min_val,int32_t &min_d);
+   inline void updatePosteriorMinimum (__m128i* I2_block_addr,const int32_t &d,
+                                       const __m128i &xmm1,__m128i &xmm2,int32_t &val,int32_t &min_val,int32_t &min_d);
++#else
++  inline void updatePosteriorMinimum (const uint8_t* I2_block_addr,const int32_t &d,const int32_t &w,
++                                      const uint8_t* I1_block_addr,int32_t &val,int32_t &min_val,int32_t &min_d);
++  inline void updatePosteriorMinimum (const uint8_t* I2_block_addr,const int32_t &d,
++                                      const uint8_t* I1_block_addr,int32_t &val,int32_t &min_val,int32_t &min_d);
++#endif
+   inline void findMatch (int32_t &u,int32_t &v,float &plane_a,float &plane_b,float &plane_c,
+                          int32_t* disparity_grid,int32_t *grid_dims,uint8_t* I1_desc,uint8_t* I2_desc,
+                          int32_t *P,int32_t &plane_radius,bool &valid,bool &right_image,float* D);
+--- a/src/filter.cpp
++++ b/src/filter.cpp
+@@ -64,6 +64,7 @@
+       }
+     }
+     
++#if ELAS_USE_SSE
+     void unpack_8bit_to_16bit( const __m128i a, __m128i& b0, __m128i& b1 ) {
+       __m128i zero = _mm_setzero_si128();
+       b0 = _mm_unpacklo_epi8( a, zero );
+@@ -73,11 +74,30 @@
+     void pack_16bit_to_8bit_saturate( const __m128i a0, const __m128i a1, __m128i& b ) {
+       b = _mm_packus_epi16( a0, a1 );
+     }
++#else
++    // portable helpers used by the scalar fallbacks below
++    static inline int16_t elas_srai16( int16_t v, int n ) {
++      return (int16_t)(v >> n);
++    }
++    static inline uint8_t elas_packus16( int16_t v ) {
++      if( v < 0 )   return 0;
++      if( v > 255 ) return 255;
++      return (uint8_t)v;
++    }
++#endif
+     
+     // convolve image with a (1,4,6,4,1) row vector. Result is accumulated into output.
+     // output is scaled by 1/128, then clamped to [-128,128], and finally shifted to [0,255].
+     void convolve_14641_row_5x5_16bit( const int16_t* in, uint8_t* out, int w, int h ) {
+       assert( w % 16 == 0 && "width must be multiple of 16!" );
++#if !ELAS_USE_SSE
++      const int16_t* end_input = in + w*h;
++      for( const int16_t* p = in; p+4 < end_input; p++, out++ ) {
++        int32_t v = p[0] + 4*p[1] + 6*p[2] + 4*p[3] + p[4];
++        *out = elas_packus16( (int16_t)(elas_srai16( (int16_t)v, 7 ) + 128) );
++      }
++      return;
++#else
+       const __m128i* i0 = (const __m128i*)(in);
+       const int16_t* i1 = in+1;
+       const int16_t* i2 = in+2;
+--- a/src/filter.h
++++ b/src/filter.h
+@@ -22,8 +22,15 @@
+ #ifndef __FILTER_H__
+ #define __FILTER_H__
+ 
+-#include <emmintrin.h>
+-#include <pmmintrin.h>
++// The SSE2/SSE3 code paths are only available on x86. On other
++// architectures (e.g. aarch64) portable scalar fallbacks are used.
++#if defined(__SSE2__) || defined(_M_X64) || (defined(_M_IX86_FP) && _M_IX86_FP >= 2)
++  #define ELAS_USE_SSE 1
++  #include <emmintrin.h>
++  #include <pmmintrin.h>
++#else
++  #define ELAS_USE_SSE 0
++#endif
+ 
+ // define fixed-width datatypes for Visual Studio projects
+ #ifndef _MSC_VER
+@@ -46,8 +53,10 @@
+   // private namespace, public user functions at the bottom of this file
+   namespace detail {
+     void integral_image( const uint8_t* in, int32_t* out, int w, int h );
++#if ELAS_USE_SSE
+     void unpack_8bit_to_16bit( const __m128i a, __m128i& b0, __m128i& b1 );
+     void pack_16bit_to_8bit_saturate( const __m128i a0, const __m128i a1, __m128i& b );
++#endif
+     
+     // convolve image with a (1,4,6,4,1) row vector. Result is accumulated into output.
+     // output is scaled by 1/128, then clamped to [-128,128], and finally shifted to [0,255].

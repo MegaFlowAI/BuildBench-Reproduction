@@ -1,0 +1,81 @@
+--- a/src/RunClang.cxx
++++ b/src/RunClang.cxx
+@@ -794,7 +794,11 @@
+ 
+   // Use the approach in clang::createInvocationFromCommandLine to
+   // get system compiler setting arguments from the Driver.
+-  clang::driver::Driver d("clang", llvm::sys::getDefaultTargetTriple(),
++  std::string triple = castxmlClangTargetTriple();
++  if (triple.empty()) {
++    triple = llvm::sys::getDefaultTargetTriple();
++  }
++  clang::driver::Driver d("clang", triple,
+                           *diags);
+   if (!llvm::sys::path::is_absolute(d.ResourceDir) ||
+       !llvm::sys::fs::is_directory(d.ResourceDir)) {
+--- a/src/Utils.cxx
++++ b/src/Utils.cxx
+@@ -20,6 +20,8 @@
+ #include "llvm/Config/llvm-config.h"
+ 
+ #include <fstream>
++#include <cstdlib>
++#include <cstring>
+ #if LLVM_VERSION_MAJOR >= 16
+ #  include <optional>
+ #else
+@@ -269,3 +271,41 @@
+   SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX);
+ #endif
+ }
++
++std::string castxmlClangTargetTriple()
++{
++  // The Clang headers are configured for the target triple of the
++  // architecture they were built for.  When CastXML is built for a
++  // different architecture than the host (e.g. a cross build), the
++  // compiler's default target triple does not match the headers and
++  // Clang's target-specific token tables (such as the AArch64 SVE/SME
++  // keywords) get out of sync.  Ask the compiler for the triple it was
++  // configured with and use it to drive Clang.
++  static std::string triple;
++  static bool tried = false;
++  if (tried) {
++    return triple;
++  }
++  tried = true;
++
++  const char* cc = std::getenv("CC");
++  if (!cc || !*cc) {
++    cc = "cc";
++  }
++  const char* argv[] = { cc, "-dumpmachine", nullptr };
++  int ret = 0;
++  std::string out;
++  std::string err;
++  std::string msg;
++  if (runCommand(2, argv, ret, out, err, msg) && ret == 0) {
++    while (!out.empty() &&
++           (out[out.size() - 1] == '\n' || out[out.size() - 1] == '\r' ||
++            out[out.size() - 1] == ' ' || out[out.size() - 1] == '\t')) {
++      out.erase(out.size() - 1);
++    }
++    if (!out.empty() && out.find('\n') == std::string::npos) {
++      triple = out;
++    }
++  }
++  return triple;
++}
+--- a/src/Utils.h
++++ b/src/Utils.h
+@@ -49,6 +49,10 @@
+ /// suppressInteractiveErrors - Disable Windows error dialog popups
+ void suppressInteractiveErrors();
+ 
++/// castxmlClangTargetTriple - Get the target triple the Clang headers
++/// were built for, or an empty string if it cannot be determined.
++std::string castxmlClangTargetTriple();
++
+ /// encodeXML - Convert character string to XML representation
+ std::string encodeXML(std::string const& in, bool cdata = false);
+ 

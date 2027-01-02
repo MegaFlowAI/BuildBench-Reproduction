@@ -1,0 +1,45 @@
+--- a/Makefile
++++ b/Makefile
+@@ -107,6 +107,10 @@
+ 	$(QUIET_CC)$(CC) $(CFLAGS) $(LDFLAGS) -o trinity $(OBJS) $(LDLIBS)
+ 	@mkdir -p tmp
+ 
++# syscall.c uses the DO_32_SYSCALL asm which needs %rbp as a scratch register
++# for the 6th syscall argument, so it can't be built with a frame pointer.
++syscall.o: CFLAGS += -fomit-frame-pointer
++
+ df = $(DEPDIR)/$(*D)/$(*F)
+ 
+ %.o : %.c | $(VERSION_H)
+--- a/include/arch-x86-64.h
++++ b/include/arch-x86-64.h
+@@ -17,6 +17,22 @@
+ #define SYSCALLS32 syscalls_i386
+ #define SYSCALLS64 syscalls_x86_64
+ 
++/*
++ * The 32-bit (i386) kernel ABI passes the 6th argument in %ebp, so we have to
++ * put a6 there before doing the int $0x80.
++ *
++ * We must not clobber %rbp though: the compiler may be using it as the frame
++ * pointer (eg. when built with -fno-omit-frame-pointer, which is the default
++ * for Ubuntu/Debian hardening builds), and in that case the register is
++ * reserved and cannot be named in an asm clobber list ("bp cannot be used in
++ * 'asm' here").
++ *
++ * So instead of clobbering %rbp, we save/restore it around the syscall and
++ * tell the compiler that the asm reads and writes the memory it points at,
++ * which is enough to keep it from caching anything in %rbp across the asm.
++ * syscall.c is additionally built with -fomit-frame-pointer (see Makefile) so
++ * that %rbp is free for the syscall argument.
++ */
+ #define DO_32_SYSCALL \
+ 	__asm__ volatile ( \
+ 		"pushq %%rbp\n\t" \
+@@ -33,5 +49,5 @@
+ 		"popq %%rbp\n\t" \
+ 		: "=a" (__res) \
+ 		: "0" (call),"b" ((long)(a1)),"c" ((long)(a2)),"d" ((long)(a3)), "S" ((long)(a4)),"D" ((long)(a5)), "g" ((long)(a6)) \
+-		: "%rbp" /* mark EBP reg as dirty */ \
++		: "memory" /* %rbp is saved/restored, don't let the compiler cache through it */ \
+ 	);

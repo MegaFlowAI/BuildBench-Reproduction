@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,6 +4,14 @@
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+ export DEB_LDFLAGS_MAINT_APPEND = -Wl,-z,noexecstack
++
++# Work around a binutils BFD assertion failure in the aarch64 linker
++# (elfnn-aarch64.c) when linking the shared library, which contains a very
++# large number of ifunc resolvers.  Disabling linker relaxation avoids the
++# failing code path.
++ifeq ($(DEB_HOST_ARCH),arm64)
++export DEB_LDFLAGS_MAINT_APPEND += -Wl,--no-relax
++endif
+ 
+ # crossbuild
+ ifneq  ($(DEB_BUILD_GNU_TYPE),$(DEB_HOST_GNU_TYPE))

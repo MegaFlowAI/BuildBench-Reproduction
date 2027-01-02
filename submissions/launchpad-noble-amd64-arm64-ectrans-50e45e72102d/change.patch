@@ -1,0 +1,22 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -36,7 +36,19 @@
+ %:
+ 	dh $@ --buildsystem=ecbuild --builddir=debian/build --with fortran_mod
+ 
++# The fiat CMake package exported by libfiat-dev may point at a
++# compiler-version specific Fortran module directory that does not exist
++# (e.g. /usr/lib/<multiarch>/fortran/<triplet>-gfortran-13/fiat).  CMake
++# treats such a path in an imported target's INTERFACE_INCLUDE_DIRECTORIES
++# as a fatal error, so make sure the directory exists before configuring.
+ override_dh_auto_configure:
++	mkdir -p $(CURDIR)/debian/build
++	# Create any compiler-version specific fiat module directory referenced
++	# by the exported fiat CMake target, so CMake does not fail on a
++	# non-existent INTERFACE_INCLUDE_DIRECTORIES entry.
++	for d in $$(find /usr/lib/$(DEB_HOST_MULTIARCH)/fortran -maxdepth 2 -name fiat -type d 2>/dev/null); do \
++		mkdir -p $$d; \
++	done
+ 	dh_auto_configure -- ${BUILD_FLAGS} 
+ 
+ override_dh_auto_test:

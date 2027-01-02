@@ -1,0 +1,53 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -99,7 +99,11 @@
+ export CC CXX
+ 
+ BUILDFLAGS = CFLAGS CPPFLAGS CXXFLAGS FCFLAGS FFLAGS LDFLAGS
+-export $(BUILDFLAGS) $(patsubst %,%_FOR_TARGET,$(BUILDFLAGS))
++# Only the target flags are exported: the host flags contain
++# architecture-specific options (e.g. -mbranch-protection=standard on
++# arm64) which the cross compilers built here cannot handle, and which
++# would otherwise leak into the target library configure probes.
++export $(patsubst %,%_FOR_TARGET,$(BUILDFLAGS))
+ $(foreach flag,$(BUILDFLAGS),$(eval $(flag) := $(shell $(dpkg_buildflags_host) --get $(flag))))
+ $(foreach flag,$(BUILDFLAGS),$(eval $(flag)_FOR_TARGET := $(shell $(dpkg_buildflags_target) --get $(flag))))
+ CFLAGS += -Wall
+@@ -107,6 +111,11 @@
+ CXXFLAGS += -Wall
+ CXXFLAGS_FOR_TARGET += -Wall
+ LDFLAGS_FOR_TARGET += -Wl,--as-needed
++# Host flags are passed explicitly to the host compiler instead of being
++# exported, so that they never reach the target compilers.
++HOSTFLAGS = $(foreach flag,$(BUILDFLAGS),$(flag)='$($(flag))')
++HOSTCC = $(CC) $(HOSTFLAGS)
++HOSTCXX = $(CXX) $(HOSTFLAGS)
+ 
+ # libgfortran doesn't handle FCFLAGS_FOR_TARGET, override FCFLAGS
+ FCFLAGS := $(shell $(dpkg_buildflags_target) --get FCFLAGS)
+@@ -320,7 +329,7 @@
+ 	touch -r $(top_dir)/debian/changelog $(upstream_dir)/gcc/BASE-VER; \
+ 	for target in $(targets) $(targetucrt); do \
+ 		cd $(build_dir)/$$target-bootstrap && \
+-		$(MAKE) $(NJOBS) all-gcc; \
++		$(MAKE) $(NJOBS) $(HOSTFLAGS) all-gcc; \
+ 	done
+ ifeq (,$(filter stage1,$(DEB_BUILD_PROFILES)))
+ 	set -e; \
+@@ -329,14 +338,14 @@
+ 			echo $(base_version)-$$threads > $(upstream_dir)/gcc/BASE-VER && \
+ 			touch -r $(top_dir)/debian/changelog $(upstream_dir)/gcc/BASE-VER && \
+ 			cd $(build_dir)/$$target-$$threads && \
+-			$(MAKE) $(NJOBS); \
++			$(MAKE) $(NJOBS) $(HOSTFLAGS); \
+ 		done; \
+ 	done; \
+ 	target=$(targetucrt); \
+ 	echo $(base_version) > $(upstream_dir)/gcc/BASE-VER && \
+ 	touch -r $(top_dir)/debian/changelog $(upstream_dir)/gcc/BASE-VER && \
+ 	cd $(build_dir)/$$target && \
+-	$(MAKE) $(NJOBS)
++	$(MAKE) $(NJOBS) $(HOSTFLAGS)
+ endif
+ 
+ override_dh_auto_build-indep:

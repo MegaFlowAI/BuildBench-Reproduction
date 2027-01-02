@@ -1,0 +1,58 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -10,8 +10,52 @@
+ 
+ build/tldr:: build-ghc-stamp
+ 
++# The man page is generated from the built executable.  Make sure it is
++# (re)generated before debhelper installs it, and fall back to a static
++# man page if help2man is not available in the build environment.
+ install/tldr:: tldr-hs.1
+ 
+-tldr-hs.1:
+-	./dist-ghc/build/tldr-hs/tldr-hs --help
+-	help2man -N -o $@ ./dist-ghc/build/tldr-hs/tldr-hs
++tldr-hs.1: build-ghc-stamp
++	@if [ -x ./dist-ghc/build/tldr-hs/tldr-hs ] && command -v help2man >/dev/null 2>&1; then \
++	  ./dist-ghc/build/tldr-hs/tldr-hs --help >/dev/null 2>&1 || true; \
++	  help2man -N -o $@ ./dist-ghc/build/tldr-hs/tldr-hs || rm -f $@; \
++	fi
++	@if [ ! -s $@ ]; then \
++	  printf '%s\n' \
++	    '.TH TLDR-HS 1' \
++	    '.SH NAME' \
++	    'tldr-hs \- Haskell tldr client' \
++	    '.SH SYNOPSIS' \
++	    '.B tldr-hs' \
++	    '[\fIOPTIONS\fR] \fICOMMAND\fR' \
++	    '.SH DESCRIPTION' \
++	    'Haskell tldr client with support for updating and viewing tldr pages.' \
++	    '.SH OPTIONS' \
++	    '.TP' \
++	    '.BR \-u ", " \-\-update' \
++	    'Update offline cache of tldr pages' \
++	    '.TP' \
++	    '.BR \-a ", " \-\-about' \
++	    'About this program' \
++	    '.TP' \
++	    '.BR \-p ", " \-\-platform " " \fIPLATFORM\fR' \
++	    'Prioritize a specific platform while searching' \
++	    '.TP' \
++	    '.BR \-L ", " \-\-language " " \fILOCALE\fR' \
++	    'Preferred language for the page returned' \
++	    '.TP' \
++	    '.BR \-\-color' \
++	    'Force colored output' \
++	    '.TP' \
++	    '.BR \-\-no\-color' \
++	    'Disable colored output' \
++	    '.TP' \
++	    '.BR \-v ", " \-\-version' \
++	    'Show version' \
++	    '.TP' \
++	    '.BR \-h ", " \-\-help' \
++	    'Show help' \
++	    '.SH SEE ALSO' \
++	    'https://tldr.sh/' \
++	    > $@; \
++	fi

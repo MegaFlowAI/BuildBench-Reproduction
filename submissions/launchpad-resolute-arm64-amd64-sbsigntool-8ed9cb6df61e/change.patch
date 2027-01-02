@@ -1,0 +1,15 @@
+--- a/tests/Makefile.am
++++ b/tests/Makefile.am
+@@ -34,6 +34,12 @@
+ 	$(LD) $(EFILDFLAGS) -nostdlib -L /usr/lib -L /usr/lib64 -L $(CRTPATH) -shared -Bsymbolic $(CRTPATH)/crt0-efi-$(EFI_ARCH).o -T elf_$(EFI_ARCH)_efi.lds $< -o $@ -lefi -lgnuefi
+ 
+ AM_CFLAGS=-fpic -I/usr/include/efi -I/usr/include/efi/$(EFI_ARCH)
++
++# The test object is linked with the bare (bfd) linker into an EFI image and
++# then converted with objcopy.  LTO objects (e.g. from -flto=auto in the
++# distro CFLAGS) are not understood by that pipeline, so disable LTO here.
++AM_CFLAGS += -fno-lto
++LDFLAGS += -fno-lto
+ 
+ %.rsa: Makefile
+ 	openssl genrsa -out $@ 2048
