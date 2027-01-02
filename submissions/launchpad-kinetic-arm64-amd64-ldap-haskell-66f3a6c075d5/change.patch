@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,3 +3,9 @@
+ # Standard way of building Haskell libraries .
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
++
++# GHC 9.0.2 on x86_64 selects ld.gold as the linker, which refuses the
++# non-PIC dynamic relocations emitted in the .dyn_o objects
++# ("requires dynamic R_X86_64_PC32 reloc ... recompile with -fPIC").
++# Force the BFD linker instead so the shared library links.
++export DEB_LDFLAGS_MAINT_APPEND := -fuse-ld=bfd
