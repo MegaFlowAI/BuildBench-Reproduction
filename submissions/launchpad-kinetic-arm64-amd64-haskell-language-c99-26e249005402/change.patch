@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,4 +1,9 @@
+ #!/usr/bin/make -f
++
++# GHC's dynamic objects cannot be linked with LTO enabled (ld.gold reports
++# "requires dynamic R_X86_64_PC32 reloc ... recompile with -fPIC"), so drop
++# the -flto=auto that dpkg-buildflags adds to LDFLAGS.
++export DEB_BUILD_MAINT_OPTIONS = optimize=-lto
+ 
+ DEB_ENABLE_TESTS = yes
+ DEB_SETUP_BIN_NAME = debian/hlibrary.setup

@@ -1,0 +1,13 @@
+--- a/tests/test_lp659438.py
++++ b/tests/test_lp659438.py
+@@ -39,6 +39,10 @@
+ 
+     def setUp(self):
+         testcommon.TestCase.setUp(self)
++        # The test resets the cache to the real root directory in tearDown,
++        # which requires write access to /etc/apt. Skip when not root.
++        if os.geteuid() != 0:
++            self.skipTest("requires root to reset cache to /")
+         apt_pkg.config.clear("APT::Update::Post-Invoke")
+         apt_pkg.config.clear("APT::Update::Post-Invoke-Success")
+         self.chroot_path = chroot_path = tempfile.mkdtemp()
