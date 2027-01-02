@@ -1,0 +1,23 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -6,6 +6,12 @@
+ ifneq (,$(shell command -v nvcc))
+ export CC = cuda-gcc
+ export CXX = cuda-g++
++# nvcc's default host compiler (plain gcc) cannot parse the glibc
++# vector/SVE headers (bits/math-vector.h) on some architectures (e.g. arm64),
++# which breaks CMake's CUDA compiler detection.  Use the CUDA-aware gcc
++# wrappers shipped by nvidia-cuda-toolkit-gcc as the CUDA host compiler too.
++export CUDAHOSTCXX = cuda-g++
++export CUDAHOSTCC = cuda-gcc
+ endif
+ 
+ %:
+@@ -24,6 +30,7 @@
+ 		-DUSE_LIBUV=OFF \
+ 		-DUSE_CUDA=ON \
+         -DGLOO_USE_CUDA_TOOLKIT=ON \
++		-DCMAKE_CUDA_HOST_COMPILER=cuda-g++ \
+ 		-DUSE_NCCL=ON \
+ 		-DUSE_ROCM=OFF \
+ 		-DUSE_RCCL=OFF \

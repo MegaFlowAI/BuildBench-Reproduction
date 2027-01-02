@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,4 +1,9 @@
+ #!/usr/bin/make -f
++
++# GHC's linker (ld.gold on x86_64) cannot handle the dynamic R_X86_64_PC32
++# relocations produced when -Wl,-Bsymbolic-functions is passed through to
++# the Haskell shared library link, so strip it from the build flags.
++export DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions
+ 
+ # Standard way of building Haskell libraries .
+ include /usr/share/cdbs/1/rules/debhelper.mk

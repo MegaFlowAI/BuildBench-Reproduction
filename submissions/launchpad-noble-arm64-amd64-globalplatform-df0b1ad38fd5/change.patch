@@ -1,0 +1,44 @@
+--- a/globalplatform/cmake_modules/AddMockedTest.cmake
++++ b/globalplatform/cmake_modules/AddMockedTest.cmake
+@@ -51,14 +51,26 @@
+ 	MESSAGE(WARNING "--wrap linker flag not supported, mocked test not supported.")
+   ENDIF()
+   CMAKE_POP_CHECK_STATE()
++
++  # The linker's --wrap option is not honoured for symbols that are resolved
++  # during LTO code generation (GCC -flto).  Debian/Ubuntu enable LTO by
++  # default, which makes the mocked tests fail to link with undefined
++  # references to __wrap_<mock>.  Disable LTO for mocked tests.
++  set(no_lto_flags "")
++  CHECK_C_COMPILER_FLAG("-fno-lto" NO_LTO_SUPPORTED)
++  IF(NO_LTO_SUPPORTED)
++    set(no_lto_flags "-fno-lto")
++  ENDIF()
+ 	
+   # define test
+   add_cmocka_test(${name}
+                   SOURCES ${name}.c ${ADD_MOCKED_TEST_SOURCES}
+                   COMPILE_OPTIONS ${DEFAULT_C_COMPILE_FLAGS}
+                                   ${ADD_MOCKED_TEST_COMPILE_OPTIONS}
++                                  ${no_lto_flags}
+                   LINK_LIBRARIES ${ADD_MOCKED_TEST_LINK_LIBRARIES}
+-                  LINK_OPTIONS ${link_flags} ${ADD_MOCKED_TEST_LINK_OPTIONS})
++                  LINK_OPTIONS ${link_flags} ${ADD_MOCKED_TEST_LINK_OPTIONS}
++                               ${no_lto_flags})
+ 
+   # allow using includes from src/ directory
+   target_include_directories(${name} PRIVATE ${CMAKE_SOURCE_DIR}/src)
+--- a/globalplatform/src/CMakeLists.txt
++++ b/globalplatform/src/CMakeLists.txt
+@@ -137,6 +137,11 @@
+     include(AddMockedTest)
+ 
+     IF(UNIX AND NOT APPLE)
++      # The mocked tests rely on the linker's --wrap option.  With LTO enabled
++      # (e.g. Debian/Ubuntu default -flto=auto) the reference to the wrapped
++      # symbol is resolved during LTO code generation, where the --wrap
++      # redirection is not applied, so the link fails with an undefined
++      # reference to __wrap_RAND_bytes.  Disable LTO for these test targets.
+       add_mocked_test(scp03Test
+         SOURCES scp03Test.c testUtil.c ${SOURCES}
+         COMPILE_OPTIONS -I${PCSC_INCLUDE_DIRS}

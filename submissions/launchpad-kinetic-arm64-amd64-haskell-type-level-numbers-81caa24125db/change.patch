@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,5 +4,10 @@
+ DEB_DEFAULT_COMPILER = ghc
+ DEB_ENABLE_TESTS = yes
+ 
++# GHC passes the hardening LDFLAGS to the linker when building shared
++# libraries.  -Wl,-Bsymbolic-functions makes ld.gold reject the
++# R_X86_64_PC32 relocations emitted by GHC for dynamic objects, so strip it.
++DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk

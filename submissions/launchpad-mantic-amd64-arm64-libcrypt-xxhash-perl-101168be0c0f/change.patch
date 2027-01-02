@@ -1,0 +1,15 @@
+--- a/Build.PL
++++ b/Build.PL
+@@ -23,7 +23,11 @@
+ 	},
+     needs_compiler => 1,
+     include_dirs   => ['.', 'src', 'ext/xxHash'], # ext/xxHash/tests/collisions/allcodecs
+-    c_source       => ['.', 'src'],
++    # Only the portable xxHash implementation is needed.  Listing the
++    # directories would make Module::Build pick up every .c file found
++    # below them, including ext/xxHash/xxh_x86dispatch.c, which is
++    # x86/x86_64-only and cannot be compiled on other architectures.
++    c_source       => ['ext/xxHash/xxhash.c'],
+     xs_files       => {
+         './xs/xxHash.xs' => './lib/Crypt/xxHash.xs' 
+     },

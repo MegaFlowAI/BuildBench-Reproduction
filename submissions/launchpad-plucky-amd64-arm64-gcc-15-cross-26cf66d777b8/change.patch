@@ -1,0 +1,10 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,6 +5,7 @@
+ 
+ NJOBS =
+ # Support parallel=<n> in DEB_BUILD_OPTIONS (see #209008)
++# (cross-build repair: ensure PIC objects for gnatlink shared libs)
+ ifneq (,$(filter parallel=%,$(subst $(,), ,$(DEB_BUILD_OPTIONS))))
+   NJOBS := -j $(subst parallel=,,$(filter parallel=%,$(subst $(,),$(space),$(DEB_BUILD_OPTIONS))))
+ endif

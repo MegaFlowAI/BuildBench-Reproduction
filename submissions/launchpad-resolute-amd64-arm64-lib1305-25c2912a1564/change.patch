@@ -1,0 +1,27 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -32,6 +32,15 @@
+ ABINAME=amd64
+ endif
+ 
++# Disable GNU IFUNC based dispatch on arm64.
++# The IFUNC relocations emitted for the shared library trigger a
++# binutils BFD assertion failure (elfnn-aarch64.c) when linking.
++# Upstream supports building without IFUNC via --no-tryifunc, which
++# falls back to constructor-based dispatch with the same API.
++ifeq ($(DEB_HOST_ARCH), arm64)
++DISABLE_IFUNC += --no-tryifunc
++endif
++
+ COMMAND_VALGRIND = $(shell command -v valgrind)
+ 
+ ifeq ($(filter /usr/bin/valgrind,$(COMMAND_VALGRIND)),)
+@@ -44,7 +53,7 @@
+ 	(! command -v pandoc) || autogen/man
+ 	head -v $(shell find . -name lib1305.3)
+ endif
+-	./configure --host=$(ABINAME) --prefix=/usr $(DISABLE_VALGRIND)
++	./configure --host=$(ABINAME) --prefix=/usr $(DISABLE_VALGRIND) $(DISABLE_IFUNC)
+ 
+ override_dh_auto_clean:
+ 	rm -rf ./build

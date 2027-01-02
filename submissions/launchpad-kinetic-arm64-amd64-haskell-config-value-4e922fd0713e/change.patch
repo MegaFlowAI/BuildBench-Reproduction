@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,5 +2,10 @@
+ 
+ # DEB_ENABLE_TESTS = yes
+ 
++# GHC passes the maintainer LDFLAGS to the linker via -optl.  On x86_64 the
++# -Wl,-Bsymbolic-functions flag makes ld.gold reject the dynamic relocations
++# (R_X86_64_PC32) emitted for the Haskell dynamic objects, so drop it.
++export DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk

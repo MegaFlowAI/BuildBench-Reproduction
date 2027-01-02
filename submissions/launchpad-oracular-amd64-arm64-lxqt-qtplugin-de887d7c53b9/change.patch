@@ -1,0 +1,57 @@
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -40,21 +40,42 @@
+ )
+ 
+ 
+-# there is no standard way to get the plugin dir of Qt5 with cmake
+-# The best way is get_target_property(QT_PLUGINS_DIR Qt5::QGtk2ThemePlugin LOCATION).
+-# This directly returns the platformthemes dir. However, this does not work
+-# in some distros, such as ubuntu.
+-# Finally, I came up with a more reliable way by using qmake.
++# Determine the Qt6 plugin directory.
++# Preferred way: ask qmake, which knows the installation layout of the Qt build.
++# However, qmake may be unavailable or may not answer (e.g. when the Qt tools
++# are not runnable in the build environment), so fall back to the plugin
++# directory that Qt6 itself exports to CMake and, as a last resort, to the
++# standard multiarch location.
++set(QT_PLUGINS_DIR "")
++
+ get_target_property(QT_QMAKE_EXECUTABLE Qt6::qmake IMPORTED_LOCATION)
+-if(NOT QT_QMAKE_EXECUTABLE)
+-    message(FATAL_ERROR "qmake is not found.")
++if(QT_QMAKE_EXECUTABLE)
++    # execute the command "qmake -query QT_INSTALL_PLUGINS" to get the path of plugins dir.
++    execute_process(COMMAND ${QT_QMAKE_EXECUTABLE} -query QT_INSTALL_PLUGINS
++        OUTPUT_VARIABLE QT_QMAKE_PLUGINS_DIR
++        OUTPUT_STRIP_TRAILING_WHITESPACE
++        ERROR_QUIET
++        RESULT_VARIABLE QT_QMAKE_RESULT
++    )
++    if(QT_QMAKE_RESULT EQUAL 0 AND QT_QMAKE_PLUGINS_DIR)
++        set(QT_PLUGINS_DIR "${QT_QMAKE_PLUGINS_DIR}")
++    endif()
+ endif()
+ 
+-# execute the command "qmake -query QT_INSTALL_PLUGINS" to get the path of plugins dir.
+-execute_process(COMMAND ${QT_QMAKE_EXECUTABLE} -query QT_INSTALL_PLUGINS
+-    OUTPUT_VARIABLE QT_PLUGINS_DIR
+-    OUTPUT_STRIP_TRAILING_WHITESPACE
+-)
++if(NOT QT_PLUGINS_DIR)
++    # Qt6 exports the plugin directory to CMake (Qt6::QT_PLUGINS_DIR / QT6_INSTALL_PLUGINS).
++    if(QT6_INSTALL_PLUGINS)
++        set(QT_PLUGINS_DIR "${QT6_INSTALL_PLUGINS}")
++    elseif(QT_PLUGINS_DIR_QT6)
++        set(QT_PLUGINS_DIR "${QT_PLUGINS_DIR_QT6}")
++    endif()
++endif()
++
++if(NOT QT_PLUGINS_DIR)
++    # Last resort: standard multiarch location used by Debian/Ubuntu Qt6 packages.
++    set(QT_PLUGINS_DIR "/usr/lib/${CMAKE_LIBRARY_ARCHITECTURE}/qt6/plugins")
++endif()
++
+ if(QT_PLUGINS_DIR)
+     message(STATUS "Qt6 plugin directory:" "${QT_PLUGINS_DIR}")
+ else()

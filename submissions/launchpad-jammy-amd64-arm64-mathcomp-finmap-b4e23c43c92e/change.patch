@@ -1,0 +1,39 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,11 +3,35 @@
+ include /usr/share/dpkg/pkg-info.mk
+ include /usr/share/ocaml/ocamlvars.mk
+ 
++# The prebuilt .vo files shipped by libcoq-mathcomp-ssreflect may have been
++# compiled against a different Coq ABI (e.g. a different Coq.Init.Ltac
++# digest) than the coq currently installed in the build environment, which
++# makes coqc fail with "makes inconsistent assumptions over library
++# Coq.Init.Ltac".  To be immune to such ABI skew we rebuild the required
++# mathcomp ssreflect theory from its installed .v sources with the current
++# coq and put the resulting .vo files first in the load path.
++MATHCOMP_SRC := /usr/lib/ocaml/coq/user-contrib/mathcomp
++LOCAL_MATHCOMP := $(CURDIR)/debian/mathcomp-local
++
+ %:
+ 	dh $@ --with ocaml
+ 
+ override_dh_auto_build:
+-	dune build @all
++	@set -e; \
++	if [ -d $(MATHCOMP_SRC)/ssreflect ]; then \
++	  rm -rf $(LOCAL_MATHCOMP); \
++	  mkdir -p $(LOCAL_MATHCOMP); \
++	  cp -r $(MATHCOMP_SRC)/ssreflect $(LOCAL_MATHCOMP)/; \
++	  find $(LOCAL_MATHCOMP) \( -name '*.vo' -o -name '*.vos' -o -name '*.vok' -o -name '*.glob' \) -delete; \
++	  cd $(LOCAL_MATHCOMP)/ssreflect; \
++	  if [ -f _CoqProject ]; then \
++	    coq_makefile -f _CoqProject -o Makefile.coq; \
++	  else \
++	    coq_makefile -o Makefile.coq $$(ls *.v); \
++	  fi; \
++	  $(MAKE) -f Makefile.coq -j$$(nproc); \
++	fi
++	COQPATH=$(LOCAL_MATHCOMP):$${COQPATH:-} dune build @all
+ 
+ override_dh_auto_install:
+ 	dune install --destdir=$(CURDIR)/debian/tmp

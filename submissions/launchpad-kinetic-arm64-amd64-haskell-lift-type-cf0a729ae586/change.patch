@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,4 +1,9 @@
+ #!/usr/bin/make -f
++
++# GHC links its shared objects with ld.gold on x86_64; passing
++# -Wl,-Bsymbolic-functions through to the Haskell linker produces
++# dynamic R_X86_64_PC32 relocations that gold refuses to emit.
++export DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions
+ 
+ DEB_ENABLE_TESTS = yes
+ DEB_SETUP_BIN_NAME = debian/hlibrary.setup

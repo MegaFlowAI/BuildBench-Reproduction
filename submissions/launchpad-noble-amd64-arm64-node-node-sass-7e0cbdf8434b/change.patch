@@ -1,0 +1,40 @@
+--- a/test/binding.js
++++ b/test/binding.js
+@@ -42,6 +42,10 @@
+   });
+ 
+   describe('on unsupported environment', function() {
++    var originalArch = process.arch,
++      originalPlatform = process.platform,
++      originalModules = process.versions.modules;
++
+     describe('with an unsupported architecture', function() {
+       beforeEach(function() {
+         Object.defineProperty(process, 'arch', {
+@@ -51,7 +55,7 @@
+ 
+       afterEach(function() {
+         Object.defineProperty(process, 'arch', {
+-          value: 'x64',
++          value: originalArch,
+         });
+       });
+ 
+@@ -79,7 +83,7 @@
+ 
+       afterEach(function() {
+         Object.defineProperty(process, 'platform', {
+-          value: 'darwin',
++          value: originalPlatform,
+         });
+       });
+ 
+@@ -107,7 +111,7 @@
+ 
+       afterEach(function() {
+         Object.defineProperty(process.versions, 'modules', {
+-          value: 51,
++          value: originalModules,
+         });
+       });
+ 

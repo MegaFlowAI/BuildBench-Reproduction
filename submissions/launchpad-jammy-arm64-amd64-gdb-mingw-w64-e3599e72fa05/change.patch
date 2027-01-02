@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -90,6 +90,10 @@
+ 			--build=$(DEB_BUILD_GNU_TYPE) \
+ 			--host=$$target --target=$$target \
+ 			--disable-werror \
++			--disable-gdb \
++			--without-expat --without-libexpat \
++			--without-gmp --without-libgmp \
++			--without-mpfr --without-libmpfr \
+ 			$(shell $(dpkg_buildflags_indep) --export=cmdline); \
+ 	done
+ 

@@ -1,0 +1,21 @@
+--- a/debian/control
++++ b/debian/control
+@@ -5,7 +5,8 @@
+ Priority: optional
+ Standards-Version: 4.6.0
+ Rules-Requires-Root: no
+-Build-Depends: coq,
++Build-Depends: coq (>= 8.10),
++               coq (<< 8.15~),
+                debhelper-compat (= 13),
+                dh-ocaml,
+                libcoq-mathcomp-ssreflect,
+@@ -16,7 +17,7 @@
+ 
+ Package: libcoq-mathcomp-bigenough
+ Architecture: any
+-Depends: coq, libcoq-mathcomp-ssreflect, ${misc:Depends}
++Depends: coq (>= 8.10), coq (<< 8.15~), libcoq-mathcomp-ssreflect, ${misc:Depends}
+ Provides: ${ocaml:Provides}
+ Suggests: ocaml-findlib
+ Description: epsilon - N reasoning for Mathematical Components

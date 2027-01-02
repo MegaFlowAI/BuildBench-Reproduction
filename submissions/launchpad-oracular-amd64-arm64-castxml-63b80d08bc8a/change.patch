@@ -1,0 +1,20 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -114,6 +114,17 @@
+ endif()
+ 
+ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
++  # Clang's installed headers (e.g. Basic/AttrTokenKinds.inc) use the
++  # __arm_streaming keyword unconditionally, which is only a keyword when
++  # the compiler targets AArch64.  When building on/for AArch64 with GCC,
++  # enable the corresponding keyword so the headers preprocess correctly.
++  if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64)")
++    include(CheckCXXCompilerFlag)
++    check_cxx_compiler_flag("-march=armv8.5-a" CASTXML_HAVE_ARMV85A)
++    if(CASTXML_HAVE_ARMV85A)
++      string(APPEND CMAKE_CXX_FLAGS " -march=armv8.5-a")
++    endif()
++  endif()
+   if(NOT LLVM_ENABLE_EH)
+     set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fno-exceptions")
+   endif()

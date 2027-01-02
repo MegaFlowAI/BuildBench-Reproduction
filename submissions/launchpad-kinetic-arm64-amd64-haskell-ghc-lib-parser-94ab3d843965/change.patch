@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,6 +3,13 @@
+ DEB_SETUP_BIN_NAME = debian/hlibrary.setup
+ DEB_CABAL_PACKAGE = ghc-lib-parser
+ DEB_DEFAULT_COMPILER = ghc
++
++# GHC's linker cannot cope with -Bsymbolic-functions when linking the shared
++# library: the dynamic relocations emitted for the Haskell objects are not
++# compatible with it (ld.gold: requires dynamic R_X86_64_PC32 reloc ... which
++# may overflow at runtime; recompile with -fPIC).  Strip it from LDFLAGS so it
++# is not forwarded to GHC via -optl.
++DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions
+ 
+ DEB_BUILD_ARCH ?= $(shell dpkg-architecture -qDEB_BUILD_ARCH)
+ ifneq (,$(filter $(DEB_BUILD_ARCH),arm64 armhf armel))

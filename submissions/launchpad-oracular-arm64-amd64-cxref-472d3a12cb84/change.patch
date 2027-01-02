@@ -1,0 +1,16 @@
+--- a/src/parse.l
++++ b/src/parse.l
+@@ -318,6 +318,13 @@
+ 
+ "_Complex"              {  }
+ "_Bool"                 { yylval="_Bool";    return(BOOL);     }
++
++ /* C23 / GCC extended floating point types (e.g. _Float128 in glibc headers). */
++
++"_Float"{D}+             { yylval=CopyString(yytext); return(TYPE_NAME); }
++"__float128"            { yylval="__float128"; return(TYPE_NAME); }
++"__float80"             { yylval="__float80";  return(TYPE_NAME); }
++"__ibm128"              { yylval="__ibm128";   return(TYPE_NAME); }
+ 
+  /* C language keywords. */
+ 

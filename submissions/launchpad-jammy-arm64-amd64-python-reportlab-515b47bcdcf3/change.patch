@@ -1,0 +1,20 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -21,11 +21,15 @@
+ 	touch $@
+ 
+ # needs installed python-imaging, python-renderpm
++# locate the build/lib.* directory produced for the python3 in use; the
++# directory name is build/lib.<multiarch>-<pyver> so do not assume a fixed
++# number of dash separated fields.
++DOCPYTHONPATH = $(firstword $(wildcard $(CURDIR)/build/lib.*-$(VER3)) $(wildcard $(CURDIR)/build/lib.*))
+ build-doc-stamp:
+ 	set -x; \
+ 	cd docs \
+-	  && PYTHONPATH=$(wildcard $(CURDIR)/build/lib.*-*-$(VER3)) python3 genAll.py
+-	PYTHONPATH=$(wildcard $(CURDIR)/build/lib.*-*-$(VER3)) $(MAKE) -C docs html PAPER=a4
++	  && PYTHONPATH=$(DOCPYTHONPATH) python3 genAll.py
++	PYTHONPATH=$(DOCPYTHONPATH) $(MAKE) -C docs html PAPER=a4
+ 	touch $@
+ 
+ clean:

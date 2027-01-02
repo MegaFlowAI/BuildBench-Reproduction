@@ -1,0 +1,23 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,9 +5,20 @@
+ export DH_VERBOSE=1
+ export DH_OPTIONS=-v
+ 
++# On arm64 the toolchain enables -z gcs by default, and the linker warns
++# (fatally, because upstream links with -Wl,--fatal-warnings) about shared
++# libraries such as libpopt.so that lack the GCS property note.  Downgrade
++# that diagnostic to a non-fatal report for this architecture only.
+ ifeq ($(DEB_TARGET_ARCH),arm64)
+         DEB_LDFLAGS_MAINT_APPEND=-Wl,-z,gcs-report-dynamic=none
+ endif
++ifeq ($(DEB_HOST_ARCH),arm64)
++        DEB_LDFLAGS_MAINT_APPEND=-Wl,-z,gcs-report-dynamic=none
++endif
++
++# upstream's Make.defaults only forwards LDFLAGS to the link line, so make
++# sure the flag actually reaches the linker.
++export LDFLAGS += $(DEB_LDFLAGS_MAINT_APPEND)
+ 
+ EFIDIR ?= $(shell dpkg-vendor --query vendor | awk '{ print tolower($$0) }')
+ 

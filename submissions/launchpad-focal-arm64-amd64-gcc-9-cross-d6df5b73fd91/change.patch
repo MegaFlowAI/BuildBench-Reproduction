@@ -1,0 +1,10 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -417,6 +417,7 @@
+ 	    WITHOUT_LANG="hppa64 jit nvptx" \
+ 	    $(if $(filter $(HOST_ARCH),$(CROSS_ARCH)),FORCE_CROSS_LAYOUT=yes WITH_BOOTSTRAP=off) \
+ 	    GCC_PORTS_BUILD=$(GCC_PORTS_BUILD) \
++	    $(if $(filter $(CROSS_ARCH),armel armhf),EXTRA_CONFIGURE_FLAGS="$${EXTRA_CONFIGURE_FLAGS} --disable-libssp") \
+ 	    dpkg-buildpackage $(if $(filter $(HOST_ARCH),$(CROSS_ARCH)),$(subst -b,-A,$(dbp_flag)),$(dbp_flag)) -uc -us -d; \
+ 	fi
+ 	touch $@

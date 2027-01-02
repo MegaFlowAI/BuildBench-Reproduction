@@ -1,0 +1,21 @@
+--- a/src/2geom/elliptical-arc.cpp
++++ b/src/2geom/elliptical-arc.cpp
+@@ -633,9 +633,17 @@
+     }
+ 
+     t = timeAtAngle(t);
+-    if (!UNIT_INTERVAL.contains(t)) {
++    // Allow a tiny tolerance at the ends of the arc: the ellipse/ellipse
++    // intersection solver can return an angle that is a few ULPs outside the
++    // arc's angular interval (this happens on some architectures, e.g. aarch64,
++    // where the rounding of the trigonometric functions differs).  Such an
++    // intersection is still a genuine intersection of the two arcs, so clamp
++    // it to the nearest endpoint instead of discarding it.
++    constexpr Coord T_EPS = 1e-9;
++    if (t < -T_EPS || t > 1.0 + T_EPS) {
+         return false;
+     }
++    t = std::clamp(t, 0.0, 1.0);
+     if (!are_near_rel(pointAt(t), xing.point(), EPS)) {
+         return false;
+     }

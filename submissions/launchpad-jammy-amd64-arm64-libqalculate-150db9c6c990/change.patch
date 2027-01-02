@@ -1,0 +1,32 @@
+--- a/src/qalc.cc
++++ b/src/qalc.cc
+@@ -140,7 +140,7 @@
+ 
+ bool contains_unicode_char(const char *str) {
+ 	for(int i = strlen(str) - 1; i >= 0; i--) {
+-		if(str[i] < 0) return true;
++		if((unsigned char) str[i] >= 0x80) return true;
+ 	}
+ 	return false;
+ }
+@@ -1445,15 +1445,15 @@
+ 			return i1 >= str1.length();
+ 		}
+ 		if(i1 >= str1.length()) break;
+-		if((str1[i1] < 0 && i1 + 1 < str1.length()) || (str2[i2] < 0 && i2 + 1 < str2.length())) {
++		if(((unsigned char) str1[i1] >= 0x80 && i1 + 1 < str1.length()) || ((unsigned char) str2[i2] >= 0x80 && i2 + 1 < str2.length())) {
+ 			size_t iu1 = 1, iu2 = 1;
+-			if(str1[i1] < 0) {
+-				while(iu1 + i1 < str1.length() && str1[i1 + iu1] < 0) {
++			if((unsigned char) str1[i1] >= 0x80) {
++				while(iu1 + i1 < str1.length() && (unsigned char) str1[i1 + iu1] >= 0x80) {
+ 					iu1++;
+ 				}
+ 			}
+-			if(str2[i2] < 0) {
+-				while(iu2 + i2 < str2.length() && str2[i2 + iu2] < 0) {
++			if((unsigned char) str2[i2] >= 0x80) {
++				while(iu2 + i2 < str2.length() && (unsigned char) str2[i2 + iu2] >= 0x80) {
+ 					iu2++;
+ 				}
+ 			}

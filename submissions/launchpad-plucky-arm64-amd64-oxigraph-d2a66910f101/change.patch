@@ -1,0 +1,33 @@
+--- a/lib/oxigraph/src/storage/rocksdb_wrapper.rs
++++ b/lib/oxigraph/src/storage/rocksdb_wrapper.rs
+@@ -86,10 +86,14 @@
+ impl Drop for RwDbHandler {
+     fn drop(&mut self) {
+         unsafe {
++            // The column family handles must be released *after* the database has been
++            // closed: RocksDB keeps a reference on each column family from the DB itself
++            // and asserts that no reference is left when the column family set is
++            // destroyed (see `ColumnFamilySet::~ColumnFamilySet`).
++            rocksdb_transactiondb_close(self.db);
+             for cf_handle in &self.cf_handles {
+                 rocksdb_column_family_handle_destroy(*cf_handle);
+             }
+-            rocksdb_transactiondb_close(self.db);
+             for cf_option in &self.cf_options {
+                 rocksdb_options_destroy(*cf_option);
+             }
+@@ -123,10 +127,13 @@
+ impl Drop for RoDbHandler {
+     fn drop(&mut self) {
+         unsafe {
++            // See `RwDbHandler::drop`: the column family handles have to be destroyed
++            // after the database itself, otherwise RocksDB aborts on the
++            // `last_ref` assertion in `ColumnFamilySet::~ColumnFamilySet`.
++            rocksdb_close(self.db);
+             for cf_handle in &self.cf_handles {
+                 rocksdb_column_family_handle_destroy(*cf_handle);
+             }
+-            rocksdb_close(self.db);
+             for cf_option in &self.cf_options {
+                 rocksdb_options_destroy(*cf_option);
+             }

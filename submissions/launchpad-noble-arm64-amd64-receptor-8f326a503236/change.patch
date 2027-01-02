@@ -1,0 +1,51 @@
+--- a/pkg/netceptor/ping_test.go
++++ b/pkg/netceptor/ping_test.go
+@@ -11,6 +11,11 @@
+ 	"github.com/ansible/receptor/pkg/netceptor/mock_netceptor"
+ 	"github.com/golang/mock/gomock"
+ )
++
++// readFromGate is closed by the test harness right before SendPing starts
++// waiting for a result, so that mocked ReadFrom results are never delivered
++// before SendPing has armed its select statement.
++var readFromGate = make(chan struct{})
+ 
+ // setupTest sets up TestPing tests.
+ func setupTest(t *testing.T) (*gomock.Controller, *mock_netceptor.MockNetcForPing, *mock_netceptor.MockPacketConner) {
+@@ -76,11 +81,20 @@
+ 			mockPacketConn.EXPECT().WriteTo(gomock.Any(), gomock.Any()).Return(testCase.returnWriteTo.packetLen, testCase.returnWriteTo.err).Times(testCase.returnWriteTo.times)
+ 		},
+ 		"ReadFromReturn": func() {
+-			mockPacketConn.EXPECT().ReadFrom(gomock.Any()).Return(0, testCase.returnReadFrom.address, testCase.returnReadFrom.err).MaxTimes(testCase.returnReadFrom.times)
++			mockPacketConn.EXPECT().ReadFrom(gomock.Any()).DoAndReturn(func([]byte) (int, net.Addr, error) {
++				// Wait until SendPing is actually waiting for a result, so that
++				// the result is not delivered before the select is armed.
++				<-readFromGate
++
++				return 0, testCase.returnReadFrom.address, testCase.returnReadFrom.err
++			}).MaxTimes(testCase.returnReadFrom.times)
+ 		},
+ 		"ReadFromDo": func() {
+-			mockPacketConn.EXPECT().ReadFrom(gomock.Any()).Do(func([]byte) {
++			mockPacketConn.EXPECT().ReadFrom(gomock.Any()).DoAndReturn(func([]byte) (int, net.Addr, error) {
++				// Block until the ping times out.
+ 				time.Sleep(time.Second * 11)
++
++				return 0, testCase.returnReadFrom.address, testCase.returnReadFrom.err
+ 			}).Times(testCase.returnReadFrom.times)
+ 		},
+ 		"ReadFromDoAndReturn": func() {
+@@ -308,10 +322,13 @@
+ 	for _, testCase := range pingTestCases {
+ 		ctx := context.Background()
+ 		t.Run(testCase.name, func(t *testing.T) {
++			readFromGate = make(chan struct{})
+ 			testCase.setupTestExpects(mockNetceptor, mockPacketConn, testCase)
+ 			if testCase.name == "NetceptorShutdown Error" {
+ 				time.Sleep(time.Second * 1)
+ 			}
++			// Let the mocked ReadFrom return only once SendPing is waiting.
++			time.AfterFunc(100*time.Millisecond, func() { close(readFromGate) })
+ 			if testCase.name == "User Cancel Error" {
+ 				newCtx, ctxCancel := context.WithCancel(ctx)
+ 

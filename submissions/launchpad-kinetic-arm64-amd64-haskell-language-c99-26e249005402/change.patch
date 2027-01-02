@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,4 +1,11 @@
+ #!/usr/bin/make -f
++
++# GHC's generated dynamic objects on x86_64 contain R_X86_64_PC32 relocations
++# against local symbols; linking them with -Wl,-Bsymbolic-functions (added by
++# dpkg-buildflags and forwarded to ghc via -optl by haskell-devscripts) makes
++# ld.gold fail with "requires dynamic R_X86_64_PC32 reloc ... recompile with
++# -fPIC".  Strip that flag from the linker flags used for the Haskell build.
++DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions
+ 
+ DEB_ENABLE_TESTS = yes
+ DEB_SETUP_BIN_NAME = debian/hlibrary.setup

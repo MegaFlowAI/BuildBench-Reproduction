@@ -1,0 +1,15 @@
+--- a/Makefile
++++ b/Makefile
+@@ -4,6 +4,12 @@
+ 
+ SRCS = $(wildcard src/libinsane/*.c)
+ HEADERS = $(wildcard include/libinsane/*.h)
++
++# NOTE: "build", "check" and "test" all drive the same Meson/Ninja build
++# directory. When make is invoked with -j (as dh_auto_build does), they would
++# run concurrently and race on the same object files (leading to truncated
++# objects and link failures). Serialize them explicitly.
++.NOTPARALLEL:
+ 
+ all: build check test
+ 

@@ -1,0 +1,32 @@
+--- a/scripts/find-debuginfo.in
++++ b/scripts/find-debuginfo.in
+@@ -547,10 +547,25 @@
+ 
+   if [ "$check_elf" = "true" ]; then
+     $verbose && echo "$msg $file"
+-    eu-elflint $elflint_opts $debug_opt "$file"
+-    if [ $? -ne 0 ]; then
+-      echo "$check_elf_msg: eu-elflint found issues in $file"
+-      $check_elf_strict && return 1
++    local elflint_out
++    elflint_out=$(eu-elflint $elflint_opts $debug_opt "$file" 2>&1)
++    local elflint_status=$?
++    if [ $elflint_status -ne 0 ]; then
++      # eu-elflint (elfutils) doesn't know about the AArch64 specific
++      # .ARM.attributes section and reports it as an unsupported section
++      # type. That is a false positive, not an issue with the file.
++      # Filter out such messages and only report real issues.
++      local filtered_out
++      filtered_out=$(printf '%s\n' "$elflint_out" \
++        | grep -v "has unsupported type 1879048195" \
++        | grep -v "^section \[[0-9]*\] '\.ARM\.attributes'")
++      if [ -n "$filtered_out" ]; then
++        printf '%s\n' "$filtered_out"
++        echo "$check_elf_msg: eu-elflint found issues in $file"
++        $check_elf_strict && return 1
++      fi
++    else
++      [ -n "$elflint_out" ] && printf '%s\n' "$elflint_out"
+     fi
+   fi
+   return 0
