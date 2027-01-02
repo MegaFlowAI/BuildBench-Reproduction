@@ -1,0 +1,26 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,3 +3,23 @@
+ # Standard way of building Haskell libraries .
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
++
++# haskell-devscripts forwards the hardening LDFLAGS to GHC via
++# --ghc-option=-optl-... .  On x86_64 the combination of
++# -Wl,-Bsymbolic-functions (and the LTO flags) with GHC's dynamic objects
++# makes the linker fail with
++#   requires dynamic R_X86_64_PC32 reloc against ... which may overflow at
++#   runtime; recompile with -fPIC
++# so drop those flags from the linker flags passed to GHC.
++DEB_BUILD_MAINT_OPTIONS := hardening=+all,-bindnow
++export DEB_BUILD_MAINT_OPTIONS
++
++comma := ,
++LDFLAGS_FILTERED := $(filter-out -Wl$(comma)-Bsymbolic-functions -flto=auto -ffat-lto-objects -flto,$(shell dpkg-buildflags --get LDFLAGS))
++
++# Override the LDFLAGS variable used by hlibrary.mk when it builds the
++# --ghc-option=-optl-... list for debian/hlibrary.setup configure.
++override LDFLAGS = $(LDFLAGS_FILTERED)
++
++# hlibrary.mk may also pick the flags up from the environment.
++export LDFLAGS := $(LDFLAGS_FILTERED)

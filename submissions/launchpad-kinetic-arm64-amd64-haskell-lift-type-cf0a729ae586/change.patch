@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,4 +1,9 @@
+ #!/usr/bin/make -f
++
++# GHC's linker cannot cope with these dpkg-buildflags LDFLAGS being passed
++# through --ghc-option=-optl-...: -Wl,-Bsymbolic-functions and the LTO flags
++# break the link of the dynamic objects (R_X86_64_PC32 reloc overflow).
++export DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions -flto=auto -ffat-lto-objects
+ 
+ DEB_ENABLE_TESTS = yes
+ DEB_SETUP_BIN_NAME = debian/hlibrary.setup

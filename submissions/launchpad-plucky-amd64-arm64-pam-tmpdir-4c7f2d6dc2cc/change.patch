@@ -1,0 +1,21 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -8,7 +8,17 @@
+ 	dh $@ --with autoreconf
+ 
+ override_dh_auto_configure:
+-	dh_auto_configure -- --with-pam-dir=/lib/$(DEB_HOST_MULTIARCH)/security 
++	dh_auto_configure -- --with-pam-dir=/lib/$(DEB_HOST_MULTIARCH)/security
++
++# The upstream tarball ships prebuilt object files (and .libs/ contents) from
++# the maintainer's build.  They are for a different architecture, so make
++# considers them up to date and links them into the target binaries, which
++# fails with "Relocations in generic ELF (EM: 62)" / "file in wrong format".
++# Remove all build artifacts before building.
++override_dh_auto_build:
++	rm -f *.o *.lo *.la *.so *.a
++	rm -rf .libs
++	dh_auto_build
+ 
+ override_dh_fixperms:
+ 	dh_fixperms

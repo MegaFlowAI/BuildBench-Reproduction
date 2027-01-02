@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -47,6 +47,10 @@
+ 	find debian/tmp -name \*.a -exec rm {} \;
+ 	rm -rf debian/tmp/*/usr/lib/mono
+ 	rm -rf debian/tmp/*/usr/share/vala/vapi/ayatana-appindicator*-0.1.deps
++	# The gtk-doc HTML belongs to the arch:all -doc package, which is not
++	# built during a binary-arch run; drop it from the arch staging dir so
++	# that dh_missing --fail-missing does not abort.
++	rm -rf debian/tmp/gtk3/usr/share/gtk-doc
+ 
+ 
+ 	dh_install -plibayatana-appindicator1 --sourcedir=debian/tmp/gtk2
