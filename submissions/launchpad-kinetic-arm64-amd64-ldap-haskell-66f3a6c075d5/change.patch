@@ -1,0 +1,39 @@
+--- a/LDAP.cabal
++++ b/LDAP.cabal
+@@ -44,11 +44,11 @@
+   Extra-Libraries: ldap, lber
+ 
+ 
+-  GHC-Options: -O2
++  GHC-Options: -O2 -fPIC
+   if os(openbsd)
+-    CC-Options: -DLDAP_X_PROXY_AUTHZ_FAILURE=LDAP_PROXY_AUTHZ_FAILURE
++    CC-Options: -DLDAP_X_PROXY_AUTHZ_FAILURE=LDAP_PROXY_AUTHZ_FAILURE -fPIC
+   else
+-    CC-Options: -DLDAP_DEPRECATED=1
++    CC-Options: -DLDAP_DEPRECATED=1 -fPIC
+   Extensions: ForeignFunctionInterface, TypeSynonymInstances,
+               EmptyDataDecls, ScopedTypeVariables, CPP
+ 
+@@ -60,10 +60,10 @@
+                  LDAP,
+                  HUnit
+   if os(openbsd)
+-    CC-Options: -DLDAP_X_PROXY_AUTHZ_FAILURE=LDAP_PROXY_AUTHZ_FAILURE
++    CC-Options: -DLDAP_X_PROXY_AUTHZ_FAILURE=LDAP_PROXY_AUTHZ_FAILURE -fPIC
+   else
+-    CC-Options: -DLDAP_DEPRECATED=1
+-  GHC-Options: -O2
++    CC-Options: -DLDAP_DEPRECATED=1 -fPIC
++  GHC-Options: -O2 -fPIC
+   Extensions: ForeignFunctionInterface, TypeSynonymInstances,
+               EmptyDataDecls, ScopedTypeVariables, CPP
+   hs-source-dirs: testsrc, .
+@@ -81,6 +81,6 @@
+   Extensions: ForeignFunctionInterface, TypeSynonymInstances,
+               EmptyDataDecls, ScopedTypeVariables, CPP
+   Hs-Source-Dirs: testsrc, .
+-  GHC-Options: -O2
++  GHC-Options: -O2 -fPIC
+ 
+   build-depends: base >= 4 && < 5

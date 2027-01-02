@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,5 +2,10 @@
+ 
+ # DEB_ENABLE_TESTS = yes
+ 
++# GHC's dynamic objects are not built with -fPIC on all architectures, so
++# linking them with LTO (enabled by default via dpkg-buildflags) fails with
++# "requires dynamic R_X86_64_PC32 reloc ... recompile with -fPIC".
++export DEB_BUILD_MAINT_OPTIONS = hardening=+all,-lto
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
