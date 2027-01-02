@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,6 +4,14 @@
+ DEB_CABAL_PACKAGE = tree-monad
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# Do not forward the distribution LDFLAGS (-Wl,-Bsymbolic-functions, -flto=auto,
++# -Wl,-z,relro) to GHC: on x86_64 the combination of -Bsymbolic-functions with
++# GHC's dynamic objects makes ld.gold reject the R_X86_64_PC32 relocations
++# ("requires dynamic R_X86_64_PC32 reloc ... recompile with -fPIC").
++DEB_BUILD_MAINT_OPTIONS = hardening=-all
++export DEB_BUILD_MAINT_OPTIONS
++DEB_LDFLAGS_MAINT_APPEND =
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
+ 

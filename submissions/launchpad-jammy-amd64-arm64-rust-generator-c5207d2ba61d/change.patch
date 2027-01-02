@@ -1,0 +1,213 @@
+--- a/build.rs
++++ b/build.rs
+@@ -26,10 +26,19 @@
+         // "powerpc" => "ppc32",
+         // "powerpc64" => "ppc64",
+         "x86_64" => "x86_64",
++        // aarch64 uses an inline assembly context switch, there is no
++        // prebuilt assembler file for it, so no static asm library is
++        // needed (and none is built below).
++        "aarch64" => "aarch64",
+         _ => {
+             panic!("Unsupported architecture: {}", target);
+         }
+     };
++
++    if arch == "aarch64" {
++        // the aarch64 backend is implemented in Rust (src/detail/aarch64_unix.rs)
++        return;
++    }
+ 
+     let abi = match arch {
+         "arm" | "arm64" => "aapcs",
+--- a/src/detail/aarch64_unix.rs
++++ b/src/detail/aarch64_unix.rs
+@@ -0,0 +1,162 @@
++//! aarch64 (AAPCS64) register context support.
++//!
++//! The context switch is implemented with inline assembly instead of an
++//! external assembler file, so that no extra build step is required for
++//! this architecture.
++
++use crate::detail::{align_down, mut_offset};
++use crate::reg_context::InitFn;
++use crate::stack::Stack;
++
++/// Callee saved general purpose registers (x19 - x28), the frame pointer
++/// (x29), the link register (x30) and the stack pointer.
++///
++/// The layout is shared with the assembly code below, do not reorder.
++#[repr(C)]
++#[derive(Debug)]
++pub struct Registers {
++    gpr: [usize; 13],
++}
++
++const RUSTRT_X19: usize = 0;
++const RUSTRT_X20: usize = 1;
++const RUSTRT_X21: usize = 2;
++const RUSTRT_X22: usize = 3;
++const RUSTRT_X23: usize = 4;
++const RUSTRT_X24: usize = 5;
++const RUSTRT_X25: usize = 6;
++const RUSTRT_X26: usize = 7;
++const RUSTRT_X27: usize = 8;
++const RUSTRT_X28: usize = 9;
++const RUSTRT_FP: usize = 10;
++const RUSTRT_LR: usize = 11;
++const RUSTRT_SP: usize = 12;
++
++/// Byte offsets of the fields inside `Registers`.
++const OFF_X19: usize = RUSTRT_X19 * 8;
++const OFF_X20: usize = RUSTRT_X20 * 8;
++const OFF_X21: usize = RUSTRT_X21 * 8;
++const OFF_X22: usize = RUSTRT_X22 * 8;
++const OFF_X23: usize = RUSTRT_X23 * 8;
++const OFF_X24: usize = RUSTRT_X24 * 8;
++const OFF_X25: usize = RUSTRT_X25 * 8;
++const OFF_X26: usize = RUSTRT_X26 * 8;
++const OFF_X27: usize = RUSTRT_X27 * 8;
++const OFF_X28: usize = RUSTRT_X28 * 8;
++const OFF_FP: usize = RUSTRT_FP * 8;
++const OFF_LR: usize = RUSTRT_LR * 8;
++const OFF_SP: usize = RUSTRT_SP * 8;
++
++/// Entry point of a freshly created generator context.
++///
++/// It restores the frame pointer / link register of the new context and
++/// then tail calls the real init function, which is expected to never
++/// return.
++#[cfg(nightly)]
++#[naked]
++#[inline(never)]
++unsafe extern "C" fn bootstrap_green_task() {
++    core::arch::asm!(
++        "ldp x29, x30, [sp], #16",
++        "br x30",
++        options(noreturn)
++    );
++}
++
++/// The trampoline above is only available on toolchains that support the
++/// `naked_functions` feature (nightly). On stable toolchains the same
++/// effect is achieved by pointing the link register of a fresh context
++/// directly at the init function: the init function is entered through
++/// the `ret` of `swap_registers` with the stack already prepared, which
++/// is exactly the calling convention it expects.
++#[cfg(not(nightly))]
++#[inline]
++fn bootstrap_entry(fptr: InitFn) -> usize {
++    fptr as usize
++}
++
++#[cfg(nightly)]
++#[inline]
++fn bootstrap_entry(_fptr: InitFn) -> usize {
++    bootstrap_green_task as usize
++}
++
++/// Save the current register set into `out_regs` and restore the register
++/// set described by `in_regs`.
++#[inline(never)]
++pub unsafe extern "C" fn swap_registers(out_regs: *mut Registers, in_regs: *const Registers) {
++    core::arch::asm!(
++        // save the current context
++        "stp x19, x20, [{out}, #{o_x19}]",
++        "stp x21, x22, [{out}, #{o_x21}]",
++        "stp x23, x24, [{out}, #{o_x23}]",
++        "stp x25, x26, [{out}, #{o_x25}]",
++        "stp x27, x28, [{out}, #{o_x27}]",
++        "stp x29, x30, [{out}, #{o_fp}]",
++        "mov x9, sp",
++        "str x9, [{out}, #{o_sp}]",
++        // restore the new context
++        "ldp x19, x20, [{inp}, #{o_x19}]",
++        "ldp x21, x22, [{inp}, #{o_x21}]",
++        "ldp x23, x24, [{inp}, #{o_x23}]",
++        "ldp x25, x26, [{inp}, #{o_x25}]",
++        "ldp x27, x28, [{inp}, #{o_x27}]",
++        "ldp x29, x30, [{inp}, #{o_fp}]",
++        "ldr x9, [{inp}, #{o_sp}]",
++        "mov sp, x9",
++        "ret",
++        out = in(reg) out_regs,
++        inp = in(reg) in_regs,
++        o_x19 = const OFF_X19,
++        o_x21 = const OFF_X21,
++        o_x23 = const OFF_X23,
++        o_x25 = const OFF_X25,
++        o_x27 = const OFF_X27,
++        o_fp = const OFF_FP,
++        o_sp = const OFF_SP,
++        out("x9") _,
++        options(nostack)
++    );
++}
++
++impl Registers {
++    pub fn new() -> Registers {
++        Registers { gpr: [0; 13] }
++    }
++
++    #[inline]
++    pub fn prefetch(&self) {
++        // no prefetch instruction is used on this architecture
++    }
++}
++
++pub fn initialize_call_frame(
++    regs: &mut Registers,
++    fptr: InitFn,
++    arg: usize,
++    arg2: *mut usize,
++    stack: &Stack,
++) {
++    let sp = align_down(stack.end());
++
++    // x19 holds the first argument, x20 the second one and x21 the
++    // function to call once the context is resumed.
++    regs.gpr[RUSTRT_X19] = arg;
++    regs.gpr[RUSTRT_X20] = arg2 as usize;
++    regs.gpr[RUSTRT_X21] = fptr as usize;
++
++    // the frame pointer chain ends here
++    regs.gpr[RUSTRT_FP] = 0;
++
++    // the link register is the entry point of the new context, it is
++    // entered through the `ret` of `swap_registers`
++    regs.gpr[RUSTRT_LR] = bootstrap_entry(fptr);
++
++    // reserve two slots on the new stack (x29 / x30 of the entry frame)
++    let sp = mut_offset(sp, -2);
++    unsafe {
++        *mut_offset(sp, 0) = 0; // x29
++        *mut_offset(sp, 1) = fptr as usize; // x30
++    }
++    regs.gpr[RUSTRT_SP] = sp as usize;
++}
+--- a/src/detail/mod.rs
++++ b/src/detail/mod.rs
+@@ -25,6 +25,10 @@
+ #[path = "x86_64_unix.rs"]
+ pub mod asm;
+ 
++#[cfg(all(unix, target_arch = "aarch64"))]
++#[path = "aarch64_unix.rs"]
++pub mod asm;
++
+ #[cfg(all(windows, target_arch = "x86_64"))]
+ #[path = "x86_64_windows.rs"]
+ pub mod asm;
+--- a/src/stack/mod.rs
++++ b/src/stack/mod.rs
+@@ -9,6 +9,10 @@
+ use std::ptr;
+ 
+ #[cfg(all(unix, target_arch = "x86_64"))]
++#[path = "unix.rs"]
++pub mod sys;
++
++#[cfg(all(unix, target_arch = "aarch64"))]
+ #[path = "unix.rs"]
+ pub mod sys;
+ 

@@ -1,0 +1,18 @@
+--- a/tests/test_lp659438.py
++++ b/tests/test_lp659438.py
+@@ -64,7 +64,14 @@
+     def tearDown(self):
+         # this resets the rootdir apt_pkg.config to ensure it does not
+         # "pollute" the later tests
+-        apt.cache.Cache(rootdir="/")
++        #
++        # Note: we must not pass rootdir="/" here. Doing so makes
++        # apt.cache.Cache() try to create the required apt directories and
++        # files below "/" (e.g. /etc/apt/sources.list), which fails with
++        # PermissionError when the tests are run as an unprivileged user
++        # (as done by dpkg-buildpackage on the buildds). Resetting the
++        # configuration to the defaults is enough to undo the chroot setup.
++        self.resetConfig()
+         shutil.rmtree(self.chroot_path)
+ 
+     def test_survive_reqreinst(self):

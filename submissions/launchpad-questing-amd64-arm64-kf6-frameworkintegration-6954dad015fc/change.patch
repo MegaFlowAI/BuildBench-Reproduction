@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,6 +2,13 @@
+ # -*- makefile -*-
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
++
++# On aarch64 the toolchain defaults to -z gcs, which makes ld emit
++# "GCS is required by -z gcs, but this shared library lacks the necessary
++# property note" warnings for every system library that is not GCS-marked.
++# ECM's KDECMakeSettings adds -Wl,--fatal-warnings, turning those warnings
++# into hard link errors. Do not escalate linker warnings to errors here.
++export DEB_LDFLAGS_MAINT_APPEND = -Wl,--no-fatal-warnings
+ 
+ %:
+ 	dh $@

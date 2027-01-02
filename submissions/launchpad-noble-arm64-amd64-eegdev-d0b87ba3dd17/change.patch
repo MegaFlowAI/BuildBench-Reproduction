@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -12,7 +12,11 @@
+ 	export DEB_CFLAGS_MAINT_APPEND=-Wall -Wextra
+ endif
+ export DEB_LDFLAGS_MAINT_APPEND=-Wl,-Bsymbolic-functions
+-export DEB_BUILD_MAINT_OPTIONS=hardening=-all,+format,+relro
++# Do not use "hardening=-all": on this toolchain the negative hardening
++# expansion injects -fno-cf-protection, which gcc rejects as an unknown
++# option, breaking the configure compiler sanity check.  Disable the
++# individual hardening features explicitly instead.
++export DEB_BUILD_MAINT_OPTIONS=hardening=-stackprotector,-stackclash,-pie,-bindnow,-fortify,+format,+relro
+ 
+ %:
+ 	dh  $@  --with movetousr

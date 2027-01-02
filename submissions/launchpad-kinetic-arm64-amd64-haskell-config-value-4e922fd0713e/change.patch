@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,5 +2,14 @@
+ 
+ # DEB_ENABLE_TESTS = yes
+ 
++# GHC links its shared objects with the system linker (ld.gold on this
++# architecture).  Passing -Wl,-Bsymbolic-functions through to GHC makes the
++# linker bind references to the package's own symbols locally, which turns
++# the PC-relative relocations emitted for the dynamic objects into dynamic
++# R_X86_64_PC32 relocations that gold refuses to emit ("may overflow at
++# runtime; recompile with -fPIC").  Drop that flag from the LDFLAGS that
++# hlibrary.mk forwards to GHC.
++DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk

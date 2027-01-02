@@ -1,0 +1,87 @@
+--- a/setup.py
++++ b/setup.py
+@@ -5,21 +5,34 @@
+ import sys
+ from itertools import product
+ 
+-import torch
+ from setuptools import find_packages, setup
+-from torch.__config__ import parallel_info
+-from torch.utils.cpp_extension import (
+-    CUDA_HOME,
+-    BuildExtension,
+-    CppExtension,
+-    CUDAExtension,
+-)
++
++try:
++    import torch
++    from torch.__config__ import parallel_info
++    from torch.utils.cpp_extension import (
++        CUDA_HOME,
++        BuildExtension,
++        CppExtension,
++        CUDAExtension,
++    )
++    HAS_TORCH = True
++except ImportError:
++    # Allow metadata-only commands (e.g. `setup.py clean`) to run even when
++    # PyTorch's C extensions cannot be loaded.
++    HAS_TORCH = False
++    torch = None
++    CUDA_HOME = None
++    parallel_info = None
++    BuildExtension = None
++    CppExtension = None
++    CUDAExtension = None
+ 
+ __version__ = '0.6.18'
+ URL = 'https://github.com/rusty1s/pytorch_sparse'
+ 
+ WITH_CUDA = False
+-if torch.cuda.is_available():
++if HAS_TORCH and torch.cuda.is_available():
+     WITH_CUDA = CUDA_HOME is not None or torch.version.hip
+ suffices = ['cpu', 'cuda'] if WITH_CUDA else ['cpu']
+ if os.getenv('FORCE_CUDA', '0') == '1':
+@@ -141,7 +154,7 @@
+ 
+ # work-around hipify abs paths
+ include_package_data = True
+-if torch.cuda.is_available() and torch.version.hip:
++if HAS_TORCH and torch.cuda.is_available() and torch.version.hip:
+     include_package_data = False
+ 
+ setup(
+@@ -164,10 +177,12 @@
+     extras_require={
+         'test': test_requires,
+     },
+-    ext_modules=get_extensions() if not BUILD_DOCS else [],
+-    cmdclass={
+-        'build_ext': BuildExtension.with_options(no_python_abi_suffix=True)
+-    },
++    ext_modules=(get_extensions()
++                 if (HAS_TORCH and not BUILD_DOCS) else []),
++    cmdclass=(
++        {'build_ext': BuildExtension.with_options(no_python_abi_suffix=True)}
++        if HAS_TORCH else {}
++    ),
+     packages=find_packages(),
+     include_package_data=include_package_data,
+ )
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,6 +5,12 @@
+ #export DH_VERBOSE = 1
+ 
+ export PYBUILD_NAME = torch-sparse
++
++# setup.py imports torch at module level, which fails in the clean step
++# (e.g. when torch's C extensions cannot be loaded from the source dir).
++# Avoid running setup.py during clean.
++override_dh_auto_clean:
++	rm -rf build *.egg-info .pytest_cache
+ 
+ %:
+ 	dh $@ --buildsystem=pybuild

@@ -1,0 +1,21 @@
+--- a/src/cbortojson.c
++++ b/src/cbortojson.c
+@@ -636,8 +636,16 @@
+             status->flags |= r == FP_NAN ? NumberWasNaN :
+                                            NumberWasInfinite | (val < 0 ? NumberWasNegative : 0);
+         } else {
+-            uint64_t ival = (uint64_t)fabs(val);
+-            if ((double)ival == fabs(val)) {
++            double aval = fabs(val);
++            /* Converting a floating point value to an integer type is
++             * undefined if the integral part cannot be represented, so we
++             * must range-check before converting. We cannot use
++             * UINT64_MAX + 1.0 as the limit because that value is not
++             * representable exactly; use 2^64 computed from INT64_MIN
++             * instead (same trick as in cborpretty.c). */
++            double supremum = -2.0 * INT64_MIN;     /* -2 * (-2^63) == 2^64 */
++            uint64_t ival = aval < supremum ? (uint64_t)aval : 0;
++            if (aval < supremum && (double)ival == aval) {
+                 /* print as integer so we get the full precision */
+                 r = fprintf(out, "%s%" PRIu64, val < 0 ? "-" : "", ival);
+                 status->flags |= TypeWasNotNative;   /* mark this integer number as a double */

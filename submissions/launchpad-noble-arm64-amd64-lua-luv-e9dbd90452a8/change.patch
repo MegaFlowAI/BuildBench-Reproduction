@@ -1,0 +1,24 @@
+--- a/tests/test-thread.lua
++++ b/tests/test-thread.lua
+@@ -169,12 +169,18 @@
+       print('priority in thread', priority)
+     end)
+ 
++    -- The thread may finish (and be reaped) at any time, so query its
++    -- priority before it can exit and only change it while it is alive.
+     local priority = assert(thread:getpriority())
+     print('default priority', priority)
+ 
+-    assert(thread:setpriority(uv.constants.THREAD_PRIORITY_LOWEST))
+-    priority = assert(thread:getpriority())
+-    print('priority after change', priority)
++    local ok, err = thread:setpriority(uv.constants.THREAD_PRIORITY_LOWEST)
++    if ok then
++      priority = assert(thread:getpriority())
++      print('priority after change', priority)
++    else
++      print('setpriority failed', err)
++    end
+     thread:join()
+   end, "1.48.0")
+ end)

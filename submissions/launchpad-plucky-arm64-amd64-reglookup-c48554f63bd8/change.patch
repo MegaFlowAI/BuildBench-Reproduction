@@ -1,0 +1,24 @@
+--- a/SConstruct
++++ b/SConstruct
+@@ -12,7 +12,9 @@
+ cflags += ' -DREGFI_VERSION=\'"%s"\' ' % REGFI_VERSION
+ cflags += os.environ.get('CFLAGS','-fPIE -pie -fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2')
+ 
+-linkflags = "-fPIE -pie " + os.environ.get('LDFLAGS','-z relro -z now')
++linkflags = "-fPIC " + os.environ.get('LDFLAGS','-z relro -z now')
++# Position independent executables need PIE, but shared objects must stay PIC.
++exe_linkflags = "-fPIE -pie " + os.environ.get('LDFLAGS','-z relro -z now')
+ 
+ lib_src = ['lib/regfi.c',
+            'lib/winsec.c',
+@@ -37,8 +39,8 @@
+ 
+ 
+ # Executables
+-reglookup = env.Program(['src/reglookup.c'])
+-reglookup_recover = env.Program(['src/reglookup-recover.c'])
++reglookup = env.Program(['src/reglookup.c'], LINKFLAGS=exe_linkflags)
++reglookup_recover = env.Program(['src/reglookup-recover.c'], LINKFLAGS=exe_linkflags)
+ 
+ 
+ # Documentation

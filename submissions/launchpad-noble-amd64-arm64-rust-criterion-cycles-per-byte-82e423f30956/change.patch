@@ -1,0 +1,63 @@
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -30,14 +30,22 @@
+     Throughput,
+ };
+ 
+-#[cfg(not(any(target_arch = "x86_64", target_arch = "x86")))]
+-compile_error!("criterion-cycles-per-byte currently relies on x86 or x86_64.");
++#[cfg(not(any(
++    target_arch = "x86_64",
++    target_arch = "x86",
++    target_arch = "aarch64",
++    target_arch = "arm"
++)))]
++compile_error!(
++    "criterion-cycles-per-byte currently relies on x86, x86_64, aarch64 or arm."
++);
+ 
+ /// `CyclesPerByte` measures clock cycles using the x86 or x86_64 `rdtsc` instruction. `cpb` is
+ /// the preferred measurement for cryptographic algorithms.
+ pub struct CyclesPerByte;
+ 
+ // WARN: does not check for the cpu feature; but we'd panic anyway so...
++#[cfg(any(target_arch = "x86_64", target_arch = "x86"))]
+ fn rdtsc() -> u64 {
+     #[cfg(target_arch = "x86_64")]
+     unsafe {
+@@ -48,6 +56,35 @@
+     unsafe {
+         core::arch::x86::_rdtsc()
+     }
++}
++
++// On AArch64 the virtual counter (`cntvct_el0`) is the closest equivalent of
++// `rdtsc`: a monotonically increasing, fixed-frequency cycle counter that is
++// readable from userspace. It is a 64-bit counter, so no widening is needed.
++#[cfg(target_arch = "aarch64")]
++fn rdtsc() -> u64 {
++    let count: u64;
++    unsafe {
++        core::arch::asm!("mrs {}, cntvct_el0", out(reg) count, options(nostack, nomem, preserves_flags));
++    }
++    count
++}
++
++// On 32-bit ARM the counter is only 32 bits wide; read it as a 64-bit value by
++// combining the low and high halves.
++#[cfg(target_arch = "arm")]
++fn rdtsc() -> u64 {
++    let lo: u32;
++    let hi: u32;
++    unsafe {
++        core::arch::asm!(
++            "mrrc p15, 1, {lo}, {hi}, c14",
++            lo = out(reg) lo,
++            hi = out(reg) hi,
++            options(nostack, nomem, preserves_flags)
++        );
++    }
++    ((hi as u64) << 32) | (lo as u64)
+ }
+ 
+ impl Measurement for CyclesPerByte {

@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -51,6 +51,11 @@
+ # to use architecture-specific flags irrelevant for i686 or x86_64
+ dpkg_buildflags_indep_32 = DEB_HOST_ARCH=i386 DEB_BUILD_MAINT_OPTIONS="hardening=-relro,-bindnow,-pie,-format" DEB_LDFLAGS_MAINT_APPEND="-Xlinker --no-insert-timestamp -static" dpkg-buildflags
+ dpkg_buildflags_indep_64 = DEB_HOST_ARCH=amd64 DEB_BUILD_MAINT_OPTIONS="hardening=-relro,-bindnow,-pie,-format" DEB_LDFLAGS_MAINT_APPEND="-Xlinker --no-insert-timestamp -static" dpkg-buildflags
++
++# The mingw-w64 cross compilers are not the Debian/glibc toolchain, so the
++# dpkg spec files (e.g. no-pie-compile.specs) must not be passed to them:
++# they make the PE linker fail, which breaks the configure probes.
++mingw_filter = sed -e 's|-specs=[^ ]*||g'
+ 
+ spelling = grep -rl "$(1)" $(upstream_dir) | xargs -r sed -i "s/$(1)/$(2)/g"
+ 

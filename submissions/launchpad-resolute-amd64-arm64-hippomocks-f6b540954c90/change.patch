@@ -1,0 +1,58 @@
+--- a/HippoMocks/hippomocks.h
++++ b/HippoMocks/hippomocks.h
+@@ -87,8 +87,14 @@
+ 
+ #if defined(_M_IX86) || defined(__i386__) || defined(i386) || defined(_X86_) || defined(__THW_INTEL) ||  defined(__x86_64__) || defined(_M_X64)
+ #define SOME_X86
+-#elif defined(arm) || defined(__arm__) || defined(ARM) || defined(_ARM_) || defined(__aarch64__)
++#elif defined(arm) || defined(__arm__) || defined(ARM) || defined(_ARM_)
+ #define SOME_ARM
++#endif
++
++// AArch64 is a separate instruction set: the 32-bit ARM trampoline encodings
++// used below are not valid there, so it must not be treated as SOME_ARM.
++#if defined(__aarch64__) || defined(_M_ARM64)
++#define SOME_ARM64
+ #endif
+ 
+ #if defined(__x86_64__) || defined(_M_X64)
+@@ -107,6 +113,12 @@
+ #define _HIPPOMOCKS__ENABLE_CFUNC_MOCKING_SUPPORT
+ 
+ // This clear-cache is *required*. The tests will fail if you remove it.
++extern "C" void __clear_cache(char *beg, char *end);
++#elif defined(SOME_ARM64) && defined(__GNUC__)
++// AArch64: function patching is supported, but the trampoline must be built
++// from AArch64 instructions (see Replace below).
++#define _HIPPOMOCKS__ENABLE_CFUNC_MOCKING_SUPPORT
++
+ extern "C" void __clear_cache(char *beg, char *end);
+ #endif
+ 
+@@ -302,13 +314,25 @@
+ 	  rawptr[2] = (intptr_t)replacement;
+ 	}
+ 	__clear_cache((char *)rawptr, (char *)rawptr+16);
++#elif defined(SOME_ARM64)
++	// AArch64 trampoline: load the absolute target address into x16 and branch
++	// to it.  x16/x17 are the intra-procedure-call scratch registers, so they
++	// may be clobbered by a veneer without disturbing the calling convention.
++	//   ldr  x16, #8        -> 0x58000050
++	//   br   x16            -> 0xD61F0200
++	//   .quad replacement
++	unsigned int *rawptr = (unsigned int *)((intptr_t)(origFunc) & (~3));
++	rawptr[0] = 0x58000050u;
++	rawptr[1] = 0xD61F0200u;
++	*(unsigned long long *)(rawptr + 2) = (unsigned long long)(intptr_t)replacement;
++	__clear_cache((char *)rawptr, (char *)rawptr+16);
+ #endif
+   }
+   ~Replace()
+   {
+ 	Unprotect _allow_write(origFunc, sizeof(backupData));
+ 	memcpy(origFunc, backupData, sizeof(backupData));
+-#ifdef SOME_ARM
++#if defined(SOME_ARM) || defined(SOME_ARM64)
+ 	unsigned int *rawptr = (unsigned int *)((intptr_t)(origFunc) & (~3));
+ 	__clear_cache((char *)rawptr, (char *)rawptr+16);
+ #endif

@@ -1,0 +1,13 @@
+--- a/Makefile
++++ b/Makefile
+@@ -8,6 +8,10 @@
+  -Fu${UNITS_DIR}\
+  -FU${UNITS_DIR}\
+  -FE.\
++
++# fpc writes its units and temporary files into the shared -FU/-FE directories,
++# so concurrent compiler invocations clobber each other. Build serially.
++.NOTPARALLEL:
+ 
+ all:${UNITS_DIR}/gtk3.ppu ${UNITS_DIR}/pangocairo1.ppu
+ 

@@ -1,0 +1,22 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -39,7 +39,18 @@
+ build: build-stamp
+ build-stamp:
+ 	dh_testdir
+-	./tmpreaper -h 2>&1 | grep 'tmpreaper -- Version: '$(debian_version)-DEB || (echo "You forgot to fix the VERSION in configure.ac!"; exit 1)
++	# The shipped `configure' may be older than configure.ac (e.g. it still
++	# carries the previous upstream version), so regenerate the autotools
++	# output when the tools are available.  Otherwise the VERSION compiled
++	# into the binary does not match the Debian version.
++	if [ ! -x ./configure ] || [ configure.ac -nt configure ]; then \
++		autoreconf -fi || true; \
++	fi
++	CFLAGS="$(CFLAGS) -DDEBIAN" ./configure
++	$(MAKE)
++	# Verify that the version string compiled into the binary matches the
++	# Debian version.  Note that the binary must have been built above.
++	./tmpreaper -h 2>&1 | grep -F 'tmpreaper -- Version: '$(debian_version)-DEB || (echo "You forgot to fix the VERSION in configure.ac!"; exit 1)
+ 	touch build-stamp
+ 
+ clean:

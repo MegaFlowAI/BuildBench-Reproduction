@@ -1,0 +1,18 @@
+--- a/src/2geom/ellipse.cpp
++++ b/src/2geom/ellipse.cpp
+@@ -549,7 +549,14 @@
+     if (ray(X) == 0 || ray(Y) == 0) { // Degenerate ellipse, collapsed to the major axis.
+         return double_axis_intersections(other.intersect(majorAxis()), ray(X) == 0);
+     }
+-    if (*this == other) { // Two identical ellipses.
++    // Two identical ellipses. The comparison is done with a tolerance, because
++    // the ellipse parameters are reconstructed from the arc endpoints and rays
++    // (see EllipticalArc::_updateCenterAndAngles()), so two arcs lying on the
++    // same ellipse can end up with parameters that differ in the last bits
++    // depending on the platform's floating point evaluation. Without the
++    // tolerance, such a pair is treated as two distinct ellipses, the conic
++    // pencil degenerates and no intersection is reported at all.
++    if (*this == other || are_near(*this, other, 1e-9)) {
+         THROW_INFINITELY_MANY_SOLUTIONS("The two ellipses are identical.");
+     }
+     if (!boundsFast().intersects(other.boundsFast())) {

@@ -1,0 +1,63 @@
+--- a/setup.py
++++ b/setup.py
+@@ -30,7 +30,7 @@
+ 
+ libdir = os.path.realpath("/usr/lib")
+ incdir = os.path.realpath("/usr/include")
+-libs = ["eccodes", "MagPlus"]
++libs = ["eccodes"]
+ 
+ 
+ # https://docs.python.org/3/distutils/apiref.html
+@@ -42,7 +42,7 @@
+         libraries=libs,
+         library_dirs=[libdir],
+         include_dirs=[incdir, os.path.join(incdir, "magics")],
+-        extra_link_args=["-Wl,-rpath," + libdir],
++        extra_link_args=["-Wl,-rpath," + libdir, "-ldl"],
+     )
+ ]
+ 
+--- a/ecmwflibs/_ecmwflibs.cc
++++ b/ecmwflibs/_ecmwflibs.cc
+@@ -1,14 +1,38 @@
+ #include <stdio.h>
+ #include <Python.h>
++
++#include <dlfcn.h>
+ 
+ #include <eccodes.h>
+ #include <magics_config.h>
+ 
+-extern "C" const char* knowndrivers_();
++// Magics++ is looked up at run time rather than linked directly: linking
++// libMagPlus drags in the whole Magics++ dependency chain (odc/eckit/...),
++// which is not needed here and can be inconsistent on some architectures.
++static const char* magics_knowndrivers() {
++    static const char* (*fn)() = 0;
++    static int tried = 0;
++
++    if (!tried) {
++        tried = 1;
++        void* handle = dlopen("libMagPlus.so", RTLD_LAZY | RTLD_GLOBAL);
++        if (!handle) {
++            handle = dlopen("libMagPlus.so.3", RTLD_LAZY | RTLD_GLOBAL);
++        }
++        if (handle) {
++            fn = (const char* (*)())dlsym(handle, "knowndrivers_");
++        }
++    }
++
++    if (!fn) {
++        return "";
++    }
++    return fn();
++}
+ 
+ static PyObject* versions(PyObject *self, PyObject *args) {
+     long s = grib_get_api_version(); // Force linking
+-    auto p = knowndrivers_();
++    auto p = magics_knowndrivers();
+ 
+ 
+     return Py_BuildValue("{s:s,s:s}",

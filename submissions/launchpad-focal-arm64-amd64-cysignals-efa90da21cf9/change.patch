@@ -1,0 +1,32 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -40,7 +40,7 @@
+ 	$(call adhoc_dh_auto_test_do,bare)
+ 
+ override_dh_prep-indep:
+-	help2man $(H2MFLAGS) -s 1 \
++	PYTHON=python3 help2man $(H2MFLAGS) -s 1 \
+ 			-n "debugger information extractor for Python processes" \
+ 			-o cysignals-CSI.1 \
+ 		$(CURDIR)/debian/adhoc/wrappers/cysignals-CSI
+--- a/debian/adhoc/wrappers/cysignals-CSI
++++ b/debian/adhoc/wrappers/cysignals-CSI
+@@ -2,7 +2,16 @@
+ ## ad hoc wrapper to feed help2man(1)
+ set -e
+ WRAPPEE=src/scripts/cysignals-CSI
+-[ -x $WRAPPEE ] || exit 1
+-$WRAPPEE $@ | sed -e 's|usage\:|Usage\:|;s|optional arguments\:|Options\:|'
++[ -f $WRAPPEE ] || exit 1
++## The wrapped script is a Python script whose shebang is
++## `#!/usr/bin/env python'; on modern Debian/Ubuntu systems only
++## `python3' is guaranteed to be available, so run it explicitly
++## through an interpreter we know about.
++if [ -x $WRAPPEE ] && $WRAPPEE --help >/dev/null 2>&1 ; then
++	$WRAPPEE "$@"
++else
++	PYTHON=${PYTHON:-python3}
++	$PYTHON $WRAPPEE "$@"
++fi | sed -e 's|usage\:|Usage\:|;s|optional arguments\:|Options\:|'
+ exit 0
+ ## eow

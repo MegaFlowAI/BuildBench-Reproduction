@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,6 +4,10 @@
+ include /usr/share/dpkg/pkg-info.mk
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
++
++# libobs-dev's pkg-config file exports SIMDE_ENABLE_OPENMP together with
++# unexpanded CMake generator expressions in Cflags, which breaks the build.
++export DEB_CFLAGS_MAINT_STRIP = -DSIMDE_ENABLE_OPENMP
+ 
+ # Exclude "obs-" from NAME and set a DEST
+ export PLUGIN_NAME=$(shell echo ${DEB_SOURCE} | cut -d"-" -f2-)

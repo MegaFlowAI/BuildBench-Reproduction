@@ -1,0 +1,29 @@
+--- a/gloo/CMakeLists.txt
++++ b/gloo/CMakeLists.txt
+@@ -142,10 +142,24 @@
+ set_target_properties(gloo PROPERTIES VERSION ${GLOO_VERSION} SOVERSION ${GLOO_VERSION_MAJOR})
+ if(USE_CUDA)
+   if(GLOO_USE_CUDA_TOOLKIT)
+-    enable_language(CUDA)
++    # The CUDA compiler may be unusable even though the toolkit was found
++    # (e.g. nvcc 12.0 cannot parse glibc's aarch64 math-vector.h).  Probe it
++    # first so that a broken toolchain degrades to a CPU-only build instead
++    # of aborting the whole configure step.
++    include(CheckLanguage)
++    check_language(CUDA)
++    if(NOT CMAKE_CUDA_COMPILER)
++      message(WARNING "No working CUDA compiler found; building without CUDA support.")
++      set(USE_CUDA OFF)
++      set(GLOO_USE_CUDA OFF)
++    else()
++      enable_language(CUDA)
++    endif()
++  endif()
++  if(USE_CUDA AND GLOO_USE_CUDA_TOOLKIT)
+     add_library(gloo_cuda ${GLOO_STATIC_OR_SHARED} ${GLOO_CUDA_SRCS})
+     set_target_properties(gloo_cuda PROPERTIES VERSION ${GLOO_VERSION} SOVERSION ${GLOO_VERSION_MAJOR})
+-  else()
++  elseif(USE_CUDA)
+     cuda_add_library(gloo_cuda ${GLOO_CUDA_SRCS} ${GLOO_STATIC_OR_SHARED})
+     set_target_properties(gloo_cuda PROPERTIES VERSION ${GLOO_VERSION} SOVERSION ${GLOO_VERSION_MAJOR})
+   endif()

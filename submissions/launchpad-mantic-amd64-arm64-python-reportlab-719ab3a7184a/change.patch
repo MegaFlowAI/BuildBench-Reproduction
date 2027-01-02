@@ -1,0 +1,34 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -21,6 +21,12 @@
+ 	rm -rf docs/build docs/*.pdf
+ 	rm -rf src/reportlab.egg-info
+ 	dh_clean
++
++# The documentation package is Architecture: all, so it is only staged when
++# the current debhelper run actually selects it (i.e. during binary-indep or
++# a full build).  During a binary-arch run (cross build) dh_installexamples
++# -ppython-reportlab-doc is a no-op and the files below would not exist.
++DOC_PKG = $(shell dh_listpackages 2>/dev/null | grep -x python-reportlab-doc)
+ 
+ override_dh_auto_install:
+ 	python3 setup.py install \
+@@ -56,8 +62,9 @@
+ 	  fi; \
+ 	done
+ 	dh_installdocs -i README.txt
++	dh_sphinxdoc -i
++ifneq (,$(DOC_PKG))
+ 	dh_installdocs -ppython-reportlab-doc -X.buildinfo docs/*.pdf docs/build/html
+-	dh_sphinxdoc -i
+ 	dh_installexamples -ppython-reportlab-doc demos/*
+ 	rm -rf debian/python-reportlab-doc/usr/share/doc/python-reportlab-doc/examples/tests
+ 	cp -p debian/testdemos.py debian/python-reportlab-doc/usr/share/doc/python-reportlab-doc/examples/.
+@@ -75,6 +82,7 @@
+ 	    echo "fixed interpreter: $$i"; \
+ 	  fi; \
+ 	done
++endif
+ 
+ override_dh_auto_test:
+ 	@echo "not yet running the tests"

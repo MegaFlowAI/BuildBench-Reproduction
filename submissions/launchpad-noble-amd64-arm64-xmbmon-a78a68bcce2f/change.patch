@@ -1,0 +1,104 @@
+--- a/getMBinfo.c
++++ b/getMBinfo.c
+@@ -85,6 +85,12 @@
+ {
+ 	int n;
+ 
++#ifdef XMBMON_NO_PORT_IO
++	/* The hardware monitoring backends need x86 port I/O. */
++	fprintf(stderr, "No hardware monitor access method available on this architecture!!\n");
++	return 1;
++#endif
++
+ 	if (method != 'I') {
+ 		pm_smb_detected = set_smbus_io(&viahwm_base, &smb_base);
+ 	}
+--- a/io_cpu.h
++++ b/io_cpu.h
+@@ -1,7 +1,22 @@
+ #if !defined(__io_cpu_h__)
+ #define	__io_cpu_h__
+ 
+-#ifdef LINUX				/* LINUX */
++/*
++ * Direct port I/O (inb/outb, iopl) only exists on x86 (and x86_64).
++ * On every other architecture there is no <sys/io.h> and no such
++ * instruction, so provide stubs that simply fail: the hardware
++ * monitoring backends of this package are x86-only anyway.
++ */
++#if defined(__aarch64__) || defined(__arm64__)
++#define XMBMON_NO_PORT_IO 1
++#endif
++
++#ifdef XMBMON_NO_PORT_IO
++
++#define   SET_IOPL()	(-1)
++#define RESET_IOPL()	((void)0)
++
++#elif defined(LINUX)				/* LINUX */
+ #include <sys/io.h>
+ #define   SET_IOPL()	iopl(3)
+ #define RESET_IOPL()	iopl(0)
+@@ -33,6 +48,53 @@
+ /*
+  * These assume GCC is being used with GAS.
+  */
++
++#ifdef XMBMON_NO_PORT_IO
++
++/* No port I/O on this architecture: keep the interface, do nothing. */
++static __inline__ unsigned char
++my_inb(unsigned short port)
++{
++	(void) port;
++	return 0xFF;
++}
++
++static __inline__ unsigned short
++my_inw(unsigned short port)
++{
++	(void) port;
++	return 0xFFFF;
++}
++
++static __inline__ unsigned int
++my_inl(unsigned short port)
++{
++	(void) port;
++	return 0xFFFFFFFFU;
++}
++
++static __inline__ void
++my_outb(unsigned short port, unsigned char val)
++{
++	(void) port;
++	(void) val;
++}
++
++static __inline__ void
++my_outw(unsigned short port, unsigned short val)
++{
++	(void) port;
++	(void) val;
++}
++
++static __inline__ void
++my_outl(unsigned short port, unsigned int val)
++{
++	(void) port;
++	(void) val;
++}
++
++#else
+ 
+ static __inline__ unsigned char
+ my_inb(unsigned short port)
+@@ -76,6 +138,8 @@
+ 	__asm__ __volatile__("outl %0,%1" : : "a" (val), "d" (port));
+ }
+ 
++#endif	/* XMBMON_NO_PORT_IO */
++
+ #define INb(x)	my_inb((x))
+ #define INw(x)	my_inw((x))
+ #define INl(x)	my_inl((x))

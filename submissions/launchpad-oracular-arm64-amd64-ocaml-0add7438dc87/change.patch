@@ -1,0 +1,58 @@
+--- a/bytecomp/bytelink.ml
++++ b/bytecomp/bytelink.ml
+@@ -834,7 +834,13 @@
+          #else\n\
+          typedef long value;\n\
+          #endif\n";
+-         Symtable.output_primitive_table poc;
++         (* The bytecode runtime looks primitives up by name and casts them
++            to the expected function type, so the generated table only needs
++            opaque declarations.  Using the real prototypes here (as done for
++            the native runtime in runtime/prims.c) makes the generated C file
++            incompatible with the runtime headers and triggers
++            -Wlto-type-mismatch warnings when the C compiler uses LTO. *)
++         Symtable.output_primitive_table ~opaque:true poc;
+          output_string poc "\
+          #ifdef __cplusplus\n\
+          }\n\
+--- a/bytecomp/symtable.ml
++++ b/bytecomp/symtable.ml
+@@ -170,10 +170,13 @@
+ 
+ open Printf
+ 
+-let output_primitive_table outchan =
++let output_primitive_table ?(opaque = false) outchan =
+   let prim = all_primitives() in
+   for i = 0 to Array.length prim - 1 do
+-    fprintf outchan "extern value %s(void);\n" prim.(i)
++    if opaque then
++      fprintf outchan "extern char %s;\n" prim.(i)
++    else
++      fprintf outchan "extern value %s(void);\n" prim.(i)
+   done;
+   fprintf outchan "typedef value (*c_primitive)(void);\n";
+   fprintf outchan "#if defined __cplusplus\n";
+@@ -181,7 +184,10 @@
+   fprintf outchan "#endif\n";
+   fprintf outchan "const c_primitive caml_builtin_cprim[] = {\n";
+   for i = 0 to Array.length prim - 1 do
+-    fprintf outchan "  %s,\n" prim.(i)
++    if opaque then
++      fprintf outchan "  (c_primitive) &%s,\n" prim.(i)
++    else
++      fprintf outchan "  %s,\n" prim.(i)
+   done;
+   fprintf outchan "  0 };\n";
+   fprintf outchan "#if defined __cplusplus\n";
+--- a/bytecomp/symtable.mli
++++ b/bytecomp/symtable.mli
+@@ -53,7 +53,7 @@
+ val initial_global_table: unit -> Obj.t array
+ val output_global_map: out_channel -> unit
+ val output_primitive_names: out_channel -> unit
+-val output_primitive_table: out_channel -> unit
++val output_primitive_table: ?opaque:bool -> out_channel -> unit
+ val data_global_map: unit -> Obj.t
+ val data_primitive_names: unit -> string list
+ val transl_const: Lambda.structured_constant -> Obj.t

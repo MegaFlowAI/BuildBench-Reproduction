@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,5 +5,13 @@
+ DEB_CABAL_PACKAGE = language-c99
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# GHC links its shared objects with the system linker.  On x86_64 the
++# -Bsymbolic-functions flag (injected from dpkg-buildflags LDFLAGS) makes
++# ld.gold reject the R_X86_64_PC32 relocations in the dynamic objects
++# ("requires dynamic R_X86_64_PC32 reloc ... recompile with -fPIC").
++# Drop it from the flags that are handed to GHC.
++DEB_LDFLAGS_MAINT_APPEND = -Wl,-z,relro
++DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk

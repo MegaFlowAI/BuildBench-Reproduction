@@ -1,0 +1,23 @@
+--- a/Makefile
++++ b/Makefile
+@@ -6,6 +6,11 @@
+ HEADERS = $(wildcard include/libinsane/*.h)
+ 
+ all: build check test
++
++# The targets below all drive ninja in the same build directory. When make is
++# run with -j (as dh_auto_build does), they must not run concurrently or two
++# ninja processes race on the same object files (leading to truncated .o files).
++.NOTPARALLEL:
+ 
+ build: build_c build_py
+ 
+@@ -44,7 +49,7 @@
+ 	# Fedora
+ 	(cd build ; [ ! -f /usr/share/clang/run-clang-tidy.py ] || ! (/usr/share/clang/run-clang-tidy.py | grep warning 2>&1))
+ 
+-test: build/build.ninja
++test: build_c
+ 	(cd build && ninja test)
+ 
+ test_hw:

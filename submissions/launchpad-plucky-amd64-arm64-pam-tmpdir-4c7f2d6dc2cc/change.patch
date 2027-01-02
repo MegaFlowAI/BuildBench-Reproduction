@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -10,6 +10,14 @@
+ override_dh_auto_configure:
+ 	dh_auto_configure -- --with-pam-dir=/lib/$(DEB_HOST_MULTIARCH)/security 
+ 
++# The upstream tarball ships prebuilt object files (and .libs/ contents)
++# from a foreign architecture.  dh_clean does not remove them, so a build
++# on another architecture would try to link them.  Drop them explicitly.
++override_dh_clean:
++	dh_clean
++	rm -f *.o *.lo *.la *.a
++	rm -rf .libs
++
+ override_dh_fixperms:
+ 	dh_fixperms
+ 	chmod u+s debian/libpam-tmpdir/usr/libexec/pam-tmpdir/pam-tmpdir-helper

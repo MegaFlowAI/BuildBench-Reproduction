@@ -1,0 +1,15 @@
+--- a/transport/internet/headers/http/http_test.go
++++ b/transport/internet/headers/http/http_test.go
+@@ -67,8 +67,10 @@
+ 	reader := HeaderReader{}
+ 	_, err := reader.Read(bytes.NewReader(payload))
+ 
+-	if err != nil && !(strings.HasPrefix(err.Error(), "invalid") || strings.HasPrefix(err.Error(), "malformed")) {
+-		t.Error("unknown error ", err)
++	if err != nil {
++		if msg := err.Error(); !(strings.HasPrefix(msg, "invalid") || strings.HasPrefix(msg, "malformed")) {
++			t.Error("unknown error ", err)
++		}
+ 	}
+ }
+ 

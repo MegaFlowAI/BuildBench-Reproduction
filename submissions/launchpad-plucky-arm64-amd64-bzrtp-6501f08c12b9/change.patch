@@ -1,0 +1,36 @@
+--- a/src/packetParser.c
++++ b/src/packetParser.c
+@@ -355,24 +355,27 @@
+ 			return BZRTP_PARSER_ERROR_INVALIDMESSAGE;
+ 		}
+ 
+-		/* parse the variable length part: algorithms types */
+-		for (i=0; i<messageData->hc; i++) {
++		/* parse the variable length part: algorithms types
++		 * Note: the counts are clamped to 7 (the size of the supported* arrays) when read
++		 * from the packet, but make the bound explicit here so the compiler can prove the
++		 * accesses stay in bounds (avoids -Werror=stringop-overflow false positives). */
++		for (i=0; i<MIN(messageData->hc, 7); i++) {
+ 			messageData->supportedHash[i] = bzrtp_cryptoAlgoTypeStringToInt(messageContent, ZRTP_HASH_TYPE);
+ 			messageContent +=4;
+ 		}
+-		for (i=0; i<messageData->cc; i++) {
++		for (i=0; i<MIN(messageData->cc, 7); i++) {
+ 			messageData->supportedCipher[i] = bzrtp_cryptoAlgoTypeStringToInt(messageContent, ZRTP_CIPHERBLOCK_TYPE);
+ 			messageContent +=4;
+ 		}
+-		for (i=0; i<messageData->ac; i++) {
++		for (i=0; i<MIN(messageData->ac, 7); i++) {
+ 			messageData->supportedAuthTag[i] = bzrtp_cryptoAlgoTypeStringToInt(messageContent, ZRTP_AUTHTAG_TYPE);
+ 			messageContent +=4;
+ 		}
+-		for (i=0; i<messageData->kc; i++) {
++		for (i=0; i<MIN(messageData->kc, 7); i++) {
+ 			messageData->supportedKeyAgreement[i] = bzrtp_cryptoAlgoTypeStringToInt(messageContent, ZRTP_KEYAGREEMENT_TYPE);
+ 			messageContent +=4;
+ 		}
+-		for (i=0; i<messageData->sc; i++) {
++		for (i=0; i<MIN(messageData->sc, 7); i++) {
+ 			messageData->supportedSas[i] = bzrtp_cryptoAlgoTypeStringToInt(messageContent, ZRTP_SAS_TYPE);
+ 			messageContent +=4;
+ 		}

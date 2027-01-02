@@ -1,0 +1,62 @@
+--- a/src/libmaus2/arch/CacheLineSize.cpp
++++ b/src/libmaus2/arch/CacheLineSize.cpp
+@@ -43,13 +43,35 @@
+ #if defined(__linux__)
+ static uint64_t getCacheLineSizeLocal()
+ {
+-	FILE *fp = NULL;
+-	fp = fopen("/sys/devices/system/cpu/cpu0/cache/index0/coherency_line_size", "r");
+ 	uint64_t i = 0;
+-	if(fp){
+-		fscanf(fp, "%d", &i);
+-		fclose(fp);
++
++	/* try the sysfs entries of the first few CPUs, the first one may be
++	 * offline or missing on some architectures */
++	for ( unsigned int cpu = 0; cpu < 8 && i == 0; ++cpu )
++	{
++		char path[256];
++		snprintf(path,sizeof(path),"/sys/devices/system/cpu/cpu%u/cache/index0/coherency_line_size",cpu);
++
++		FILE *fp = fopen(path, "r");
++		if ( fp )
++		{
++			unsigned long v = 0;
++			if ( fscanf(fp, "%lu", &v) == 1 )
++				i = v;
++			fclose(fp);
++		}
+ 	}
++
++	/* fall back to sysconf if sysfs did not give us a usable value */
++#if defined(LIBMAUS2_HAVE_SYSCONF) && defined(_SC_LEVEL1_DCACHE_LINESIZE)
++	if ( i == 0 )
++	{
++		long const v = sysconf(_SC_LEVEL1_DCACHE_LINESIZE);
++		if ( v > 0 )
++			i = static_cast<uint64_t>(v);
++	}
++#endif
++
+ 	return i;
+ }
+ #elif defined(_WIN32)
+@@ -114,7 +136,17 @@
+ 
+ 	if ( ! cachelinesizeinitcomplete.load() )
+ 	{
+-		cachelinesize.store(getCacheLineSizeLocal());
++		uint64_t v = getCacheLineSizeLocal();
++
++		/* the value is used as an alignment for aligned allocation, so it
++		 * must be a power of two and at least as large as the alignment
++		 * required by the platform's allocator. If the detection failed
++		 * (e.g. returns 0 on some architectures) or returned something
++		 * unusable, then fall back to a sane default. */
++		if ( v < sizeof(void *) || (v & (v-1)) != 0 )
++			v = 64;
++
++		cachelinesize.store(static_cast<unsigned int>(v));
+ 		cachelinesizeinitcomplete.store(1);
+ 	}
+ 

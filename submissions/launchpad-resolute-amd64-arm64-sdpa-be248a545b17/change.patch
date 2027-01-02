@@ -1,0 +1,32 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -33,7 +33,7 @@
+ 	DEB_CONFIGURE_EXTRA_FLAGS = --with-lapack="/usr/lib/$(DEB_HOST_MULTIARCH)/openblas-pthread/liblapack.a" --with-blas="/usr/lib/$(DEB_HOST_MULTIARCH)/openblas-pthread/libblas.a"
+ endif
+ 
+-MUMPS_LIBS="-ldmumps_seq -lsmumps_seq -lcmumps_seq -lzmumps_seq -lmumps_common_seq -lpord -lscotch -lesmumps -lgfortran -lquadmath"
++MUMPS_LIBS="-ldmumps_seq -lmumps_common_seq -lpord_seq -lmpiseq_seq -lscotch -lesmumps -lgfortran -lquadmath"
+ # "/usr/lib/$(DEB_HOST_MULTIARCH)/libdmumps_seq.a /usr/lib/$(DEB_HOST_MULTIARCH)/libmumps_common_seq.a /usr/lib/$(DEB_HOST_MULTIARCH)/libmpiseq_seq.a /usr/lib/$(DEB_HOST_MULTIARCH)/libpord_seq.a -lscotch -lesmumps"
+ DEB_CONFIGURE_EXTRA_FLAGS += --with-mumps-libs=$(MUMPS_LIBS)
+ 
+@@ -47,6 +47,20 @@
+ SDPAM_DIR=$(CURDIR)/debian/sdpam
+ LIBSDPA_DIR=$(CURDIR)/debian/libsdpa-dev
+ override_dh_auto_build:
++	# The MUMPS link test in configure may fail (e.g. when the static
++	# libmumps-seq libraries are not usable for the target architecture).
++	# In that case the build system falls back to downloading the MUMPS
++	# sources with wget, which is not possible in a Debian build.  The
++	# Debian package always links against the packaged libmumps-seq-dev,
++	# so make sure the configure result uses the system MUMPS libraries.
++	if ! grep -q '^MUMPS_LIBS = .*-ldmumps_seq' etc/make.inc 2>/dev/null; then \
++		sed -i -e 's|^MUMPS_INCLUDE = .*|MUMPS_INCLUDE = -I/usr/include|' \
++		       -e 's|^MUMPS_LIBS = .*|MUMPS_LIBS = $(MUMPS_LIBS)|' \
++		       -e 's|^MUMPS_DIR = .*|MUMPS_DIR =|' etc/make.inc ; \
++		sed -i -e 's|^MUMPS_INCLUDE = .*|MUMPS_INCLUDE = -I/usr/include|' \
++		       -e 's|^MUMPS_LIBS = .*|MUMPS_LIBS = $(MUMPS_LIBS)|' \
++		       -e 's|^MUMPS_DIR = .*|MUMPS_DIR =|' Makefile ; \
++	fi
+ 	dh_auto_build
+ 	$(MAKE) -C mex \
+ 	  MAKE_INCLUDE_DIR=../etc COMPILE_ENVIRONMENT=octave \
