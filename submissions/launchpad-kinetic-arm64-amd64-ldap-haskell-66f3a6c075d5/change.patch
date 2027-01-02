@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,3 +3,10 @@
+ # Standard way of building Haskell libraries .
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
++
++# haskell-devscripts passes the hardening LDFLAGS down to GHC as linker
++# options.  -Wl,-Bsymbolic-functions makes the linker reject the non-PIC
++# dynamic objects GHC produces on some architectures (e.g. amd64), and the
++# LTO flags are not usable with GHC's own linker invocation either.
++# Strip them so that the shared library links correctly.
++export DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions -flto=auto -ffat-lto-objects
