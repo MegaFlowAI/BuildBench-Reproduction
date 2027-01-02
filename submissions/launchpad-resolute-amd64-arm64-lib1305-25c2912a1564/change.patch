@@ -1,0 +1,27 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -32,6 +32,15 @@
+ ABINAME=amd64
+ endif
+ 
++# The ifunc probe in dispatch/ifunc.do only checks that the compiler emits
++# IFUNC symbols; it does not check that the linker can handle them.  On
++# aarch64, binutils 2.46's BFD backend asserts (elfnn-aarch64.c:10164) when
++# linking the resulting IFUNC relocations, so fall back to the portable
++# constructor-based dispatch there.
++ifeq ($(DEB_HOST_ARCH), arm64)
++DISABLE_IFUNC = --no-tryifunc
++endif
++
+ COMMAND_VALGRIND = $(shell command -v valgrind)
+ 
+ ifeq ($(filter /usr/bin/valgrind,$(COMMAND_VALGRIND)),)
+@@ -44,7 +53,7 @@
+ 	(! command -v pandoc) || autogen/man
+ 	head -v $(shell find . -name lib1305.3)
+ endif
+-	./configure --host=$(ABINAME) --prefix=/usr $(DISABLE_VALGRIND)
++	./configure --host=$(ABINAME) --prefix=/usr $(DISABLE_VALGRIND) $(DISABLE_IFUNC)
+ 
+ override_dh_auto_clean:
+ 	rm -rf ./build

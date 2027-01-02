@@ -1,0 +1,28 @@
+--- a/urwid/escape.py
++++ b/urwid/escape.py
+@@ -336,7 +336,7 @@
+     em = str_util.get_byte_encoding()
+ 
+     if (em == 'wide' and code < 256 and
+-        within_double_byte(chr(code),0,0)):
++        within_double_byte(chr(code).encode('latin-1'),0,0)):
+         if not codes[1:]:
+             if more_available:
+                 raise MoreInputRequired()
+--- a/urwid/old_str_util.py
++++ b/urwid/old_str_util.py
+@@ -293,6 +293,14 @@
+     """Return whether pos is within a double-byte encoded character.
+ 
+     text -- byte string in question
++    """
++    if not isinstance(text, bytes):
++        text = text.encode('latin-1')
++    return _within_double_byte(text, line_start, pos)
++
++
++def _within_double_byte(text, line_start, pos):
++    """
+     line_start -- offset of beginning of line (< pos)
+     pos -- offset in question
+ 

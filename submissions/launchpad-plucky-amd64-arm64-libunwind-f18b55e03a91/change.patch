@@ -1,0 +1,12 @@
+--- a/src/Makefile.am
++++ b/src/Makefile.am
+@@ -461,7 +461,8 @@
+ libunwind_aarch64_la_LIBADD =                  \
+ 	libunwind-dwarf-generic.la             \
+ 	libunwind-elf64.la                     \
+-	$(libunwind_libadd)
++	$(libunwind_libadd)                    \
++	-latomic
+ 
+ ### target ARMv7:
+ # The list of files that go into libunwind and libunwind-arm:

@@ -1,0 +1,10 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -6,6 +6,7 @@
+ # This can be removed when 3.33 releases
+ # See bug#1003003 and https://github.com/Qalculate/libqalculate/issues/378
+ export CFLAGS=-fsigned-char
++export CXXFLAGS=-fsigned-char
+ 
+ %:
+ 	dh $@

@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -11,6 +11,11 @@
+ # include /usr/share/dpkg/default.mk
+ 
+ export DEB_BUILD_MAINT_OPTIONS=hardening=+all
++
++# The test suite allocates large AutoArray buffers; on some architectures
++# (e.g. aarch64) the default limit is too small and the tests abort with
++# "AutoArray<...> failed to allocate ...". Raise the limit for the tests.
++export LIBMAUS2_AUTOARRAY_AUTOARRAYMAXMEM = 16g
+ 
+ %:
+ 	dh $@

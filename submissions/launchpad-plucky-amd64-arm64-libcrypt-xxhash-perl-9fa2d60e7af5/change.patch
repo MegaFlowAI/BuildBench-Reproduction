@@ -1,0 +1,19 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,5 +2,16 @@
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+ 
++# ext/xxHash/xxh_x86dispatch.c is an optional xxHash add-on that only builds
++# on x86/x86_64 (it #errors out everywhere else).  Build.PL globs every .c
++# file below the tree, so drop it from the build on other architectures.
++DEB_HOST_ARCH ?= $(shell dpkg-architecture -qDEB_HOST_ARCH)
++ifneq (,$(filter $(DEB_HOST_ARCH), amd64 i386 x32))
++else
++	override_dh_auto_configure:
++		rm -f ext/xxHash/xxh_x86dispatch.c
++		dh_auto_configure
++endif
++
+ %:
+ 	dh $@

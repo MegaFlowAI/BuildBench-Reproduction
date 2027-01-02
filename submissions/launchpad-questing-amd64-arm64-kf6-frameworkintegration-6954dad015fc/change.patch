@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,6 +2,13 @@
+ # -*- makefile -*-
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
++
++# KDECMakeSettings adds -Wl,--fatal-warnings to shared library links. On
++# architectures where the toolchain emits linker warnings about missing
++# property notes (e.g. aarch64 "-z gcs" GCS marking warnings from newer
++# binutils), this turns harmless warnings into hard link failures.
++# Do not promote linker warnings to errors.
++export LDFLAGS = $(shell dpkg-buildflags --get LDFLAGS | sed -e 's/-Wl,--fatal-warnings//g')
+ 
+ %:
+ 	dh $@

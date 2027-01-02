@@ -1,0 +1,33 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -21,6 +21,14 @@
+ 	rm -rf docs/build docs/*.pdf
+ 	rm -rf src/reportlab.egg-info
+ 	dh_clean
++
++# The documentation package is Architecture: all, so it is not part of a
++# binary-arch (-B) build.  Only install its files when it is actually being
++# built, otherwise dh_installdocs/dh_installexamples skip it and the
++# subsequent cp commands would fail.
++ifneq (,$(filter python-reportlab-doc,$(shell dh_listpackages)))
++  DOC_PACKAGE_BUILT = yes
++endif
+ 
+ override_dh_auto_install:
+ 	python3 setup.py install \
+@@ -56,6 +64,7 @@
+ 	  fi; \
+ 	done
+ 	dh_installdocs -i README.txt
++ifeq ($(DOC_PACKAGE_BUILT),yes)
+ 	dh_installdocs -ppython-reportlab-doc -X.buildinfo docs/*.pdf docs/build/html
+ 	dh_sphinxdoc -i
+ 	dh_installexamples -ppython-reportlab-doc demos/*
+@@ -75,6 +84,7 @@
+ 	    echo "fixed interpreter: $$i"; \
+ 	  fi; \
+ 	done
++endif
+ 
+ override_dh_auto_test:
+ 	@echo "not yet running the tests"

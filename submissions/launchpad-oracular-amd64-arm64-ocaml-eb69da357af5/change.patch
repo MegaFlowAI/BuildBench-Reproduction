@@ -1,0 +1,23 @@
+--- a/bytecomp/bytelink.ml
++++ b/bytecomp/bytelink.ml
+@@ -630,6 +630,10 @@
+     (fun () ->
+        (* The bytecode *)
+        output_string outchan "\
++#if defined(__GNUC__) && !defined(__clang__)\n\
++#pragma GCC diagnostic ignored \"-Wlto-type-mismatch\"\n\
++#endif\n\
++\n\
+ #define CAML_INTERNALS\n\
+ #define CAMLDLLIMPORT\
+ \n\
+@@ -825,6 +829,9 @@
+          #ifdef __cplusplus\n\
+          extern \"C\" {\n\
+          #endif\n\
++         #if defined(__GNUC__) && !defined(__clang__)\n\
++         #pragma GCC diagnostic ignored \"-Wlto-type-mismatch\"\n\
++         #endif\n\
+          #ifdef _WIN64\n\
+          #ifdef __MINGW32__\n\
+          typedef long long value;\n\

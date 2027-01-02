@@ -1,0 +1,21 @@
+--- a/test/binding.js
++++ b/test/binding.js
+@@ -5,7 +5,8 @@
+   etx = require('../lib/extensions'),
+   binding = process.env.NODESASS_COV
+     ? require('../lib-cov/binding')
+-    : require('../lib/binding');
++    : require('../lib/binding'),
++  currentArch = process.arch;
+ 
+ describe('binding', function() {
+   describe('missing error', function() {
+@@ -51,7 +52,7 @@
+ 
+       afterEach(function() {
+         Object.defineProperty(process, 'arch', {
+-          value: 'x64',
++          value: currentArch,
+         });
+       });
+ 

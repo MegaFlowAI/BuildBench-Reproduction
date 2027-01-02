@@ -1,0 +1,60 @@
+--- a/pyfftw/interfaces/dask_fft.py
++++ b/pyfftw/interfaces/dask_fft.py
+@@ -62,6 +62,45 @@
+     ifftshift,
+ )
+ 
++
++def _wrap_nd(func):
++    '''Wrap an n-D transform so that it can be used with dask's fft_wrap.
++
++    dask.array.fft.fft_wrap calls the wrapped function with the ``s``
++    argument derived from the chunk shape, which may be shorter than the
++    number of axes of the transform (or ``None``).  numpy's n-D transforms
++    accept this, but pyFFTW's builders require ``s`` and ``axes`` to have
++    the same length, so pad ``s`` out with the shape of the remaining axes
++    before calling into the numpy interface.
++    '''
++
++    def wrapped(a, s=None, axes=None, **kwargs):
++        if s is not None:
++            try:
++                s = list(s)
++            except TypeError:
++                s = [s]
++
++            if axes is None:
++                n_axes = len(a.shape)
++            else:
++                n_axes = len(axes)
++
++            if len(s) < n_axes:
++                if axes is None:
++                    axes = tuple(range(-n_axes, 0))
++                s = s + [a.shape[axis] for axis in axes[len(s):]]
++
++        if axes is None:
++            return func(a, s, **kwargs)
++
++        return func(a, s, axes, **kwargs)
++
++    wrapped.__name__ = func.__name__
++    wrapped.__doc__ = func.__doc__
++    return wrapped
++
++
+ fft = fft_wrap(_numpy_fft.fft)
+ fft2 = fft_wrap(_numpy_fft.fft2)
+ fftn = fft_wrap(_numpy_fft.fftn)
+@@ -71,8 +110,8 @@
+ rfft = fft_wrap(_numpy_fft.rfft)
+ rfft2 = fft_wrap(_numpy_fft.rfft2)
+ rfftn = fft_wrap(_numpy_fft.rfftn)
+-irfft = fft_wrap(_numpy_fft.irfft)
+-irfft2 = fft_wrap(_numpy_fft.irfft2)
+-irfftn = fft_wrap(_numpy_fft.irfftn)
++irfft = fft_wrap(_wrap_nd(_numpy_fft.irfft))
++irfft2 = fft_wrap(_wrap_nd(_numpy_fft.irfft2))
++irfftn = fft_wrap(_wrap_nd(_numpy_fft.irfftn))
+ hfft = fft_wrap(_numpy_fft.hfft)
+ ihfft = fft_wrap(_numpy_fft.ihfft)

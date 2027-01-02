@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -8,6 +8,11 @@
+ DPKG_EXPORT_BUILDFLAGS = 1
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+ export PYBUILD_NAME=pyinstrument
++
++# Upstream marks timing-sensitive tests with @flaky_in_ci, which only enables
++# retries when the CI environment variable is set. Enable it so that these
++# tests are retried instead of failing the build on loaded build machines.
++export CI=1
+ 
+ SPHINXOPTS := -E -N
+ 

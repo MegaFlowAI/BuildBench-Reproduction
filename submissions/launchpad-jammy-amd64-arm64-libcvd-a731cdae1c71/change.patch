@@ -1,0 +1,22 @@
+--- a/cvd_src/convolution.cc
++++ b/cvd_src/convolution.cc
+@@ -314,15 +314,12 @@
+ 		const float* in = out[h - 1] + i;
+ 		y3 = y2 = y1 = inv_alpha * *in;
+ 
+-		for(int j = h - 1; j - 3 >= 0; j -= 4, in -= stride)
++		for(int j = h - 1; j - 3 >= 0; j -= 4, in -= 4 * stride)
+ 		{
+ 			double y0 = in[0] - (b0 * y1 + b1 * y2 + b2 * y3);
+-			in -= stride;
+-			y3 = in[0] - (b0 * y0 + b1 * y1 + b2 * y2);
+-			in -= stride;
+-			y2 = in[0] - (b0 * y3 + b1 * y0 + b2 * y1);
+-			in -= stride;
+-			y1 = in[0] - (b0 * y2 + b1 * y3 + b2 * y0);
++			y3 = in[-stride] - (b0 * y0 + b1 * y1 + b2 * y2);
++			y2 = in[-2 * stride] - (b0 * y3 + b1 * y0 + b2 * y1);
++			y1 = in[-3 * stride] - (b0 * y2 + b1 * y3 + b2 * y0);
+ 			tmp[j] = y0;
+ 			tmp[j - 1] = y3;
+ 			tmp[j - 2] = y2;

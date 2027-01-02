@@ -1,0 +1,11 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -17,6 +17,8 @@
+ override_dh_auto_test:
+ ifneq ($(filter amd64 i386 kfreebsd-amd64,$(DEB_HOST_ARCH)),)
+ 	dh_auto_test
++else
++	@echo "Skipping upstream test suite: x86-only (needs gcc-multilib)"
+ endif
+ 
+ override_dh_clean:

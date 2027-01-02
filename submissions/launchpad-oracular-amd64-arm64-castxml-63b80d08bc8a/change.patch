@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -7,6 +7,12 @@
+ export DEB_LDFLAGS_MAINT_APPEND=-latomic
+ endif
+ 
++
++# Build with the clang-17 compiler matching the libclang-17 headers we
++# compile against.  GCC's preprocessor rejects clang's AttrTokenKinds.inc
++# on aarch64 (kw___arm_streaming is not a valid token in TokenKinds.def).
++export CC = clang-17
++export CXX = clang++-17
+ 
+ CMAKE_FLAGS = -DCastXML_INSTALL_DOC_DIR:STRING=/usr/share/doc/castxml
+ 

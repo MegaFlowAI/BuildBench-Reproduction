@@ -1,0 +1,106 @@
+--- a/setup.py
++++ b/setup.py
+@@ -5,23 +5,51 @@
+ import sys
+ from itertools import product
+ 
+-import torch
+ from setuptools import find_packages, setup
+-from torch.__config__ import parallel_info
+-from torch.utils.cpp_extension import (
+-    CUDA_HOME,
+-    BuildExtension,
+-    CppExtension,
+-    CUDAExtension,
+-)
+ 
+ __version__ = '0.6.18'
+ URL = 'https://github.com/rusty1s/pytorch_sparse'
+ 
++# NOTE: torch is imported lazily (see _import_torch below) so that commands
++# which do not need to build extensions (e.g. `setup.py clean`, `--version`,
++# `egg_info`) work even when importing torch from the source directory fails
++# (PyTorch refuses to import when the current directory shadows its package).
++torch = None
++CUDA_HOME = None
++BuildExtension = None
++CppExtension = None
++CUDAExtension = None
++parallel_info = None
++
++
++def _import_torch():
++    global torch, CUDA_HOME, BuildExtension, CppExtension, CUDAExtension
++    global parallel_info
++    if torch is not None:
++        return
++    import torch as _torch
++    from torch.__config__ import parallel_info as _parallel_info
++    from torch.utils.cpp_extension import (
++        CUDA_HOME as _CUDA_HOME,
++        BuildExtension as _BuildExtension,
++        CppExtension as _CppExtension,
++        CUDAExtension as _CUDAExtension,
++    )
++    torch = _torch
++    CUDA_HOME = _CUDA_HOME
++    BuildExtension = _BuildExtension
++    CppExtension = _CppExtension
++    CUDAExtension = _CUDAExtension
++    parallel_info = _parallel_info
++
++
++def _is_clean_command():
++    return len(sys.argv) > 1 and sys.argv[1] in (
++        'clean', '--version', '--name', '--help', '-h')
++
++
+ WITH_CUDA = False
+-if torch.cuda.is_available():
+-    WITH_CUDA = CUDA_HOME is not None or torch.version.hip
+-suffices = ['cpu', 'cuda'] if WITH_CUDA else ['cpu']
++suffices = ['cpu']
+ if os.getenv('FORCE_CUDA', '0') == '1':
+     suffices = ['cuda', 'cpu']
+ if os.getenv('FORCE_ONLY_CUDA', '0') == '1':
+@@ -29,6 +57,19 @@
+ if os.getenv('FORCE_ONLY_CPU', '0') == '1':
+     suffices = ['cpu']
+ 
++
++def _detect_cuda():
++    global WITH_CUDA, suffices
++    _import_torch()
++    if torch.cuda.is_available():
++        WITH_CUDA = CUDA_HOME is not None or torch.version.hip
++    if os.getenv('FORCE_CUDA', '0') == '1':
++        suffices = ['cuda', 'cpu']
++    if os.getenv('FORCE_ONLY_CUDA', '0') == '1':
++        suffices = ['cuda']
++    if os.getenv('FORCE_ONLY_CPU', '0') == '1':
++        suffices = ['cpu']
++
+ BUILD_DOCS = os.getenv('BUILD_DOCS', '0') == '1'
+ 
+ WITH_METIS = True if os.getenv('WITH_METIS', '0') == '1' else False
+@@ -38,6 +79,7 @@
+ 
+ 
+ def get_extensions():
++    _detect_cuda()
+     extensions = []
+ 
+     extensions_dir = osp.join('csrc')
+@@ -141,8 +183,10 @@
+ 
+ # work-around hipify abs paths
+ include_package_data = True
+-if torch.cuda.is_available() and torch.version.hip:
+-    include_package_data = False
++if not _is_clean_command():
++    _import_torch()
++    if torch.cuda.is_available() and torch.version.hip:
++        include_package_data = False
+ 
+ setup(
+     name='torch_sparse',

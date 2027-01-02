@@ -1,0 +1,18 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -7,6 +7,15 @@
+ %:
+ 	dh $@ --with autoreconf
+ 
++# The upstream tarball ships prebuilt object files (built on the maintainer's
++# architecture).  dh_clean cannot remove them because no Makefile exists yet
++# at clean time, so make would happily reuse them and the linker would fail
++# with "file in wrong format" when building for another architecture.
++override_dh_clean:
++	dh_clean
++	rm -f *.o *.lo *.la *.a .libs/*.o .libs/*.lo .libs/*.a
++	rm -rf .libs
++
+ override_dh_auto_configure:
+ 	dh_auto_configure -- --with-pam-dir=/lib/$(DEB_HOST_MULTIARCH)/security 
+ 

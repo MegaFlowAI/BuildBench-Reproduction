@@ -1,0 +1,11 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -57,4 +57,7 @@
+ 	dh_auto_install -S none --sourcedirectory=opentracker-ipv4
+ 	dh_auto_install -S none --sourcedirectory=opentracker-ipv6
+ 
+-	rmdir debian/opentracker-common/usr/bin
++	# debhelper compat 13 no longer creates directories for arch:all
++	# packages during a binary-arch-only build, so this directory may
++	# not exist at all.
++	rmdir --ignore-fail-on-non-empty debian/opentracker-common/usr/bin 2>/dev/null || true

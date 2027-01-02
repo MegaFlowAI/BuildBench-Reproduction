@@ -1,0 +1,10 @@
+--- a/transport/internet/headers/http/http_test.go
++++ b/transport/internet/headers/http/http_test.go
+@@ -70,6 +70,7 @@
+ 	if err != nil && !(strings.HasPrefix(err.Error(), "invalid") || strings.HasPrefix(err.Error(), "malformed")) {
+ 		t.Error("unknown error ", err)
+ 	}
++	_ = err
+ }
+ 
+ func TestConnection(t *testing.T) {

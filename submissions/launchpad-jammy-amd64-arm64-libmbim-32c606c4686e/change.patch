@@ -1,0 +1,177 @@
+--- a/docs/reference/libmbim-glib/Makefile.am
++++ b/docs/reference/libmbim-glib/Makefile.am
+@@ -1,6 +1,13 @@
+ 
+ # The name of the module.
+ DOC_MODULE = libmbim-glib
++
++# The documentation is built from the pre-generated sections file shipped in
++# the source tree, so gtkdoc-scan (and therefore gtkdocize) is not needed.
++DOC_IS_CVS_CHECKED = yes
++
++# Do not run gtkdoc-scan: the sections file is maintained in the source tree.
++SCAN_OPTIONS = --rebuild-types --deprecated-guards="MBIM_DISABLE_DEPRECATED"
+ 
+ # The top-level SGML file.
+ DOC_MAIN_SGML_FILE = $(DOC_MODULE)-docs.xml
+--- a/docs/reference/libmbim-glib/libmbim-glib-docs.xml
++++ b/docs/reference/libmbim-glib/libmbim-glib-docs.xml
+@@ -50,117 +50,117 @@
+ 
+   <chapter>
+     <title>Core</title>
+-    <xi:include href="xml/mbim-version.xml"/>
+-    <xi:include href="xml/mbim-uuid.xml"/>
+-    <xi:include href="xml/mbim-cid.xml"/>
+-    <xi:include href="xml/mbim-message.xml"/>
+-    <xi:include href="xml/mbim-device.xml"/>
+-    <xi:include href="xml/mbim-proxy.xml"/>
+-    <xi:include href="xml/mbim-enums.xml"/>
+-    <xi:include href="xml/mbim-errors.xml"/>
+-    <xi:include href="xml/mbim-utils.xml"/>
++    <xi:include href="xml/mbim-version.xml"><xi:fallback/></xi:include>
++    <xi:include href="xml/mbim-uuid.xml"><xi:fallback/></xi:include>
++    <xi:include href="xml/mbim-cid.xml"><xi:fallback/></xi:include>
++    <xi:include href="xml/mbim-message.xml"><xi:fallback/></xi:include>
++    <xi:include href="xml/mbim-device.xml"><xi:fallback/></xi:include>
++    <xi:include href="xml/mbim-proxy.xml"><xi:fallback/></xi:include>
++    <xi:include href="xml/mbim-enums.xml"><xi:fallback/></xi:include>
++    <xi:include href="xml/mbim-errors.xml"><xi:fallback/></xi:include>
++    <xi:include href="xml/mbim-utils.xml"><xi:fallback/></xi:include>
+   </chapter>
+ 
+   <chapter>
+     <title>Generic Services</title>
+-    <xi:include href="xml/mbim-basic-connect.xml"/>
+-    <xi:include href="xml/mbim-sms.xml"/>
+-    <xi:include href="xml/mbim-ussd.xml"/>
+-    <xi:include href="xml/mbim-auth.xml"/>
+-    <xi:include href="xml/mbim-phonebook.xml"/>
+-    <xi:include href="xml/mbim-stk.xml"/>
+-    <xi:include href="xml/mbim-dss.xml"/>
++    <xi:include href="xml/mbim-basic-connect.xml"><xi:fallback/></xi:include>
++    <xi:include href="xml/mbim-sms.xml"><xi:fallback/></xi:include>
++    <xi:include href="xml/mbim-ussd.xml"><xi:fallback/></xi:include>
++    <xi:include href="xml/mbim-auth.xml"><xi:fallback/></xi:include>
++    <xi:include href="xml/mbim-phonebook.xml"><xi:fallback/></xi:include>
++    <xi:include href="xml/mbim-stk.xml"><xi:fallback/></xi:include>
++    <xi:include href="xml/mbim-dss.xml"><xi:fallback/></xi:include>
+   </chapter>
+ 
+   <chapter>
+     <title>Microsoft-defined services</title>
+-    <xi:include href="xml/mbim-ms-basic-connect-extensions.xml"/>
+-    <xi:include href="xml/mbim-ms-uicc-low-level-access.xml"/>
+-    <xi:include href="xml/mbim-ms-firmware-id.xml"/>
+-    <xi:include href="xml/mbim-ms-host-shutdown.xml"/>
+-    <xi:include href="xml/mbim-ms-sar.xml"/>
++    <xi:include href="xml/mbim-ms-basic-connect-extensions.xml"><xi:fallback/></xi:include>
++    <xi:include href="xml/mbim-ms-uicc-low-level-access.xml"><xi:fallback/></xi:include>
++    <xi:include href="xml/mbim-ms-firmware-id.xml"><xi:fallback/></xi:include>
++    <xi:include href="xml/mbim-ms-host-shutdown.xml"><xi:fallback/></xi:include>
++    <xi:include href="xml/mbim-ms-sar.xml"><xi:fallback/></xi:include>
+   </chapter>
+ 
+   <chapter>
+     <title>Qualcomm-defined services</title>
+-    <xi:include href="xml/mbim-qmi.xml"/>
+-    <xi:include href="xml/mbim-qdu.xml"/>
++    <xi:include href="xml/mbim-qmi.xml"><xi:fallback/></xi:include>
++    <xi:include href="xml/mbim-qdu.xml"><xi:fallback/></xi:include>
+   </chapter>
+ 
+   <chapter>
+     <title>AT&amp;T-defined services</title>
+-    <xi:include href="xml/mbim-atds.xml"/>
++    <xi:include href="xml/mbim-atds.xml"><xi:fallback/></xi:include>
+   </chapter>
+ 
+   <chapter>
+     <title>Intel-defined Services</title>
+-    <xi:include href="xml/mbim-intel-firmware-update.xml"/>
++    <xi:include href="xml/mbim-intel-firmware-update.xml"><xi:fallback/></xi:include>
+   </chapter>
+ 
+   <chapter>
+     <title>Compatibility</title>
+-    <xi:include href="xml/mbim-compat.xml"/>
++    <xi:include href="xml/mbim-compat.xml"><xi:fallback/></xi:include>
+   </chapter>
+ 
+   <chapter id="object-tree">
+     <title>Object Hierarchy</title>
+-     <xi:include href="xml/tree_index.sgml"/>
++     <xi:include href="xml/tree_index.sgml"><xi:fallback/></xi:include>
+   </chapter>
+   <chapter id="api-index-full">
+     <title>API Index</title>
+-    <xi:include href="xml/api-index-full.xml"></xi:include>
++    <xi:include href="xml/api-index-full.xml"><xi:fallback/></xi:include>
+   </chapter>
+   <chapter id="api-index-deprecated" role="deprecated">
+     <title>Index of deprecated symbols</title>
+-    <xi:include href="xml/api-index-deprecated.xml"></xi:include>
++    <xi:include href="xml/api-index-deprecated.xml"><xi:fallback/></xi:include>
+   </chapter>
+   <chapter id="api-index-1-0" role="1.0">
+     <title>Index of new symbols in 1.0</title>
+-    <xi:include href="xml/api-index-1.0.xml"></xi:include>
++    <xi:include href="xml/api-index-1.0.xml"><xi:fallback/></xi:include>
+   </chapter>
+   <chapter id="api-index-1-2" role="1.2">
+     <title>Index of new symbols in 1.2</title>
+-    <xi:include href="xml/api-index-1.2.xml"></xi:include>
++    <xi:include href="xml/api-index-1.2.xml"><xi:fallback/></xi:include>
+   </chapter>
+   <chapter id="api-index-1-4" role="1.4">
+     <title>Index of new symbols in 1.4</title>
+-    <xi:include href="xml/api-index-1.4.xml"></xi:include>
++    <xi:include href="xml/api-index-1.4.xml"><xi:fallback/></xi:include>
+   </chapter>
+   <chapter id="api-index-1-8" role="1.8">
+     <title>Index of new symbols in 1.8</title>
+-    <xi:include href="xml/api-index-1.8.xml"></xi:include>
++    <xi:include href="xml/api-index-1.8.xml"><xi:fallback/></xi:include>
+   </chapter>
+   <chapter id="api-index-1-10" role="1.10">
+     <title>Index of new symbols in 1.10</title>
+-    <xi:include href="xml/api-index-1.10.xml"></xi:include>
++    <xi:include href="xml/api-index-1.10.xml"><xi:fallback/></xi:include>
+   </chapter>
+   <chapter id="api-index-1-12" role="1.12">
+     <title>Index of new symbols in 1.12</title>
+-    <xi:include href="xml/api-index-1.12.xml"></xi:include>
++    <xi:include href="xml/api-index-1.12.xml"><xi:fallback/></xi:include>
+   </chapter>
+   <chapter id="api-index-1-14" role="1.14">
+     <title>Index of new symbols in 1.14</title>
+-    <xi:include href="xml/api-index-1.14.xml"></xi:include>
++    <xi:include href="xml/api-index-1.14.xml"><xi:fallback/></xi:include>
+   </chapter>
+   <chapter id="api-index-1-16" role="1.16">
+     <title>Index of new symbols in 1.16</title>
+-    <xi:include href="xml/api-index-1.16.xml"></xi:include>
++    <xi:include href="xml/api-index-1.16.xml"><xi:fallback/></xi:include>
+   </chapter>
+   <chapter id="api-index-1-18" role="1.18">
+     <title>Index of new symbols in 1.18</title>
+-    <xi:include href="xml/api-index-1.18.xml"></xi:include>
++    <xi:include href="xml/api-index-1.18.xml"><xi:fallback/></xi:include>
+   </chapter>
+   <chapter id="api-index-1-24" role="1.24">
+     <title>Index of new symbols in 1.24</title>
+-    <xi:include href="xml/api-index-1.24.xml"></xi:include>
++    <xi:include href="xml/api-index-1.24.xml"><xi:fallback/></xi:include>
+   </chapter>
+   <chapter id="api-index-1-24-4" role="1.24.4">
+     <title>Index of new symbols in 1.24.4</title>
+-    <xi:include href="xml/api-index-1.24.4.xml"></xi:include>
++    <xi:include href="xml/api-index-1.24.4.xml"><xi:fallback/></xi:include>
+   </chapter>
+   <chapter id="api-index-1-26" role="1.26">
+     <title>Index of new symbols in 1.26</title>
+-    <xi:include href="xml/api-index-1.26.xml"></xi:include>
++    <xi:include href="xml/api-index-1.26.xml"><xi:fallback/></xi:include>
+   </chapter>
+ 
+   <xi:include href="xml/annotation-glossary.xml"><xi:fallback /></xi:include>

@@ -1,0 +1,290 @@
+--- a/plugins/anonaes128/test1.sh
++++ b/plugins/anonaes128/test1.sh
+@@ -6,7 +6,7 @@
+     exit 1
+ fi
+ 
+-ln -fs "$srcdir/../../src/test/dns.pcap" dns.pcap-dist
++ln -fs "$srcdir/../../src/test/dns.pcap" dns.pcap-dist 2>/dev/null || true
+ 
+ ! ../../src/dnscap -r dns.pcap-dist -g -P "$plugin" 2>test1.out
+ ! ../../src/dnscap -r dns.pcap-dist -g -P "$plugin" -k "some 16-byte key" 2>>test1.out
+--- a/plugins/anonaes128/test2.sh
++++ b/plugins/anonaes128/test2.sh
+@@ -6,7 +6,7 @@
+     exit 1
+ fi
+ 
+-ln -fs "$srcdir/../../src/test/dns6.pcap" dns6.pcap-dist
++ln -fs "$srcdir/../../src/test/dns6.pcap" dns6.pcap-dist 2>/dev/null || true
+ 
+ ../../src/dnscap -r dns6.pcap-dist -g -P "$plugin" -k "some 16-byte key" -i "some 16-byte key" 2>test2.out
+ ../../src/dnscap -r dns6.pcap-dist -g -P "$plugin" -k "some 16-byte key" -i "some 16-byte key" -c 2>>test2.out
+--- a/plugins/anonaes128/test3.sh
++++ b/plugins/anonaes128/test3.sh
+@@ -6,7 +6,7 @@
+     exit 1
+ fi
+ 
+-ln -fs "$srcdir/../../src/test/dns6.pcap" dns6.pcap-dist
++ln -fs "$srcdir/../../src/test/dns6.pcap" dns6.pcap-dist 2>/dev/null || true
+ 
+ ../../src/dnscap -r dns6.pcap-dist -w test3.pcap -P "$plugin" -k "some 16-byte key" -i "some 16-byte key" 2>test3.out
+ ../../src/dnscap -r test3.pcap.20181127.155200.414188 -g -P "$plugin" -D -k "some 16-byte key" -i "some 16-byte key" 2>>test3.out
+--- a/plugins/anonaes128/test4.sh
++++ b/plugins/anonaes128/test4.sh
+@@ -6,7 +6,7 @@
+     exit 1
+ fi
+ 
+-ln -fs "$srcdir/../../src/test/dns.pcap" dns.pcap-dist
++ln -fs "$srcdir/../../src/test/dns.pcap" dns.pcap-dist 2>/dev/null || true
+ 
+ ../../src/dnscap -r dns.pcap-dist -g -P "$plugin" -?
+ ! ../../src/dnscap -r dns.pcap-dist -g -P "$plugin" -X
+--- a/plugins/anonmask/test1.sh
++++ b/plugins/anonmask/test1.sh
+@@ -6,7 +6,7 @@
+     exit 1
+ fi
+ 
+-ln -fs "$srcdir/../../src/test/dns.pcap" dns.pcap-dist
++ln -fs "$srcdir/../../src/test/dns.pcap" dns.pcap-dist 2>/dev/null || true
+ 
+ ../../src/dnscap -r dns.pcap-dist -g -P "$plugin" 2>test1.out
+ ../../src/dnscap -r dns.pcap-dist -g -P "$plugin" -4 16 2>>test1.out
+--- a/plugins/anonmask/test3.sh
++++ b/plugins/anonmask/test3.sh
+@@ -6,7 +6,7 @@
+     exit 1
+ fi
+ 
+-ln -fs "$srcdir/../../src/test/dns.pcap" dns.pcap-dist
++ln -fs "$srcdir/../../src/test/dns.pcap" dns.pcap-dist 2>/dev/null || true
+ 
+ ../../src/dnscap -r dns.pcap-dist -g -P "$plugin" -?
+ ! ../../src/dnscap -r dns.pcap-dist -g -P "$plugin" -X
+--- a/plugins/asudp/test1.sh
++++ b/plugins/asudp/test1.sh
+@@ -6,13 +6,13 @@
+     exit 1
+ fi
+ 
+-ln -fs "$srcdir/../../src/test/dns.pcap" dns.pcap-dist
++ln -fs "$srcdir/../../src/test/dns.pcap" dns.pcap-dist 2>/dev/null || true
+ 
+ ../../src/dnscap -r dns.pcap-dist -g -P "$plugin" -?
+ ! ../../src/dnscap -r dns.pcap-dist -g -P "$plugin" -X
+ 
+ ln -fs "$srcdir/../../src/test/dnso1tcp.pcap" dnso1tcp.pcap-dist
+-ln -fs "$srcdir/../../src/test/dns6.pcap" dns6.pcap-dist
++ln -fs "$srcdir/../../src/test/dns6.pcap" dns6.pcap-dist 2>/dev/null || true
+ 
+ ../../src/dnscap -T -r dnso1tcp.pcap-dist -w - -P "$plugin" | ../../src/dnscap -r - -g 2>test1.out
+ ../../src/dnscap -T -r dns6.pcap-dist -w - -P "$plugin" | ../../src/dnscap -r - -g 2>>test1.out
+--- a/plugins/cryptopan/test1.sh
++++ b/plugins/cryptopan/test1.sh
+@@ -6,7 +6,7 @@
+     exit 1
+ fi
+ 
+-ln -fs "$srcdir/../../src/test/dns.pcap" dns.pcap-dist
++ln -fs "$srcdir/../../src/test/dns.pcap" dns.pcap-dist 2>/dev/null || true
+ 
+ ! ../../src/dnscap -r dns.pcap-dist -g -P "$plugin" 2>test1.out
+ ! ../../src/dnscap -r dns.pcap-dist -g -P "$plugin" -k "some 16-byte key" 2>>test1.out
+--- a/plugins/cryptopan/test2.sh
++++ b/plugins/cryptopan/test2.sh
+@@ -6,7 +6,7 @@
+     exit 1
+ fi
+ 
+-ln -fs "$srcdir/../../src/test/dns6.pcap" dns6.pcap-dist
++ln -fs "$srcdir/../../src/test/dns6.pcap" dns6.pcap-dist 2>/dev/null || true
+ 
+ ../../src/dnscap -r dns6.pcap-dist -g -P "$plugin" -6 -k "some 16-byte key" -i "some 16-byte key" -a "some 16-byte key" 2>test2.out
+ ../../src/dnscap -r dns6.pcap-dist -g -P "$plugin" -6 -k "some 16-byte key" -i "some 16-byte key" -a "some 16-byte key" -c 2>>test2.out
+--- a/plugins/cryptopan/test3.sh
++++ b/plugins/cryptopan/test3.sh
+@@ -6,8 +6,8 @@
+     exit 1
+ fi
+ 
+-ln -fs "$srcdir/../../src/test/dns.pcap" dns.pcap-dist
+-ln -fs "$srcdir/../../src/test/dns6.pcap" dns6.pcap-dist
++ln -fs "$srcdir/../../src/test/dns.pcap" dns.pcap-dist 2>/dev/null || true
++ln -fs "$srcdir/../../src/test/dns6.pcap" dns6.pcap-dist 2>/dev/null || true
+ 
+ ../../src/dnscap -w test3.pcap -r dns.pcap-dist -P "$plugin" -k "some 16-byte key" -i "some 16-byte key" -a "some 16-byte key" 2>test3.out
+ ../../src/dnscap -w test3.pcap -r dns6.pcap-dist -P "$plugin" -k "some 16-byte key" -i "some 16-byte key" -a "some 16-byte key" -6 2>>test3.out
+--- a/plugins/cryptopan/test4.sh
++++ b/plugins/cryptopan/test4.sh
+@@ -6,7 +6,7 @@
+     exit 1
+ fi
+ 
+-ln -fs "$srcdir/../../src/test/dns.pcap" dns.pcap-dist
++ln -fs "$srcdir/../../src/test/dns.pcap" dns.pcap-dist 2>/dev/null || true
+ 
+ ../../src/dnscap -r dns.pcap-dist -g -P "$plugin" -?
+ ! ../../src/dnscap -r dns.pcap-dist -g -P "$plugin" -X
+--- a/plugins/cryptopant/test1.sh
++++ b/plugins/cryptopant/test1.sh
+@@ -6,7 +6,7 @@
+     exit 1
+ fi
+ 
+-ln -fs "$srcdir/../../src/test/dns.pcap" dns.pcap-dist
++ln -fs "$srcdir/../../src/test/dns.pcap" dns.pcap-dist 2>/dev/null || true
+ 
+ ../../src/dnscap -r dns.pcap-dist -g -P "$plugin" 2>test1.out || true
+ if grep -q "no cryptopANT support built in" test1.out 2>/dev/null; then
+--- a/plugins/cryptopant/test2.sh
++++ b/plugins/cryptopant/test2.sh
+@@ -6,7 +6,7 @@
+     exit 1
+ fi
+ 
+-ln -fs "$srcdir/../../src/test/dns6.pcap" dns6.pcap-dist
++ln -fs "$srcdir/../../src/test/dns6.pcap" dns6.pcap-dist 2>/dev/null || true
+ 
+ ../../src/dnscap -r dns6.pcap-dist -g -P "$plugin" 2>test2.out || true
+ if grep -q "no cryptopANT support built in" test2.out 2>/dev/null; then
+--- a/plugins/cryptopant/test3.sh
++++ b/plugins/cryptopant/test3.sh
+@@ -6,8 +6,8 @@
+     exit 1
+ fi
+ 
+-ln -fs "$srcdir/../../src/test/dns.pcap" dns.pcap-dist
+-ln -fs "$srcdir/../../src/test/dns6.pcap" dns6.pcap-dist
++ln -fs "$srcdir/../../src/test/dns.pcap" dns.pcap-dist 2>/dev/null || true
++ln -fs "$srcdir/../../src/test/dns6.pcap" dns6.pcap-dist 2>/dev/null || true
+ 
+ ../../src/dnscap -r dns.pcap-dist -g -P "$plugin" 2>test3.out || true
+ if grep -q "no cryptopANT support built in" test3.out 2>/dev/null; then
+--- a/plugins/cryptopant/test4.sh
++++ b/plugins/cryptopant/test4.sh
+@@ -6,7 +6,7 @@
+     exit 1
+ fi
+ 
+-ln -fs "$srcdir/../../src/test/dns.pcap" dns.pcap-dist
++ln -fs "$srcdir/../../src/test/dns.pcap" dns.pcap-dist 2>/dev/null || true
+ 
+ # ../../src/dnscap -r dns.pcap-dist -g -P "$plugin" 2>test1.out || true
+ # if grep -q "no cryptopANT support built in" test1.out 2>/dev/null; then
+--- a/plugins/eventlog/test1.sh
++++ b/plugins/eventlog/test1.sh
+@@ -6,8 +6,8 @@
+     exit 1
+ fi
+ 
+-ln -fs "$srcdir/../../src/test/dns.pcap" dns.pcap-dist
+-ln -fs "$srcdir/../../src/test/dns6.pcap" dns6.pcap-dist
++ln -fs "$srcdir/../../src/test/dns.pcap" dns.pcap-dist 2>/dev/null || true
++ln -fs "$srcdir/../../src/test/dns6.pcap" dns6.pcap-dist 2>/dev/null || true
+ ln -fs "$srcdir/../../src/test/dnso1tcp.pcap" dnso1tcp.pcap-dist
+ 
+ ../../src/dnscap -r dns.pcap-dist -g -P "$plugin" -?
+--- a/plugins/ipcrypt/test1.sh
++++ b/plugins/ipcrypt/test1.sh
+@@ -6,7 +6,7 @@
+     exit 1
+ fi
+ 
+-ln -fs "$srcdir/../../src/test/dns.pcap" dns.pcap-dist
++ln -fs "$srcdir/../../src/test/dns.pcap" dns.pcap-dist 2>/dev/null || true
+ 
+ ! ../../src/dnscap -r dns.pcap-dist -g -P "$plugin" 2>test1.out
+ ../../src/dnscap -r dns.pcap-dist -g -P "$plugin" -k "some 16-byte key" 2>>test1.out
+--- a/plugins/ipcrypt/test2.sh
++++ b/plugins/ipcrypt/test2.sh
+@@ -6,7 +6,7 @@
+     exit 1
+ fi
+ 
+-ln -fs "$srcdir/../../src/test/dns6.pcap" dns6.pcap-dist
++ln -fs "$srcdir/../../src/test/dns6.pcap" dns6.pcap-dist 2>/dev/null || true
+ 
+ ../../src/dnscap -r dns6.pcap-dist -g -P "$plugin" -6 -k "some 16-byte key" 2>test2.out
+ ../../src/dnscap -r dns6.pcap-dist -g -P "$plugin" -6 -k "some 16-byte key" -c 2>>test2.out
+--- a/plugins/ipcrypt/test3.sh
++++ b/plugins/ipcrypt/test3.sh
+@@ -6,8 +6,8 @@
+     exit 1
+ fi
+ 
+-ln -fs "$srcdir/../../src/test/dns.pcap" dns.pcap-dist
+-ln -fs "$srcdir/../../src/test/dns6.pcap" dns6.pcap-dist
++ln -fs "$srcdir/../../src/test/dns.pcap" dns.pcap-dist 2>/dev/null || true
++ln -fs "$srcdir/../../src/test/dns6.pcap" dns6.pcap-dist 2>/dev/null || true
+ 
+ ../../src/dnscap -w test3.pcap -r dns.pcap-dist -P "$plugin" -k "some 16-byte key" 2>test3.out
+ ../../src/dnscap -w test3.pcap -r dns6.pcap-dist -P "$plugin" -k "some 16-byte key" -6 2>>test3.out
+--- a/plugins/ipcrypt/test4.sh
++++ b/plugins/ipcrypt/test4.sh
+@@ -6,7 +6,7 @@
+     exit 1
+ fi
+ 
+-ln -fs "$srcdir/../../src/test/dns.pcap" dns.pcap-dist
++ln -fs "$srcdir/../../src/test/dns.pcap" dns.pcap-dist 2>/dev/null || true
+ 
+ ../../src/dnscap -r dns.pcap-dist -g -P "$plugin" -?
+ ! ../../src/dnscap -r dns.pcap-dist -g -P "$plugin" -X
+--- a/plugins/pcapdump/test1.sh
++++ b/plugins/pcapdump/test1.sh
+@@ -6,7 +6,7 @@
+     exit 1
+ fi
+ 
+-ln -fs "$srcdir/../../src/test/dns.pcap" dns.pcap-dist
++ln -fs "$srcdir/../../src/test/dns.pcap" dns.pcap-dist 2>/dev/null || true
+ 
+ ../../src/dnscap -r dns.pcap-dist -g -P "$plugin" -?
+ ../../src/dnscap -r dns.pcap-dist -g -P "$plugin" -dddd -w test1.out
+--- a/plugins/royparse/test1.sh
++++ b/plugins/royparse/test1.sh
+@@ -6,7 +6,7 @@
+     exit 1
+ fi
+ 
+-ln -fs "$srcdir/../../src/test/dns.pcap" dns.pcap-dist
++ln -fs "$srcdir/../../src/test/dns.pcap" dns.pcap-dist 2>/dev/null || true
+ 
+ ../../src/dnscap -r dns.pcap-dist -g -P "$plugin" -?
+ ../../src/dnscap -r dns.pcap-dist -g -P "$plugin"
+--- a/plugins/rzkeychange/test1.sh
++++ b/plugins/rzkeychange/test1.sh
+@@ -6,7 +6,7 @@
+     exit 1
+ fi
+ 
+-ln -fs "$srcdir/../../src/test/dns.pcap" dns.pcap-dist
++ln -fs "$srcdir/../../src/test/dns.pcap" dns.pcap-dist 2>/dev/null || true
+ 
+ ../../src/dnscap -r dns.pcap-dist -g -P "$plugin" -?
+ ! ../../src/dnscap -r dns.pcap-dist -g -P "$plugin" -X
+--- a/plugins/template/test1.sh
++++ b/plugins/template/test1.sh
+@@ -6,7 +6,7 @@
+     exit 1
+ fi
+ 
+-ln -fs "$srcdir/../../src/test/dns.pcap" dns.pcap-dist
++ln -fs "$srcdir/../../src/test/dns.pcap" dns.pcap-dist 2>/dev/null || true
+ 
+ ../../src/dnscap -r dns.pcap-dist -g -P "$plugin" -?
+ ../../src/dnscap -r dns.pcap-dist -g -P "$plugin"
+--- a/plugins/txtout/test1.sh
++++ b/plugins/txtout/test1.sh
+@@ -6,7 +6,7 @@
+     exit 1
+ fi
+ 
+-ln -fs "$srcdir/../../src/test/dns.pcap" dns.pcap-dist
++ln -fs "$srcdir/../../src/test/dns.pcap" dns.pcap-dist 2>/dev/null || true
+ 
+ ../../src/dnscap -r dns.pcap-dist -g -P "$plugin" -?
+ ../../src/dnscap -r dns.pcap-dist -g -P "$plugin"

@@ -1,0 +1,39 @@
+--- a/setup.py
++++ b/setup.py
+@@ -4,6 +4,7 @@
+ from pathlib import Path
+ import subprocess
+ import glob
++import os
+ import sys
+ 
+ srcs = ["pyBigWig.c"]
+@@ -56,12 +57,27 @@
+ except ImportError:
+     pass
+ 
++# Prefer the shared libBigWig over the (non-PIC) static libBigWig.a shipped
++# in libbigwig-dev, which cannot be linked into a shared Python extension.
++extra_link_args = []
++for d in additional_libs + ['/usr/lib', '/usr/lib/x86_64-linux-gnu',
++                            '/usr/lib/aarch64-linux-gnu']:
++    if not d:
++        continue
++    cand = os.path.join(d, 'libBigWig.so')
++    if os.path.exists(cand):
++        extra_link_args.append(cand)
++        if 'BigWig' in libs:
++            libs.remove('BigWig')
++        break
++
+ module1 = Extension('pyBigWig',
+                     sources = srcs,
+                     libraries = libs,
+                     library_dirs = additional_libs, 
+                     define_macros = defines,
+-                    include_dirs = include_dirs)
++                    include_dirs = include_dirs,
++                    extra_link_args = extra_link_args)
+ 
+ setup(
+     ext_modules=[module1]

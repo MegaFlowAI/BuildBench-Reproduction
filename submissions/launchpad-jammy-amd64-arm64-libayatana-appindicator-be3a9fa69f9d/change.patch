@@ -1,0 +1,25 @@
+--- a/debian/libayatana-appindicator3-dev.install
++++ b/debian/libayatana-appindicator3-dev.install
+@@ -3,3 +3,4 @@
+ usr/include/libayatana-appindicator3-0.1/*
+ usr/share/gir-1.0/AyatanaAppIndicator3-0.1.gir
+ usr/share/vala/vapi/ayatana-appindicator3-0.1.vapi
++usr/share/doc/libayatana-appindicator3-dev/html
+--- a/debian/rules
++++ b/debian/rules
+@@ -47,6 +47,15 @@
+ 	find debian/tmp -name \*.a -exec rm {} \;
+ 	rm -rf debian/tmp/*/usr/lib/mono
+ 	rm -rf debian/tmp/*/usr/share/vala/vapi/ayatana-appindicator*-0.1.deps
++	# In an arch-only build (dpkg-buildpackage -B) override_dh_install-indep
++	# never runs, so the gtk-doc HTML would be left over in debian/tmp/gtk3
++	# and make dh_missing --fail-missing abort. Move it into the -dev package
++	# here as well (the -doc package is arch: all and only built with -A).
++	if [ -d debian/tmp/gtk3/usr/share/gtk-doc/html/libayatana-appindicator3 ]; then \
++	    mkdir -p debian/tmp/gtk3/usr/share/doc/libayatana-appindicator3-dev/; \
++	    mv debian/tmp/gtk3/usr/share/gtk-doc/html/libayatana-appindicator3 \
++	       debian/tmp/gtk3/usr/share/doc/libayatana-appindicator3-dev/html; \
++	fi
+ 
+ 
+ 	dh_install -plibayatana-appindicator1 --sourcedir=debian/tmp/gtk2

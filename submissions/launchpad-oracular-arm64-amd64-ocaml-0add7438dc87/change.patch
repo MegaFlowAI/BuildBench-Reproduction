@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -51,6 +51,13 @@
+ export OCAML_STDLIB_DIR
+ 
+ export DEB_BUILD_MAINT_OPTIONS=hardening=+bindnow
++# LTO breaks the OCaml runtime: the native runtime objects are linked into
++# user programs via -output-complete-obj / libasmrun.a, and with -flto the
++# linker drops the assembly-provided symbols (caml_callback_asm, caml_frametable,
++# caml_exn_*, ...) that are only referenced from LTO-transformed C code.
++# Disable LTO for this package.
++DEB_BUILD_MAINT_OPTIONS := $(DEB_BUILD_MAINT_OPTIONS) optimize=-lto
++export DEB_BUILD_MAINT_OPTIONS
+ export CCLINKFLAGS=$(shell dpkg-buildflags --get LDFLAGS)
+ 
+ CONFIGURE_OPTS := \
