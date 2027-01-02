@@ -1,0 +1,44 @@
+--- a/tests/unit/test_auth.c
++++ b/tests/unit/test_auth.c
+@@ -33,6 +33,11 @@
+ 	struct context ctx;
+ 	OtrlAuthInfo *auth = &ctx.auth;
+ 
++	/* The context must be zeroed: otrl_auth_new() does not initialize
++	 * every field of the context, and the test below inspects the
++	 * whole OtrlAuthInfo structure. */
++	memset(&ctx, 0, sizeof(ctx));
++
+ 	/* API call. */
+ 	otrl_auth_new(&ctx);
+ 
+@@ -65,6 +70,10 @@
+ {
+ 	struct context ctx;
+ 	OtrlAuthInfo *auth = &ctx.auth;
++
++	/* otrl_auth_clear() releases the resources held by the structure,
++	 * so it has to start from a properly initialized (zeroed) state. */
++	memset(&ctx, 0, sizeof(ctx));
+ 
+ 	/* API call. */
+ 	otrl_auth_clear(auth);
+@@ -101,6 +110,8 @@
+ 	struct context ctx;
+ 	OtrlAuthInfo *auth = &ctx.auth;
+ 
++	memset(&ctx, 0, sizeof(ctx));
++
+ 	/* API call. */
+ 	otrl_auth_new(&ctx);
+ 	err = otrl_auth_start_v23(auth, version);
+@@ -124,6 +135,9 @@
+ 	struct context m_ctx, ctx;
+ 	OtrlAuthInfo *auth = &ctx.auth;
+ 	OtrlAuthInfo *m_auth = &m_ctx.auth;
++
++	memset(&ctx, 0, sizeof(ctx));
++	memset(&m_ctx, 0, sizeof(m_ctx));
+ 
+ 	otrl_auth_new(&ctx);
+ 	otrl_auth_new(&m_ctx);

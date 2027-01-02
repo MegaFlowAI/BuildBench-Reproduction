@@ -1,0 +1,18 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,5 +5,15 @@
+ DEB_CABAL_PACKAGE = lift-type
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# Ubuntu defaults to -Wl,-Bsymbolic-functions in LDFLAGS, which is passed on
++# to GHC as a linker option and breaks linking of the Haskell shared library
++# (R_X86_64_PC32 relocations against local closures cannot be resolved).
++# Drop it from the flags used by the Haskell build.
++ifeq ($(shell dpkg-vendor --derives-from Ubuntu && echo yes),yes)
++ifneq (,$(LDFLAGS))
++  LDFLAGS := $(filter-out %-Bsymbolic-functions,$(LDFLAGS))
++endif
++endif
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk

@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,4 +1,14 @@
+ #!/usr/bin/make -f
++
++# Ubuntu defaults to -Wl,-Bsymbolic-functions, which breaks linking the
++# Haskell shared library (GHC's dynamic objects end up with dynamic
++# R_X86_64_PC32 relocations that overflow at runtime).  Drop it from the
++# LDFLAGS that haskell-devscripts forwards to GHC.
++ifeq ($(shell dpkg-vendor --derives-from Ubuntu && echo yes),yes)
++ifneq (,$(LDFLAGS))
++  LDFLAGS := $(filter-out %-Bsymbolic-functions,$(LDFLAGS))
++endif
++endif
+ 
+ # Standard way of building Haskell libraries .
+ include /usr/share/cdbs/1/rules/debhelper.mk
