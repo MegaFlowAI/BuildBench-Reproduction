@@ -1,0 +1,20 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -7,7 +7,17 @@
+ %:
+ 	dh $@ --with autoreconf
+ 
++# The upstream tarball ships stale object files built on another architecture
++# (e.g. x86_64 .o files), which make would happily link into the target build
++# ("Relocations in generic ELF (EM: 62)").  Remove them before building.
++override_dh_auto_clean:
++	dh_auto_clean
++	find . -name '*.o' -o -name '*.lo' -o -name '*.la' | xargs -r rm -f
++	rm -rf .libs
++
+ override_dh_auto_configure:
++	rm -f *.o *.lo *.la
++	rm -rf .libs
+ 	dh_auto_configure -- --with-pam-dir=/lib/$(DEB_HOST_MULTIARCH)/security 
+ 
+ override_dh_fixperms:

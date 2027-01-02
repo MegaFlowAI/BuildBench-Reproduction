@@ -1,0 +1,35 @@
+--- a/tests/test_lp659438.py
++++ b/tests/test_lp659438.py
+@@ -63,8 +63,30 @@
+ 
+     def tearDown(self):
+         # this resets the rootdir apt_pkg.config to ensure it does not
+-        # "pollute" the later tests
+-        apt.cache.Cache(rootdir="/")
++        # "pollute" the later tests.  Do not use apt.cache.Cache(rootdir="/")
++        # here: that tries to create /etc/apt/sources.list and friends, which
++        # fails with EACCES when the tests run as an unprivileged user (as
++        # they do in the Debian/Ubuntu build sandbox).
++        apt_pkg.config.clear("Dir")
++        apt_pkg.config.clear("Dir::State")
++        apt_pkg.config.clear("Dir::State::status")
++        apt_pkg.config.clear("Dir::State::lists")
++        apt_pkg.config.clear("Dir::State::lists::partial")
++        apt_pkg.config.clear("Dir::Cache")
++        apt_pkg.config.clear("Dir::Cache::archives")
++        apt_pkg.config.clear("Dir::Cache::archives::partial")
++        apt_pkg.config.clear("Dir::Cache::pkgcache")
++        apt_pkg.config.clear("Dir::Cache::srcpkgcache")
++        apt_pkg.config.clear("Dir::Etc")
++        apt_pkg.config.clear("Dir::Etc::sourcelist")
++        apt_pkg.config.clear("Dir::Etc::sourceparts")
++        apt_pkg.config.clear("Dir::Etc::main")
++        apt_pkg.config.clear("Dir::Etc::parts")
++        apt_pkg.config.clear("Dir::Bin")
++        apt_pkg.config.clear("Dir::Bin::dpkg")
++        apt_pkg.config.clear("Dir::Log")
++        apt_pkg.config.clear("Dir::Media")
++        apt_pkg.config.clear("Dir::Media::MountPath")
+         shutil.rmtree(self.chroot_path)
+ 
+     def test_survive_reqreinst(self):

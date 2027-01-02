@@ -1,0 +1,40 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -41,6 +41,17 @@
+ 
+ doinstall-%:
+ 	dh_auto_install --builddirectory=build/$* --destdir=debian/tmp/$*
++	# Move the gtk-doc HTML out of the arch staging tree into the
++	# architecture-independent doc package staging area. This has to happen
++	# here (and not in override_dh_install-indep) so that arch-only builds
++	# (dpkg-buildpackage -B) do not leave uninstalled files behind in
++	# debian/tmp/gtk3, which would make dh_missing -a fail.
++	if [ -d debian/tmp/$*/usr/share/gtk-doc/html/libayatana-appindicator3 ]; then \
++	    mkdir -p debian/tmp/indep/usr/share/doc/libayatana-appindicator3-dev; \
++	    mv debian/tmp/$*/usr/share/gtk-doc/html/libayatana-appindicator3 \
++	       debian/tmp/indep/usr/share/doc/libayatana-appindicator3-dev/html; \
++	    rmdir -p --ignore-fail-on-non-empty debian/tmp/$*/usr/share/gtk-doc/html 2>/dev/null || true; \
++	fi
+ 
+ override_dh_install-arch:
+ 	find debian/tmp -name \*.la -exec rm {} \;
+@@ -63,9 +74,7 @@
+ 	fi
+ 
+ override_dh_install-indep:
+-	mkdir -p debian/tmp/gtk3/usr/share/doc/libayatana-appindicator3-dev/
+-	mv debian/tmp/gtk3/usr/share/gtk-doc/html/libayatana-appindicator3 debian/tmp/gtk3/usr/share/doc/libayatana-appindicator3-dev/html
+-	dh_install -plibayatana-appindicator-doc --sourcedir=debian/tmp/gtk3
++	dh_install -plibayatana-appindicator-doc --sourcedir=debian/tmp/indep
+ 
+ override_dh_missing-arch:
+ 	dh_missing -plibayatana-appindicator1 --fail-missing --sourcedir=debian/tmp/gtk2
+@@ -82,7 +91,7 @@
+ 	fi
+ 
+ override_dh_missing-indep:
+-	dh_missing -plibayatana-appindicator-doc --fail-missing --sourcedir=debian/tmp/gtk3
++	dh_missing -plibayatana-appindicator-doc --fail-missing --sourcedir=debian/tmp/indep
+ 
+ override_dh_link-indep:
+ 	dh_link -plibayatana-appindicator-doc

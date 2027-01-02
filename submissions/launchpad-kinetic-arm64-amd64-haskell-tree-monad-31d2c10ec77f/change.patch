@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,6 +4,13 @@
+ DEB_CABAL_PACKAGE = tree-monad
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# GHC's linker invocation cannot cope with -Wl,-Bsymbolic-functions (it makes
++# the gold linker emit "requires dynamic R_X86_64_PC32 reloc ... recompile with
++# -fPIC" errors for the shared Haskell objects) nor with the LTO flags that
++# Ubuntu's dpkg-buildflags adds by default.  Drop them from LDFLAGS before
++# hlibrary.mk turns them into --ghc-option=-optl-... arguments.
++DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions -flto=auto -ffat-lto-objects
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
+ 
