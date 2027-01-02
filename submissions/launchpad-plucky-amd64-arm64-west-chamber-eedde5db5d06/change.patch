@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -35,7 +35,12 @@
+ 	dh_auto_clean
+ 	dh_auto_clean -- distclean
+ 
+-execute_after_dh_install:
++# The west-chamber-source and west-chamber-dkms packages are Architecture: all,
++# so their contents must only be assembled for the indep build.  Doing this in
++# execute_after_dh_install would run during binary-arch as well, where those
++# package trees do not exist.
++override_dh_install-indep:
++	dh_install
+ 	dh_install -p$(psource) mconfig usr/src/modules/$(sname)/
+ 	dh_install -p$(psource) extensions/Kbuild extensions/xt_*.c usr/src/modules/$(sname)/extensions/
+ 	dh_install -p$(psource) debian/changelog debian/copyright debian/clean debian/modules/* usr/src/modules/$(sname)/debian/

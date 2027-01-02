@@ -1,0 +1,44 @@
+--- a/SConstruct
++++ b/SConstruct
+@@ -10,9 +10,17 @@
+ # package build, instead relying on CFLAGS/LDFLAGS to specify them when appropriate?
+ cflags = '-std=gnu99 -pedantic -Wall -Werror=format-security -D_FILE_OFFSET_BITS=64 -fvisibility=hidden'
+ cflags += ' -DREGFI_VERSION=\'"%s"\' ' % REGFI_VERSION
+-cflags += '-fPIE ' + os.environ.get('CFLAGS','-fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2')
++cflags += os.environ.get('CFLAGS','-fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2')
+ 
+-linkflags = '-fPIE -pie ' + os.environ.get('LDFLAGS','-z relro -z now')
++# Position independent code is required for the shared library, while the
++# executables are built as PIE.  These flags must not be mixed: compiling the
++# shared library objects with -fPIE (or linking them with -pie) breaks the
++# link, especially when LTO is enabled.
++picflags = '-fPIC ' + os.environ.get('CFLAGS','-fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2')
++pief = '-fPIE ' + os.environ.get('CFLAGS','-fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2')
++
++linkflags = os.environ.get('LDFLAGS','-z relro -z now')
++pie_linkflags = '-pie ' + linkflags
+ 
+ lib_src = ['lib/regfi.c',
+            'lib/winsec.c',
+@@ -31,14 +39,16 @@
+ 
+ 
+ # Libraries
+-libregfi_static = env.Library(lib_src)
+-libregfi = env.SharedLibrary(lib_src, LIBS=['m','pthread', 'talloc'], 
+-                             SHLIBVERSION=ABI_VERSION)
++libenv = env.Clone(CFLAGS=picflags, LINKFLAGS=linkflags)
++libregfi_static = libenv.Library(lib_src)
++libregfi = libenv.SharedLibrary(lib_src, LIBS=['m','pthread', 'talloc'], 
++                                SHLIBVERSION=ABI_VERSION)
+ 
+ 
+ # Executables
+-reglookup = env.Program(['src/reglookup.c'])
+-reglookup_recover = env.Program(['src/reglookup-recover.c'])
++binenv = env.Clone(CFLAGS=pief, LINKFLAGS=pie_linkflags)
++reglookup = binenv.Program(['src/reglookup.c'])
++reglookup_recover = binenv.Program(['src/reglookup-recover.c'])
+ 
+ 
+ # Documentation

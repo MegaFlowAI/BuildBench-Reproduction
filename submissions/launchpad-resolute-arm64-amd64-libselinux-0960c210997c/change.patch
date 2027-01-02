@@ -1,0 +1,24 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -47,11 +47,21 @@
+ build-all:
+ 	$(MAKE) all $(extra_make_args)
+ 
++# The python bindings are built in-tree by setup.py, which uses a single
++# shared "build/" directory.  Building several interpreters in parallel
++# makes them clobber each other's build/bdist.* tree, so serialize them.
+ build-python-%: build-all
+ 	$(MAKE) pywrap $(extra_make_args) PYTHON=python$*
+ 
+ build-ruby-%: build-all
+ 	$(ruby_env) $(MAKE) rubywrap $(extra_make_args) RUBY=$*
++
++# Serialize the per-interpreter python build/install steps (shared build/ dir).
++py3_prev :=
++$(foreach a,$(PY3VERSIONS),\
++  $(if $(py3_prev),$(eval build-python-$(a): build-python-$(py3_prev)))\
++  $(if $(py3_prev),$(eval install-python-$(a): install-python-$(py3_prev)))\
++  $(eval py3_prev := $(a)))
+ 
+ destdir := '$(CURDIR)/debian/tmp'
+ 

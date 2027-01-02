@@ -1,0 +1,13 @@
+--- a/Makefile
++++ b/Makefile
+@@ -8,6 +8,10 @@
+  -Fu${UNITS_DIR}\
+  -FU${UNITS_DIR}\
+  -FE.\
++
++# fpc writes all units into the shared ${UNITS_DIR} (and its temp files into
++# the current directory), so concurrent compiler runs clobber each other.
++.NOTPARALLEL:
+ 
+ all:${UNITS_DIR}/gtk3.ppu ${UNITS_DIR}/pangocairo1.ppu
+ 
