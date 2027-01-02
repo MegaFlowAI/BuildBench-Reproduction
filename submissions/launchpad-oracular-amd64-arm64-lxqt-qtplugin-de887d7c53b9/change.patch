@@ -1,0 +1,72 @@
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -40,25 +40,51 @@
+ )
+ 
+ 
+-# there is no standard way to get the plugin dir of Qt5 with cmake
+-# The best way is get_target_property(QT_PLUGINS_DIR Qt5::QGtk2ThemePlugin LOCATION).
+-# This directly returns the platformthemes dir. However, this does not work
+-# in some distros, such as ubuntu.
+-# Finally, I came up with a more reliable way by using qmake.
+-get_target_property(QT_QMAKE_EXECUTABLE Qt6::qmake IMPORTED_LOCATION)
+-if(NOT QT_QMAKE_EXECUTABLE)
+-    message(FATAL_ERROR "qmake is not found.")
++# Determine the Qt6 plugin directory.
++#
++# The most reliable way is to ask Qt6 itself: Qt6::qmake is a host tool and
++# may not be runnable when cross-compiling, so first try the value that Qt6's
++# CMake package already knows, then fall back to qmake, and finally to the
++# standard multiarch location derived from GNUInstallDirs.
++set(QT_PLUGINS_DIR "")
++
++if(Qt6Core_PLUGINS_DIR)
++    set(QT_PLUGINS_DIR "${Qt6Core_PLUGINS_DIR}")
++elseif(QT6_INSTALL_PREFIX AND QT6_INSTALL_PLUGINS)
++    set(QT_PLUGINS_DIR "${QT6_INSTALL_PREFIX}/${QT6_INSTALL_PLUGINS}")
+ endif()
+ 
+-# execute the command "qmake -query QT_INSTALL_PLUGINS" to get the path of plugins dir.
+-execute_process(COMMAND ${QT_QMAKE_EXECUTABLE} -query QT_INSTALL_PLUGINS
+-    OUTPUT_VARIABLE QT_PLUGINS_DIR
+-    OUTPUT_STRIP_TRAILING_WHITESPACE
+-)
+-if(QT_PLUGINS_DIR)
+-    message(STATUS "Qt6 plugin directory:" "${QT_PLUGINS_DIR}")
+-else()
+-    message(FATAL_ERROR "Qt6 plugin directory cannot be detected.")
++if(NOT QT_PLUGINS_DIR)
++    get_target_property(QT_QMAKE_EXECUTABLE Qt6::qmake IMPORTED_LOCATION)
++    if(QT_QMAKE_EXECUTABLE)
++        # execute the command "qmake -query QT_INSTALL_PLUGINS" to get the path of plugins dir.
++        execute_process(COMMAND ${QT_QMAKE_EXECUTABLE} -query QT_INSTALL_PLUGINS
++            OUTPUT_VARIABLE QT_QMAKE_PLUGINS_DIR
++            OUTPUT_STRIP_TRAILING_WHITESPACE
++            ERROR_QUIET
++            RESULT_VARIABLE QT_QMAKE_RESULT
++        )
++        if(QT_QMAKE_RESULT EQUAL 0 AND QT_QMAKE_PLUGINS_DIR)
++            set(QT_PLUGINS_DIR "${QT_QMAKE_PLUGINS_DIR}")
++        endif()
++    endif()
+ endif()
+ 
+-install(TARGETS qtlxqt LIBRARY DESTINATION "${QT_PLUGINS_DIR}/platformthemes")
++if(NOT QT_PLUGINS_DIR)
++    # Last resort: the standard location used by Debian/Ubuntu Qt6 packages.
++    set(QT_PLUGINS_DIR "${CMAKE_INSTALL_LIBDIR}/qt6/plugins")
++    message(STATUS "Qt6 plugin directory (default):" "${QT_PLUGINS_DIR}")
++else()
++    message(STATUS "Qt6 plugin directory:" "${QT_PLUGINS_DIR}")
++endif()
++
++# The plugin directory may be reported as an absolute path (e.g. by qmake) or
++# relative to the install prefix (e.g. lib/aarch64-linux-gnu/qt6/plugins).
++# install() needs a path relative to CMAKE_INSTALL_PREFIX in the latter case.
++if(IS_ABSOLUTE "${QT_PLUGINS_DIR}")
++    set(QT_PLUGINS_INSTALL_DIR "${QT_PLUGINS_DIR}")
++else()
++    set(QT_PLUGINS_INSTALL_DIR "${CMAKE_INSTALL_PREFIX}/${QT_PLUGINS_DIR}")
++endif()
++
++install(TARGETS qtlxqt LIBRARY DESTINATION "${QT_PLUGINS_INSTALL_DIR}/platformthemes")
