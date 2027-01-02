@@ -1,0 +1,19 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -10,6 +10,16 @@
+ override_dh_auto_configure:
+ 	dh_auto_configure -- --with-pam-dir=/lib/$(DEB_HOST_MULTIARCH)/security 
+ 
++# The upstream tarball ships prebuilt object files from the maintainer's
++# machine.  They are newer than the sources, so make would happily link them
++# and the link fails on any other architecture ("Relocations in generic ELF
++# (EM: 62)").  Drop every stale object before building.
++override_dh_auto_build:
++	find . -name '*.o' -delete
++	find . -name '*.lo' -delete
++	rm -rf .libs
++	dh_auto_build
++
+ override_dh_fixperms:
+ 	dh_fixperms
+ 	chmod u+s debian/libpam-tmpdir/usr/libexec/pam-tmpdir/pam-tmpdir-helper

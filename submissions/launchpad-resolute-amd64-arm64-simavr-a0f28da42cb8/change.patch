@@ -1,0 +1,24 @@
+--- a/tests/Makefile
++++ b/tests/Makefile
+@@ -28,7 +28,11 @@
+ 
+ tests_src	:= ${wildcard test_*.c}
+ 
+-all: obj axf tests
++# The AVR firmware images (axf) are only needed to run the test suite by hand;
++# they require a working avr-gcc/avr-ld toolchain, which is not available (or
++# not functional) on every architecture.  The Debian package only ships the
++# host-side test binaries, so build those by default.
++all: obj tests
+ 
+ include ../Makefile.common
+ 
+@@ -47,7 +51,7 @@
+ 	@$(CC) -MMD ${CPPFLAGS} ${CFLAGS} ${LFLAGS} -o $@ ${patsubst %.h,, ${^}} $(LDFLAGS)
+ endif
+ 
+-run_tests: all
++run_tests: all axf
+ 	@export LD_LIBRARY_PATH=${simavr}/simavr/${OBJ} ;\
+ 	num_failed=0 ;\
+ 	num_run=0 ;\

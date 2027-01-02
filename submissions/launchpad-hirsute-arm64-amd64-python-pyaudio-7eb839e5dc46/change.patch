@@ -1,0 +1,31 @@
+--- a/debian/control
++++ b/debian/control
+@@ -2,7 +2,7 @@
+ Section: python
+ Priority: optional
+ Standards-Version: 3.9.8
+-Build-Depends: python3-all-dev, debhelper(>= 9), portaudio19-dev, python3-sphinx, dh-linktree, dh-python, libjs-jquery, libjs-underscore
++Build-Depends: python3-all-dev, debhelper(>= 9), portaudio19-dev, python3-sphinx, dh-python
+ Maintainer: Hubert Pham <hubert@mit.edu>
+ Uploaders: Felipe Sateler <fsateler@debian.org>, Justin Mazzola Paluska <jmp@mit.edu>
+ Homepage: https://people.csail.mit.edu/hubert/pyaudio/
+--- a/debian/rules
++++ b/debian/rules
+@@ -9,11 +9,15 @@
+ export DEB_BUILD_MAINT_OPTIONS=hardening=+all
+ 
+ %:
+-	dh $@ --with python3,linktree --buildsystem=pybuild
++	dh $@ --with python3 --buildsystem=pybuild
+ 
+ override_dh_auto_build:
+ 	dh_auto_build
+ 	PYTHONPATH=$(PYTHONPATH) make docs
++	# The generated _static directory is not shipped (it used to be replaced
++	# by a symlink to the libjs-* packages via dh-linktree, which is no
++	# longer possible since dh-linktree refuses to replace a directory).
++	rm -rf docs/_static
+ 
+ override_dh_auto_clean:
+ 	dh_auto_clean
+Deleted file: debian/python-pyaudio-doc.linktrees

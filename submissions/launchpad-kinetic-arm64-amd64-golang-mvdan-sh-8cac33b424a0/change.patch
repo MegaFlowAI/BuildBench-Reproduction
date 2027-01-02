@@ -1,0 +1,21 @@
+--- a/cmd/shfmt/main_test.go
++++ b/cmd/shfmt/main_test.go
+@@ -13,9 +13,15 @@
+ )
+ 
+ func TestMain(m *testing.M) {
+-	os.Exit(testscript.RunMain(m, map[string]func() int{
+-		"shfmt": main1,
+-	}))
++	// testscript.RunMain is not used here: the version of
++	// github.com/rogpeppe/go-internal shipped in the archive calls
++	// testing.MainStart with the pre-Go-1.18 signature, which no longer
++	// compiles. Re-exec ourselves as the "shfmt" command instead, which is
++	// what RunMain does internally.
++	if os.Getenv("SHFMT_TESTSCRIPT_MAIN") == "1" {
++		os.Exit(main1())
++	}
++	os.Exit(m.Run())
+ }
+ 
+ var update = flag.Bool("u", false, "update testscript output files")

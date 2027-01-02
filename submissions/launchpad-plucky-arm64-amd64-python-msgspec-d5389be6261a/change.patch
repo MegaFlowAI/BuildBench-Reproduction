@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -11,6 +11,12 @@
+ 
+ 
+ export PYBUILD_NAME=msgspec
++# The msgspec C extension is a single very large translation unit. Building it
++# with -O3 and LTO (as pulled in by the default hardening/buildflags on some
++# architectures) miscompiles the struct-union decode path and aborts at
++# runtime. Build the extension with plain -O2 and without LTO.
++export CFLAGS := $(filter-out -O3 -flto=auto -ffat-lto-objects,$(CFLAGS)) -O2
++export LDFLAGS := $(filter-out -flto=auto -ffat-lto-objects,$(LDFLAGS))
+ export PYBUILD_BEFORE_TEST=cp {dir}/msgspec/_core.c {build_dir}/msgspec
+ export PYBUILD_AFTER_TEST=rm -rf {build_dir}/msgspec/_core.c
+ export PYBUILD_TEST_ARGS=--ignore=tests/test_cpylint.py

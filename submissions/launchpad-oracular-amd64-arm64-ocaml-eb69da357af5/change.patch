@@ -1,0 +1,47 @@
+--- a/asmcomp/asmlink.ml
++++ b/asmcomp/asmlink.ml
+@@ -342,6 +342,33 @@
+   if not (exitcode = 0)
+   then raise(Error(Linking_error exitcode))
+ 
++(* When producing a complete object file (-output-complete-obj), the
++   resulting object is later linked by the user with the C compiler.
++   With link-time optimization (LTO) enabled, the linker plugin only
++   sees the LTO bytecode of the objects it is given, so the assembly
++   parts of the runtime (which are not LTO objects) would be dropped
++   and their symbols reported as undefined.  To avoid this, the
++   assembly parts of the runtime are merged into the complete object
++   file with a partial link. *)
++
++let merge_runtime_asm_into_complete_object output_name =
++  let runtime_asm =
++    List.filter (fun f -> Filename.check_suffix f ext_asm)
++      (runtime_lib ())
++  in
++  if runtime_asm <> [] then begin
++    let tmp_obj = Filename.temp_file "camlobjmerge" ext_obj in
++    let exitcode =
++      Ccomp.call_linker Ccomp.Partial tmp_obj
++        (output_name :: runtime_asm) ""
++    in
++    if exitcode = 0 then begin
++      try Sys.rename tmp_obj output_name
++      with Sys_error _ -> remove_file tmp_obj
++    end else
++      remove_file tmp_obj
++  end
++
+ (* Main entry point *)
+ 
+ let link ~ppf_dump objfiles output_name =
+@@ -378,7 +405,9 @@
+     Misc.try_finally
+       (fun () ->
+          call_linker (List.filter_map object_file_name_of_file obj_infos)
+-           startup_obj output_name)
++           startup_obj output_name;
++         if !Clflags.output_complete_object then
++           merge_runtime_asm_into_complete_object output_name)
+       ~always:(fun () -> remove_file startup_obj)
+   )
+ 

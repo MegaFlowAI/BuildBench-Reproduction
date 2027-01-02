@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,6 +2,12 @@
+ # -*- makefile -*-
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
++
++# On arm64 the toolchain marks objects with -z gcs; the linker then warns
++# about dependency libraries lacking the GCS property note. KF6's CMake
++# settings pass -Wl,--fatal-warnings, which turns those warnings into a
++# hard link failure. Drop the fatal-warnings link flag so the build works.
++export DEB_LDFLAGS_MAINT_APPEND = -Wl,--no-fatal-warnings
+ 
+ %:
+ 	dh $@

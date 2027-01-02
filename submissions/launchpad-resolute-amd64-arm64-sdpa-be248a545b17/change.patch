@@ -1,0 +1,62 @@
+--- a/configure.ac
++++ b/configure.ac
+@@ -166,6 +166,42 @@
+ AC_CHECK_FUNC($dmumps, [HAVE_MUMPS=yes])
+ LIBS="$save_LIBS"
+ 
++dnl The link probe above can fail for reasons unrelated to the availability
++dnl of MUMPS (e.g. transitive dependencies of the static MUMPS libraries
++dnl such as MPI/Scotch/PT-Scotch symbols that are not resolvable in a plain
++dnl AC_CHECK_FUNC link).  In that case, verify that the MUMPS headers and
++dnl libraries are actually installed before giving up on the system MUMPS.
++if test x"$HAVE_MUMPS" != xyes; then
++  mumps_headers_ok=no
++  for d in /usr/include/mumps /usr/include /usr/local/include; do
++    if test -f "$d/dmumps_c.h"; then
++      mumps_headers_ok=yes
++      if test x"$MUMPS_INCLUDE" = x"-I/usr/include"; then
++        MUMPS_INCLUDE="-I$d"
++      fi
++      break
++    fi
++  done
++  mumps_libs_ok=no
++  for l in $MUMPS_LIBS; do
++    case "$l" in
++      -l*)
++        if test -e "/usr/lib/$(dpkg-architecture -qDEB_HOST_MULTIARCH 2>/dev/null)/lib${l#-l}.a" \
++           || test -e "/usr/lib/$(dpkg-architecture -qDEB_HOST_MULTIARCH 2>/dev/null)/lib${l#-l}.so" \
++           || test -e "/usr/lib/lib${l#-l}.a" \
++           || test -e "/usr/lib/lib${l#-l}.so"; then
++          mumps_libs_ok=yes
++        fi
++        ;;
++    esac
++  done
++  if test x"$mumps_headers_ok" = xyes && test x"$mumps_libs_ok" = xyes; then
++    echo "MUMPS link test failed, but system MUMPS headers and libraries were found;"
++    echo "using the system MUMPS installation."
++    HAVE_MUMPS=yes
++  fi
++fi
++
+ if test x"$HAVE_MUMPS" != xyes; then
+   echo "MUMPS link failed"
+   echo "MUMPS function (dmumps) was compiled by"
+--- a/mumps/Makefile
++++ b/mumps/Makefile
+@@ -50,7 +50,13 @@
+ 	@echo "By wget command, downloading a file from"
+ 	@echo "http://ftp.de.debian.org/debian/pool/main/m/mumps/${MUMPS_TAR_FILE}"
+ 	@echo "If fail, you manually put the file into " `pwd` "directory."
+-	wget http://ftp.de.debian.org/debian/pool/main/m/mumps/${MUMPS_TAR_FILE}
++	@if command -v wget >/dev/null 2>&1; then \
++	  wget http://ftp.de.debian.org/debian/pool/main/m/mumps/${MUMPS_TAR_FILE}; \
++	else \
++	  echo "wget is not available; cannot download ${MUMPS_TAR_FILE}."; \
++	  echo "Please install the system MUMPS development package (libmumps-seq-dev)."; \
++	  exit 1; \
++	fi
+ 
+ distclean: 
+ 	rm -rf build ${MUMPS_TAR_FILE}

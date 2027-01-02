@@ -1,0 +1,19 @@
+--- a/Makefile
++++ b/Makefile
+@@ -7,7 +7,16 @@
+ 
+ all: build check test
+ 
++# build_c, check and test all drive ninja in the same build directory.
++# Running them concurrently (make -j) makes several ninja processes write
++# the same object files at once, which results in truncated objects and
++# link failures. Keep them strictly serialized.
+ build: build_c build_py
++build_c: build_py
++check: build_c
++test: build_c
++install_c: build_c
++doc: build_c
+ 
+ install: install_py install_c
+ 

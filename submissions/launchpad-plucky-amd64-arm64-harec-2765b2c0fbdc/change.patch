@@ -1,0 +1,38 @@
+--- a/configs/linux.mk
++++ b/configs/linux.mk
+@@ -4,7 +4,7 @@
+ 
+ # variables used during build
+ PLATFORM = linux
+-ARCH = x86_64
++ARCH = $(shell uname -m)
+ HARECFLAGS =
+ QBEFLAGS =
+ ASFLAGS =
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,7 +1,16 @@
+ #!/usr/bin/make -f
+ include /usr/share/dpkg/pkg-info.mk
++include /usr/share/dpkg/architecture.mk
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
++
++# Map the Debian architecture to the Hare target architecture name.
++HARE_ARCH := $(shell case "$(DEB_HOST_ARCH)" in \
++	amd64) echo x86_64 ;; \
++	arm64) echo aarch64 ;; \
++	riscv64) echo riscv64 ;; \
++	*) echo "$(DEB_HOST_ARCH)" ;; \
++	esac)
+ 
+ %:
+ 	dh $@
+@@ -12,6 +21,7 @@
+ 
+ override_dh_auto_configure:
+ 	cp ./configs/linux.mk ./config.mk
++	sed -i 's/^ARCH = .*/ARCH = $(HARE_ARCH)/' ./config.mk
+ 
+ override_dh_auto_build:
+ 	dh_auto_build -- VERSION=$(DEB_VERSION)

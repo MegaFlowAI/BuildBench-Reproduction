@@ -1,0 +1,33 @@
+--- a/src/thread.c
++++ b/src/thread.c
+@@ -467,6 +467,8 @@
+ static int luv_thread_getpriority(lua_State* L) {
+   int priority;
+   luv_thread_t* tid = luv_check_thread(L, 1);
++  if (tid->handle == 0)
++    return luaL_error(L, "thread handle is not valid");
+   int ret = uv_thread_getpriority(tid->handle, &priority);
+   if (ret < 0) return luv_error(L, ret);
+   lua_pushinteger(L, priority);
+@@ -476,6 +478,8 @@
+ static int luv_thread_setpriority(lua_State* L) {
+   luv_thread_t* tid = luv_check_thread(L, 1);
+   int priority = luaL_checkinteger(L, 2);
++  if (tid->handle == 0)
++    return luaL_error(L, "thread handle is not valid");
+   int ret = uv_thread_setpriority(tid->handle, priority);
+   if (ret < 0) return luv_error(L, ret);
+   lua_pushboolean(L, 1);
+--- a/tests/test-thread.lua
++++ b/tests/test-thread.lua
+@@ -167,6 +167,10 @@
+       local self = _uv.thread_self()
+       local priority = assert(self:getpriority())
+       print('priority in thread', priority)
++      -- Keep the thread alive until the main thread has finished querying
++      -- and changing its priority; otherwise the handle may already be
++      -- invalid when the priority calls are made.
++      _uv.sleep(200)
+     end)
+ 
+     local priority = assert(thread:getpriority())

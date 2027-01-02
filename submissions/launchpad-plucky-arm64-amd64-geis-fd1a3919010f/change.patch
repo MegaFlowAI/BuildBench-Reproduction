@@ -1,0 +1,147 @@
+--- a/testsuite/x11_mocks/x11_mocks.c
++++ b/testsuite/x11_mocks/x11_mocks.c
+@@ -7,6 +7,7 @@
+ #include <sys/eventfd.h>
+ #include <stdio.h>
+ #include <stdlib.h>
++#include <string.h>
+ #include <unistd.h>
+ 
+ int xmock_xi2_opcode = 42;
+@@ -45,10 +46,127 @@
+     printf("XMOCK: %s mock called.\n", function);
+ }
+ 
++/* Returns the number of bytes that are valid at the given event pointer.
++   Callers may hand over pointers to concrete event structures that are
++   smaller than the generic XEvent union, so the size has to be derived
++   from the event type instead of assuming sizeof(XEvent). */
++static size_t xmock_event_size(const XEvent *event)
++{
++  size_t size = sizeof(XEvent);
++
++  switch (event->type)
++  {
++    case KeyPress:
++    case KeyRelease:
++      size = sizeof(XKeyEvent);
++      break;
++    case ButtonPress:
++    case ButtonRelease:
++      size = sizeof(XButtonEvent);
++      break;
++    case MotionNotify:
++      size = sizeof(XMotionEvent);
++      break;
++    case EnterNotify:
++    case LeaveNotify:
++      size = sizeof(XCrossingEvent);
++      break;
++    case FocusIn:
++    case FocusOut:
++      size = sizeof(XFocusChangeEvent);
++      break;
++    case KeymapNotify:
++      size = sizeof(XKeymapEvent);
++      break;
++    case Expose:
++      size = sizeof(XExposeEvent);
++      break;
++    case GraphicsExpose:
++    case NoExpose:
++      size = sizeof(XGraphicsExposeEvent);
++      break;
++    case VisibilityNotify:
++      size = sizeof(XVisibilityEvent);
++      break;
++    case CreateNotify:
++      size = sizeof(XCreateWindowEvent);
++      break;
++    case DestroyNotify:
++      size = sizeof(XDestroyWindowEvent);
++      break;
++    case UnmapNotify:
++      size = sizeof(XUnmapEvent);
++      break;
++    case MapNotify:
++      size = sizeof(XMapEvent);
++      break;
++    case MapRequest:
++      size = sizeof(XMapRequestEvent);
++      break;
++    case ReparentNotify:
++      size = sizeof(XReparentEvent);
++      break;
++    case ConfigureNotify:
++      size = sizeof(XConfigureEvent);
++      break;
++    case ConfigureRequest:
++      size = sizeof(XConfigureRequestEvent);
++      break;
++    case GravityNotify:
++      size = sizeof(XGravityEvent);
++      break;
++    case ResizeRequest:
++      size = sizeof(XResizeRequestEvent);
++      break;
++    case CirculateNotify:
++      size = sizeof(XCirculateEvent);
++      break;
++    case CirculateRequest:
++      size = sizeof(XCirculateRequestEvent);
++      break;
++    case PropertyNotify:
++      size = sizeof(XPropertyEvent);
++      break;
++    case SelectionClear:
++      size = sizeof(XSelectionClearEvent);
++      break;
++    case SelectionRequest:
++      size = sizeof(XSelectionRequestEvent);
++      break;
++    case SelectionNotify:
++      size = sizeof(XSelectionEvent);
++      break;
++    case ColormapNotify:
++      size = sizeof(XColormapEvent);
++      break;
++    case ClientMessage:
++      size = sizeof(XClientMessageEvent);
++      break;
++    case MappingNotify:
++      size = sizeof(XMappingEvent);
++      break;
++    case GenericEvent:
++      size = sizeof(XGenericEventCookie);
++      break;
++    default:
++      /* XSyncAlarmNotifyEvent and other extension events. */
++      if (event->type == xmock_xsync_event_base + XSyncAlarmNotify)
++        size = sizeof(XSyncAlarmNotifyEvent);
++      break;
++  }
++
++  return size;
++}
++
+ void xmock_add_to_event_queue(const XEvent *event)
+ {
+   struct EventQueueItem *new_item = malloc(sizeof(struct EventQueueItem));
+-  new_item->event = *event;
++  /* The caller may pass a pointer to a concrete event structure that is
++     smaller than the generic XEvent union (e.g. XSyncAlarmNotifyEvent).
++     Copying a whole XEvent from such an object would read past its end,
++     so only copy the bytes that are actually available. */
++  memset(&new_item->event, 0, sizeof(new_item->event));
++  memcpy(&new_item->event, event, xmock_event_size(event));
+   new_item->next = NULL;
+ 
+   if (!xmock_event_queue)
+@@ -369,6 +487,7 @@
+   (void)values_mask;
+ 
+   XSyncAlarmNotifyEvent alarm_notify;
++  memset(&alarm_notify, 0, sizeof(alarm_notify));
+   alarm_notify.type = xmock_xsync_event_base + XSyncAlarmNotify;
+   alarm_notify.alarm = _xmock_next_alarm;
+   alarm_notify.counter_value = values->trigger.wait_value;

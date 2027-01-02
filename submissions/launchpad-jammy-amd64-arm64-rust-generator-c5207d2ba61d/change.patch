@@ -1,0 +1,238 @@
+--- a/build.rs
++++ b/build.rs
+@@ -26,10 +26,17 @@
+         // "powerpc" => "ppc32",
+         // "powerpc64" => "ppc64",
+         "x86_64" => "x86_64",
++        "aarch64" => "aarch64",
+         _ => {
+             panic!("Unsupported architecture: {}", target);
+         }
+     };
++
++    // The aarch64 backend is implemented in pure Rust (see
++    // src/detail/aarch64_unix.rs), so no assembly library is needed.
++    if arch == "aarch64" {
++        return;
++    }
+ 
+     let abi = match arch {
+         "arm" | "arm64" => "aapcs",
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -8,6 +8,10 @@
+ #![cfg_attr(nightly, feature(core_intrinsics))]
+ #![cfg_attr(nightly, feature(naked_functions))]
+ #![cfg_attr(nightly, feature(thread_local))]
++#![cfg_attr(
++    all(target_arch = "aarch64", not(nightly)),
++    feature(global_asm)
++)]
+ #![cfg_attr(test, deny(warnings))]
+ #![deny(missing_docs)]
+ #![allow(deprecated)]
+--- a/src/detail/aarch64_unix.rs
++++ b/src/detail/aarch64_unix.rs
+@@ -0,0 +1,176 @@
++//! aarch64 (AArch64 / ARM64) unix backend.
++//!
++//! The context switch is implemented in pure Rust using global_asm! so that
++//! no external assembler source file (and therefore no `cc` invocation) is
++//! required for this architecture.
++
++use crate::detail::{align_down, mut_offset};
++use crate::reg_context::InitFn;
++use crate::stack::Stack;
++
++/// Number of general purpose registers saved in a `Registers` context.
++///
++/// Layout (each entry is 8 bytes):
++///   0: x19, 1: x20, 2: x21, 3: x22, 4: x23, 5: x24, 6: x25, 7: x26,
++///   8: x27, 9: x28, 10: x29 (fp), 11: x30 (lr), 12: sp, 13: d8, 14: d9,
++///   15: d10, 16: d11, 17: d12, 18: d13, 19: d14, 20: d15
++const GPR_COUNT: usize = 21;
++
++// Offsets inside the register block, in bytes.
++const OFF_X19: usize = 0 * 8;
++const OFF_X20: usize = 1 * 8;
++const OFF_X21: usize = 2 * 8;
++const OFF_X22: usize = 3 * 8;
++const OFF_X23: usize = 4 * 8;
++const OFF_X24: usize = 5 * 8;
++const OFF_X25: usize = 6 * 8;
++const OFF_X26: usize = 7 * 8;
++const OFF_X27: usize = 8 * 8;
++const OFF_X28: usize = 9 * 8;
++const OFF_X29: usize = 10 * 8;
++const OFF_X30: usize = 11 * 8;
++const OFF_SP: usize = 12 * 8;
++const OFF_D8: usize = 13 * 8;
++const OFF_D9: usize = 14 * 8;
++const OFF_D10: usize = 15 * 8;
++const OFF_D11: usize = 16 * 8;
++const OFF_D12: usize = 17 * 8;
++const OFF_D13: usize = 18 * 8;
++const OFF_D14: usize = 19 * 8;
++const OFF_D15: usize = 20 * 8;
++
++// Indices used by `initialize_call_frame`.
++const IDX_X19: usize = 0;
++const IDX_X20: usize = 1;
++const IDX_X21: usize = 2;
++const IDX_X29: usize = 10;
++const IDX_X30: usize = 11;
++const IDX_SP: usize = 12;
++
++#[cfg(target_arch = "aarch64")]
++core::arch::global_asm!(
++    r#"
++    .text
++    .global generator_swap_registers
++    .type generator_swap_registers, %function
++    .align 2
++generator_swap_registers:
++    // x0 = out_regs (*mut Registers), x1 = in_regs (*const Registers)
++    stp x19, x20, [x0, #0]
++    stp x21, x22, [x0, #16]
++    stp x23, x24, [x0, #32]
++    stp x25, x26, [x0, #48]
++    stp x27, x28, [x0, #64]
++    stp x29, x30, [x0, #80]
++    mov x2, sp
++    str x2, [x0, #96]
++    stp d8, d9, [x0, #104]
++    stp d10, d11, [x0, #120]
++    stp d12, d13, [x0, #136]
++    stp d14, d15, [x0, #152]
++
++    ldp x19, x20, [x1, #0]
++    ldp x21, x22, [x1, #16]
++    ldp x23, x24, [x1, #32]
++    ldp x25, x26, [x1, #48]
++    ldp x27, x28, [x1, #64]
++    ldp x29, x30, [x1, #80]
++    ldr x2, [x1, #96]
++    mov sp, x2
++    ldp d8, d9, [x1, #104]
++    ldp d10, d11, [x1, #120]
++    ldp d12, d13, [x1, #136]
++    ldp d14, d15, [x1, #152]
++    ret
++    .size generator_swap_registers, .-generator_swap_registers
++
++    .global generator_bootstrap_green_task
++    .type generator_bootstrap_green_task, %function
++    .align 2
++generator_bootstrap_green_task:
++    // x19 = arg, x20 = arg2, x21 = fptr (see initialize_call_frame)
++    mov x0, x19
++    mov x1, x20
++    blr x21
++    // the init function never returns, but be safe
++    brk #0
++    .size generator_bootstrap_green_task, .-generator_bootstrap_green_task
++"#
++);
++
++extern "C" {
++    fn generator_swap_registers(out_regs: *mut Registers, in_regs: *const Registers);
++    fn generator_bootstrap_green_task();
++}
++
++/// prefetch data (no-op on aarch64)
++#[inline]
++pub unsafe extern "C" fn prefetch(_data: *const usize) {}
++
++#[repr(C)]
++#[derive(Debug)]
++pub struct Registers {
++    gpr: [usize; GPR_COUNT],
++}
++
++impl Registers {
++    pub fn new() -> Registers {
++        Registers {
++            gpr: [0; GPR_COUNT],
++        }
++    }
++
++    #[inline]
++    pub fn prefetch(&self) {
++        unsafe {
++            prefetch(self as *const _ as *const usize);
++            prefetch(self.gpr[IDX_SP] as *const usize);
++        }
++    }
++}
++
++pub unsafe fn swap_registers(out_regs: *mut Registers, in_regs: *const Registers) {
++    generator_swap_registers(out_regs, in_regs);
++}
++
++pub fn initialize_call_frame(
++    regs: &mut Registers,
++    fptr: InitFn,
++    arg: usize,
++    arg2: *mut usize,
++    stack: &Stack,
++) {
++    let sp = align_down(stack.end());
++
++    // These registers are consumed by `generator_bootstrap_green_task`, which
++    // moves them into the argument registers and calls `fptr`.
++    regs.gpr[IDX_X19] = arg;
++    regs.gpr[IDX_X20] = arg2 as usize;
++    regs.gpr[IDX_X21] = fptr as usize;
++
++    // Last frame pointer on the stack should be 0.
++    regs.gpr[IDX_X29] = 0;
++
++    // setup the init stack: this is prepared for the swap context
++    regs.gpr[IDX_SP] = mut_offset(sp, -2) as usize;
++
++    unsafe {
++        // leave enough space for the return address
++        *mut_offset(sp, -2) = generator_bootstrap_green_task as usize;
++        *mut_offset(sp, -1) = 0;
++    }
++}
++
++// Keep the offsets referenced so that the layout stays in sync with the asm.
++#[allow(dead_code)]
++const _: [usize; 8] = [
++    OFF_X19, OFF_X20, OFF_X21, OFF_X22, OFF_X23, OFF_X24, OFF_X25, OFF_X26,
++];
++#[allow(dead_code)]
++const _: [usize; 8] = [
++    OFF_X27, OFF_X28, OFF_X29, OFF_X30, OFF_SP, OFF_D8, OFF_D9, OFF_D10,
++];
++#[allow(dead_code)]
++const _: [usize; 5] = [OFF_D11, OFF_D12, OFF_D13, OFF_D14, OFF_D15];
++#[allow(dead_code)]
++const _: usize = IDX_X30;
+--- a/src/detail/mod.rs
++++ b/src/detail/mod.rs
+@@ -25,6 +25,10 @@
+ #[path = "x86_64_unix.rs"]
+ pub mod asm;
+ 
++#[cfg(all(unix, target_arch = "aarch64"))]
++#[path = "aarch64_unix.rs"]
++pub mod asm;
++
+ #[cfg(all(windows, target_arch = "x86_64"))]
+ #[path = "x86_64_windows.rs"]
+ pub mod asm;
+--- a/src/stack/mod.rs
++++ b/src/stack/mod.rs
+@@ -9,6 +9,10 @@
+ use std::ptr;
+ 
+ #[cfg(all(unix, target_arch = "x86_64"))]
++#[path = "unix.rs"]
++pub mod sys;
++
++#[cfg(all(unix, target_arch = "aarch64"))]
+ #[path = "unix.rs"]
+ pub mod sys;
+ 

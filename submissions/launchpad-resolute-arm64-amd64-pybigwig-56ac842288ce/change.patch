@@ -1,0 +1,18 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -7,6 +7,15 @@
+ #export DH_VERBOSE=1
+ export PYBUILD_NAME=pybigwig
+ 
++# Link against the shared libBigWig explicitly: passing -lBigWig lets the
++# linker pick the non-PIC static libBigWig.a, which cannot be linked into a
++# shared object (relocation R_X86_64_PC32 ... recompile with -fPIC).
++BIGWIG_SO := $(firstword $(wildcard /usr/lib/$(DEB_HOST_MULTIARCH)/libBigWig.so \
++                                     /usr/lib/libBigWig.so))
++ifneq ($(BIGWIG_SO),)
++export PYBUILD_LDFLAGS := $(BIGWIG_SO)
++endif
++
+ %:
+ 	dh $@ --buildsystem=pybuild
+ 

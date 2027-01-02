@@ -1,0 +1,21 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -56,8 +56,9 @@
+ 	  fi; \
+ 	done
+ 	dh_installdocs -i README.txt
++	dh_sphinxdoc -i
++ifeq ($(filter python-reportlab-doc,$(shell dh_listpackages)),python-reportlab-doc)
+ 	dh_installdocs -ppython-reportlab-doc -X.buildinfo docs/*.pdf docs/build/html
+-	dh_sphinxdoc -i
+ 	dh_installexamples -ppython-reportlab-doc demos/*
+ 	rm -rf debian/python-reportlab-doc/usr/share/doc/python-reportlab-doc/examples/tests
+ 	cp -p debian/testdemos.py debian/python-reportlab-doc/usr/share/doc/python-reportlab-doc/examples/.
+@@ -75,6 +76,7 @@
+ 	    echo "fixed interpreter: $$i"; \
+ 	  fi; \
+ 	done
++endif
+ 
+ override_dh_auto_test:
+ 	@echo "not yet running the tests"

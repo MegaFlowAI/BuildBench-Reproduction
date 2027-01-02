@@ -1,0 +1,31 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -26,6 +26,28 @@
+ 		--root=$(shell pwd)/debian/tmp; done
+ 	rm -f $(CURDIR)/debian/tmp/usr/share/doc/jsonnet/html/_layout/base.html
+ 
++# The shipped symbols file (debian/libjsonnet0.symbols.amd64) was generated on
++# amd64; the exported C++ symbol set of libjsonnet.so.0 differs between
++# architectures (inlining / template instantiation decisions), so only check
++# the symbols file when building for amd64.
++override_dh_makeshlibs:
++ifeq ($(DEB_HOST_ARCH),amd64)
++	dh_makeshlibs -a -O-Scmake
++else
++	dh_makeshlibs -a -O-Scmake -- -Xlibjsonnet0
++endif
++
++# The shipped symbols file (debian/libjsonnet0.symbols.amd64) was generated on
++# amd64; the exported C++ symbol set of libjsonnet.so.0 differs between
++# architectures (inlining / template instantiation decisions), so only check
++# the symbols file when building for amd64.
++override_dh_makeshlibs:
++ifeq ($(DEB_HOST_ARCH),amd64)
++	dh_makeshlibs -a -O-Scmake
++else
++	dh_makeshlibs -a -O-Scmake -- -Xlibjsonnet0
++endif
++
+ override_dh_auto_clean:
+ 	dh_auto_clean -O-Scmake
+ 	dh_auto_clean -O-Smakefile

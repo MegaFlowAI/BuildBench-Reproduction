@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -17,6 +17,11 @@
+ 	  cp -p tests/atlocal tests/atlocal.orig; \
+ 	  sed -i 's/^\(C\|LD\)FLAGS=.*/\1FLAGS=""/' tests/atlocal; \
+ 	fi
++	: # eu-elflint (elfutils) does not know the aarch64 .ARM.attributes section type
++	if [ "$(DEB_HOST_ARCH)" = "arm64" ]; then \
++	  sed -i 's/^elflint_opts="--gnu"$$/elflint_opts="--gnu --gnu-ld"/' scripts/find-debuginfo; \
++	  sed -i 's/^elflint_opts="--gnu"$$/elflint_opts="--gnu --gnu-ld"/' find-debuginfo; \
++	fi
+ 	$(ign_test_results)if dh_auto_test; then \
+ 	  : ; \
+ 	else \

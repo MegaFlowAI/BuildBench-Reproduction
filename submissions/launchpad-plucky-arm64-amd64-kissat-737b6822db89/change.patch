@@ -1,0 +1,34 @@
+--- a/src/format.c
++++ b/src/format.c
+@@ -37,15 +37,23 @@
+ }
+ 
+ const char *kissat_format_value (format *format, bool boolean, int value) {
+-  if (boolean && value)
+-    return "true";
+-  if (boolean && !value)
+-    return "false";
+-  if (value == INT_MAX)
+-    return "INT_MAX";
+-  if (value == INT_MIN)
+-    return "INT_MIN";
+   char *res = kissat_next_format_string (format);
++  if (boolean && value) {
++    strcpy (res, "true");
++    return res;
++  }
++  if (boolean && !value) {
++    strcpy (res, "false");
++    return res;
++  }
++  if (value == INT_MAX) {
++    strcpy (res, "INT_MAX");
++    return res;
++  }
++  if (value == INT_MIN) {
++    strcpy (res, "INT_MIN");
++    return res;
++  }
+   if (value < 0) {
+     *res = '-';
+     format_count (res + 1, ABS (value));

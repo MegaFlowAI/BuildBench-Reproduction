@@ -1,0 +1,11 @@
+--- a/src/io-sim.c
++++ b/src/io-sim.c
+@@ -1076,6 +1076,8 @@
+ 	sp8.bytes_per_line = samples_per_line * 1 /* bpp */;
+ 
+ 	size = n_scan_lines * samples_per_line;
++	if (unlikely (size < n_scan_lines * sp->bytes_per_line))
++		size = n_scan_lines * sp->bytes_per_line;
+ 	buf = vbi_malloc (size);
+ 	if (NULL == buf) {
+ 		error (NULL, "Out of memory.");

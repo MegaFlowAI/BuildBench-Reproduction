@@ -1,0 +1,29 @@
+--- a/test/binding.js
++++ b/test/binding.js
+@@ -2,6 +2,8 @@
+ 
+ var assert = require('assert').strict,
+   path = require('path'),
++  realArch = process.arch,
++  realPlatform = process.platform,
+   etx = require('../lib/extensions'),
+   binding = process.env.NODESASS_COV
+     ? require('../lib-cov/binding')
+@@ -51,7 +53,7 @@
+ 
+       afterEach(function() {
+         Object.defineProperty(process, 'arch', {
+-          value: 'x64',
++          value: realArch,
+         });
+       });
+ 
+@@ -79,7 +81,7 @@
+ 
+       afterEach(function() {
+         Object.defineProperty(process, 'platform', {
+-          value: 'darwin',
++          value: realPlatform,
+         });
+       });
+ 

@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -19,3 +19,9 @@
+ 
+ override_dh_dwz:
+ 	dh_dwz -Xusr/share/cargo/registry
++
++# The crate registry copy ships upstream test fixtures, including a
++# prebuilt x86-64 ELF binary (tests/examples/hello_world_elf64) that is
++# plain data for the tests.  It must not be stripped on other architectures.
++override_dh_strip:
++	dh_strip -Xusr/share/cargo/registry

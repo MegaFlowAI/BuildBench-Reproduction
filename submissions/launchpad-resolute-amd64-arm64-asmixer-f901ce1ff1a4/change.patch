@@ -1,0 +1,56 @@
+--- a/Makefile
++++ b/Makefile
+@@ -131,7 +131,7 @@
+     CXXDEBUGFLAGS = -O2 -fno-strength-reduce
+  CXXEXTRA_DEFINES =
+ CXXEXTRA_INCLUDES =
+-   CXXSTD_DEFINES = -Dlinux -D__i386__ -D_POSIX_SOURCE -D_BSD_SOURCE -D_SVID_SOURCE -DX_LOCALE
++   CXXSTD_DEFINES = -Dlinux -D_POSIX_SOURCE -D_BSD_SOURCE -D_SVID_SOURCE -DX_LOCALE
+        CXXOPTIONS =
+       CXXINCLUDES = $(INCLUDES) $(TOP_INCLUDES) $(CXXEXTRA_INCLUDES)
+        CXXDEFINES = $(CXXINCLUDES) $(CXXSTD_DEFINES) $(THREADS_CXXDEFINES) $(CXXEXTRA_DEFINES)
+@@ -175,8 +175,8 @@
+             LATEX = latex
+ 
+      STD_INCLUDES =
+-  STD_CPP_DEFINES = -traditional -Dlinux -D__i386__ -D_POSIX_SOURCE -D_BSD_SOURCE -D_SVID_SOURCE -DX_LOCALE
+-      STD_DEFINES = -Dlinux -D__i386__ -D_POSIX_SOURCE -D_BSD_SOURCE -D_SVID_SOURCE -DX_LOCALE
++  STD_CPP_DEFINES = -traditional -Dlinux -D_POSIX_SOURCE -D_BSD_SOURCE -D_SVID_SOURCE -DX_LOCALE
++      STD_DEFINES = -Dlinux -D_POSIX_SOURCE -D_BSD_SOURCE -D_SVID_SOURCE -DX_LOCALE
+  EXTRA_LOAD_FLAGS = 
+   EXTRA_LDOPTIONS =
+   EXTRA_LIBRARIES =
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,19 +3,22 @@
+ # Uncomment this to turn on verbose mode.
+ #export DH_VERBOSE=1
+ 
+-# Detect architecture
+-ARCH := $(shell dpkg-architecture -qDEB_BUILD_ARCH)
++# Enable all hardening flags on every architecture (this is a plain C
++# program, so the flags are supported everywhere).
++export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+ 
+-# Architectures hardening is known to work
+-HARDENING_ARCHS := amd64 i386 ppc64el loong64 x32
+-
+-# Check if current arch is in the list
+-ifneq (,$(filter $(ARCH),$(HARDENING_ARCHS)))
+-    export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+-endif
++# The upstream Makefile is a hand-edited imake output that hardcodes the
++# build tools and the host architecture defines.  Pass the toolchain that
++# debhelper selected for the current (possibly cross) build explicitly.
++include /usr/share/dpkg/architecture.mk
+ 
+ %:
+ 	dh $@
+ 
++override_dh_auto_build:
++	$(MAKE) CC=$(DEB_HOST_GNU_TYPE)-gcc \
++		CFLAGS="$(CPPFLAGS) $(CFLAGS)" \
++		LDFLAGS="$(LDFLAGS)"
++
+ override_dh_auto_install:
+ 	$(MAKE) install DESTDIR=`pwd`/debian/asmixer BINDIR=/usr/bin

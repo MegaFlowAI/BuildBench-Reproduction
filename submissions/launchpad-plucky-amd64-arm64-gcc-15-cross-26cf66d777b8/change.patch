@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -10,6 +10,14 @@
+ endif
+ 
+ vendor := $(shell if dpkg-vendor --derives-from Ubuntu; then echo Ubuntu; else echo Debian; fi)
++
++# Do not leak host hardening flags (e.g. -fcf-protection -mshstk, which are
++# x86-only) into the cross compiler / target library configure runs.
++export DEB_BUILD_MAINT_OPTIONS := hardening=+all,-pie
++export DEB_CFLAGS_MAINT_APPEND :=
++export DEB_CXXFLAGS_MAINT_APPEND :=
++export DEB_CPPFLAGS_MAINT_APPEND :=
++export DEB_LDFLAGS_MAINT_APPEND :=
+ distrelease := $(shell lsb_release -cs)
+ 
+ GCC_VER := $(shell dpkg-parsechangelog |egrep ^Source:|cut -f2 -d' '|cut -f2 -d'-')

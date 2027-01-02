@@ -1,0 +1,74 @@
+--- a/inst/include/Basic_utils.h
++++ b/inst/include/Basic_utils.h
+@@ -339,7 +339,9 @@
+ 
+ #ifndef GPU_NEEDS  // not a proper installation
+ #define GPU_NEEDS Inone
++#if !defined __aarch64__ && !defined __arm64__
+ #define LINUXCPUID
++#endif
+ #endif					   
+ 
+ 
+--- a/inst/include/zzz_RandomFieldsUtils.h
++++ b/inst/include/zzz_RandomFieldsUtils.h
+@@ -240,7 +240,7 @@
+   #else
+     #error Puzzled about the underlying system. Please contact maintainer.
+   #endif
+-#elif defined LINUXCPUID
++#elif defined LINUXCPUID && !defined __aarch64__ && !defined __arm64__
+   #define AVAILABLE_SIMD static inline bool				\
+     Available(unsigned Blatt, int Register, int Bit) {			\
+       uint32_t s[4];							\
+@@ -248,6 +248,13 @@
+       ("cpuid": "=a"(s[0]), "=b"(s[1]),"=c"(s[2]),			\
+ 	"=d"(s[3]):"a"(Blatt),"c"(0));					\
+       return s[Register] & (1 << (Bit));				\
++      }
++#elif defined __aarch64__ || defined __arm64__
++  /* no cpuid instruction on arm64: report that no SIMD is available */
++  #define AVAILABLE_SIMD static inline bool				\
++    Available(unsigned VARIABLE_IS_NOT_USED B, int VARIABLE_IS_NOT_USED R, \
++	      int VARIABLE_IS_NOT_USED Bit) {				\
++      return false;							\
+       }
+ #else
+   #define AVAILABLE_SIMD static inline bool				\
+--- a/src/Basic_utils.h
++++ b/src/Basic_utils.h
+@@ -339,7 +339,9 @@
+ 
+ #ifndef GPU_NEEDS  // not a proper installation
+ #define GPU_NEEDS Inone
++#if !defined __aarch64__ && !defined __arm64__
+ #define LINUXCPUID
++#endif
+ #endif					   
+ 
+ 
+--- a/src/zzz_RandomFieldsUtils.h
++++ b/src/zzz_RandomFieldsUtils.h
+@@ -240,7 +240,7 @@
+   #else
+     #error Puzzled about the underlying system. Please contact maintainer.
+   #endif
+-#elif defined LINUXCPUID
++#elif defined LINUXCPUID && !defined __aarch64__ && !defined __arm64__
+   #define AVAILABLE_SIMD static inline bool				\
+     Available(unsigned Blatt, int Register, int Bit) {			\
+       uint32_t s[4];							\
+@@ -248,6 +248,13 @@
+       ("cpuid": "=a"(s[0]), "=b"(s[1]),"=c"(s[2]),			\
+ 	"=d"(s[3]):"a"(Blatt),"c"(0));					\
+       return s[Register] & (1 << (Bit));				\
++      }
++#elif defined __aarch64__ || defined __arm64__
++  /* no cpuid instruction on arm64: report that no SIMD is available */
++  #define AVAILABLE_SIMD static inline bool				\
++    Available(unsigned VARIABLE_IS_NOT_USED B, int VARIABLE_IS_NOT_USED R, \
++	      int VARIABLE_IS_NOT_USED Bit) {				\
++      return false;							\
+       }
+ #else
+   #define AVAILABLE_SIMD static inline bool				\

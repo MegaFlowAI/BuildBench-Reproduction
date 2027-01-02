@@ -1,0 +1,52 @@
+--- a/src/libmaus2/arch/CacheLineSize.cpp
++++ b/src/libmaus2/arch/CacheLineSize.cpp
+@@ -41,15 +41,37 @@
+  * @return size of a (level 1) cache line in bytes
+  **/
+ #if defined(__linux__)
++/**
++ * check whether a value is a usable alignment for aligned allocation,
++ * i.e. a non-zero power of two which is a multiple of the pointer size
++ **/
++static bool isValidCacheLineSize(uint64_t const v)
++{
++	return
++		(v > 0)
++		&&
++		((v & (v-1)) == 0)
++		&&
++		(v >= sizeof(void *));
++}
++
+ static uint64_t getCacheLineSizeLocal()
+ {
++	uint64_t i = 0;
++
+ 	FILE *fp = NULL;
+ 	fp = fopen("/sys/devices/system/cpu/cpu0/cache/index0/coherency_line_size", "r");
+-	uint64_t i = 0;
+ 	if(fp){
+-		fscanf(fp, "%d", &i);
++		unsigned long long v = 0;
++		if ( fscanf(fp, "%llu", &v) == 1 )
++			i = static_cast<uint64_t>(v);
+ 		fclose(fp);
+ 	}
++
++	/* fall back to a sane default if the sysfs value is unusable */
++	if ( ! isValidCacheLineSize(i) )
++		i = 64;
++
+ 	return i;
+ }
+ #elif defined(_WIN32)
+@@ -114,7 +136,8 @@
+ 
+ 	if ( ! cachelinesizeinitcomplete.load() )
+ 	{
+-		cachelinesize.store(getCacheLineSizeLocal());
++		uint64_t const v = getCacheLineSizeLocal();
++		cachelinesize.store(static_cast<unsigned int>(v));
+ 		cachelinesizeinitcomplete.store(1);
+ 	}
+ 

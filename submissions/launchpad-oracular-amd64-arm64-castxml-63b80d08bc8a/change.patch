@@ -1,0 +1,18 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -9,6 +9,15 @@
+ 
+ 
+ CMAKE_FLAGS = -DCastXML_INSTALL_DOC_DIR:STRING=/usr/share/doc/castxml
++
++# The clang headers installed by libclang-17-dev are generated for the
++# architecture of the package that provides them.  When cross-building,
++# make sure the target-architecture headers are the ones found first so
++# that the generated AttrTokenKinds.inc matches the token enum.
++ifneq ($(DEB_HOST_GNU_TYPE),$(DEB_BUILD_GNU_TYPE))
++export DEB_CPPFLAGS_MAINT_APPEND = -I/usr/lib/llvm-17/include
++export DEB_CXXFLAGS_MAINT_APPEND = -I/usr/lib/llvm-17/include
++endif
+ 
+ %:
+ 	dh $@

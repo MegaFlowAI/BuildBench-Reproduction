@@ -1,0 +1,71 @@
+--- a/pkg/netceptor/ping.go
++++ b/pkg/netceptor/ping.go
+@@ -39,17 +39,25 @@
+ 		err      error
+ 		fromNode string
+ 	}
+-	errorChan := make(chan errorResult)
++	// Buffered so the reader goroutine can always deliver its result without
++	// blocking, even if the main select has not reached the receive yet.
++	errorChan := make(chan errorResult, 1)
+ 	go func() {
+ 		for msg := range unrCh {
+-			errorChan <- errorResult{
++			select {
++			case errorChan <- errorResult{
+ 				err:      fmt.Errorf(msg.Problem),
+ 				fromNode: msg.ReceivedFromNode,
++			}:
++			case <-ctxPing.Done():
++				return
++			case <-s.Context().Done():
++				return
+ 			}
+ 		}
+ 	}()
+ 	startTime := time.Now()
+-	replyChan := make(chan string)
++	replyChan := make(chan string, 1)
+ 	go func() {
+ 		buf := make([]byte, 8)
+ 		_, addr, err := pc.ReadFrom(buf)
+@@ -70,7 +78,7 @@
+ 				err:      err,
+ 				fromNode: fromNode,
+ 			}:
+-			case <-ctx.Done():
++			case <-ctxPing.Done():
+ 			case <-s.Context().Done():
+ 			}
+ 		}
+@@ -79,12 +87,30 @@
+ 	if err != nil {
+ 		return time.Since(startTime), s.NodeID(), err
+ 	}
++	// Give a result that is already available priority over the timeout and
++	// cancellation branches, so a fast ReadFrom return is never lost to a
++	// scheduling race in the select below.
++	select {
++	case errRes := <-errorChan:
++		return time.Since(startTime), errRes.fromNode, errRes.err
++	case remote := <-replyChan:
++		return time.Since(startTime), remote, nil
++	default:
++	}
+ 	select {
+ 	case errRes := <-errorChan:
+ 		return time.Since(startTime), errRes.fromNode, errRes.err
+ 	case remote := <-replyChan:
+ 		return time.Since(startTime), remote, nil
+ 	case <-time.After(10 * time.Second):
++		// A result may have arrived concurrently with the timer firing.
++		select {
++		case errRes := <-errorChan:
++			return time.Since(startTime), errRes.fromNode, errRes.err
++		case remote := <-replyChan:
++			return time.Since(startTime), remote, nil
++		default:
++		}
+ 		return time.Since(startTime), "", fmt.Errorf("timeout")
+ 	case <-ctxPing.Done():
+ 		return time.Since(startTime), "", fmt.Errorf("user cancelled")

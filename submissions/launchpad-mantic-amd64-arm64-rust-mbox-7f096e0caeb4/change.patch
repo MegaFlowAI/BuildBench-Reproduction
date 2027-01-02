@@ -1,0 +1,38 @@
+--- a/debian/changelog
++++ b/debian/changelog
+@@ -1,3 +1,11 @@
++rust-mbox (0.6.0-1ubuntu1) mantic; urgency=medium
++
++  * Fix test compilation on architectures where c_char is unsigned
++    (e.g. aarch64): use explicit byte patterns instead of negative
++    literals in src/sentinel.rs.
++
++ -- Ubuntu Build Repair <build-repair@example.invalid>  Thu, 07 Sep 2026 01:22:06 +0000
++
+ rust-mbox (0.6.0-1) unstable; urgency=medium
+ 
+   * Package mbox 0.6.0 from crates.io using debcargo 2.6.0
+--- a/src/sentinel.rs
++++ b/src/sentinel.rs
+@@ -328,9 +328,9 @@
+     unsafe {
+         let src = gen_malloc::<c_char>(5).as_ptr();
+         *src.offset(0) = 0x61;
+-        *src.offset(1) = -0x19;
+-        *src.offset(2) = -0x6c;
+-        *src.offset(3) = -0x4e;
++        *src.offset(1) = 0xe7;
++        *src.offset(2) = 0x94;
++        *src.offset(3) = 0xb2;
+         *src.offset(4) = 0;
+ 
+         let string = MString::from_raw_unchecked(src);
+@@ -342,7 +342,7 @@
+ fn test_non_utf8_string() {
+     unsafe {
+         let src = gen_malloc::<c_char>(2).as_ptr();
+-        *src.offset(0) = -1;
++        *src.offset(0) = 0xff;
+         *src.offset(1) = 0;
+ 
+         let string = MString::from_raw(src);
