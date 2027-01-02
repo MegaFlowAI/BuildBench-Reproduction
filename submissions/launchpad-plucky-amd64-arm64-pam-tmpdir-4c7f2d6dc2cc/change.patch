@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -7,7 +7,12 @@
+ %:
+ 	dh $@ --with autoreconf
+ 
++# The upstream tarball ships prebuilt object files from the maintainer's
++# build machine.  They are not removed by dh_clean and make would consider
++# them up to date, so a foreign-architecture build would try to link them
++# (e.g. "Relocations in generic ELF (EM: 62)").  Drop them before building.
+ override_dh_auto_configure:
++	rm -f *.o .libs/*.o .libs/*.lo *.lo *.la
+ 	dh_auto_configure -- --with-pam-dir=/lib/$(DEB_HOST_MULTIARCH)/security 
+ 
+ override_dh_fixperms:

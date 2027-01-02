@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,6 +4,14 @@
+ DEB_CABAL_PACKAGE = tree-monad
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# The Ubuntu build farm passes LTO flags in LDFLAGS (dpkg-buildflags), which
++# haskell-devscripts forwards to GHC as -optl-flto=auto.  GHC's own code
++# generator does not emit position independent code for the dynamic way on
++# x86_64, so linking the shared library with LTO enabled fails with
++# "requires dynamic R_X86_64_PC32 reloc ... recompile with -fPIC".
++# Drop the LTO flags from the linker options used for the Haskell build.
++DEB_SETUP_GHC_CONFIGURE_ARGS += $(shell dpkg-buildflags --get LDFLAGS | sed -e 's/-flto[^ ]*//g' -e 's/^ *//' -e 's/  */ /g' -e 's/^/-optl-/; s/ -optl-/ -optl-/g' -e 's/ *$$//')
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
+ 

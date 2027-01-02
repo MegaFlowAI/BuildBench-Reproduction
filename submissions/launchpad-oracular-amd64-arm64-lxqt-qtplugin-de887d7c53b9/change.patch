@@ -1,0 +1,34 @@
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -54,7 +54,31 @@
+ execute_process(COMMAND ${QT_QMAKE_EXECUTABLE} -query QT_INSTALL_PLUGINS
+     OUTPUT_VARIABLE QT_PLUGINS_DIR
+     OUTPUT_STRIP_TRAILING_WHITESPACE
++    ERROR_QUIET
++    RESULT_VARIABLE QT_QMAKE_RESULT
+ )
++if(NOT QT_PLUGINS_DIR)
++    # qmake may be unusable (e.g. in a cross build or a minimal chroot).
++    # Fall back to the plugin directory reported by Qt6 itself.
++    get_target_property(QT_QMAKE_QT6_PLUGINS_DIR Qt6::qmake QT6_INSTALL_PREFIX)
++    if(QT_QMAKE_QT6_PLUGINS_DIR)
++        set(QT_PLUGINS_DIR "${QT_QMAKE_QT6_PLUGINS_DIR}/plugins")
++    endif()
++endif()
++if(NOT QT_PLUGINS_DIR)
++    # Last resort: derive it from the location of the Qt6 libraries.
++    get_target_property(QT6_CORE_LOCATION Qt6::Core LOCATION)
++    if(QT6_CORE_LOCATION)
++        get_filename_component(QT6_LIBDIR "${QT6_CORE_LOCATION}" DIRECTORY)
++        if(EXISTS "${QT6_LIBDIR}/qt6/plugins")
++            set(QT_PLUGINS_DIR "${QT6_LIBDIR}/qt6/plugins")
++        endif()
++    endif()
++endif()
++if(NOT QT_PLUGINS_DIR)
++    # Still nothing: use the standard multiarch location as a last resort.
++    set(QT_PLUGINS_DIR "${CMAKE_INSTALL_PREFIX}/lib/${CMAKE_LIBRARY_ARCHITECTURE}/qt6/plugins")
++endif()
+ if(QT_PLUGINS_DIR)
+     message(STATUS "Qt6 plugin directory:" "${QT_PLUGINS_DIR}")
+ else()

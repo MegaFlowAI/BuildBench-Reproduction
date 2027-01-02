@@ -1,0 +1,10 @@
+--- a/LDAP.cabal
++++ b/LDAP.cabal
+@@ -49,6 +49,7 @@
+     CC-Options: -DLDAP_X_PROXY_AUTHZ_FAILURE=LDAP_PROXY_AUTHZ_FAILURE
+   else
+     CC-Options: -DLDAP_DEPRECATED=1
++  CC-Options: -fPIC
+   Extensions: ForeignFunctionInterface, TypeSynonymInstances,
+               EmptyDataDecls, ScopedTypeVariables, CPP
+ 
