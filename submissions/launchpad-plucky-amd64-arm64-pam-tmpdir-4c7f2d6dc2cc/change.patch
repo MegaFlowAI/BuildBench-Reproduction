@@ -1,0 +1,21 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -7,7 +7,18 @@
+ %:
+ 	dh $@ --with autoreconf
+ 
++# The source tree ships stale (host-architecture) build artifacts such as
++# pam_tmpdir_helper-pam-tmpdir-helper.o and .libs/*.o.  dh_clean cannot remove
++# them because there is no Makefile yet, so they would be picked up by the
++# linker when building for another architecture.  Drop them explicitly.
++override_dh_clean:
++	dh_clean
++	rm -f *.o *.lo *.la *.a
++	rm -rf .libs
++
+ override_dh_auto_configure:
++	rm -f *.o *.lo *.la *.a
++	rm -rf .libs
+ 	dh_auto_configure -- --with-pam-dir=/lib/$(DEB_HOST_MULTIARCH)/security 
+ 
+ override_dh_fixperms:

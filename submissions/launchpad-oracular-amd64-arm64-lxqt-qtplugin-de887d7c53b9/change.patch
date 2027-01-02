@@ -1,0 +1,36 @@
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -51,10 +51,29 @@
+ endif()
+ 
+ # execute the command "qmake -query QT_INSTALL_PLUGINS" to get the path of plugins dir.
+-execute_process(COMMAND ${QT_QMAKE_EXECUTABLE} -query QT_INSTALL_PLUGINS
+-    OUTPUT_VARIABLE QT_PLUGINS_DIR
+-    OUTPUT_STRIP_TRAILING_WHITESPACE
+-)
++# This only works when the qmake binary can be run on the build machine, i.e. for
++# native builds. In a cross build the host qmake reports the host paths (or cannot
++# be executed at all), so fall back to the plugin directory of the target Qt6
++# installation, derived from the location of the imported Qt6::Core target.
++set(QT_PLUGINS_DIR "")
++if(NOT CMAKE_CROSSCOMPILING)
++    execute_process(COMMAND ${QT_QMAKE_EXECUTABLE} -query QT_INSTALL_PLUGINS
++        OUTPUT_VARIABLE QT_PLUGINS_DIR
++        OUTPUT_STRIP_TRAILING_WHITESPACE
++        ERROR_QUIET
++        RESULT_VARIABLE QT_QMAKE_RESULT
++    )
++    if(NOT QT_QMAKE_RESULT EQUAL 0)
++        set(QT_PLUGINS_DIR "")
++    endif()
++endif()
++if(NOT QT_PLUGINS_DIR)
++    get_target_property(QT6_CORE_LOCATION Qt6::Core LOCATION)
++    if(QT6_CORE_LOCATION)
++        get_filename_component(QT6_LIB_DIR "${QT6_CORE_LOCATION}" DIRECTORY)
++        set(QT_PLUGINS_DIR "${QT6_LIB_DIR}/qt6/plugins")
++    endif()
++endif()
+ if(QT_PLUGINS_DIR)
+     message(STATUS "Qt6 plugin directory:" "${QT_PLUGINS_DIR}")
+ else()
