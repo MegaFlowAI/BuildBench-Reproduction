@@ -1,0 +1,18 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -7,6 +7,15 @@
+ %:
+ 	dh $@ --with autoreconf
+ 
++# The upstream tarball ships prebuilt object files for the architecture it was
++# built on.  They must never be reused, otherwise the link step fails with
++# "Relocations in generic ELF (EM: 62)" / "file in wrong format" when building
++# for another architecture.
++override_dh_auto_clean:
++	dh_auto_clean
++	rm -f *.o .libs/*.o .libs/*.lo *.lo *.la
++	rm -rf .libs
++
+ override_dh_auto_configure:
+ 	dh_auto_configure -- --with-pam-dir=/lib/$(DEB_HOST_MULTIARCH)/security 
+ 
