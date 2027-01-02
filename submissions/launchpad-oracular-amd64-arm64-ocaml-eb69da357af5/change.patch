@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -52,6 +52,14 @@
+ 
+ export DEB_BUILD_MAINT_OPTIONS=hardening=+bindnow
+ export CCLINKFLAGS=$(shell dpkg-buildflags --get LDFLAGS)
++
++# Ubuntu enables -flto=auto by default.  With LTO, linking the generated
++# camlprim.c (which declares every primitive as taking no argument) against
++# the runtime triggers a flood of -Wlto-type-mismatch warnings.  The test
++# suite requires the compilers to produce no output at all, so those
++# warnings make dozens of tests fail.  Disable LTO for this package.
++DEB_BUILD_MAINT_OPTIONS += optimize=-lto
++export DEB_BUILD_MAINT_OPTIONS
+ 
+ CONFIGURE_OPTS := \
+   --enable-ocamltest \

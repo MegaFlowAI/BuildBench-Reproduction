@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -7,9 +7,11 @@
+ 	dh $@ --with ocaml
+ 
+ override_dh_auto_build:
++	# Always rebuild the Coq objects from scratch so that no stale .vo
++	# compiled against a different Coq/ssreflect can be picked up.
++	rm -f Makefile.coq Makefile.coq.conf
++	find . -name '*.vo' -o -name '*.vok' -o -name '*.vos' -o -name '*.glob' | xargs -r rm -f
+ 	make
+-	dune build
+ 
+ override_dh_auto_install:
+ 	make install DESTDIR=$(CURDIR)/debian/tmp
+-	dune install --destdir $(CURDIR)/debian/tmp

@@ -1,0 +1,36 @@
+--- a/debian/patches/arch-long-size.patch
++++ b/debian/patches/arch-long-size.patch
+@@ -0,0 +1,29 @@
++Description: make the 'l'/'L' limit tests independent of sizeof(long)
++ The test suite assumes sizeof(long) == 4 when checking the limits of the
++ 'l' and 'L' formats.  On LP64 architectures (e.g. aarch64) a C long is 8
++ bytes, so 2^32-1 and 2^31-1 do not round-trip through those formats and
++ the test aborts.  Derive the limits from the actual size of 'l'.
++Author: Debian Lua Team <pkg-lua-devel@lists.alioth.debian.org>
++Forwarded: not-needed
++Last-Update: 2026-01-01
++---
++--- a/teststruct.lua
+++++ b/teststruct.lua
++@@ -57,10 +57,15 @@
++   
++ 
++ -- minimum limits
+++-- 'l'/'L' have the size of a C long, which is not 4 on all platforms
+++-- (e.g. LP64 platforms such as aarch64 have sizeof(long) == 8)
+++local lsize = lib.size('l')
+++local lmax = 2^(lsize*8 - 1) - 1
+++local lmin = -2^(lsize*8 - 1)
+++local Lmax = 2^(lsize*8) - 1
++ lims = {{'B', 255}, {'b', 127}, {'b', -128},
++         {'I1', 255}, {'i1', 127}, {'i1', -128},
++         {'H', 2^16 - 1}, {'h', 2^15 - 1}, {'h', -2^15},
++         {'I2', 2^16 - 1}, {'i2', 2^15 - 1}, {'i2', -2^15},
++-        {'L', 2^32 - 1}, {'l', 2^31 - 1}, {'l', -2^31},
+++        {'L', Lmax}, {'l', lmax}, {'l', lmin},
++         {'I4', 2^32 - 1}, {'i4', 2^31 - 1}, {'i4', -2^31},
++        }
+--- a/debian/patches/series
++++ b/debian/patches/series
+@@ -0,0 +1 @@
++arch-long-size.patch

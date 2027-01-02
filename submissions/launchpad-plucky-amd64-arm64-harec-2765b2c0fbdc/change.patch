@@ -1,0 +1,49 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,7 +1,30 @@
+ #!/usr/bin/make -f
+ include /usr/share/dpkg/pkg-info.mk
++include /usr/share/dpkg/architecture.mk
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
++
++# harec's runtime and test suite are architecture specific. The upstream
++# build only supports a subset of architectures; map the Debian architecture
++# to the name used by harec.
++HARE_ARCH := $(DEB_HOST_ARCH)
++ifeq ($(DEB_HOST_ARCH),amd64)
++HARE_ARCH := x86_64
++endif
++ifeq ($(DEB_HOST_ARCH),arm64)
++HARE_ARCH := aarch64
++endif
++ifeq ($(DEB_HOST_ARCH),riscv64)
++HARE_ARCH := riscv64
++endif
++
++# The upstream test suite links and runs Hare programs against the runtime
++# for the build architecture; it is only known to work on x86_64.
++ifeq ($(DEB_HOST_ARCH),amd64)
++RUN_TESTS := yes
++else
++RUN_TESTS := no
++endif
+ 
+ %:
+ 	dh $@
+@@ -12,9 +35,15 @@
+ 
+ override_dh_auto_configure:
+ 	cp ./configs/linux.mk ./config.mk
++	sed -i 's/^ARCH = .*/ARCH = $(HARE_ARCH)/' ./config.mk
+ 
+ override_dh_auto_build:
+ 	dh_auto_build -- VERSION=$(DEB_VERSION)
+ 
++override_dh_auto_test:
++ifeq ($(RUN_TESTS),yes)
++	dh_auto_test
++endif
++
+ override_dh_auto_install:
+ 	dh_auto_install -- PREFIX=/usr

@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -10,7 +10,10 @@
+ 
+ build/tldr:: build-ghc-stamp
+ 
+-install/tldr:: tldr-hs.1
++# The man page is generated from the freshly built binary.  cdbs only runs
++# the install/<package> hooks for the packages it knows about, so hook the
++# generation into the binary-install step of tldr-hs instead.
++binary-install/tldr-hs:: tldr-hs.1
+ 
+ tldr-hs.1:
+ 	./dist-ghc/build/tldr-hs/tldr-hs --help

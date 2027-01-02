@@ -1,0 +1,14 @@
+--- a/src/cborpretty.c
++++ b/src/cborpretty.c
+@@ -167,7 +167,10 @@
+      *    result is either the nearest higher or nearest lower representable
+      *    value, chosen in an implementation-defined manner.
+      */
+-    supremum = -2.0 * INT64_MIN;     /* -2 * (- 2^63) == 2^64 */
++    /* 2^64, written as an exact double constant. Do not compute this as
++     * -2.0 * INT64_MIN: negating INT64_MIN is undefined behaviour and the
++     * result differs between architectures/compilers. */
++    supremum = 18446744073709551616.0;   /* 2^64 */
+     if (v >= supremum)
+         return false;
+ 

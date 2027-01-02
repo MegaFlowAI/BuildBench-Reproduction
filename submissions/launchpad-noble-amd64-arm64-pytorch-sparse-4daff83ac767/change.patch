@@ -1,0 +1,137 @@
+--- a/setup.py
++++ b/setup.py
+@@ -5,29 +5,42 @@
+ import sys
+ from itertools import product
+ 
+-import torch
+ from setuptools import find_packages, setup
+-from torch.__config__ import parallel_info
+-from torch.utils.cpp_extension import (
+-    CUDA_HOME,
+-    BuildExtension,
+-    CppExtension,
+-    CUDAExtension,
+-)
+ 
+ __version__ = '0.6.18'
+ URL = 'https://github.com/rusty1s/pytorch_sparse'
+ 
+-WITH_CUDA = False
+-if torch.cuda.is_available():
+-    WITH_CUDA = CUDA_HOME is not None or torch.version.hip
+-suffices = ['cpu', 'cuda'] if WITH_CUDA else ['cpu']
+-if os.getenv('FORCE_CUDA', '0') == '1':
+-    suffices = ['cuda', 'cpu']
+-if os.getenv('FORCE_ONLY_CUDA', '0') == '1':
+-    suffices = ['cuda']
+-if os.getenv('FORCE_ONLY_CPU', '0') == '1':
+-    suffices = ['cpu']
++# NOTE: ``torch`` is imported lazily (see ``_import_torch`` below) instead of at
++# module level.  Importing it here breaks whenever the current working
++# directory contains a ``torch_sparse`` directory (as it does in the source
++# tree): Python's path finder then treats ``torch_sparse`` as a namespace
++# portion of the ``torch`` package, so ``torch/__init__.py`` is never executed
++# and ``torch._C`` is missing.  This makes even ``setup.py clean`` fail.
++_torch = None
++
++
++def _import_torch():
++    global _torch
++    if _torch is None:
++        import torch
++        _torch = torch
++    return _torch
++
++
++def _torch_cpp_extension():
++    from torch.utils.cpp_extension import (
++        CUDA_HOME,
++        BuildExtension,
++        CppExtension,
++        CUDAExtension,
++    )
++    return CUDA_HOME, BuildExtension, CppExtension, CUDAExtension
++
++
++def _parallel_info():
++    from torch.__config__ import parallel_info
++    return parallel_info()
++
+ 
+ BUILD_DOCS = os.getenv('BUILD_DOCS', '0') == '1'
+ 
+@@ -37,8 +50,30 @@
+ WITH_SYMBOLS = True if os.getenv('WITH_SYMBOLS', '0') == '1' else False
+ 
+ 
++def get_suffices():
++    with_cuda = False
++    if not BUILD_DOCS:
++        torch = _import_torch()
++        if torch.cuda.is_available():
++            with_cuda = (_torch_cpp_extension()[0] is not None
++                         or torch.version.hip)
++    suffices = ['cpu', 'cuda'] if with_cuda else ['cpu']
++    if os.getenv('FORCE_CUDA', '0') == '1':
++        suffices = ['cuda', 'cpu']
++    if os.getenv('FORCE_ONLY_CUDA', '0') == '1':
++        suffices = ['cuda']
++    if os.getenv('FORCE_ONLY_CPU', '0') == '1':
++        suffices = ['cpu']
++    return suffices
++
++
+ def get_extensions():
+     extensions = []
++
++    torch = _import_torch()
++    CUDA_HOME, BuildExtension, CppExtension, CUDAExtension = \
++        _torch_cpp_extension()
++    suffices = get_suffices()
+ 
+     extensions_dir = osp.join('csrc')
+     main_files = glob.glob(osp.join(extensions_dir, '*.cpp'))
+@@ -71,7 +106,7 @@
+             extra_compile_args['cxx'] += ['-D_LIBCPP_DISABLE_AVAILABILITY']
+         extra_link_args = [] if WITH_SYMBOLS else ['-s']
+ 
+-        info = parallel_info()
++        info = _parallel_info()
+         if ('backend: OpenMP' in info and 'OpenMP not found' not in info
+                 and sys.platform != 'darwin'):
+             extra_compile_args['cxx'] += ['-DAT_PARALLEL_OPENMP']
+@@ -141,8 +176,18 @@
+ 
+ # work-around hipify abs paths
+ include_package_data = True
+-if torch.cuda.is_available() and torch.version.hip:
+-    include_package_data = False
++cmdclass = {}
++ext_modules = []
++
++if not BUILD_DOCS:
++    _torch_mod = _import_torch()
++    if _torch_mod.cuda.is_available() and _torch_mod.version.hip:
++        include_package_data = False
++    cmdclass = {
++        'build_ext':
++        _torch_cpp_extension()[1].with_options(no_python_abi_suffix=True)
++    }
++    ext_modules = get_extensions()
+ 
+ setup(
+     name='torch_sparse',
+@@ -164,10 +209,8 @@
+     extras_require={
+         'test': test_requires,
+     },
+-    ext_modules=get_extensions() if not BUILD_DOCS else [],
+-    cmdclass={
+-        'build_ext': BuildExtension.with_options(no_python_abi_suffix=True)
+-    },
++    ext_modules=ext_modules,
++    cmdclass=cmdclass,
+     packages=find_packages(),
+     include_package_data=include_package_data,
+ )

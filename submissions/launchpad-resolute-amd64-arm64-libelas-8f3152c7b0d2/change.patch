@@ -1,0 +1,250 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -1,5 +1,5 @@
+ # project
+-cmake_minimum_required (VERSION 2.6)
++cmake_minimum_required (VERSION 3.5)
+ project (libelas)
+ 
+ # directories
+--- a/src/descriptor.cpp
++++ b/src/descriptor.cpp
+@@ -21,7 +21,7 @@
+ 
+ #include "descriptor.h"
+ #include "filter.h"
+-#include <emmintrin.h>
++#include "sse_compat.h"
+ 
+ using namespace std;
+ using namespace Elas;
+--- a/src/elas.h
++++ b/src/elas.h
+@@ -29,7 +29,7 @@
+ #include <string.h>
+ #include <stdlib.h>
+ #include <vector>
+-#include <emmintrin.h>
++#include "sse_compat.h"
+ 
+ // define fixed-width datatypes for Visual Studio projects
+ #ifndef _MSC_VER
+--- a/src/sse_compat.h
++++ b/src/sse_compat.h
+@@ -0,0 +1,216 @@
++// Portable fallback for the subset of SSE/SSE2 intrinsics used by libelas.
++// On x86/x86_64 the real <emmintrin.h> is used; on other architectures
++// (e.g. aarch64) we provide scalar equivalents so the library still builds
++// and produces identical results.
++
++#ifndef LIBELAS_SSE_COMPAT_H
++#define LIBELAS_SSE_COMPAT_H
++
++#if defined(__SSE2__) || defined(_M_X64) || defined(_M_IX86)
++#  include <emmintrin.h>
++#else
++
++#  include <stdlib.h>
++#  include <string.h>
++#  include <stdint.h>
++
++// aligned allocation helpers (same semantics as the MSVC/SSE versions)
++static inline void* _mm_malloc(size_t size, size_t align) {
++  void* ptr = NULL;
++  if (align < sizeof(void*)) align = sizeof(void*);
++  if (posix_memalign(&ptr, align, size) != 0) return NULL;
++  return ptr;
++}
++
++static inline void _mm_free(void* ptr) {
++  free(ptr);
++}
++
++// ---------------------------------------------------------------------------
++// 128-bit integer vector emulation
++// ---------------------------------------------------------------------------
++typedef struct { uint8_t v[16]; } __m128i;
++
++static inline __m128i _mm_load_si128(const __m128i* p) {
++  __m128i r;
++  memcpy(r.v, p, 16);
++  return r;
++}
++
++static inline __m128i _mm_setzero_si128(void) {
++  __m128i r;
++  memset(r.v, 0, 16);
++  return r;
++}
++
++// sum of absolute differences of 16 unsigned bytes, returned as two 64-bit
++// lanes (low lane = bytes 0..7, high lane = bytes 8..15)
++static inline __m128i _mm_sad_epu8(__m128i a, __m128i b) {
++  __m128i r;
++  memset(r.v, 0, 16);
++  uint64_t lo = 0, hi = 0;
++  for (int i = 0; i < 8; i++) {
++    int d = (int)a.v[i] - (int)b.v[i];
++    lo += (uint64_t)(d < 0 ? -d : d);
++  }
++  for (int i = 8; i < 16; i++) {
++    int d = (int)a.v[i] - (int)b.v[i];
++    hi += (uint64_t)(d < 0 ? -d : d);
++  }
++  memcpy(r.v, &lo, 8);
++  memcpy(r.v + 8, &hi, 8);
++  return r;
++}
++
++// add 8 packed 16-bit integers
++static inline __m128i _mm_add_epi16(__m128i a, __m128i b) {
++  __m128i r;
++  int16_t av[8], bv[8], rv[8];
++  memcpy(av, a.v, 16);
++  memcpy(bv, b.v, 16);
++  for (int i = 0; i < 8; i++) rv[i] = (int16_t)(av[i] + bv[i]);
++  memcpy(r.v, rv, 16);
++  return r;
++}
++
++// extract the n-th 16-bit lane as an int
++static inline int _mm_extract_epi16(__m128i a, int n) {
++  int16_t r;
++  memcpy(&r, a.v + 2 * n, 2);
++  return (int)r;
++}
++
++// extract the low 32-bit lane as an int
++static inline int _mm_cvtsi128_si32(__m128i a) {
++  int32_t r;
++  memcpy(&r, a.v, 4);
++  return r;
++}
++
++static inline __m128i _mm_loadu_si128(const __m128i* p) {
++  __m128i r;
++  memcpy(r.v, p, 16);
++  return r;
++}
++
++static inline void _mm_storeu_si128(__m128i* p, __m128i a) {
++  memcpy(p, a.v, 16);
++}
++
++static inline __m128i _mm_set1_epi16(int16_t x) {
++  __m128i r;
++  int16_t t[8];
++  for (int i = 0; i < 8; i++) t[i] = x;
++  memcpy(r.v, t, 16);
++  return r;
++}
++
++// unpack low/high 8 bytes of a into 16-bit lanes, interleaved with b
++static inline __m128i _mm_unpacklo_epi8(__m128i a, __m128i b) {
++  __m128i r;
++  for (int i = 0; i < 8; i++) { r.v[2*i] = a.v[i]; r.v[2*i+1] = b.v[i]; }
++  return r;
++}
++
++static inline __m128i _mm_unpackhi_epi8(__m128i a, __m128i b) {
++  __m128i r;
++  for (int i = 0; i < 8; i++) { r.v[2*i] = a.v[8+i]; r.v[2*i+1] = b.v[8+i]; }
++  return r;
++}
++
++// pack 16-bit signed lanes to unsigned 8-bit with saturation
++static inline __m128i _mm_packus_epi16(__m128i a, __m128i b) {
++  __m128i r;
++  int16_t av[8], bv[8];
++  memcpy(av, a.v, 16);
++  memcpy(bv, b.v, 16);
++  for (int i = 0; i < 8; i++) {
++    int x = av[i];
++    r.v[i] = (uint8_t)(x < 0 ? 0 : (x > 255 ? 255 : x));
++  }
++  for (int i = 0; i < 8; i++) {
++    int x = bv[i];
++    r.v[8+i] = (uint8_t)(x < 0 ? 0 : (x > 255 ? 255 : x));
++  }
++  return r;
++}
++
++static inline __m128i _mm_sub_epi16(__m128i a, __m128i b) {
++  __m128i r;
++  int16_t av[8], bv[8], rv[8];
++  memcpy(av, a.v, 16);
++  memcpy(bv, b.v, 16);
++  for (int i = 0; i < 8; i++) rv[i] = (int16_t)(av[i] - bv[i]);
++  memcpy(r.v, rv, 16);
++  return r;
++}
++
++// arithmetic shift right of 8 packed 16-bit signed lanes
++static inline __m128i _mm_srai_epi16(__m128i a, int count) {
++  __m128i r;
++  int16_t av[8], rv[8];
++  memcpy(av, a.v, 16);
++  for (int i = 0; i < 8; i++) rv[i] = (int16_t)(av[i] >> count);
++  memcpy(r.v, rv, 16);
++  return r;
++}
++
++// ---------------------------------------------------------------------------
++// 128-bit float vector emulation
++// ---------------------------------------------------------------------------
++typedef struct { float v[4]; } __m128;
++
++static inline __m128 _mm_set1_ps(float x) {
++  __m128 r;
++  r.v[0] = r.v[1] = r.v[2] = r.v[3] = x;
++  return r;
++}
++
++static inline __m128 _mm_load_ps(const float* p) {
++  __m128 r;
++  memcpy(r.v, p, 16);
++  return r;
++}
++
++static inline void _mm_store_ps(float* p, __m128 a) {
++  memcpy(p, a.v, 16);
++}
++
++static inline __m128 _mm_add_ps(__m128 a, __m128 b) {
++  __m128 r;
++  for (int i = 0; i < 4; i++) r.v[i] = a.v[i] + b.v[i];
++  return r;
++}
++
++static inline __m128 _mm_sub_ps(__m128 a, __m128 b) {
++  __m128 r;
++  for (int i = 0; i < 4; i++) r.v[i] = a.v[i] - b.v[i];
++  return r;
++}
++
++static inline __m128 _mm_mul_ps(__m128 a, __m128 b) {
++  __m128 r;
++  for (int i = 0; i < 4; i++) r.v[i] = a.v[i] * b.v[i];
++  return r;
++}
++
++static inline __m128 _mm_max_ps(__m128 a, __m128 b) {
++  __m128 r;
++  for (int i = 0; i < 4; i++) r.v[i] = a.v[i] > b.v[i] ? a.v[i] : b.v[i];
++  return r;
++}
++
++// bitwise AND on the raw 128-bit representation
++static inline __m128 _mm_and_ps(__m128 a, __m128 b) {
++  __m128 r;
++  uint32_t av[4], bv[4], rv[4];
++  memcpy(av, a.v, 16);
++  memcpy(bv, b.v, 16);
++  for (int i = 0; i < 4; i++) rv[i] = av[i] & bv[i];
++  memcpy(r.v, rv, 16);
++  return r;
++}
++
++#endif // SSE2
++
++#endif // LIBELAS_SSE_COMPAT_H

@@ -1,0 +1,15 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -127,7 +127,11 @@
+                 set(OPENSSL_ROOT_DIR "/opt/homebrew/opt/openssl@1.1")
+             endif()
+         elseif(${CMAKE_HOST_SYSTEM_NAME} STREQUAL "Linux")
+-            set(OPENSSL_ROOT_DIR "/usr")
++            # Do not force OPENSSL_ROOT_DIR to /usr: on multiarch systems
++            # (e.g. Debian/Ubuntu) the OpenSSL libraries live in
++            # /usr/lib/<multiarch>, and setting the root explicitly can make
++            # FindOpenSSL fail to locate libcrypto/libssl. Let CMake search
++            # the default system paths instead.
+         endif()
+     endif()
+     find_package(OpenSSL 1.1.1 REQUIRED)

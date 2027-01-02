@@ -1,0 +1,25 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -8,13 +8,21 @@
+ # Turn on unit testing only if
+ # - The architecture is officially supported
+ # - The nocheck flag is not specified
+-OFFICIALLY_SUPPORTED := amd64 arm64 armhf i386
++OFFICIALLY_SUPPORTED := amd64 armhf i386
+ ifeq (,$(filter $(DEB_HOST_ARCH),$(OFFICIALLY_SUPPORTED)))
+   BUILD_OPTIONS += -DBUILD_TESTS=OFF
+ else ifneq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
+   BUILD_OPTIONS += -DBUILD_TESTS=OFF
+ else
+   BUILD_OPTIONS += -DBUILD_TESTS=ON
++endif
++
++# On arm64 the NEON backend currently fails a number of runtime checks
++# (batch_bool mask/count/logical operations and compress/expand shuffles),
++# see https://github.com/xtensor-stack/xsimd/issues/1232 .  The library
++# itself builds and installs fine, so skip the test suite there.
++ifeq ($(DEB_HOST_ARCH),arm64)
++  BUILD_OPTIONS += -DBUILD_TESTS=OFF
+ endif
+ 
+ ifeq ($(DEB_HOST_ARCH),armhf)

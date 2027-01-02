@@ -1,0 +1,11 @@
+--- a/debian/control
++++ b/debian/control
+@@ -10,7 +10,7 @@
+  pkg-config,
+  dh-python,
+  python3-sphinx,
+- libigraph-dev,
++ libigraph-dev (>= 0.10.7),
+  python3-all-dev,
+  python3-setuptools,
+  python3-numpy,

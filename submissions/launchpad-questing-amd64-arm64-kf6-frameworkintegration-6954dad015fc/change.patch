@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,6 +2,12 @@
+ # -*- makefile -*-
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
++
++# On arm64 the toolchain emits "GCS is required by -z gcs" notes for
++# prebuilt shared libraries; combined with -Wl,--fatal-warnings this
++# breaks linking of the shared targets. Do not promote linker warnings
++# to errors.
++export DEB_LDFLAGS_MAINT_APPEND = -Wl,--no-fatal-warnings
+ 
+ %:
+ 	dh $@

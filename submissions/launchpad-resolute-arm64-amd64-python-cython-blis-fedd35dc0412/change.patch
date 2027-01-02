@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,6 +4,14 @@
+ 
+ export PYBUILD_NAME=blis
+ 
++# The vendored BLIS kernel set is selected at build time from the host CPU
++# architecture (platform.machine()) and from compiler feature probes.  On
++# x86_64 the default "x86_64" kernel set includes Intel KNL kernels that are
++# compiled with -mavx512pf, an option that recent GCC releases no longer
++# accept, so the build fails.  Pin the portable kernel set instead: it is
++# valid on every architecture and avoids the unsupported ISA flags.
++export BLIS_ARCH=generic
++
+ export DEB_BUILD_MAINT_OPTIONS=hardening=+all
+ 
+ %:

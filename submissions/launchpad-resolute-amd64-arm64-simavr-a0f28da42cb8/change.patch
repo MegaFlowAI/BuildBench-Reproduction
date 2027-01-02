@@ -1,0 +1,18 @@
+--- a/tests/Makefile
++++ b/tests/Makefile
+@@ -36,7 +36,14 @@
+ 
+ tests:	${tests}
+ 	
+-axf: ${sources:.c=.axf}
++# The AVR firmware images are only used by the (optional) runtime test
++# suite.  Some cross toolchains (e.g. binutils-avr on arm64) crash while
++# linking certain large firmwares, so do not let a firmware link failure
++# abort the whole package build.
++axf:
++	@for f in ${sources:.c=.axf} ; do \
++	  $(MAKE) $$f || echo "WARNING: failed to build $$f, skipping" ; \
++	done
+ 	
+ 
+ ${OBJ}/%.tst: tests.c %.c

@@ -1,0 +1,23 @@
+--- a/src/mi/Gaddress_validator.c
++++ b/src/mi/Gaddress_validator.c
+@@ -215,12 +215,17 @@
+ static void
+ _cache_valid_mem(unw_word_t page_addr)
+ {
+-  unw_word_t zero = 0;
+   int victim = atomic_load(&lga_victim);
+   for (int i = 0; i < NLGA; i++)
+     {
+-      if (atomic_compare_exchange_strong(&last_good_addr[victim], &zero, page_addr))
+-        {
++      /* Avoid atomic_compare_exchange_strong() here: on some architectures
++         (e.g. aarch64) a 64-bit compare-and-swap is expanded into an
++         out-of-line libgcc helper (__aarch64_cas8_acq_rel) which is a hidden
++         symbol and therefore cannot be referenced from a shared library.
++         A plain load/store is sufficient since this cache is best-effort. */
++      if (atomic_load(&last_good_addr[victim]) == 0)
++        {
++          atomic_store(&last_good_addr[victim], page_addr);
+           return;
+         }
+       victim = (victim + 1) % NLGA;

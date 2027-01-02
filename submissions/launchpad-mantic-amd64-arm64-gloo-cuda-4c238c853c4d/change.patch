@@ -1,0 +1,54 @@
+--- a/cmake/Cuda.cmake
++++ b/cmake/Cuda.cmake
+@@ -109,6 +109,11 @@
+   find_package(CUDAToolkit 7.0 REQUIRED)
+   set(GLOO_CUDA_VERSION ${CUDAToolkit_VERSION})
+ 
++  # Make sure nvcc uses the same host compiler as the rest of the build.
++  if(NOT CMAKE_CUDA_HOST_COMPILER AND CMAKE_CXX_COMPILER)
++    set(CMAKE_CUDA_HOST_COMPILER "${CMAKE_CXX_COMPILER}")
++  endif()
++
+   # Convert -O2 -Xcompiler="-O2 -Wall" to "-O2;-Xcompiler=-O2,-Wall"
+   separate_arguments(GLOO_NVCC_FLAGS UNIX_COMMAND "${CMAKE_CUDA_FLAGS}")
+   string(REPLACE " " "," GLOO_NVCC_FLAGS "${GLOO_NVCC_FLAGS}")
+@@ -125,6 +130,11 @@
+   endif()
+   set(GLOO_CUDA_VERSION ${CUDA_VERSION})
+   set(GLOO_NVCC_FLAGS "${CUDA_NVCC_FLAGS}")
++
++  # Use the same host compiler for nvcc as for the rest of the build.
++  if(NOT CUDA_HOST_COMPILER AND CMAKE_CXX_COMPILER)
++    set(CUDA_HOST_COMPILER "${CMAKE_CXX_COMPILER}")
++  endif()
+ 
+   include_directories(SYSTEM ${CUDA_INCLUDE_DIRS})
+   set(GLOO_CUDA_LIBRARIES ${CUDA_CUDART_LIBRARY})
+--- a/gloo/CMakeLists.txt
++++ b/gloo/CMakeLists.txt
+@@ -142,7 +142,24 @@
+ set_target_properties(gloo PROPERTIES VERSION ${GLOO_VERSION} SOVERSION ${GLOO_VERSION_MAJOR})
+ if(USE_CUDA)
+   if(GLOO_USE_CUDA_TOOLKIT)
+-    enable_language(CUDA)
++    # The CUDA language support in CMake requires nvcc to be able to compile a
++    # trivial source file.  On some architectures (e.g. aarch64 with recent
++    # glibc) the host headers pulled in by nvcc's cudafe++ frontend cannot be
++    # parsed, which makes enable_language(CUDA) fail.  Probe for that first and
++    # fall back to the legacy FindCUDA based build if the compiler cannot be
++    # identified.
++    include(CheckLanguage)
++    check_language(CUDA)
++    if(CMAKE_CUDA_COMPILER)
++      enable_language(CUDA)
++    endif()
++    if(NOT CMAKE_CUDA_COMPILER_ID)
++      message(WARNING "CUDA compiler cannot be identified; "
++                      "falling back to the legacy FindCUDA build.")
++      set(GLOO_USE_CUDA_TOOLKIT OFF)
++    endif()
++  endif()
++  if(GLOO_USE_CUDA_TOOLKIT)
+     add_library(gloo_cuda ${GLOO_STATIC_OR_SHARED} ${GLOO_CUDA_SRCS})
+     set_target_properties(gloo_cuda PROPERTIES VERSION ${GLOO_VERSION} SOVERSION ${GLOO_VERSION_MAJOR})
+   else()

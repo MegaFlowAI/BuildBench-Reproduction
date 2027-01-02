@@ -1,0 +1,26 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -50,11 +50,23 @@
+ 	install -m 0644 csim/csim.6 $(SIMULATOR).6
+ 	perl -pi -e 's/csim/$(SIMULATOR)/g' $(SIMULATOR).6
+ 
++# The web GUI is Architecture: all, so it is only built when arch-independent
++# packages are requested (e.g. a full build or binary-indep).  On an
++# arch-only build (dpkg-buildpackage -B) dh_install would exclude it and the
++# following commands would fail, so guard them.
++ifneq (,$(filter binary-indep,$(MAKECMDGOALS)))
++  BUILD_WWW := 1
++else ifeq (,$(filter binary-arch,$(MAKECMDGOALS)))
++  BUILD_WWW := 1
++endif
++
+ override_dh_install:
+ 	dh_install
++ifeq ($(BUILD_WWW),1)
+ 	dh_install -pogamesim-www www/template/lang/*.po usr/share/ogamesim-www/template/lang
+ 	mv debian/ogamesim-www/usr/share/ogamesim-www/template/lang/sp.po debian/ogamesim-www/usr/share/ogamesim-www/template/lang/es.po
+ 	dh_link -pogamesim-www usr/share/ogamesim-www/template/sim.sp.html usr/share/ogamesim-www/template/sim.es.html
++endif
+ 
+ override_dh_auto_clean:
+ 	rm -fr $(CURDIR)/template

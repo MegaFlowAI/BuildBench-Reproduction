@@ -1,0 +1,38 @@
+--- a/plugins/anonmask/test1.sh
++++ b/plugins/anonmask/test1.sh
+@@ -6,6 +6,7 @@
+     exit 1
+ fi
+ 
++rm -f dns.pcap-dist
+ ln -fs "$srcdir/../../src/test/dns.pcap" dns.pcap-dist
+ 
+ ../../src/dnscap -r dns.pcap-dist -g -P "$plugin" 2>test1.out
+@@ -14,6 +15,7 @@
+ ../../src/dnscap -r dns.pcap-dist -g -P "$plugin" -s 2>>test1.out
+ ! ../../src/dnscap -r dns.pcap-dist -g -P "$plugin" -c -s 2>>test1.out
+ 
++rm -f edns.pcap-dist
+ ln -fs "$srcdir/../../src/test/edns.pcap" edns.pcap-dist
+ 
+ ../../src/dnscap -r edns.pcap-dist -g -P "$plugin" -4 8 -e 2>>test1.out
+--- a/plugins/anonmask/test2.sh
++++ b/plugins/anonmask/test2.sh
+@@ -6,6 +6,7 @@
+     exit 1
+ fi
+ 
++rm -f dns6.pcap-dist
+ ln -fs "$srcdir/../../src/test/dns6.pcap" dns6.pcap-dist
+ 
+ ../../src/dnscap -r dns6.pcap-dist -g -P "$plugin" 2>test2.out
+--- a/plugins/anonmask/test3.sh
++++ b/plugins/anonmask/test3.sh
+@@ -6,6 +6,7 @@
+     exit 1
+ fi
+ 
++rm -f dns.pcap-dist
+ ln -fs "$srcdir/../../src/test/dns.pcap" dns.pcap-dist
+ 
+ ../../src/dnscap -r dns.pcap-dist -g -P "$plugin" -?

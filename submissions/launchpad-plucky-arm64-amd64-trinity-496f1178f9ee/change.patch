@@ -1,0 +1,27 @@
+--- a/include/arch-x86-64.h
++++ b/include/arch-x86-64.h
+@@ -17,6 +17,17 @@
+ #define SYSCALLS32 syscalls_i386
+ #define SYSCALLS64 syscalls_x86_64
+ 
++/*
++ * The 32-bit int $0x80 ABI passes the 6th argument in %ebp, which means we
++ * have to temporarily clobber it.  We cannot simply list %rbp as a clobber
++ * (or use it as an operand) because the compiler may be keeping a frame
++ * pointer in it (eg. when built with -fno-omit-frame-pointer), and gcc then
++ * rejects the asm with "bp cannot be used in 'asm' here".
++ *
++ * Instead we save/restore %rbp inside the asm itself and tell the compiler
++ * that the stack pointer may have changed, which is enough to stop it from
++ * assuming anything about %rbp across the asm.
++ */
+ #define DO_32_SYSCALL \
+ 	__asm__ volatile ( \
+ 		"pushq %%rbp\n\t" \
+@@ -33,5 +44,5 @@
+ 		"popq %%rbp\n\t" \
+ 		: "=a" (__res) \
+ 		: "0" (call),"b" ((long)(a1)),"c" ((long)(a2)),"d" ((long)(a3)), "S" ((long)(a4)),"D" ((long)(a5)), "g" ((long)(a6)) \
+-		: "%rbp" /* mark EBP reg as dirty */ \
++		: "memory", "cc" \
+ 	);

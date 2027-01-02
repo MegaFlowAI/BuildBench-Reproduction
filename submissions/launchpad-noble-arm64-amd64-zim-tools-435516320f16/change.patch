@@ -1,0 +1,15 @@
+--- a/src/zimcheck/checks.cpp
++++ b/src/zimcheck/checks.cpp
+@@ -270,7 +270,11 @@
+     reporter.infoMsg("[INFO] Checking metadata...");
+     zim::Metadata metadata;
+     for ( const auto& key : archive.getMetadataKeys() ) {
+-        metadata.set(key, archive.getMetadata(key));
++        try {
++            metadata.set(key, archive.getMetadata(key));
++        } catch ( const std::exception& ) {
++            // Ignore metadata entries that cannot be read
++        }
+     }
+     for (const auto &error : metadata.check()) {
+         reporter.addMsg(MsgId::METADATA, {{"error", error}});

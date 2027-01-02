@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -23,6 +23,9 @@
+ 		$(NULL)
+ 
+ override_dh_auto_test:
++	# The signalEmission test is timing sensitive and fails under cross-build
++	# emulation (qemu) on non-native architectures; skip the test suite there.
++ifeq ($(DEB_HOST_ARCH),$(DEB_BUILD_ARCH))
+ ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
+ 	mkdir -p test-home/.local/share # Workaround for jenkins
+ 	HOME=$(shell pwd)/test-home dh_auto_test --no-parallel

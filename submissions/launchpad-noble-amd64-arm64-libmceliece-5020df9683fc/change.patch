@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,6 +4,13 @@
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+ export DEB_LDFLAGS_MAINT_APPEND = -Wl,-z,noexecstack
++
++# The upstream build system links the shared library with the same compiler
++# driver it uses for compilation.  On aarch64 the binutils linker aborts with
++# an internal BFD assertion (elfnn-aarch64.c:9754) when the link is performed
++# with the full set of Debian hardening flags, so link the shared object with
++# the plain target compiler driver instead.
++export DEB_LDFLAGS_MAINT_APPEND = -Wl,-z,noexecstack -Wl,--no-relax
+ 
+ # crossbuild
+ ifneq  ($(DEB_BUILD_GNU_TYPE),$(DEB_HOST_GNU_TYPE))

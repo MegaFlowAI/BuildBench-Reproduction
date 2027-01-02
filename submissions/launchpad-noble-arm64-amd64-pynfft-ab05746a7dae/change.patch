@@ -1,0 +1,92 @@
+--- a/pynfft/cnfft3.pxd
++++ b/pynfft/cnfft3.pxd
+@@ -51,26 +51,26 @@
+         double *x
+             # Nodes in time/spatial domain, size is $dM$ doubles.
+ 
+-    void nfft_trafo_direct (nfft_plan *ths) nogil
++    void nfft_trafo_direct (nfft_plan *ths) nogil noexcept
+         # Computes a NDFT.
+ 
+-    void nfft_adjoint_direct (nfft_plan *ths) nogil
++    void nfft_adjoint_direct (nfft_plan *ths) nogil noexcept
+         # Computes an adjoint NDFT.
+ 
+-    void nfft_trafo (nfft_plan *ths) nogil
++    void nfft_trafo (nfft_plan *ths) nogil noexcept
+         # Computes a NFFT, see the definition.
+ 
+-    void nfft_adjoint (nfft_plan *ths) nogil
++    void nfft_adjoint (nfft_plan *ths) nogil noexcept
+         # Computes an adjoint NFFT, see the definition.
+ 
+     void nfft_init_guru (nfft_plan *ths, int d, int *N, int M, int *n, int m,
+-                         unsigned nfft_flags, unsigned fftw_flags)
++                         unsigned nfft_flags, unsigned fftw_flags) noexcept
+         # Initialisation of a transform plan, guru.
+ 
+-    void nfft_precompute_one_psi (nfft_plan *ths) nogil
++    void nfft_precompute_one_psi (nfft_plan *ths) nogil noexcept
+         # Precomputation for a transform plan.
+ 
+-    void nfft_finalize (nfft_plan *ths)
++    void nfft_finalize (nfft_plan *ths) noexcept
+         # Destroys a transform plan.
+ 
+ 
+@@ -129,35 +129,35 @@
+ 
+     void solver_init_advanced_complex(solver_plan_complex *ths,
+                                       nfft_mv_plan_complex *mv,
+-                                      unsigned flags)
++                                      unsigned flags) noexcept
+         # Advanced initialisation.
+ 
+-    void solver_before_loop_complex(solver_plan_complex *ths) nogil
++    void solver_before_loop_complex(solver_plan_complex *ths) nogil noexcept
+         # Setting up residuals before the actual iteration.
+ 
+-    void solver_loop_one_step_complex(solver_plan_complex *ths) nogil
++    void solver_loop_one_step_complex(solver_plan_complex *ths) nogil noexcept
+         # Doing one step in the iteration.
+ 
+-    void solver_finalize_complex(solver_plan_complex *ths)
++    void solver_finalize_complex(solver_plan_complex *ths) noexcept
+         # Destroys the plan for the inverse transform.
+ 
+ 
+     # Utilities
+-    void nfft_vrand_unit_complex (fftw_complex *x, int n)
++    void nfft_vrand_unit_complex (fftw_complex *x, int n) noexcept
+         # Inits a vector of random complex numbers in \
+         # $[0,1]\times[0,1]{\rm i}$ .
+ 
+-    void nfft_vrand_shifted_unit_double (double *x, int n)
++    void nfft_vrand_shifted_unit_double (double *x, int n) noexcept
+         # Inits a vector of random double numbers in $[-1/2,1/2]$ .
+ 
+ 
+ cdef extern from "fftw3.h":
+     
+-    void fftw_cleanup()
++    void fftw_cleanup() noexcept
+         # cleanup routines
+         
+-    void fftw_init_threads()
++    void fftw_init_threads() noexcept
+         # threading routines
+ 
+-    void fftw_cleanup_threads()
++    void fftw_cleanup_threads() noexcept
+         # cleanup routines
+--- a/pynfft/nfft.pyx
++++ b/pynfft/nfft.pyx
+@@ -34,7 +34,7 @@
+ fftw_init_threads()
+ 
+ # register cleanup callbacks
+-cdef void _cleanup():
++cdef void _cleanup() noexcept:
+     fftw_cleanup()
+     fftw_cleanup_threads()
+ 

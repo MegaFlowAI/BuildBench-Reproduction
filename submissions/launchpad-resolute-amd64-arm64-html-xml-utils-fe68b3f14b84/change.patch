@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -6,6 +6,12 @@
+ LDFLAGS ?=
+ LDFLAGS += -Wl,-z,defs
+ 
++# cexport is a build-time helper. Building it with LTO triggers a GCC 15
++# lto1 ICE ("resolution sub id ... not in object file") on some
++# architectures, so compile and link it without LTO.
++override_dh_auto_build:
++	dh_auto_build -- CFLAGS="$(CFLAGS) -fno-lto" LDFLAGS="$(LDFLAGS) -fno-lto"
++
+ %:
+ 	dh $@
+ 

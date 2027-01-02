@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -7,6 +7,13 @@
+ #export DH_VERBOSE=1
+ export PYBUILD_NAME=pybigwig
+ 
++# libbigwig-dev ships both libBigWig.a (built without -fPIC) and
++# libBigWig.so.  The linker prefers the static archive when only -lBigWig
++# is given, which makes the Python extension link fail with
++# "relocation R_X86_64_PC32 ... can not be used when making a shared
++# object; recompile with -fPIC".  Force the shared library instead.
++export LDFLAGS += -Wl,-Bdynamic
++
+ %:
+ 	dh $@ --buildsystem=pybuild
+ 

@@ -1,0 +1,28 @@
+--- a/HippoMocks/hippomocks.h
++++ b/HippoMocks/hippomocks.h
+@@ -87,8 +87,15 @@
+ 
+ #if defined(_M_IX86) || defined(__i386__) || defined(i386) || defined(_X86_) || defined(__THW_INTEL) ||  defined(__x86_64__) || defined(_M_X64)
+ #define SOME_X86
+-#elif defined(arm) || defined(__arm__) || defined(ARM) || defined(_ARM_) || defined(__aarch64__)
++#elif defined(arm) || defined(__arm__) || defined(ARM) || defined(_ARM_)
+ #define SOME_ARM
++#endif
++
++// AArch64 (ARM64) is not supported by the instruction-patching code below,
++// which only emits 32-bit ARM instructions. Do not enable cfunction mocking
++// there, otherwise the generated code is invalid and crashes with SIGILL.
++#if defined(__aarch64__) || defined(_M_ARM64)
++#define HIPPOMOCKS_NO_CFUNC_MOCKING
+ #endif
+ 
+ #if defined(__x86_64__) || defined(_M_X64)
+@@ -103,7 +110,7 @@
+ #elif defined(__APPLE__)
+ #define _HIPPOMOCKS__ENABLE_CFUNC_MOCKING_SUPPORT
+ #endif
+-#elif defined(SOME_ARM) && defined(__GNUC__)
++#elif defined(SOME_ARM) && defined(__GNUC__) && !defined(HIPPOMOCKS_NO_CFUNC_MOCKING)
+ #define _HIPPOMOCKS__ENABLE_CFUNC_MOCKING_SUPPORT
+ 
+ // This clear-cache is *required*. The tests will fail if you remove it.
