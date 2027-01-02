@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,6 +4,11 @@
+ DEB_CABAL_PACKAGE = tree-monad
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# Do not pass -flto=auto (from dpkg-buildflags LDFLAGS) to GHC: the LTO
++# objects break GHC's dynamic link of the library (R_X86_64_PC32 reloc
++# against a Haskell symbol, "recompile with -fPIC").
++export DEB_BUILD_MAINT_OPTIONS = hardening=+all,-lto
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
+ 

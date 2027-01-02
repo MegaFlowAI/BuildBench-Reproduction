@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,3 +3,14 @@
+ # Standard way of building Haskell libraries .
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
++
++# GHC does not pass -fPIC to the code generator by default on x86_64, so the
++# shared library link fails with
++#   "requires dynamic R_X86_64_PC32 reloc ... recompile with -fPIC".
++# Force position independent code for all Haskell objects.
++DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-option=-fPIC
++
++# The LTO flags coming from dpkg-buildflags are meant for GCC; passing them
++# straight to the linker (via -optl) breaks the GHC shared library link.
++DEB_SETUP_GHC_CONFIGURE_ARGS := $(filter-out --ghc-option=-optl-flto%,$(DEB_SETUP_GHC_CONFIGURE_ARGS))
++DEB_SETUP_GHC_CONFIGURE_ARGS := $(filter-out --ghc-option=-optl-ffat-lto-objects,$(DEB_SETUP_GHC_CONFIGURE_ARGS))

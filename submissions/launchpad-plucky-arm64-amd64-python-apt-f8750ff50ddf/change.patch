@@ -1,0 +1,11 @@
+--- a/tests/test_lp659438.py
++++ b/tests/test_lp659438.py
+@@ -38,6 +38,8 @@
+     """
+ 
+     def setUp(self):
++        if not os.access("/etc/apt", os.W_OK):
++            self.skipTest("requires write access to /etc/apt (running as root)")
+         testcommon.TestCase.setUp(self)
+         apt_pkg.config.clear("APT::Update::Post-Invoke")
+         apt_pkg.config.clear("APT::Update::Post-Invoke-Success")
