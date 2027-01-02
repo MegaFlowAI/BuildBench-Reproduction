@@ -1,0 +1,26 @@
+--- a/debian/control
++++ b/debian/control
+@@ -11,6 +11,7 @@
+  cdbs,
+  ghc,
+  ghc-prof,
++ llvm,
+ Build-Depends-Indep: ghc-doc,
+ Standards-Version: 4.6.1
+ Homepage: https://github.com/nbun/tree-monad/
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,6 +4,13 @@
+ DEB_CABAL_PACKAGE = tree-monad
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# Ubuntu's default LDFLAGS (-flto=auto -ffat-lto-objects -Wl,-Bsymbolic-functions)
++# are passed to GHC via -optl-...; with the native code generator on x86_64 this
++# makes the dynamic objects contain non-PIC relocations and the shared library
++# link fails ("requires dynamic R_X86_64_PC32 reloc ... recompile with -fPIC").
++# Work around it by using the LLVM backend, which emits position independent code.
++DEB_GHC_EXTRA_OPTS = -fllvm
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
+ 

@@ -1,0 +1,14 @@
+--- a/src/context.c
++++ b/src/context.c
+@@ -135,7 +135,11 @@
+     context->protocol = strdup(protocol);
+ 
+     context->msgstate = OTRL_MSGSTATE_PLAINTEXT;
++    /* otrl_auth_new() only initializes the fields of the OtrlAuthInfo; the
++     * rest of the context (including auth.context, which points back at
++     * this context) has to be set up here. */
+     otrl_auth_new(context);
++    context->auth.context = context;
+ 
+     smstate = malloc(sizeof(OtrlSMState));
+     assert(smstate != NULL);
