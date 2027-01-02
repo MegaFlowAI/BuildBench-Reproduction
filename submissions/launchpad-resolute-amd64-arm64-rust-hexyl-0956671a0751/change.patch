@@ -1,0 +1,11 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -19,3 +19,8 @@
+ 
+ override_dh_dwz:
+ 	dh_dwz -Xusr/share/cargo/registry
++
++# tests/examples/hello_world_elf64 is a checked-in foreign-architecture ELF
++# binary shipped as test data; it must not be stripped.
++override_dh_strip:
++	dh_strip -Xusr/share/cargo/registry/hexyl-0.16.0/tests/examples/hello_world_elf64
