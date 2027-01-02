@@ -1,0 +1,24 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,8 +4,21 @@
+ DEB_CABAL_PACKAGE = tree-monad
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# On x86_64, GHC 9.0 emits R_X86_64_PC32 relocations against CAF/con_info
++# symbols in the dynamic objects, which ld.gold refuses to link into a
++# shared library ("requires dynamic R_X86_64_PC32 reloc ... recompile with
++# -fPIC").  Compiling with -fexternal-dynamic-refs makes GHC route those
++# references through the GOT, which is PIC-safe.  The flag is passed to
++# every GHC invocation (static, dynamic and profiling ways) via the
++# configure step, so it also covers the shared library link.
++DEB_GHC_EXTRA_OPTS = -fexternal-dynamic-refs
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
+ 
++# cdbs' hlibrary.mk does not consume DEB_GHC_EXTRA_OPTS, so append the
++# option explicitly to the Setup configure invocation.
++DEB_SETUP_GHC_CONFIGURE_ARGS += $(foreach opt,$(DEB_GHC_EXTRA_OPTS),--ghc-option=$(opt))
++
+ get-orig-source:
+ 	uscan --noconf --force-download --rename --download-current-version --destdir=..
