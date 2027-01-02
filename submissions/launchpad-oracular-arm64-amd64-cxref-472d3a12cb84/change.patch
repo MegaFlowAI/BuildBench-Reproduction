@@ -1,0 +1,12 @@
+--- a/debian/cxref-cpp-supplemental.amd64
++++ b/debian/cxref-cpp-supplemental.amd64
+@@ -1 +1,9 @@
+ #define _DFloat128 long double
++#define _Float128 long double
++#define _Float128x long double
++#define _Float64x long double
++#define _Float32x double
++#define _Float64 double
++#define _Float32 float
++#define _Float16 float
++#define __float128 long double

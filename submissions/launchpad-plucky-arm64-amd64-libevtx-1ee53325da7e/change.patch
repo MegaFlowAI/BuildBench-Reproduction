@@ -1,0 +1,11 @@
+--- a/tests/evtx_test_tools_message_handle.c
++++ b/tests/evtx_test_tools_message_handle.c
+@@ -105,7 +105,7 @@
+ 	libcerror_error_free(
+ 	 &error );
+ 
+-	message_handle = (message_handle_t *) 0x12345678UL;
++	message_handle = (message_handle_t *) &message_handle;
+ 
+ 	result = message_handle_initialize(
+ 	          &message_handle,

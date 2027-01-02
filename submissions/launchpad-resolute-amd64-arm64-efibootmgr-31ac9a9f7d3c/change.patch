@@ -1,0 +1,24 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -7,6 +7,12 @@
+ 
+ ifeq ($(DEB_TARGET_ARCH),arm64)
+         DEB_LDFLAGS_MAINT_APPEND=-Wl,-z,gcs-report-dynamic=none
++        # The upstream build uses -Wl,--fatal-warnings, which turns the GCS
++        # property-note warning emitted for libraries lacking the marking
++        # (e.g. libpopt) into a hard link error.  Pass the flag directly to
++        # the build as well, since DEB_LDFLAGS_MAINT_APPEND is not picked up
++        # by the upstream Makefiles.
++        GCS_LDFLAGS=-Wl,-z,gcs-report-dynamic=none
+ endif
+ 
+ EFIDIR ?= $(shell dpkg-vendor --query vendor | awk '{ print tolower($$0) }')
+@@ -15,7 +21,7 @@
+ 	dh $@
+ 
+ override_dh_auto_build:
+-	dh_auto_build  -- EFIDIR=$(EFIDIR)
++	dh_auto_build  -- EFIDIR=$(EFIDIR) LDFLAGS="$(LDFLAGS) $(GCS_LDFLAGS)"
+ 
+ # upstream build installs into /usr/sbin ignoring target directory;
+ # since the install step is not actually needed just skip it

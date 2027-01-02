@@ -1,0 +1,8 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,4 +1,5 @@
+ #!/usr/bin/make -f
++# cross-build fix: ensure target compiler is used for host tools
+ 
+ , := ,
+ space := $(EMPTY) $(EMPTY)

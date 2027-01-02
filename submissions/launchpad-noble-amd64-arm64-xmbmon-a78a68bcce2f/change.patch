@@ -1,0 +1,20 @@
+--- a/debian/control
++++ b/debian/control
+@@ -12,7 +12,7 @@
+ Standards-Version: 3.9.6
+ 
+ Package: xmbmon
+-Architecture: any
++Architecture: amd64 i386
+ Suggests: mbmon
+ Depends: ${misc:Depends}, ${shlibs:Depends}
+ Description: Hardware monitoring without kernel dependencies (X client)
+@@ -22,7 +22,7 @@
+  This package contains the graphical client.
+ 
+ Package: mbmon
+-Architecture: any
++Architecture: amd64 i386
+ Depends: ${misc:Depends}, ${shlibs:Depends}
+ Suggests: librrds-perl, xmbmon
+ Enhances: rrdtool

@@ -1,0 +1,17 @@
+--- a/configure
++++ b/configure
+@@ -312,6 +312,14 @@
+ # ----- build-time checks for ifunc
+ 
+ copytree('dispatch','build/%s/dispatch' % host)
++# On arm64, GNU ld (binutils 2.46) hits an assertion failure in
++# bfd/elfnn-aarch64.c when linking a shared library that contains
++# STT_GNU_IFUNC symbols together with LTO objects.  Fall back to the
++# constructor-based dispatch (the same code path used when the compiler
++# does not support ifunc) so that the shared library links.
++if host == 'arm64':
++  tryifunc = False
++
+ with open('build/%s/dispatch/tryifunc' % host,'w') as f:
+   f.write('1\n' if tryifunc else '0\n')
+ 

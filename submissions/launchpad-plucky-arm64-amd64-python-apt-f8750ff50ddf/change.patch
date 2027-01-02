@@ -1,0 +1,26 @@
+--- a/apt/cache.py
++++ b/apt/cache.py
+@@ -185,10 +185,21 @@
+         for d in dirs:
+             if not os.path.exists(rootdir + d):
+                 # print "creating: ", rootdir + d
+-                os.makedirs(rootdir + d)
++                try:
++                    os.makedirs(rootdir + d)
++                except OSError:
++                    # Not writable (e.g. rootdir == "/" for an unprivileged
++                    # user): the directory is not ours to create, so just
++                    # leave it alone instead of failing.
++                    pass
+         for f in files:
+             if not os.path.exists(rootdir + f):
+-                open(rootdir + f, "w").close()
++                try:
++                    open(rootdir + f, "w").close()
++                except OSError:
++                    # Same as above: cannot create files outside of a
++                    # writable rootdir, ignore instead of raising.
++                    pass
+ 
+     def _run_callbacks(self, name: str) -> None:
+         """internal helper to run a callback"""

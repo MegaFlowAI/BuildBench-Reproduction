@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -9,5 +9,9 @@
+        DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-options="-O0 -optc--param -optcggc-min-expand=10"
+ endif
+ 
++# Ensure dynamic objects are compiled position-independent so that the
++# shared library links cleanly with ld.gold on x86_64.
++DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-options="-fPIC"
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk

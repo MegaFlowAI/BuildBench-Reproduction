@@ -1,0 +1,86 @@
+--- a/test/integration/test_role_management.c
++++ b/test/integration/test_role_management.c
+@@ -17,6 +17,7 @@
+ 
+ #define SETUP                                                 \
+ 	unsigned i_;                                          \
++	test_server_raise_fd_limit();                         \
+ 	test_heap_setup(params, user_data);                   \
+ 	test_sqlite_setup(params);                            \
+ 	for (i_ = 0; i_ < N_SERVERS; i_++) {                  \
+--- a/test/lib/server.c
++++ b/test/lib/server.c
+@@ -1,7 +1,31 @@
++#include <errno.h>
++#include <sys/resource.h>
+ #include <unistd.h>
+ 
+ #include "fs.h"
+ #include "server.h"
++
++/* Create a new AF_UNIX stream socket, retrying if the process ran out of
++ * file descriptors (EMFILE/ENFILE), which can happen when many servers are
++ * started in the same test and the default soft RLIMIT_NOFILE is low. */
++static int endpointSocket(void)
++{
++	int fd;
++	int i;
++
++	for (i = 0; i < 100; i++) {
++		fd = socket(AF_UNIX, SOCK_STREAM, 0);
++		if (fd != -1) {
++			return fd;
++		}
++		if (errno != EMFILE && errno != ENFILE) {
++			break;
++		}
++		usleep(10000);
++	}
++
++	return fd;
++}
+ 
+ static int endpointConnect(void *data, const char *address, int *fd)
+ {
+@@ -12,7 +36,7 @@
+ 	memset(&addr, 0, sizeof addr);
+ 	addr.sun_family = AF_UNIX;
+ 	strcpy(addr.sun_path + 1, address + 1);
+-	*fd = socket(AF_UNIX, SOCK_STREAM, 0);
++	*fd = endpointSocket();
+ 	munit_assert_int(*fd, !=, -1);
+ 	rv = connect(*fd, (struct sockaddr *)&addr,
+ 		     sizeof(sa_family_t) + strlen(address + 1) + 1);
+@@ -138,6 +162,22 @@
+ 	buffer__init(&c->read);
+ 	buffer__init(&c->write);
+ 	c->fd = fd;
++}
++
++/* Raise the soft limit of open file descriptors up to the hard limit, so
++ * that tests starting several servers in the same process don't run out of
++ * descriptors on systems with a low default soft limit. */
++void test_server_raise_fd_limit(void)
++{
++	struct rlimit rl;
++
++	if (getrlimit(RLIMIT_NOFILE, &rl) != 0) {
++		return;
++	}
++	if (rl.rlim_cur < rl.rlim_max) {
++		rl.rlim_cur = rl.rlim_max;
++		(void)setrlimit(RLIMIT_NOFILE, &rl);
++	}
+ }
+ 
+ void test_server_client_close(struct test_server *s, struct client_proto *c)
+--- a/test/lib/server.h
++++ b/test/lib/server.h
+@@ -56,4 +56,7 @@
+ /* Closes a client connection to ther server. */
+ void test_server_client_close(struct test_server *s, struct client_proto *c);
+ 
++/* Raise the soft limit of open file descriptors up to the hard limit. */
++void test_server_raise_fd_limit(void);
++
+ #endif /* TEST_SERVER_H */

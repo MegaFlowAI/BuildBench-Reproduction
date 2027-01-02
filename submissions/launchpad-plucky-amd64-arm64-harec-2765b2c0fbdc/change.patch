@@ -1,0 +1,41 @@
+--- a/configs/linux.mk
++++ b/configs/linux.mk
+@@ -4,7 +4,10 @@
+ 
+ # variables used during build
+ PLATFORM = linux
+-ARCH = x86_64
++# Default to the host architecture; packagers may override this (e.g. for
++# cross-compilation) by setting ARCH in the environment or on the make
++# command line.
++ARCH ?= $(shell uname -m)
+ HARECFLAGS =
+ QBEFLAGS =
+ ASFLAGS =
+--- a/debian/rules
++++ b/debian/rules
+@@ -10,11 +10,23 @@
+ 	-dh_auto_clean
+ 	-rm -f ./config.mk ./tests/*.o
+ 
++# Map the Debian architecture name to the name used by harec's build system.
++DEB_HOST_ARCH ?= $(shell dpkg-architecture -qDEB_HOST_ARCH)
++HAREC_ARCH := $(shell case "$(DEB_HOST_ARCH)" in \
++	amd64) echo x86_64 ;; \
++	arm64) echo aarch64 ;; \
++	riscv64) echo riscv64 ;; \
++	*) echo "$(DEB_HOST_ARCH)" ;; \
++	esac)
++
+ override_dh_auto_configure:
+ 	cp ./configs/linux.mk ./config.mk
+ 
+ override_dh_auto_build:
+-	dh_auto_build -- VERSION=$(DEB_VERSION)
++	dh_auto_build -- VERSION=$(DEB_VERSION) ARCH=$(HAREC_ARCH)
+ 
+ override_dh_auto_install:
+ 	dh_auto_install -- PREFIX=/usr
++
++override_dh_auto_test:
++	dh_auto_test -- ARCH=$(HAREC_ARCH)

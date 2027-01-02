@@ -1,0 +1,15 @@
+--- a/cmd/shfmt/main_test.go
++++ b/cmd/shfmt/main_test.go
+@@ -1,5 +1,12 @@
+ // Copyright (c) 2016, Daniel Martí <mvdan@mvdan.cc>
+ // See LICENSE for licensing information
++
++// The testscript package in the golang-github-rogpeppe-go-internal-dev
++// version available in this distribution (1.8.0) calls testing.MainStart
++// with the pre-Go-1.18 signature, so it does not compile with Go 1.18+.
++// Only build the testscript-based tests when the dependency is compatible.
++//go:build !go1.18
++// +build !go1.18
+ 
+ package main
+ 

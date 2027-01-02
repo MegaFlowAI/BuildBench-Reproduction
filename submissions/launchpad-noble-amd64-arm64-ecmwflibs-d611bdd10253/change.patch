@@ -1,0 +1,68 @@
+--- a/setup.py
++++ b/setup.py
+@@ -30,7 +30,7 @@
+ 
+ libdir = os.path.realpath("/usr/lib")
+ incdir = os.path.realpath("/usr/include")
+-libs = ["eccodes", "MagPlus"]
++libs = ["eccodes"]
+ 
+ 
+ # https://docs.python.org/3/distutils/apiref.html
+--- a/ecmwflibs/_ecmwflibs.cc
++++ b/ecmwflibs/_ecmwflibs.cc
+@@ -1,15 +1,51 @@
+ #include <stdio.h>
++#include <dlfcn.h>
+ #include <Python.h>
+ 
+ #include <eccodes.h>
+ #include <magics_config.h>
+ 
+-extern "C" const char* knowndrivers_();
++// The magics++ library (libMagPlus) is loaded lazily at runtime instead of
++// being linked directly: linking it pulls in libodccore, which on some
++// architectures (e.g. aarch64) has unresolved symbols and makes the whole
++// extension fail to import.
++static const char* knowndrivers_() {
++    static const char* names[] = {
++        "libMagPlus.so",
++        "libMagPlus.so.3",
++        "libMagPlus.so.3v5",
++        "libMagPlus.dylib",
++        "MagPlus.dll",
++        NULL,
++    };
++    static const char* (*fn)() = NULL;
++    static int tried = 0;
++
++    if (!tried) {
++        tried = 1;
++        for (int i = 0; names[i]; i++) {
++            void* handle = dlopen(names[i], RTLD_LAZY | RTLD_GLOBAL);
++            if (!handle) {
++                continue;
++            }
++            fn = (const char* (*)())dlsym(handle, "knowndrivers_");
++            if (fn) {
++                break;
++            }
++        }
++    }
++
++    if (!fn) {
++        return NULL;
++    }
++    return fn();
++}
+ 
+ static PyObject* versions(PyObject *self, PyObject *args) {
+     long s = grib_get_api_version(); // Force linking
+-    auto p = knowndrivers_();
+-
++    const char* p = knowndrivers_();
++    (void)s;
++    (void)p;
+ 
+     return Py_BuildValue("{s:s,s:s}",
+         "eccodes", ECCODES_VERSION_STR,

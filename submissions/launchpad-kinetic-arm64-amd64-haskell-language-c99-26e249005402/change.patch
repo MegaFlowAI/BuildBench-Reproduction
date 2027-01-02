@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,4 +1,10 @@
+ #!/usr/bin/make -f
++
++# GHC's dynamic objects cannot be linked with -Bsymbolic-functions on x86_64
++# (ld.gold: requires dynamic R_X86_64_PC32 reloc ... which may overflow at
++# runtime; recompile with -fPIC).  Strip it from the LDFLAGS that
++# haskell-devscripts forwards to GHC as -optl-* options.
++DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions
+ 
+ DEB_ENABLE_TESTS = yes
+ DEB_SETUP_BIN_NAME = debian/hlibrary.setup

@@ -1,0 +1,31 @@
+--- a/pyfftw/builders/_utils.py
++++ b/pyfftw/builders/_utils.py
+@@ -330,10 +330,24 @@
+             sliced_input = input_array[self._input_array_slicer]
+ 
+             if sliced_internal.shape != sliced_input.shape:
+-                raise ValueError('Invalid input shape: '
+-                        'The new input array should be the same shape '
+-                        'as the input array used to instantiate the '
+-                        'object.')
++                # The internal array may be larger than the array that was
++                # used to instantiate the object (this happens when ``s``
++                # dictates a larger transform than the input array). In that
++                # case, an input array that is smaller than the internal
++                # array (but no larger) is still valid: the remaining
++                # entries of the internal array are left as they are (i.e.
++                # zero padded).
++                if (len(sliced_input.shape) != len(sliced_internal.shape) or
++                        any(in_shape > int_shape for in_shape, int_shape in
++                            zip(sliced_input.shape, sliced_internal.shape))):
++                    raise ValueError('Invalid input shape: '
++                            'The new input array should be the same shape '
++                            'as the input array used to instantiate the '
++                            'object.')
++
++                sliced_internal = sliced_internal[
++                        tuple(slice(0, length)
++                            for length in sliced_input.shape)]
+ 
+             sliced_internal[:] = sliced_input
+ 

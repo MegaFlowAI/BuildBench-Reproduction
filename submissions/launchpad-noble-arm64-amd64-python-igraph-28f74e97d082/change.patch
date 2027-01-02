@@ -1,0 +1,62 @@
+--- a/src/_igraph/igraph_compat.c
++++ b/src/_igraph/igraph_compat.c
+@@ -0,0 +1,59 @@
++/* Compatibility shim for building python-igraph against libigraph < 0.10.8.
++ *
++ * igraph_radius_dijkstra() was introduced in igraph 0.10.8.  Ubuntu noble
++ * ships libigraph 0.10.6, which does not export this symbol, so the Python
++ * extension would fail to link/import with an undefined symbol error.
++ *
++ * When the system header does not declare igraph_radius_dijkstra(), we
++ * provide a local implementation with the same semantics: the radius of a
++ * graph is the minimum eccentricity over all vertices, where eccentricity is
++ * the maximum shortest-path distance from a vertex to any other vertex.
++ */
++
++#include <igraph.h>
++
++#if !defined(IGRAPH_VERSION_MAJOR) || \
++    (IGRAPH_VERSION_MAJOR < 0) || \
++    (IGRAPH_VERSION_MAJOR == 0 && IGRAPH_VERSION_MINOR < 10) || \
++    (IGRAPH_VERSION_MAJOR == 0 && IGRAPH_VERSION_MINOR == 10 && \
++     IGRAPH_VERSION_PATCH < 8)
++
++igraph_error_t igraph_radius_dijkstra(const igraph_t *graph,
++                                      const igraph_vector_t *weights,
++                                      igraph_real_t *radius,
++                                      igraph_neimode_t mode) {
++  igraph_vector_t ecc;
++  igraph_integer_t vcount = igraph_vcount(graph);
++  igraph_integer_t i;
++  igraph_real_t min_ecc;
++  igraph_error_t ret;
++
++  if (vcount == 0) {
++    *radius = IGRAPH_NAN;
++    return IGRAPH_SUCCESS;
++  }
++
++  IGRAPH_VECTOR_INIT_FINALLY(&ecc, vcount);
++  ret = igraph_eccentricity_dijkstra(graph, &ecc, igraph_vss_all(), mode, weights);
++  if (ret != IGRAPH_SUCCESS) {
++    igraph_vector_destroy(&ecc);
++    IGRAPH_FINALLY_CLEAN(1);
++    return ret;
++  }
++
++  min_ecc = VECTOR(ecc)[0];
++  for (i = 1; i < vcount; i++) {
++    igraph_real_t e = VECTOR(ecc)[i];
++    if (e < min_ecc) {
++      min_ecc = e;
++    }
++  }
++
++  *radius = min_ecc;
++
++  igraph_vector_destroy(&ecc);
++  IGRAPH_FINALLY_CLEAN(1);
++  return IGRAPH_SUCCESS;
++}
++
++#endif

@@ -1,0 +1,14 @@
+--- a/Makefile
++++ b/Makefile
+@@ -6,6 +6,11 @@
+ HEADERS = $(wildcard include/libinsane/*.h)
+ 
+ all: build check test
++
++# 'build', 'check' and 'test' all run ninja in the same build directory.
++# When make is invoked with -j (as dh_auto_build does), they would run
++# concurrently and corrupt each other's object files ("file truncated").
++.NOTPARALLEL:
+ 
+ build: build_c build_py
+ 

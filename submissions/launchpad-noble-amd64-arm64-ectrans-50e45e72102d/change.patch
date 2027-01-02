@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -37,7 +37,10 @@
+ 	dh $@ --buildsystem=ecbuild --builddir=debian/build --with fortran_mod
+ 
+ override_dh_auto_configure:
+-	dh_auto_configure -- ${BUILD_FLAGS} 
++	dh_auto_configure -- ${BUILD_FLAGS} \
++		-Dfiat_INCLUDE_DIRS=/usr/include \
++		-Dfiat_Fortran_MODULE_DIR=/usr/include/fiat \
++		-DCMAKE_Fortran_MODDIR_FLAG=-J
+ 
+ override_dh_auto_test:
+ ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))

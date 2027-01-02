@@ -1,0 +1,23 @@
+--- a/Make.unix
++++ b/Make.unix
+@@ -19,5 +19,5 @@
+ all: default
+ 
+ libmachdep.a:
+-	arch=`uname -m|sed 's/i.86/386/;s/Power Macintosh/power/; s/x86_64/amd64/'`; \
++	arch=`uname -m|sed 's/i.86/386/;s/Power Macintosh/power/; s/x86_64/amd64/; s/aarch64/arm/'`; \
+ 	(cd posix-$$arch &&  make)
+--- a/posix-arm/tas.c
++++ b/posix-arm/tas.c
+@@ -6,7 +6,10 @@
+ {
+ 	int     v, t, i = 1;
+ 
+-#if ARMv5
++#if defined(__aarch64__)
++	/* aarch64 has no ldrex/strex (ARMv7) or swp; use the compiler builtin */
++	v = __atomic_exchange_n((int*)x, 1, __ATOMIC_SEQ_CST);
++#elif ARMv5
+ 	__asm__(
+ 		"swp  %0, %1, [%2]"
+ 		: "=&r" (v)

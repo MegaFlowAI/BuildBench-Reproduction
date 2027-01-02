@@ -1,0 +1,41 @@
+--- a/configure.ac
++++ b/configure.ac
+@@ -161,9 +161,24 @@
+ fi
+ save_LIBS="$LIBS"
+ AC_FC_FUNC(dmumps)
+-LIBS="$LIBS $MUMPS_LIBS $LAPACK_LIBS $BLAS_LIBS $FCLIBS $PTHREAD_LIBS"
+-checkLIBS=$LIBS
+-AC_CHECK_FUNC($dmumps, [HAVE_MUMPS=yes])
++dnl The MUMPS libraries are static archives, so all of their transitive
++dnl dependencies (SCOTCH, ESMUMPS, the Fortran runtime, ...) have to be
++dnl listed on the link line as well.  Try the user supplied list first and
++dnl then a few progressively more complete variants before giving up.
++MUMPS_EXTRA_LIBS="-lscotch -lscotcherr -lesmumps -lgfortran -lquadmath"
++for mumps_try in \
++  "$MUMPS_LIBS" \
++  "$MUMPS_LIBS $MUMPS_EXTRA_LIBS" \
++  "$MUMPS_LIBS -lscotch -lscotcherr -lesmumps -lgfortran" \
++  "$MUMPS_LIBS -lscotch -lscotcherr -lesmumps"
++do
++  LIBS="$save_LIBS $mumps_try $LAPACK_LIBS $BLAS_LIBS $FCLIBS $PTHREAD_LIBS"
++  checkLIBS=$LIBS
++  AC_CHECK_FUNC($dmumps, [HAVE_MUMPS=yes; MUMPS_LIBS="$mumps_try"])
++  if test x"$HAVE_MUMPS" = xyes; then
++    break
++  fi
++done
+ LIBS="$save_LIBS"
+ 
+ if test x"$HAVE_MUMPS" != xyes; then
+--- a/debian/rules
++++ b/debian/rules
+@@ -33,7 +33,7 @@
+ 	DEB_CONFIGURE_EXTRA_FLAGS = --with-lapack="/usr/lib/$(DEB_HOST_MULTIARCH)/openblas-pthread/liblapack.a" --with-blas="/usr/lib/$(DEB_HOST_MULTIARCH)/openblas-pthread/libblas.a"
+ endif
+ 
+-MUMPS_LIBS="-ldmumps_seq -lsmumps_seq -lcmumps_seq -lzmumps_seq -lmumps_common_seq -lpord -lscotch -lesmumps -lgfortran -lquadmath"
++MUMPS_LIBS="-ldmumps_seq -lsmumps_seq -lcmumps_seq -lzmumps_seq -lmumps_common_seq -lpord -lscotch -lscotcherr -lesmumps -lgfortran -lquadmath"
+ # "/usr/lib/$(DEB_HOST_MULTIARCH)/libdmumps_seq.a /usr/lib/$(DEB_HOST_MULTIARCH)/libmumps_common_seq.a /usr/lib/$(DEB_HOST_MULTIARCH)/libmpiseq_seq.a /usr/lib/$(DEB_HOST_MULTIARCH)/libpord_seq.a -lscotch -lesmumps"
+ DEB_CONFIGURE_EXTRA_FLAGS += --with-mumps-libs=$(MUMPS_LIBS)
+ 

@@ -1,0 +1,36 @@
+--- a/ext/xxHash/xxh_x86dispatch.c
++++ b/ext/xxHash/xxh_x86dispatch.c
+@@ -48,12 +48,18 @@
+  * @{
+  */
+ 
++/* This file is an optional add-on that only makes sense on x86/x86_64.
++ * On any other target (e.g. aarch64) it is compiled to an empty
++ * translation unit so that build systems which glob the whole
++ * ext/xxHash directory keep working. */
++#if !(defined(__x86_64__) || defined(__i386__) || defined(_M_IX86) || defined(_M_X64))
++#  define XXH_X86DISPATCH_UNSUPPORTED_TARGET 1
++#endif
++
++#ifndef XXH_X86DISPATCH_UNSUPPORTED_TARGET
++
+ #if defined (__cplusplus)
+ extern "C" {
+-#endif
+-
+-#if !(defined(__x86_64__) || defined(__i386__) || defined(_M_IX86) || defined(_M_X64))
+-#  error "Dispatching is currently only supported on x86 and x86_64."
+ #endif
+ 
+ /*!
+@@ -768,3 +774,10 @@
+ }
+ #endif
+ /*! @} */
++
++#else /* XXH_X86DISPATCH_UNSUPPORTED_TARGET */
++
++/* Nothing to provide on non-x86 targets: the portable scalar
++ * implementation in xxhash.c is used instead. */
++
++#endif /* XXH_X86DISPATCH_UNSUPPORTED_TARGET */
