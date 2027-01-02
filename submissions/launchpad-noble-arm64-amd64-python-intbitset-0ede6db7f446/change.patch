@@ -1,0 +1,42 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,7 +4,8 @@
+ 	dh $@ --with python3,sphinxdoc --buildsystem=pybuild
+ 
+ override_dh_auto_build-indep:
+-	python3 setup.py build_sphinx
++	# Sphinx >= 7.1 dropped the setuptools build_sphinx command
++	PYTHONPATH=. python3 -m sphinx -b html docs docs/_build/html
+ 
+ execute_before_dh_auto_build:
+ 	# Rebuild intbitset.c for both arch:all/arch:any build
+--- a/docs/conf.py
++++ b/docs/conf.py
+@@ -54,7 +54,8 @@
+ # The short X.Y version.
+ 
+ # Get the version string. Cannot be done with import!
+-with open(os.path.join('..', 'intbitset', 'intbitset_version.py'), 'rt') as f:
++with open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
++                       '..', 'intbitset', 'intbitset_version.py'), 'rt') as f:
+     version = re.search(
+         '__version__\s*=\s*"(?P<version>.*)"\n',
+         f.read()
+@@ -102,7 +103,7 @@
+ 
+ # The theme to use for HTML and HTML Help pages.  See the documentation for
+ # a list of builtin themes.
+-html_theme = 'default'
++html_theme = 'alabaster'
+ 
+ # Theme options are theme-specific and customize the look and feel of a theme
+ # further.  For a list of options available for each theme, see the
+@@ -131,7 +132,7 @@
+ # Add any paths that contain custom static files (such as style sheets) here,
+ # relative to this directory. They are copied after the builtin static files,
+ # so a file named "default.css" will overwrite the builtin "default.css".
+-html_static_path = ['_static']
++html_static_path = ['_static'] if os.path.isdir('_static') else []
+ 
+ # If not '', a 'Last updated on:' timestamp is inserted at every page bottom,
+ # using the given strftime format.
