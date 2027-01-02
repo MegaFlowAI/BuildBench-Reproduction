@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,5 +2,10 @@
+ 
+ # DEB_ENABLE_TESTS = yes
+ 
++# GHC's dynamic objects cannot be linked with -Bsymbolic-functions under
++# ld.gold on x86_64 (R_X86_64_PC32 relocations against Haskell closures
++# would overflow at runtime), so strip it from the linker flags.
++export DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk

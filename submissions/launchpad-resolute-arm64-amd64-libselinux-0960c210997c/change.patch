@@ -1,0 +1,40 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -42,7 +42,12 @@
+ extra_make_args := ARCH=$(patsubst i%86,i386,$(DEB_HOST_GNU_CPU))
+ extra_make_args += USE_PCRE2=y
+ 
+-override_dh_auto_build: $(PY3VERSIONS:%=build-python-%) $(RUBY_VERSIONS:%=build-ruby-%) build-all
++# The python bindings are built and installed through setup.py/pip, which
++# always uses the shared "build/" directory in src/.  Running the per
++# interpreter targets in parallel makes them clobber each other (e.g.
++# "removing build/bdist.linux-<arch>/wheel"), so they must be serialized.
++override_dh_auto_build: build-all
++	$(MAKE) $(PY3VERSIONS:%=build-python-%) $(RUBY_VERSIONS:%=build-ruby-%)
+ 
+ build-all:
+ 	$(MAKE) all $(extra_make_args)
+@@ -55,8 +60,9 @@
+ 
+ destdir := '$(CURDIR)/debian/tmp'
+ 
+-override_dh_auto_install: $(PY3VERSIONS:%=install-python-%) \
+-                          $(RUBY_VERSIONS:%=install-ruby-%)
++override_dh_auto_install:
++	$(MAKE) $(PY3VERSIONS:%=install-python-%) \
++	        $(RUBY_VERSIONS:%=install-ruby-%)
+ 	$(MAKE) install $(extra_make_args) DESTDIR=$(destdir) \
+ 	  LIBDIR=$(libdir) \
+ 	  SHLIBDIR=$(libdir)
+@@ -74,8 +80,9 @@
+ execute_before_dh_installdeb-arch:
+ 	sed -e"s/#DEB_HOST_MULTIARCH#/$(DEB_HOST_MULTIARCH)/g" debian/libselinux1.triggers.in > debian/libselinux1.triggers
+ 
+-override_dh_auto_clean: $(PY3VERSIONS:%=clean-python-%) \
+-                        $(RUBY_VERSIONS:%=clean-ruby-%)
++override_dh_auto_clean:
++	$(MAKE) $(PY3VERSIONS:%=clean-python-%) \
++	        $(RUBY_VERSIONS:%=clean-ruby-%)
+ 	rm -f utils/getpolicyload
+ 	$(MAKE) distclean $(extra_make_args) PYTHON=true
+ 

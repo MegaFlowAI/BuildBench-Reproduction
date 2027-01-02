@@ -1,0 +1,74 @@
+--- a/src/bit_slicer.c
++++ b/src/bit_slicer.c
+@@ -311,6 +311,7 @@
+ 	unsigned char b1;	/* previous bit */
+ 	unsigned int bps;
+ 	unsigned int raw0sum;
++	unsigned int line_samples;
+ 
+ 	points_start = points;
+ 
+@@ -325,21 +326,39 @@
+ 	cl = 0;
+ 	b1 = 0;
+ 
+-	raw0sum = raw[0];
+-	for (m = bps; m < (bps << LP_AVG); m += bps) {
+-		raw0sum += raw[m];
++	/* Number of samples in one scan line, counted from the first
++	   sample the slicer may look at (raw_start + bs->skip).  The
++	   low-pass filter below reads LP_AVG samples ahead of the
++	   current position, so we must not run past the end of the
++	   line: the caller only guarantees samples_per_line samples. */
++	line_samples = bs->samples_per_line;
++	if (line_samples > bs->skip)
++		line_samples -= bs->skip;
++	else
++		line_samples = 0;
++
++	raw0sum = 0;
++	for (m = 0; m < (bps << LP_AVG); m += bps) {
++		if ((unsigned int) (m / bps) < line_samples)
++			raw0sum += raw[m];
+ 	}
+ 
+ 	i = bs->cri_samples;
+ 
+ 	for (;;) {
+ 		unsigned char b; /* current bit */
++		unsigned int ahead;
+ 
+ 		tr = bs->thresh >> bs->thresh_frac;
+ 		raw0 = raw0sum;
+-		raw0sum = raw0sum
+-			+ raw[bps << LP_AVG]
+-			- raw[0];
++
++		ahead = (unsigned int) ((raw - raw_start) / bps)
++			+ (1U << LP_AVG);
++		if (ahead < line_samples)
++			raw0sum += raw[bps << LP_AVG];
++		if ((unsigned int) ((raw - raw_start) / bps) < line_samples)
++			raw0sum -= raw[0];
++
+ 		raw += bps;
+ 		bs->thresh += (int)(raw0 - tr)
+ 			* (int) ABS ((int)(raw0sum - raw0));
+@@ -385,10 +404,13 @@
+ #define LP_SAMPLE(_kind)						\
+ do {									\
+ 	unsigned int ii = (i >> 8) * bps;				\
+-									\
+-	raw0 = raw[ii];							\
+-	for (m = bps; m < (bps << LP_AVG); m += bps)			\
+-		raw0 += raw[ii + m];					\
++	unsigned int _s = (i >> 8);					\
++									\
++	raw0 = 0;							\
++	for (m = 0; m < (bps << LP_AVG); m += bps) {			\
++		if (_s + (unsigned int) (m / bps) < line_samples)	\
++			raw0 += raw[ii + m];				\
++	}								\
+ 	if (unlikely (NULL != points)) {				\
+ 		points->kind = _kind;					\
+ 		points->index = (raw - raw_start)			\

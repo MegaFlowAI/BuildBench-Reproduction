@@ -1,0 +1,30 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -6,6 +6,18 @@
+ ifneq (,$(shell command -v nvcc))
+ export CC = cuda-gcc
+ export CXX = cuda-g++
++endif
++
++# CMake's enable_language(CUDA) (GLOO_USE_CUDA_TOOLKIT=ON) makes nvcc's
++# cudafe++ frontend parse the system headers.  On arm64 the glibc
++# bits/math-vector.h header uses SVE/vector types (__Float32x4_t,
++# __SVFloat32_t, ...) that cudafe++ does not know, so the CUDA compiler
++# identification fails.  Fall back to the legacy FindCUDA code path
++# (cuda_add_library) on architectures where that happens.
++ifeq ($(DEB_HOST_ARCH),arm64)
++GLOO_CUDA_TOOLKIT = OFF
++else
++GLOO_CUDA_TOOLKIT = ON
+ endif
+ 
+ %:
+@@ -23,7 +35,7 @@
+ 		-DUSE_MPI=ON \
+ 		-DUSE_LIBUV=OFF \
+ 		-DUSE_CUDA=ON \
+-        -DGLOO_USE_CUDA_TOOLKIT=ON \
++        -DGLOO_USE_CUDA_TOOLKIT=$(GLOO_CUDA_TOOLKIT) \
+ 		-DUSE_NCCL=ON \
+ 		-DUSE_ROCM=OFF \
+ 		-DUSE_RCCL=OFF \

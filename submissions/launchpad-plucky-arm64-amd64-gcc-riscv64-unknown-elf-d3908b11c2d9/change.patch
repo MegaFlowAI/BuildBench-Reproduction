@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -31,7 +31,10 @@
+ src_dir=$(upstream_dir)
+ build_dir=build
+ 
+-export DEB_BUILD_MAINT_OPTIONS=hardening=+all,-format
++# -cf-protection: the build compiler's hardening flags leak into the flags
++# used to run the freshly built cross cc1 (selftest / -dM macro list), and
++# the riscv64-unknown-elf target does not support -fcf-protection.
++export DEB_BUILD_MAINT_OPTIONS=hardening=+all,-format,-cf-protection
+ ifeq ($(DEB_BUILD_ARCH),mips64el)
+ export DEB_CFLAGS_APPEND=-mxgot
+ export DEB_CXXFLAGS_APPEND=-mxgot

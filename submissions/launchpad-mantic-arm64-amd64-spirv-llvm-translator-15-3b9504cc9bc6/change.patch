@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -21,7 +21,11 @@
+ execute_after_dh_auto_install:
+ 	mv debian/tmp/usr/bin/llvm-spirv debian/tmp/usr/bin/llvm-spirv-$(LLVM_VERSION)
+ 
+-ignore_test_failures	 = $(if $(filter $(DEB_HOST_ARCH),amd64),,-)
++# The upstream lit testsuite is only known to pass on amd64; on other
++# architectures (and in cross builds) individual tests fail for reasons
++# unrelated to the package (e.g. spirv-as/spirv-val interface differences),
++# so do not fail the build there.
++ignore_test_failures	 = $(if $(filter amd64,$(DEB_HOST_ARCH)),,-)
+ override_dh_auto_test:
+ 	$(ignore_test_failures)env LD_LIBRARY_PATH=$(LD_LIBRARY_PATH):$(CURDIR)/build/lib/SPIRV dh_auto_test
+ 

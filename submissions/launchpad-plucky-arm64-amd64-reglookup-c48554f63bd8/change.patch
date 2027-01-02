@@ -1,0 +1,55 @@
+--- a/SConstruct
++++ b/SConstruct
+@@ -10,9 +10,13 @@
+ # package build, instead relying on CFLAGS/LDFLAGS to specify them when appropriate?
+ cflags = '-std=gnu99 -pedantic -Wall -Werror=format-security -D_FILE_OFFSET_BITS=64 -fvisibility=hidden'
+ cflags += ' -DREGFI_VERSION=\'"%s"\' ' % REGFI_VERSION
+-cflags += os.environ.get('CFLAGS','-fPIE -pie -fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2')
++cflags += os.environ.get('CFLAGS','-fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2')
+ 
+-linkflags = "-fPIE -pie " + os.environ.get('LDFLAGS','-z relro -z now')
++# PIE is only appropriate for the executables, never for the shared library.
++pie_cflags = '-fPIE'
++pie_linkflags = '-fPIE -pie '
++
++linkflags = os.environ.get('LDFLAGS','-z relro -z now')
+ 
+ lib_src = ['lib/regfi.c',
+            'lib/winsec.c',
+@@ -33,12 +37,18 @@
+ # Libraries
+ libregfi_static = env.Library(lib_src)
+ libregfi = env.SharedLibrary(lib_src, LIBS=['m','pthread', 'talloc'], 
+-                             SHLIBVERSION=ABI_VERSION)
++                             SHLIBVERSION=ABI_VERSION,
++                             CFLAGS=cflags + ' -fPIC',
++                             LINKFLAGS=linkflags)
+ 
+ 
+ # Executables
+-reglookup = env.Program(['src/reglookup.c'])
+-reglookup_recover = env.Program(['src/reglookup-recover.c'])
++reglookup = env.Program(['src/reglookup.c'],
++                        CFLAGS=cflags + ' ' + pie_cflags,
++                        LINKFLAGS=pie_linkflags + linkflags)
++reglookup_recover = env.Program(['src/reglookup-recover.c'],
++                                CFLAGS=cflags + ' ' + pie_cflags,
++                                LINKFLAGS=pie_linkflags + linkflags)
+ 
+ 
+ # Documentation
+--- a/debian/patches/fix-install.patch
++++ b/debian/patches/fix-install.patch
+@@ -7,10 +7,10 @@
+ +++ b/SConstruct
+ @@ -12,7 +12,7 @@
+  cflags += ' -DREGFI_VERSION=\'"%s"\' ' % REGFI_VERSION
+- cflags += os.environ.get('CFLAGS','-fPIE -pie -fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2')
++ cflags += os.environ.get('CFLAGS','-fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2')
+  
+ -linkflags = "-fPIC " + os.environ.get('LDFLAGS',"-Wl,-z,relro,-z,now")
+-+linkflags = "-fPIE -pie " + os.environ.get('LDFLAGS','-z relro -z now')
+++linkflags = os.environ.get('LDFLAGS','-z relro -z now')
+  
+  lib_src = ['lib/regfi.c',
+             'lib/winsec.c',

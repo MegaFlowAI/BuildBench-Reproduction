@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -13,6 +13,9 @@
+ endif
+ export DEB_LDFLAGS_MAINT_APPEND=-Wl,-Bsymbolic-functions
+ export DEB_BUILD_MAINT_OPTIONS=hardening=-all,+format,+relro
++# dpkg-buildflags may emit -fno-cf-protection (hardening=+cf-protection
++# negation) which is not understood by the compiler used here.
++export DEB_CFLAGS_MAINT_STRIP=-fno-cf-protection
+ 
+ %:
+ 	dh  $@  --with movetousr

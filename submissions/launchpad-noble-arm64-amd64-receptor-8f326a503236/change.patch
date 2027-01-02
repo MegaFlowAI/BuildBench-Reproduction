@@ -1,0 +1,49 @@
+--- a/pkg/netceptor/ping_test.go
++++ b/pkg/netceptor/ping_test.go
+@@ -64,6 +64,7 @@
+ 	mockNetceptor := args[0].(*mock_netceptor.MockNetcForPing)
+ 	mockPacketConn := args[1].(*mock_netceptor.MockPacketConner)
+ 	testCase := args[2].(pingTestCaseStruct)
++	t := args[3].(*testing.T)
+ 
+ 	testExpects := map[string]func(){
+ 		"ListenPacketReturn": func() {
+@@ -76,7 +77,14 @@
+ 			mockPacketConn.EXPECT().WriteTo(gomock.Any(), gomock.Any()).Return(testCase.returnWriteTo.packetLen, testCase.returnWriteTo.err).Times(testCase.returnWriteTo.times)
+ 		},
+ 		"ReadFromReturn": func() {
+-			mockPacketConn.EXPECT().ReadFrom(gomock.Any()).Return(0, testCase.returnReadFrom.address, testCase.returnReadFrom.err).MaxTimes(testCase.returnReadFrom.times)
++			// Block until the result has been handed to SendPing's select, so
++			// that the read result is never racing against the context/timeout
++			// cases of that select.
++			mockPacketConn.EXPECT().ReadFrom(gomock.Any()).DoAndReturn(func([]byte) (int, net.Addr, error) {
++				time.Sleep(time.Millisecond * 100)
++
++				return 0, testCase.returnReadFrom.address, testCase.returnReadFrom.err
++			}).MaxTimes(testCase.returnReadFrom.times)
+ 		},
+ 		"ReadFromDo": func() {
+ 			mockPacketConn.EXPECT().ReadFrom(gomock.Any()).Do(func([]byte) {
+@@ -91,7 +99,12 @@
+ 			}).MaxTimes(testCase.returnReadFrom.times)
+ 		},
+ 		"ContextReturn": func() {
+-			mockNetceptor.EXPECT().Context().Return(testCase.returnContext.ctx).MaxTimes(testCase.returnContext.times)
++			// Return a context that is only cancelled once the test case is
++			// over, so that the "netceptor shutdown" case of SendPing's select
++			// cannot win the race against the read result.
++			ctx, cancel := context.WithCancel(testCase.returnContext.ctx)
++			t.Cleanup(cancel)
++			mockNetceptor.EXPECT().Context().Return(ctx).MaxTimes(testCase.returnContext.times)
+ 		},
+ 		"ContextDoAndReturn": func() {
+ 			mockNetceptor.EXPECT().Context().DoAndReturn(func() context.Context {
+@@ -308,7 +321,7 @@
+ 	for _, testCase := range pingTestCases {
+ 		ctx := context.Background()
+ 		t.Run(testCase.name, func(t *testing.T) {
+-			testCase.setupTestExpects(mockNetceptor, mockPacketConn, testCase)
++			testCase.setupTestExpects(mockNetceptor, mockPacketConn, testCase, t)
+ 			if testCase.name == "NetceptorShutdown Error" {
+ 				time.Sleep(time.Second * 1)
+ 			}

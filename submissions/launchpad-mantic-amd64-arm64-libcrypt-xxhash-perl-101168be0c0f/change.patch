@@ -1,0 +1,40 @@
+--- a/Build.PL
++++ b/Build.PL
+@@ -23,7 +23,9 @@
+ 	},
+     needs_compiler => 1,
+     include_dirs   => ['.', 'src', 'ext/xxHash'], # ext/xxHash/tests/collisions/allcodecs
+-    c_source       => ['.', 'src'],
++    # ext/xxHash/xxh_x86dispatch.c is x86-only (it #errors out elsewhere),
++    # so it must not be picked up by the directory scan on other arches.
++    c_source       => ['.', 'src', 'ext/xxHash/xxhash.c'],
+     xs_files       => {
+         './xs/xxHash.xs' => './lib/Crypt/xxHash.xs' 
+     },
+--- a/ext/xxHash/xxh_x86dispatch.c
++++ b/ext/xxHash/xxh_x86dispatch.c
+@@ -48,12 +48,14 @@
+  * @{
+  */
+ 
++#if !(defined(__x86_64__) || defined(__i386__) || defined(_M_IX86) || defined(_M_X64))
++/* Dispatching is only supported on x86 and x86_64.  On any other
++ * architecture this file intentionally provides no symbols, so that
++ * build systems which glob the whole directory still compile cleanly. */
++#else
++
+ #if defined (__cplusplus)
+ extern "C" {
+-#endif
+-
+-#if !(defined(__x86_64__) || defined(__i386__) || defined(_M_IX86) || defined(_M_X64))
+-#  error "Dispatching is currently only supported on x86 and x86_64."
+ #endif
+ 
+ /*!
+@@ -768,3 +770,5 @@
+ }
+ #endif
+ /*! @} */
++
++#endif /* x86 / x86_64 only */

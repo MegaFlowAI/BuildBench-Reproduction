@@ -1,0 +1,45 @@
+--- a/src/2geom/ellipse.cpp
++++ b/src/2geom/ellipse.cpp
+@@ -633,12 +633,23 @@
+     /// Discriminant within this radius of 0 will be considered zero.
+     static Coord const discriminant_precision = 1e-10;
+ 
++    // The discriminant of the degenerate conic is a difference of products of
++    // coefficients, so its rounding error scales with the magnitude of those
++    // products. Using a purely absolute tolerance makes the test fail on
++    // platforms where the rounding of the cubic root differs slightly (e.g.
++    // aarch64), rejecting a valid degenerate conic and reporting no
++    // intersections at all. Scale the tolerance with the terms involved.
++    auto const discriminant_tolerance = [&](Coord aa, Coord bb, Coord cc) {
++        Coord const scale = sqr(bb) + 4 * std::fabs(aa * cc);
++        return std::max(discriminant_precision, 1e-12 * scale);
++    };
++
+     for (Coord candidate_mu : mus) {
+         Coord const aa = std::fma(candidate_mu, A, a);
+         Coord const bb = std::fma(candidate_mu, B, b);
+         Coord const cc = std::fma(candidate_mu, C, c);
+         Coord const delta = sqr(bb) - 4*aa*cc;
+-        if (delta < -discriminant_precision) {
++        if (delta < -discriminant_tolerance(aa, bb, cc)) {
+             continue;
+         }
+         mu = candidate_mu;
+@@ -654,8 +665,16 @@
+     std::array<double, 6> degen = {std::fma(mu, A, a), std::fma(mu, B, b), std::fma(mu, C, c),
+                                    std::fma(mu, D, d), std::fma(mu, E, e), std::fma(mu, F, f)};
+     rescale_homogenous(degen);
++    // Likewise, the tolerance used to decide whether the degenerate conic is
++    // reducible to a pair of lines must scale with the magnitude of the
++    // (rescaled) coefficients, otherwise a slightly perturbed but perfectly
++    // valid pair of lines is rejected.
++    Coord const degen_scale = std::max({std::fabs(degen[0]), std::fabs(degen[1]),
++                                        std::fabs(degen[2]), std::fabs(degen[3]),
++                                        std::fabs(degen[4]), std::fabs(degen[5])});
++    Coord const degen_precision = std::max(discriminant_precision, 1e-12 * degen_scale);
+     auto const lines = xAx(degen[0], degen[1], degen[2],
+-                           degen[3], degen[4], degen[5]).decompose_df(discriminant_precision);
++                           degen[3], degen[4], degen[5]).decompose_df(degen_precision);
+ 
+     // intersect with the obtained lines and report intersections
+     std::vector<ShapeIntersection> result;

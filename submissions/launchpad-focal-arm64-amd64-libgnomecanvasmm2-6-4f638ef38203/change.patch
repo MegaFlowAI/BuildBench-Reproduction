@@ -1,0 +1,21 @@
+--- a/debian/control
++++ b/debian/control
+@@ -9,6 +9,7 @@
+                libgnomecanvas2-dev (>= 2.6.0),
+                libgtkmm-2.4-dev (>= 2.4.0),
+                doxygen,
++               graphviz,
+                dh-autoreconf
+ Standards-Version: 3.8.1
+ 
+--- a/debian/rules
++++ b/debian/rules
+@@ -21,7 +21,7 @@
+ 
+ build/$(DOC_PKG)::
+ 	$(MAKE) -C docs/reference
+-	find docs/reference/html -name '*.md5' -print0 | xargs -0 rm -v
++	find docs/reference/html -name '*.md5' -print0 | xargs -0 -r rm -v
+ 
+ install/$(DOC_PKG)::
+ 	$(MAKE) -C examples clean

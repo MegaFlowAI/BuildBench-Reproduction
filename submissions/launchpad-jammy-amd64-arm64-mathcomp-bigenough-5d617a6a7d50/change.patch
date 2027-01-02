@@ -1,0 +1,71 @@
+--- a/debian/control
++++ b/debian/control
+@@ -5,10 +5,11 @@
+ Priority: optional
+ Standards-Version: 4.6.0
+ Rules-Requires-Root: no
+-Build-Depends: coq,
++Build-Depends: coq (>= 8.10),
++               coq (<< 8.15~),
+                debhelper-compat (= 13),
+                dh-ocaml,
+-               libcoq-mathcomp-ssreflect,
++               libcoq-mathcomp-ssreflect (>= 1.6),
+                ocaml-dune
+ Vcs-Browser: https://salsa.debian.org/ocaml-team/mathcomp-bigenough
+ Vcs-Git: https://salsa.debian.org/ocaml-team/mathcomp-bigenough.git
+@@ -16,7 +17,7 @@
+ 
+ Package: libcoq-mathcomp-bigenough
+ Architecture: any
+-Depends: coq, libcoq-mathcomp-ssreflect, ${misc:Depends}
++Depends: coq (>= 8.10), coq (<< 8.15~), libcoq-mathcomp-ssreflect (>= 1.6), ${misc:Depends}
+ Provides: ${ocaml:Provides}
+ Suggests: ocaml-findlib
+ Description: epsilon - N reasoning for Mathematical Components
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,13 +3,41 @@
+ include /usr/share/dpkg/pkg-info.mk
+ include /usr/share/ocaml/ocamlvars.mk
+ 
++# Coq .vo files embed a digest of the libraries they depend on, so a
++# pre-compiled library (here mathcomp.ssreflect) is only usable with the
++# exact Coq version it was compiled with.  When the installed .vo files do
++# not match the Coq of this build environment, rebuild the dependency from
++# source in a private directory and put it first on the load path.
++COQ_USERCONTRIB := $(shell coqc -where 2>/dev/null)/user-contrib
++SSREFLECT_VO := $(COQ_USERCONTRIB)/mathcomp/ssreflect/ssreflect.vo
++SSREFLECT_SRC := /usr/src/mathcomp-ssreflect
++SSREFLECT_LOCAL := $(CURDIR)/debian/coq-local
++SSREFLECT_FLAGS := -Q $(SSREFLECT_LOCAL)/mathcomp mathcomp
++
+ %:
+ 	dh $@ --with ocaml
+ 
+ override_dh_auto_build:
+-	make
++	@echo 'From mathcomp Require Import ssreflect.' > debian/coq-abi-check.v; \
++	if [ -f "$(SSREFLECT_VO)" ] && coqc -Q "$(COQ_USERCONTRIB)" '' \
++	      -R "$(COQ_USERCONTRIB)/mathcomp" mathcomp debian/coq-abi-check.v >/dev/null 2>&1; then \
++	  echo "Installed mathcomp.ssreflect is usable with this Coq"; \
++	elif [ -d "$(SSREFLECT_SRC)" ]; then \
++	  echo "Installed mathcomp.ssreflect is incompatible with this Coq, rebuilding it locally"; \
++	  rm -rf "$(SSREFLECT_LOCAL)"; \
++	  mkdir -p "$(SSREFLECT_LOCAL)"; \
++	  cp -a "$(SSREFLECT_SRC)/." "$(SSREFLECT_LOCAL)/"; \
++	  $(MAKE) -C "$(SSREFLECT_LOCAL)/mathcomp/ssreflect" COQEXTRAFLAGS="$(SSREFLECT_FLAGS)" || \
++	    $(MAKE) -C "$(SSREFLECT_LOCAL)" COQEXTRAFLAGS="$(SSREFLECT_FLAGS)"; \
++	fi; \
++	rm -f debian/coq-abi-check.v debian/coq-abi-check.vo debian/coq-abi-check.glob debian/coq-abi-check.vok debian/coq-abi-check.vos
++	COQEXTRAFLAGS="$(SSREFLECT_FLAGS)" make
+ 	dune build
+ 
+ override_dh_auto_install:
+-	make install DESTDIR=$(CURDIR)/debian/tmp
++	COQEXTRAFLAGS="$(SSREFLECT_FLAGS)" make install DESTDIR=$(CURDIR)/debian/tmp
+ 	dune install --destdir $(CURDIR)/debian/tmp
++
++override_dh_auto_clean:
++	dh_auto_clean
++	rm -rf "$(SSREFLECT_LOCAL)"

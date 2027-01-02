@@ -1,0 +1,35 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,6 +4,10 @@
+ 
+ SHELL := /bin/sh
+ CC = gcc
++
++# The version string compiled into the binary is only marked as the Debian
++# build when -DDEBIAN is passed to the compiler.
++CONFIGURE_FLAGS = CFLAGS="-g -O2 -DDEBIAN"
+ 
+ VERSION=$(shell dpkg-parsechangelog 2>/dev/null | perl -ne 'print "$$1_DEB" if /^Version:\s+(.*)/')
+ 
+@@ -39,6 +43,11 @@
+ build: build-stamp
+ build-stamp:
+ 	dh_testdir
++	# Configure and build the program first, so that the version check below
++	# has a freshly built binary to inspect.
++	[ -x ./configure ] || autoconf
++	[ -s Makefile ] || ./configure $(CONFIGURE_FLAGS)
++	$(MAKE) tmpreaper
+ 	./tmpreaper -h 2>&1 | grep 'tmpreaper -- Version: '$(debian_version)-DEB || (echo "You forgot to fix the VERSION in configure.ac!"; exit 1)
+ 	touch build-stamp
+ 
+@@ -80,8 +89,7 @@
+ 
+ binary: binary-arch
+ 
+-build-arch:
+-	CFLAGS="-DDEBIAN" dh build-arch
++build-arch: build-stamp
+ 
+ %:
+ 	dh $@

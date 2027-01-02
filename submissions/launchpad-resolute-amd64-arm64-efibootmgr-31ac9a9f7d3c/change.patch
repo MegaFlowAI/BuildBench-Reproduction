@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,8 +5,12 @@
+ export DH_VERBOSE=1
+ export DH_OPTIONS=-v
+ 
+-ifeq ($(DEB_TARGET_ARCH),arm64)
+-        DEB_LDFLAGS_MAINT_APPEND=-Wl,-z,gcs-report-dynamic=none
++# On arm64 the toolchain enables -z gcs by default; some shared libraries
++# (e.g. libpopt) still lack the GCS property note, which makes ld emit a
++# warning that upstream's -Wl,--fatal-warnings turns into a hard error.
++# Downgrade that specific diagnostic for arm64 builds only.
++ifeq ($(DEB_HOST_ARCH),arm64)
++        DEB_LDFLAGS_MAINT_APPEND=-Wl,-z,gcs-report=none
+ endif
+ 
+ EFIDIR ?= $(shell dpkg-vendor --query vendor | awk '{ print tolower($$0) }')

@@ -1,0 +1,17 @@
+--- a/Makefile
++++ b/Makefile
+@@ -109,7 +109,13 @@
+ # compiler to chill
+ mrgingham_pywrap.o: CFLAGS += -Wno-cast-function-type
+ 
+-mrgingham_pywrap.o: CCXXFLAGS += $(PY_MRBUILD_CFLAGS)
++# The python wrapper includes <numpy/arrayobject.h>, so the numpy include
++# directory must be on the search path. mrbuild's PY_MRBUILD_CFLAGS does not
++# always provide it, so ask the python interpreter that we are building
++# against for it explicitly.
++PY_NUMPY_CFLAGS := $(shell python$(PYTHON_VERSION_FOR_EXTENSIONS) -c 'import numpy; print("-I" + numpy.get_include())' 2>/dev/null)
++
++mrgingham_pywrap.o: CCXXFLAGS += $(PY_MRBUILD_CFLAGS) $(PY_NUMPY_CFLAGS)
+ mrgingham_pywrap_cplusplus_bridge.o: CCXXFLAGS += -fPIC
+ mrgingham_pywrap.o: $(addsuffix .h,$(wildcard *.docstring))
+ 

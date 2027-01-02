@@ -1,0 +1,27 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -113,6 +113,24 @@
+     )
+ endif()
+ 
++# Clang's generated headers (e.g. AttrTokenKinds.inc) are not valid
++# preprocessor input for GCC: the KEYWORD_ATTRIBUTE macro pastes "kw_"
++# onto tokens such as "[" and onto keywords that are only defined for
++# some targets (e.g. __arm_streaming), which GCC rejects.  Build the
++# sources with the Clang compiler matching the Clang/LLVM libraries we
++# link against instead of the default host compiler.
++if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
++  find_program(CASTXML_CLANG_COMPILER
++    NAMES clang-${LLVM_VERSION_MAJOR} clang
++    HINTS "${LLVM_TOOLS_BINARY_DIR}"
++    )
++  if(CASTXML_CLANG_COMPILER)
++    message(STATUS "Using Clang compiler: ${CASTXML_CLANG_COMPILER}")
++    set(CMAKE_CXX_COMPILER "${CASTXML_CLANG_COMPILER}")
++    set(CMAKE_C_COMPILER "${CASTXML_CLANG_COMPILER}")
++  endif()
++endif()
++
+ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+   if(NOT LLVM_ENABLE_EH)
+     set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fno-exceptions")

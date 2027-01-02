@@ -1,0 +1,98 @@
+--- a/io_cpu.h
++++ b/io_cpu.h
+@@ -1,10 +1,26 @@
+ #if !defined(__io_cpu_h__)
+ #define	__io_cpu_h__
+ 
++/*
++ * Direct port I/O (inb/outb and iopl()) is only available on x86.
++ * On other architectures there is no <sys/io.h> and no such
++ * instructions, so the access routines below are stubbed out and
++ * report failure instead of breaking the build.
++ */
++#if !defined(__aarch64__) && !defined(__arm64__)
++#define XMBMON_HAVE_PORT_IO 1
++#endif
++
+ #ifdef LINUX				/* LINUX */
++#ifdef XMBMON_HAVE_PORT_IO
+ #include <sys/io.h>
+ #define   SET_IOPL()	iopl(3)
+ #define RESET_IOPL()	iopl(0)
++#else
++/* No port I/O on this architecture: pretend the operation failed. */
++#define   SET_IOPL()	(-1)
++#define RESET_IOPL()	do { } while (0)
++#endif
+ 
+ #elif defined(__svr4__)		/* Solaris for x86 */
+ #include <sys/sysi86.h>
+@@ -33,6 +49,8 @@
+ /*
+  * These assume GCC is being used with GAS.
+  */
++
++#ifdef XMBMON_HAVE_PORT_IO
+ 
+ static __inline__ unsigned char
+ my_inb(unsigned short port)
+@@ -76,6 +94,59 @@
+ 	__asm__ __volatile__("outl %0,%1" : : "a" (val), "d" (port));
+ }
+ 
++#else	/* ! XMBMON_HAVE_PORT_IO */
++
++/*
++ * No port I/O instructions on this architecture.  The hardware monitor
++ * chips can only be reached through the x86 I/O ports, so every access
++ * reports "no device" (0xff for reads, as a floating bus would) and the
++ * probe code concludes that no supported chip is present.
++ */
++
++static __inline__ unsigned char
++my_inb(unsigned short port)
++{
++	(void)port;
++	return 0xff;
++}
++
++static __inline__ unsigned short
++my_inw(unsigned short port)
++{
++	(void)port;
++	return 0xffff;
++}
++
++static __inline__ unsigned int
++my_inl(unsigned short port)
++{
++	(void)port;
++	return 0xffffffffU;
++}
++
++static __inline__ void
++my_outb(unsigned short port, unsigned char val)
++{
++	(void)port;
++	(void)val;
++}
++
++static __inline__ void
++my_outw(unsigned short port, unsigned short val)
++{
++	(void)port;
++	(void)val;
++}
++
++static __inline__ void
++my_outl(unsigned short port, unsigned int val)
++{
++	(void)port;
++	(void)val;
++}
++
++#endif	/* XMBMON_HAVE_PORT_IO */
++
+ #define INb(x)	my_inb((x))
+ #define INw(x)	my_inw((x))
+ #define INl(x)	my_inl((x))

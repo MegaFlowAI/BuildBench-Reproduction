@@ -1,0 +1,125 @@
+--- a/SConstruct
++++ b/SConstruct
+@@ -10,9 +10,16 @@
+ # package build, instead relying on CFLAGS/LDFLAGS to specify them when appropriate?
+ cflags = '-std=gnu99 -pedantic -Wall -Werror=format-security -D_FILE_OFFSET_BITS=64 -fvisibility=hidden'
+ cflags += ' -DREGFI_VERSION=\'"%s"\' ' % REGFI_VERSION
+-cflags += '-fPIE ' + os.environ.get('CFLAGS','-fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2')
++cflags += os.environ.get('CFLAGS','-fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2')
+ 
+-linkflags = '-fPIE -pie ' + os.environ.get('LDFLAGS','-z relro -z now')
++# Shared library objects must be position independent (-fPIC); the executables
++# are built as PIE.  Keep the two flag sets separate so that PIE flags never
++# leak into the shared library build (which breaks the LTO link of libregfi).
++picflags = cflags + ' -fPIC'
++pief = cflags + ' -fPIE'
++
++linkflags = os.environ.get('LDFLAGS','-z relro -z now')
++pie_linkflags = '-fPIE -pie ' + linkflags
+ 
+ lib_src = ['lib/regfi.c',
+            'lib/winsec.c',
+@@ -31,14 +38,17 @@
+ 
+ 
+ # Libraries
+-libregfi_static = env.Library(lib_src)
+-libregfi = env.SharedLibrary(lib_src, LIBS=['m','pthread', 'talloc'], 
++libregfi_static = env.Library(lib_src, CFLAGS=picflags)
++libregfi = env.SharedLibrary(lib_src, LIBS=['m','pthread', 'talloc'],
++                             CFLAGS=picflags,
++                             LINKFLAGS=linkflags,
+                              SHLIBVERSION=ABI_VERSION)
+ 
+ 
+ # Executables
+-reglookup = env.Program(['src/reglookup.c'])
+-reglookup_recover = env.Program(['src/reglookup-recover.c'])
++reglookup = env.Program(['src/reglookup.c'], CFLAGS=pief, LINKFLAGS=pie_linkflags)
++reglookup_recover = env.Program(['src/reglookup-recover.c'], CFLAGS=pief,
++                                LINKFLAGS=pie_linkflags)
+ 
+ 
+ # Documentation
+--- a/debian/patches/fix-install.patch
++++ b/debian/patches/fix-install.patch
+@@ -7,19 +7,26 @@
+ Last-Update: 2025-10-07
+ --- a/SConstruct
+ +++ b/SConstruct
+-@@ -10,9 +10,9 @@
++@@ -10,9 +10,16 @@
+  # package build, instead relying on CFLAGS/LDFLAGS to specify them when appropriate?
+  cflags = '-std=gnu99 -pedantic -Wall -Werror=format-security -D_FILE_OFFSET_BITS=64 -fvisibility=hidden'
+  cflags += ' -DREGFI_VERSION=\'"%s"\' ' % REGFI_VERSION
+ -cflags += os.environ.get('CFLAGS','-fPIE -pie -fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2')
+-+cflags += '-fPIE ' + os.environ.get('CFLAGS','-fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2')
+++cflags += os.environ.get('CFLAGS','-fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2')
+  
+ -linkflags = "-fPIC " + os.environ.get('LDFLAGS',"-Wl,-z,relro,-z,now")
+-+linkflags = '-fPIE -pie ' + os.environ.get('LDFLAGS','-z relro -z now')
+++# Shared library objects must be position independent (-fPIC); the executables
+++# are built as PIE.  Keep the two flag sets separate so that PIE flags never
+++# leak into the shared library build (which breaks the LTO link of libregfi).
+++picflags = cflags + ' -fPIC'
+++pief = cflags + ' -fPIE'
+++
+++linkflags = os.environ.get('LDFLAGS','-z relro -z now')
+++pie_linkflags = '-fPIE -pie ' + linkflags
+  
+  lib_src = ['lib/regfi.c',
+             'lib/winsec.c',
+-@@ -25,8 +25,8 @@
++@@ -25,8 +31,8 @@
+                    CC=cc,
+                    CFLAGS=cflags,
+                    LINKFLAGS=linkflags,
+@@ -30,7 +37,29 @@
+                    LIBS=['m', 'pthread', 'regfi', 'talloc'])
+  
+  
+-@@ -63,7 +63,6 @@
++@@ -33,12 +40,14 @@
++ 
++ 
++ # Libraries
++-libregfi_static = env.Library(lib_src)
++-libregfi = env.SharedLibrary(lib_src, LIBS=['m','pthread', 'talloc'], 
+++libregfi_static = env.Library(lib_src, CFLAGS=picflags)
+++libregfi = env.SharedLibrary(lib_src, LIBS=['m','pthread', 'talloc'],
+++                             CFLAGS=picflags,
+++                             LINKFLAGS=linkflags,
++                              SHLIBVERSION=ABI_VERSION)
++ 
++ 
++ # Executables
++-reglookup = env.Program(['src/reglookup.c'])
++-reglookup_recover = env.Program(['src/reglookup-recover.c'])
+++reglookup = env.Program(['src/reglookup.c'], CFLAGS=pief, LINKFLAGS=pie_linkflags)
+++reglookup_recover = env.Program(['src/reglookup-recover.c'], CFLAGS=pief,
+++                                LINKFLAGS=pie_linkflags)
++ 
++ 
++ # Documentation
++@@ -69,7 +77,6 @@
+  mandir     = os.environ.get('MANDIR', prefix + 'man')
+  
+  install_bin = [destdir + bindir, destdir + mandir]
+@@ -38,7 +67,7 @@
+  
+  env.Install(destdir+bindir, [reglookup, reglookup_recover, 'bin/reglookup-timeline'])
+  libinstall = env.InstallVersionedLib(destdir+libdir, [libregfi, libregfi_static], SHLIBVERSION=ABI_VERSION)
+-@@ -99,7 +98,7 @@
++@@ -105,7 +112,7 @@
+                            Glob('python/pyregfi/*.py')+['doc/devel/Doxyfile.pyregfi', regfi_doc],
+                            'doxygen doc/devel/Doxyfile.pyregfi')
+  
+@@ -47,7 +76,7 @@
+  
+  # User Friendly Targets
+  env.Alias('libregfi', libregfi)
+-@@ -109,7 +108,6 @@
++@@ -115,7 +122,6 @@
+  env.Alias('doc', [man_reglookup,man_reglookup_recover,man_reglookup_timeline])
+  env.Alias('doc-devel', [regfi_doc, pyregfi_doc])
+  env.Alias('install_bin', install_bin)

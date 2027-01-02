@@ -1,0 +1,16 @@
+--- a/Makefile
++++ b/Makefile
+@@ -4,6 +4,13 @@
+ 
+ SRCS = $(wildcard src/libinsane/*.c)
+ HEADERS = $(wildcard include/libinsane/*.h)
++
++# NOTE: "build", "check" and "test" all drive the same Meson build directory
++# (build/). They must therefore never run concurrently: two ninja processes
++# writing the same object files at the same time produce truncated objects
++# ("file not recognized: file truncated") when the package is built with
++# "make -jN" (as dh_auto_build does). Serialize them explicitly.
++.NOTPARALLEL:
+ 
+ all: build check test
+ 

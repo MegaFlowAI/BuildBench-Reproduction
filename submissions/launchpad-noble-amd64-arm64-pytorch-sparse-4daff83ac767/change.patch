@@ -1,0 +1,19 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,6 +5,16 @@
+ #export DH_VERBOSE = 1
+ 
+ export PYBUILD_NAME = torch-sparse
++
++# python3-torch only provides its compiled extensions (torch._C) for the
++# default Python 3 interpreter, so build and test with that one only.
++export PYBUILD_INTERPRETERS = python3
++export PYBUILD_DEFAULT = test
++
++# setup.py imports torch at module level, which is unavailable for
++# non-default interpreters; cleaning does not need it.
++export PYBUILD_CLEAN_ARGS = --name torch_sparse --version 0.6.18
++export PYBUILD_CLEAN = true
+ 
+ %:
+ 	dh $@ --buildsystem=pybuild
