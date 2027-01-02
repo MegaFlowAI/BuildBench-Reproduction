@@ -1,0 +1,41 @@
+--- a/SConstruct
++++ b/SConstruct
+@@ -10,9 +10,9 @@
+ # package build, instead relying on CFLAGS/LDFLAGS to specify them when appropriate?
+ cflags = '-std=gnu99 -pedantic -Wall -Werror=format-security -D_FILE_OFFSET_BITS=64 -fvisibility=hidden'
+ cflags += ' -DREGFI_VERSION=\'"%s"\' ' % REGFI_VERSION
+-cflags += '-fPIE ' + os.environ.get('CFLAGS','-fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2')
++cflags += os.environ.get('CFLAGS','-fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2')
+ 
+-linkflags = '-fPIE -pie ' + os.environ.get('LDFLAGS','-z relro -z now')
++linkflags = os.environ.get('LDFLAGS','-Wl,-z,relro,-z,now')
+ 
+ lib_src = ['lib/regfi.c',
+            'lib/winsec.c',
+@@ -31,14 +31,23 @@
+ 
+ 
+ # Libraries
++# The shared library must be compiled with -fPIC and linked without -pie;
++# PIE is only appropriate for the executables below.
++libenv = env.Clone()
++libenv.Append(CFLAGS=['-fPIC'])
++libenv.Replace(LINKFLAGS=[f for f in linkflags.split() if f not in ('-fPIE', '-pie')])
++
+ libregfi_static = env.Library(lib_src)
+-libregfi = env.SharedLibrary(lib_src, LIBS=['m','pthread', 'talloc'], 
++libregfi = libenv.SharedLibrary(lib_src, LIBS=['m','pthread', 'talloc'], 
+                              SHLIBVERSION=ABI_VERSION)
+ 
+ 
+ # Executables
+-reglookup = env.Program(['src/reglookup.c'])
+-reglookup_recover = env.Program(['src/reglookup-recover.c'])
++exeenv = env.Clone()
++exeenv.Append(CFLAGS=['-fPIE'])
++exeenv.Append(LINKFLAGS=['-fPIE', '-pie'])
++reglookup = exeenv.Program(['src/reglookup.c'])
++reglookup_recover = exeenv.Program(['src/reglookup-recover.c'])
+ 
+ 
+ # Documentation

@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,5 +2,9 @@
+ 
+ # DEB_ENABLE_TESTS = yes
+ 
++# Ensure dynamic objects are compiled position-independent so that the
++# x86_64 linker does not reject R_X86_64_PC32 relocations in *.dyn_o.
++DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-option=-fPIC
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk

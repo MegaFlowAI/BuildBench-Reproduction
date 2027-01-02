@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,6 +4,13 @@
+ DEB_CABAL_PACKAGE = tree-monad
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# Build the dynamic objects with -fPIC so that the linker does not fail with
++# "requires dynamic R_X86_64_PC32 reloc ... recompile with -fPIC".
++DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-option=-optc-fPIC
++
++# LTO in the default LDFLAGS breaks the GHC linker for this package.
++DEB_BUILD_MAINT_OPTIONS = optimize=-lto
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
+ 

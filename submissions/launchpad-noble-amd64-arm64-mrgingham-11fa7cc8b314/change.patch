@@ -1,0 +1,21 @@
+--- a/Makefile
++++ b/Makefile
+@@ -109,7 +109,17 @@
+ # compiler to chill
+ mrgingham_pywrap.o: CFLAGS += -Wno-cast-function-type
+ 
+-mrgingham_pywrap.o: CCXXFLAGS += $(PY_MRBUILD_CFLAGS)
++# mrbuild's PY_MRBUILD_CFLAGS only gives us the python headers; I must locate
++# the numpy headers myself. Their location varies (distro, python version,
++# numpy 1.x vs 2.x), so I ask the python we're building for, and fall back to
++# the standard Debian/Ubuntu locations if that doesn't work
++PYTHON_FOR_NUMPY := $(if $(PYTHON_VERSION_FOR_EXTENSIONS),python$(PYTHON_VERSION_FOR_EXTENSIONS),python3)
++NUMPY_INCLUDE := $(shell $(PYTHON_FOR_NUMPY) -c "import numpy; print(numpy.get_include())" 2>/dev/null)
++ifeq ($(NUMPY_INCLUDE),)
++  NUMPY_INCLUDE := $(firstword $(wildcard /usr/lib/python3/dist-packages/numpy/core/include /usr/lib/python3/dist-packages/numpy/_core/include /usr/include/numpy))
++endif
++
++mrgingham_pywrap.o: CCXXFLAGS += $(PY_MRBUILD_CFLAGS) $(if $(NUMPY_INCLUDE),-I$(NUMPY_INCLUDE))
+ mrgingham_pywrap_cplusplus_bridge.o: CCXXFLAGS += -fPIC
+ mrgingham_pywrap.o: $(addsuffix .h,$(wildcard *.docstring))
+ 

@@ -1,0 +1,11 @@
+--- a/type-level-numbers.cabal
++++ b/type-level-numbers.cabal
+@@ -43,7 +43,7 @@
+ 
+ 
+ Library
+-  ghc-options:     -Wall
++  ghc-options:     -Wall -fPIC
+   Build-Depends:   base >=3 && <5,
+                    template-haskell > 2.0
+   Exposed-modules: TypeLevel.Number.Classes
