@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,6 +4,12 @@
+ DEB_CABAL_PACKAGE = tree-monad
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# GHC's dynamic objects are not built with -fPIC on x86_64, so linking them
++# with the LTO flags that dpkg-buildflags adds (-flto=auto -ffat-lto-objects)
++# makes ld.gold fail with "requires dynamic R_X86_64_PC32 reloc ... recompile
++# with -fPIC".  Drop LTO from the flags used for the Haskell build.
++DEB_BUILD_MAINT_OPTIONS = optimize=-lto
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
+ 
