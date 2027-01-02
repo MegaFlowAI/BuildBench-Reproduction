@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,5 +5,14 @@
+ DEB_CABAL_PACKAGE = language-c99
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# Ubuntu's default LDFLAGS contain -Wl,-Bsymbolic-functions, which makes the
++# GHC linker fail when linking the shared library on x86_64:
++#   requires dynamic R_X86_64_PC32 reloc ... which may overflow at runtime;
++#   recompile with -fPIC
++# Strip it from the flags that are forwarded to GHC.
++ifeq (yes, $(shell dpkg-vendor --derives-from Ubuntu && echo yes))
++export DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions
++endif
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
