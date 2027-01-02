@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,3 +3,12 @@
+ # Standard way of building Haskell libraries .
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
++
++# The dynamic objects of this library are linked into a shared library.
++# On x86_64 the default (non-PIC) code generation produces R_X86_64_PC32
++# relocations that ld.gold refuses to link into a shared object
++# ("requires dynamic R_X86_64_PC32 reloc ... recompile with -fPIC").
++# Force position independent code for the Haskell and C code, and use the
++# BFD linker which handles these relocations.
++DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-option=-fPIC --ghc-option=-optc-fPIC
++DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-option=-optl-fuse-ld=bfd

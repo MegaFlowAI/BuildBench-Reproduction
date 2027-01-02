@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,6 +4,13 @@
+ DEB_CABAL_PACKAGE = tree-monad
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# GHC 9.0 on x86_64 emits non-PIC dynamic objects by default, which makes
++# ld.gold fail with "requires dynamic R_X86_64_PC32 reloc ... recompile with
++# -fPIC" when linking the shared library.  Force position independent code.
++DEB_GHC_EXTRA_OPTS = -fPIC
++DEB_GHC_EXTRA_OPTS_EXTRA = -fPIC
++DEB_GHC_EXTRA_OPTS_PROF = -fPIC
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
+ 

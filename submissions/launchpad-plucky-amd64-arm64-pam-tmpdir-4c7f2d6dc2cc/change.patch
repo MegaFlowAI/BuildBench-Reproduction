@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -7,7 +7,14 @@
+ %:
+ 	dh $@ --with autoreconf
+ 
++# The upstream tarball ships prebuilt object files (and .libs/) from the
++# maintainer's host architecture.  They are newer than the sources, so make
++# would happily reuse them and the linker then fails with
++# "Relocations in generic ELF (EM: 62)" when building for another
++# architecture.  Remove them before configuring/building.
+ override_dh_auto_configure:
++	rm -f *.o *.lo *.la
++	rm -rf .libs
+ 	dh_auto_configure -- --with-pam-dir=/lib/$(DEB_HOST_MULTIARCH)/security 
+ 
+ override_dh_fixperms:
