@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,4 +1,9 @@
+ #!/usr/bin/make -f
++
++# -Wl,-Bsymbolic-functions is passed to GHC as -optl-... and makes the
++# generated dynamic objects require R_X86_64_PC32 relocations that overflow
++# with ld.gold on x86_64; strip it from the effective LDFLAGS.
++export DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions
+ 
+ DEB_ENABLE_TESTS = yes
+ DEB_SETUP_BIN_NAME = debian/hlibrary.setup
