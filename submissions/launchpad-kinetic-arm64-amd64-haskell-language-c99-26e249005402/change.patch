@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,5 +5,11 @@
+ DEB_CABAL_PACKAGE = language-c99
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# GHC's own linker driver must not be fed the distribution LTO flags: on
++# x86_64 the resulting LTO objects make ld.gold reject the dynamic library
++# with "requires dynamic R_X86_64_PC32 reloc ... recompile with -fPIC".
++DEB_BUILD_MAINT_OPTIONS = lto=-all
++export DEB_BUILD_MAINT_OPTIONS
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk

@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,6 +4,12 @@
+ DEB_CABAL_PACKAGE = tree-monad
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# The dynamic objects of the library must be position independent; on
++# x86_64 the default (non-PIC) code produces R_X86_64_PC32 relocations
++# that overflow when the shared library is linked.
++DEB_GHC_EXTRA_OPTS = -fPIC
++DEB_GHC_EXTRA_OPTS += -optc-fPIC
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
+ 
