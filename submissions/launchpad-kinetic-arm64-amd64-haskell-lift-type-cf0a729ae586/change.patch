@@ -1,0 +1,20 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,5 +5,17 @@
+ DEB_CABAL_PACKAGE = lift-type
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# Ubuntu's default LDFLAGS contain -Wl,-Bsymbolic-functions.  haskell-devscripts
++# passes LDFLAGS to GHC via -optl, and that option ends up after the
++# -Wl,-Bsymbolic that GHC itself uses when linking the temporary shared objects
++# it builds for Template Haskell.  -Bsymbolic-functions then overrides
++# -Bsymbolic, so GHC closures (data symbols) become interposable and the
++# linker rejects the R_X86_64_PC32 relocations emitted by GHC's native code
++# generator on amd64 ("relocation R_X86_64_PC32 against symbol ... can not be
++# used when making a shared object; recompile with -fPIC").
++# Drop that flag from the LDFLAGS handed to the Haskell build; the remaining
++# hardening flags are kept.
++DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
