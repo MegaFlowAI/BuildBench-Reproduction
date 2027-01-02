@@ -31,7 +31,7 @@ if [[ ${REBUILD_PROFILE:-} == paired-builder-rebuild || ${REBUILD_PROFILE:-} == 
     control=default
 fi
 case "$arch:$source:$control" in
-    arm64:gcc-12:native-gcc12-c-cxx) ;;
+    arm64:gcc-12:native-gcc12-c-cxx|arm64:gcc-14:native-gcc14-c-cxx) ;;
     *:*:default|arm64:libunwind:-mno-outline-atomics|arm64:rocm-hipamd:-D__HIP_ENABLE_PCH=OFF|arm64:gcc-mingw-w64:strip-target-mbranch-protection-none) ;;
     *) echo "Unexpected dependency compiler control" >&2; exit 1 ;;
 esac
@@ -67,10 +67,10 @@ if [[ -f proposed.pins ]]; then
     apt-get -y --no-install-recommends "${extra[@]}" install "${pins[@]}"
 fi
 apt-get -y --no-install-recommends --arch-only "${extra[@]}" build-dep ./*.dsc
-if [[ "$2" == native-gcc12-c-cxx ]]; then
+if [[ "$2" == native-gcc*-c-cxx ]]; then
     # The fixincludes check uses autogen even when only the native
     # frontends are requested. It is absent in the minimal buildd image.
-    apt-get -y --no-install-recommends install autogen
+    apt-get -y --no-install-recommends install autogen gdb expect
     autogen --version
 fi
 if [[ -f proposed.pins ]]; then
@@ -84,7 +84,7 @@ useradd -m builder
 dpkg-query -W > /var/lib/build-packages.tsv
 (. /etc/os-release; printf '%s\n' "$VERSION_CODENAME"; gcc -dumpfullversion) > /var/lib/actual-builder.txt
 cp -- *.dsc *.tar.* /home/builder/
-if [[ "$2" == native-gcc12-c-cxx ]]; then
+if [[ "$2" == native-gcc*-c-cxx ]]; then
     # GCC checks expect as the ordinary user before configure. Keep both
     # ends of each PTY in a private devpts instance inside the builder.
     mkdir -p /dev/pts
@@ -122,11 +122,11 @@ runuser -u builder -- bash -ec '
         # Inline atomics in this dependency only. The evaluated project runs in a separate job.
         export DEB_CFLAGS_APPEND="$2" DEB_CXXFLAGS_APPEND="$2"
         dpkg-buildflags --get CFLAGS | grep -F -- "$2"
-    elif [[ "$2" == native-gcc12-c-cxx ]]; then
+    elif [[ "$2" == native-gcc*-c-cxx ]]; then
         # Use the original GCC packaging options for a single native build.
-        # Keep checks enabled. Only C, C++ and their runtimes feed the two GHC builds.
+        # Keep checks enabled. Only C, C++ and their runtimes feed these builds.
         export DEB_BUILD_OPTIONS="nostrap nolang=ada,go,d,fortran,objc,m2,jit nonvptx nogcn"
-        echo "GCC 12 dependency build options: $DEB_BUILD_OPTIONS"
+        echo "$2 dependency build options: $DEB_BUILD_OPTIONS"
         export DEBUGINFOD_URLS=""
         # DejaGNU buffers the test summaries. Retain progress if a runner
         # reaches its limit, without terminating or replacing any test.
@@ -192,7 +192,7 @@ SH
 builder=(mmdebstrap)
 include=ca-certificates,fakeroot,passwd,util-linux
 enter='chroot "$1"'
-if [[ "$control" == native-gcc12-c-cxx ]]; then
+if [[ "$control" == native-gcc*-c-cxx ]]; then
     builder=(unshare --mount --propagation private mmdebstrap)
     include+=,mount
     # mmdebstrap presents a read-only procfs. GDB cannot place a breakpoint

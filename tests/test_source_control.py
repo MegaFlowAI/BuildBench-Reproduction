@@ -47,6 +47,7 @@ class Controls(unittest.TestCase):
         hip = "-D__HIP_ENABLE_PCH=OFF"
         for control, expected in [("default", "||"), (hip, "||./hip-options.cmake"),
                                   ("native-gcc12-c-cxx", "||"),
+                                  ("native-gcc14-c-cxx", "||"),
                                   ("strip-target-mbranch-protection-none", "|-mbranch-protection=none|"),
                                   ("-mno-outline-atomics", "-mno-outline-atomics||")]:
             with self.subTest(control=control), tempfile.TemporaryDirectory() as tmp:
@@ -54,9 +55,19 @@ class Controls(unittest.TestCase):
                                         cwd=tmp, env={"HOME": "."}, capture_output=True, text=True, check=True)
                 self.assertEqual(result.stdout.splitlines()[-1], expected)
                 self.assertEqual((Path(tmp) / "hip-options.cmake").exists(), control == hip)
-                if control == "native-gcc12-c-cxx":
+                if control.startswith("native-gcc"):
                     self.assertIn("nostrap", result.stdout)
                     self.assertNotIn("nocheck", result.stdout)
+
+    def test_plucky_gcc14_rebuilds_use_the_original_snapshot_and_version(self):
+        cases = read_json(Path(__file__).resolve().parents[1] / "cases.json")
+        for cid, rev in [("launchpad-plucky-arm64-amd64-opentelemetry-cpp-f8f80a84f833", 10),
+                         ("launchpad-plucky-arm64-amd64-python-apt-f8750ff50ddf", 15)]:
+            plan = PLANS[recipe_for(cases[cid])]
+            self.assertEqual(plan["snapshot"], cases[cid]["snapshot"])
+            self.assertEqual(plan["version"], f"14.2.0-{rev}ubuntu1")
+            self.assertEqual(len(set(plan["pins"])), 20)
+            self.assertEqual(plan["compiler_control"], "native-gcc14-c-cxx")
 
     def test_kinetic_upload_verifies_both_archives_against_the_pinned_dsc(self):
         from hashlib import sha256

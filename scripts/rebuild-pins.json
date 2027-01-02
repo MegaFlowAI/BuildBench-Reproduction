@@ -1,4 +1,40 @@
 {
+  "gcc14plucky10": {
+    "source": "gcc-14",
+    "version": "14.2.0-10ubuntu1",
+    "arch": "arm64",
+    "jobs": 4,
+    "snapshot": "20241207T091926Z",
+    "suite": "plucky",
+    "component": "main",
+    "builder": {"suite": "plucky", "gcc_major": "14"},
+    "compiler_control": "native-gcc14-c-cxx",
+    "sha256": "655b4717fd366e7ca1b4ba9ea18ced8ea2fd0074632f69e3547bf36bf27d92d5",
+    "pins": [
+      "cpp-14", "cpp-14-aarch64-linux-gnu", "g++-14", "g++-14-aarch64-linux-gnu",
+      "gcc-14", "gcc-14-aarch64-linux-gnu", "gcc-14-base",
+      "libasan8", "libatomic1", "libcc1-0", "libgcc-14-dev", "libgcc-s1", "libgomp1",
+      "libhwasan0", "libitm1", "liblsan0", "libstdc++-14-dev", "libstdc++6", "libtsan2", "libubsan1"
+    ]
+  },
+  "gcc14plucky15": {
+    "source": "gcc-14",
+    "version": "14.2.0-15ubuntu1",
+    "arch": "arm64",
+    "jobs": 4,
+    "snapshot": "20250128T234355Z",
+    "suite": "plucky",
+    "component": "main",
+    "builder": {"suite": "plucky", "gcc_major": "14"},
+    "compiler_control": "native-gcc14-c-cxx",
+    "sha256": "66bc4870906d4db287c84427f5e0c3ad33fd0a87eee4aacf5dad8a1fe5c2071c",
+    "pins": [
+      "cpp-14", "cpp-14-aarch64-linux-gnu", "g++-14", "g++-14-aarch64-linux-gnu",
+      "gcc-14", "gcc-14-aarch64-linux-gnu", "gcc-14-base",
+      "libasan8", "libatomic1", "libcc1-0", "libgcc-14-dev", "libgcc-s1", "libgomp1",
+      "libhwasan0", "libitm1", "liblsan0", "libstdc++-14-dev", "libstdc++6", "libtsan2", "libubsan1"
+    ]
+  },
   "gcc12kinetic": {
     "source": "gcc-12",
     "version": "12.1.0-7ubuntu1",
