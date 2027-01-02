@@ -1,0 +1,14 @@
+--- a/src/auth.c
++++ b/src/auth.c
+@@ -1457,6 +1457,11 @@
+ 	    memmove(auth->r, m_auth->r, 16);
+ 	    if (auth->encgx) free(auth->encgx);
+ 	    auth->encgx = malloc(m_auth->encgx_len);
++	    if (auth->encgx == NULL) {
++		auth->encgx_len = 0;
++		break;
++	    }
++	    auth->encgx_len = m_auth->encgx_len;
+ 	    memmove(auth->encgx, m_auth->encgx, m_auth->encgx_len);
+ 	    memmove(auth->hashgx, m_auth->hashgx, 32);
+ 
