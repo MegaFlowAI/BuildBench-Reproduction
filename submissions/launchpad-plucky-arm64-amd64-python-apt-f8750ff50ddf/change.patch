@@ -1,0 +1,19 @@
+--- a/tests/test_lp659438.py
++++ b/tests/test_lp659438.py
+@@ -63,8 +63,14 @@
+ 
+     def tearDown(self):
+         # this resets the rootdir apt_pkg.config to ensure it does not
+-        # "pollute" the later tests
+-        apt.cache.Cache(rootdir="/")
++        # "pollute" the later tests. Use a fresh temporary rootdir instead
++        # of "/" so that we do not need write access to /etc/apt when
++        # running the test suite as an unprivileged user.
++        reset_path = tempfile.mkdtemp()
++        try:
++            apt.cache.Cache(rootdir=reset_path)
++        finally:
++            shutil.rmtree(reset_path, ignore_errors=True)
+         shutil.rmtree(self.chroot_path)
+ 
+     def test_survive_reqreinst(self):
