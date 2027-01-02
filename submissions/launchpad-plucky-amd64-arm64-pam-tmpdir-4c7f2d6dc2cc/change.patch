@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -8,6 +8,9 @@
+ 	dh $@ --with autoreconf
+ 
+ override_dh_auto_configure:
++	# The upstream tarball ships prebuilt object files from the host
++	# architecture; drop them so everything is rebuilt for the target.
++	rm -f *.o *.lo *.la .libs/*.o .libs/*.lo
+ 	dh_auto_configure -- --with-pam-dir=/lib/$(DEB_HOST_MULTIARCH)/security 
+ 
+ override_dh_fixperms:
