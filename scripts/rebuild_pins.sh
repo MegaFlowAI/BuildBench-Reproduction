@@ -31,7 +31,7 @@ if [[ ${REBUILD_PROFILE:-} == paired-builder-rebuild || ${REBUILD_PROFILE:-} == 
     control=default
 fi
 case "$arch:$source:$control" in
-    arm64:gcc-12:native-gcc12-c-cxx|arm64:gcc-14:native-gcc14-c-cxx) ;;
+    arm64:gcc-12:native-gcc12-c-cxx|arm64:gcc-14:native-gcc14-c-cxx|arm64:gcc-14:native-gcc14-j4-c-cxx) ;;
     *:*:default|arm64:libunwind:-mno-outline-atomics|arm64:rocm-hipamd:-D__HIP_ENABLE_PCH=OFF|arm64:gcc-mingw-w64:strip-target-mbranch-protection-none) ;;
     *) echo "Unexpected dependency compiler control" >&2; exit 1 ;;
 esac
@@ -127,6 +127,13 @@ runuser -u builder -- bash -ec '
         # Keep checks enabled. Only C, C++ and their runtimes feed these builds.
         export DEB_BUILD_OPTIONS="nostrap nolang=ada,go,d,fortran,objc,m2,jit nonvptx nogcn"
         echo "$2 dependency build options: $DEB_BUILD_OPTIONS"
+        if [[ "$2" == native-gcc14-j4-c-cxx ]]; then
+            # gcc-14 debian/rules.defs:110 forces ARM64 tests to -j1 for
+            # buildd debugging. Keep the check target and every test board.
+            [[ "$1" == 4 ]]
+            export MAKEFLAGS="NJOBS_TESTS=-j4"
+            echo "GCC test parallelism: $MAKEFLAGS"
+        fi
         export DEBUGINFOD_URLS=""
         # DejaGNU buffers the test summaries. Retain progress if a runner
         # reaches its limit, without terminating or replacing any test.

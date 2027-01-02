@@ -48,6 +48,7 @@ class Controls(unittest.TestCase):
         for control, expected in [("default", "||"), (hip, "||./hip-options.cmake"),
                                   ("native-gcc12-c-cxx", "||"),
                                   ("native-gcc14-c-cxx", "||"),
+                                  ("native-gcc14-j4-c-cxx", "||"),
                                   ("strip-target-mbranch-protection-none", "|-mbranch-protection=none|"),
                                   ("-mno-outline-atomics", "-mno-outline-atomics||")]:
             with self.subTest(control=control), tempfile.TemporaryDirectory() as tmp:
@@ -58,6 +59,7 @@ class Controls(unittest.TestCase):
                 if control.startswith("native-gcc"):
                     self.assertIn("nostrap", result.stdout)
                     self.assertNotIn("nocheck", result.stdout)
+                    self.assertEqual("NJOBS_TESTS=-j4" in result.stdout, control == "native-gcc14-j4-c-cxx")
 
     def test_plucky_gcc14_rebuilds_use_the_original_snapshot_and_version(self):
         cases = read_json(Path(__file__).resolve().parents[1] / "cases.json")
@@ -67,7 +69,7 @@ class Controls(unittest.TestCase):
             self.assertEqual(plan["snapshot"], cases[cid]["snapshot"])
             self.assertEqual(plan["version"], f"14.2.0-{rev}ubuntu1")
             self.assertEqual(len(set(plan["pins"])), 20)
-            self.assertEqual(plan["compiler_control"], "native-gcc14-c-cxx")
+            self.assertEqual(plan["compiler_control"], "native-gcc14-j4-c-cxx" if rev == 10 else "native-gcc14-c-cxx")
 
     def test_kinetic_upload_verifies_both_archives_against_the_pinned_dsc(self):
         from hashlib import sha256
