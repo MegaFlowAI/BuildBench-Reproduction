@@ -1,0 +1,32 @@
+--- a/debian/control
++++ b/debian/control
+@@ -23,7 +23,7 @@
+ Rules-Requires-Root: no
+ 
+ Package: librust-generator-dev
+-Architecture: any
++Architecture: amd64
+ Multi-Arch: same
+ Depends:
+  ${misc:Depends},
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,6 +1,18 @@
+ #!/usr/bin/make -f
++
+ %:
+ 	dh $@ --buildsystem cargo
+ 
++# This crate only supports x86_64 (it ships x86_64 assembly and register
++# context code); the binary package is Architecture: amd64.  On other
++# architectures there is nothing to build or test.
++ifeq (,$(filter amd64,$(DEB_HOST_ARCH)))
++override_dh_auto_configure:
++override_dh_auto_build:
++override_dh_auto_test:
++override_dh_auto_install:
++override_dh_auto_clean:
++endif
++
+ override_dh_auto_test:
+ 	dh_auto_test -- test --all

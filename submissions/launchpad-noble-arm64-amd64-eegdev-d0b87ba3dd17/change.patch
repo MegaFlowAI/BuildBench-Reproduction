@@ -1,0 +1,22 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -13,6 +13,19 @@
+ endif
+ export DEB_LDFLAGS_MAINT_APPEND=-Wl,-Bsymbolic-functions
+ export DEB_BUILD_MAINT_OPTIONS=hardening=-all,+format,+relro
++
++# The build environment may inject hardening flags that are only valid on
++# some architectures (e.g. -fno-cf-protection and -mno-omit-leaf-frame-pointer
++# are aarch64-only and rejected by the x86_64 compiler).  Drop any such flag
++# that the target compiler does not understand so the build works on every
++# architecture.
++DEB_HOST_ARCH ?= $(shell dpkg-architecture -qDEB_HOST_ARCH)
++ifneq (,$(filter amd64 i386 x32,$(DEB_HOST_ARCH)))
++	UNSUPPORTED_CFLAGS := -fno-cf-protection -mno-omit-leaf-frame-pointer
++	CFLAGS := $(filter-out $(UNSUPPORTED_CFLAGS),$(CFLAGS))
++	CPPFLAGS := $(filter-out $(UNSUPPORTED_CFLAGS),$(CPPFLAGS))
++	export CFLAGS CPPFLAGS
++endif
+ 
+ %:
+ 	dh  $@  --with movetousr
