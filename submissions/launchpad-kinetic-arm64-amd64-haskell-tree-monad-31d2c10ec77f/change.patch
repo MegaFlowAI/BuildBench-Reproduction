@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,6 +4,13 @@
+ DEB_CABAL_PACKAGE = tree-monad
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# Ubuntu's default LDFLAGS contain -Wl,-Bsymbolic-functions, which makes the
++# GHC linker fail when linking the shared library (dynamic R_X86_64_PC32
++# relocations against Haskell symbols).  Strip it from the flags passed to GHC.
++ifeq (yes,$(shell dpkg-vendor --derives-from Ubuntu && echo yes))
++export DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions
++endif
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
+ 
