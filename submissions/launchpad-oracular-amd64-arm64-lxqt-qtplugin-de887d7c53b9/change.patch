@@ -1,0 +1,57 @@
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -45,16 +45,46 @@
+ # This directly returns the platformthemes dir. However, this does not work
+ # in some distros, such as ubuntu.
+ # Finally, I came up with a more reliable way by using qmake.
+-get_target_property(QT_QMAKE_EXECUTABLE Qt6::qmake IMPORTED_LOCATION)
+-if(NOT QT_QMAKE_EXECUTABLE)
+-    message(FATAL_ERROR "qmake is not found.")
++set(QT_PLUGINS_DIR "")
++
++# Preferred way: ask Qt6 itself where its plugins live.
++if(TARGET Qt6::Core)
++    get_target_property(QT_PLUGINS_DIR Qt6::Core QT_PLUGINS_DIR)
++    if(NOT QT_PLUGINS_DIR)
++        set(QT_PLUGINS_DIR "")
++    endif()
+ endif()
+ 
+-# execute the command "qmake -query QT_INSTALL_PLUGINS" to get the path of plugins dir.
+-execute_process(COMMAND ${QT_QMAKE_EXECUTABLE} -query QT_INSTALL_PLUGINS
+-    OUTPUT_VARIABLE QT_PLUGINS_DIR
+-    OUTPUT_STRIP_TRAILING_WHITESPACE
+-)
++# Fallback: ask qmake, if it is usable (it may be missing or not runnable,
++# e.g. when cross compiling or when the host tools are not installed).
++if(NOT QT_PLUGINS_DIR)
++    get_target_property(QT_QMAKE_EXECUTABLE Qt6::qmake IMPORTED_LOCATION)
++    if(QT_QMAKE_EXECUTABLE AND EXISTS "${QT_QMAKE_EXECUTABLE}")
++        execute_process(COMMAND ${QT_QMAKE_EXECUTABLE} -query QT_INSTALL_PLUGINS
++            OUTPUT_VARIABLE QT_QMAKE_PLUGINS_DIR
++            OUTPUT_STRIP_TRAILING_WHITESPACE
++            ERROR_QUIET
++            RESULT_VARIABLE QT_QMAKE_RESULT
++        )
++        if(QT_QMAKE_RESULT EQUAL 0 AND QT_QMAKE_PLUGINS_DIR)
++            set(QT_PLUGINS_DIR "${QT_QMAKE_PLUGINS_DIR}")
++        endif()
++    endif()
++endif()
++
++# Last resort: the standard Qt6 plugin location on Debian/Ubuntu.
++if(NOT QT_PLUGINS_DIR)
++    find_path(QT_PLUGINS_DIR_FALLBACK
++        NAMES plugins
++        PATHS "${CMAKE_INSTALL_PREFIX}/lib/${CMAKE_LIBRARY_ARCHITECTURE}/qt6"
++              "${CMAKE_INSTALL_PREFIX}/lib/qt6"
++        NO_DEFAULT_PATH
++    )
++    if(QT_PLUGINS_DIR_FALLBACK)
++        set(QT_PLUGINS_DIR "${QT_PLUGINS_DIR_FALLBACK}/plugins")
++    endif()
++endif()
++
+ if(QT_PLUGINS_DIR)
+     message(STATUS "Qt6 plugin directory:" "${QT_PLUGINS_DIR}")
+ else()

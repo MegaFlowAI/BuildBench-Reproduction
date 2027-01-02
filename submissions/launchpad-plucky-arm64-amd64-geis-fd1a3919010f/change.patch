@@ -1,0 +1,174 @@
+--- a/testsuite/x11_mocks/x11_mocks.c
++++ b/testsuite/x11_mocks/x11_mocks.c
+@@ -7,6 +7,7 @@
+ #include <sys/eventfd.h>
+ #include <stdio.h>
+ #include <stdlib.h>
++#include <string.h>
+ #include <unistd.h>
+ 
+ int xmock_xi2_opcode = 42;
+@@ -45,10 +46,153 @@
+     printf("XMOCK: %s mock called.\n", function);
+ }
+ 
++/* Returns the number of bytes that are actually valid in the given event.
++   Callers may pass a pointer to a structure that is smaller than a full
++   XEvent (e.g. XSyncAlarmNotifyEvent), so copying sizeof(XEvent) bytes
++   would read past the end of the object. */
++static size_t
++xmock_event_size(const XEvent *event)
++{
++  size_t size = sizeof(XEvent);
++
++  switch (event->type)
++  {
++    case KeyPress:
++    case KeyRelease:
++      if (size > sizeof(XKeyEvent))
++        size = sizeof(XKeyEvent);
++      break;
++    case ButtonPress:
++    case ButtonRelease:
++      if (size > sizeof(XButtonEvent))
++        size = sizeof(XButtonEvent);
++      break;
++    case MotionNotify:
++      if (size > sizeof(XMotionEvent))
++        size = sizeof(XMotionEvent);
++      break;
++    case EnterNotify:
++    case LeaveNotify:
++      if (size > sizeof(XCrossingEvent))
++        size = sizeof(XCrossingEvent);
++      break;
++    case FocusIn:
++    case FocusOut:
++      if (size > sizeof(XFocusChangeEvent))
++        size = sizeof(XFocusChangeEvent);
++      break;
++    case KeymapNotify:
++      if (size > sizeof(XKeymapEvent))
++        size = sizeof(XKeymapEvent);
++      break;
++    case Expose:
++      if (size > sizeof(XExposeEvent))
++        size = sizeof(XExposeEvent);
++      break;
++    case GraphicsExpose:
++    case NoExpose:
++      if (size > sizeof(XGraphicsExposeEvent))
++        size = sizeof(XGraphicsExposeEvent);
++      break;
++    case VisibilityNotify:
++      if (size > sizeof(XVisibilityEvent))
++        size = sizeof(XVisibilityEvent);
++      break;
++    case CreateNotify:
++      if (size > sizeof(XCreateWindowEvent))
++        size = sizeof(XCreateWindowEvent);
++      break;
++    case DestroyNotify:
++      if (size > sizeof(XDestroyWindowEvent))
++        size = sizeof(XDestroyWindowEvent);
++      break;
++    case UnmapNotify:
++      if (size > sizeof(XUnmapEvent))
++        size = sizeof(XUnmapEvent);
++      break;
++    case MapNotify:
++      if (size > sizeof(XMapEvent))
++        size = sizeof(XMapEvent);
++      break;
++    case MapRequest:
++      if (size > sizeof(XMapRequestEvent))
++        size = sizeof(XMapRequestEvent);
++      break;
++    case ReparentNotify:
++      if (size > sizeof(XReparentEvent))
++        size = sizeof(XReparentEvent);
++      break;
++    case ConfigureNotify:
++      if (size > sizeof(XConfigureEvent))
++        size = sizeof(XConfigureEvent);
++      break;
++    case ConfigureRequest:
++      if (size > sizeof(XConfigureRequestEvent))
++        size = sizeof(XConfigureRequestEvent);
++      break;
++    case GravityNotify:
++      if (size > sizeof(XGravityEvent))
++        size = sizeof(XGravityEvent);
++      break;
++    case ResizeRequest:
++      if (size > sizeof(XResizeRequestEvent))
++        size = sizeof(XResizeRequestEvent);
++      break;
++    case CirculateNotify:
++      if (size > sizeof(XCirculateEvent))
++        size = sizeof(XCirculateEvent);
++      break;
++    case CirculateRequest:
++      if (size > sizeof(XCirculateRequestEvent))
++        size = sizeof(XCirculateRequestEvent);
++      break;
++    case PropertyNotify:
++      if (size > sizeof(XPropertyEvent))
++        size = sizeof(XPropertyEvent);
++      break;
++    case SelectionClear:
++      if (size > sizeof(XSelectionClearEvent))
++        size = sizeof(XSelectionClearEvent);
++      break;
++    case SelectionRequest:
++      if (size > sizeof(XSelectionRequestEvent))
++        size = sizeof(XSelectionRequestEvent);
++      break;
++    case SelectionNotify:
++      if (size > sizeof(XSelectionEvent))
++        size = sizeof(XSelectionEvent);
++      break;
++    case ColormapNotify:
++      if (size > sizeof(XColormapEvent))
++        size = sizeof(XColormapEvent);
++      break;
++    case ClientMessage:
++      if (size > sizeof(XClientMessageEvent))
++        size = sizeof(XClientMessageEvent);
++      break;
++    case MappingNotify:
++      if (size > sizeof(XMappingEvent))
++        size = sizeof(XMappingEvent);
++      break;
++    case GenericEvent:
++      if (size > sizeof(XGenericEventCookie))
++        size = sizeof(XGenericEventCookie);
++      break;
++    default:
++      /* Extension events (e.g. XSyncAlarmNotify) are not necessarily
++         sizeof(XEvent) bytes long; only the common header is guaranteed. */
++      if (size > sizeof(XEvent) - 24)
++        size = sizeof(XEvent) - 24;
++      break;
++  }
++
++  return size;
++}
++
+ void xmock_add_to_event_queue(const XEvent *event)
+ {
+-  struct EventQueueItem *new_item = malloc(sizeof(struct EventQueueItem));
+-  new_item->event = *event;
++  struct EventQueueItem *new_item = calloc(1, sizeof(struct EventQueueItem));
++  memcpy(&new_item->event, event, xmock_event_size(event));
+   new_item->next = NULL;
+ 
+   if (!xmock_event_queue)
+@@ -369,6 +513,7 @@
+   (void)values_mask;
+ 
+   XSyncAlarmNotifyEvent alarm_notify;
++  memset(&alarm_notify, 0, sizeof(alarm_notify));
+   alarm_notify.type = xmock_xsync_event_base + XSyncAlarmNotify;
+   alarm_notify.alarm = _xmock_next_alarm;
+   alarm_notify.counter_value = values->trigger.wait_value;
