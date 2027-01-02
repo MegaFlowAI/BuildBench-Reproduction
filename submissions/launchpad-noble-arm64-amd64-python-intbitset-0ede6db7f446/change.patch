@@ -1,0 +1,24 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,7 +4,9 @@
+ 	dh $@ --with python3,sphinxdoc --buildsystem=pybuild
+ 
+ override_dh_auto_build-indep:
+-	python3 setup.py build_sphinx
++	# setuptools >= 70 dropped the "build_sphinx" command, so invoke
++	# sphinx-build directly (same output location as before).
++	$(MAKE) -C docs html
+ 
+ execute_before_dh_auto_build:
+ 	# Rebuild intbitset.c for both arch:all/arch:any build
+--- a/docs/conf.py
++++ b/docs/conf.py
+@@ -102,7 +102,7 @@
+ 
+ # The theme to use for HTML and HTML Help pages.  See the documentation for
+ # a list of builtin themes.
+-html_theme = 'default'
++html_theme = 'alabaster'
+ 
+ # Theme options are theme-specific and customize the look and feel of a theme
+ # further.  For a list of options available for each theme, see the
