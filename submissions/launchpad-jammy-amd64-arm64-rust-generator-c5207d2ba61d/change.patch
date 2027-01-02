@@ -1,0 +1,179 @@
+--- a/build.rs
++++ b/build.rs
+@@ -26,13 +26,14 @@
+         // "powerpc" => "ppc32",
+         // "powerpc64" => "ppc64",
+         "x86_64" => "x86_64",
++        "aarch64" => "aarch64",
+         _ => {
+             panic!("Unsupported architecture: {}", target);
+         }
+     };
+ 
+     let abi = match arch {
+-        "arm" | "arm64" => "aapcs",
++        "arm" | "arm64" | "aarch64" => "aapcs",
+         "mips32" => "o32",
+         _ => {
+             if is_win {
+--- a/src/detail/aarch64_unix.rs
++++ b/src/detail/aarch64_unix.rs
+@@ -0,0 +1,132 @@
++//! aarch64 (AAPCS64) register context support.
++//!
++//! The context switch is implemented with inline assembly, so no external
++//! assembler source file is required for this architecture.
++
++use crate::detail::{align_down, mut_offset};
++use crate::reg_context::InitFn;
++use crate::stack::Stack;
++
++/// Callee saved registers of the AAPCS64 calling convention.
++///
++/// The layout is shared with the assembly code below:
++///   x19..x28, x29 (frame pointer), x30 (link register), sp, d8..d15
++#[repr(C)]
++#[derive(Debug)]
++pub struct Registers {
++    gpr: [usize; 13],
++    fpr: [u64; 8],
++}
++
++impl Registers {
++    /// create an empty register context
++    pub fn new() -> Registers {
++        Registers {
++            gpr: [0; 13],
++            fpr: [0; 8],
++        }
++    }
++
++    /// prefetch the context into cache
++    #[inline]
++    pub fn prefetch(&self) {
++        // aarch64 has no prefetch instruction available in stable inline asm,
++        // touch the memory to bring it into the cache instead.
++        unsafe {
++            let p = self as *const _ as *const usize;
++            let _ = core::ptr::read_volatile(p);
++        }
++    }
++}
++
++/// save the current registers into `out` and restore the ones from `in`
++#[inline(never)]
++pub unsafe extern "C" fn swap_registers(out: *mut Registers, in: *const Registers) {
++    core::arch::asm!(
++        // save the callee saved registers
++        "stp x19, x20, [{out}, #0]",
++        "stp x21, x22, [{out}, #16]",
++        "stp x23, x24, [{out}, #32]",
++        "stp x25, x26, [{out}, #48]",
++        "stp x27, x28, [{out}, #64]",
++        "stp x29, x30, [{out}, #80]",
++        "mov x9, sp",
++        "str x9, [{out}, #96]",
++        "stp d8, d9, [{out}, #104]",
++        "stp d10, d11, [{out}, #120]",
++        "stp d12, d13, [{out}, #136]",
++        "stp d14, d15, [{out}, #152]",
++        // restore the callee saved registers
++        "ldp x19, x20, [{in}, #0]",
++        "ldp x21, x22, [{in}, #16]",
++        "ldp x23, x24, [{in}, #32]",
++        "ldp x25, x26, [{in}, #48]",
++        "ldp x27, x28, [{in}, #64]",
++        "ldp x29, x30, [{in}, #80]",
++        "ldr x9, [{in}, #96]",
++        "mov sp, x9",
++        "ldp d8, d9, [{in}, #104]",
++        "ldp d10, d11, [{in}, #120]",
++        "ldp d12, d13, [{in}, #136]",
++        "ldp d14, d15, [{in}, #152]",
++        out = in(reg) out,
++        in = in(reg) in,
++        options(noreturn),
++    );
++}
++
++/// the trampoline used to start a new generator context
++#[inline(never)]
++pub unsafe extern "C" fn bootstrap_green_task() {
++    core::arch::asm!(
++        // x19 holds the first argument, x20 the second one and
++        // x21 the function to call (see `initialize_call_frame`)
++        "mov x0, x19",
++        "mov x1, x20",
++        "blr x21",
++        // the init function never returns, but be safe here
++        "brk #0",
++        options(noreturn),
++    );
++}
++
++/// initialize the register context so that it starts executing `fptr`
++pub fn initialize_call_frame(
++    regs: &mut Registers,
++    fptr: InitFn,
++    arg: usize,
++    arg2: *mut usize,
++    stack: &Stack,
++) {
++    // register indexes, see the `Registers` layout
++    const RUSTRT_X19: usize = 0;
++    const RUSTRT_X20: usize = 1;
++    const RUSTRT_X21: usize = 2;
++    const RUSTRT_X29: usize = 10;
++    const RUSTRT_X30: usize = 11;
++    const RUSTRT_SP: usize = 12;
++
++    let sp = align_down(stack.end());
++
++    // these registers are used by `bootstrap_green_task` to invoke the
++    // "real init function", `fptr`
++    regs.gpr[RUSTRT_X19] = arg;
++    regs.gpr[RUSTRT_X20] = arg2 as usize;
++    regs.gpr[RUSTRT_X21] = fptr as usize;
++
++    // last frame pointer on the stack should be 0
++    regs.gpr[RUSTRT_X29] = 0;
++
++    // setup the init stack, this is prepared for the swap context
++    regs.gpr[RUSTRT_SP] = mut_offset(sp, -2) as usize;
++
++    unsafe {
++        // leave enough space for the return address
++        *mut_offset(sp, -2) = bootstrap_green_task as usize;
++        *mut_offset(sp, -1) = 0;
++    }
++
++    // the link register points to the trampoline, so that the context
++    // switch "returns" into it
++    regs.gpr[RUSTRT_X30] = bootstrap_green_task as usize;
++}
+--- a/src/detail/mod.rs
++++ b/src/detail/mod.rs
+@@ -29,6 +29,10 @@
+ #[path = "x86_64_windows.rs"]
+ pub mod asm;
+ 
++#[cfg(all(unix, target_arch = "aarch64"))]
++#[path = "aarch64_unix.rs"]
++pub mod asm;
++
+ pub use self::asm::{initialize_call_frame, prefetch, swap_registers, Registers};
+ 
+ #[inline]
+--- a/src/stack/mod.rs
++++ b/src/stack/mod.rs
+@@ -14,6 +14,10 @@
+ 
+ #[cfg(all(windows, target_arch = "x86_64"))]
+ #[path = "windows.rs"]
++pub mod sys;
++
++#[cfg(all(unix, target_arch = "aarch64"))]
++#[path = "unix.rs"]
+ pub mod sys;
+ 
+ /// Error type returned by stack allocation methods.
