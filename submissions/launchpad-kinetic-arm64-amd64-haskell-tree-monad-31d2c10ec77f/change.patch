@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,6 +4,13 @@
+ DEB_CABAL_PACKAGE = tree-monad
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# Ubuntu's default LDFLAGS contain -flto=auto -ffat-lto-objects, which are
++# forwarded to GHC via -optl-.  Linking the GHC dynamic objects with LTO
++# enabled fails on x86_64 with "requires dynamic R_X86_64_PC32 reloc ...
++# which may overflow at runtime; recompile with -fPIC".  Strip the LTO flags
++# from the linker flags used by the Haskell build.
++DEB_LDFLAGS_MAINT_STRIP = -flto=auto -ffat-lto-objects
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
+ 
