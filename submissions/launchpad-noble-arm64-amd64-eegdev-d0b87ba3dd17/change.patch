@@ -1,0 +1,18 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -12,7 +12,14 @@
+ 	export DEB_CFLAGS_MAINT_APPEND=-Wall -Wextra
+ endif
+ export DEB_LDFLAGS_MAINT_APPEND=-Wl,-Bsymbolic-functions
+-export DEB_BUILD_MAINT_OPTIONS=hardening=-all,+format,+relro
++# Do not blanket-disable hardening: with hardening=-all dpkg-buildflags emits
++# -fno-cf-protection on architectures where cf-protection is supported, which
++# some compilers reject.  Enable cf-protection explicitly on x86 instead.
++ifeq ($(DEB_HOST_ARCH_CPU),amd64)
++export DEB_BUILD_MAINT_OPTIONS=hardening=+format,+relro,+cf-protection
++else
++export DEB_BUILD_MAINT_OPTIONS=hardening=+format,+relro
++endif
+ 
+ %:
+ 	dh  $@  --with movetousr
