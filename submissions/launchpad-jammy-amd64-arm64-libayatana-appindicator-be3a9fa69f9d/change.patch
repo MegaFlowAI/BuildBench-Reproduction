@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -47,6 +47,10 @@
+ 	find debian/tmp -name \*.a -exec rm {} \;
+ 	rm -rf debian/tmp/*/usr/lib/mono
+ 	rm -rf debian/tmp/*/usr/share/vala/vapi/ayatana-appindicator*-0.1.deps
++	# In an arch-only build (dpkg-buildpackage -B) the arch:all documentation
++	# package is not built, so override_dh_install-indep never runs. Drop the
++	# generated gtk-doc HTML here so that dh_missing-arch does not fail on it.
++	rm -rf debian/tmp/gtk3/usr/share/gtk-doc
+ 
+ 
+ 	dh_install -plibayatana-appindicator1 --sourcedir=debian/tmp/gtk2
