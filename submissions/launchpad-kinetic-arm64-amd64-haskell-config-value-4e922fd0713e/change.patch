@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,5 +2,11 @@
+ 
+ # DEB_ENABLE_TESTS = yes
+ 
++# On amd64, ld.gold fails with "requires dynamic R_X86_64_PC32 reloc ...
++# recompile with -fPIC" when GHC links the shared library with
++# -Wl,-Bsymbolic-functions.  Strip that flag (see haskell-devscripts
++# 0.16.27ubuntu1 / LP #1982554).
++export DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
