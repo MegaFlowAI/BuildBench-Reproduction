@@ -1,0 +1,18 @@
+--- a/gost_md.c
++++ b/gost_md.c
+@@ -74,7 +74,14 @@
+ {
+     if (d->alias)
+         EVP_delete_digest_alias(d->alias);
+-    EVP_MD_meth_free(d->digest);
++    /*
++     * Do not free d->digest here.  The EVP_MD created by GOST_init_digest()
++     * is shared between the ENGINE and the provider (and is cached in the
++     * GOST_digest descriptor), so freeing it on provider teardown leaves
++     * dangling pointers in the provider's algorithm tables and in any
++     * EVP_MD still held by the application, which crashes on the next
++     * provider load or fetch.
++     */
+     d->digest = NULL;
+ }
+ 

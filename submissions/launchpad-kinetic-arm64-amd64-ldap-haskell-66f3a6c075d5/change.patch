@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,4 +1,14 @@
+ #!/usr/bin/make -f
++
++# GHC's linker invocation cannot cope with some of the hardening/LTO flags
++# that dpkg-buildflags emits on Ubuntu: -Wl,-Bsymbolic-functions makes the
++# linker reject the non-PIC relocations found in GHC's dynamic objects
++# ("requires dynamic R_X86_64_PC32 reloc ... recompile with -fPIC"), and the
++# LTO flags are meaningless for GHC-produced objects.  Strip them before
++# cdbs/hlibrary.mk turns LDFLAGS into --ghc-option=-optl-... arguments.
++DEB_BUILD_MAINT_OPTIONS := hardening=+all,-bindnow
++DEB_LDFLAGS_MAINT_APPEND :=
++LDFLAGS := $(shell dpkg-buildflags --get LDFLAGS | sed -e 's/-Wl,-Bsymbolic-functions//g' -e 's/-flto=auto//g' -e 's/-ffat-lto-objects//g')
+ 
+ # Standard way of building Haskell libraries .
+ include /usr/share/cdbs/1/rules/debhelper.mk
