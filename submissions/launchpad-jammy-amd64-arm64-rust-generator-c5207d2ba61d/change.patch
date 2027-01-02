@@ -1,0 +1,270 @@
+--- a/build.rs
++++ b/build.rs
+@@ -26,6 +26,7 @@
+         // "powerpc" => "ppc32",
+         // "powerpc64" => "ppc64",
+         "x86_64" => "x86_64",
++        "aarch64" => "aarch64",
+         _ => {
+             panic!("Unsupported architecture: {}", target);
+         }
+@@ -65,21 +66,25 @@
+         ("gas", "S")
+     };
+ 
+-    let mut path: PathBuf = "src/detail/asm".into();
+-    let mut config = cc::Build::new();
++    // The aarch64 context switch is implemented in pure Rust (inline asm in
++    // src/detail/aarch64_unix.rs), so no external assembler source is needed.
++    if arch != "aarch64" {
++        let mut path: PathBuf = "src/detail/asm".into();
++        let mut config = cc::Build::new();
+ 
+-    if is_win_gnu {
+-        config.flag("-x").flag("assembler-with-cpp");
++        if is_win_gnu {
++            config.flag("-x").flag("assembler-with-cpp");
++        }
++
++        let file_name: [&str; 11] = ["asm", "_", arch, "_", abi, "_", format, "_", asm, ".", ext];
++        let file_name = file_name.concat();
++
++        path.push(file_name);
++        config.file(path.to_str().unwrap());
++
++        // create the static asm libary
++        config.compile("libasm.a");
+     }
+-
+-    let file_name: [&str; 11] = ["asm", "_", arch, "_", abi, "_", format, "_", asm, ".", ext];
+-    let file_name = file_name.concat();
+-
+-    path.push(file_name);
+-    config.file(path.to_str().unwrap());
+-
+-    // create the static asm libary
+-    config.compile("libasm.a");
+ 
+     println!("dh-cargo:deb-built-using=asm=0={}", env::var("CARGO_MANIFEST_DIR").unwrap());
+ }
+--- a/src/detail/aarch64_unix.rs
++++ b/src/detail/aarch64_unix.rs
+@@ -0,0 +1,192 @@
++//! aarch64 (AAPCS64) register context.
++//!
++//! The context switch is implemented with global_asm! so that it works on
++//! stable Rust (no `naked_functions` feature required) and does not need an
++//! external assembler source file.
++
++use crate::detail::align_down;
++use crate::reg_context::InitFn;
++use crate::stack::Stack;
++
++// Offsets (in bytes) inside `Registers::gpr`.
++const OFF_X19: usize = 0 * 8;
++const OFF_X20: usize = 1 * 8;
++const OFF_X21: usize = 2 * 8;
++const OFF_X22: usize = 3 * 8;
++const OFF_X23: usize = 4 * 8;
++const OFF_X24: usize = 5 * 8;
++const OFF_X25: usize = 6 * 8;
++const OFF_X26: usize = 7 * 8;
++const OFF_X27: usize = 8 * 8;
++const OFF_X28: usize = 9 * 8;
++const OFF_FP: usize = 10 * 8;
++const OFF_LR: usize = 11 * 8;
++const OFF_SP: usize = 12 * 8;
++
++// Indexes (in words) inside `Registers::gpr`.
++const IDX_X19: usize = 0;
++const IDX_X20: usize = 1;
++const IDX_X21: usize = 2;
++const IDX_X22: usize = 3;
++const IDX_X23: usize = 4;
++const IDX_X24: usize = 5;
++const IDX_X25: usize = 6;
++const IDX_X26: usize = 7;
++const IDX_X27: usize = 8;
++const IDX_X28: usize = 9;
++const IDX_FP: usize = 10;
++const IDX_LR: usize = 11;
++const IDX_SP: usize = 12;
++
++#[cfg(target_os = "macos")]
++core::arch::global_asm!(
++    ".globl generator_swap_registers",
++    "generator_swap_registers:",
++    "stp x19, x20, [x0, #0]",
++    "stp x21, x22, [x0, #16]",
++    "stp x23, x24, [x0, #32]",
++    "stp x25, x26, [x0, #48]",
++    "stp x27, x28, [x0, #64]",
++    "stp x29, x30, [x0, #80]",
++    "mov x9, sp",
++    "str x9, [x0, #96]",
++    "ldp x19, x20, [x1, #0]",
++    "ldp x21, x22, [x1, #16]",
++    "ldp x23, x24, [x1, #32]",
++    "ldp x25, x26, [x1, #48]",
++    "ldp x27, x28, [x1, #64]",
++    "ldp x29, x30, [x1, #80]",
++    "ldr x9, [x1, #96]",
++    "mov sp, x9",
++    "ret",
++);
++
++#[cfg(not(target_os = "macos"))]
++core::arch::global_asm!(
++    ".globl generator_swap_registers",
++    ".type generator_swap_registers, %function",
++    "generator_swap_registers:",
++    "stp x19, x20, [x0, #0]",
++    "stp x21, x22, [x0, #16]",
++    "stp x23, x24, [x0, #32]",
++    "stp x25, x26, [x0, #48]",
++    "stp x27, x28, [x0, #64]",
++    "stp x29, x30, [x0, #80]",
++    "mov x9, sp",
++    "str x9, [x0, #96]",
++    "ldp x19, x20, [x1, #0]",
++    "ldp x21, x22, [x1, #16]",
++    "ldp x23, x24, [x1, #32]",
++    "ldp x25, x26, [x1, #48]",
++    "ldp x27, x28, [x1, #64]",
++    "ldp x29, x30, [x1, #80]",
++    "ldr x9, [x1, #96]",
++    "mov sp, x9",
++    "ret",
++    ".size generator_swap_registers, .-generator_swap_registers",
++);
++
++extern "C" {
++    fn generator_swap_registers(out_regs: *mut Registers, in_regs: *const Registers);
++}
++
++/// Save the current context into `out_regs` and restore `in_regs`.
++#[inline]
++pub unsafe fn swap_registers(out_regs: *mut Registers, in_regs: *const Registers) {
++    generator_swap_registers(out_regs, in_regs);
++}
++
++/// Prefetch the cache line containing `data`.
++#[inline]
++pub unsafe fn prefetch(data: *const usize) {
++    core::arch::asm!("prfm pldl1keep, [{0}]", in(reg) data, options(readonly, nostack));
++}
++
++/// Entry trampoline used when a fresh generator context is resumed for the
++/// first time. It is placed in the link register slot of the new context, so
++/// the `ret` of `generator_swap_registers` jumps here with the stack pointer
++/// already switched to the generator stack.
++#[cfg(target_os = "macos")]
++core::arch::global_asm!(
++    ".globl generator_bootstrap_green_task",
++    "generator_bootstrap_green_task:",
++    "mov x0, x19",
++    "mov x1, x20",
++    "blr x21",
++    "brk #0",
++);
++
++#[cfg(not(target_os = "macos"))]
++core::arch::global_asm!(
++    ".globl generator_bootstrap_green_task",
++    ".type generator_bootstrap_green_task, %function",
++    "generator_bootstrap_green_task:",
++    "mov x0, x19",
++    "mov x1, x20",
++    "blr x21",
++    "brk #0",
++    ".size generator_bootstrap_green_task, .-generator_bootstrap_green_task",
++);
++
++extern "C" {
++    fn generator_bootstrap_green_task();
++}
++
++#[repr(C)]
++#[derive(Debug)]
++pub struct Registers {
++    gpr: [usize; 13],
++}
++
++impl Registers {
++    pub fn new() -> Registers {
++        Registers { gpr: [0; 13] }
++    }
++
++    #[inline]
++    pub fn prefetch(&self) {
++        unsafe {
++            prefetch(self as *const _ as *const usize);
++            prefetch(self.gpr[IDX_SP] as *const usize);
++        }
++    }
++}
++
++pub fn initialize_call_frame(
++    regs: &mut Registers,
++    fptr: InitFn,
++    arg: usize,
++    arg2: *mut usize,
++    stack: &Stack,
++) {
++    let sp = align_down(stack.end());
++
++    // These registers are picked up by `generator_bootstrap_green_task` and
++    // moved into the right argument registers before calling `fptr`.
++    regs.gpr[IDX_X19] = arg;
++    regs.gpr[IDX_X20] = arg2 as usize;
++    regs.gpr[IDX_X21] = fptr as usize;
++
++    // Last frame pointer on the stack should be 0
++    regs.gpr[IDX_FP] = 0;
++
++    // The bootstrap trampoline is entered through the link register, so the
++    // stack pointer must be 16 byte aligned as required by AAPCS64.
++    regs.gpr[IDX_LR] = generator_bootstrap_green_task as usize;
++    regs.gpr[IDX_SP] = sp as usize;
++
++    // keep the offsets referenced so that they stay in sync with the asm above
++    debug_assert_eq!(OFF_X19, IDX_X19 * 8);
++    debug_assert_eq!(OFF_X20, IDX_X20 * 8);
++    debug_assert_eq!(OFF_X21, IDX_X21 * 8);
++    debug_assert_eq!(OFF_X22, IDX_X22 * 8);
++    debug_assert_eq!(OFF_X23, IDX_X23 * 8);
++    debug_assert_eq!(OFF_X24, IDX_X24 * 8);
++    debug_assert_eq!(OFF_X25, IDX_X25 * 8);
++    debug_assert_eq!(OFF_X26, IDX_X26 * 8);
++    debug_assert_eq!(OFF_X27, IDX_X27 * 8);
++    debug_assert_eq!(OFF_X28, IDX_X28 * 8);
++    debug_assert_eq!(OFF_FP, IDX_FP * 8);
++    debug_assert_eq!(OFF_LR, IDX_LR * 8);
++    debug_assert_eq!(OFF_SP, IDX_SP * 8);
++}
+--- a/src/detail/mod.rs
++++ b/src/detail/mod.rs
+@@ -25,6 +25,10 @@
+ #[path = "x86_64_unix.rs"]
+ pub mod asm;
+ 
++#[cfg(all(unix, target_arch = "aarch64"))]
++#[path = "aarch64_unix.rs"]
++pub mod asm;
++
+ #[cfg(all(windows, target_arch = "x86_64"))]
+ #[path = "x86_64_windows.rs"]
+ pub mod asm;
+--- a/src/stack/mod.rs
++++ b/src/stack/mod.rs
+@@ -9,6 +9,10 @@
+ use std::ptr;
+ 
+ #[cfg(all(unix, target_arch = "x86_64"))]
++#[path = "unix.rs"]
++pub mod sys;
++
++#[cfg(all(unix, target_arch = "aarch64"))]
+ #[path = "unix.rs"]
+ pub mod sys;
+ 

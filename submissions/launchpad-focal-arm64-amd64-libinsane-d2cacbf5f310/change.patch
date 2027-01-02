@@ -1,0 +1,51 @@
+--- a/Makefile
++++ b/Makefile
+@@ -4,6 +4,12 @@
+ 
+ SRCS = $(wildcard src/libinsane/*.c)
+ HEADERS = $(wildcard include/libinsane/*.h)
++
++# NOTE: "build", "check" and "test" all drive the same ninja build directory.
++# They must never run concurrently (e.g. "make -j4 all"), otherwise two ninja
++# processes write the same object files at the same time and the build fails
++# with "file truncated" errors at link time.
++.NOTPARALLEL:
+ 
+ all: build check test
+ 
+@@ -18,9 +24,10 @@
+ build/build.ninja:
+ 	mkdir -p build
+ 	(cd build && meson --werror --warnlevel 2 --prefix=${PREFIX} ..)
++	@touch $@
+ 
+ build_c: build/build.ninja
+-	(cd build && ninja)
++	(cd build && ninja -j1)
+ 
+ version:
+ 
+@@ -45,7 +52,7 @@
+ 	(cd build ; [ ! -f /usr/share/clang/run-clang-tidy.py ] || ! (/usr/share/clang/run-clang-tidy.py | grep warning 2>&1))
+ 
+ test: build/build.ninja
+-	(cd build && ninja test)
++	(cd build && ninja -j1 test)
+ 
+ test_hw:
+ 	rm -rf test_hw_out
+@@ -84,12 +91,12 @@
+ install_py:
+ 
+ install_c: build/build.ninja
+-	(cd build && ninja install)
++	(cd build && ninja -j1 install)
+ 
+ uninstall_py:
+ 
+ uninstall_c:
+-	(cd build && ninja uninstall)
++	(cd build && ninja -j1 uninstall)
+ 
+ help:
+ 	@echo "make build || make build_c || make build_py"
