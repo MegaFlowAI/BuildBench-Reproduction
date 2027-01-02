@@ -1,0 +1,61 @@
+--- a/test/test_pyfftw_dask_interface.py
++++ b/test/test_pyfftw_dask_interface.py
+@@ -79,6 +79,17 @@
+     ar = dtype(numpy.random.randn(*shape))
+ 
+     return da.from_array(ar, chunks=shape)
++
++def _dask_bool(value):
++    """Evaluate a possibly-lazy dask boolean to a Python bool.
++
++    dask >= 2.8 keeps comparisons lazy, so ``assertTrue`` on a dask
++    array would test the array object itself rather than its value.
++    """
++    if da is not None and isinstance(value, da.Array):
++        return bool(value.compute())
++    return bool(value)
++
+ 
+ def _dask_array_fft_has_norm_kwarg():
+     """returns True if dask.array's fft supports the norm keyword argument
+@@ -257,8 +268,8 @@
+                                 w[-1].category, numpy.ComplexWarning)
+ 
+         self.assertTrue(
+-                numpy.allclose(output_array, test_out_array,
+-                    rtol=1e-2, atol=1e-4))
++                _dask_bool(numpy.allclose(output_array, test_out_array,
++                    rtol=1e-2, atol=1e-4)))
+ 
+         if numpy.asanyarray(input_array).real.dtype == numpy.float16:
+             # FFTW output will never be single precision for half precision
+@@ -270,8 +281,8 @@
+         self.assertEqual(input_precision_dtype,
+                 output_array.real.dtype)
+ 
+-        self.assertTrue(numpy.allclose(input_array,
+-                orig_input_array))
++        self.assertTrue(_dask_bool(numpy.allclose(input_array,
++                orig_input_array)))
+ 
+         return output_array
+ 
+@@ -420,7 +431,7 @@
+                 builder_args = getattr(self.test_interface, self.func)(
+                 input_array.copy(), s, **_kwargs)
+ 
+-                self.assertTrue(builder_args[1][arg] == each_value)
++                self.assertTrue(_dask_bool(builder_args[1][arg] == each_value))
+ 
+             # make sure it was called
+             self.assertTrue(len(return_values) > 0)
+@@ -488,7 +499,8 @@
+                         input_array, s, **kwargs)
+ 
+                 self.assertTrue(
+-                        numpy.alltrue(input_array == orig_input_array))
++                        _dask_bool(numpy.alltrue(
++                            input_array == orig_input_array)))
+ 
+ 
+ class InterfacesDaskFFTTestFFT2(InterfacesDaskFFTTestFFT):

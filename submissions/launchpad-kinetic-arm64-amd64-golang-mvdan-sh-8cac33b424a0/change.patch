@@ -1,0 +1,21 @@
+--- a/cmd/shfmt/main_test.go
++++ b/cmd/shfmt/main_test.go
+@@ -13,9 +13,15 @@
+ )
+ 
+ func TestMain(m *testing.M) {
+-	os.Exit(testscript.RunMain(m, map[string]func() int{
+-		"shfmt": main1,
+-	}))
++	// testscript.RunMain relies on testing.MainStart, whose signature
++	// changed in Go 1.18 (an InternalFuzzTarget argument was added).
++	// Older releases of github.com/rogpeppe/go-internal (such as the
++	// 1.8.0 packaged in Ubuntu kinetic) still call the 4-argument form,
++	// which fails to compile with Go 1.18+.  Register the shfmt command
++	// directly instead, so the test binary builds with either version.
++	testscript.Main(m, map[string]func(){
++		"shfmt": func() { os.Exit(main1()) },
++	})
+ }
+ 
+ var update = flag.Bool("u", false, "update testscript output files")

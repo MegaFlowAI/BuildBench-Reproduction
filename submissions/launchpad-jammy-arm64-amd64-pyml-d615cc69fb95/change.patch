@@ -1,0 +1,10 @@
+--- a/pyml_stubs.c
++++ b/pyml_stubs.c
+@@ -8,6 +8,7 @@
+ #include <string.h>
+ #include <stdbool.h>
+ #include <stdio.h>
++#include <unistd.h>
+ #include <stdlib.h>
+ #include <errno.h>
+ #include <stdcompat.h>

@@ -1,0 +1,20 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -50,8 +50,16 @@
+ export OCAML_OPT_ARCH
+ export OCAML_STDLIB_DIR
+ 
+-export DEB_BUILD_MAINT_OPTIONS=hardening=+bindnow
++# Ubuntu enables LTO by default (-flto=auto -ffat-lto-objects).  The OCaml
++# testsuite generates a camlprim.c file that redeclares runtime primitives
++# with a different prototype, which makes GCC emit -Wlto-type-mismatch
++# warnings during the bytecode compile step; the testsuite treats any
++# compiler output as a failure.  Disable LTO for this package.
++export DEB_BUILD_MAINT_OPTIONS=hardening=+bindnow lto=-none
+ export CCLINKFLAGS=$(shell dpkg-buildflags --get LDFLAGS)
++export CFLAGS := $(filter-out -flto%,$(CFLAGS)) -fno-lto
++export CXXFLAGS := $(filter-out -flto%,$(CXXFLAGS)) -fno-lto
++export LDFLAGS := $(filter-out -flto%,$(LDFLAGS)) -fno-lto
+ 
+ CONFIGURE_OPTS := \
+   --enable-ocamltest \

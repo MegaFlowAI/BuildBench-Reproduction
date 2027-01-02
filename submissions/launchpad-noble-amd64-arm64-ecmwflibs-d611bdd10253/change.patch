@@ -1,0 +1,21 @@
+--- a/debian/control
++++ b/debian/control
+@@ -9,7 +9,8 @@
+   python3-setuptools,
+   libeccodes-dev,
+   python3-findlibs,
+-  libmagics++-dev,
++  libmagics++-dev (>= 4.14.2-2),
++  libmagics++-data (>= 4.14.2-2),
+   chrpath
+ Standards-Version: 4.6.2
+ Homepage: https://github.com/ecmwf/ecmwflibs/
+@@ -20,7 +21,7 @@
+ Package: python3-ecmwflibs
+ Architecture: any
+ Depends: python3, ${shlibs:Depends}, ${python3:Depends}, ${misc:Depends}, python3-findlibs,
+- libeccodes-dev, libmagics++-dev
++ libeccodes-dev, libmagics++-dev (>= 4.14.2-2), libmagics++-data (>= 4.14.2-2)
+ Provides: ${python3:Provides}
+ Description: Python 3 module to discover ECMWF libraries.
+  This module is used by ECMWF python libraries to discover some dependencies.

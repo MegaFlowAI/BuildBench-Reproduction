@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -6,6 +6,13 @@
+ LDFLAGS ?=
+ LDFLAGS += -Wl,-z,defs
+ 
++# The build-time helper `cexport' is linked with the target compiler and
++# triggers an LTO internal compiler error in gcc-15 on some architectures
++# (e.g. aarch64: "lto1: internal compiler error: resolution sub id ... not in
++# object file").  Disable LTO for this package.
++DEB_BUILD_MAINT_OPTIONS := optimize=-lto
++export DEB_BUILD_MAINT_OPTIONS
++
+ %:
+ 	dh $@
+ 

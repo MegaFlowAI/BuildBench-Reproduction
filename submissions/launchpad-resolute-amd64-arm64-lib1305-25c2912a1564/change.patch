@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,7 +2,12 @@
+ 
+ # export DH_VERBOSE=1
+ 
+-export DEB_BUILD_MAINT_OPTIONS = hardening=+all
++# The upstream build system compiles every object with the distribution
++# CFLAGS and links the shared library with the distribution LDFLAGS.
++# On arm64, linking the resulting LTO objects with binutils' BFD linker
++# trips an assertion in elfnn-aarch64.c (GNU Binutils 2.46), so disable
++# LTO for this package.
++export DEB_BUILD_MAINT_OPTIONS = hardening=+all optimize=-lto
+ export DEB_LDFLAGS_MAINT_APPEND = -Wl,-z,noexecstack
+ 
+ # Disable hardening-stackclash on armhf.

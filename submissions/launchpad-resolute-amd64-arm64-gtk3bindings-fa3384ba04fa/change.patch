@@ -1,0 +1,15 @@
+--- a/Makefile
++++ b/Makefile
+@@ -8,6 +8,12 @@
+  -Fu${UNITS_DIR}\
+  -FU${UNITS_DIR}\
+  -FE.\
++
++# The two top-level units share a large set of dependency units and both
++# compilers write their .ppu/.o files into the same -FU directory, so they
++# must not be compiled concurrently (parallel make races on the shared
++# output files and makes fpc abort with an internal I/O error).
++.NOTPARALLEL:
+ 
+ all:${UNITS_DIR}/gtk3.ppu ${UNITS_DIR}/pangocairo1.ppu
+ 

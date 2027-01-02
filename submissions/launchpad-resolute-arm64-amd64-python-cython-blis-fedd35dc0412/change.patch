@@ -1,0 +1,43 @@
+--- a/setup.py
++++ b/setup.py
+@@ -186,6 +186,10 @@
+             return "generic"
+ 
+     def _check_compiler_flag(self, flag):
++        if not hasattr(self, "_compiler_flag_cache"):
++            self._compiler_flag_cache = {}
++        if flag in self._compiler_flag_cache:
++            return self._compiler_flag_cache[flag]
+         supports_flag = True
+         DEVNULL = os.open(os.devnull, os.O_RDWR)
+         try:
+@@ -200,6 +204,7 @@
+         except Exception:
+             supports_flag = False
+         os.close(DEVNULL)
++        self._compiler_flag_cache[flag] = supports_flag
+         return supports_flag
+ 
+     def check_compiler_arch(self, arch):
+@@ -254,6 +259,21 @@
+                 # Ensure that symbols are visible to aid debugging and profiling.
+                 spec["flags"] = [
+                     f for f in spec["flags"] if "visibility=hidden" not in f
++                ]
++                # Drop architecture-specific flags that the compiler in use does
++                # not understand (e.g. -mavx512pf / -march=knl on recent GCC,
++                # which removed the Knights Landing support).
++                spec["flags"] = [
++                    f
++                    for f in spec["flags"]
++                    if not (
++                        f.startswith("-march=")
++                        or f.startswith("-mtune=")
++                        or f.startswith("-mavx")
++                        or f.startswith("-msse")
++                        or f.startswith("-mfpmath=")
++                    )
++                    or self._check_compiler_flag(f)
+                 ]
+                 objects.append(self.build_object(env=env, **spec))
+         return objects

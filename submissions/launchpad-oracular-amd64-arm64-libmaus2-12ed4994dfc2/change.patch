@@ -1,0 +1,41 @@
+--- a/src/libmaus2/arch/CacheLineSize.cpp
++++ b/src/libmaus2/arch/CacheLineSize.cpp
+@@ -18,6 +18,7 @@
+ #include <libmaus2/arch/CacheLineSize.hpp>
+ #include <stdexcept>
+ #include <stdio.h>
++#include <inttypes.h>
+ 
+ #include <libmaus2/LibMausConfig.hpp>
+ 
+@@ -47,9 +48,16 @@
+ 	fp = fopen("/sys/devices/system/cpu/cpu0/cache/index0/coherency_line_size", "r");
+ 	uint64_t i = 0;
+ 	if(fp){
+-		fscanf(fp, "%d", &i);
++		if ( fscanf(fp, "%" SCNu64, &i) != 1 )
++			i = 0;
+ 		fclose(fp);
+ 	}
++	/* fall back to a sane default if the value could not be determined
++	 * (e.g. /sys not mounted or the file not readable in a build chroot).
++	 * A cache line size of zero would make the aligned allocation in
++	 * AutoArray fail with std::bad_alloc. */
++	if ( i == 0 )
++		i = 64;
+ 	return i;
+ }
+ #elif defined(_WIN32)
+@@ -118,7 +126,11 @@
+ 		cachelinesizeinitcomplete.store(1);
+ 	}
+ 
+-	std::size_t const lcachelinesize = cachelinesize.load();
++	std::size_t lcachelinesize = cachelinesize.load();
++
++	/* never return zero, as this would break aligned allocation */
++	if ( lcachelinesize == 0 )
++		lcachelinesize = 64;
+ 
+ 	return lcachelinesize;
+ }

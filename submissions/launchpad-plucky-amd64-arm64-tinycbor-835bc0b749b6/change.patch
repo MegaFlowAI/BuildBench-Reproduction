@@ -1,0 +1,17 @@
+--- a/src/cbortojson.c
++++ b/src/cbortojson.c
+@@ -636,8 +636,12 @@
+             status->flags |= r == FP_NAN ? NumberWasNaN :
+                                            NumberWasInfinite | (val < 0 ? NumberWasNegative : 0);
+         } else {
+-            uint64_t ival = (uint64_t)fabs(val);
+-            if ((double)ival == fabs(val)) {
++            double fval = fabs(val);
++            /* the conversion to uint64_t is undefined if the value is out of
++             * range (e.g. 2^64), and some architectures (aarch64) saturate
++             * instead of producing an unspecified value, so check first */
++            uint64_t ival = fval < 18446744073709551616.0 ? (uint64_t)fval : UINT64_MAX;
++            if (fval < 18446744073709551616.0 && (double)ival == fval) {
+                 /* print as integer so we get the full precision */
+                 r = fprintf(out, "%s%" PRIu64, val < 0 ? "-" : "", ival);
+                 status->flags |= TypeWasNotNative;   /* mark this integer number as a double */

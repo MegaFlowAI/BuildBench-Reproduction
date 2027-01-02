@@ -1,0 +1,21 @@
+--- a/Makefile.in
++++ b/Makefile.in
+@@ -24,7 +24,7 @@
+ 
+ CC = @CC@
+ CXX=@CXX@
+-CPPFLAGS = -I. @CPPFLAGS@
++CPPFLAGS = -I. -fPIC @CPPFLAGS@
+ CFLAGS = $(CPPFLAGS) @CFLAGS@
+ CXXFLAGS = $(CPPFLAGS) @CXXFLAGS@
+ OFLAGS=@OFLAGS@
+@@ -125,9 +125,6 @@
+ DEBUG_HEADLESS_OBJS=$(HEADLESSOBJS:src%=debug/%)
+ 
+ 
+-ifeq (@build_cpu@,x86_64)
+-    CPPFLAGS+=-fPIC
+-endif
+ 
+ 
+ ifeq (@osx_hacks@,yes)

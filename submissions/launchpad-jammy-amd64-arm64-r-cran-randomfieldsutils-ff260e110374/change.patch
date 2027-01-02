@@ -1,0 +1,19 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,8 +4,15 @@
+ 	dh $@ --buildsystem R
+ 
+ ifeq (,$(filter $(DEB_HOST_ARCH), amd64 i386 x82))
++# Enable linking on arm64, armel, armhf, mips64el, mipsel, ppc64el and s390x and others
++# The SIMD run-time checks are x86-only; on other architectures the package
++# must be compiled with REQUIRED_SIMD=0 so that the .onLoad check in zzz.c
++# does not abort.  Pass the define through the compiler flags so that it
++# reaches every translation unit (the configure-time MY_PKG_FLAGS hack only
++# affects PKG_CXXFLAGS and is not seen by the C sources).
++export CFLAGS += -DREQUIRED_SIMD=0
++export CXXFLAGS += -DREQUIRED_SIMD=0
+ override_dh_auto_configure:
+-	# Enable linking on arm64, armel, armhf, mips64el, mipsel, ppc64el and s390x and others
+ 	dh_auto_configure -- --configure-args=-DREQUIRED_SIMD=0
+ 	# seems that the means above do not work ... may be since configure is called later again.
+ 	# so just hack in the wanted SERVER_FLAG

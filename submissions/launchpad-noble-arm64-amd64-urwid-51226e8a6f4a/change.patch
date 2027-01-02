@@ -1,0 +1,15 @@
+--- a/source/str_util.c
++++ b/source/str_util.c
+@@ -30,6 +30,12 @@
+ 
+ #if PY_MAJOR_VERSION >= 3
+ #define PYTHON3
++#endif
++
++/* PyUnicode_AS_UNICODE() was removed in Python 3.12; the legacy
++   Py_UNICODE based accessors are no longer available there. */
++#if PY_MAJOR_VERSION >= 3 && PY_MINOR_VERSION >= 12
++#define URWID_NO_PY_UNICODE 1
+ #endif
+ 
+ #if PY_MAJOR_VERSION == 2 && PY_MINOR_VERSION < 5

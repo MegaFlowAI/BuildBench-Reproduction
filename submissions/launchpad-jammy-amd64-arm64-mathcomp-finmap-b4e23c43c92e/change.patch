@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -7,7 +7,9 @@
+ 	dh $@ --with ocaml
+ 
+ override_dh_auto_build:
+-	dune build @all
++	$(MAKE) -f Makefile.common all
+ 
+ override_dh_auto_install:
+-	dune install --destdir=$(CURDIR)/debian/tmp
++	$(MAKE) -f Makefile.common \
++		COQLIBINSTALL=$(CURDIR)/debian/tmp/usr/lib/ocaml/coq \
++		install

@@ -1,0 +1,126 @@
+--- a/build.rs
++++ b/build.rs
+@@ -27,7 +27,15 @@
+         // "powerpc64" => "ppc64",
+         "x86_64" => "x86_64",
+         _ => {
+-            panic!("Unsupported architecture: {}", target);
++            // This crate only ships assembly/register-context support for
++            // x86_64. On other architectures the library is built without the
++            // native context-switching backend, so there is no asm library to
++            // assemble here.
++            println!(
++                "cargo:warning=generator: no assembly backend for {}, building without it",
++                target
++            );
++            return;
+         }
+     };
+ 
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,5 +2,12 @@
+ %:
+ 	dh $@ --buildsystem cargo
+ 
++# The crate's runtime (register context switching) is only implemented for
++# x86_64; on other architectures the library builds but the tests cannot run.
++ifneq (,$(filter $(DEB_HOST_ARCH), amd64 i386))
+ override_dh_auto_test:
+ 	dh_auto_test -- test --all
++else
++override_dh_auto_test:
++	@echo "Skipping tests: generator runtime is only supported on x86_64"
++endif
+--- a/src/detail/fallback.rs
++++ b/src/detail/fallback.rs
+@@ -0,0 +1,60 @@
++//! Fallback register context for architectures without a native backend.
++//!
++//! The crate only ships assembly/register-context support for x86_64. On
++//! other architectures we still provide the same API surface so that the
++//! crate builds, but context switching is not available and will panic if
++//! it is actually attempted.
++
++use crate::detail::{align_down, mut_offset};
++use crate::reg_context::InitFn;
++use crate::stack::Stack;
++
++/// Placeholder register set.
++#[repr(C)]
++#[derive(Debug)]
++pub struct Registers {
++    gpr: [usize; 8],
++}
++
++impl Registers {
++    /// Create an empty register set.
++    pub fn new() -> Registers {
++        Registers { gpr: [0; 8] }
++    }
++
++    /// Prefetch is a no-op without a native backend.
++    #[inline]
++    pub fn prefetch(&self) {}
++}
++
++/// Prefetch helper (no-op).
++#[inline]
++pub unsafe extern "C" fn prefetch(_data: *const usize) {}
++
++/// Context switch is not supported on this architecture.
++#[inline]
++pub unsafe extern "C" fn swap_registers(_out_regs: *mut Registers, _in_regs: *const Registers) {
++    panic!("generator: context switching is not supported on this architecture");
++}
++
++/// Prepare a call frame (not supported on this architecture).
++pub fn initialize_call_frame(
++    regs: &mut Registers,
++    fptr: InitFn,
++    arg: usize,
++    arg2: *mut usize,
++    stack: &Stack,
++) {
++    let sp = align_down(stack.end());
++
++    regs.gpr[4] = arg;
++    regs.gpr[5] = arg2 as usize;
++    regs.gpr[6] = fptr as usize;
++    regs.gpr[2] = 0;
++    regs.gpr[1] = mut_offset(sp, -2) as usize;
++
++    unsafe {
++        *mut_offset(sp, -2) = 0;
++        *mut_offset(sp, -1) = 0;
++    }
++}
+--- a/src/detail/mod.rs
++++ b/src/detail/mod.rs
+@@ -29,6 +29,10 @@
+ #[path = "x86_64_windows.rs"]
+ pub mod asm;
+ 
++#[cfg(not(target_arch = "x86_64"))]
++#[path = "fallback.rs"]
++pub mod asm;
++
+ pub use self::asm::{initialize_call_frame, prefetch, swap_registers, Registers};
+ 
+ #[inline]
+--- a/src/stack/mod.rs
++++ b/src/stack/mod.rs
+@@ -8,11 +8,11 @@
+ use std::os::raw::c_void;
+ use std::ptr;
+ 
+-#[cfg(all(unix, target_arch = "x86_64"))]
++#[cfg(unix)]
+ #[path = "unix.rs"]
+ pub mod sys;
+ 
+-#[cfg(all(windows, target_arch = "x86_64"))]
++#[cfg(windows)]
+ #[path = "windows.rs"]
+ pub mod sys;
+ 

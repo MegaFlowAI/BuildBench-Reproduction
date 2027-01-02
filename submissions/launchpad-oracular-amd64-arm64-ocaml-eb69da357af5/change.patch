@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -284,7 +284,12 @@
+ 	rm -f testsuite/tests/misc-unsafe/almabench.ml
+ endif
+ ifeq (,$(DEB_TEST_BUILD_PREFIX))
+-	make tests $(IGNORE_TESTS_FAILURE)
++# The testsuite compiles C stubs with the distribution CFLAGS, which on
++# Ubuntu include -flto=auto.  The generated camlprim.c declares the
++# primitives with a generic prototype, so LTO emits -Wlto-type-mismatch
++# warnings that make the "compiler output must be empty" checks fail.
++# Disable LTO for the testsuite run.
++	make tests CFLAGS="$(filter-out -flto% -fno-lto,$(CFLAGS))" $(IGNORE_TESTS_FAILURE)
+ endif
+ endif
+ 

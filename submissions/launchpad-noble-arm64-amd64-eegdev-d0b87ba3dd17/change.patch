@@ -1,0 +1,20 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -13,6 +13,17 @@
+ endif
+ export DEB_LDFLAGS_MAINT_APPEND=-Wl,-Bsymbolic-functions
+ export DEB_BUILD_MAINT_OPTIONS=hardening=-all,+format,+relro
++
++# The build environment may inject architecture-specific hardening flags
++# (e.g. -fno-cf-protection, which is only understood by the aarch64 gcc)
++# into the compiler flags. Drop any flag the target compiler does not
++# support so that the package builds on every architecture.
++CC ?= gcc
++UNSUPPORTED_CFLAGS := $(shell for f in $$(dpkg-buildflags --get CFLAGS); do \
++	echo "int main(void){return 0;}" | $(CC) $$f -x c - -o /dev/null >/dev/null 2>&1 || echo $$f; done)
++ifneq (,$(strip $(UNSUPPORTED_CFLAGS)))
++export DEB_CFLAGS_MAINT_STRIP := $(UNSUPPORTED_CFLAGS)
++endif
+ 
+ %:
+ 	dh  $@  --with movetousr

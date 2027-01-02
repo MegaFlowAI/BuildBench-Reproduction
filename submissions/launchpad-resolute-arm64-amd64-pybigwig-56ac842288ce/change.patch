@@ -1,0 +1,33 @@
+--- a/setup.py
++++ b/setup.py
+@@ -8,7 +8,29 @@
+ 
+ srcs = ["pyBigWig.c"]
+ 
+-libs=["BigWig", "m", "z"]
++libs=["m", "z"]
++
++# Prefer the shared libBigWig (PIC-safe for building a Python extension).
++# If only a static libBigWig.a is available, fall back to compiling the
++# bundled libBigWig sources directly (they are built with -fPIC by setuptools).
++def _find_shared_bigwig():
++    import os
++    dirs = ["/usr/lib", "/usr/lib/x86_64-linux-gnu", "/usr/lib/aarch64-linux-gnu",
++            "/usr/local/lib", "/usr/lib64"]
++    for d in dirs:
++        for name in ("libBigWig.so", "libBigWig.so.0"):
++            if os.path.exists(os.path.join(d, name)):
++                return True
++    return False
++
++if _find_shared_bigwig():
++    libs.insert(0, "BigWig")
++else:
++    _bundled = sorted(glob.glob("libBigWig/*.c"))
++    if _bundled:
++        srcs = _bundled + srcs
++    else:
++        libs.insert(0, "BigWig")
+ 
+ # do not link to python on mac, see https://github.com/deeptools/pyBigWig/issues/58
+ if 'dynamic_lookup' not in (sysconfig.get_config_var('LDSHARED') or ''):

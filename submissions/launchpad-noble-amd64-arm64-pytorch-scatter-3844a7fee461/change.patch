@@ -1,0 +1,68 @@
+--- a/setup.py
++++ b/setup.py
+@@ -5,17 +5,32 @@
+ import sys
+ from itertools import product
+ 
+-import torch
+ from setuptools import find_packages, setup
+-from torch.__config__ import parallel_info
+-from torch.utils.cpp_extension import (CUDA_HOME, BuildExtension, CppExtension,
+-                                       CUDAExtension)
++
++# `setup.py clean` (run by pybuild during `debian/rules clean`) must not require
++# a working PyTorch installation: importing torch from the source directory can
++# fail (e.g. "Failed to load PyTorch C extensions").  Only import torch when we
++# actually need to build the extensions.
++_CLEAN_COMMANDS = {'clean', 'egg_info', 'dist_info', 'sdist', '--version',
++                   '--name', '--help', '--help-commands'}
++_NEED_TORCH = not any(arg in _CLEAN_COMMANDS for arg in sys.argv[1:])
++
++if _NEED_TORCH:
++    import torch
++    from torch.__config__ import parallel_info
++    from torch.utils.cpp_extension import (CUDA_HOME, BuildExtension,
++                                           CppExtension, CUDAExtension)
++else:
++    torch = None
++    CUDA_HOME = None
++    parallel_info = None
++    BuildExtension = CppExtension = CUDAExtension = None
+ 
+ __version__ = '2.1.1'
+ URL = 'https://github.com/rusty1s/pytorch_scatter'
+ 
+ WITH_CUDA = False
+-if torch.cuda.is_available():
++if torch is not None and torch.cuda.is_available():
+     WITH_CUDA = CUDA_HOME is not None or torch.version.hip
+ suffices = ['cpu', 'cuda'] if WITH_CUDA else ['cpu']
+ if os.getenv('FORCE_CUDA', '0') == '1':
+@@ -114,7 +129,7 @@
+ 
+ # work-around hipify abs paths
+ include_package_data = True
+-if torch.cuda.is_available() and torch.version.hip:
++if torch is not None and torch.cuda.is_available() and torch.version.hip:
+     include_package_data = False
+ 
+ setup(
+@@ -131,11 +146,13 @@
+     extras_require={
+         'test': test_requires,
+     },
+-    ext_modules=get_extensions() if not BUILD_DOCS else [],
+-    cmdclass={
+-        'build_ext':
+-        BuildExtension.with_options(no_python_abi_suffix=True, use_ninja=False)
+-    },
++    ext_modules=get_extensions() if (not BUILD_DOCS and _NEED_TORCH) else [],
++    cmdclass=(
++        {
++            'build_ext':
++            BuildExtension.with_options(no_python_abi_suffix=True,
++                                        use_ninja=False)
++        } if _NEED_TORCH else {}),
+     packages=find_packages(),
+     include_package_data=include_package_data,
+ )

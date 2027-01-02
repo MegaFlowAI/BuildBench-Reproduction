@@ -1,0 +1,34 @@
+--- a/src/parse.rs
++++ b/src/parse.rs
+@@ -5,6 +5,22 @@
+ use debversion::Version;
+ use rowan::ast::AstNode;
+ use std::str::FromStr;
++
++/// Increment the debian revision of a version, appending `+1` to it.
++///
++/// This is a local reimplementation of `debversion::Version::increment_debian`,
++/// which is not available in all packaged versions of the `debversion` crate.
++fn increment_debian(version: &mut Version) {
++    let mut s = version.to_string();
++    if s.contains('-') {
++        s.push_str("+1");
++    } else {
++        s.push_str("-1");
++    }
++    if let Ok(new_version) = Version::from_str(&s) {
++        *version = new_version;
++    }
++}
+ 
+ #[derive(Debug, Clone, PartialEq, Eq, Hash, Default, PartialOrd, Ord)]
+ pub enum Urgency {
+@@ -743,7 +759,7 @@
+             .as_ref()
+             .and_then(|first_entry| first_entry.version());
+         if let Some(version) = version.as_mut() {
+-            version.increment_debian();
++            increment_debian(&mut version);
+         }
+         EntryBuilder {
+             root: self.0.clone(),

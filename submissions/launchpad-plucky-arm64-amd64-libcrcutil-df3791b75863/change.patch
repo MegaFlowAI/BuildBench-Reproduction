@@ -1,0 +1,26 @@
+--- a/debian/crcutil_ut_noperf
++++ b/debian/crcutil_ut_noperf
+@@ -0,0 +1,7 @@
++#!/bin/sh
++# Upstream test binary runs a multi-hour performance benchmark by default,
++# which makes the package build time out on the build farm.
++# Run only the functional tests during the package build.
++# (Automake invokes this as "$(TESTS_ENVIRONMENT) ./crcutil_ut", so the
++# test path is passed as the first argument and is ignored here.)
++exec ./crcutil_ut --noperf
+--- a/debian/rules
++++ b/debian/rules
+@@ -10,6 +10,13 @@
+ 
+ override_dh_auto_clean:
+ 	if [ -s Makefile ]; then $(MAKE) clean || true; fi
++
++# The upstream test binary runs a multi-hour performance benchmark by default,
++# which makes the build time out on the build farm.  Run only the functional
++# tests (--noperf) during the package build.
++override_dh_auto_test:
++	chmod +x debian/crcutil_ut_noperf
++	$(MAKE) check TESTS_ENVIRONMENT='$(CURDIR)/debian/crcutil_ut_noperf'
+ 
+ #override_dh_makeshlibs:
+ #	dh_makeshlibs -V

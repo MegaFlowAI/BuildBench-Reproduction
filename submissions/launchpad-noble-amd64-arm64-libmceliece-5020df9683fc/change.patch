@@ -1,0 +1,21 @@
+--- a/debian/compiler/gcc
++++ b/debian/compiler/gcc
+@@ -1,3 +1,18 @@
+ #!/bin/sh
+ 
++# Use the compiler selected by dpkg-buildflags / dpkg-architecture so that
++# cross builds invoke the target compiler instead of the host default.
++if [ -n "$DEB_HOST_GNU_TYPE" ] && [ "$DEB_HOST_GNU_TYPE" != "$DEB_BUILD_GNU_TYPE" ]; then
++  : "${CC:=$DEB_HOST_GNU_TYPE-gcc}"
++fi
++
++# binutils' aarch64 linker can hit an internal assertion (elfnn-aarch64.c)
++# when relaxing the very large shared library produced here; disabling
++# relaxation avoids the crash and is harmless for correctness.
++case "${DEB_HOST_ARCH:-}" in
++  arm64|armhf|armel)
++    LDFLAGS="$LDFLAGS -Wl,--no-relax"
++    ;;
++esac
++
+ exec ${CC-cc} ${CFLAGS} ${CPPFLAGS} ${LDFLAGS} "$@"

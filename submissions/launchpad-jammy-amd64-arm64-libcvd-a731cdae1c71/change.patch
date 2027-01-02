@@ -1,0 +1,31 @@
+--- a/cvd_src/convolution.cc
++++ b/cvd_src/convolution.cc
+@@ -270,7 +270,12 @@
+ 		}
+ 
+ 		{
+-			const double i_plus = p[1];
++			// p points one element before the start of the row here. If the row
++			// length is a multiple of 4 the remainder loop above did not run, so
++			// p[1] would be the first element of the row (correct). Otherwise the
++			// remainder loop already consumed the whole row and p[1] would point
++			// past the end of the row, so use the first element of the row.
++			const double i_plus = (rw == 0) ? p[1] : in[i][0];
+ 			double y0 = i_plus - (b0 * y1 + b1 * y2 + b2 * y3);
+ 			y3 = y2;
+ 			y2 = y1;
+@@ -339,7 +344,13 @@
+ 		}
+ 
+ 		{
+-			const double i_plus = in[stride];
++			// in points one row before the start of the column here. If the
++			// column length is a multiple of 4 the remainder loop above did not
++			// run, so in[stride] is the first element of the column (correct).
++			// Otherwise the remainder loop already consumed the whole column and
++			// in[stride] would point past the end of the image, so use the first
++			// element of the column.
++			const double i_plus = (rh == 0) ? in[stride] : out[0][i];
+ 			double y0 = i_plus - (b0 * y1 + b1 * y2 + b2 * y3);
+ 			y3 = y2;
+ 			y2 = y1;

@@ -1,0 +1,29 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -17,6 +17,26 @@
+ ### Find (optional) dependencies 
+ 
+ ecbuild_find_package( NAME fiat REQUIRED )
++
++# The fiat package installed on some architectures (e.g. arm64) exports an
++# INTERFACE_INCLUDE_DIRECTORIES entry pointing at a non-existent Fortran
++# module directory (e.g. .../fortran/<triplet>-gfortran-13/fiat). CMake treats
++# such a path in an imported target as a fatal error at generate time, so drop
++# any non-existent entries from the fiat target's interface include dirs.
++if( TARGET fiat )
++  get_target_property( _fiat_inc_dirs fiat INTERFACE_INCLUDE_DIRECTORIES )
++  if( _fiat_inc_dirs )
++    set( _fiat_inc_dirs_valid "" )
++    foreach( _dir IN LISTS _fiat_inc_dirs )
++      if( EXISTS "${_dir}" )
++        list( APPEND _fiat_inc_dirs_valid "${_dir}" )
++      else()
++        message( STATUS "Ignoring non-existent fiat include directory: ${_dir}" )
++      endif()
++    endforeach()
++    set_target_properties( fiat PROPERTIES INTERFACE_INCLUDE_DIRECTORIES "${_fiat_inc_dirs_valid}" )
++  endif()
++endif()
+ 
+ ecbuild_add_option( FEATURE MPI 
+                     DESCRIPTION "Support for MPI distributed memory parallelism"

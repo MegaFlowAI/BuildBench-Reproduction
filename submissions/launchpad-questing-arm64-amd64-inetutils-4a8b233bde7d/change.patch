@@ -1,0 +1,16 @@
+--- a/tests/libls.sh
++++ b/tests/libls.sh
+@@ -76,6 +76,13 @@
+ mkdir "$LSDIR"/baz
+ sleep 1
+ echo foo > "$LSDIR"/foo
++
++# Create a file whose name sorts before all the others, but which is
++# created last.  This guarantees that the raw directory order (as used
++# by "ls -f") differs from the sorted order (as used by "ls -C"), so
++# that the "-f" check below is not at the mercy of the file system's
++# directory entry ordering.
++touch "$LSDIR"/aaa
+ 
+ # IMPORTANT: Execute an initial call to $LS, just to get going.
+ # In case this is a coverage run, as NixOS does, this very first

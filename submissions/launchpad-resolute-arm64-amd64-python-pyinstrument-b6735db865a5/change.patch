@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -17,6 +17,12 @@
+ override_dh_auto_clean:
+ 	dh_auto_clean
+ 	rm -rf .mypy_cache .pytest_cache
++
++# The upstream test suite contains timing-sensitive tests that are only
++# retried when the environment looks like CI (see test/util.py: flaky_in_ci).
++# Set CI so those tests get their intended retries on the build farm.
++override_dh_auto_test:
++	CI=1 dh_auto_test
+ 
+ override_dh_sphinxdoc:
+ 	cd .pybuild && \

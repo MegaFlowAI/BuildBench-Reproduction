@@ -1,0 +1,41 @@
+--- a/debian/gir2pas.1
++++ b/debian/gir2pas.1
+@@ -0,0 +1,20 @@
++.TH GIR2PAS 1 "2026-03-04" "gir2pas 0.1.0" "User Commands"
++.SH NAME
++gir2pas \- Pascal binding generator for GObject Introspection
++.SH SYNOPSIS
++.B gir2pas
++[\fIOPTIONS\fR] \fIGIRFILE\fR
++.SH DESCRIPTION
++.B gir2pas
++is a tool that generates Pascal bindings for GObject-based libraries
++using GObject Introspection (GIR) files.
++It produces Lazarus/FreePascal compatible units (Object Pascal, Delphi-like).
++.SH OPTIONS
++.TP
++.B \-\-help
++Display a short help message and exit.
++.TP
++.B \-\-version
++Display version information and exit.
++.SH SEE ALSO
++The GObject Introspection documentation for the GIR file format.
+--- a/debian/rules
++++ b/debian/rules
+@@ -10,6 +10,12 @@
+ 	# No 'install' target in Makefile, dependencies handled by dh_install via debian/install.
+ 
+ execute_after_dh_auto_build:
+-	help2man --no-info --name="Pascal binding generator for GObject Introspection" \
+-		--version-string=$(shell dpkg-parsechangelog -S Version) \
+-		./gir2pas > debian/gir2pas.1
++	# Only regenerate the manual page when the freshly built binary can actually
++	# be executed on this host.  During a cross build ./gir2pas is a foreign
++	# architecture binary, so running it would fail or hang; in that case keep
++	# the static manual page shipped in debian/gir2pas.1.
++	if [ -x ./gir2pas ] && ./gir2pas --version >/dev/null 2>&1; then \
++		help2man --no-info --name="Pascal binding generator for GObject Introspection" \
++			--version-string=$(shell dpkg-parsechangelog -S Version) \
++			./gir2pas > debian/gir2pas.1; \
++	fi

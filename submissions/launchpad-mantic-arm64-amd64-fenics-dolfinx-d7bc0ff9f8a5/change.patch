@@ -1,0 +1,11 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -165,7 +165,7 @@
+ 
+ override_dh_auto_install-indep: override_dh_auto_install-real
+ 	dh_auto_install -i --builddir=$(BUILDDIR_COMPLEX) --destdir=debian/tmp-complex
+-	(cd cpp/doc; doxygen)
++	(cd cpp/doc; sed -e 's/^HAVE_DOT *=.*/HAVE_DOT = NO/' -e 's/^DOT_NUM_THREADS *=.*/DOT_NUM_THREADS = 1/' Doxyfile > Doxyfile.debian; doxygen Doxyfile.debian)
+ 	(cd python/doc; \
+ 	  mkdir -p build/pkgconfig; \
+ 	  cp $(CURDIR)/debian/tmp-real/usr/lib/$(DEB_HOST_MULTIARCH)/pkgconfig/dolfinx_real.pc build/pkgconfig; \

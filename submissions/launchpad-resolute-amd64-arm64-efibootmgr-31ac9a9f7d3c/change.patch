@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -7,6 +7,13 @@
+ 
+ ifeq ($(DEB_TARGET_ARCH),arm64)
+         DEB_LDFLAGS_MAINT_APPEND=-Wl,-z,gcs-report-dynamic=none
++        # upstream Make.defaults passes -Wl,--fatal-warnings to the linker,
++        # which turns the GCS property-note warning into a hard error when
++        # linking against libraries (e.g. libpopt) that lack the GCS note.
++        # LDFLAGS is used directly by the upstream Makefile, so append the
++        # flag there as well.
++        LDFLAGS += -Wl,-z,gcs-report-dynamic=none
++        export LDFLAGS
+ endif
+ 
+ EFIDIR ?= $(shell dpkg-vendor --query vendor | awk '{ print tolower($$0) }')
