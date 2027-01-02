@@ -1,0 +1,33 @@
+--- a/Makefile
++++ b/Makefile
+@@ -5,7 +5,13 @@
+ SRCS = $(wildcard src/libinsane/*.c)
+ HEADERS = $(wildcard include/libinsane/*.h)
+ 
+-all: build check test
++# NOTE: build_c, check and test all drive ninja in the same "build" directory.
++# They must never run concurrently (e.g. "make -j4"): two ninja processes
++# writing the same object files produce truncated objects and link failures.
++# Hence the explicit ordering below.
++all: build
++	$(MAKE) check
++	$(MAKE) test
+ 
+ build: build_c build_py
+ 
+@@ -38,13 +44,14 @@
+ 
+ check: build_c
+ 	! command -v sparse || python3 ./check_sparse.py build/compile_commands.json
++	# (see note at top: never run concurrently with build_c/test)
+ 	# Debian / Ubuntu
+ 	(cd build ; ! command -v run-clang-tidy-4.0.py || ! (run-clang-tidy-4.0.py | grep warning 2>&1))
+ 	(cd build ; ! command -v run-clang-tidy-7 || ! (run-clang-tidy-7 | grep warning 2>&1))
+ 	# Fedora
+ 	(cd build ; [ ! -f /usr/share/clang/run-clang-tidy.py ] || ! (/usr/share/clang/run-clang-tidy.py | grep warning 2>&1))
+ 
+-test: build/build.ninja
++test: build_c
+ 	(cd build && ninja test)
+ 
+ test_hw:

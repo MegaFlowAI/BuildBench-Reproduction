@@ -1,0 +1,25 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -47,6 +47,10 @@
+ build-all:
+ 	$(MAKE) all $(extra_make_args)
+ 
++# setuptools' build_ext writes into the shared src/build directory, so the
++# per-interpreter python builds must not run concurrently either.
++.NOTPARALLEL: $(PY3VERSIONS:%=build-python-%)
++
+ build-python-%: build-all
+ 	$(MAKE) pywrap $(extra_make_args) PYTHON=python$*
+ 
+@@ -63,6 +67,11 @@
+   # Patch the python installations.
+ 	find $(destdir) -name direct_url.json -delete
+ 	find $(destdir) -name RECORD -exec sed -i '/\/direct_url.json,/d' {} +
++
++# The python bindings are built/installed through setuptools/pip, which uses
++# shared directories (src/build, src/selinux.egg-info) that are not safe to
++# touch concurrently.  Serialize the per-interpreter installs.
++.NOTPARALLEL: $(PY3VERSIONS:%=install-python-%)
+ 
+ install-python-%:
+ 	$(MAKE) install-pywrap $(extra_make_args) PYTHON=python$* DESTDIR=$(destdir) DEB_PYTHON_INSTALL_LAYOUT=deb

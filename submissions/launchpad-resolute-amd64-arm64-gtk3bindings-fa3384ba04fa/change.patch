@@ -1,0 +1,17 @@
+--- a/Makefile
++++ b/Makefile
+@@ -13,6 +13,14 @@
+ 
+ install: all install-binaries install-sources
+ 
++# The Free Pascal compiler writes its unit output (.ppu/.o) into a single
++# shared directory (-FU${UNITS_DIR}) and resolves units from there while
++# compiling.  Running several fpc processes in parallel therefore makes them
++# clobber each other's intermediate files, which shows up as
++# "Compilation raised exception internally / Fatal: I/O error: File not found".
++# Serialize the compilation of the units.
++.NOTPARALLEL:
++
+ ${UNITS_DIR}/%.ppu:%.pas ${SOURCES}
+ 	mkdir -p ${@D}
+ 	fpc $(OPTIONS) $<
