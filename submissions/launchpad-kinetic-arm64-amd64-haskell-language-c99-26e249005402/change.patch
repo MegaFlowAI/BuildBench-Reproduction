@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,5 +5,10 @@
+ DEB_CABAL_PACKAGE = language-c99
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# GHC does not compile the shared objects with -fPIC, so linking them with
++# -Wl,-Bsymbolic-functions produces dynamic R_X86_64_PC32 relocations that may
++# overflow at runtime on amd64.  Strip the flag from the linker flags.
++DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
