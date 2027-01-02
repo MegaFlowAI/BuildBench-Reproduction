@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -9,5 +9,12 @@
+        DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-options="-O0 -optc--param -optcggc-min-expand=10"
+ endif
+ 
++# On x86_64 GHC does not enable PIC/external dynamic references by default,
++# which makes the dynamic objects (.dyn_o) fail to link with ld.gold
++# ("requires dynamic R_X86_64_PC32 reloc ... recompile with -fPIC").
++ifneq (,$(filter $(DEB_BUILD_ARCH),amd64 i386))
++       DEB_SETUP_GHC_CONFIGURE_ARGS += --ghc-options="-fPIC -fexternal-dynamic-refs"
++endif
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
