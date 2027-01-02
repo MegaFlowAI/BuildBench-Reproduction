@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -3,3 +3,10 @@
+ # Standard way of building Haskell libraries .
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
++
++# GHC 9.0 on x86_64 emits non-PIC relocations (R_X86_64_PC32) in the
++# dynamic objects when compiling with -O2, which ld.gold refuses to link
++# into a shared library ("requires dynamic R_X86_64_PC32 reloc ... which
++# may overflow at runtime; recompile with -fPIC").  Force PIC code
++# generation for the Haskell objects.
++DEB_GHC_EXTRA_OPTS = -fPIC
