@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -7,8 +7,10 @@
+ 
+ 
+ # Extra hardening flags with cmake
+-export DEB_CXXFLAGS_MAINT_APPEND = -fpie
+-export DEB_LDFLAGS_MAINT_APPEND  = -z relro -pie -fPIE
++# Note: do not inject -fpie/-pie/-fPIE here: PIE is already enabled by default
++# by the toolchain, and forcing -fpie on shared libraries breaks the link
++# (relocation R_X86_64_PC32 ... can not be used when making a shared object).
++export DEB_LDFLAGS_MAINT_APPEND  = -z relro
+ 
+ 
+ # Move plugins for cross builds

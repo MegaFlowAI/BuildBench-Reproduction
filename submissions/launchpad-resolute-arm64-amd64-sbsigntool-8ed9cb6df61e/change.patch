@@ -1,0 +1,19 @@
+--- a/tests/Makefile.am
++++ b/tests/Makefile.am
+@@ -34,6 +34,16 @@
+ 	$(LD) $(EFILDFLAGS) -nostdlib -L /usr/lib -L /usr/lib64 -L $(CRTPATH) -shared -Bsymbolic $(CRTPATH)/crt0-efi-$(EFI_ARCH).o -T elf_$(EFI_ARCH)_efi.lds $< -o $@ -lefi -lgnuefi
+ 
+ AM_CFLAGS=-fpic -I/usr/include/efi -I/usr/include/efi/$(EFI_ARCH)
++
++##
++# The test object is linked with ld against gnu-efi's crt0 and then converted
++# to a PE/COFF image with objcopy.  LTO bytecode objects (as produced by
++# distributions enabling -flto=auto by default) cannot be handled by that
++# pipeline: ld emits an ELF image that objcopy no longer recognises as input
++# when --target=efi-app-<arch> is given.  Build the test object without LTO.
++##
++AM_CFLAGS += -fno-lto
++AM_LDFLAGS = -fno-lto
+ 
+ %.rsa: Makefile
+ 	openssl genrsa -out $@ 2048

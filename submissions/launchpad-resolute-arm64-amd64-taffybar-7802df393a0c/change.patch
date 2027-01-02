@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,7 +1,11 @@
+ #!/usr/bin/make -f
+ 
+ # https://launchpad.net/bugs/2144301
+-export DEB_SETUP_GHC_CONFIGURE_ARGS := --datasubdir=taffybar --ghc-options='-fllvm -optl -z -optl relro'
++# Use the LLVM backend instead of NCG to work around the LTO/-Bsymbolic
++# relocation failure when linking shared objects.  The flags must be passed
++# as individual --ghc-option= arguments: a shell-quoted --ghc-options='...'
++# value is not split by haskell-devscripts and is silently ignored.
++export DEB_SETUP_GHC_CONFIGURE_ARGS := --datasubdir=taffybar --ghc-option=-fllvm --ghc-option=-optl --ghc-option=-z --ghc-option=-optl --ghc-option=relro
+ 
+ %:
+ 	dh $@
