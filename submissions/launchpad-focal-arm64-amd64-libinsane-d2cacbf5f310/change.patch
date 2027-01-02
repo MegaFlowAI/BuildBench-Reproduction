@@ -1,0 +1,14 @@
+--- a/Makefile
++++ b/Makefile
+@@ -5,7 +5,10 @@
+ SRCS = $(wildcard src/libinsane/*.c)
+ HEADERS = $(wildcard include/libinsane/*.h)
+ 
+-all: build check test
++all:
++	$(MAKE) build
++	$(MAKE) check
++	$(MAKE) test
+ 
+ build: build_c build_py
+ 
