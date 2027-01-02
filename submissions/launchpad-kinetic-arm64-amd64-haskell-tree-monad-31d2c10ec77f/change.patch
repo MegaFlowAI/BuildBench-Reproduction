@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,6 +4,13 @@
+ DEB_CABAL_PACKAGE = tree-monad
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# dpkg-buildflags' LDFLAGS are forwarded to GHC as -optl options.  Passing
++# -Wl,-Bsymbolic-functions to the linker while GHC builds the shared library
++# makes ld.gold fail on x86_64 with "requires dynamic R_X86_64_PC32 reloc
++# ... which may overflow at runtime; recompile with -fPIC".  Strip it (and
++# the LTO flags, which are equally unsuitable for GHC's shared objects).
++export DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions -flto=auto -ffat-lto-objects
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
+ 
