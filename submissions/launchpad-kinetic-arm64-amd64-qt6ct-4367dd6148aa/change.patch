@@ -1,0 +1,18 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -6,9 +6,12 @@
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+ 
+ 
+-# Extra hardening flags with cmake
+-export DEB_CXXFLAGS_MAINT_APPEND = -fpie
+-export DEB_LDFLAGS_MAINT_APPEND  = -z relro -pie -fPIE
++# Note: do not force -fpie/-pie/-fPIE here. The package builds shared
++# (MODULE) libraries (Qt plugins) which must be compiled with -fPIC and
++# linked without -pie; forcing PIE breaks the link on x86_64 with
++# "relocation R_X86_64_PC32 ... can not be used when making a shared object".
++# dpkg's default hardening (hardening=+all) already enables PIE for the
++# executables.
+ 
+ 
+ # Move plugins for cross builds

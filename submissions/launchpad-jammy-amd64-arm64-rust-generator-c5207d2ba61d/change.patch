@@ -1,0 +1,19 @@
+--- a/debian/control
++++ b/debian/control
+@@ -1,6 +1,7 @@
+ Source: rust-generator
+ Section: rust
+ Priority: optional
++Architecture: amd64
+ Build-Depends: debhelper (>= 12),
+  dh-cargo (>= 24),
+  cargo:native <!nocheck>,
+@@ -23,7 +24,7 @@
+ Rules-Requires-Root: no
+ 
+ Package: librust-generator-dev
+-Architecture: any
++Architecture: amd64
+ Multi-Arch: same
+ Depends:
+  ${misc:Depends},

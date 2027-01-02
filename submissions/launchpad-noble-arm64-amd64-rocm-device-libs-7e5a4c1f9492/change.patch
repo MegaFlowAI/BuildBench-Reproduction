@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,5 +1,11 @@
+ #!/usr/bin/make -f
+ export DEB_BUILD_MAINT_OPTIONS = hardening=-all
++
++# gcc-13 does not understand the -fno-cf-protection flag that dpkg-buildflags
++# injects on some architectures (e.g. amd64); drop it from the build flags.
++DEB_CFLAGS_MAINT_STRIP = -fno-cf-protection
++DEB_CXXFLAGS_MAINT_STRIP = -fno-cf-protection
++export DEB_CFLAGS_MAINT_STRIP DEB_CXXFLAGS_MAINT_STRIP
+ 
+ ifneq ($(filter $(DEB_HOST_ARCH),armel mipsel powerpc),)
+ CMAKEFLAGS += -DCMAKE_CXX_STANDARD_LIBRARIES=-latomic
