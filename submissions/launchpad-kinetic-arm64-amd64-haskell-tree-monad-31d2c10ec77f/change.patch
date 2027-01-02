@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,6 +4,12 @@
+ DEB_CABAL_PACKAGE = tree-monad
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# GHC's shared objects cannot be linked with -Bsymbolic-functions: the
++# resulting R_X86_64_PC32 relocations against Haskell closure symbols
++# overflow at runtime with ld.gold.  Strip it from the linker flags that
++# hlibrary.mk forwards to GHC.
++export DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
+ 
