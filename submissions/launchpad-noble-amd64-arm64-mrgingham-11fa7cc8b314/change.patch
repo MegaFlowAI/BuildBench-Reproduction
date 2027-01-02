@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -10,6 +10,12 @@
+ # be compatible with older distros for now, so I still set this manually
+ export PKG_CONFIG := $(DEB_HOST_GNU_TYPE)-pkg-config
+ export DEB_BUILD_MAINT_OPTIONS=hardening=+all
++
++# The numpy C headers are not in the default compiler search path. Ask the
++# target python for the numpy include directory and pass it to the build.
++NUMPY_INCLUDE := $(shell python3 -c 'import numpy; print(numpy.get_include())' 2>/dev/null)
++export CFLAGS   += $(if $(NUMPY_INCLUDE),-I$(NUMPY_INCLUDE))
++export CPPFLAGS += $(if $(NUMPY_INCLUDE),-I$(NUMPY_INCLUDE))
+ 
+ %:
+ 	dh $@ --with python3

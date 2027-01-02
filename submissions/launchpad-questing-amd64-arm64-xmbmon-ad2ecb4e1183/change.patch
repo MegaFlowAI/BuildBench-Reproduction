@@ -1,0 +1,195 @@
+--- a/getMBinfo.c
++++ b/getMBinfo.c
+@@ -85,6 +85,21 @@
+ {
+ 	int n;
+ 
++#ifdef NO_PORT_IO
++	/*
++	 * This architecture has no x86 style port I/O, so neither the PCI
++	 * configuration space probing nor the ISA/VIA/SMBus register access
++	 * can work.  Report that no hardware monitor is available instead of
++	 * pretending to have found one.
++	 */
++	(void)n;
++	pm_smb_detected = -1;
++	if (method == 'V' || method == 'S' || method == 'I') {
++		fprintf(stderr, "Port I/O is not available on this architecture!!\n");
++		return 1;
++	}
++	return -1;
++#else
+ 	if (method != 'I') {
+ 		pm_smb_detected = set_smbus_io(&viahwm_base, &smb_base);
+ 	}
+@@ -139,6 +154,7 @@
+ 	}
+ 
+ 	return -1;
++#endif	/* NO_PORT_IO */
+ }
+ 
+ int HWM_detection(int chip)
+@@ -276,6 +292,9 @@
+ 
+ int via_set(void)
+ {
++#ifdef NO_PORT_IO
++	return 1;	/* no VIA686 HWM access without port I/O */
++#else
+ 	if (debug_flag > 1)
+ 		fprintf(stderr, ">>> Testing Reg's at VIA686 HWM <<<\n");
+ 
+@@ -288,10 +307,15 @@
+ 		fprintf(stderr, "Something Wrong in detected VIA686 HWM!!\n");
+ 		return 1;
+ 	}
++#endif	/* NO_PORT_IO */
+ }
+ 
+ int smb_set(int probe, int chip)
+ {
++#ifdef NO_PORT_IO
++	(void)probe; (void)chip;
++	return 1;	/* no SMBus access without port I/O */
++#else
+ 	if (debug_flag > 1) {
+ #if !defined(LINUX) && defined(HAVE_SMBUS) && defined(SMBUS_IOCTL)
+ 		fprintf(stderr, ">>> Testing Reg's at SMBus <<<\n");
+@@ -321,12 +345,17 @@
+ 		}
+ 		return 1;
+ 	}
++#endif	/* NO_PORT_IO */
+ }
+ 
+ int isa_set(int probe)
+ {
+ 	int n;
+ 
++#ifdef NO_PORT_IO
++	(void)probe;
++	return 1;	/* no ISA port I/O on this architecture */
++#else
+ 	if (debug_flag > 1)
+ 		fprintf(stderr, ">>> Testing Reg's at ISA-IO <<<\n"\
+ 			"[ISA Port IO-Base:0x%0X]\n", isa_port_base);
+@@ -340,12 +369,23 @@
+ 		n = 1;
+ 
+ 	return n;
++#endif	/* NO_PORT_IO */
+ }
+ 
+ int InitMBInfo(char method_inp)
+ {
+ 	int n;
+ 
++#ifdef NO_PORT_IO
++	/*
++	 * Without port I/O there is no way to talk to the hardware monitor
++	 * chips, so fail cleanly instead of dereferencing a NULL method.
++	 */
++	(void)n;
++	(void)method_inp;
++	fprintf(stderr, "Hardware monitoring is not supported on this architecture.\n");
++	return -1;
++#else
+  	/* this is TyanTigerMP specific treatment */
+ 	if (TyanTigerMP_flag)
+ 	 	TyanTigerMPinit();
+@@ -372,6 +412,7 @@
+ 	} else {
+ 		return -1;
+ 	}
++#endif	/* NO_PORT_IO */
+ }
+ 
+ 
+--- a/io_cpu.h
++++ b/io_cpu.h
+@@ -1,5 +1,18 @@
+ #if !defined(__io_cpu_h__)
+ #define	__io_cpu_h__
++
++/*
++ * Direct port I/O (inb/outb and iopl()) only exists on x86 style
++ * architectures.  On other architectures (arm64, ppc, ...) there is no
++ * <sys/io.h> and no such instruction, so the hardware monitor access
++ * methods which rely on it are compiled out (see NO_PORT_IO below).
++ */
++#if defined(__i386__) || defined(__x86_64__) || defined(__amd64__) || \
++    defined(__ia64__) || defined(__alpha__)
++#define HAVE_PORT_IO 1
++#endif
++
++#ifdef HAVE_PORT_IO
+ 
+ #ifdef LINUX				/* LINUX */
+ #include <sys/io.h>
+@@ -84,4 +97,65 @@
+ #define OUTl(x,y)	my_outl((x),(y))
+ #define WAIT	my_outb(0xEB,0x00)
+ 
++#else	/* ! HAVE_PORT_IO */
++
++/*
++ * No port I/O on this architecture: provide stubs so that the code which
++ * includes this header still compiles.  SET_IOPL() fails, which makes
++ * OpenIO() return -1 and the port I/O based access methods (ISA, VIA,
++ * SMBus) report "not available" at run time instead of touching hardware.
++ */
++#define NO_PORT_IO 1
++#define   SET_IOPL()	(-1)
++#define RESET_IOPL()	((void)0)
++
++static __inline__ unsigned char
++my_inb(unsigned short port)
++{
++	(void)port;
++	return 0xFF;
++}
++
++static __inline__ unsigned short
++my_inw(unsigned short port)
++{
++	(void)port;
++	return 0xFFFF;
++}
++
++static __inline__ unsigned int
++my_inl(unsigned short port)
++{
++	(void)port;
++	return 0xFFFFFFFFU;
++}
++
++static __inline__ void
++my_outb(unsigned short port, unsigned char val)
++{
++	(void)port; (void)val;
++}
++
++static __inline__ void
++my_outw(unsigned short port, unsigned short val)
++{
++	(void)port; (void)val;
++}
++
++static __inline__ void
++my_outl(unsigned short port, unsigned int val)
++{
++	(void)port; (void)val;
++}
++
++#define INb(x)	my_inb((x))
++#define INw(x)	my_inw((x))
++#define INl(x)	my_inl((x))
++#define OUTb(x,y)	my_outb((x),(y))
++#define OUTw(x,y)	my_outw((x),(y))
++#define OUTl(x,y)	my_outl((x),(y))
++#define WAIT	my_outb(0xEB,0x00)
++
++#endif	/* HAVE_PORT_IO */
++
+ #endif	/*__io_cpu_h__*/

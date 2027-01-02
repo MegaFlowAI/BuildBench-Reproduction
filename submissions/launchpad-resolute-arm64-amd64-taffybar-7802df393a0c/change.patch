@@ -1,0 +1,21 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,7 +1,17 @@
+ #!/usr/bin/make -f
+ 
+ # https://launchpad.net/bugs/2144301
+-export DEB_SETUP_GHC_CONFIGURE_ARGS := --datasubdir=taffybar --ghc-options='-fllvm -optl -z -optl relro'
++# The Ubuntu default LDFLAGS include -flto=auto, which leaks into the GHC
++# link of shared objects and breaks the NCG backend on amd64
++# (relocation R_X86_64_PC32 ... recompile with -fPIC).  Build with the LLVM
++# backend and drop LTO from the linker flags.
++export DEB_SETUP_GHC_CONFIGURE_ARGS := --datasubdir=taffybar \
++	--ghc-option=-fllvm \
++	--ghc-option=-optl-z \
++	--ghc-option=-optlrelro
++
++# Do not let the distro LTO flags reach the GHC linker.
++DEB_BUILD_MAINT_OPTIONS := optimize=-lto
+ 
+ %:
+ 	dh $@

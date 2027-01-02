@@ -1,0 +1,106 @@
+--- a/io_cpu.h
++++ b/io_cpu.h
+@@ -1,7 +1,64 @@
+ #if !defined(__io_cpu_h__)
+ #define	__io_cpu_h__
+ 
+-#ifdef LINUX				/* LINUX */
++/*
++ * Direct port I/O (inb/outb, iopl) only exists on x86.
++ * On other architectures there is no way to talk to the Super-I/O
++ * chips this program is written for, so provide stubs that make the
++ * hardware access fail cleanly instead of breaking the build.
++ */
++#if defined(__aarch64__) || defined(__arm64__)
++#define NO_PORT_IO 1
++#endif
++
++#ifdef NO_PORT_IO
++
++#define   SET_IOPL()	(-1)
++#define RESET_IOPL()	((void)0)
++
++static __inline__ unsigned char
++my_inb(unsigned short port)
++{
++	(void)port;
++	return (unsigned char)0xff;
++}
++
++static __inline__ unsigned short
++my_inw(unsigned short port)
++{
++	(void)port;
++	return (unsigned short)0xffff;
++}
++
++static __inline__ unsigned int
++my_inl(unsigned short port)
++{
++	(void)port;
++	return (unsigned int)0xffffffffU;
++}
++
++static __inline__ void
++my_outb(unsigned short port, unsigned char val)
++{
++	(void)port;
++	(void)val;
++}
++
++static __inline__ void
++my_outw(unsigned short port, unsigned short val)
++{
++	(void)port;
++	(void)val;
++}
++
++static __inline__ void
++my_outl(unsigned short port, unsigned int val)
++{
++	(void)port;
++	(void)val;
++}
++
++#elif defined(LINUX)			/* LINUX */
+ #include <sys/io.h>
+ #define   SET_IOPL()	iopl(3)
+ #define RESET_IOPL()	iopl(0)
+@@ -29,6 +86,8 @@
+ #endif
+ 
+ extern int iopl_counter;
++
++#if !defined(NO_PORT_IO)
+ 
+ /*
+  * These assume GCC is being used with GAS.
+@@ -76,6 +135,8 @@
+ 	__asm__ __volatile__("outl %0,%1" : : "a" (val), "d" (port));
+ }
+ 
++#endif	/* !NO_PORT_IO */
++
+ #define INb(x)	my_inb((x))
+ #define INw(x)	my_inw((x))
+ #define INl(x)	my_inl((x))
+--- a/debian/control
++++ b/debian/control
+@@ -12,7 +12,7 @@
+ Standards-Version: 3.9.6
+ 
+ Package: xmbmon
+-Architecture: any
++Architecture: amd64 i386
+ Suggests: mbmon
+ Depends: ${misc:Depends}, ${shlibs:Depends}
+ Description: Hardware monitoring without kernel dependencies (X client)
+@@ -22,7 +22,7 @@
+  This package contains the graphical client.
+ 
+ Package: mbmon
+-Architecture: any
++Architecture: amd64 i386
+ Depends: ${misc:Depends}, ${shlibs:Depends}
+ Suggests: librrds-perl, xmbmon
+ Enhances: rrdtool

@@ -1,0 +1,11 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,4 +1,8 @@
+ #!/usr/bin/make -f
++
++# -Wl,-Bsymbolic-functions breaks GHC's shared-object linking with ld.gold on
++# amd64 (dynamic R_X86_64_PC32 relocations against GHC closures); see LP #1982554.
++export DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions
+ 
+ DEB_ENABLE_TESTS = yes
+ DEB_SETUP_BIN_NAME = debian/hlibrary.setup

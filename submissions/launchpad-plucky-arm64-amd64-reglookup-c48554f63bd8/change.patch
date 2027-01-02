@@ -1,0 +1,47 @@
+--- a/SConstruct
++++ b/SConstruct
+@@ -10,9 +10,13 @@
+ # package build, instead relying on CFLAGS/LDFLAGS to specify them when appropriate?
+ cflags = '-std=gnu99 -pedantic -Wall -Werror=format-security -D_FILE_OFFSET_BITS=64 -fvisibility=hidden'
+ cflags += ' -DREGFI_VERSION=\'"%s"\' ' % REGFI_VERSION
+-cflags += os.environ.get('CFLAGS','-fPIE -pie -fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2')
++cflags += os.environ.get('CFLAGS','-fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2')
+ 
+-linkflags = "-fPIE -pie " + os.environ.get('LDFLAGS','-z relro -z now')
++# PIE flags must only be applied to executables, never to objects that end up
++# in the shared library (which must be built with -fPIC).
++pie_cflags = '-fPIE'
++pie_linkflags = '-fPIE -pie '
++linkflags = os.environ.get('LDFLAGS','-z relro -z now')
+ 
+ lib_src = ['lib/regfi.c',
+            'lib/winsec.c',
+@@ -29,16 +33,23 @@
+                   LIBPATH=['lib', '/usr/lib'],
+                   LIBS=['m', 'pthread', 'regfi', 'talloc'])
+ 
++# Environment for objects that go into the shared library: must be PIC.
++lib_env = env.Clone(CFLAGS=cflags + ' -fPIC')
++
++# Environment for executables: PIE is fine (and desirable) here.
++bin_env = env.Clone(CFLAGS=cflags + ' ' + pie_cflags,
++                    LINKFLAGS=pie_linkflags + linkflags)
++
+ 
+ # Libraries
+-libregfi_static = env.Library(lib_src)
+-libregfi = env.SharedLibrary(lib_src, LIBS=['m','pthread', 'talloc'], 
+-                             SHLIBVERSION=ABI_VERSION)
++libregfi_static = lib_env.Library(lib_src)
++libregfi = lib_env.SharedLibrary(lib_src, LIBS=['m','pthread', 'talloc'], 
++                                 SHLIBVERSION=ABI_VERSION)
+ 
+ 
+ # Executables
+-reglookup = env.Program(['src/reglookup.c'])
+-reglookup_recover = env.Program(['src/reglookup-recover.c'])
++reglookup = bin_env.Program(['src/reglookup.c'])
++reglookup_recover = bin_env.Program(['src/reglookup-recover.c'])
+ 
+ 
+ # Documentation
