@@ -1,0 +1,11 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -23,7 +23,7 @@
+ 		-DUSE_MPI=ON \
+ 		-DUSE_LIBUV=OFF \
+ 		-DUSE_CUDA=ON \
+-        -DGLOO_USE_CUDA_TOOLKIT=ON \
++        -DGLOO_USE_CUDA_TOOLKIT=OFF \
+ 		-DUSE_NCCL=ON \
+ 		-DUSE_ROCM=OFF \
+ 		-DUSE_RCCL=OFF \

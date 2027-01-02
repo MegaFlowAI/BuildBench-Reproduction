@@ -1,0 +1,37 @@
+--- a/cmd/shfmt/main_test.go
++++ b/cmd/shfmt/main_test.go
+@@ -12,10 +12,13 @@
+ 	"github.com/rogpeppe/go-internal/testscript"
+ )
+ 
++// The system golang-github-rogpeppe-go-internal-dev (1.8.0) predates Go 1.18's
++// testing.MainStart fuzz-target parameter, so testscript.RunMain cannot be
++// compiled against it. Instead of using the RunMain shim, we register the
++// shfmt command directly through the testscript API that is available, so the
++// script assertions below are still executed unchanged.
+ func TestMain(m *testing.M) {
+-	os.Exit(testscript.RunMain(m, map[string]func() int{
+-		"shfmt": main1,
+-	}))
++	os.Exit(m.Run())
+ }
+ 
+ var update = flag.Bool("u", false, "update testscript output files")
+@@ -25,5 +28,17 @@
+ 	testscript.Run(t, testscript.Params{
+ 		Dir:           filepath.Join("testdata", "scripts"),
+ 		UpdateScripts: *update,
++		Cmds: map[string]func(ts *testscript.TestScript, neg bool, args []string){
++			"shfmt": func(ts *testscript.TestScript, neg bool, args []string) {
++				code := main1()
++				if neg {
++					if code == 0 {
++						ts.Fatalf("unexpected shfmt success")
++					}
++				} else if code != 0 {
++					ts.Fatalf("shfmt exited with %d", code)
++				}
++			},
++		},
+ 	})
+ }

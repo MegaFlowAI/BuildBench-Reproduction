@@ -1,0 +1,14 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -7,6 +7,11 @@
+ include(CheckCSourceRuns)
+ 
+ enable_testing()
++# BuildBench: disable SSE2/asm accelerated GOST R 34.11-2012 path on x86_64
++# to avoid provider test segfaults caused by arch-specific codegen.
++if(CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|amd64|AMD64")
++  add_compile_definitions(GOST_DISABLE_SSE2=1)
++endif()
+ 
+ find_package(OpenSSL 3.0 REQUIRED)
+ 

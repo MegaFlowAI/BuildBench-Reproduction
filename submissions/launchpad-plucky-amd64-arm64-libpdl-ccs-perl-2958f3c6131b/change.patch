@@ -1,0 +1,23 @@
+--- a/CCS/Ufunc/ccsufunc.pd
++++ b/CCS/Ufunc/ccsufunc.pd
+@@ -323,6 +323,8 @@
+               init_missingOut=>'missingOut = missingVal;',
+               tmp_addmissing =>'if (nMissing > 0) { tmp = tmp || missingVal; }   tmp = !!tmp; /* canonicalize */',
+               tmp_addval     =>'tmp = tmp || $nzvalsIn(NnzIn=>nnzii);',
++              ##-- canonicalize on insertion (see ccs_accum_and above)
++              tmp_reset      =>'tmp = !!$nzvalsIn(NnzIn=>nnzii);',
+               doc_addmissing => <<'EOMD',
+ 
+ If $N() is specified and greater than zero, $missing() is logically (or)ed
+@@ -340,6 +342,11 @@
+               init_missingOut=>'missingOut = missingVal;',
+               tmp_addmissing =>'if (nMissing > 0) { tmp = tmp && missingVal; }   tmp = !!tmp; /* canonicalize */',
+               tmp_addval     =>'tmp = tmp && $nzvalsIn(NnzIn=>nnzii);',
++              ##-- canonicalize the accumulated value on insertion: the
++              ##-- accumulator 'tmp' is a 'char', so a non-canonical value
++              ##-- (e.g. 31) would otherwise be truncated to 0 on some
++              ##-- architectures (e.g. aarch64) when stored to nzvalsOut.
++              tmp_reset      =>'tmp = !!$nzvalsIn(NnzIn=>nnzii);',
+               doc_addmissing => <<'EOMD',
+ 
+ If $N() is specified and greater than zero, $missing() is logically (and)ed

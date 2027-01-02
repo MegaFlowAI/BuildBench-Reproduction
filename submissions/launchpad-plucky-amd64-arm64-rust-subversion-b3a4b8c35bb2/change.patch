@@ -1,0 +1,20 @@
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -8,6 +8,17 @@
+ pub mod error;
+ pub mod fs;
+ mod generated;
++
++// On targets where C's `char` is unsigned (e.g. aarch64), bindgen emits
++// `*const u8`/`*mut u8` for C string pointers, while the hand-written
++// wrappers in this crate use `*const i8`/`*mut i8`.  Normalise the
++// generated declarations to the signed `c_char` used throughout the
++// crate so that both architectures compile from the same source.
++#[cfg(any(target_arch = "aarch64", target_arch = "arm", target_arch = "powerpc", target_arch = "powerpc64", target_arch = "s390x"))]
++mod c_char_normalize {
++    use std::os::raw::c_char;
++    include!("generated.rs");
++}
+ pub mod io;
+ pub mod mergeinfo;
+ pub mod props;

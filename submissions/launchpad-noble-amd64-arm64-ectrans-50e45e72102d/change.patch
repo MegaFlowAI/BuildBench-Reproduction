@@ -1,0 +1,17 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -11,6 +11,14 @@
+ 
+ project( ectrans LANGUAGES C Fortran )
+ include( ectrans_macros )
++
++# Some installed dependencies (e.g. fiat) export Fortran module include
++# directories that are specific to the compiler/architecture they were built
++# with. When those directories do not exist on the build machine, CMake treats
++# the imported target as broken and aborts during generation. Only warn about
++# such paths instead of failing the configure step.
++set( CMAKE_IMPORTED_TARGET_INCLUDE_DIRECTORIES_NONEXISTENT_IS_ERROR OFF )
++set( CMAKE_IMPORTED_TARGET_INCLUDE_DIRECTORIES_NONEXISTENT_IS_WARNING ON )
+ 
+ ecbuild_enable_fortran( REQUIRED NO_MODULE_DIRECTORY )
+ 

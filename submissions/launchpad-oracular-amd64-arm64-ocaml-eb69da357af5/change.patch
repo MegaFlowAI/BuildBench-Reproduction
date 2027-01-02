@@ -1,0 +1,19 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -52,6 +52,16 @@
+ 
+ export DEB_BUILD_MAINT_OPTIONS=hardening=+bindnow
+ export CCLINKFLAGS=$(shell dpkg-buildflags --get LDFLAGS)
++
++# Ubuntu enables LTO by default (-flto=auto in CFLAGS). OCaml propagates CFLAGS
++# into ocamlc_cflags/mkexe, so every test compilation/link performed by the
++# testsuite runs the LTO linker plugin, which emits -Wlto-type-mismatch
++# warnings (CAMLprim declarations vs. definitions) on stderr. Those warnings
++# end up in the compiler output files that ocamltest compares against empty
++# reference files, making dozens of tests fail. Drop the LTO flags from the
++# flags handed to OCaml so the testsuite output stays clean.
++CFLAGS := $(filter-out -flto% -fno-lto,$(CFLAGS))
++export CFLAGS
+ 
+ CONFIGURE_OPTS := \
+   --enable-ocamltest \

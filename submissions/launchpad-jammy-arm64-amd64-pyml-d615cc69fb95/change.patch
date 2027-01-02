@@ -1,0 +1,28 @@
+--- a/pyml_stubs.c
++++ b/pyml_stubs.c
+@@ -1341,7 +1341,6 @@
+ static FILE *
+ open_file(value file, const char *mode)
+ {
+-    CAMLparam1(file);
+     FILE *result;
+     if (Tag_val(file) == 0) {
+         const char *filename = String_val(Field(file, 0));
+@@ -1360,15 +1359,14 @@
+     else {
+         result = file_of_file_descr(Field(file, 0), mode);
+     }
+-    CAMLreturnT(FILE *, result);
++    return result;
+ }
+ 
+ static void
+ close_file(value file, FILE *file_struct)
+ {
+-    CAMLparam1(file);
++    (void) file;
+     fclose(file_struct);
+-    CAMLreturn0;
+ }
+ 
+ /* Numpy */

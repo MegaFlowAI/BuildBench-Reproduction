@@ -1,0 +1,74 @@
+--- a/lib/extensions.js
++++ b/lib/extensions.js
+@@ -43,6 +43,13 @@
+     case 'ia32': return '32-bit';
+     case 'x86': return '32-bit';
+     case 'x64': return '64-bit';
++    case 'arm64': return '64-bit';
++    case 'arm': return '32-bit';
++    case 'ppc64': return '64-bit';
++    case 'ppc64le': return '64-bit';
++    case 's390x': return '64-bit';
++    case 'riscv64': return '64-bit';
++    case 'loong64': return '64-bit';
+     default: return arch || process.arch;
+   }
+ }
+@@ -84,6 +91,10 @@
+     case 102: return 'Node.js 17.x';
+     case 108: return 'Node.js 18.x';
+     case 111: return 'Node.js 19.x';
++    case 115: return 'Node.js 20.x';
++    case 127: return 'Node.js 21.x';
++    case 131: return 'Node.js 22.x';
++    case 137: return 'Node.js 23.x';
+     default: return false;
+   }
+ }
+--- a/test/binding.js
++++ b/test/binding.js
+@@ -51,7 +51,7 @@
+ 
+       afterEach(function() {
+         Object.defineProperty(process, 'arch', {
+-          value: 'x64',
++          value: process.arch,
+         });
+       });
+ 
+@@ -79,7 +79,7 @@
+ 
+       afterEach(function() {
+         Object.defineProperty(process, 'platform', {
+-          value: 'darwin',
++          value: process.platform,
+         });
+       });
+ 
+@@ -107,7 +107,7 @@
+ 
+       afterEach(function() {
+         Object.defineProperty(process.versions, 'modules', {
+-          value: 51,
++          value: process.versions.modules,
+         });
+       });
+ 
+--- a/test/errors.js
++++ b/test/errors.js
+@@ -16,9 +16,13 @@
+   }
+ 
+   function getCurrentArchitecture() {
+-    if (process.arch === 'x86' || process.arch === 'ia32') {
++    if (process.arch === 'x86' || process.arch === 'ia32' ||
++        process.arch === 'arm') {
+       return '32-bit';
+-    } else if (process.arch === 'x64') {
++    } else if (process.arch === 'x64' || process.arch === 'arm64' ||
++        process.arch === 'ppc64' || process.arch === 'ppc64le' ||
++        process.arch === 's390x' || process.arch === 'riscv64' ||
++        process.arch === 'loong64') {
+       return '64-bit';
+     }
+     return process.arch;

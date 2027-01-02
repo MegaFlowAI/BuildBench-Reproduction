@@ -1,0 +1,26 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,7 +5,14 @@
+ export DH_VERBOSE=1
+ export DH_OPTIONS=-v
+ 
++# The arm64 toolchain enables -z gcs by default and dpkg-buildflags adds
++# -Wl,--fatal-warnings, so the GCS property-note warning emitted for
++# dependencies that lack the note (e.g. libpopt) breaks the link.
++# Downgrade that specific report to a non-fatal one on arm64 only.
+ ifeq ($(DEB_TARGET_ARCH),arm64)
++        DEB_LDFLAGS_MAINT_APPEND=-Wl,-z,gcs-report-dynamic=none
++endif
++ifeq ($(DEB_HOST_ARCH),arm64)
+         DEB_LDFLAGS_MAINT_APPEND=-Wl,-z,gcs-report-dynamic=none
+ endif
+ 
+@@ -15,7 +22,7 @@
+ 	dh $@
+ 
+ override_dh_auto_build:
+-	dh_auto_build  -- EFIDIR=$(EFIDIR)
++	dh_auto_build  -- EFIDIR=$(EFIDIR) LDFLAGS="$(LDFLAGS) $(DEB_LDFLAGS_MAINT_APPEND)"
+ 
+ # upstream build installs into /usr/sbin ignoring target directory;
+ # since the install step is not actually needed just skip it

@@ -1,0 +1,56 @@
+--- a/scripts-build/dispatch
++++ b/scripts-build/dispatch
+@@ -38,6 +38,13 @@
+ p = sys.argv[3]
+ host = sys.argv[4]
+ 
++# GNU ld's aarch64 backend (binutils 2.41) hits an internal assertion
++# (bfd/elfnn-aarch64.c) when resolving the IRELATIVE relocations generated
++# for STT_GNU_IFUNC symbols in a shared library.  Avoid ifunc dispatch on
++# arm64 and use the plain (non-ifunc) dispatch implementation instead.
++if host == 'arm64' and goal == 'auto':
++  goal = 'manual'
++
+ impls = []
+ selected = []
+ usedimpls = set()
+@@ -65,6 +72,14 @@
+ if goal == 'manual':
+   allarches = [a for a in allarches if any(a == icarch[i,c] for i,c in impls)]
+ 
++# On arm64 the ifunc-based 'auto' dispatch is replaced by the plain
++# 'manual' dispatch (see above), so the public entry points must be
++# exported from the manual dispatch object as well.
++if goal == 'manual' and host == 'arm64':
++  for rettype,fun,args in prototypes[o]:
++    pshortfun = '_'.join([o,p]+fun[2:])
++    print('extern %s mceliece_%s(%s) __attribute__((visibility("default")));' % (rettype,pshortfun,args))
++
+ if goal == 'auto':
+   print('extern const char *mceliece_%s_%s_implementation(void) __attribute__((visibility("default")));' % (o,p))
+   print('extern const char *mceliece_%s_%s_compiler(void) __attribute__((visibility("default")));' % (o,p))
+@@ -116,7 +131,10 @@
+   if goal == 'auto':
+     print('extern %s mceliece_%s(%s) __attribute__((visibility("default")));' % (rettype,pshortfun,args))
+   else:
+-    print('extern %s mceliece_%s(%s);' % (rettype,pshortfun,args))
++    if host == 'arm64':
++      print('extern %s mceliece_%s(%s) __attribute__((visibility("default")));' % (rettype,pshortfun,args))
++    else:
++      print('extern %s mceliece_%s(%s);' % (rettype,pshortfun,args))
+     print('extern %s (*mceliece_dispatch_%s(long long))(%s) __attribute__((visibility("default")));' % (rettype,pshortfun,args))
+   print('')
+   for i,c in impls:
+@@ -151,6 +169,12 @@
+     print('  }')
+     print('  return mceliece_%s;' % (pshortfun))
+     print('}')
++    if host == 'arm64':
++      print('')
++      print('%s mceliece_%s(%s) __attribute__((visibility("default")))' % (rettype,pshortfun,args))
++      print('{')
++      print('  return mceliece_dispatch_%s(-1)(%s);' % (pshortfun,','.join('arg%d'%i for i in range(len(args.split(','))))))
++      print('}')
+   print('')
+ 
+ if goal == 'auto':

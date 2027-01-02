@@ -1,0 +1,32 @@
+--- a/test/test.c
++++ b/test/test.c
+@@ -779,6 +779,10 @@
+ 
+ 	// from http://tools.ietf.org/html/draft-ietf-jose-json-web-encryption-30
+ 	// A.2.  Example JWE using RSAES-PKCS1-V1_5 and AES_128_CBC_HMAC_SHA_256
++	// NOTE: the JWE compact serialization must be a single line without any
++	// whitespace/line breaks; cjose_jwe_import() rejects a serialization that
++	// contains embedded newlines ("invalid argument"), so the concatenated
++	// literal is normalized here before it is handed to cjose.
+ 	char *s = apr_pstrdup(
+ 	    pool, "eyJhbGciOiJSU0ExXzUiLCJlbmMiOiJBMTI4Q0JDLUhTMjU2In0"
+ 		  ".UGhIOguC7IuEvf_NPVaXsGMoLOmwvc1GyqlIKOK1nN94nHPoltGRhWhw7Zx0-kFm1NJn8LE9XShH59_"
+@@ -788,6 +792,18 @@
+ 		  ".AxY8DCtDaGlsbGljb3RoZQ"
+ 		  ".KDlTtXchhZTGufMYmOYGS4HffxPSUrfmqCHXaI9wOGY"
+ 		  ".9hH0vgRfYgPnAHOd8stkvw");
++
++	/* strip any whitespace (e.g. line breaks) that may have slipped into the
++	 * compact serialization: cjose_jwe_import() requires a single-line JWE */
++	{
++		char *src = s, *dst = s;
++		while (*src != '\0') {
++			if (*src != '\n' && *src != '\r' && *src != ' ' && *src != '\t')
++				*dst++ = *src;
++			src++;
++		}
++		*dst = '\0';
++	}
+ 
+ 	char *k = "{\"kty\":\"RSA\","
+ 		  "\"n\":"

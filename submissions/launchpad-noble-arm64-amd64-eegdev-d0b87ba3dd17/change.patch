@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -13,6 +13,11 @@
+ endif
+ export DEB_LDFLAGS_MAINT_APPEND=-Wl,-Bsymbolic-functions
+ export DEB_BUILD_MAINT_OPTIONS=hardening=-all,+format,+relro
++# Some dpkg-dev versions emit the negative control-flow protection flag
++# (-fno-cf-protection) for the "hardening=-all" setting, which is not
++# understood by every gcc (e.g. gcc 13 on x86_64). Strip it from the
++# compiler flags so the compiler probe succeeds.
++export DEB_CFLAGS_MAINT_STRIP=-fno-cf-protection
+ 
+ %:
+ 	dh  $@  --with movetousr

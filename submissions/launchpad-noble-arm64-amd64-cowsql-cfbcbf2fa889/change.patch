@@ -1,0 +1,41 @@
+--- a/test/lib/runner.h
++++ b/test/lib/runner.h
+@@ -4,6 +4,7 @@
+ #define TEST_RUNNER_H
+ 
+ #include <signal.h>
++#include <sys/resource.h>
+ 
+ #include "munit.h"
+ 
+@@ -20,6 +21,22 @@
+ /* Maximum number of test cases for each suite */
+ #define SUITE__CAP 128
+ #define TEST__CAP SUITE__CAP
++
++/* Raise the soft limit of open file descriptors to the hard limit, so that
++ * tests spinning up several servers (each using sockets and database files)
++ * don't run out of descriptors when the inherited soft limit is low. */
++static void test_runner_raise_nofile(void)
++{
++	struct rlimit rl;
++
++	if (getrlimit(RLIMIT_NOFILE, &rl) != 0) {
++		return;
++	}
++	if (rl.rlim_cur < rl.rlim_max) {
++		rl.rlim_cur = rl.rlim_max;
++		(void)setrlimit(RLIMIT_NOFILE, &rl);
++	}
++}
+ 
+ /* Define the top-level suites array and the main() function of the test. */
+ #define RUNNER(NAME)                                                       \
+@@ -29,6 +46,7 @@
+ 	int main(int argc, char *argv[MUNIT_ARRAY_PARAM(argc)])            \
+ 	{                                                                  \
+ 		signal(SIGPIPE, SIG_IGN);                                  \
++		test_runner_raise_nofile();                                \
+ 		cowsqlTracingMaybeEnable(true);                            \
+ 		MunitSuite suite = {(char *)"", NULL, _main_suites, 1, 0}; \
+ 		return munit_suite_main(&suite, (void *)NAME, argc, argv); \
