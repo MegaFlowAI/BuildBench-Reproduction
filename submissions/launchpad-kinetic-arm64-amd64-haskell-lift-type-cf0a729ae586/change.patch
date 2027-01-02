@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,5 +5,12 @@
+ DEB_CABAL_PACKAGE = lift-type
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# GHC's shared library link does not cope with the hardening/LTO flags that
++# dpkg-buildflags hands out (notably -Wl,-Bsymbolic-functions together with
++# -flto=auto), which makes ld.gold fail with
++#   requires dynamic R_X86_64_PC32 reloc ... recompile with -fPIC
++# Drop them from the flags that hlibrary.mk forwards to GHC as -optl options.
++export DEB_LDFLAGS_MAINT_STRIP = -Wl,-Bsymbolic-functions -flto=auto -ffat-lto-objects
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
