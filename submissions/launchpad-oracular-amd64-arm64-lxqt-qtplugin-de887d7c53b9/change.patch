@@ -1,0 +1,72 @@
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -40,21 +40,57 @@
+ )
+ 
+ 
+-# there is no standard way to get the plugin dir of Qt5 with cmake
+-# The best way is get_target_property(QT_PLUGINS_DIR Qt5::QGtk2ThemePlugin LOCATION).
+-# This directly returns the platformthemes dir. However, this does not work
+-# in some distros, such as ubuntu.
+-# Finally, I came up with a more reliable way by using qmake.
+-get_target_property(QT_QMAKE_EXECUTABLE Qt6::qmake IMPORTED_LOCATION)
++# There is no standard way to get the plugin dir of Qt with cmake.
++# The most reliable way is to ask qmake, but the Qt6::qmake target is not
++# always provided by the Qt6 CMake package (e.g. on Ubuntu/Debian), so fall
++# back to the qmake6/qmake binaries and, as a last resort, to the plugin
++# directory recorded in the Qt6 CMake package itself.
++set(QT_PLUGINS_DIR "")
++
++set(QT_QMAKE_EXECUTABLE "")
++if(TARGET Qt6::qmake)
++    get_target_property(QT_QMAKE_EXECUTABLE Qt6::qmake IMPORTED_LOCATION)
++endif()
+ if(NOT QT_QMAKE_EXECUTABLE)
+-    message(FATAL_ERROR "qmake is not found.")
++    find_program(QT_QMAKE_EXECUTABLE NAMES qmake6 qmake-qt6 qmake)
+ endif()
+ 
+-# execute the command "qmake -query QT_INSTALL_PLUGINS" to get the path of plugins dir.
+-execute_process(COMMAND ${QT_QMAKE_EXECUTABLE} -query QT_INSTALL_PLUGINS
+-    OUTPUT_VARIABLE QT_PLUGINS_DIR
+-    OUTPUT_STRIP_TRAILING_WHITESPACE
+-)
++if(QT_QMAKE_EXECUTABLE)
++    # execute the command "qmake -query QT_INSTALL_PLUGINS" to get the path of plugins dir.
++    execute_process(COMMAND ${QT_QMAKE_EXECUTABLE} -query QT_INSTALL_PLUGINS
++        OUTPUT_VARIABLE QT_PLUGINS_DIR
++        OUTPUT_STRIP_TRAILING_WHITESPACE
++        ERROR_QUIET
++    )
++endif()
++
++if(NOT QT_PLUGINS_DIR)
++    # Fall back to the value recorded by Qt's CMake package.
++    foreach(_qt_cmake_dir "${Qt6CoreTools_DIR}" "${Qt6_DIR}")
++        if(_qt_cmake_dir AND EXISTS "${_qt_cmake_dir}/Qt6CoreToolsConfigExtras.cmake")
++            file(STRINGS "${_qt_cmake_dir}/Qt6CoreToolsConfigExtras.cmake" _qt_plugins_line
++                REGEX "QT_INSTALL_PLUGINS")
++            if(_qt_plugins_line)
++                string(REGEX REPLACE "^.*QT_INSTALL_PLUGINS[^/]*" "" QT_PLUGINS_DIR "${_qt_plugins_line}")
++                string(STRIP "${QT_PLUGINS_DIR}" QT_PLUGINS_DIR)
++            endif()
++        endif()
++        if(QT_PLUGINS_DIR)
++            break()
++        endif()
++    endforeach()
++endif()
++
++if(NOT QT_PLUGINS_DIR)
++    # Last resort: the standard location relative to the Qt6 CMake package.
++    if(Qt6_DIR)
++        get_filename_component(_qt_prefix "${Qt6_DIR}/../../.." ABSOLUTE)
++        if(EXISTS "${_qt_prefix}/plugins")
++            set(QT_PLUGINS_DIR "${_qt_prefix}/plugins")
++        endif()
++    endif()
++endif()
++
+ if(QT_PLUGINS_DIR)
+     message(STATUS "Qt6 plugin directory:" "${QT_PLUGINS_DIR}")
+ else()
