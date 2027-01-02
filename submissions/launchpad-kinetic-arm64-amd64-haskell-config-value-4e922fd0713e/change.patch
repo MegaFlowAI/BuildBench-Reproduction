@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,5 +2,10 @@
+ 
+ # DEB_ENABLE_TESTS = yes
+ 
++# Ubuntu's default LDFLAGS contain -flto=auto/-ffat-lto-objects which get
++# forwarded to GHC via -optl and break linking of the dynamic objects
++# (R_X86_64_PC32 relocations against non-PIC code).  Drop the LTO flags.
++DEB_BUILD_MAINT_OPTIONS = hardening=+all lto=-all
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
