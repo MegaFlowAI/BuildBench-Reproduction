@@ -1,0 +1,21 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -50,11 +50,18 @@
+ 	install -m 0644 csim/csim.6 $(SIMULATOR).6
+ 	perl -pi -e 's/csim/$(SIMULATOR)/g' $(SIMULATOR).6
+ 
++# The web GUI is an Architecture: all package, so it is not part of an
++# arch-only (binary-arch / -B) build.  Only install its files when the
++# package is actually being built.
++WWW_PKGS = $(filter ogamesim-www,$(shell dh_listpackages))
++
+ override_dh_install:
+ 	dh_install
++ifneq (,$(WWW_PKGS))
+ 	dh_install -pogamesim-www www/template/lang/*.po usr/share/ogamesim-www/template/lang
+ 	mv debian/ogamesim-www/usr/share/ogamesim-www/template/lang/sp.po debian/ogamesim-www/usr/share/ogamesim-www/template/lang/es.po
+ 	dh_link -pogamesim-www usr/share/ogamesim-www/template/sim.sp.html usr/share/ogamesim-www/template/sim.es.html
++endif
+ 
+ override_dh_auto_clean:
+ 	rm -fr $(CURDIR)/template

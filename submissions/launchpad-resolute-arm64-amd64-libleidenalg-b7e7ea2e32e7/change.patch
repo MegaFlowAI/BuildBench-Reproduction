@@ -1,0 +1,63 @@
+--- a/debian/liblibleidenalg1.symbols.amd64
++++ b/debian/liblibleidenalg1.symbols.amd64
+@@ -56,8 +56,10 @@
+  _ZN22MutableVertexPartition6createEP5Graph@Base 0.11.1
+  _ZN22MutableVertexPartition6createEP5GraphRKSt6vectorImSaImEE@Base 0.11.1
+  (optional)_ZN22MutableVertexPartition7qualityEv@Base 0.11.1
++ (optional)_ZN22MutableVertexPartition7qualityEv@Base 0.12.0
+  _ZN22MutableVertexPartition9clean_memEv@Base 0.11.1
+  (optional)_ZN22MutableVertexPartition9diff_moveEmm@Base 0.11.1
++ (optional)_ZN22MutableVertexPartition9diff_moveEmm@Base 0.12.0
+  _ZN22MutableVertexPartition9move_nodeEmm@Base 0.11.1
+  _ZN22MutableVertexPartitionC1EP5Graph@Base 0.11.1
+  _ZN22MutableVertexPartitionC1EP5GraphRKSt6vectorImSaImEE@Base 0.11.1
+@@ -115,7 +117,9 @@
+  _ZN30RBConfigurationVertexPartitionD1Ev@Base 0.11.1
+  _ZN30RBConfigurationVertexPartitionD2Ev@Base 0.11.1
+  (optional)_ZN34ResolutionParameterVertexPartition7qualityEd@Base 0.11.1
++ (optional)_ZN34ResolutionParameterVertexPartition7qualityEd@Base 0.12.0
+  (optional)_ZN34ResolutionParameterVertexPartition7qualityEv@Base 0.11.1
++ (optional)_ZN34ResolutionParameterVertexPartition7qualityEv@Base 0.12.0
+  _ZN34ResolutionParameterVertexPartitionC1EP5Graph@Base 0.11.1
+  _ZN34ResolutionParameterVertexPartitionC1EP5GraphSt6vectorImSaImEE@Base 0.11.1
+  _ZN34ResolutionParameterVertexPartitionC1EP5GraphSt6vectorImSaImEEd@Base 0.11.1
+@@ -210,24 +214,39 @@
+  _ZN9OptimiserD1Ev@Base 0.11.1
+  _ZN9OptimiserD2Ev@Base 0.11.1
+  (optional)_ZNKSt5ctypeIcE8do_widenEc@Base 0.11.1
++ (optional)_ZNKSt5ctypeIcE8do_widenEc@Base 0.12.0
+  (optional)_ZNSt11_Deque_baseImSaImEE17_M_initialize_mapEm@Base 0.11.1
++ (optional)_ZNSt11_Deque_baseImSaImEE17_M_initialize_mapEm@Base 0.12.0
+  (optional)_ZNSt11_Deque_baseImSaImEED1Ev@Base 0.11.1
++ (optional)_ZNSt11_Deque_baseImSaImEED1Ev@Base 0.12.0
+  (optional)_ZNSt11_Deque_baseImSaImEED2Ev@Base 0.11.1
++ (optional)_ZNSt11_Deque_baseImSaImEED2Ev@Base 0.12.0
+  (optional)_ZNSt13_Bvector_baseISaIbEE13_M_deallocateEv@Base 0.11.1
++ (optional)_ZNSt13_Bvector_baseISaIbEE13_M_deallocateEv@Base 0.12.0
+  (optional)_ZNSt5dequeImSaImEE16_M_push_back_auxIJRKmEEEvDpOT_@Base 0.11.1
++ (optional)_ZNSt5dequeImSaImEE16_M_push_back_auxIJRKmEEEvDpOT_@Base 0.12.0
+  _ZNSt5dequeImSaImEE17_M_reallocate_mapEmb@Base 0.12.0
+  (optional)_ZNSt6vectorIS_ImSaImEESaIS1_EED1Ev@Base 0.11.1
++ (optional)_ZNSt6vectorIS_ImSaImEESaIS1_EED1Ev@Base 0.12.0
+  (optional)_ZNSt6vectorIS_ImSaImEESaIS1_EED2Ev@Base 0.11.1
++ (optional)_ZNSt6vectorIS_ImSaImEESaIS1_EED2Ev@Base 0.12.0
+  _ZNSt6vectorIbSaIbEE13_M_insert_auxESt13_Bit_iteratorb@Base 0.11.1
++ _ZNSt6vectorIbSaIbEE13_M_insert_auxESt13_Bit_iteratorb@Base 0.12.0
+  (optional)_ZNSt6vectorIbSaIbEE14_M_fill_insertESt13_Bit_iteratormb@Base 0.11.1
++ (optional)_ZNSt6vectorIbSaIbEE14_M_fill_insertESt13_Bit_iteratormb@Base 0.12.0
+  _ZNSt6vectorIbSaIbEEC1ERKS1_@Base 0.12.0
+  _ZNSt6vectorIbSaIbEEC2ERKS1_@Base 0.12.0
+  (optional)_ZNSt6vectorIdSaIdEE14_M_fill_insertEN9__gnu_cxx17__normal_iteratorIPdS1_EEmRKd@Base 0.11.1
++ (optional)_ZNSt6vectorIdSaIdEE14_M_fill_insertEN9__gnu_cxx17__normal_iteratorIPdS1_EEmRKd@Base 0.12.0
+  (optional)_ZNSt6vectorIdSaIdEE17_M_default_appendEm@Base 0.11.1
++ (optional)_ZNSt6vectorIdSaIdEE17_M_default_appendEm@Base 0.12.0
+  (optional)_ZNSt6vectorImSaImEE14_M_fill_insertEN9__gnu_cxx17__normal_iteratorIPmS1_EEmRKm@Base 0.11.1
++ (optional)_ZNSt6vectorImSaImEE14_M_fill_insertEN9__gnu_cxx17__normal_iteratorIPmS1_EEmRKm@Base 0.12.0
+  (optional)_ZNSt6vectorImSaImEE17_M_default_appendEm@Base 0.11.1
++ (optional)_ZNSt6vectorImSaImEE17_M_default_appendEm@Base 0.12.0
+  _ZNSt6vectorImSaImEE17_M_realloc_appendIJRKmEEEvDpOT_@Base 0.12.0
+  (optional)_ZNSt6vectorImSaImEE7reserveEm@Base 0.11.1
++ (optional)_ZNSt6vectorImSaImEE7reserveEm@Base 0.12.0
+  _ZTI18CPMVertexPartition@Base 0.11.1
+  _ZTI19RBERVertexPartition@Base 0.11.1
+  _ZTI22MutableVertexPartition@Base 0.11.1

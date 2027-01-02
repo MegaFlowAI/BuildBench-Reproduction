@@ -1,0 +1,15 @@
+--- a/Makefile.in
++++ b/Makefile.in
+@@ -125,9 +125,9 @@
+ DEBUG_HEADLESS_OBJS=$(HEADLESSOBJS:src%=debug/%)
+ 
+ 
+-ifeq (@build_cpu@,x86_64)
+-    CPPFLAGS+=-fPIC
+-endif
++# Shared libraries must always be built from position independent code,
++# on every architecture (not only x86_64).
++CPPFLAGS+=-fPIC
+ 
+ 
+ ifeq (@osx_hacks@,yes)

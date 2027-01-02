@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,3 +1,9 @@
+ #!/usr/bin/make -f
++
++# On architectures where the C `char` type is unsigned (e.g. aarch64),
++# bindgen generates `*const u8` for `char *` parameters, while the crate
++# source assumes `*const i8` (c_char).  Force signed char for the bindgen
++# generated bindings so the generated signatures match the source.
++export BINDGEN_EXTRA_CLANG_ARGS = -fsigned-char
+ %:
+ 	dh $@ --buildsystem cargo
