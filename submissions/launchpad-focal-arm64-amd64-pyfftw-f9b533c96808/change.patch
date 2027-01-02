@@ -1,0 +1,23 @@
+--- a/test/test_pyfftw_dask_interface.py
++++ b/test/test_pyfftw_dask_interface.py
+@@ -257,7 +257,8 @@
+                                 w[-1].category, numpy.ComplexWarning)
+ 
+         self.assertTrue(
+-                numpy.allclose(output_array, test_out_array,
++                numpy.allclose(numpy.asarray(output_array),
++                    numpy.asarray(test_out_array),
+                     rtol=1e-2, atol=1e-4))
+ 
+         if numpy.asanyarray(input_array).real.dtype == numpy.float16:
+@@ -270,8 +271,8 @@
+         self.assertEqual(input_precision_dtype,
+                 output_array.real.dtype)
+ 
+-        self.assertTrue(numpy.allclose(input_array,
+-                orig_input_array))
++        self.assertTrue(numpy.allclose(numpy.asarray(input_array),
++                numpy.asarray(orig_input_array)))
+ 
+         return output_array
+ 
