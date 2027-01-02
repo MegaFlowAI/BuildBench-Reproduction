@@ -1,0 +1,33 @@
+--- a/Makefile
++++ b/Makefile
+@@ -4,6 +4,12 @@
+ 
+ SRCS = $(wildcard src/libinsane/*.c)
+ HEADERS = $(wildcard include/libinsane/*.h)
++
++# NOTE: all the targets below drive the same Meson/Ninja build directory
++# ("build"). Running them in parallel (e.g. "make -j4", as dh_auto_build does)
++# makes several ninja processes race on the same object files, which results
++# in truncated objects and link failures. Hence the explicit ordering.
++.NOTPARALLEL:
+ 
+ all: build check test
+ 
+@@ -36,7 +42,7 @@
+ 	cp doc/index.html doc/build
+ 	echo "Documentation is available in doc/build/"
+ 
+-check: build_c
++check: build
+ 	! command -v sparse || python3 ./check_sparse.py build/compile_commands.json
+ 	# Debian / Ubuntu
+ 	(cd build ; ! command -v run-clang-tidy-4.0.py || ! (run-clang-tidy-4.0.py | grep warning 2>&1))
+@@ -44,7 +50,7 @@
+ 	# Fedora
+ 	(cd build ; [ ! -f /usr/share/clang/run-clang-tidy.py ] || ! (/usr/share/clang/run-clang-tidy.py | grep warning 2>&1))
+ 
+-test: build/build.ninja
++test: build
+ 	(cd build && ninja test)
+ 
+ test_hw:

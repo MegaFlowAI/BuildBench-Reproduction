@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,6 +5,14 @@
+ #export DH_VERBOSE=1
+ 
+ CONFFLAGS = --without-gtec --with-act2=check --with-xdf=check --with-tia
++
++# Some toolchains inject a negative control-flow-protection flag
++# (-fno-cf-protection) that the compiler in use does not understand.
++# Strip it from the computed build flags before they are used.
++export DEB_CFLAGS_MAINT_STRIP = -fno-cf-protection
++export DEB_CPPFLAGS_MAINT_STRIP = -fno-cf-protection
++export DEB_CXXFLAGS_MAINT_STRIP = -fno-cf-protection
++export DEB_LDFLAGS_MAINT_STRIP = -fno-cf-protection
+ 
+ ifeq (,$(findstring noopt,$(DEB_BUILD_OPTIONS)))
+ 	export DEB_CFLAGS_MAINT_APPEND=-O3 -Wall -Wextra

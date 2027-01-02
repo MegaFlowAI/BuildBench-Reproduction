@@ -1,0 +1,214 @@
+--- a/build.rs
++++ b/build.rs
+@@ -26,6 +26,7 @@
+         // "powerpc" => "ppc32",
+         // "powerpc64" => "ppc64",
+         "x86_64" => "x86_64",
++        "aarch64" => "arm64",
+         _ => {
+             panic!("Unsupported architecture: {}", target);
+         }
+@@ -65,21 +66,25 @@
+         ("gas", "S")
+     };
+ 
+-    let mut path: PathBuf = "src/detail/asm".into();
+-    let mut config = cc::Build::new();
++    // The aarch64 (arm64) backend is implemented in pure Rust, there is no
++    // assembly file to assemble for it, so no static asm library is needed.
++    if arch != "arm64" {
++        let mut path: PathBuf = "src/detail/asm".into();
++        let mut config = cc::Build::new();
+ 
+-    if is_win_gnu {
+-        config.flag("-x").flag("assembler-with-cpp");
++        if is_win_gnu {
++            config.flag("-x").flag("assembler-with-cpp");
++        }
++
++        let file_name: [&str; 11] = ["asm", "_", arch, "_", abi, "_", format, "_", asm, ".", ext];
++        let file_name = file_name.concat();
++
++        path.push(file_name);
++        config.file(path.to_str().unwrap());
++
++        // create the static asm libary
++        config.compile("libasm.a");
+     }
+-
+-    let file_name: [&str; 11] = ["asm", "_", arch, "_", abi, "_", format, "_", asm, ".", ext];
+-    let file_name = file_name.concat();
+-
+-    path.push(file_name);
+-    config.file(path.to_str().unwrap());
+-
+-    // create the static asm libary
+-    config.compile("libasm.a");
+ 
+     println!("dh-cargo:deb-built-using=asm=0={}", env::var("CARGO_MANIFEST_DIR").unwrap());
+ }
+--- a/src/detail/aarch64_unix.rs
++++ b/src/detail/aarch64_unix.rs
+@@ -0,0 +1,136 @@
++//! aarch64 (arm64) unix register context support.
++//!
++//! The x86_64 backend uses a small assembly file to switch registers. For
++//! aarch64 the context switch is implemented here in pure Rust, so no
++//! external assembler is required.
++
++use crate::detail::{align_down, mut_offset};
++use crate::reg_context::InitFn;
++use crate::stack::Stack;
++
++/// Saved register set of a suspended generator.
++///
++/// The layout is fixed and is used by the context switch routine below.
++#[repr(C)]
++#[derive(Debug)]
++pub struct Registers {
++    /// x19 - x28, x29 (fp), x30 (lr), sp
++    gpr: [usize; 13],
++}
++
++// index of the saved registers inside `Registers::gpr`
++const RUSTRT_X19: usize = 0;
++const RUSTRT_X20: usize = 1;
++const RUSTRT_X21: usize = 2;
++const RUSTRT_X22: usize = 3;
++const RUSTRT_X23: usize = 4;
++const RUSTRT_X24: usize = 5;
++const RUSTRT_X25: usize = 6;
++const RUSTRT_X26: usize = 7;
++const RUSTRT_X27: usize = 8;
++const RUSTRT_X28: usize = 9;
++const RUSTRT_FP: usize = 10;
++const RUSTRT_LR: usize = 11;
++const RUSTRT_SP: usize = 12;
++
++impl Registers {
++    /// create an empty register context
++    pub fn new() -> Registers {
++        Registers { gpr: [0; 13] }
++    }
++
++    /// prefetch the context into cache
++    #[inline]
++    pub fn prefetch(&self) {
++        // no prefetch hint is used on aarch64
++    }
++}
++
++/// Switch the current context to `in_regs`, saving the current one in
++/// `out_regs`.
++///
++/// This is a normal (non naked) function: the compiler generated prologue
++/// saves the callee saved registers on the current stack, and the epilogue
++/// restores them from the stack we are running on. That is exactly what is
++/// needed here, because after the switch the stack pointer points to the
++/// stack of the resumed context.
++#[inline(never)]
++pub unsafe extern "C" fn swap_registers(out_regs: *mut Registers, in_regs: *const Registers) {
++    // The compiler generated prologue of this function already saved the
++    // callee saved registers on the current stack, so only the stack pointer
++    // has to be recorded here. The epilogue of this function restores the
++    // callee saved registers from whatever stack we are running on when the
++    // context is resumed, which is the stack of the resumed context.
++    core::arch::asm!(
++        // save the current context
++        "stp x19, x20, [{out}, #0]",
++        "stp x21, x22, [{out}, #16]",
++        "stp x23, x24, [{out}, #32]",
++        "stp x25, x26, [{out}, #48]",
++        "stp x27, x28, [{out}, #64]",
++        "stp x29, x30, [{out}, #80]",
++        "mov x9, sp",
++        "str x9, [{out}, #96]",
++        // load the new context
++        "ldp x19, x20, [{inp}, #0]",
++        "ldp x21, x22, [{inp}, #16]",
++        "ldp x23, x24, [{inp}, #32]",
++        "ldp x25, x26, [{inp}, #48]",
++        "ldp x27, x28, [{inp}, #64]",
++        "ldp x29, x30, [{inp}, #80]",
++        "ldr x9, [{inp}, #96]",
++        "mov sp, x9",
++        out = in(reg) out_regs,
++        inp = in(reg) in_regs,
++        out("x9") _,
++    );
++}
++
++/// Entry trampoline of a freshly created generator context.
++///
++/// It is entered through `ret` from `swap_registers`, so the stack pointer
++/// must be 16 byte aligned and the frame pointer / link register must be
++/// valid. It calls the real init function with the two arguments that were
++/// stored in x19/x20 by `initialize_call_frame`.
++#[naked]
++#[no_mangle]
++pub unsafe extern "C" fn bootstrap_green_task() -> ! {
++    core::arch::asm!(
++        "mov x0, x19",
++        "mov x1, x20",
++        "blr x21",
++        "brk #0",
++        options(noreturn),
++    );
++}
++
++/// Prepare a register context so that the next switch to it starts executing
++/// `fptr(arg, arg2)` on the given stack.
++pub fn initialize_call_frame(
++    regs: &mut Registers,
++    fptr: InitFn,
++    arg: usize,
++    arg2: *mut usize,
++    stack: &Stack,
++) {
++    let sp = align_down(stack.end());
++
++    // These registers are consumed by `bootstrap_green_task`.
++    regs.gpr[RUSTRT_X19] = arg;
++    regs.gpr[RUSTRT_X20] = arg2 as usize;
++    regs.gpr[RUSTRT_X21] = fptr as usize;
++
++    // Last frame pointer on the stack should be 0.
++    regs.gpr[RUSTRT_FP] = 0;
++    // The return address of the trampoline.
++    regs.gpr[RUSTRT_LR] = bootstrap_green_task as usize;
++
++    // setup the init stack, prepared for the swap context
++    regs.gpr[RUSTRT_SP] = mut_offset(sp, -2) as usize;
++
++    unsafe {
++        // leave enough space for the return address
++        *mut_offset(sp, -2) = bootstrap_green_task as usize;
++        *mut_offset(sp, -1) = 0;
++    }
++}
+--- a/src/detail/mod.rs
++++ b/src/detail/mod.rs
+@@ -29,6 +29,10 @@
+ #[path = "x86_64_windows.rs"]
+ pub mod asm;
+ 
++#[cfg(all(unix, target_arch = "aarch64"))]
++#[path = "aarch64_unix.rs"]
++pub mod asm;
++
+ pub use self::asm::{initialize_call_frame, prefetch, swap_registers, Registers};
+ 
+ #[inline]
+--- a/src/stack/mod.rs
++++ b/src/stack/mod.rs
+@@ -14,6 +14,10 @@
+ 
+ #[cfg(all(windows, target_arch = "x86_64"))]
+ #[path = "windows.rs"]
++pub mod sys;
++
++#[cfg(all(unix, target_arch = "aarch64"))]
++#[path = "unix.rs"]
+ pub mod sys;
+ 
+ /// Error type returned by stack allocation methods.
