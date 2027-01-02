@@ -1,0 +1,15 @@
+--- a/Makefile
++++ b/Makefile
+@@ -1,6 +1,12 @@
+ PYTHON ?= python3
+ VERBOSE ?=
+ PREFIX ?= /usr/local
++
++# Several targets (build_c, check, test, install_c, ...) all drive ninja in the
++# same "build" directory. Running them concurrently (e.g. "make -j4 all") makes
++# two ninja processes race on the same object files, which results in truncated
++# objects and link failures. Serialize the top-level targets.
++.NOTPARALLEL:
+ 
+ SRCS = $(wildcard src/libinsane/*.c)
+ HEADERS = $(wildcard include/libinsane/*.h)
