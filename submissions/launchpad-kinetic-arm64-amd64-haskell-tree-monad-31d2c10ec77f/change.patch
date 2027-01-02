@@ -1,0 +1,16 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,6 +4,13 @@
+ DEB_CABAL_PACKAGE = tree-monad
+ DEB_DEFAULT_COMPILER = ghc
+ 
++# hlibrary.mk forwards dpkg-buildflags' LDFLAGS to GHC via -optl.  The
++# distribution LTO flags (-flto=auto) make the dynamic objects unlinkable
++# with ld.gold on x86_64 ("requires dynamic R_X86_64_PC32 reloc ... recompile
++# with -fPIC"), so strip them before they reach GHC.
++DEB_LDFLAGS_MAINT_APPEND = -Wl,-z,relro
++DEB_BUILD_MAINT_OPTIONS = hardening=+all,-lto
++
+ include /usr/share/cdbs/1/rules/debhelper.mk
+ include /usr/share/cdbs/1/class/hlibrary.mk
+ 

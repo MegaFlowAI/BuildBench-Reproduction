@@ -1,0 +1,14 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -284,7 +284,11 @@
+ 	rm -f testsuite/tests/misc-unsafe/almabench.ml
+ endif
+ ifeq (,$(DEB_TEST_BUILD_PREFIX))
++# The testsuite is not cross-build aware: it links test programs with the
++# host compiler/linker, which fails when cross-compiling (e.g. amd64 -> arm64).
++ifeq ($(DEB_BUILD_GNU_TYPE),$(DEB_HOST_GNU_TYPE))
+ 	make tests $(IGNORE_TESTS_FAILURE)
++endif
+ endif
+ endif
+ 

@@ -1,0 +1,24 @@
+--- a/lib/extensions.js
++++ b/lib/extensions.js
+@@ -39,11 +39,19 @@
+  * @api public
+  */
+ function getHumanArchitecture(arch) {
+-  switch (arch || process.arch) {
++  var value = arch || process.arch;
++
++  switch (value) {
+     case 'ia32': return '32-bit';
+     case 'x86': return '32-bit';
+     case 'x64': return '64-bit';
+-    default: return arch || process.arch;
++    default:
++      // Debian: allow any real architecture (arm64, ppc64el, s390x, ...)
++      // while still rejecting unknown/garbage values.
++      if (typeof value === 'string' && /^[a-z0-9_]+$/i.test(value)) {
++        return value;
++      }
++      return false;
+   }
+ }
+ 

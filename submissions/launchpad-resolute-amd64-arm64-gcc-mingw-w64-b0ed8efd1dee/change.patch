@@ -1,0 +1,15 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -102,6 +102,12 @@
+ export $(BUILDFLAGS) $(patsubst %,%_FOR_TARGET,$(BUILDFLAGS))
+ $(foreach flag,$(BUILDFLAGS),$(eval $(flag) := $(shell $(dpkg_buildflags_host) --get $(flag))))
+ $(foreach flag,$(BUILDFLAGS),$(eval $(flag)_FOR_TARGET := $(shell $(dpkg_buildflags_target) --get $(flag))))
++# The target compiler is a cross compiler for x86/x86-64 Windows, so it
++# must not be given host-architecture-specific options (for instance
++# -mbranch-protection=standard on arm64 hosts, which the MinGW target
++# compiler rejects, breaking the libgcc configure probe).
++CFLAGS_FOR_TARGET := $(filter-out -mbranch-protection=%,$(CFLAGS_FOR_TARGET))
++CXXFLAGS_FOR_TARGET := $(filter-out -mbranch-protection=%,$(CXXFLAGS_FOR_TARGET))
+ CFLAGS += -Wall
+ CFLAGS_FOR_TARGET += -Wall
+ CXXFLAGS += -Wall

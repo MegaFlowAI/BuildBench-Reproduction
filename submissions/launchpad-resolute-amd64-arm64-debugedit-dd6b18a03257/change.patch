@@ -1,0 +1,45 @@
+--- a/tests/find-debuginfo.at
++++ b/tests/find-debuginfo.at
+@@ -462,6 +462,10 @@
+ # Run find-debuginfo on a small build and check elf file
+ AT_SETUP([find-debuginfo check-elf])
+ AT_KEYWORDS([find-debuginfo] [check-elf])
++# eu-elflint --gnu may not understand sections emitted by the compiler
++# (e.g. .ARM.attributes on aarch64), in which case the strict check
++# cannot succeed.  Skip in that case.
++AT_SKIP_IF([! eu-elflint --gnu --quiet /bin/sh 2>/dev/null])
+ FIND_DEBUGINFO_PKG_BUILD_SETUP
+ # We need to set some environment variables for running find-debuginfo
+ # normally set by rpmbuild.
+@@ -479,6 +483,7 @@
+ # Run find-debuginfo on a small build and check elf file
+ AT_SETUP([find-debuginfo check-elf debugdata])
+ AT_KEYWORDS([find-debuginfo] [check-elf] [debugdata])
++AT_SKIP_IF([! eu-elflint --gnu --quiet /bin/sh 2>/dev/null])
+ FIND_DEBUGINFO_PKG_BUILD_SETUP
+ # We need to set some environment variables for running find-debuginfo
+ # normally set by rpmbuild.
+@@ -498,6 +503,7 @@
+ # Run find-debuginfo on a small build and check elf file
+ AT_SETUP([find-debuginfo check-elf debugdata gdb-index])
+ AT_KEYWORDS([find-debuginfo] [check-elf] [debugdata] [gdb-index])
++AT_SKIP_IF([! eu-elflint --gnu --quiet /bin/sh 2>/dev/null])
+ # Too new gdb with too old gdb
+ AT_SKIP_IF([test "$GDB_ADD_INDEX_CHECKS_OK" = "no"])
+ FIND_DEBUGINFO_PKG_BUILD_SETUP
+@@ -520,6 +526,7 @@
+ # Run find-debuginfo on a small build and check elf file
+ AT_SETUP([find-debuginfo check-elf debugdata gdb-index dwz])
+ AT_KEYWORDS([find-debuginfo] [check-elf] [debugdata] [gdb-index] [dwz])
++AT_SKIP_IF([! eu-elflint --gnu --quiet /bin/sh 2>/dev/null])
+ # At the moment dwz doesn't support .debug_addr
+ AT_SKIP_IF([test "$DWARF_5_DEBUGADDR" = "yes"])
+ # Too new gdb with too old gdb
+@@ -544,6 +551,7 @@
+ # Run find-debuginfo on a small build, create an archive and check files
+ AT_SETUP([find-debuginfo check-elf ar])
+ AT_KEYWORDS([find-debuginfo] [check-elf] [ar])
++AT_SKIP_IF([! eu-elflint --gnu --quiet /bin/sh 2>/dev/null])
+ # skip if ar too old to support O
+ AT_SKIP_IF([ test -z "`ar 2>&1 | grep -F '[O]'`" ])
+ FIND_DEBUGINFO_PKG_BUILD_SETUP

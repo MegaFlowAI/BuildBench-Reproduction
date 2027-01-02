@@ -1,0 +1,59 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -9,6 +9,15 @@
+ 
+ 
+ CMAKE_FLAGS = -DCastXML_INSTALL_DOC_DIR:STRING=/usr/share/doc/castxml
++
++# On arm64 the llvm-17 headers ship an AttrTokenKinds.inc that references
++# ARM-only keyword attributes (e.g. __arm_streaming) which are not present in
++# the matching TokenKinds.def, breaking the build.  Put a local override of
++# TokenKinds.def (which appends the missing entries) first in the include
++# path.
++ifneq (,$(filter arm64 armhf armel,$(DEB_HOST_ARCH)))
++export CXXFLAGS += -I$(CURDIR)/debian/clang-compat
++endif
+ 
+ %:
+ 	dh $@
+--- a/debian/clang-compat/clang/Basic/TokenKinds.def
++++ b/debian/clang-compat/clang/Basic/TokenKinds.def
+@@ -0,0 +1,38 @@
++/* Local override of clang/Basic/TokenKinds.def for the llvm-17 headers.
++ *
++ * The installed clang/Basic/AttrTokenKinds.inc references ARM-only keyword
++ * attributes (e.g. __arm_streaming) that are missing from the matching
++ * TokenKinds.def.  TokenKinds.h expands KEYWORD_ATTRIBUTE(X) into
++ * TOK(kw_ ## X), so the missing entries produce invalid tokens and break the
++ * build on arm64.
++ *
++ * This file pulls in the system TokenKinds.def and then appends the missing
++ * ARM keyword entries so the generated AttrTokenKinds.inc compiles.  Like the
++ * system file it is a "def file" that is included repeatedly with different
++ * macro definitions, so the appended entries are emitted on every inclusion.
++ */
++#include_next <clang/Basic/TokenKinds.def>
++
++/* ARM-only keyword attributes referenced by AttrTokenKinds.inc but absent
++ * from the installed TokenKinds.def.  KEYWORD_ATTRIBUTE is defined by
++ * TokenKinds.def itself (as KEYWORD(X, KEYALL)); fall back to that definition
++ * if a consumer includes this file without it. */
++#ifndef KEYWORD_ATTRIBUTE
++#  define KEYWORD_ATTRIBUTE(X) KEYWORD(X, KEYALL)
++#  define CASTXML_DEFINED_KEYWORD_ATTRIBUTE
++#endif
++
++KEYWORD_ATTRIBUTE(__arm_streaming)
++KEYWORD_ATTRIBUTE(__arm_streaming_compatible)
++KEYWORD_ATTRIBUTE(__arm_locally_streaming)
++KEYWORD_ATTRIBUTE(__arm_new)
++KEYWORD_ATTRIBUTE(__arm_preserves)
++KEYWORD_ATTRIBUTE(__arm_in)
++KEYWORD_ATTRIBUTE(__arm_out)
++KEYWORD_ATTRIBUTE(__arm_inout)
++KEYWORD_ATTRIBUTE(__arm_shared)
++
++#ifdef CASTXML_DEFINED_KEYWORD_ATTRIBUTE
++#  undef KEYWORD_ATTRIBUTE
++#  undef CASTXML_DEFINED_KEYWORD_ATTRIBUTE
++#endif

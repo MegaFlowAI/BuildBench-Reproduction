@@ -1,0 +1,13 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -12,6 +12,10 @@
+ configure_flags += --enable-gtk-doc --enable-gtk-doc-html
+ endif
+ 
++# gtk-doc-tools is only a Build-Depends-Indep, so gtkdocize may be missing in
++# arch-only builds; let autoreconf skip it instead of failing.
++export AUTORECONF = autoreconf -f -i --exclude=gtkdocize
++
+ override_dh_auto_configure:
+ 	dh_auto_configure -- --enable-introspection=yes $(configure_flags)
+ 

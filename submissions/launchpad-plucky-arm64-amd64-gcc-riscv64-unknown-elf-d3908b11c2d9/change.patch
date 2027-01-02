@@ -1,0 +1,24 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -41,6 +41,12 @@
+ export DEB_CXXFLAGS_APPEND=-mlong-jump-table-offsets
+ endif
+ build_flags:=$(shell dpkg-buildflags --export=configure) INHIBIT_LIBC_CFLAGS="-DUSE_TM_CLONE_REGISTRY=0"
++
++# Hardening flags such as -fcf-protection (x86_64) or -mbranch-protection
++# (arm64) are only valid for the host compiler.  They must not be handed to
++# the riscv64-unknown-elf target compiler, which rejects them.
++target_cflags := $(shell dpkg-buildflags --get CFLAGS | sed -e 's/-fcf-protection[^ ]*//g' -e 's/-mbranch-protection[^ ]*//g')
++target_cxxflags := $(shell dpkg-buildflags --get CXXFLAGS | sed -e 's/-fcf-protection[^ ]*//g' -e 's/-mbranch-protection[^ ]*//g')
+ 
+ target_tools=\
+ 	AR_FOR_TARGET=$(target)-ar \
+@@ -96,7 +102,7 @@
+ 	$(host_tools) \
+ 	$(target_tools) \
+ 	$(build_flags) \
+-	CFLAGS_FOR_TARGET='-Os -mcmodel=medany' CXXFLAGS_FOR_TARGET='-Os -mcmodel=medany'
++	CFLAGS_FOR_TARGET='$(target_cflags) -Os -mcmodel=medany' CXXFLAGS_FOR_TARGET='$(target_cxxflags) -Os -mcmodel=medany'
+ 
+ %:
+ 	dh $@ -D$(src_dir) -B$(build_dir)

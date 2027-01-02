@@ -1,0 +1,19 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -4,7 +4,15 @@
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+ 
+-CMAKE_EXTRA_FLAGS += -DBUILD_TESTING=OFF
++# The shipped symbols file (debian/libbpp-core4.symbols.amd64) was generated
++# from a build with the upstream default CMAKE_BUILD_TYPE=RelWithDebInfo
++# (-O2 -g -DNDEBUG).  With the Debian default CMAKE_BUILD_TYPE=None the
++# compiler emits a different set of inlined/instantiated template symbols,
++# so dpkg-gensymbols reports missing symbols.  Build with the same flags the
++# symbols file was generated with.
++export DEB_CXXFLAGS_MAINT_APPEND = -DNDEBUG
++
++CMAKE_EXTRA_FLAGS += -DBUILD_TESTING=OFF -DCMAKE_BUILD_TYPE=RelWithDebInfo
+ 
+ %:
+ 	dh $@

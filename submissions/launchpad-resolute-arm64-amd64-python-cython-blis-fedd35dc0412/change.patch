@@ -1,0 +1,66 @@
+--- a/setup.py
++++ b/setup.py
+@@ -255,14 +255,62 @@
+                 spec["flags"] = [
+                     f for f in spec["flags"] if "visibility=hidden" not in f
+                 ]
+-                objects.append(self.build_object(env=env, **spec))
++                obj = self.build_object(env=env, **spec)
++                if obj is not None:
++                    objects.append(obj)
+         return objects
++
++    def _flag_supported(self, compiler, flag):
++        """Check whether the compiler accepts a single command line flag."""
++        key = (compiler, flag)
++        cache = getattr(self, "_flag_support_cache", None)
++        if cache is None:
++            cache = {}
++            self._flag_support_cache = cache
++        if key in cache:
++            return cache[key]
++        DEVNULL = os.open(os.devnull, os.O_RDWR)
++        try:
++            subprocess.check_call(
++                " ".join(compiler.split())
++                + " {flag} -E -xc - -o -".format(flag=flag),
++                stdin=DEVNULL,
++                stdout=DEVNULL,
++                stderr=DEVNULL,
++                shell=True,
++            )
++            supported = True
++        except Exception:
++            supported = False
++        os.close(DEVNULL)
++        cache[key] = supported
++        return supported
+ 
+     def build_object(self, compiler, source, target, flags, macros, include, env=None):
+         if os.path.exists(target):
+             return target
+         if not os.path.exists(source):
+             raise IOError("Cannot find source file: %s" % source)
++        # Drop any flags that the compiler does not understand. Newer
++        # compilers (e.g. GCC 15) have removed support for some of the
++        # architecture flags used by the vendored BLIS kernels (such as
++        # -mavx512pf / -march=knl), which would otherwise break the build.
++        supported_flags = []
++        for flag in flags:
++            if flag.startswith("-march=") and not self._flag_supported(
++                compiler, flag
++            ):
++                # The whole object is specific to an unsupported
++                # architecture, so there is nothing sensible to build.
++                print("[SKIP]", source, "(unsupported flag %s)" % flag)
++                return None
++            if flag.startswith("-m") and not self._flag_supported(
++                compiler, flag
++            ):
++                print("[SKIP FLAG]", flag, "for", source)
++                continue
++            supported_flags.append(flag)
++        flags = supported_flags
+         command = compiler.split()
+         command.extend(["-c", source, "-o", target])
+         command.extend(flags)

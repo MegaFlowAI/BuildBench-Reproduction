@@ -1,0 +1,32 @@
+--- a/ext/xxHash/xxh_x86dispatch.c
++++ b/ext/xxHash/xxh_x86dispatch.c
+@@ -48,12 +48,19 @@
+  * @{
+  */
+ 
++#if !(defined(__x86_64__) || defined(__i386__) || defined(_M_IX86) || defined(_M_X64))
++/* Dispatching is only supported on x86 and x86_64.  On any other
++ * architecture this file intentionally compiles to an empty translation
++ * unit, so that build systems which pick up every .c file in the tree
++ * (such as Module::Build's c_source) still work. */
++#  if defined(__GNUC__) || defined(__clang__)
++__attribute__((unused))
++#  endif
++static const int xxh_x86dispatch_not_supported_on_this_arch = 0;
++#else
++
+ #if defined (__cplusplus)
+ extern "C" {
+-#endif
+-
+-#if !(defined(__x86_64__) || defined(__i386__) || defined(_M_IX86) || defined(_M_X64))
+-#  error "Dispatching is currently only supported on x86 and x86_64."
+ #endif
+ 
+ /*!
+@@ -768,3 +775,5 @@
+ }
+ #endif
+ /*! @} */
++
++#endif /* x86 / x86_64 */

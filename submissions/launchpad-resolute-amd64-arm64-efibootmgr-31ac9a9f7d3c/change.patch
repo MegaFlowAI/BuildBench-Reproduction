@@ -1,0 +1,17 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,8 +5,13 @@
+ export DH_VERBOSE=1
+ export DH_OPTIONS=-v
+ 
++# On arm64 the toolchain adds -mbranch-protection=standard, which makes the
++# linker require GCS property notes on all shared library dependencies.
++# Libraries such as libpopt lack those notes, and upstream's
++# -Wl,--fatal-warnings turns the resulting warning into a link failure.
++# Disable the GCS requirement for this package on arm64.
+ ifeq ($(DEB_TARGET_ARCH),arm64)
+-        DEB_LDFLAGS_MAINT_APPEND=-Wl,-z,gcs-report-dynamic=none
++        export DEB_LDFLAGS_MAINT_APPEND = -Wl,-z,gcs-report-dynamic=none -Wl,-z,nogcs
+ endif
+ 
+ EFIDIR ?= $(shell dpkg-vendor --query vendor | awk '{ print tolower($$0) }')

@@ -1,0 +1,67 @@
+--- a/gost_prov_digest.c
++++ b/gost_prov_digest.c
+@@ -51,6 +51,8 @@
+ {
+     GOST_CTX *gctx = vgctx;
+ 
++    if (gctx == NULL)
++        return;
+     /*
+      * We don't free gctx->digest here.
+      * That will be done by the provider teardown, via
+@@ -83,11 +85,16 @@
+ static void *digest_dupctx(void *vsrc)
+ {
+     GOST_CTX *src = vsrc;
+-    GOST_CTX *dst =
+-        digest_newctx(src->provctx, src->descriptor, src->known_params);
+-
+-    if (dst != NULL)
+-        EVP_MD_CTX_copy(dst->dctx, src->dctx);
++    GOST_CTX *dst;
++
++    if (src == NULL)
++        return NULL;
++    dst = digest_newctx(src->provctx, src->descriptor, src->known_params);
++
++    if (dst != NULL && EVP_MD_CTX_copy(dst->dctx, src->dctx) <= 0) {
++        digest_freectx(dst);
++        dst = NULL;
++    }
+     return dst;
+ }
+ 
+@@ -109,6 +116,8 @@
+ {
+     GOST_CTX *gctx = vgctx;
+ 
++    if (gctx == NULL || gctx->dctx == NULL || gctx->digest == NULL)
++        return 0;
+     return EVP_DigestInit_ex(gctx->dctx, gctx->digest, gctx->provctx->e) > 0;
+ }
+ 
+@@ -116,15 +125,21 @@
+ {
+     GOST_CTX *gctx = vgctx;
+ 
+-    return EVP_DigestUpdate(gctx->dctx, in, (int)inl) > 0;
++    if (gctx == NULL || gctx->dctx == NULL)
++        return 0;
++    return EVP_DigestUpdate(gctx->dctx, in, inl) > 0;
+ }
+ 
+ static int digest_final(void *vgctx,
+                         unsigned char *out, size_t *outl, size_t outsize)
+ {
+     GOST_CTX *gctx = vgctx;
+-    unsigned int int_outl = outl != NULL ? *outl : 0;
+-    int res = EVP_DigestFinal(gctx->dctx, out, &int_outl);
++    unsigned int int_outl = outl != NULL ? (unsigned int)*outl : 0;
++    int res;
++
++    if (gctx == NULL || gctx->dctx == NULL)
++        return 0;
++    res = EVP_DigestFinal(gctx->dctx, out, &int_outl);
+ 
+     if (res > 0 && outl != NULL)
+         *outl = (size_t)int_outl;

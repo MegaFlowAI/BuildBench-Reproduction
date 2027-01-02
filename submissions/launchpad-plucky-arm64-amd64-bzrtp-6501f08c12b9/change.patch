@@ -1,0 +1,23 @@
+--- a/include/packetParser.h
++++ b/include/packetParser.h
+@@ -158,15 +158,15 @@
+ 	uint8_t M; /**< The MiTM flag (M) is a Boolean that is set to true if and only if this Hello message is sent from a device, usually a PBX, that has the capability to send an SASrelay message (1 bit) **/
+ 	uint8_t P; /**< The Passive flag (P) is a Boolean normally set to false, and is set to true if and only if this Hello message is sent from a device that is configured to never send a Commit message (Section 5.4).  This would mean it cannot initiate secure sessions, but may act as a responder. (1 bit) */
+ 	uint8_t hc; /**< hash count -zrtpPacket set to 0 means we support only HMAC-SHA256 (4 bits) */
+-	uint8_t supportedHash[7]; /**< list of supported hash algorithms mapped to uint8_t */
++	uint8_t supportedHash[8]; /**< list of supported hash algorithms mapped to uint8_t */
+ 	uint8_t cc; /**< cipher count - set to 0 means we support only AES128-CFB128 (4 bits) */
+-	uint8_t supportedCipher[7]; /**< list of supported cipher algorithms mapped to uint8_t */
++	uint8_t supportedCipher[8]; /**< list of supported cipher algorithms mapped to uint8_t */
+ 	uint8_t ac; /**< auth tag count - set to 0 mean we support only HMAC-SHA1-32 (4 bits) */
+-	uint8_t supportedAuthTag[7]; /**< list of supported SRTP authentication tag algorithms mapped to uint8_t */
++	uint8_t supportedAuthTag[8]; /**< list of supported SRTP authentication tag algorithms mapped to uint8_t */
+ 	uint8_t kc; /**< key agreement count - set to 0 means we support only Diffie-Hellman-Merkle 3072 (4 bits) */
+-	uint8_t supportedKeyAgreement[7]; /**< list of supported key agreement algorithms mapped to uint8_t */
++	uint8_t supportedKeyAgreement[8]; /**< list of supported key agreement algorithms mapped to uint8_t */
+ 	uint8_t sc; /**< sas count - set to 0 means we support only base32 (4 bits) */
+-	uint8_t supportedSas[7]; /**< list of supported Sas representations (4 chars string) */
++	uint8_t supportedSas[8]; /**< list of supported Sas representations (4 chars string) */
+ 	uint8_t MAC[8]; /**< HMAC over the whole message, keyed by the hash image H2 (64 bits)*/
+ } bzrtpHelloMessage_t;
+ 
